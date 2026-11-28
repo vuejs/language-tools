@@ -1,12 +1,12 @@
 import {
 	forEachElementNode,
 	getAssetName,
-	getElementTagOffsets,
 	getSelfComponentName,
 	getStartEnd,
 	type IRTemplate,
 	type TextRange,
 } from '@vue/language-core';
+import { getElementTagOffsets } from '@vue/language-core/lib/template/elementTag';
 import type { VueVirtualCode } from '@vue/language-service';
 import type { AutoImportExport, ComponentPropInfo, ExtractPropsInfo } from '@vue/language-service/lib/requests';
 import { camelize } from '@vue/shared';
@@ -375,9 +375,15 @@ export function getElementAt(template: IRTemplate | undefined, position: number)
 		&& [...forEachElementNode(template.ast)].filter(child => position >= child.loc.start.offset).pop();
 }
 
-/** The offset in a Vue file's source text of the tag name of `element`, or its last segment for `<Foo.Bar>`. */
+/**
+ * The offset in a Vue file's source text of the tag name of `element`, or its last segment for `<Foo.Bar>`; none when
+ * the source does not write the tag, as the `div` that Pug adds to `.foo`.
+ */
 export function getTagNameOffset(template: IRTemplate, element: ElementNode) {
-	return template.offset + getElementTagOffsets(element, template)[0] + element.tag.lastIndexOf('.') + 1;
+	const [startTagOffset] = getElementTagOffsets(element, template);
+	return startTagOffset === undefined
+		? undefined
+		: template.offset + startTagOffset + element.tag.lastIndexOf('.') + 1;
 }
 
 /**

@@ -1,6 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { hyphenate, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
-import type { IRTemplate, VueCompilerOptions } from '../types';
+import type { VueCompilerOptions } from '../types';
 
 export function normalizeAttributeValue(node: CompilerDOM.TextNode) {
 	const { source, start } = node.loc;
@@ -11,26 +11,6 @@ export function normalizeAttributeValue(node: CompilerDOM.TextNode) {
 		return [source.slice(1, -1), start.offset + 1] as const;
 	}
 	return [source, start.offset] as const;
-}
-
-/**
- * The offsets in the content of `template` of the tag of `node`: of its start tag, and of its end tag if it has one.
- * The first is -1 when the source does not write the tag, as the `div` that Pug adds to `.foo`.
- */
-export function getElementTagOffsets(
-	node: CompilerDOM.ElementNode,
-	template: IRTemplate,
-) {
-	const tagOffsets = [
-		template.content.indexOf(node.tag, node.loc.start.offset),
-	];
-	if (!node.isSelfClosing && template.lang === 'html') {
-		const endTagOffset = node.loc.start.offset + node.loc.source.lastIndexOf(node.tag);
-		if (endTagOffset > tagOffsets[0]!) {
-			tagOffsets.push(endTagOffset);
-		}
-	}
-	return tagOffsets as [number] | [number, number];
 }
 
 /** The `:is` binding of a `<component>` element, which renders the component its expression evaluates to. */

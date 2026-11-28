@@ -3,11 +3,11 @@ import {
 	codeToString,
 	completionFeatures,
 	getComponentIsBinding,
-	getElementTagOffsets,
 	navigationFeatures,
 	scriptFeatures,
 	semanticFeatures,
 } from '@vue/language-core';
+import { getElementTagOffsets, getWrittenTagOffsets } from '@vue/language-core/lib/template/elementTag';
 import { camelize, capitalize } from '@vue/shared';
 import { names } from '../names';
 import { generateExportDeclareEqual } from '../script';
@@ -44,7 +44,7 @@ export function* generateComponent(
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
 	let { tag, props } = node;
-	let [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
 	let isExpression = false;
 	let isIsShorthand = false;
 
@@ -327,13 +327,12 @@ export function* generateElement(
 	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
 	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
 	// reported at the tag maps to the point where the element starts
-	const isImplicitTag = tagOffset < 0;
-	const startTagOffset = isImplicitTag ? node.loc.start.offset : tagOffset;
-	const startTagEndOffset = isImplicitTag ? startTagOffset : startTagOffset + node.tag.length;
+	const startTagOffset = tagOffset ?? node.loc.start.offset;
+	const startTagEndOffset = tagOffset === undefined ? startTagOffset : startTagOffset + node.tag.length;
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	yield `${names.asFunctionalElement0}(${names.intrinsics}`;
-	if (isImplicitTag) {
+	if (tagOffset === undefined) {
 		yield identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
 	}
 	else {
@@ -341,7 +340,7 @@ export function* generateElement(
 			options,
 			ctx,
 			node.tag,
-			startTagOffset,
+			tagOffset,
 			{ features: semanticFeatures | navigationFeatures },
 		);
 	}
@@ -396,7 +395,7 @@ export function* generateFragment(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
-	const [startTagOffset] = getElementTagOffsets(node, options.template);
+	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	// special case for <template v-for="..." :key="..." />
