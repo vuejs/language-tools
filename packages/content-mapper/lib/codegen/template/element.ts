@@ -3,11 +3,11 @@ import {
 	codeToString,
 	completionFeatures,
 	getComponentIsBinding,
-	getElementTagOffsets,
 	navigationFeatures,
 	scriptFeatures,
 	semanticFeatures,
 } from '@vue/language-core';
+import { getElementTagOffsets, getWrittenTagOffsets } from '@vue/language-core/lib/template/elementTag';
 import { camelize, capitalize } from '@vue/shared';
 import { names } from '../names';
 import { generateExportDeclareEqual } from '../script';
@@ -44,7 +44,7 @@ export function* generateComponent(
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
 	let { tag, props } = node;
-	let [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
 	let isExpression = false;
 	let isIsShorthand = false;
 
@@ -324,17 +324,26 @@ export function* generateElement(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
-	const [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
+	// reported at the tag maps to the point where the element starts
+	const startTagOffset = tagOffset ?? node.loc.start.offset;
+	const startTagEndOffset = tagOffset === undefined ? startTagOffset : startTagOffset + node.tag.length;
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	yield `${names.asFunctionalElement0}(${names.intrinsics}`;
-	yield* generatePropertyAccess(
-		options,
-		ctx,
-		node.tag,
-		startTagOffset,
-		{ features: semanticFeatures | navigationFeatures },
-	);
+	if (tagOffset === undefined) {
+		yield identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
+	}
+	else {
+		yield* generatePropertyAccess(
+			options,
+			ctx,
+			node.tag,
+			tagOffset,
+			{ features: semanticFeatures | navigationFeatures },
+		);
+	}
 	if (endTagOffset !== undefined) {
 		yield `, `;
 		yield names.intrinsics;
@@ -350,7 +359,7 @@ export function* generateElement(
 	const boundary = yield* Boundary.start(
 		options.template,
 		startTagOffset,
-		startTagOffset + node.tag.length,
+		startTagEndOffset,
 		{ features: 0 },
 	);
 	yield `{${newLine}`;
@@ -386,7 +395,7 @@ export function* generateFragment(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
-	const [startTagOffset] = getElementTagOffsets(node, options.template);
+	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	// special case for <template v-for="..." :key="..." />

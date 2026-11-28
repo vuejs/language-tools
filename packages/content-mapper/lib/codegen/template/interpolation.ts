@@ -29,7 +29,7 @@ export function* generateInterpolation(
 	suffix: string = '',
 	omit: readonly (readonly [start: number, end: number])[] = [],
 	noRename: readonly (readonly [start: number, end: number])[] = [],
-): Generator<TsCode> {
+): Generator<TsPiece> {
 	if (prefix) {
 		yield prefix;
 	}
@@ -81,7 +81,7 @@ export function* generateInterpolation(
 		}
 		const marker = isShorthand ? { ...identifierFeatures, kind: SpanMapKind.Atom } : identifierFeatures;
 
-		const codes: TsCode[] = isShorthand ? [mapped(name, block, start + offset, marker), `: `] : [];
+		const codes: TsPiece[] = isShorthand ? [mapped(name, block, start + offset, marker), `: `] : [];
 		codes.push(...generateIdentifier(
 			options,
 			ctx,
@@ -95,7 +95,7 @@ export function* generateInterpolation(
 	}
 	addRun(prevEnd, code.length);
 
-	const pieces: TsCode[] = [];
+	const pieces: TsPiece[] = [];
 	const sink = (piece: Piece<RewriteOrigin<Source, { data: TsCodeData }>>) => {
 		pieces.push(
 			typeof piece !== 'string' && piece.source === expression
@@ -138,7 +138,7 @@ export function* generateInterpolation(
 	 * Replaces the reference at `from`..`to` with `codes`. A reference of no char, which a parse error gives, maybe
 	 * past the end of `code`, inserts them.
 	 */
-	function replaceReference(from: number, to: number, codes: TsCode | TsCode[]) {
+	function replaceReference(from: number, to: number, codes: TsPiece | TsPiece[]) {
 		if (from < to) {
 			rewrite.replace(from, to, codes);
 		}
@@ -173,15 +173,15 @@ interface IdentifierOptions {
 //   narrowing then works on the `.value` reference chain
 // - other bindings → `__VLS_unwrap` (plain reads keep the original type)
 // - otherwise → `__VLS_ctx.<name>`
-export function* generateIdentifier(
+export function* generateIdentifier<Code extends TsCode>(
 	options: IdentifierOptions,
 	ctx: TemplateCodegenContext,
-	codes: Iterable<TsCode>,
+	codes: Iterable<Code>,
 	{ name, local, inTypeQuery, isNewOperand }: TemplateReference,
 	source: CodeSource,
 	start: number,
 	end: number,
-): Generator<TsCode> {
+): Generator<Code | TsPiece> {
 	if (options.setupConsts.has(name) || local) {
 		yield* codes;
 	}
@@ -217,9 +217,18 @@ export function* generateIdentifier(
 			if (isNewOperand) {
 				yield `(`;
 			}
+			// A diagnostic on the whole call, e.g. as an argument of a wrong type,
+			// starts at `__VLS_unwrap`; map it to the binding.
+			const boundary = yield* Boundary.start(
+				source,
+				start,
+				end,
+				{ features: 0 },
+			);
 			yield `${names.unwrap}(`;
 			yield* codes;
 			yield `, ${getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)})`;
+			yield boundary.end();
 			if (isNewOperand) {
 				yield `)`;
 			}

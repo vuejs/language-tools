@@ -1,6 +1,6 @@
 import { type IRScriptSetup, scriptFeatures, type ScriptSetupRanges, type TextRange } from '@vue/language-core';
 import { names } from '../names';
-import { type BlockRewrite, type BlockSlice, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite';
+import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, type TsCode } from '../tsCode';
 import {
 	asType,
@@ -340,8 +340,19 @@ function addTransforms(
 	}
 }
 
+/**
+ * What the transforms that the script generator and the builtin codegen plugins share need of a writer of a script
+ * block, whose cuts are `Slice`: slices of the rewrite for its own writers, and for the writers of a plugin the handles
+ * that each rewrite replays.
+ */
+interface SliceWriter<Slice> {
+	insertBefore(offset: number, code: string | Slice | readonly (string | Slice)[]): void;
+	insertAfter(offset: number, code: string | Slice | readonly (string | Slice)[]): void;
+	cut(node: TextRange['node'], options: { data: { features: number }; placeholder?: string }): Slice;
+}
+
 /** The user's code at `range`, which `placeholder` takes the place of; it maps as script code where it is placed. */
-function cutScriptCode(writer: BlockWriter, range: TextRange, placeholder: string) {
+function cutScriptCode<Slice>(writer: SliceWriter<Slice>, range: TextRange, placeholder: string) {
 	return writer.cut(range.node, { data: { features: scriptFeatures }, placeholder });
 }
 
@@ -350,8 +361,8 @@ function cutScriptCode(writer: BlockWriter, range: TextRange, placeholder: strin
  * `defaultName`, which the statement then reads: a call after the start of its statement is cut and placed before the
  * statement, with the alias, and a call that starts its statement is declared in place.
  */
-export function addDefineWithTypeTransforms(
-	writer: BlockWriter,
+export function addDefineWithTypeTransforms<Slice>(
+	writer: SliceWriter<Slice>,
 	statement: TextRange,
 	callExp: TextRange,
 	typeArg: TextRange | undefined,
@@ -359,7 +370,7 @@ export function addDefineWithTypeTransforms(
 	defaultName: string,
 	typeName: string,
 ) {
-	const alias: (string | BlockSlice)[] = typeArg
+	const alias: (string | Slice)[] = typeArg
 		? [`type ${typeName} = `, cutScriptCode(writer, typeArg, typeName), endOfLine]
 		: [];
 	if (name && identifierRE.test(name)) {

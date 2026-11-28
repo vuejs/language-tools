@@ -12,7 +12,8 @@ import { getUnmappedRanges } from '../lib/result/transformResult';
 import { buildDiagnosticDirectives } from '../lib/result/tsCodeMappings';
 import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
 
-const file = {} as IR;
+// long enough for the offsets of the pieces below: a mapped piece is a range of its source
+const file = { content: ' '.repeat(200) } as IR;
 
 test('reports an unused @vue-expect-error by the directive name the user wrote', () => {
 	const result = runTsc([

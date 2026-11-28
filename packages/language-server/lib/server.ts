@@ -270,13 +270,17 @@ export function startServer() {
 						}
 						const is = getComponentIsBinding(element);
 						const api = await connectTypeScriptApi();
-						return is
-							? await api.getComponentProps(
+						if (is) {
+							return await api.getComponentProps(
 								fileName,
 								template.offset + is.exp.loc.start.offset,
 								is.exp.loc.end.offset - is.exp.loc.start.offset,
-							)
-							: await api.getComponentProps(fileName, getTagNameOffset(template, element));
+							);
+						}
+						const tagNameOffset = getTagNameOffset(template, element);
+						return tagNameOffset === undefined
+							? undefined
+							: await api.getComponentProps(fileName, tagNameOffset);
 					}
 					catch {}
 				},
@@ -356,7 +360,9 @@ export function startServer() {
 						const { template } = script.virtualCode.ir;
 						const element = elementPosition === undefined ? undefined : getElementAt(template, elementPosition);
 						if (element) {
-							if (!template || !await api.isUnresolvedTag(fileName, getTagNameOffset(template, element))) {
+							// a tag that the source does not write is not one to import a component for
+							const tagNameOffset = template && getTagNameOffset(template, element);
+							if (tagNameOffset === undefined || !await api.isUnresolvedTag(fileName, tagNameOffset)) {
 								return;
 							}
 							name = camelize(element.tag);

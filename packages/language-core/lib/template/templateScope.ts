@@ -12,13 +12,8 @@ import {
 	isLiteralWhitelisted,
 	shouldIdentifierSkipped,
 } from './bindingReferences';
-import {
-	getComponentIsBinding,
-	getElementTagOffsets,
-	getModelPropName,
-	getTemplateRef,
-	normalizeAttributeValue,
-} from './elements';
+import { getComponentIsBinding, getModelPropName, getTemplateRef, normalizeAttributeValue } from './elements';
+import { getElementTagOffsets, getWrittenTagOffsets } from './elementTag';
 import { isCompoundExpression, parseInterpolationNode, parseVForAliases } from './templateExpressions';
 
 export interface InlayHintInfo {
@@ -505,7 +500,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 
 	function visitComponent(template: IRTemplate, isVapor: boolean, node: CompilerDOM.ElementNode) {
 		let { tag, props } = node;
-		let [tagOffset, endTagOffset] = getElementTagOffsets(node, template);
+		let [tagOffset, endTagOffset] = getWrittenTagOffsets(node, template);
 		let isExpression = false;
 		if (tag.includes('.')) {
 			isExpression = true;
@@ -570,7 +565,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 
 	function visitElement(template: IRTemplate, isVapor: boolean, node: CompilerDOM.ElementNode) {
 		const [startTagOffset, endTagOffset] = getElementTagOffsets(node, template);
-		visitPropertyAccess(template, node.tag, startTagOffset);
+		// a tag that the source does not write has no expression to visit
+		if (startTagOffset !== undefined) {
+			visitPropertyAccess(template, node.tag, startTagOffset);
+		}
 		if (endTagOffset !== undefined) {
 			visitPropertyAccess(template, node.tag, endTagOffset, true);
 		}
@@ -618,7 +616,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		else {
 			visitElementProps(template, node, props, false);
-			const [startTagOffset] = getElementTagOffsets(node, template);
+			const [startTagOffset] = getWrittenTagOffsets(node, template);
 			const tagRange: [number, number] = [startTagOffset, startTagOffset + node.tag.length];
 			if (nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
 				slots.push({

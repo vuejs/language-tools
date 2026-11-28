@@ -4,7 +4,9 @@ import { buildMappings } from '../lib/mappings/codeMappings';
 import { navigationFeatures } from '../lib/mappings/features';
 import type { IR, IRBlock } from '../lib/types';
 
-const file = {} as IR;
+// long enough for the offsets of the pieces below: a mapped piece is a range of its source
+const content = ' '.repeat(50);
+const file = { content } as IR;
 
 test('maps each piece with a marker by itself', () => {
 	expect(buildMappings([
@@ -13,7 +15,7 @@ test('maps each piece with a marker by itself', () => {
 		'\n\n',
 		{ source: file, start: 40, end: 40, data: { features: 0 }, text: '' },
 		{
-			source: { name: 'template', offset: 0 } as IRBlock,
+			source: { name: 'template', offset: 0, content } as IRBlock,
 			start: 5,
 			end: 7,
 			data: { features: 0, kind: SpanMapKind.Atom },

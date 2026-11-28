@@ -560,7 +560,13 @@
 			"path": "./#6307/tsconfig.json"
 		},
 		{
+			"path": "./#6308/tsconfig.json"
+		},
+		{
 			"path": "./#6315/tsconfig.json"
+		},
+		{
+			"path": "./#6345/tsconfig.json"
 		},
 		{
 			"path": "./_failed_#3632/tsconfig.json"

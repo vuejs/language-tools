@@ -12,7 +12,7 @@ import {
 	type VuePluginError,
 } from '@vue/language-core';
 import { getStartEnd } from '@vue/language-core/lib/typescript/nodes';
-import type { Piece, RewriteCode, RewriteCutOptions, RewriteSlice } from 'muggle-string';
+import type { Piece, RewriteCode } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { BlockRewrite, BlockSlice, BlockWriter, ScriptBlock } from './rewrite/blockRewrite';
 import type { ComponentExports } from './script';
@@ -220,11 +220,21 @@ export interface VueCodegenData {
 	features: number;
 }
 
-/** A node that a writer cut from its block, with the edits in it; it renders wherever it is inserted or placed. */
-export type VueCodegenSlice = RewriteSlice<IRBlock, { data: VueCodegenData }>;
+/**
+ * A node that a writer cut from its block, with the edits in it; it renders wherever it is inserted or placed. It is a
+ * handle of the plugin, not a slice of a rewrite: each rewrite of the script blocks replays the cut as a slice of its
+ * own.
+ */
+export type VueCodegenSlice = PluginSlice;
 
 /** Code that a writer inserts: pieces, slices, and arrays of them. */
-export type VueCodegenCode = RewriteCode<IRBlock, { data: VueCodegenData }>;
+export type VueCodegenCode = VueCodegenPiece | VueCodegenSlice | readonly VueCodegenCode[];
+
+/** The data of the chars of a cut, and the code that takes its place where it is cut from. */
+export interface VueCodegenCutOptions {
+	data: VueCodegenData;
+	placeholder?: VueCodegenCode;
+}
 
 /** The writers of the script blocks of the file, for one plugin. */
 export interface VueCodegenWriters {
@@ -250,7 +260,7 @@ export interface VueCodegenWriter {
 	 * wherever the slice is placed, and `placeholder` takes its place; a slice that the generated code places
 	 * nowhere throws, as `replace` removes code.
 	 */
-	cut(node: ts.Node, options: RewriteCutOptions<IRBlock, { data: VueCodegenData }>): VueCodegenSlice;
+	cut(node: ts.Node, options: VueCodegenCutOptions): VueCodegenSlice;
 }
 
 /**
@@ -302,7 +312,7 @@ export interface ScriptRewrites {
  * A slice that a writer of a plugin cut: a handle that renders nothing, as each rewrite of the script blocks replays it
  * as a slice of its own.
  */
-export class PluginSlice implements VueCodegenSlice {
+export class PluginSlice {
 	constructor(
 		readonly plugin: string,
 		/** The data of the chars of the cut. */
@@ -649,8 +659,7 @@ function createWriter(
 		},
 		cut(node, options) {
 			checkNode(node);
-			const features = (options as Partial<RewriteCutOptions<IRBlock, { data: VueCodegenData }>> | undefined)?.data
-				?.features;
+			const features = (options as Partial<VueCodegenCutOptions> | undefined)?.data?.features;
 			if (!Number.isInteger(features)) {
 				throw new TypeError(`The codegen plugin '${plugin}' cut with features that are not an integer.`);
 			}

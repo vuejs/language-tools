@@ -116,8 +116,8 @@ importers:
         specifier: ^3.2.1
         version: 3.2.1
       muggle-string:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.6
+        version: 1.0.6
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1
@@ -150,8 +150,8 @@ importers:
         specifier: ^3.2.1
         version: 3.2.1
       muggle-string:
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.6
+        version: 1.0.6
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1
@@ -2044,9 +2044,9 @@ packages:
     resolution: {integrity: sha512-YA7LTVUWYr0M9W9J/SFC1iLo/XDPKR2uX2MWMxq39cWdtuTaTrkG7QpWNE6vP4dPQ/UKy5pXE7L1uBfJGysVaw==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
-  muggle-string@1.0.0:
-    resolution: {integrity: sha512-TIHQgdyxVPc6+vjbhx7dC6J7vKD6jvmSKEqkfRqoDmFB0wiq8N154HiZf1nz0ul19caDgJ3ndg8uKjSVNDq+Qg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
+  muggle-string@1.0.6:
+    resolution: {integrity: sha512-kB/+YLCZXJP3ippQ1c3NG376og/Qz+pfojyYHKFQYf+2b43HJwGDy9tEY3HQfeAcrwqiuYg/Oe1ICQeNSviDTw==}
+    engines: {node: '>=12'}
 
   mute-stream@3.0.0:
     resolution: {integrity: sha512-dkEJPVvun4FryqBmZ5KhDo0K9iDXAwn08tMLDinNdRBNPcYEDiWYysLcc6k3mjTMlbP9KyylvRpd4wFtwrT9rw==}
@@ -3976,11 +3976,11 @@ snapshots:
 
   muggle-pug@0.1.0:
     dependencies:
-      muggle-string: 1.0.0
+      muggle-string: 1.0.6
       pug-lexer: 5.0.1
       pug-parser: 6.0.0
 
-  muggle-string@1.0.0: {}
+  muggle-string@1.0.6: {}
 
   mute-stream@3.0.0: {}
 

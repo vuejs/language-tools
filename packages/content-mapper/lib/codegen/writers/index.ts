@@ -1,5 +1,5 @@
 import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '@vue/language-core';
-import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
 
 export const newLine = `\n`;
 export const endOfLine = `;${newLine}`;
@@ -104,8 +104,9 @@ export function* generateTerminator(block: IRScript | IRScriptSetup, start: numb
 			const diagEnd = diag.start + diag.length;
 			if (diagStart >= textEnd && diagEnd <= end) {
 				// map the synthesized terminator to the end of the section, so that
-				// truncation parse errors resolve back to the original block
-				yield mapped(';', block, end, { features: 0 });
+				// truncation parse errors resolve back to the original block; it stands for no char of the block, so
+				// it maps to the point there, not to a char after it, which the end of the block does not have
+				yield { source: block, start: end, end, data: { features: 0 }, text: ';' };
 				yield newLine;
 				break;
 			}
