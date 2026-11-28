@@ -5,13 +5,15 @@ import { type CodeBoundary, mapped, synthesizedIgnore, type TsPiece } from '../l
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../lib/protocol';
 import { buildDiagnosticDirectives, buildMappings } from '../lib/result/tsCodeMappings';
 
-const file = {} as IR;
+// long enough for the offsets of the pieces below: a mapped piece is a range of its source
+const content = ' '.repeat(200);
+const file = { content } as IR;
 
 const navigation = { features: navigationFeatures };
 const navigationAndCompletion = { features: navigationFeatures | completionFeatures };
 const none = { features: 0 };
 const end: CodeBoundary = { end: true };
-const template = { name: 'template', offset: 0 } as IRBlock;
+const template = { name: 'template', offset: 0, content } as IRBlock;
 
 function seg(
 	virtualStart: number,
