@@ -89,10 +89,15 @@ function narrowsPropertyAccess(
 	return !!getTypeScriptAST(options.typescript, options.template, `(${code})`).forEachChild(visit);
 }
 
-/** Whether the generated code reads the reference by its name, which a block scope within may declare again. */
-function readsByName(options: TemplateCodegenOptions, { name, local }: TemplateReference) {
+/**
+ * Whether the generated code reads the reference by its name, which a block scope within may declare again. A local of
+ * the expression itself, like the parameter of a callback, is no such name: no code out of the expression reads it, and
+ * it is no member of a block scope.
+ */
+function readsByName(options: TemplateCodegenOptions, { name, local, member }: TemplateReference) {
 	return local
-		|| options.setupConsts.has(name)
-		|| options.setupRefs.has(name)
-		|| options.setupBindings.has(name);
+		? member
+		: options.setupConsts.has(name)
+			|| options.setupRefs.has(name)
+			|| options.setupBindings.has(name);
 }

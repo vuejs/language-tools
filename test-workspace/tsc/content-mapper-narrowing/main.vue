@@ -52,6 +52,10 @@ const select = (id: number) => id;
 			</template>
 		</div>
 	</template>
+	<!-- the parameter of a callback in a condition is no name that a loop within declares again -->
+	<div v-if="maybe && rows.some(row => row.meta)">
+		<button v-for="row in rows" @click="select(maybe.length); select(row.meta?.id ?? 0)" />
+	</div>
 	<!-- @vue-ignore -->
 	{{ Status.Active }}
 	<div v-if="Status.Active">{{ Status.Active }}</div>
