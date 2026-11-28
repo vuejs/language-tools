@@ -24,7 +24,16 @@ import { identifierRE } from './writers';
  * context of its entry, and gives the plugin of the file. It must be a pure function of `file` and `ctx`: no file
  * system, no environment, no cache shared across projects. An exception of it or of what it gives propagates.
  */
-export type VueCodegenPlugin = (file: VueCodegenFile, ctx: VuePluginContext) => VueCodegenFilePlugin;
+export type VueCodegenPlugin = (file: VueCodegenFile, ctx: VueCodegenContext) => VueCodegenFilePlugin;
+
+export interface VueCodegenContext extends VuePluginContext {
+	/**
+	 * The directory that the options of the entry resolve from, as its `plugins` do: the directory of the tsconfig of
+	 * the project, or the working directory of the mapper for a project without one. A relative path in `config`
+	 * resolves from it.
+	 */
+	projectDirectory: string;
+}
 
 export interface VueCodegenFile {
 	/** The TS 7.1 AST API that parsed the IR's script ASTs. */
@@ -279,6 +288,7 @@ export interface CodegenPlugin {
  */
 export function loadCodegenPlugins(
 	vueCompilerOptions: VueCompilerOptions,
+	projectDirectory: string,
 ): { plugins: CodegenPlugin[]; errors: VuePluginError[] } {
 	const plugins: CodegenPlugin[] = [];
 	const errors: VuePluginError[] = [];
@@ -293,7 +303,7 @@ export function loadCodegenPlugins(
 			errors.push({ plugin: name, message: 'The `codegen` export must be a function.' });
 			continue;
 		}
-		const ctx: VuePluginContext = { config, vueCompilerOptions };
+		const ctx: VueCodegenContext = { config, vueCompilerOptions, projectDirectory };
 		plugins.push({
 			name,
 			create: (file, names) => checkFilePlugin(name, file.ir, names, (codegen as VueCodegenPlugin)(file, ctx)),

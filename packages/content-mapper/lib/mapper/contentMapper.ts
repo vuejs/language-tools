@@ -24,6 +24,8 @@ interface ProjectConfiguration {
 	languageFeatures: boolean;
 	vueOptions: vue.VueCompilerOptions;
 	pluginFiles: string[];
+	/** The directory that the options resolve from, which the codegen plugins get. */
+	projectDirectory: string;
 	/** The `codegen` exports of the entries of `plugins`, in order. */
 	codegenPlugins: CodegenPlugin[];
 	/** Why entries of `plugins`, or the `format`, have no effect. */
@@ -160,15 +162,17 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 			configFileName || undefined,
 			state.params.options,
 		);
-		const ts = loadTypeScript(resolveTypeScriptPackageJson(getProjectDirectory(configFileName || undefined)));
+		const projectDirectory = getProjectDirectory(configFileName || undefined);
+		const ts = loadTypeScript(resolveTypeScriptPackageJson(projectDirectory));
 		const pipeline = vue.createIRPipeline(ts, vueOptions);
-		const codegen = loadCodegenPlugins(vueOptions);
+		const codegen = loadCodegenPlugins(vueOptions, projectDirectory);
 		const configuration: ProjectConfiguration = {
 			ts,
 			pipeline,
 			languageFeatures,
 			vueOptions,
 			pluginFiles,
+			projectDirectory,
 			codegenPlugins: codegen.plugins,
 			pluginErrors: [...pluginErrors, ...pipeline.errors, ...codegen.errors],
 			files: new Map(),
@@ -203,6 +207,8 @@ function createIdentity(params: OpenProjectParams, configuration: ProjectConfigu
 			params.options ?? null,
 			configuration.languageFeatures,
 			vueOptions,
+			// what a codegen plugin generates can depend on the directory, which it gets
+			configuration.codegenPlugins.length ? configuration.projectDirectory : null,
 			configuration.pluginFiles.map(fileName => {
 				const content = readFileIfExists(fileName) ?? null;
 				// A package is identified by its version, not by the rest of its manifest

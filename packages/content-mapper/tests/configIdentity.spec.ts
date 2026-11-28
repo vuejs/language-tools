@@ -155,6 +155,21 @@ test('plugins that fail to load are reported as option diagnostics', () => {
 	]);
 });
 
+test('projects in different directories share an identity unless a codegen plugin can read the directory', () => {
+	const files = {
+		'tsconfig.json': '{}',
+		'codegen.cjs': `exports.codegen = () => ({});\n`,
+		'ir.cjs': plugin('ir'),
+	};
+	const first = createProject('project-directory-a', files);
+	const second = createProject('project-directory-b', files);
+	const withCodegen = { target: 3.5, plugins: ['./codegen.cjs'] };
+	const withoutCodegen = { target: 3.5, plugins: ['./ir.cjs'] };
+
+	expect(open(first, withCodegen).configIdentity).not.toBe(open(second, withCodegen).configIdentity);
+	expect(open(first, withoutCodegen).configIdentity).toBe(open(second, withoutCodegen).configIdentity);
+});
+
 test('codegen exports that are not codegen plugins are reported as option diagnostics', () => {
 	const configFileName = createProject('codegen-diagnostics', {
 		'tsconfig.json': '{}',
