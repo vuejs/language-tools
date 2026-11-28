@@ -36,7 +36,7 @@ export function* generateInterpolation(
 	suffix: string = '',
 	omit: readonly (readonly [start: number, end: number])[] = [],
 	noRename: readonly (readonly [start: number, end: number])[] = [],
-): Generator<TsCode> {
+): Generator<TsPiece> {
 	if (prefix) {
 		yield prefix;
 	}
@@ -115,7 +115,7 @@ export function* generateInterpolation(
 			frames[frames.length - 1]!.add(name);
 		}
 
-		const codes: TsCode[] = isShorthand ? [mapped(name, block, start + offset, marker), `: `] : [];
+		const codes: TsPiece[] = isShorthand ? [mapped(name, block, start + offset, marker), `: `] : [];
 		codes.push(...generateIdentifier(
 			options,
 			ctx,
@@ -137,7 +137,7 @@ export function* generateInterpolation(
 		}
 	}
 
-	const pieces: TsCode[] = [];
+	const pieces: TsPiece[] = [];
 	const sink = (piece: Piece<RewriteOrigin<Source, { data: TsCodeData }>>) => {
 		pieces.push(
 			typeof piece !== 'string' && piece.source === expression
@@ -180,7 +180,7 @@ export function* generateInterpolation(
 	 * Replaces the reference at `from`..`to` with `codes`. A reference of no char, which a parse error gives, maybe
 	 * past the end of `code`, inserts them, inside the code of the function bodies that open there.
 	 */
-	function replaceReference(from: number, to: number, codes: TsCode | TsCode[]) {
+	function replaceReference(from: number, to: number, codes: TsPiece | TsPiece[]) {
 		if (from < to) {
 			rewrite.replace(from, to, codes);
 		}
@@ -353,15 +353,15 @@ interface IdentifierOptions {
 //   every position; narrowing then works on the `.value` reference chain
 // - other bindings → `__VLS_unwrap` (plain reads keep the original type)
 // - otherwise → `__VLS_ctx.<name>`
-export function* generateIdentifier(
+export function* generateIdentifier<Code extends TsCode>(
 	options: IdentifierOptions,
 	ctx: TemplateCodegenContext,
-	codes: Iterable<TsCode>,
+	codes: Iterable<Code>,
 	{ name, local, inTypeQuery, isNewOperand }: TemplateReference,
 	source: CodeSource,
 	start: number,
 	end: number,
-): Generator<TsCode> {
+): Generator<Code | TsPiece> {
 	if (options.setupConsts.has(name) || local) {
 		yield* codes;
 	}
