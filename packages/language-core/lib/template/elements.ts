@@ -13,6 +13,10 @@ export function normalizeAttributeValue(node: CompilerDOM.TextNode) {
 	return [source, start.offset] as const;
 }
 
+/**
+ * The offsets in the content of `template` of the tag of `node`: of its start tag, and of its end tag if it has one.
+ * The first is -1 when the source does not write the tag, as the `div` that Pug adds to `.foo`.
+ */
 export function getElementTagOffsets(
 	node: CompilerDOM.ElementNode,
 	template: IRTemplate,

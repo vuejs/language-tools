@@ -324,17 +324,27 @@ export function* generateElement(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
-	const [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
+	// reported at the tag maps to the point where the element starts
+	const isImplicitTag = tagOffset < 0;
+	const startTagOffset = isImplicitTag ? node.loc.start.offset : tagOffset;
+	const startTagEndOffset = isImplicitTag ? startTagOffset : startTagOffset + node.tag.length;
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	yield `${names.asFunctionalElement0}(${names.intrinsics}`;
-	yield* generatePropertyAccess(
-		options,
-		ctx,
-		node.tag,
-		startTagOffset,
-		{ features: semanticFeatures | navigationFeatures },
-	);
+	if (isImplicitTag) {
+		yield identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
+	}
+	else {
+		yield* generatePropertyAccess(
+			options,
+			ctx,
+			node.tag,
+			startTagOffset,
+			{ features: semanticFeatures | navigationFeatures },
+		);
+	}
 	if (endTagOffset !== undefined) {
 		yield `, `;
 		yield names.intrinsics;
@@ -350,7 +360,7 @@ export function* generateElement(
 	const boundary = yield* Boundary.start(
 		options.template,
 		startTagOffset,
-		startTagOffset + node.tag.length,
+		startTagEndOffset,
 		{ features: 0 },
 	);
 	yield `{${newLine}`;
