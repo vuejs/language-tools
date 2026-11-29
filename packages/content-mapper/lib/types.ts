@@ -247,7 +247,7 @@ export interface IRPipeline {
  * plugin takes part in a mode by exporting its key.
  */
 export interface VuePluginModule {
-	/** Changes how the IR is built, so every IR builder reads it: Content Mappers built on language-core, the language server and vue-component-meta. */
+	/** Changes how the IR is built, so every IR builder reads it: this Content Mapper, other Content Mappers built on its IR, and the language server. */
 	ir?: VueIRPlugin | ((ctx: VuePluginContext) => VueIRPlugin);
 	/** Contributions to the TS code that `@vue/content-mapper` generates, which defines and reads it alone (`VueCodegenPlugin`). */
 	codegen?: unknown;

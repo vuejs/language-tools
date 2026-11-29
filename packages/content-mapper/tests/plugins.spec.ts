@@ -7,7 +7,7 @@ import type { VueCompilerOptions, VueFormatResult } from '../lib/types';
 import { createSnapshot, ts } from './typescript';
 
 const legacyMessage =
-	'VueLanguagePlugin functions are no longer supported; export `{ ir: … }` (see language-core README)';
+	'VueLanguagePlugin functions are no longer supported; export `{ ir: … }` (see the @vue/content-mapper README)';
 
 function withPlugins(modules: Record<string, unknown>, options: Partial<VueCompilerOptions> = {}): VueCompilerOptions {
 	return {

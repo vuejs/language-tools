@@ -58,7 +58,7 @@ export function loadTypeScript(packageJsonPath?: string): TypeScript {
 			const retained = api.createSourceFile(fileName, sourceText, { scriptKind });
 			retained.dispose();
 			const sourceFile = retained.sourceFile;
-			// Interim: the API returns no parse diagnostics (upstream ask TS-3). language-core only reads them for code
+			// Interim: the API returns no parse diagnostics (upstream ask TS-3). The code generator only reads them for code
 			// cut off at the end, so they are approximated by the erroneous nodes that reach the end of the code; exit:
 			// read the parse diagnostics that TS-3 returns.
 			let parseDiagnostics: { start: number; length: number }[] | undefined;

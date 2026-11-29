@@ -236,7 +236,7 @@ export function createTemplateCodegenContext(
 
 	// template scope -------------------------------------------------------------
 
-	/** The scope analysis of an expression; the code generation of every expression reads it from language-core. */
+	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
 	function getExpression(block: IRBlock, start: number, code: string) {
 		const expression = templateScope.expressions.get(block)?.get(start);
 		if (expression?.code !== code) {

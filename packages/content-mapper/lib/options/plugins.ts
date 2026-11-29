@@ -9,7 +9,7 @@ import type {
 } from '../types';
 
 export const legacyPluginMessage =
-	'VueLanguagePlugin functions are no longer supported; export `{ ir: … }` (see language-core README)';
+	'VueLanguagePlugin functions are no longer supported; export `{ ir: … }` (see the @vue/content-mapper README)';
 
 /** The IR contributions of the plugins of `vueCompilerOptions.plugins`, keyed by what they provide. */
 export interface IRPlugins {

@@ -1,9 +1,13 @@
 # Vue TypeScript content mapper
 
 `@vue/content-mapper` transforms Vue single-file components into the
-TypeScript or JavaScript code that TypeScript checks. It parses Vue files with
-`@vue/language-core` and generates that code itself. It implements the TypeScript
+TypeScript or JavaScript code that TypeScript checks. It reads Vue files into an IR
+(intermediate representation) and generates that code from it. It implements the TypeScript
 7.1 Content Mapper protocol.
+
+The parser, the IR and the script analysis are also exported for other tools, such as the Vue
+language server (see [Using the package from code](#using-the-package-from-code)). As of 4.0,
+`@vue/language-core` is merged into this package.
 
 ## Configuration
 
@@ -84,16 +88,130 @@ version, and the plugins participate in cache invalidation: the content of each 
 and the `name@version` of its package, whose `package.json` is watched too.
 
 `plugins` take part in building the IR through their `ir` export (see
-[Plugins](../language-core#plugins)). A plugin that fails to load — a missing module, a module that
+[Plugins](#plugins)). A plugin that fails to load — a missing module, a module that
 throws, a v3 `VueLanguagePlugin` export, or a format or template language that is built in or
 already provided — is reported as an option diagnostic at its `plugins` entry, and a `format` that
 neither the mapper nor a plugin provides is reported at `format`.
 
+## Vue compiler options
+
+The keys of an entry's `options` other than `languageFeatures` are Vue compiler options, which
+`resolveVueCompilerOptions` resolves; the main ones are below. `@vue/language-server` reads them from the entry of a Vue file the same way,
+whichever Content Mapper the entry names, so another Vue Content Mapper that accepts these keys in
+its `options` gets the same language server behavior.
+
+### File handling options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `target` | `number \| 'auto'` | `'auto'` | Vue version. `'auto'` reads from `node_modules/vue/package.json`. |
+| `format` | `string` | `'sfc'` | How files are read: `'sfc'`, `'vitepress'`, `'petite-vue'` (see [Configuration](#configuration)) or one of the `formats` of a plugin. A `format` that nothing provides is an error, and no file is read. |
+| `plugins` | `(string \| { name: string, ... })[]` | `[]` | [Plugins](#plugins) that change how the IR is built, e.g. [`@vue/language-plugin-pug`](../language-plugin-pug), and the code that this mapper generates ([Codegen plugins](#codegen-plugins)). |
+
+### Type checking options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `strictCssModules` | `boolean` | `false` | Strictly check CSS Modules class names. |
+
+### Advanced options
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `lib` | `string` | `'vue'` | Vue package name, used for generating import statements. |
+| `vapor` | `boolean` | `false` | Enable Vapor mode for all Vue SFCs. |
+| `fallthroughAttributes` | `boolean` | `false` | Enable type inference for fallthrough attributes. |
+| `checkRequiredFallthroughAttributes` | `boolean` | `false` | Check required fallthrough attributes. |
+| `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
+| `dataAttributes` | `string[]` | `[]` | Allowed data-* attribute patterns. |
+| `htmlAttributes` | `string[]` | `['aria-*']` | Allowed HTML attribute patterns. |
+| `resolveStyleClassNames` | `boolean \| 'scoped'` | `'scoped'` | Resolve class names in styles. |
+
+### Comment options
+
+A top-level comment of an SFC in the form `<!-- @<option> <value> -->`, where `<value>` is JSON, sets
+that option for the file over the options of the entry, e.g. `<!-- @strictCssModules true -->`. A
+comment does not set `target`, `typesRoot` or `plugins`; they stay as the entry resolves them. A
+comment keeps the macro lists that the plugins of the entry add, and a macro list that it sets
+replaces them.
+
+## Plugins
+
+A `plugins` entry names a module, resolved from the directory of the tsconfig (the working directory
+of the mapper for a project without one); an object entry passes the rest of its keys to the module
+as its `config`. A module takes part in a mode by exporting its key, so nothing switches modes:
+
+```ts
+import type { VuePluginModule } from '@vue/content-mapper';
+
+// Changes the IR, so every IR builder reads it: this mapper, other Content Mappers built on the IR of
+// @vue/content-mapper, and the language server.
+export const ir: VuePluginModule['ir'] = ({ config, vueCompilerOptions }) => ({
+  // Formats that `format` selects by name.
+  formats: {
+    'my-format': {
+      // The blocks of the file (`VueFormatResult`): each block's `content` at its `offset` in the file, and the
+      // `element` range only for a block written as an element, like the blocks of an SFC. Every block sets its
+      // `lang`; the IR has no default language, and reading the `lang` of a block without one throws.
+      parse(fileName, content) { /* return a VueFormatResult */ },
+      update(oldResult, { start, end, newText }) { /* optional: return a new result that keeps the objects of oldResult for the untouched blocks (oldResult itself for an edit that changes nothing) without changing oldResult, or undefined to parse the file again */ },
+    },
+  },
+  // Template languages, by the `lang` of `<template>`: the HTML of `source`, as the pieces of muggle-string
+  // (`Piece`): new text, and `{ start, end, text? }` ranges of `source`.
+  templateCompilers: {
+    'my-lang'(source) {
+      return { pieces: toPieces(source) };
+    },
+  },
+  // Applied in `plugins` order to the options of every template compiler.
+  resolveTemplateCompilerOptions(options) {
+    return options;
+  },
+  // Calls to read as a macro of the key, added to `vueCompilerOptions.macros`.
+  macros: {
+    defineProps: ['$defineProps'],
+  },
+});
+```
+
+`ir` is a `VueIRPlugin` or a function of the entry's `config` and the resolved `vueCompilerOptions`
+that returns one. The `codegen` export contributes to the code that this mapper generates
+(`VueCodegenPlugin`, see [Codegen plugins](#codegen-plugins)).
+
+- The `ir` export of a plugin is created once for the resolved `plugins`. Its `macros` add calls to
+  the lists of `vueCompilerOptions.macros`, in `plugins` order, after the lists of the options, so the
+  resolved options name every macro call that the IR reads. Such a call is that macro, typed as it; a
+  call whose value differs (e.g. refs of the props) is not one, and declares what it adds through the
+  `codegen` export. A key that is not a macro, or a value that is not a list of names, is a load error.
+- A format or template language belongs to the one plugin that provides its key. Providing a built-in
+  key (`sfc`, `vitepress`, `petite-vue`, `html`, `md`) or a key of an earlier plugin is a load error,
+  and that key of the plugin is not used.
+- A template language only converts to HTML (`TemplateHTML`). The host compiles the text of the pieces
+  and gives every location of the AST, and of the compiler's errors and warnings, the offsets of
+  `source`: an HTML offset into a range gets the source offset as far into it, up to its end; one that
+  several ranges cover, their ends included, gets the greatest source offset, one that no range covers
+  gets -1 (no source), and a location of which only one end has a source gets -1 at both ends.
+  `ignoreError(error, html)` drops compiler errors that come from the conversion rather than the
+  template; `html` is the text of the pieces, which the offsets of `error` index.
+- Script and style blocks are always read by the built-in compilers: the script AST is a TypeScript
+  `SourceFile`, and the style scanner does not depend on the style language.
+- The embedded documents of the language service are built in, including the document of a `pug`
+  template, so a plugin has no part in them.
+- A module that exports a function, an array, or an object with `version` is a `VueLanguagePlugin` of
+  v3 and fails to load with: "VueLanguagePlugin functions are no longer supported; export `{ ir: … }`
+  (see the @vue/content-mapper README)".
+
+The mapper reports the plugins that fail to load as option diagnostics (see
+[Configuration](#configuration)). It watches each plugin's entry file and the `package.json` of its
+package, and the language server creates a project's IR again when one of them changes.
+
 ## Codegen plugins
 
 A plugin module may also export `codegen`, which contributes to the code that this mapper
-generates. It is defined and read by `@vue/content-mapper` alone: the language server and
-vue-component-meta never load it, and other Content Mappers may ignore it.
+generates. It is defined and read by `@vue/content-mapper` alone: the language server never loads
+it, and other Content Mappers may ignore it. vue-component-meta loads no plugin itself; it reads
+components through the Content Mappers of the tsconfig.
 
 ```js
 // route-plugin.js, listed as `{ "name": "./route-plugin.js" }` in `plugins`:
@@ -254,6 +372,8 @@ depending on generated names: wrapping the template (e.g. checking its root as t
 a layout component), template expressions in custom blocks, and intersecting a type into the default
 export.
 
+## Generated code
+
 Each transform selects its virtual extension through the Content Mapper
 protocol, following the `lang` of the file's script blocks: `.ts` for `lang="ts"`,
 `.tsx` for `lang="tsx"`, `.js` for plain JavaScript and `.jsx` for `lang="jsx"`.
@@ -262,3 +382,72 @@ checked like other JavaScript files (`checkJs` / `@ts-check`).
 
 Vue template `@vue-ignore` and `@vue-expect-error` comments are emitted through
 TypeScript content-mapper diagnostic directive mappings.
+
+## Using the package from code
+
+TS 7.1 starts the mapper as `node server.js`, as `typescript.contentMapper` of `package.json`
+declares; `server.js` is the only module with side effects, and is not meant to be imported. The
+other entries are for code that builds on the mapper. None of them depends on Volar.
+
+| Entry | Exports | For |
+| :--- | :--- | :--- |
+| `@vue/content-mapper` | The parser (`parse`), the IR (`createIRPipeline`, `createVueSource`) and its analysis, the options (`resolveVueCompilerOptions`, `VueCompilerOptions`), the plugin types (`VuePluginModule`, `VueIRPlugin`, `VueCodegenPlugin`, ...), the mapping features (`scriptFeatures`, ...) and the protocol types (`SpanMapKind`, `SpanMapFeature`, ...) | Plugin authors, and editor packages such as the language server; it loads no code generation |
+| `@vue/content-mapper/mapper` | `createContentMapper`, `resolveMapperOptions`, `getProjectDirectory`, `toOptionDiagnostics`, `OptionDiagnosticCode` | The author of another Content Mapper that runs the transform of this one under its own `name`, `diagnosticSource` and `toOptionDiagnostics` |
+| `@vue/content-mapper/stdio` | `runMapperServer(mapper)`, which serves a `ContentMapper` over stdio as `server.js` does | The process of such a Content Mapper |
+| `@vue/content-mapper/typescript` | `loadTypeScript`, `resolveTypeScriptModule`, `resolveTypeScriptPackageJson` | Code that needs the `ts` argument below |
+
+A codegen plugin imports values such as `scriptFeatures` from `@vue/content-mapper`. The Volar
+language plugin of the editor, `createVueLanguagePlugin`, is in
+[`@vue/language-service`](../language-service).
+
+### `createVueSource`
+
+Reads a Vue file into its IR and script analysis, without any embedded or generated code. It updates
+in place when given a new snapshot.
+
+```typescript
+import { createIRPipeline, createVueSource } from '@vue/content-mapper';
+
+const pipeline = createIRPipeline(ts, vueCompilerOptions);
+const source = createVueSource(ts, vueCompilerOptions, pipeline, fileName, snapshot);
+source.ir; // the blocks of the file
+source.analysis; // what its script blocks declare
+source.update(newSnapshot);
+```
+
+`ts` is the TypeScript 7 `typescript/ast` module plus a synchronous `createSourceFile`, which
+TypeScript 7 only offers through its API process; `loadTypeScript` from
+`@vue/content-mapper/typescript` builds it from `typescript/sync`, and the mapper and
+`@vue/language-server` use that. `snapshot` is a `SourceSnapshot` (`getText`, `getLength`,
+`getChangeRange`), which a Volar `IScriptSnapshot` is.
+
+`createIRPipeline` builds the IR of every file by `vueCompilerOptions.format`, with the built-in
+compilers and the `ir` exports of `vueCompilerOptions.plugins` ([Plugins](#plugins)). Its `errors`
+list the plugins, or the parts of them, that have no effect. A host creates one pipeline per
+`contentMappers` entry and gives it only the files of that entry's `extensions`. Nothing in the IR
+depends on other entries: like `@vue/compiler-sfc`, a template tag refers to the `<script setup>`
+binding of its name whatever it is imported from, and a file's own component name is its file name
+without the last extension.
+
+### `parse`
+
+Reads the blocks of Vue SFC source code into a `VueFormatResult`, at the offsets of the source.
+
+```typescript
+import { parse } from '@vue/content-mapper';
+
+const result = parse(`
+<template>
+  <div>{{ msg }}</div>
+</template>
+<script setup lang="ts">
+const msg = 'Hello'
+</script>
+`);
+
+// result.template: { content, offset, lang, element: { start, end } }
+// result.scriptSetup
+// result.styles
+// result.errors
+// result.vapor: whether `<script setup>` or `<template>` has `vapor`
+```
