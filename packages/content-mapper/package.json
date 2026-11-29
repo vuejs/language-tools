@@ -10,7 +10,9 @@
 		"types",
 		"README.md"
 	],
-	"sideEffects": true,
+	"sideEffects": [
+		"./server.js"
+	],
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/vuejs/language-tools.git",
