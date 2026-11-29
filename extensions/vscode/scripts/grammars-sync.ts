@@ -19,7 +19,9 @@ function computeChecksum(content: string | Buffer): string {
 
 async function fetchWithChecksum(url: string) {
 	console.log(`Downloading ${url}...`);
-	const res = await fetch(url);
+	// GitHub answers anonymous requests of some files with 429; a token of any account is not limited like that
+	const token = process.env.GITHUB_TOKEN;
+	const res = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
 	if (!res.ok) {
 		throw new Error(`Failed to download ${url}: ${res.status} ${res.statusText}`);
 	}

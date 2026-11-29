@@ -25,3 +25,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: npm run test
+        env:
+          # the grammar tests download the grammars of VS Code from GitHub
+          GITHUB_TOKEN: ${{ github.token }}
