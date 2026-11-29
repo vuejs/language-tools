@@ -1,6 +1,6 @@
-import { SpanMapFeature } from '@volar/language-core';
 import * as path from 'path-browserify';
 import { navigationFeatures, scriptFeatures } from '../../mappings/features';
+import { SpanMapFeature } from '../../protocol';
 import type { ScriptRanges } from '../../script/scriptRanges';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
 import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';

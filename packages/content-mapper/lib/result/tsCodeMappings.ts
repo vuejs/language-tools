@@ -1,7 +1,7 @@
-import { isCompletionEnabled, SpanMapKind, type SpanMapSegment } from '@volar/language-core';
 import { rewritePieceText } from 'muggle-string';
+import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { isSynthesizedIgnore, OpenRanges, type TsPiece } from '../codegen/tsCode';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../protocol';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy, SpanMapFeature, SpanMapKind } from '../protocol';
 import type { VueCodeMarker } from '../types';
 
 interface Entry {
@@ -33,7 +33,7 @@ function fromGroup(group: Entry[]): SpanMapSegment[] {
 		&& !last.length
 		&& content.sourceStart === atom.originalStart
 		&& content.length === atom.originalEnd - atom.originalStart
-		&& isCompletionEnabled(content.info.features)
+		&& !!(content.info.features & SpanMapFeature.Completion)
 	) {
 		atom.features = 0;
 		return [atom, toMapping(content)];

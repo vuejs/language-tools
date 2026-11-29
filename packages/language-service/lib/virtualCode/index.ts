@@ -1,12 +1,9 @@
+import { type IScriptSnapshot, SpanMapKind, type SpanMapSegment, type VirtualCode } from '@volar/language-service';
 import {
 	allFeatures,
 	createVueSource,
 	type IRPipeline,
-	type IScriptSnapshot,
-	SpanMapKind,
-	type SpanMapSegment,
 	type TypeScript,
-	type VirtualCode,
 	type VueCompilerOptions,
 	type VueSource,
 } from '@vue/content-mapper';

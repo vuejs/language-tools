@@ -1,4 +1,4 @@
-import { SpanMapFeature } from '@volar/language-core';
+import { SpanMapFeature } from '../protocol';
 
 export const completionFeatures = SpanMapFeature.Completion
 	| SpanMapFeature.AutoInsert;

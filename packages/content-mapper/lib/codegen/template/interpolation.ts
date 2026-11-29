@@ -1,6 +1,6 @@
-import { SpanMapFeature, SpanMapKind } from '@volar/language-core';
 import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
 import { completionFeatures } from '../../mappings/features';
+import { SpanMapFeature, SpanMapKind } from '../../protocol';
 import type { TemplateReference } from '../../template/templateScope';
 import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types';
 import { names } from '../names';

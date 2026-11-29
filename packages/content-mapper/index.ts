@@ -19,7 +19,6 @@ export * from './lib/protocol';
 export * from './lib/formats/parseSfc';
 export * from './lib/ir/irPipeline';
 export * from './lib/ir/vueSource';
-export * from './lib/mappings/codeMappings';
 export {
 	allFeatures,
 	completionFeatures,
@@ -44,5 +43,3 @@ export * from './lib/types';
 export * from './lib/typescript/nodes';
 
 export { createScriptAnalysis, getScriptLang, type ScriptAnalysis } from './lib/ir/scriptAnalysis';
-
-export * from '@volar/language-core';

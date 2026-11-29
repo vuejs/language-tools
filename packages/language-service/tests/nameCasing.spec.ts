@@ -1,6 +1,6 @@
-import { createUriMap, type LanguageServiceContext } from '@volar/language-service';
+import { createLanguage, createUriMap, type LanguageServiceContext } from '@volar/language-service';
 import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
-import { createLanguage, getDefaultCompilerOptions } from '@vue/content-mapper';
+import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript';
 import { describe, expect, it } from 'vitest';
 import { URI } from 'vscode-uri';

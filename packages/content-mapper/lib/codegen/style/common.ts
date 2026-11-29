@@ -1,5 +1,5 @@
-import { SpanMapFeature } from '@volar/language-core';
 import { navigationFeatures } from '../../mappings/features';
+import { SpanMapFeature } from '../../protocol';
 import type { CodeSource, IR, IRAttr } from '../../types';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
 import { identifierRE, newLine } from '../writers';

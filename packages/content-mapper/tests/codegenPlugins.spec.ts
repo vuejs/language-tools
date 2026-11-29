@@ -1,4 +1,3 @@
-import { SpanMapKind } from '@volar/language-core';
 import type { ElementNode } from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
@@ -16,6 +15,7 @@ import {
 import { scriptFeatures } from '../lib/mappings/features';
 import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
+import { SpanMapKind } from '../lib/protocol';
 import { codeToString, type IRScript, type IRScriptSetup } from '../lib/types';
 import { loadTypeScript } from '../lib/typescript/loadTypeScript';
 import { createSnapshot, createSource, generate } from './utils';

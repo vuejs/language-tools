@@ -1,4 +1,3 @@
-import type { IScriptSnapshot } from '@volar/language-core';
 import { computed } from 'alien-signals';
 import { createHash } from 'node:crypto';
 import * as path from 'node:path';
@@ -15,7 +14,7 @@ import type {
 	TransformResult,
 } from '../protocol';
 import { toTransformResult } from '../result/transformResult';
-import type { IRPipeline, TypeScript, VueCompilerOptions, VuePluginError } from '../types';
+import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types';
 import { loadTypeScript, resolveTypeScriptPackageJson } from '../typescript/loadTypeScript';
 import { getProjectDirectory, resolveMapperOptions } from './mapperOptions';
 import { OptionDiagnosticCode } from './optionDiagnostics';
@@ -102,7 +101,7 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		}
 
 		const configuration = getConfiguration(state);
-		const snapshot: IScriptSnapshot = {
+		const snapshot: SourceSnapshot = {
 			getText: (start, end) => params.content.slice(start, end),
 			getLength: () => params.content.length,
 			getChangeRange: () => undefined,

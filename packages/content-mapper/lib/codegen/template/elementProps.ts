@@ -1,8 +1,8 @@
-import { SpanMapKind } from '@volar/language-core';
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize } from '@vue/shared';
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { hyphenateAttr } from '../../names';
+import { SpanMapKind } from '../../protocol';
 import { forEachPropStyleScopedClassReference } from '../../style/scopedClassReferences';
 import { getModelPropName, normalizeAttributeValue } from '../../template/elements';
 import type { IRTemplate, VueCodeMarker } from '../../types';

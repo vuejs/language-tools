@@ -1,4 +1,4 @@
-import type { SpanMapSegment } from '@volar/language-core';
+import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
 import { allFeatures, completionFeatures, navigationFeatures, semanticFeatures } from '../lib/mappings/features';
 import { SpanMapFeature, SpanMapKind } from '../lib/protocol';

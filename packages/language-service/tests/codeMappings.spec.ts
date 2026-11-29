@@ -1,8 +1,7 @@
-import { SpanMapKind } from '@volar/language-core';
+import { SpanMapKind } from '@volar/language-service';
+import { type IR, type IRBlock, navigationFeatures } from '@vue/content-mapper';
 import { expect, test } from 'vitest';
-import { buildMappings } from '../lib/mappings/codeMappings';
-import { navigationFeatures } from '../lib/mappings/features';
-import type { IR, IRBlock } from '../lib/types';
+import { buildMappings } from '../lib/virtualCode/codeMappings';
 
 // long enough for the offsets of the pieces below: a mapped piece is a range of its source
 const content = ' '.repeat(50);

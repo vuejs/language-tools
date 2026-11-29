@@ -100,9 +100,6 @@ importers:
 
   packages/content-mapper:
     dependencies:
-      '@volar/language-core':
-        specifier: workspace:*
-        version: link:../../volar.js/packages/language-core
       '@vue/compiler-dom':
         specifier: ^3.5.0
         version: 3.5.40
@@ -199,6 +196,9 @@ importers:
       alien-signals:
         specifier: ^3.2.1
         version: 3.2.1
+      muggle-string:
+        specifier: ^1.0.6
+        version: 1.0.6
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1

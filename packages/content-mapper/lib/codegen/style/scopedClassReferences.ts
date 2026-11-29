@@ -1,6 +1,6 @@
-import type { SpanMapKind } from '@volar/language-core';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { completionFeatures, navigationFeatures } from '../../mappings/features';
+import type { SpanMapKind } from '../../protocol';
 import { forEachStyleScopedClassReference } from '../../style/scopedClassReferences';
 import type { IRBlock, TypeScript } from '../../types';
 import { names } from '../names';

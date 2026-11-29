@@ -1,7 +1,7 @@
-import type { SpanMapKind } from '@volar/language-core';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { type Piece, rewritePieceText } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { SpanMapKind } from './protocol';
 
 /** The node types of the TypeScript 7 AST API, for packages that do not resolve `typescript` to it. */
 export type { ts };
@@ -46,6 +46,19 @@ export interface ResolvedVuePlugin {
 	config: Record<string, any>;
 	/** The exports of `file`. */
 	module: unknown;
+}
+
+/**
+ * The text of a file at one version, as the IR reads it. A Volar `IScriptSnapshot` is one; the Content Mapper makes
+ * one of the content of a transform request.
+ */
+export interface SourceSnapshot {
+	getText(start: number, end: number): string;
+	getLength(): number;
+	/** How the text changed since `oldSnapshot`, if known, which lets the IR update incrementally. */
+	getChangeRange(
+		oldSnapshot: SourceSnapshot,
+	): { span: { start: number; length: number }; newLength: number } | undefined;
 }
 
 /** The `kind` and `features` of the `SpanMapSegment` a generated segment maps by. */

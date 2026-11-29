@@ -1,5 +1,6 @@
+import type { VirtualCode } from '@volar/language-service';
 import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
-import { getDefaultCompilerOptions, type VirtualCode } from '@vue/content-mapper';
+import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript';
 import { expect, test } from 'vitest';
 import { createVueLanguagePlugin } from '../lib/languagePlugin';

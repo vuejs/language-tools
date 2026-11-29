@@ -1,8 +1,8 @@
-import { SpanMapKind, type SpanMapSegment } from '@volar/language-core';
+import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
 import { type CodeBoundary, mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode';
 import { completionFeatures, navigationFeatures } from '../lib/mappings/features';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../lib/protocol';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy, SpanMapKind } from '../lib/protocol';
 import { buildDiagnosticDirectives, buildMappings } from '../lib/result/tsCodeMappings';
 import type { IR, IRBlock, VueCodeMarker } from '../lib/types';
 

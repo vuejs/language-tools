@@ -39,7 +39,6 @@
 		}
 	},
 	"dependencies": {
-		"@volar/language-core": "workspace:*",
 		"@vue/compiler-dom": "^3.5.0",
 		"@vue/shared": "^3.5.0",
 		"alien-signals": "^3.2.1",
