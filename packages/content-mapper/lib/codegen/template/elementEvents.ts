@@ -10,7 +10,7 @@ import {
 	type VueCodeMarker,
 } from '@vue/language-core';
 import { getTypeScriptAST } from '@vue/language-core/lib/typescript/typescriptAST';
-import { camelize, capitalize } from '@vue/shared';
+import { camelize, capitalize, hyphenate } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { names } from '../names';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
@@ -124,7 +124,7 @@ export function* generateElementEvents(
 		const eventType =
 			`Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, '${propName}', '${emitName}', '${
 				camelize(emitName)
-			}'>>`;
+			}', '${hyphenate(emitName)}'>>`;
 		if (isTsLang(options.scriptLang)) {
 			yield `const ${eventVar}: ${eventType} = {${newLine}`;
 		}

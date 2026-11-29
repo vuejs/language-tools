@@ -391,7 +391,7 @@ function* generateScriptWithExportDefault(
 	});
 
 	yield generateBlockAnchor(script);
-	yield* blockRewrite.render(0, exportDefault.end);
+	yield* blockRewrite.render(0, exportDefault.end, true, false);
 	yield endOfLine;
 	if (templateGenerator) {
 		yield* templateGenerator;

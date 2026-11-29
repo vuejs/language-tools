@@ -11,7 +11,7 @@ import {
 } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TsCode, TsCodeData } from '../tsCode';
-import { generateTerminator } from '../writers';
+import { generateTerminator, newLine } from '../writers';
 
 export type ScriptBlock = IRScript | IRScriptSetup;
 
@@ -40,9 +40,11 @@ export interface BlockRewrite extends BlockWriter {
 	writer(rank: number): BlockWriter;
 	/**
 	 * The code of the text at `start`..`end`, with the edits in it, but for the text of the slices cut from it. `terminate`
-	 * adds the terminator of a truncated copy of the block (#3632).
+	 * adds the terminator of a truncated copy of the block (#3632). With `lineEnd`, the code that follows starts on a
+	 * new line where the text ends its line of the block without a line break (#6346); a caller that ends the
+	 * statement of the text itself passes `false`.
 	 */
-	render(start: number, end: number, terminate?: boolean): TsCode[];
+	render(start: number, end: number, terminate?: boolean, lineEnd?: boolean): TsCode[];
 	/** The code of `slice`, which the rewrite cut, placed in the generated code by itself. */
 	renderSlice(slice: BlockSlice, terminate?: boolean): TsCode[];
 	/** The slices that the writers cut and that have not rendered, which is an error once the code is generated. */
@@ -74,8 +76,10 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 	return {
 		...createWriter(rewrite),
 		writer: rank => createWriter(rewrite.writer(rank)),
-		render: (start, end, terminate = true) =>
-			collect(block, terminate, sink => rewrite.render(start, end, sink, { data: { features: scriptFeatures } })),
+		render: (start, end, terminate = true, lineEnd = true) => [
+			...collect(block, terminate, sink => rewrite.render(start, end, sink, { data: { features: scriptFeatures } })),
+			...lineEnd ? generateLineEnd(block, start, end) : [],
+		],
 		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),
 		unrendered: () => rewrite.unrendered(),
 	};
@@ -94,4 +98,30 @@ function collect(
 		}
 	});
 	return out;
+}
+
+const lineBreakRE = /[\r\n]/;
+
+/**
+ * The line break after the copy of `start`..`end` of `block`, if the text there is the last of its line and has no
+ * line break of its own: it ends the block, or what follows it in the block is on a later line and is not part of the
+ * copy. Without it the generated code after the copy joins the last statement, or a `//` comment, of the user. More
+ * text on the same line gets none, as that would hide a missing separator between the two (#5071).
+ *
+ * The position after the line break maps to the end of the text, as TypeScript extends the edit of a statement
+ * through its line break.
+ */
+function* generateLineEnd(block: ScriptBlock, start: number, end: number): Generator<TsCode> {
+	const before = block.content.slice(start, end);
+	const text = before.trimEnd();
+	if (!text.length || lineBreakRE.test(before.slice(text.length))) {
+		return;
+	}
+	const after = block.content.slice(end);
+	const rest = after.trimStart();
+	if (rest.length && !lineBreakRE.test(after.slice(0, after.length - rest.length))) {
+		return;
+	}
+	yield newLine;
+	yield { source: block, start: end, end, data: { features: scriptFeatures } };
 }
