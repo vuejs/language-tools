@@ -63,6 +63,13 @@ test('feature bits match the host protocol (spanmap.go)', () => {
 	expect(allFeatures).toBe((SpanMapFeature.CodeLens << 1) - 1);
 });
 
+test('the span map enums are those of the installed TS 7.1', () => {
+	// The mapper declares the enums itself, because it must load without `typescript`; TS 7.1 owns their values.
+	const ast: Record<string, unknown> = require('typescript/ast');
+	expect(SpanMapFeature).toEqual(ast.SpanMapFeature);
+	expect(SpanMapKind).toEqual(ast.SpanMapKind);
+});
+
 test('can disable language feature mapping without losing diagnostic spans', () => {
 	expect(toSpanMappings([seg(0, 3, 0, 3, Verbatim, navigationFeatures)], 'abc', 'abc', false))
 		.toEqual([[0, 3, 0, 3, SpanMapKind.Verbatim, 0]]);
