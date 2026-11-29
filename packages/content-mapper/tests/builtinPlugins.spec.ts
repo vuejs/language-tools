@@ -22,7 +22,7 @@ function withMapper<T>(disabled: string | undefined, run: (workspace: string, ma
 			filter: source => {
 				const relative = path.relative(packageRoot, source);
 				return !/^(?:node_modules|tests|scripts)(?:[\\/]|$)/.test(relative)
-					&& (fs.statSync(source).isDirectory() || /\.js$|^package\.json$/.test(relative));
+					&& (fs.statSync(source).isDirectory() || /\.js$|^package\.json$|^types[\\/]/.test(relative));
 			},
 		});
 		fs.symlinkSync(path.join(packageRoot, 'node_modules'), path.join(copy, 'node_modules'), 'junction');

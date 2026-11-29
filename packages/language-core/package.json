@@ -8,8 +8,7 @@
 		"typescript.d.ts",
 		"typescript.js",
 		"lib/**/*.d.ts",
-		"lib/**/*.js",
-		"types"
+		"lib/**/*.js"
 	],
 	"sideEffects": false,
 	"repository": {

@@ -3,7 +3,6 @@ import { posix as path } from 'path-browserify';
 import picomatch from 'picomatch';
 import { hyphenateTag } from '../names';
 import type { RawPlugin, RawVueCompilerOptions, ResolvedVuePlugin, VueCompilerOptions, VuePluginError } from '../types';
-import { getDefaultTypesRoot } from '../typesRoot';
 import { resolvePluginMacros } from './plugins';
 
 export class CompilerOptionsResolver {
@@ -219,7 +218,7 @@ function findPackageJson(
 export function getDefaultCompilerOptions(
 	target = 99,
 	lib = 'vue',
-	typesRoot = getDefaultTypesRoot(),
+	typesRoot?: string,
 ): VueCompilerOptions {
 	const dataAttributes: string[] = [];
 	const htmlAttributes = ['aria-*'];

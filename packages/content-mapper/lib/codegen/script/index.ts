@@ -12,6 +12,7 @@ import {
 	type VueCompilerOptions,
 } from '@vue/language-core';
 import * as path from 'path-browserify';
+import { getDefaultTypesRoot } from '../../typesRoot';
 import { names } from '../names';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite';
@@ -417,7 +418,7 @@ function* generateWholeScript(script: IRScript, blockRewrite: BlockRewrite): Gen
 }
 
 function* generateGlobalTypesReference(
-	{ typesRoot, lib, target }: VueCompilerOptions,
+	{ typesRoot = getDefaultTypesRoot(), lib, target }: VueCompilerOptions,
 	fileName: string,
 ): Generator<TsCode> {
 	let typesPath: string;

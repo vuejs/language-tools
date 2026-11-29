@@ -7,6 +7,7 @@
 		"*.js",
 		"lib/**/*.d.ts",
 		"lib/**/*.js",
+		"types",
 		"README.md"
 	],
 	"sideEffects": true,

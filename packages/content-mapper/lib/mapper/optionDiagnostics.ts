@@ -110,6 +110,9 @@ function validateValue(
 		}
 		return [];
 	}
+	if (key === 'typesRoot') {
+		return typeof value === 'string' ? [] : [invalid(path, `Option 'typesRoot' requires a string.`)];
+	}
 	if (key === 'resolveStyleClassNames') {
 		if (typeof value !== 'boolean' && value !== 'scoped') {
 			return [invalid(path, `Option 'resolveStyleClassNames' requires a boolean or 'scoped'.`)];

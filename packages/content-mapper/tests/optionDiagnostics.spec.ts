@@ -107,6 +107,7 @@ test('reports invalid option values with their path', () => {
 	}]);
 	expect(toOptionDiagnostics({
 		target: '3.5',
+		typesRoot: 1,
 		resolveStyleClassNames: 1,
 		jsxSlots: 'yes',
 		dataAttributes: 'data-*',
@@ -117,6 +118,11 @@ test('reports invalid option values with their path', () => {
 		{
 			path: ['target'],
 			messageText: `Option 'target' requires a number or 'auto'.`,
+			code: OptionDiagnosticCode.InvalidOptionType,
+		},
+		{
+			path: ['typesRoot'],
+			messageText: `Option 'typesRoot' requires a string.`,
 			code: OptionDiagnosticCode.InvalidOptionType,
 		},
 		{

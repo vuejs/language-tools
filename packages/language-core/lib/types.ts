@@ -81,7 +81,8 @@ export type Code = CodePiece<VueCodeMarker>;
 export interface VueCompilerOptions {
 	target: number;
 	lib: string;
-	typesRoot: string;
+	/** The directory of the declarations that generated code references; the code generator has its own without one. */
+	typesRoot: string | undefined;
 	/**
 	 * Selects the format of every file the plugin receives: a built-in one ('sfc' for a Vue SFC, 'vitepress' for
 	 * VitePress markdown, 'petite-vue' for a petite-vue HTML page) or one of the `formats` of a plugin. A host sets it
