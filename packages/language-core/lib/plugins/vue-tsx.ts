@@ -20,10 +20,15 @@ const validLangs = new Set(['js', 'jsx', 'ts', 'tsx']);
 
 const plugin: VueLanguagePlugin = ({
 	modules: { typescript: ts },
+	compilerOptions,
 	vueCompilerOptions,
 }) => {
 	return {
 		version: 2.2,
+
+		requiredCompilerOptions: [
+			'noPropertyAccessFromIndexSignature',
+		],
 
 		getEmbeddedCodes(_fileName, ir) {
 			const lang = computeLang(ir);
@@ -34,7 +39,7 @@ const plugin: VueLanguagePlugin = ({
 			if (serviceScriptRE.test(embeddedFile.id)) {
 				let codegen = tsCodegen.get(ir);
 				if (!codegen) {
-					tsCodegen.set(ir, codegen = useCodegen(ts, vueCompilerOptions, fileName, ir));
+					tsCodegen.set(ir, codegen = useCodegen(ts, compilerOptions, vueCompilerOptions, fileName, ir));
 				}
 				const generatedScript = codegen.getGeneratedScript();
 				embeddedFile.content = [...generatedScript.codes];
@@ -63,6 +68,7 @@ export default plugin;
 
 function useCodegen(
 	ts: typeof import('typescript'),
+	compilerOptions: import('typescript').CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
 	fileName: string,
 	ir: IR,
@@ -213,6 +219,7 @@ function useCodegen(
 		}
 		return generateTemplate({
 			typescript: ts,
+			compilerOptions,
 			vueCompilerOptions: getResolvedOptions(),
 			template: ir.template,
 			isVapor: getIsVapor(),

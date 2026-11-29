@@ -47,15 +47,15 @@ let count = 1;
   const __VLS_template = () => {
   const { count, rows, SOME_CONST } = __VLS_dotValueBindings();
   if (count.value) {
-  __VLS_asFunctionalElement1(__VLS_intrinsics['div'])({
+  __VLS_asFunctionalElement1(__VLS_intrinsics.div)({
   });
   }
   ( rows.value.map(row => row.length) );
   ( rows.value.map(() => SOME_CONST.value.A) );
-  __VLS_asFunctionalElement1(__VLS_intrinsics['button'])({
+  __VLS_asFunctionalElement1(__VLS_intrinsics.button)({
   ...{ onClick: (() => {})},
   });
-  __VLS_asFunctionalElement1(__VLS_intrinsics['button'])({
+  __VLS_asFunctionalElement1(__VLS_intrinsics.button)({
   ...{ onClick: (() => { rows.value.map(function () { return count.value.toFixed(); }) })},
   });
   "

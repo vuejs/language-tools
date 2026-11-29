@@ -1,4 +1,5 @@
 import type { Code, VueCodeInformation } from '../../types';
+import { identifierRE } from '../utils';
 import { generateStringLiteralKey } from '../utils/stringLiteralKey';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
@@ -20,6 +21,10 @@ export function* generatePropertyAccess(
 			code,
 			offset,
 		);
+	}
+	else if (!options.compilerOptions.noPropertyAccessFromIndexSignature && identifierRE.test(code)) {
+		yield `.`;
+		yield [code, 'template', offset, features];
 	}
 	else {
 		yield `[`;
