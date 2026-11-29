@@ -1,14 +1,5 @@
 import { SpanMapKind } from '@volar/language-core';
 import type { ElementNode } from '@vue/compiler-dom';
-import {
-	codeToString,
-	getDefaultCompilerOptions,
-	type IRScript,
-	type IRScriptSetup,
-	resolveCodeOffsets,
-	scriptFeatures,
-} from '@vue/language-core';
-import { loadTypeScript } from '@vue/language-core/typescript';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
 import { useServiceScript } from '../lib/codegen';
@@ -22,6 +13,11 @@ import {
 	type VueCodegenSlice,
 	type VueCodegenWriter,
 } from '../lib/codegen/plugin';
+import { scriptFeatures } from '../lib/mappings/features';
+import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
+import { codeToString, type IRScript, type IRScriptSetup } from '../lib/types';
+import { loadTypeScript } from '../lib/typescript/loadTypeScript';
 import { createSnapshot, createSource, generate } from './utils';
 
 /** The plugin of `codegen`, loaded as the `codegen` export of an entry `name`. */

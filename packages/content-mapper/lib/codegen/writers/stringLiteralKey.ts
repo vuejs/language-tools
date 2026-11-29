@@ -1,4 +1,4 @@
-import type { CodeSource, VueCodeMarker } from '@vue/language-core';
+import type { CodeSource, VueCodeMarker } from '../../types';
 import { Boundary, mapped, type TsCode } from '../tsCode';
 import { identifierRE } from './index';
 

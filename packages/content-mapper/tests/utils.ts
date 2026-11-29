@@ -1,19 +1,15 @@
-import {
-	codeToString,
-	createIRPipeline,
-	createVueSource,
-	getDefaultCompilerOptions,
-	resolveCodeOffsets,
-	type VueCompilerOptions,
-	type VueSource,
-} from '@vue/language-core';
-import { loadTypeScript } from '@vue/language-core/typescript';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { generateServiceScript } from '../lib/codegen';
 import type { CodegenPlugin } from '../lib/codegen/plugin';
+import { createIRPipeline } from '../lib/ir/irPipeline';
+import { createVueSource, type VueSource } from '../lib/ir/vueSource';
+import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
 import { buildMappings } from '../lib/result/tsCodeMappings';
+import { codeToString, type VueCompilerOptions } from '../lib/types';
+import { loadTypeScript } from '../lib/typescript/loadTypeScript';
 
 export const repositoryRoot = path.resolve(__dirname, '../../..');
 

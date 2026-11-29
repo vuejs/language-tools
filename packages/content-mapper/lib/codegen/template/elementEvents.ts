@@ -1,17 +1,11 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import {
-	type CodeSource,
-	getModelPropName,
-	isCompoundExpression,
-	navigationFeatures,
-	scriptFeatures,
-	semanticFeatures,
-	type TypeScript,
-	type VueCodeMarker,
-} from '@vue/language-core';
-import { getTypeScriptAST } from '@vue/language-core/lib/typescript/typescriptAST';
 import { camelize, capitalize, hyphenate } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
+import { getModelPropName } from '../../template/elements';
+import { isCompoundExpression } from '../../template/templateExpressions';
+import type { CodeSource, TypeScript, VueCodeMarker } from '../../types';
+import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import { names } from '../names';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
 import { endOfLine, generateTypedVar, identifierRE, isTsLang, newLine } from '../writers';

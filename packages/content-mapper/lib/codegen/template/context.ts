@@ -1,15 +1,13 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import { completionFeatures } from '../../mappings/features';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol';
 import {
-	completionFeatures,
 	directiveCommentRE,
-	type IRBlock,
-	type IRTemplate,
 	type TemplateBlockScope,
 	type TemplateBlockScopeOwner,
 	type TemplateScope,
-	type VueCodeMarker,
-} from '@vue/language-core';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol';
+} from '../../template/templateScope';
+import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types';
 import { names } from '../names';
 import { isSlice } from '../plugin';
 import { Boundary, isSynthesizedIgnore, mapped, OpenRanges, synthesizedIgnore, type TsCode } from '../tsCode';

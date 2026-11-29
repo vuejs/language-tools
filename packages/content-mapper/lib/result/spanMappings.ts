@@ -1,5 +1,6 @@
-import { allFeatures, completionFeatures, navigationFeatures, type SpanMapSegment } from '@vue/language-core';
+import type { SpanMapSegment } from '@volar/language-core';
 import { fnv1a } from '../hash';
+import { allFeatures, completionFeatures, navigationFeatures } from '../mappings/features';
 import { SpanMapKind, type SpanMapping } from '../protocol';
 
 interface Candidate {

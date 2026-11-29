@@ -1,6 +1,7 @@
-import { codeToString, type IR, resolveCodeOffsets } from '@vue/language-core';
 import type { ServiceScript } from '../codegen';
+import { resolveCodeOffsets } from '../mappings/resolveCodeOffsets';
 import type { SpanMapping, TransformResult } from '../protocol';
+import { codeToString, type IR } from '../types';
 import { toSpanMappings } from './spanMappings';
 import { buildDiagnosticDirectives, buildMappings } from './tsCodeMappings';
 import { getUnusedExpectErrorMessage } from './unusedExpectErrorMessages';

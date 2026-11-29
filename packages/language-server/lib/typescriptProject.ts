@@ -1,5 +1,5 @@
-import type { TypeScript as CoreTypeScript } from '@vue/language-core';
-import { loadTypeScript, resolveTypeScriptModule } from '@vue/language-core/typescript';
+import type { TypeScript as CoreTypeScript } from '@vue/content-mapper';
+import { loadTypeScript, resolveTypeScriptModule } from '@vue/content-mapper/typescript';
 import type { VueVirtualCode } from '@vue/language-service';
 import type {
 	AutoImportComponent,

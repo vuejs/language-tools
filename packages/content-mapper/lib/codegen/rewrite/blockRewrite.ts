@@ -1,5 +1,3 @@
-import { type IRBlock, type IRScript, type IRScriptSetup, scriptFeatures } from '@vue/language-core';
-import { getStartEnd } from '@vue/language-core/lib/typescript/nodes';
 import {
 	createSourceRewrite,
 	type Piece,
@@ -10,6 +8,9 @@ import {
 	type RewriteWriter,
 } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { scriptFeatures } from '../../mappings/features';
+import type { IRBlock, IRScript, IRScriptSetup } from '../../types';
+import { getStartEnd } from '../../typescript/nodes';
 import type { TsCode, TsCodeData } from '../tsCode';
 import { generateTerminator, newLine } from '../writers';
 

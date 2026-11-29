@@ -168,7 +168,7 @@ throw.
 ```js
 // define-prop.js: `defineProp<number>('count')` in `<script setup>` declares the prop `count`, which
 // the template reads; the type argument moves into the props, and the rest of the call goes
-const { scriptFeatures } = require('@vue/language-core');
+const { scriptFeatures } = require('@vue/content-mapper');
 
 exports.codegen = ({ ts, ir }) => {
 	const block = ir.scriptSetup;

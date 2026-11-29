@@ -1,20 +1,11 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import {
-	completionFeatures,
-	forEachElementNode,
-	getScriptLang,
-	type IR,
-	type IRScriptSetup,
-	type IRStyle,
-	navigationFeatures,
-	scriptFeatures,
-	type ScriptSetupRanges,
-	type TemplateScope,
-	type TextRange,
-	type TypeScript,
-	type VueCompilerOptions,
-} from '@vue/language-core';
 import { computed } from 'alien-signals';
+import { getScriptLang } from '../../ir/scriptAnalysis';
+import { completionFeatures, navigationFeatures, scriptFeatures } from '../../mappings/features';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
+import { forEachElementNode } from '../../template/forEachTemplateNode';
+import type { TemplateScope } from '../../template/templateScope';
+import type { IR, IRScriptSetup, IRStyle, TextRange, TypeScript, VueCompilerOptions } from '../../types';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenWriter } from '../plugin';
 import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context';
 import { generateInterpolation } from '../template/interpolation';

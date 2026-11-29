@@ -8,7 +8,7 @@ import {
 	type TextChangeRange,
 	type TypeScript,
 	type VirtualCode,
-} from '@vue/language-core';
+} from '@vue/content-mapper';
 import { computed } from 'alien-signals';
 import { getCustomBlockDocuments } from './customBlocks';
 import type { EmbeddedDocument } from './embeddedDocument';

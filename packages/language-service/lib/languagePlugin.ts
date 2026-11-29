@@ -1,4 +1,4 @@
-import { createIRPipeline, type LanguagePlugin, type TypeScript, type VueCompilerOptions } from '@vue/language-core';
+import { createIRPipeline, type LanguagePlugin, type TypeScript, type VueCompilerOptions } from '@vue/content-mapper';
 import { getRootLanguageId, VueVirtualCode } from './virtualCode';
 
 export function createVueLanguagePlugin<T>(

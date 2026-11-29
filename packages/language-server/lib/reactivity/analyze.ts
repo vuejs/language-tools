@@ -1,4 +1,4 @@
-import type { ts, TypeScript } from '@vue/language-core';
+import type { ts, TypeScript } from '@vue/content-mapper';
 import type { Access } from './rules';
 import { type Accesses, createSignalNode, type Signal, type SignalNode } from './signals';
 

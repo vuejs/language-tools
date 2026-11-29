@@ -8,8 +8,8 @@ import {
 	type RawVueCompilerOptions,
 	resolveVueCompilerOptions,
 	type TypeScript as CoreTypeScript,
-} from '@vue/language-core';
-import { readFileIfExists } from '@vue/language-core/lib/options/readFileIfExists';
+} from '@vue/content-mapper';
+import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists';
 import {
 	createLanguageService,
 	createUriMap,

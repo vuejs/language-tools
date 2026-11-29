@@ -1,4 +1,4 @@
-import { getScriptLang } from '@vue/language-core';
+import { getScriptLang } from '../../ir/scriptAnalysis';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
 import type { TsCode } from '../tsCode';
 import { typeAliasRef } from '../writers';

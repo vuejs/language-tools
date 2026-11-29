@@ -6,7 +6,7 @@ import {
 } from '@volar/language-service';
 import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { collectBindingNames, parseVForNode, type ts, type TypeScript } from '@vue/language-core';
+import { collectBindingNames, parseVForNode, type ts, type TypeScript } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests';
 import { embeddedCodeIds } from '../virtualCode';

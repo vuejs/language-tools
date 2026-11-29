@@ -11,8 +11,8 @@ import type {
 	TextDocument,
 	TextEdit,
 } from '@volar/language-service';
-import type { IRScript } from '@vue/language-core';
-import { getTypeScriptAST } from '@vue/language-core/lib/typescript/typescriptAST';
+import type { IRScript } from '@vue/content-mapper';
+import { getTypeScriptAST } from '@vue/content-mapper/lib/typescript/typescriptAST';
 import { embeddedCodeIds } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
 

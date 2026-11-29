@@ -1,8 +1,8 @@
 import { isCompletionEnabled, SpanMapKind, type SpanMapSegment } from '@volar/language-core';
-import type { VueCodeMarker } from '@vue/language-core';
 import { rewritePieceText } from 'muggle-string';
 import { isSynthesizedIgnore, OpenRanges, type TsPiece } from '../codegen/tsCode';
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../protocol';
+import type { VueCodeMarker } from '../types';
 
 interface Entry {
 	generatedStart: number;

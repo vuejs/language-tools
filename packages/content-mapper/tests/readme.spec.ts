@@ -32,8 +32,8 @@ function check(example: string, files: Record<string, string>) {
 	try {
 		fs.mkdirSync(path.join(workspace, 'node_modules/@vue'), { recursive: true });
 		fs.symlinkSync(
-			path.join(repositoryRoot, 'packages/language-core'),
-			path.join(workspace, 'node_modules/@vue/language-core'),
+			path.join(repositoryRoot, 'packages/content-mapper'),
+			path.join(workspace, 'node_modules/@vue/content-mapper'),
 			'junction',
 		);
 		fs.writeFileSync(path.join(workspace, example), examples.get(example)!);

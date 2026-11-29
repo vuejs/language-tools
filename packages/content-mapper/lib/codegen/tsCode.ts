@@ -1,5 +1,5 @@
-import type { CodePiece, CodeSource, VueCodeMarker } from '@vue/language-core';
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../protocol';
+import type { CodePiece, CodeSource, VueCodeMarker } from '../types';
 import type { PluginSlice } from './plugin';
 
 /**

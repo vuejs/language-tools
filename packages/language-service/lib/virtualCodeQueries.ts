@@ -1,5 +1,5 @@
 import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
-import { forEachElementNode, type IR, type IRTemplate } from '@vue/language-core';
+import { forEachElementNode, type IR, type IRTemplate } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import type { TextEdit } from './requests';
 import type { VueVirtualCode } from './virtualCode';

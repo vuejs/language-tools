@@ -5,7 +5,7 @@ import {
 	type IRScriptSetup,
 	SpanMapFeature,
 	structureFeatures,
-} from '@vue/language-core';
+} from '@vue/content-mapper';
 import { embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
 
 /**

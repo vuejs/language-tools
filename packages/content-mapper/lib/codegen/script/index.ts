@@ -1,17 +1,9 @@
 import { SpanMapFeature } from '@volar/language-core';
-import {
-	type CodeSource,
-	type IR,
-	type IRBlock,
-	type IRScript,
-	type IRScriptSetup,
-	navigationFeatures,
-	scriptFeatures,
-	type ScriptRanges,
-	type ScriptSetupRanges,
-	type VueCompilerOptions,
-} from '@vue/language-core';
 import * as path from 'path-browserify';
+import { navigationFeatures, scriptFeatures } from '../../mappings/features';
+import type { ScriptRanges } from '../../script/scriptRanges';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
+import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';
 import { getDefaultTypesRoot } from '../../typesRoot';
 import { names } from '../names';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';

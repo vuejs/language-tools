@@ -6,7 +6,7 @@ import {
 	type IRTemplate,
 	normalizeAttributeValue,
 	scriptFeatures,
-} from '@vue/language-core';
+} from '@vue/content-mapper';
 import { embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
 
 /** The `style` attributes of the template elements, as CSS rules. */

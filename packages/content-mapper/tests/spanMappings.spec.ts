@@ -1,11 +1,6 @@
-import {
-	allFeatures,
-	completionFeatures,
-	navigationFeatures,
-	semanticFeatures,
-	type SpanMapSegment,
-} from '@vue/language-core';
+import type { SpanMapSegment } from '@volar/language-core';
 import { expect, test } from 'vitest';
+import { allFeatures, completionFeatures, navigationFeatures, semanticFeatures } from '../lib/mappings/features';
 import { SpanMapFeature, SpanMapKind } from '../lib/protocol';
 import { toSpanMappings } from '../lib/result/spanMappings';
 

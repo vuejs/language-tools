@@ -1,4 +1,6 @@
-import { type IRScriptSetup, scriptFeatures, type ScriptSetupRanges, type TextRange } from '@vue/language-core';
+import { scriptFeatures } from '../../mappings/features';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
+import type { IRScriptSetup, TextRange } from '../../types';
 import { names } from '../names';
 import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, type TsCode } from '../tsCode';

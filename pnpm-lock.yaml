@@ -106,43 +106,6 @@ importers:
       '@vue/compiler-dom':
         specifier: ^3.5.0
         version: 3.5.40
-      '@vue/language-core':
-        specifier: workspace:*
-        version: link:../language-core
-      '@vue/shared':
-        specifier: ^3.5.0
-        version: 3.5.40
-      alien-signals:
-        specifier: ^3.2.1
-        version: 3.2.1
-      muggle-string:
-        specifier: ^1.0.6
-        version: 1.0.6
-      path-browserify:
-        specifier: ^1.0.1
-        version: 1.0.1
-    devDependencies:
-      '@types/node':
-        specifier: ^26.0.1
-        version: 26.1.1
-      '@types/path-browserify':
-        specifier: ^1.0.3
-        version: 1.0.3
-      '@vue/compiler-sfc':
-        specifier: ^3.5.0
-        version: 3.5.40
-      typescript:
-        specifier: npm:typescript@7.1.0-beta
-        version: 7.1.0-beta
-
-  packages/language-core:
-    dependencies:
-      '@volar/language-core':
-        specifier: workspace:*
-        version: link:../../volar.js/packages/language-core
-      '@vue/compiler-dom':
-        specifier: ^3.5.0
-        version: 3.5.40
       '@vue/shared':
         specifier: ^3.5.0
         version: 3.5.40
@@ -168,6 +131,9 @@ importers:
       '@types/picomatch':
         specifier: ^4.0.3
         version: 4.0.3
+      '@vue/compiler-sfc':
+        specifier: ^3.5.0
+        version: 3.5.40
       typescript:
         specifier: npm:typescript@7.1.0-beta
         version: 7.1.0-beta
@@ -184,18 +150,18 @@ importers:
       '@vue/compiler-dom':
         specifier: ^3.5.0
         version: 3.5.40
-      '@vue/language-core':
+      '@vue/content-mapper':
         specifier: workspace:*
-        version: link:../language-core
+        version: link:../content-mapper
 
   packages/language-server:
     dependencies:
       '@volar/language-server':
         specifier: workspace:*
         version: link:../../volar.js/packages/language-server
-      '@vue/language-core':
+      '@vue/content-mapper':
         specifier: workspace:*
-        version: link:../language-core
+        version: link:../content-mapper
       '@vue/language-service':
         specifier: workspace:*
         version: link:../language-service
@@ -212,9 +178,6 @@ importers:
       '@volar/test-utils':
         specifier: workspace:*
         version: link:../../volar.js/packages/test-utils
-      '@vue/content-mapper':
-        specifier: workspace:*
-        version: link:../content-mapper
       typescript:
         specifier: npm:typescript@7.1.0-beta
         version: 7.1.0-beta
@@ -227,9 +190,9 @@ importers:
       '@vue/compiler-dom':
         specifier: ^3.5.0
         version: 3.5.40
-      '@vue/language-core':
+      '@vue/content-mapper':
         specifier: workspace:*
-        version: link:../language-core
+        version: link:../content-mapper
       '@vue/shared':
         specifier: ^3.5.0
         version: 3.5.40

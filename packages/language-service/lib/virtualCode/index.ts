@@ -9,7 +9,7 @@ import {
 	type VirtualCode,
 	type VueCompilerOptions,
 	type VueSource,
-} from '@vue/language-core';
+} from '@vue/content-mapper';
 import { computed } from 'alien-signals';
 import { useEmbeddedCodes } from './embeddedCodes';
 

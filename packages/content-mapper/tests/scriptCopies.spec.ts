@@ -1,5 +1,5 @@
-import { scriptFeatures } from '@vue/language-core';
 import { expect, test } from 'vitest';
+import { scriptFeatures } from '../lib/mappings/features';
 import { generate } from './utils';
 
 // No native result is known to change with an empty copy here: hover, definition, references, highlights,

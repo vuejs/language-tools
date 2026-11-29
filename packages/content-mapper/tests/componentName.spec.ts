@@ -1,6 +1,7 @@
-import { getDefaultCompilerOptions, type VueCompilerOptions } from '@vue/language-core';
 import { expect, it } from 'vitest';
 import { names } from '../lib/codegen/names';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
+import type { VueCompilerOptions } from '../lib/types';
 import { generate } from './utils';
 
 function generateScript(fileName: string, format: VueCompilerOptions['format'], content: string) {

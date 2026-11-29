@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin, TextDocument } from '@volar/language-service';
-import { hyphenateAttr, type ts, type TypeScript } from '@vue/language-core';
+import { hyphenateAttr, type ts, type TypeScript } from '@vue/content-mapper';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
 
 export function create(

@@ -1,6 +1,6 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import type { IR } from '@vue/language-core';
 import { computed } from 'alien-signals';
+import type { IR } from '../types';
 import { getExportsOf, isSlice, type PluginEdits, type VueCodegenFilePlugin, type VueCodegenSlotCode } from './plugin';
 import type { ModuleSlots } from './script';
 import type { ComponentSlots } from './script/component';
