@@ -32,13 +32,16 @@ function collectPropDefaultsFromScriptSetup(
 	scriptSetupRanges: core.ScriptSetupRanges,
 ) {
 	const result = new Map<string, string>();
+	// a quoted name gives the prop name without its quotes
+	const getNameText = (name: ts.Node) =>
+		ts.isStringLiteral(name) || ts.isNumericLiteral(name) ? name.text : name.getText(sourceFile);
 
 	if (scriptSetupRanges.withDefaults?.arg) {
 		const obj = findObjectLiteralExpression(ts, scriptSetupRanges.withDefaults.arg.node);
 		if (obj) {
 			for (const prop of obj.properties) {
 				if (ts.isPropertyAssignment(prop)) {
-					const name = prop.name.getText(sourceFile);
+					const name = getNameText(prop.name);
 					const expNode = resolveDefaultOptionExpression(ts, prop.initializer);
 					const expText = printer.printNode(ts.EmitHint.Expression, expNode, sourceFile);
 					result.set(name, expText);
@@ -47,12 +50,26 @@ function collectPropDefaultsFromScriptSetup(
 		}
 	}
 	else if (scriptSetupRanges.defineProps?.destructured) {
-		for (const [name, initializer] of scriptSetupRanges.defineProps.destructured) {
-			if (initializer) {
-				const expText = printer.printNode(ts.EmitHint.Expression, initializer, sourceFile);
-				result.set(name, expText);
+		// `const { foo = 1, 'foo-bar': fooBar = 2 } = defineProps()`: keyed by the prop name, not the local name
+		const propsCall = scriptSetupRanges.defineProps.callExp;
+		sourceFile.forEachChild(function visit(node) {
+			if (
+				ts.isVariableDeclaration(node)
+				&& ts.isObjectBindingPattern(node.name)
+				&& node.initializer
+				&& node.initializer.getStart(sourceFile) === propsCall.start
+				&& node.initializer.end === propsCall.end
+			) {
+				for (const { propertyName, name, initializer } of node.name.elements) {
+					const key = propertyName ?? name;
+					if (initializer) {
+						const expText = printer.printNode(ts.EmitHint.Expression, initializer, sourceFile);
+						result.set(getNameText(key), expText);
+					}
+				}
 			}
-		}
+			node.forEachChild(visit);
+		});
 	}
 
 	if (scriptSetupRanges.defineModel) {

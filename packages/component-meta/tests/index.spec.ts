@@ -858,6 +858,19 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			);
 		});
 
+		test('reference-type-props-quoted-default', () => {
+			const getProps = (file: string) =>
+				checker.getComponentMeta(path.resolve(__dirname, '../../../test-workspace/component-meta', file)).props;
+
+			const destructured = getProps('reference-type-props/component-destructure-quoted.vue');
+			expect(destructured.find(prop => prop.name === 'foo')?.default).toEqual('1');
+			expect(destructured.find(prop => prop.name === 'foo-bar')?.default).toEqual('[2]');
+			expect(
+				getProps('reference-type-props/component-quoted-default.vue').find(prop => prop.name === 'foo-bar')?.default,
+			)
+				.toEqual('1');
+		});
+
 		test('reference-type-props-non-ascii-default', () => {
 			const componentPath = path.resolve(
 				__dirname,
