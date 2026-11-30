@@ -1,7 +1,7 @@
 import { type Segment, toString } from 'muggle-string';
 import pugLex from 'pug-lexer';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { buildMappings } from './buildMappings';
+import { buildMappings, type PugSegmentData } from './buildMappings';
 
 const pugParser = require('pug-parser');
 
@@ -130,11 +130,24 @@ export function baseParse(pugCode: string) {
 			}
 			if (typeof attr.val !== 'boolean') {
 				codes.push('=');
-				codes.push([
-					attr.val,
-					undefined,
-					getDocOffset(attr.line, attr.column),
-				]);
+				const offset = getDocOffset(attr.line, attr.column);
+				const literalName = attr.val.slice(1, -1);
+				if (
+					(attr.name === 'class' || attr.name === 'id')
+					&& pugCode.slice(offset + 1, offset + 1 + literalName.length) === literalName
+				) {
+					// `'foo'` of `.foo`: the opening quote is the `.`, and the closing quote has no source
+					codes.push([attr.val.slice(0, -1), undefined, offset]);
+					codes.push([
+						attr.val.slice(-1),
+						undefined,
+						offset + 1 + literalName.length,
+						{ sourceLength: 0 } satisfies PugSegmentData,
+					]);
+				}
+				else {
+					codes.push([attr.val, undefined, offset]);
+				}
 			}
 		}
 

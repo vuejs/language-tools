@@ -1,0 +1,30 @@
+import type * as CompilerDOM from '@vue/compiler-dom';
+import * as core from '@vue/language-core';
+import { describe, expect, it } from 'vitest';
+import pug = require('../index');
+
+function compile(source: string, options: CompilerDOM.CompilerOptions = {}) {
+	const plugin = pug(
+		{ modules: { '@vue/language-core': core } } as Parameters<typeof pug>[0],
+	) as core.VueLanguagePluginReturn;
+	const errors: CompilerDOM.CompilerError[] = [];
+	const warnings: CompilerDOM.CompilerError[] = [];
+	const result = plugin.compileSFCTemplate!('pug', source, {
+		...options,
+		onError: error => errors.push(error),
+		onWarn: warning => warnings.push(warning),
+	});
+	return { ast: result!.ast as CompilerDOM.RootNode, errors, warnings };
+}
+
+describe('pug template compiler', () => {
+	// #1767: the value of a class literal is `.foo`, its `.` in place of the opening quote
+	it('gives a class literal the range of its name', () => {
+		const source = `.foo\ndiv.bar`;
+		const ranges = compile(source).ast.children.map(child => {
+			const { loc } = ((child as CompilerDOM.ElementNode).props[0] as CompilerDOM.AttributeNode).value!;
+			return [loc.start.offset, loc.end.offset];
+		});
+		expect(ranges).toEqual([[0, 4], [8, 12]]);
+	});
+});
