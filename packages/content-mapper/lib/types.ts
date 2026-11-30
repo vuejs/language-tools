@@ -88,9 +88,6 @@ export function codeToString(codes: readonly CodePiece<unknown>[]): string {
 	return text;
 }
 
-/** A piece of an embedded document, which maps by its own marker alone. */
-export type Code = CodePiece<VueCodeMarker>;
-
 export interface VueCompilerOptions {
 	target: number;
 	lib: string;

@@ -1,6 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import {
-	type Code,
 	type IR,
 	isCompoundExpression,
 	parseInterpolationNode,
@@ -9,7 +8,7 @@ import {
 	type TypeScript,
 } from '@vue/content-mapper';
 import { getTypeScriptAST } from '@vue/content-mapper/lib/typescript/typescriptAST';
-import { embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
+import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
 
 const formatBrackets = {
 	normal: ['`${', '}`;'] as [string, string],

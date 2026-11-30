@@ -1,4 +1,13 @@
-import type { Code } from '@vue/content-mapper';
+import { type CodePiece, SpanMapFeature, type VueCodeMarker } from '@vue/content-mapper';
+
+/** A piece of an embedded document, which maps by its own marker alone. */
+export type Code = CodePiece<VueCodeMarker>;
+
+/** The features that belong to a whole embedded document, beside formatting. */
+export const structureFeatures = SpanMapFeature.FoldingRanges
+	| SpanMapFeature.SelectionRanges
+	| SpanMapFeature.DocumentSymbols
+	| SpanMapFeature.CodeLens;
 
 /** An embedded document of the language service, and the documents nested in it. */
 export interface EmbeddedDocument {

@@ -25,7 +25,6 @@ export {
 	navigationFeatures,
 	scriptFeatures,
 	semanticFeatures,
-	structureFeatures,
 } from './lib/mappings/features';
 export * from './lib/mappings/resolveCodeOffsets';
 export * from './lib/names';
