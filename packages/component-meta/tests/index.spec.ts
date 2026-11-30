@@ -158,12 +158,12 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 					    "kind": "enum",
 					    "schema": [
 					      "undefined",
-					      "Partial<Record<"lazy" | "trim", true>>",
+					      "Partial<Record<"trim" | "lazy", true>>",
 					    ],
-					    "type": "Partial<Record<"lazy" | "trim", true>> | undefined",
+					    "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
 					  },
 					  "tags": [],
-					  "type": "Partial<Record<"lazy" | "trim", true>> | undefined",
+					  "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
 					}
 				`);
 			}

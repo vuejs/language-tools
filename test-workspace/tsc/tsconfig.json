@@ -707,6 +707,12 @@
 			"path": "./noPropertyAccessFromIndexSignature/tsconfig.json"
 		},
 		{
+			"path": "./propDefaults/tsconfig.json"
+		},
+		{
+			"path": "./propDefaults_target3.5/tsconfig.json"
+		},
+		{
 			"path": "./pug/tsconfig.json"
 		},
 		{
