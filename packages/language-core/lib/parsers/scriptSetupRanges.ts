@@ -100,14 +100,28 @@ export function parseScriptSetupRanges(
 			return;
 		}
 
-		const commentRanges = ts.getLeadingCommentRanges(text, node.pos);
-		if (commentRanges?.length) {
-			const commentRange = commentRanges.sort((a, b) => a.pos - b.pos)[0]!;
-			importSectionEndOffset = commentRange.pos;
-		}
-		else {
-			importSectionEndOffset = getStartEnd(ts, node, sourceFile).start;
-		}
+		const commentRanges = (ts.getLeadingCommentRanges(text, node.pos) ?? []).sort((a, b) => a.pos - b.pos);
+		// A JSDoc `@import` is an import, so its comment ends the import section, unless the comment documents the
+		// statement too: one comment has one place.
+		// `jsDoc` is internal to TypeScript: it holds every JSDoc comment before the node, where the public API gives the
+		// last one only
+		const jsDocs = (node as { jsDoc?: ts.JSDoc[] }).jsDoc ?? [];
+		const importJsDocOffsets = jsDocs
+			.filter(jsDoc => jsDoc.tags?.some(tag => ts.isJSDocImportTag(tag)))
+			.map(jsDoc => jsDoc.pos);
+		const documents = !!jsDocs.at(-1)?.tags?.some(tag => !ts.isJSDocImportTag(tag));
+		let bodyCommentIndex = 0;
+		commentRanges.forEach((range, index) => {
+			if (
+				importJsDocOffsets.includes(range.pos)
+				&& !(documents && index === commentRanges.length - 1)
+			) {
+				bodyCommentIndex = index + 1;
+			}
+		});
+		importSectionEndOffset = commentRanges[bodyCommentIndex]?.pos
+			?? commentRanges[bodyCommentIndex - 1]?.end
+			?? getStartEnd(ts, node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
 	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));

@@ -686,6 +686,9 @@
 			"path": "./js-hoist-vars/tsconfig.json"
 		},
 		{
+			"path": "./js-import-tag-setup/tsconfig.json"
+		},
+		{
 			"path": "./js-slot-ctx-strict/tsconfig.json"
 		},
 		{
