@@ -162,22 +162,32 @@ export function* generateSetupFunction(
 	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
 		transforms.push(replace(start, end, function*() {}));
 	}
+	const runtimeDefineProps = scriptSetupRanges.defineProps?.typeArg ? undefined : scriptSetupRanges.defineProps;
+	if (runtimeDefineProps && scriptSetupRanges.defineModel.some(({ defaultPropsArg }) => defaultPropsArg)) {
+		// the parameter of `default` may have the name of the props, which `typeof` in its own annotation would refer to
+		transforms.push(insert(runtimeDefineProps.statement.end, function*() {
+			yield newLine;
+			yield* generateTypeAlias(names.RuntimeProps, options.scriptLang, function*() {
+				const { name } = runtimeDefineProps;
+				// a destructure has no name of the props, which are then generated as `names.props`
+				yield `typeof ${name && identifierRE.test(name) ? name : names.props}`;
+			});
+		}));
+	}
 	for (const { defaultPropsArg } of scriptSetupRanges.defineModel) {
 		if (defaultPropsArg) {
-			transforms.push({
-				range: [defaultPropsArg.end, defaultPropsArg.end],
-				*generate() {
-					yield `: `;
-					if (scriptSetupRanges.defineProps?.typeArg) {
-						yield names.Props;
-					}
-					else {
-						// FIXME: (props: typeof props) => ... would cause TS2502
-						yield `typeof `;
-						yield scriptSetupRanges.defineProps?.name ?? names.props;
-					}
-				},
-			});
+			transforms.push(insert(defaultPropsArg.end, function*() {
+				yield `: `;
+				if (scriptSetupRanges.defineProps?.typeArg) {
+					yield names.Props;
+				}
+				else if (runtimeDefineProps) {
+					yield names.RuntimeProps;
+				}
+				else {
+					yield `typeof ${names.props}`;
+				}
+			}));
 		}
 	}
 	if (scriptSetupRanges.defineProps) {
