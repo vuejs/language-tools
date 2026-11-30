@@ -2,7 +2,7 @@ import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRScriptSetup } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { asType, generateSfcBlockSection, newLine } from '../utils';
+import { asType, generateSfcBlockSection, newLine, typeAliasRef } from '../utils';
 import { generateSpreadMerge } from '../utils/merge';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
@@ -28,14 +28,14 @@ export function* generateComponent(
 		&& options.vueCompilerOptions.inferComponentDollarRefs
 		&& options.templateAndStyleTypes.has(names.TemplateRefs)
 	) {
-		yield `__typeRefs: ${asType(names.TemplateRefs, options.scriptLang)},${newLine}`;
+		yield `__typeRefs: ${asType(typeAliasRef(names.TemplateRefs, options.scriptLang), options.scriptLang)},${newLine}`;
 	}
 	if (
 		options.vueCompilerOptions.target >= 3.5
 		&& options.vueCompilerOptions.inferComponentDollarEl
 		&& options.templateAndStyleTypes.has(names.RootEl)
 	) {
-		yield `__typeEl: ${asType(names.RootEl, options.scriptLang)},${newLine}`;
+		yield `__typeEl: ${asType(typeAliasRef(names.RootEl, options.scriptLang), options.scriptLang)},${newLine}`;
 	}
 	yield `})`;
 }
@@ -45,7 +45,7 @@ function* generateEmitsOption(
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineEmits?.hasUnionTypeArg
-		? [...generateTypeEmitsOption(scriptSetupRanges)]
+		? [...generateTypeEmitsOption(options, scriptSetupRanges)]
 		: [];
 
 	const runtimeCodes = !typeCodes.length
@@ -62,9 +62,12 @@ function* generateEmitsOption(
 	}
 }
 
-function* generateTypeEmitsOption(scriptSetupRanges: ScriptSetupRanges): Generator<string> {
+function* generateTypeEmitsOption(
+	options: ScriptCodegenOptions,
+	scriptSetupRanges: ScriptSetupRanges,
+): Generator<string> {
 	if (scriptSetupRanges.defineModel.length) {
-		yield names.ModelEmit;
+		yield typeAliasRef(names.ModelEmit, options.scriptLang);
 	}
 	if (scriptSetupRanges.defineEmits?.typeArg) {
 		yield names.Emit;
@@ -122,13 +125,10 @@ function* generateTypePropsOption(
 	hasEmitsOption: boolean,
 ): Generator<Code> {
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
-		const attrsType = hasEmitsOption
-			? `Omit<${names.InheritedAttrs}, keyof ${names.EmitProps}>`
-			: names.InheritedAttrs;
-		yield asType(attrsType, options.scriptLang);
+		yield asType(getInheritedAttrsType(options, hasEmitsOption), options.scriptLang);
 	}
 	if (ctx.generatedTypes.has(names.PublicProps)) {
-		yield asType(names.PublicProps, options.scriptLang);
+		yield asType(typeAliasRef(names.PublicProps, options.scriptLang), options.scriptLang);
 	}
 }
 
@@ -140,11 +140,10 @@ function* generateRuntimePropsOption(
 	hasEmitsOption: boolean,
 ): Generator<Code> {
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
-		const attrsType = hasEmitsOption
-			? `Omit<${names.InheritedAttrs}, keyof ${names.EmitProps}>`
-			: names.InheritedAttrs;
-		const propsType =
-			`${ctx.localTypes.TypePropsToOption}<${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature}<${attrsType}>, {}>>`;
+		const attrsType = getInheritedAttrsType(options, hasEmitsOption);
+		const propsType = ctx.localTypes.TypePropsToOption(
+			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
+		);
 		yield asType(propsType, options.scriptLang);
 	}
 	// a runtime `defineProps` argument alone types the props of a 3.6 component, but not its models
@@ -155,9 +154,9 @@ function* generateRuntimePropsOption(
 			|| (scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg)
 		)
 	) {
-		let propsType = `${ctx.localTypes.TypePropsToOption}<${names.PublicProps}>`;
+		let propsType = ctx.localTypes.TypePropsToOption(typeAliasRef(names.PublicProps, options.scriptLang));
 		if (scriptSetupRanges.withDefaults?.arg) {
-			propsType = `${ctx.localTypes.WithDefaults}<${propsType}, typeof ${names.defaults}>`;
+			propsType = ctx.localTypes.WithDefaults(propsType, `typeof ${names.defaults}`);
 		}
 		yield asType(propsType, options.scriptLang);
 	}
@@ -165,4 +164,11 @@ function* generateRuntimePropsOption(
 		const { arg } = scriptSetupRanges.defineProps;
 		yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.navigation);
 	}
+}
+
+function getInheritedAttrsType(options: ScriptCodegenOptions, hasEmitsOption: boolean) {
+	const inheritedAttrs = typeAliasRef(names.InheritedAttrs, options.scriptLang);
+	return hasEmitsOption
+		? `Omit<${inheritedAttrs}, keyof ${typeAliasRef(names.EmitProps, options.scriptLang)}>`
+		: inheritedAttrs;
 }
