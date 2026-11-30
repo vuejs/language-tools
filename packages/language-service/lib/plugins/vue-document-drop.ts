@@ -86,7 +86,7 @@ export function create(
 					});
 
 					if (ir.script) {
-						const edit = createAddComponentToOptionEdit(ts, ir, ir.script.ast, newName);
+						const edit = createAddComponentToOptionEdit(ir, ir.script.ast, newName);
 						if (edit) {
 							const scriptDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, 'script_raw')
 								.toString();

@@ -41,14 +41,14 @@ test('Add dropped component to existing components option', async () => {
 		          },
 		        },
 		        {
-		          "newText": "{ Foo, Empty }",
+		          "newText": ", Empty",
 		          "range": {
 		            "end": {
-		              "character": 23,
+		              "character": 21,
 		              "line": 6,
 		            },
 		            "start": {
-		              "character": 16,
+		              "character": 21,
 		              "line": 6,
 		            },
 		          },
@@ -99,18 +99,16 @@ test('Add components option for dropped component', async () => {
 		          },
 		        },
 		        {
-		          "newText": "{
-		    name: "Fixture",
-		    components: { Empty }
-		}",
+		          "newText": ",
+						components: { Empty }",
 		          "range": {
 		            "end": {
-		              "character": 4,
-		              "line": 8,
+		              "character": 19,
+		              "line": 7,
 		            },
 		            "start": {
-		              "character": 34,
-		              "line": 6,
+		              "character": 19,
+		              "line": 7,
 		            },
 		          },
 		        },
@@ -163,18 +161,16 @@ test('Add components option for dropped component with script setup', async () =
 		          },
 		        },
 		        {
-		          "newText": "{
-		    inheritAttrs: false,
-		    components: { Empty }
-		}",
+		          "newText": ",
+						components: { Empty }",
 		          "range": {
 		            "end": {
-		              "character": 4,
-		              "line": 4,
+		              "character": 23,
+		              "line": 3,
 		            },
 		            "start": {
-		              "character": 18,
-		              "line": 2,
+		              "character": 23,
+		              "line": 3,
 		            },
 		          },
 		        },
@@ -185,6 +181,41 @@ test('Add components option for dropped component with script setup', async () =
 		  "insertTextFormat": 2,
 		}
 	`);
+});
+
+test('Add dropped component to components option without reprinting it', async () => {
+	const content = `<script lang="ts">
+import { defineComponent } from 'vue';
+import Foo from './foo.vue';
+
+export default defineComponent({
+	components: {
+		// shown on every page
+		Foo,
+	},
+});
+</script>
+
+<template><div>|</div></template>
+`;
+	const edit = await requestDocumentDrop('tsconfigProject/fixture.vue', content, 'tsconfigProject/empty.vue');
+	const document = openedDocuments.find(document => document.uri.endsWith('/tsconfigProject/fixture.vue'))!;
+	const edits = Object.values(edit!.additionalEdit!.changes!)[0]!;
+	let text = document.getText();
+	for (
+		const { range, newText } of [...edits].sort((a, b) =>
+			document.offsetAt(b.range.start) - document.offsetAt(a.range.start)
+		)
+	) {
+		text = text.slice(0, document.offsetAt(range.start)) + newText + text.slice(document.offsetAt(range.end));
+	}
+	expect(text).toContain(
+		`	components: {
+		// shown on every page
+		Foo,
+		Empty,
+	},`,
+	);
 });
 
 test('Skip dropped component in SFC without script', async () => {
