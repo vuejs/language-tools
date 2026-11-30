@@ -535,7 +535,8 @@ function* generatePublicProps(
 	const target = options.vueCompilerOptions.target;
 	const used = !!scriptSetup.generic
 		|| target < 3.6
-		|| (target >= 3.5 && !scriptSetupRanges.defineProps?.arg);
+		|| (target >= 3.5 && !scriptSetupRanges.defineProps?.arg)
+		|| !!scriptSetupRanges.defineModel.length;
 	if (propTypes.length && used) {
 		yield* generateTypeAlias(names.PublicProps, options.scriptLang, function*() {
 			yield propTypes.join(` & `);

@@ -147,7 +147,14 @@ function* generateRuntimePropsOption(
 			`${ctx.localTypes.TypePropsToOption}<${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature}<${attrsType}>, {}>>`;
 		yield asType(propsType, options.scriptLang);
 	}
-	if (ctx.generatedTypes.has(names.PublicProps) && options.vueCompilerOptions.target < 3.6) {
+	// a runtime `defineProps` argument alone types the props of a 3.6 component, but not its models
+	if (
+		ctx.generatedTypes.has(names.PublicProps)
+		&& (
+			options.vueCompilerOptions.target < 3.6
+			|| (scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg)
+		)
+	) {
 		let propsType = `${ctx.localTypes.TypePropsToOption}<${names.PublicProps}>`;
 		if (scriptSetupRanges.withDefaults?.arg) {
 			propsType = `${ctx.localTypes.WithDefaults}<${propsType}, typeof ${names.defaults}>`;
