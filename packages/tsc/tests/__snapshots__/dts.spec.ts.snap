@@ -589,6 +589,18 @@ export default _default;
 "
 `;
 
+exports[`Input: reference-type-props/component-block-default.vue, Output: reference-type-props/component-block-default.vue.d.ts 1`] = `
+"type __VLS_Props = {
+    expression?: number[];
+    returned?: number[];
+    statements?: number[];
+};
+declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const _default: typeof __VLS_export;
+export default _default;
+"
+`;
+
 exports[`Input: reference-type-props/component-destructure.vue, Output: reference-type-props/component-destructure.vue.d.ts 1`] = `
 "type __VLS_Props = {
     text: string;

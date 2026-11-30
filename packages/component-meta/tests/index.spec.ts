@@ -844,6 +844,20 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(text?.default).toEqual('"foobar"');
 		});
 
+		test('reference-type-props-block-default', () => {
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/reference-type-props/component-block-default.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			expect(meta.props.find(prop => prop.name === 'expression')?.default).toEqual('[1]');
+			expect(meta.props.find(prop => prop.name === 'returned')?.default).toEqual('[2]');
+			expect(meta.props.find(prop => prop.name === 'statements')?.default).toEqual(
+				'() => {\n    const value = [3];\n    return value;\n}',
+			);
+		});
+
 		test('reference-type-props-non-ascii-default', () => {
 			const componentPath = path.resolve(
 				__dirname,
