@@ -692,6 +692,9 @@
 			"path": "./js-slot-ctx-strict/tsconfig.json"
 		},
 		{
+			"path": "./late-imports/tsconfig.json"
+		},
+		{
 			"path": "./macros-alias/tsconfig.json"
 		},
 		{

@@ -80,11 +80,18 @@ export function parseScriptSetupRanges(
 
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
+	const importsAfterSection: TextRange[] = [];
 
 	ts.forEachChild(sourceFile, node => {
+		if (foundNonImportExportNode) {
+			// an import is one wherever it stands, and has to reach module scope with those of the section
+			if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+				importsAfterSection.push(getStartEnd(ts, node, sourceFile));
+			}
+			return;
+		}
 		if (
-			foundNonImportExportNode
-			|| ts.isImportDeclaration(node)
+			ts.isImportDeclaration(node)
 			|| ts.isExportDeclaration(node)
 			|| ts.isEmptyStatement(node)
 			// fix https://github.com/vuejs/language-tools/issues/1223
@@ -130,6 +137,7 @@ export function parseScriptSetupRanges(
 		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
 		leadingCommentEndOffset,
 		importSectionEndOffset,
+		importsAfterSection,
 		defineModel,
 		defineProps,
 		withDefaults,

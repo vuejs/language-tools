@@ -31,6 +31,11 @@ export function* generateScriptSetupImports(
 		Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset),
 		codeFeatures.all,
 	);
+	// Vue accepts an import anywhere at the top level of the block, and every import has to be at module scope.
+	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+		yield* generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all);
+		yield newLine;
+	}
 }
 
 export function* generateGeneric(
@@ -153,6 +158,10 @@ export function* generateSetupFunction(
 ): Generator<Code> {
 	const transforms: CodeTransform[] = [];
 
+	// generated with the imports
+	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+		transforms.push(replace(start, end, function*() {}));
+	}
 	for (const { defaultPropsArg } of scriptSetupRanges.defineModel) {
 		if (defaultPropsArg) {
 			transforms.push({
