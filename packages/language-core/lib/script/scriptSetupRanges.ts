@@ -87,6 +87,8 @@ export function parseScriptSetupRanges(
 	sourceFile.forEachChild(node => {
 		if (
 			foundNonImportExportNode
+			// a JSDoc `@typedef` in JavaScript is reparsed into a statement that starts inside its comment
+			|| node.flags & ts.NodeFlags.Reparsed
 			|| ts.isImportDeclaration(node)
 			|| ts.isExportDeclaration(node)
 			|| ts.isEmptyStatement(node)

@@ -704,6 +704,9 @@
 			"path": "./js-slot-ctx-strict/tsconfig.json"
 		},
 		{
+			"path": "./js-typedef-macros/tsconfig.json"
+		},
+		{
 			"path": "./macros-alias/tsconfig.json"
 		},
 		{
