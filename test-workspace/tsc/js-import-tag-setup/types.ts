@@ -1,1 +1,3 @@
-export interface Item { id: number }
+export interface Item {
+	id: number;
+}
