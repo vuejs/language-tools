@@ -27,4 +27,11 @@ describe('pug template compiler', () => {
 		});
 		expect(ranges).toEqual([[0, 4], [8, 12]]);
 	});
+
+	// #118 with CRLF line ends
+	it('keeps the name of a multiline attribute with CRLF line ends', () => {
+		const source = ['div(', `  :class="[ \\`, `    'a', \\`, `  ]"`, ') Foo'].join('\r\n');
+		const div = compile(source).ast.children[0] as CompilerDOM.ElementNode;
+		expect(div.props.map(prop => prop.name)).toEqual(['bind']);
+	});
 });
