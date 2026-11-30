@@ -545,7 +545,13 @@
 			"path": "./#625/tsconfig.json"
 		},
 		{
+			"path": "./#6267/tsconfig.json"
+		},
+		{
 			"path": "./#6275/tsconfig.json"
+		},
+		{
+			"path": "./#6280/tsconfig.json"
 		},
 		{
 			"path": "./#6302/tsconfig.json"
@@ -588,6 +594,9 @@
 		},
 		{
 			"path": "./_failed_fragment_props/tsconfig.json"
+		},
+		{
+			"path": "./_failed_templateNarrowing/tsconfig.json"
 		},
 		{
 			"path": "./_failed_unknownComponent/tsconfig.json"
@@ -714,6 +723,9 @@
 		},
 		{
 			"path": "./template-function-scope/tsconfig.json"
+		},
+		{
+			"path": "./templateNarrowing/tsconfig.json"
 		},
 		{
 			"path": "./templateRef/tsconfig.json"
