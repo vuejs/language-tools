@@ -187,6 +187,22 @@ test('Add components option for dropped component with script setup', async () =
 	`);
 });
 
+test('Skip dropped component in SFC without script', async () => {
+	const content = `<template>\n\t<div></div>\n</template>\n`;
+	const server = await getLanguageServer();
+	const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
+
+	const edit = await server.vueserver.connection.sendRequest(DocumentDropRequest.type, {
+		textDocument: { uri: document.uri },
+		position: document.positionAt(content.indexOf('<div>') + '<div>'.length),
+		dataTransfer: [{
+			mimeType: 'text/uri-list',
+			value: URI.file(`${testWorkspacePath}/tsconfigProject/empty.vue`).toString(),
+		}],
+	});
+	expect(edit).toBeNull();
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {
