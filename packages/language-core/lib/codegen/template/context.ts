@@ -277,17 +277,16 @@ export function createTemplateCodegenContext() {
 	}
 
 	function* generateConditionGuards(): Generator<Code> {
-		const guards = conditions.filter(condition => condition.replayed && !isShadowed(condition));
-		if (!guards.length) {
-			return;
-		}
 		// The conditions are checked where they are written. A replay may compare a local that its own
-		// branch already narrowed, like `page === 'ellipsis'` in the `v-else` of `v-if="page === 'ellipsis' || …"`.
-		const boundary = yield* Boundary.start('template', 0, 0, { verification: { shouldReport: () => false } });
-		for (const condition of guards) {
-			yield `if (!${condition.text}) throw 0${endOfLine}`;
+		// branch already narrowed, like `page === 'ellipsis'` in the `v-else` of `v-if="page === 'ellipsis' || …"`,
+		// so its code is mapped, to the start of the template, with diagnostics that are never reported.
+		for (const condition of conditions) {
+			if (condition.replayed && !isShadowed(condition)) {
+				yield [`if (!${condition.text}) throw 0${endOfLine}`, 'template', 0, {
+					verification: { shouldReport: () => false },
+				}];
+			}
 		}
-		yield boundary.end();
 	}
 
 	// hoist vars -----------------------------------------------------------------
