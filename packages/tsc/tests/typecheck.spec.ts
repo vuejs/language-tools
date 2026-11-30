@@ -66,7 +66,6 @@ test(`vue-tsc`, () => {
 		  "test-workspace/tsc/_failed_unknownComponent/permissive.vue(14,40): error TS2339: Property 'notExist' does not exist on type 'number'.",
 		  "test-workspace/tsc/_failed_unknownComponent/strict.vue(8,3): error TS2339: Property 'UnknownWidget' does not exist on type '{}'.",
 		  "test-workspace/tsc/_failed_unknownComponent/strict.vue(9,3): error TS2339: Property 'unknown-widget' does not exist on type '{}'.",
-		  "test-workspace/tsc/templateNarrowing/main.vue(51,5): error TS2578: Unused '@ts-expect-error' directive.",
 		  "test-workspace/tsc/useTemplateRef-dynamic-arg/main.vue(3,7): error TS2464: A computed property name must be of type 'string', 'number', 'symbol', or 'any'.",
 		  "test-workspace/tsc/useTemplateRef-nullable/main.vue(3,5): error TS18047: 'foo.value' is possibly 'null'.",
 		  "test-workspace/tsc/useTemplateRef-nullable/main.vue(3,9): error TS2339: Property 'bar' does not exist on type 'HTMLInputElement'.",

@@ -47,7 +47,6 @@ const select = (id: number) => id;
 	<template v-for="row in rows">
 		<div v-if="row.meta">
 			<template v-for="row in rows">
-				<!-- known failure: the guard of the outer `row.meta` is replayed in the handler, where it reads the inner `row` -->
 				<!-- @vue-expect-error -->
 				<button @click="select(1); select(row.meta.id)" />
 			</template>

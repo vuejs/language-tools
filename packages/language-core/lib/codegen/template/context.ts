@@ -219,12 +219,7 @@ export function createTemplateCodegenContext() {
 	const contextAccesses = new Map<string, Map<string, Map<number, string>>>();
 	const dotValueAccesses = new Set<string>();
 
-	// Ordered log of accessed names; event-handler closures slice from a mark
-	// to find the names accessed within their body.
-	const accessLog: string[] = [];
-
 	function accessVariable(source: string, name: string, offset?: number, dotValue = false, sourceName = name) {
-		accessLog.push(name);
 		let map = contextAccesses.get(name);
 		if (!map) {
 			contextAccesses.set(name, map = new Map());
@@ -268,17 +263,31 @@ export function createTemplateCodegenContext() {
 
 	// conditions -----------------------------------------------------------------
 
-	// Active branch conditions with the names each accessed; the guards are
-	// replayed inside inline-handler closures.
-	const conditions: { text: string; accesses: string[] }[] = [];
+	// Active branch conditions; inline-handler closures replay the guards of the ones that they do not keep.
+	const conditions: { text: string; replayed: boolean; names: readonly string[]; scopeDepth: number }[] = [];
 
-	function* generateConditionGuards() {
-		for (const condition of conditions) {
-			if (condition.accesses.length && condition.accesses.every(name => scopes.some(scope => scope.has(name)))) {
-				continue;
-			}
+	/** Adds a branch condition, which reads the variables `names` by name, in the current scope. */
+	function addCondition(text: string, replayed: boolean, names: readonly string[]) {
+		conditions.push({ text, replayed, names, scopeDepth: scopes.length });
+	}
+
+	// A guard reads the variables of its condition by name, which a scope within may declare again.
+	function isShadowed({ names, scopeDepth }: (typeof conditions)[number]) {
+		return scopes.slice(scopeDepth).some(scope => names.some(name => scope.has(name)));
+	}
+
+	function* generateConditionGuards(): Generator<Code> {
+		const guards = conditions.filter(condition => condition.replayed && !isShadowed(condition));
+		if (!guards.length) {
+			return;
+		}
+		// The conditions are checked where they are written. A replay may compare a local that its own
+		// branch already narrowed, like `page === 'ellipsis'` in the `v-else` of `v-if="page === 'ellipsis' || …"`.
+		const boundary = yield* Boundary.start('template', 0, 0, { verification: { shouldReport: () => false } });
+		for (const condition of guards) {
 			yield `if (!${condition.text}) throw 0${endOfLine}`;
 		}
+		yield boundary.end();
 	}
 
 	// hoist vars -----------------------------------------------------------------
@@ -352,11 +361,11 @@ export function createTemplateCodegenContext() {
 		scope,
 		contextAccesses,
 		dotValueAccesses,
-		accessLog,
 		accessVariable,
 		generateAutoImport,
 		bindingReferences,
 		conditions,
+		addCondition,
 		generateConditionGuards,
 		hoistVars,
 		getHoistVariable,
