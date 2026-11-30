@@ -117,9 +117,14 @@ declare global {
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
+	// The entries of a `directives` option by the name the template reads them by: the camelized `v-` name. Vue searches
+	// the option by the name a template uses, its camelized and its capitalized camelized form, which all map to that name.
 	type __VLS_ResolveDirectives<T> = {
-		[K in keyof T & string as `v${Capitalize<K>}`]: T[K];
+		[K in keyof T & string as `v${Capitalize<__VLS_Camelize<K>>}`]: T[K];
 	};
+	type __VLS_Camelize<S extends string> = S extends `${infer Head}-${infer Tail}`
+		? `${Head}${Capitalize<__VLS_Camelize<Tail>>}`
+		: S;
 	type __VLS_PrettifyGlobal<T> = (T extends any ? { [K in keyof T]: T[K] } : { [K in keyof T as K]: T[K] }) & {};
 
 	// hooks are called with their own arity; those taking fewer than (el, binding) are padded so the binding can be passed
