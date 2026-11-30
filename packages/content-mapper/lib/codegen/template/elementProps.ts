@@ -110,7 +110,7 @@ export function* generateElementProps(
 
 			if (
 				propName === undefined
-				|| shouldSkipUnknownPropCheck(options, node, propName)
+				|| options.vueCompilerOptions.isDataAttribute(propName)
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
 					failedPropExps?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
@@ -125,7 +125,7 @@ export function* generateElementProps(
 				propName = propName.slice(1);
 			}
 
-			const shouldSpread = propName === 'style' || propName === 'class';
+			const shouldSpread = shouldSpreadProp(propName);
 			const shouldCamelize = getShouldCamelize(options, node, prop, propName);
 			const features = getPropsCodeFeatures();
 
@@ -192,11 +192,11 @@ export function* generateElementProps(
 			}
 		}
 		else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
-			if (shouldSkipUnknownPropCheck(options, node, prop.name)) {
+			if (options.vueCompilerOptions.isDataAttribute(prop.name)) {
 				continue;
 			}
 
-			const shouldSpread = prop.name === 'style' || prop.name === 'class';
+			const shouldSpread = shouldSpreadProp(prop.name);
 			const shouldCamelize = getShouldCamelize(options, node, prop, prop.name);
 			const features = getPropsCodeFeatures();
 
@@ -268,6 +268,12 @@ export function* generateElementProps(
 				yield `,${newLine}`;
 			}
 		}
+	}
+
+	function shouldSpreadProp(name: string) {
+		// Spreading fallthrough attributes still checks their values against declared props.
+		return name === 'style' || name === 'class'
+			|| (isComponent && options.vueCompilerOptions.isHtmlAttribute(name));
 	}
 }
 
@@ -347,26 +353,6 @@ function getShouldCamelize(
 			node.tagType === CompilerDOM.ElementTypes.SLOT
 			|| !options.vueCompilerOptions.isHtmlAttribute(propName)
 		);
-}
-
-/**
- * `dataAttributes` always skip the props object (any tag).
- * `htmlAttributes` skip only on components so native elements still check
- * against HTML/SVG/ARIA types, and typed slot props (e.g. ariaDescribedby) keep working
- * (fixes #6318; see #6084).
- */
-function shouldSkipUnknownPropCheck(
-	options: TemplateCodegenOptions,
-	node: CompilerDOM.ElementNode,
-	propName: string,
-) {
-	if (options.vueCompilerOptions.isDataAttribute(propName)) {
-		return true;
-	}
-	return (
-		node.tagType === CompilerDOM.ElementTypes.COMPONENT
-		&& options.vueCompilerOptions.isHtmlAttribute(propName)
-	);
 }
 
 function getPropsCodeFeatures(): VueCodeMarker {

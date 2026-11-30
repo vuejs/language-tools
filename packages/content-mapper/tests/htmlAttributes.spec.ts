@@ -1,8 +1,8 @@
-import { getDefaultCompilerOptions } from '@vue/language-core';
+import { CompilerOptionsResolver } from '@vue/language-core';
 import { expect, test } from 'vitest';
 import { generate } from './utils';
 
-test('skips default htmlAttributes on components (#6318)', () => {
+test('spreads default htmlAttributes on components (#6318)', () => {
 	const { text } = generate(
 		'/App.vue',
 		`<script setup lang="ts">
@@ -13,10 +13,8 @@ import Child from './Child.vue'
 </template>`,
 	);
 
-	// aria-* matches default htmlAttributes → not emitted into the props object
-	expect(text).not.toContain(`'aria-label'`);
-	// role is not in the default list → still emitted (unquoted identifier key)
-	expect(text).toContain(`role: "button"`);
+	expect(text).toContain(`...{ 'aria-label': "close" }`);
+	expect(text).toContain(`role: "button",`);
 });
 
 test('still emits htmlAttributes on native elements', () => {
@@ -27,14 +25,12 @@ test('still emits htmlAttributes on native elements', () => {
 </template>`,
 	);
 
-	expect(text).toContain(`'aria-label'`);
+	expect(text).toContain(`'aria-label': "native",`);
 });
 
 test('honors extra htmlAttributes patterns such as role on components', () => {
-	const options = getDefaultCompilerOptions();
-	options.htmlAttributes = ['aria-*', 'role'];
-	options.isHtmlAttribute = (name: string) =>
-		name === 'role' || name.startsWith('aria-');
+	const resolver = new CompilerOptionsResolver(() => undefined);
+	resolver.addConfig({ htmlAttributes: ['aria-*', 'role'] }, '/');
 
 	const { text } = generate(
 		'/App.vue',
@@ -44,11 +40,10 @@ import Child from './Child.vue'
 <template>
 	<Child label="ok" aria-label="close" role="button" data-x="1" />
 </template>`,
-		options,
+		resolver.build(),
 	);
 
-	expect(text).not.toContain(`'aria-label'`);
-	expect(text).not.toContain(`role: "button"`);
-	// data-* still checked unless listed in dataAttributes (camelized key)
+	expect(text).toContain(`...{ 'aria-label': "close" }`);
+	expect(text).toContain(`...{ role: "button" }`);
 	expect(text).toContain(`dataX: "1"`);
 });
