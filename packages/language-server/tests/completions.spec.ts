@@ -1231,6 +1231,31 @@ test('Auto insert defines', async () => {
 	`);
 });
 
+test('Auto insert defines only in script setup', async () => {
+	const content = `
+<script lang="ts" setup>
+defineProps<{ foo: string }>();
+</script>
+
+<script lang="ts">
+props
+</script>
+
+<template>
+	<div>{{ props }}</div>
+</template>
+`;
+	for (const textBefore of ['\nprops', '{{ props']) {
+		const offset = content.indexOf(textBefore) + textBefore.length;
+		const completions = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content.slice(0, offset) + '|' + content.slice(offset),
+		);
+		expect(completions.items.filter(item => item.label === 'props' && item.additionalTextEdits)).toEqual([]);
+	}
+});
+
 test('#5847', async () => {
 	await prepareDocument(
 		'tsconfigProject/fixture.ts',
