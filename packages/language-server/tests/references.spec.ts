@@ -193,6 +193,39 @@ test('v-bind shorthand', async () => {
 	`);
 });
 
+test('Narrowed setup binding', async () => {
+	const { refs } = await requestReferences(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+const |maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`,
+	);
+	expect(
+		refs.map(({ file, start, lineText }: any) =>
+			`${file.split('/').pop()} ${start.line}:${start.offset} ${lineText.trim()}`
+		),
+	).toMatchInlineSnapshot(`
+		[
+		  "fixture.vue 2:7 const maybe = Math.random() ? 'a' : undefined;",
+		  "fixture.vue 11:21 div { color: v-bind(maybe); }",
+		  "fixture.vue 6:13 <div v-if="maybe">{{ maybe.toUpperCase() }}</div>",
+		  "fixture.vue 6:23 <div v-if="maybe">{{ maybe.toUpperCase() }}</div>",
+		  "fixture.vue 7:24 <button @click="() => maybe" />",
+		]
+	`);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {

@@ -155,6 +155,49 @@ test('#6252', async () => {
 	`);
 });
 
+test('Narrowed setup binding', async () => {
+	const declaration = [
+		{
+			end: { line: 2, offset: 12 },
+			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+			start: { line: 2, offset: 7 },
+		},
+	];
+	for (
+		const content of [
+			`<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ |maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`,
+			`<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(|maybe); }
+</style>
+`,
+		]
+	) {
+		const definitions = await requestDefinition('tsconfigProject/fixture.vue', 'vue', content);
+		expect(definitions.map(({ file, start, end }: any) => ({ end, file, start }))).toEqual(declaration);
+	}
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {

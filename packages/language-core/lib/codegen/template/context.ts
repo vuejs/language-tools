@@ -262,6 +262,10 @@ export function createTemplateCodegenContext() {
 		yield `]${endOfLine}`;
 	}
 
+	// Type queries that link the reads of the bindings the template function shadows back to the setup
+	// bindings; they are emitted outside of it.
+	const bindingReferences: Code[] = [];
+
 	// conditions -----------------------------------------------------------------
 
 	// Active branch conditions with the names each accessed; the guards are
@@ -351,6 +355,7 @@ export function createTemplateCodegenContext() {
 		accessLog,
 		accessVariable,
 		generateAutoImport,
+		bindingReferences,
 		conditions,
 		generateConditionGuards,
 		hoistVars,
