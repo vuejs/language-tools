@@ -7,7 +7,7 @@ import type {
 	LanguageServicePlugin,
 	SymbolKind,
 } from '@volar/language-service';
-import type { IRBlock } from '@vue/language-core';
+import type { IRBlock } from '@vue/content-mapper';
 import { create as createHtmlService } from 'volar-service-html';
 import * as html from 'vscode-html-languageservice';
 import { loadLanguageBlocks } from '../htmlData';

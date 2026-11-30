@@ -1,15 +1,7 @@
-import {
-	buildMappings,
-	codeToString,
-	type IR,
-	type IScriptSnapshot,
-	resolveCodeOffsets,
-	type SpanMapSegment,
-	type TextChangeRange,
-	type TypeScript,
-	type VirtualCode,
-} from '@vue/language-core';
+import type { IScriptSnapshot, SpanMapSegment, TextChangeRange, VirtualCode } from '@volar/language-service';
+import { codeToString, type IR, resolveCodeOffsets, type TypeScript } from '@vue/content-mapper';
 import { computed } from 'alien-signals';
+import { buildMappings } from './codeMappings';
 import { getCustomBlockDocuments } from './customBlocks';
 import type { EmbeddedDocument } from './embeddedDocument';
 import { getTemplateInlineCssDocument } from './inlineCss';

@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { createIRPipeline, getDefaultCompilerOptions, type TypeScript } from '@vue/language-core';
+import { createIRPipeline, getDefaultCompilerOptions, type TypeScript } from '@vue/content-mapper';
 import { compile as compilePug, type CompileResult } from 'muggle-pug';
 import { describe, expect, it } from 'vitest';
 import * as pug from '../index';

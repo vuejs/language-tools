@@ -1,19 +1,19 @@
 import type { ElementNode } from '@vue/compiler-dom';
-import {
-	forEachElementNode,
-	type IR,
-	type IRBlock,
-	type IRScript,
-	type IRScriptSetup,
-	type ScriptAnalysis,
-	type TypeScript,
-	type VueCompilerOptions,
-	type VuePluginContext,
-	type VuePluginError,
-} from '@vue/language-core';
-import { getStartEnd } from '@vue/language-core/lib/typescript/nodes';
 import type { Piece, RewriteCode } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { ScriptAnalysis } from '../ir/scriptAnalysis';
+import { forEachElementNode } from '../template/forEachTemplateNode';
+import type {
+	IR,
+	IRBlock,
+	IRScript,
+	IRScriptSetup,
+	TypeScript,
+	VueCompilerOptions,
+	VuePluginContext,
+	VuePluginError,
+} from '../types';
+import { getStartEnd } from '../typescript/nodes';
 import type { BlockRewrite, BlockSlice, BlockWriter, ScriptBlock } from './rewrite/blockRewrite';
 import type { ComponentExports } from './script';
 import type { TsCode, TsCodeData } from './tsCode';

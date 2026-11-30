@@ -1,10 +1,10 @@
-import { scriptFeatures } from '@vue/language-core';
-import { readFileIfExists } from '@vue/language-core/lib/options/readFileIfExists';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
 import { afterAll, expect, test } from 'vitest';
 import { resolveMapperOptions } from '../lib/mapper/mapperOptions';
+import { scriptFeatures } from '../lib/mappings/features';
+import { readFileIfExists } from '../lib/options/readFileIfExists';
 import { SpanMapKind } from '../lib/protocol';
 import { toSpanMappings } from '../lib/result/spanMappings';
 import { createSource, generateFromSource, repositoryRoot } from './utils';

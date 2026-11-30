@@ -1,4 +1,4 @@
-import type { ts, TypeScript } from '@vue/language-core';
+import type { ts, TypeScript } from '@vue/content-mapper';
 
 /** How a signal's binding is read to track it: by one property, by any property, or by calling it. */
 export type Access =

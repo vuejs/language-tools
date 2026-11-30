@@ -5,8 +5,8 @@ import {
 	getStartEnd,
 	type IRTemplate,
 	type TextRange,
-} from '@vue/language-core';
-import { getElementTagOffsets } from '@vue/language-core/lib/template/elementTag';
+} from '@vue/content-mapper';
+import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
 import type { VueVirtualCode } from '@vue/language-service';
 import type { AutoImportExport, ComponentPropInfo, ExtractPropsInfo } from '@vue/language-service/lib/requests';
 import { camelize } from '@vue/shared';

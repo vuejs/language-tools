@@ -21,9 +21,10 @@
 	"dependencies": {
 		"@volar/language-service": "workspace:*",
 		"@vue/compiler-dom": "^3.5.0",
-		"@vue/language-core": "workspace:*",
+		"@vue/content-mapper": "workspace:*",
 		"@vue/shared": "^3.5.0",
 		"alien-signals": "^3.2.1",
+		"muggle-string": "^1.0.6",
 		"path-browserify": "^1.0.1",
 		"volar-service-css": "workspace:*",
 		"volar-service-emmet": "workspace:*",

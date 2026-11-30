@@ -1,4 +1,4 @@
-import { allFeatures, type IR } from '@vue/language-core';
+import { allFeatures, type IR } from '@vue/content-mapper';
 import { embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
 
 /** The template block of an HTML or pug template. */

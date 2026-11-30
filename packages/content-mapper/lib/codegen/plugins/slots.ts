@@ -1,5 +1,6 @@
-import { getScriptLang, navigationFeatures } from '@vue/language-core';
 import { computed } from 'alien-signals';
+import { getScriptLang } from '../../ir/scriptAnalysis';
+import { navigationFeatures } from '../../mappings/features';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
 import { addDefineWithTypeTransforms } from '../script/scriptSetup';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';

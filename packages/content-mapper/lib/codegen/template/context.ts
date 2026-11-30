@@ -1,15 +1,13 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import { completionFeatures } from '../../mappings/features';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol';
 import {
-	completionFeatures,
 	directiveCommentRE,
-	type IRBlock,
-	type IRTemplate,
 	type TemplateBlockScope,
 	type TemplateBlockScopeOwner,
 	type TemplateScope,
-	type VueCodeMarker,
-} from '@vue/language-core';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol';
+} from '../../template/templateScope';
+import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types';
 import { names } from '../names';
 import { isSlice } from '../plugin';
 import { Boundary, isSynthesizedIgnore, mapped, OpenRanges, synthesizedIgnore, type TsCode } from '../tsCode';
@@ -238,7 +236,7 @@ export function createTemplateCodegenContext(
 
 	// template scope -------------------------------------------------------------
 
-	/** The scope analysis of an expression; the code generation of every expression reads it from language-core. */
+	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
 	function getExpression(block: IRBlock, start: number, code: string) {
 		const expression = templateScope.expressions.get(block)?.get(start);
 		if (expression?.code !== code) {

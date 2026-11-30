@@ -1,4 +1,5 @@
-import { type IR, type IRAttr, type IRStyle, navigationFeatures, type VueCompilerOptions } from '@vue/language-core';
+import { navigationFeatures } from '../../mappings/features';
+import type { IR, IRAttr, IRStyle, VueCompilerOptions } from '../../types';
 import { names } from '../names';
 import { Boundary, mapped, type TsCode } from '../tsCode';
 import { endOfLine, identifierRE, newLine } from '../writers';

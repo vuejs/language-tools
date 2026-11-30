@@ -1,6 +1,13 @@
-import type { IScriptSnapshot } from '@volar/language-core';
 import { computed, signal } from 'alien-signals';
-import type { IR, IRPipeline, TypeScript, VueCompilerOptions, VueFormat, VueFormatResult } from '../types';
+import type {
+	IR,
+	IRPipeline,
+	SourceSnapshot,
+	TypeScript,
+	VueCompilerOptions,
+	VueFormat,
+	VueFormatResult,
+} from '../types';
 import { useIR } from './reactiveIR';
 import { createScriptAnalysis, type ScriptAnalysis } from './scriptAnalysis';
 
@@ -13,7 +20,7 @@ export function createVueSource(
 	vueCompilerOptions: VueCompilerOptions,
 	pipeline: IRPipeline,
 	fileName: string,
-	snapshot: IScriptSnapshot,
+	snapshot: SourceSnapshot,
 ) {
 	return new VueSource(ts, vueCompilerOptions, pipeline, fileName, snapshot);
 }
@@ -23,8 +30,8 @@ export class VueSource {
 	readonly analysis: ScriptAnalysis;
 
 	private _snapshot: {
-		(): IScriptSnapshot;
-		(newSnapshot: IScriptSnapshot): void;
+		(): SourceSnapshot;
+		(newSnapshot: SourceSnapshot): void;
 	};
 	private _formatResult: () => ReturnType<typeof this.parse>;
 
@@ -37,7 +44,7 @@ export class VueSource {
 		readonly vueCompilerOptions: VueCompilerOptions,
 		pipeline: IRPipeline,
 		readonly fileName: string,
-		snapshot: IScriptSnapshot,
+		snapshot: SourceSnapshot,
 	) {
 		this._snapshot = signal(snapshot);
 		this._formatResult = computed(lastResult => this.parse(pipeline, lastResult));
@@ -51,14 +58,14 @@ export class VueSource {
 		this.analysis = createScriptAnalysis(ts, vueCompilerOptions, fileName, this.ir);
 	}
 
-	update(newSnapshot: IScriptSnapshot) {
+	update(newSnapshot: SourceSnapshot) {
 		this._snapshot(newSnapshot);
 	}
 
 	private parse(
 		pipeline: IRPipeline,
 		lastResult?: {
-			snapshot: IScriptSnapshot;
+			snapshot: SourceSnapshot;
 			result: VueFormatResult;
 			format: VueFormat;
 		},

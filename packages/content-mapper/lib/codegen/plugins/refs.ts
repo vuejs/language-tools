@@ -1,5 +1,7 @@
-import { completionFeatures, getScriptLang, navigationFeatures, type ScriptSetupRanges } from '@vue/language-core';
 import { computed } from 'alien-signals';
+import { getScriptLang } from '../../ir/scriptAnalysis';
+import { completionFeatures, navigationFeatures } from '../../mappings/features';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
 import { asType, isTsLang, newLine, typeAliasRef } from '../writers';

@@ -1,6 +1,8 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { type CodeSource, parseVForAliases, scriptFeatures } from '@vue/language-core';
 import { createSourceRewrite } from 'muggle-string';
+import { scriptFeatures } from '../../mappings/features';
+import { parseVForAliases } from '../../template/templateExpressions';
+import type { CodeSource } from '../../types';
 import { names } from '../names';
 import type { TsCode, TsCodeData } from '../tsCode';
 import { asType, endOfLine, newLine } from '../writers';

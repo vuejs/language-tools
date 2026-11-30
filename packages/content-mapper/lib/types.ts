@@ -1,7 +1,7 @@
-import type { SpanMapKind } from '@volar/language-core';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { type Piece, rewritePieceText } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { SpanMapKind } from './protocol';
 
 /** The node types of the TypeScript 7 AST API, for packages that do not resolve `typescript` to it. */
 export type { ts };
@@ -48,6 +48,19 @@ export interface ResolvedVuePlugin {
 	module: unknown;
 }
 
+/**
+ * The text of a file at one version, as the IR reads it. A Volar `IScriptSnapshot` is one; the Content Mapper makes
+ * one of the content of a transform request.
+ */
+export interface SourceSnapshot {
+	getText(start: number, end: number): string;
+	getLength(): number;
+	/** How the text changed since `oldSnapshot`, if known, which lets the IR update incrementally. */
+	getChangeRange(
+		oldSnapshot: SourceSnapshot,
+	): { span: { start: number; length: number }; newLength: number } | undefined;
+}
+
 /** The `kind` and `features` of the `SpanMapSegment` a generated segment maps by. */
 export interface VueCodeMarker {
 	/** `SpanMapFeature` bits. */
@@ -74,9 +87,6 @@ export function codeToString(codes: readonly CodePiece<unknown>[]): string {
 	}
 	return text;
 }
-
-/** A piece of an embedded document, which maps by its own marker alone. */
-export type Code = CodePiece<VueCodeMarker>;
 
 export interface VueCompilerOptions {
 	target: number;
@@ -234,7 +244,7 @@ export interface IRPipeline {
  * plugin takes part in a mode by exporting its key.
  */
 export interface VuePluginModule {
-	/** Changes how the IR is built, so every IR builder reads it: Content Mappers built on language-core, the language server and vue-component-meta. */
+	/** Changes how the IR is built, so every IR builder reads it: this Content Mapper, other Content Mappers built on its IR, and the language server. */
 	ir?: VueIRPlugin | ((ctx: VuePluginContext) => VueIRPlugin);
 	/** Contributions to the TS code that `@vue/content-mapper` generates, which defines and reads it alone (`VueCodegenPlugin`). */
 	codegen?: unknown;

@@ -1,11 +1,6 @@
-import {
-	allFeatures,
-	completionFeatures,
-	navigationFeatures,
-	semanticFeatures,
-	type SpanMapSegment,
-} from '@vue/language-core';
+import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
+import { allFeatures, completionFeatures, navigationFeatures, semanticFeatures } from '../lib/mappings/features';
 import { SpanMapFeature, SpanMapKind } from '../lib/protocol';
 import { toSpanMappings } from '../lib/result/spanMappings';
 
@@ -66,6 +61,13 @@ test('feature bits match the host protocol (spanmap.go)', () => {
 	expect(SpanMapFeature.DocumentSymbols).toBe(1 << 18);
 	expect(SpanMapFeature.CodeLens).toBe(1 << 19);
 	expect(allFeatures).toBe((SpanMapFeature.CodeLens << 1) - 1);
+});
+
+test('the span map enums are those of the installed TS 7.1', () => {
+	// The mapper declares the enums itself, because it must load without `typescript`; TS 7.1 owns their values.
+	const ast: Record<string, unknown> = require('typescript/ast');
+	expect(SpanMapFeature).toEqual(ast.SpanMapFeature);
+	expect(SpanMapKind).toEqual(ast.SpanMapKind);
 });
 
 test('can disable language feature mapping without losing diagnostic spans', () => {

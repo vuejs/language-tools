@@ -139,7 +139,7 @@ test('plugins that fail to load are reported as option diagnostics', () => {
 		{
 			path: ['plugins', 1],
 			messageText:
-				`Plugin './legacy.cjs': VueLanguagePlugin functions are no longer supported; export \`{ ir: … }\` (see language-core README)`,
+				`Plugin './legacy.cjs': VueLanguagePlugin functions are no longer supported; export \`{ ir: … }\` (see the @vue/content-mapper README)`,
 			code: OptionDiagnosticCode.InvalidPlugin,
 		},
 		{

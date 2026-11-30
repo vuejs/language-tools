@@ -56,7 +56,7 @@ const plugins = createVueLanguageServicePlugins();
 
 ## Related Packages
 
-- [`@vue/language-core`](../language-core) - Core module
+- [`@vue/content-mapper`](../content-mapper) - Vue file parsing and IR; TypeScript 7 content mapper
 - [`@vue/language-server`](../language-server) - Language server
 - [`@volar/language-service`](https://github.com/volarjs/volar.js) - Volar.js base framework
 

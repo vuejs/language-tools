@@ -1,4 +1,4 @@
-import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '@vue/language-core';
+import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '../../types';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
 
 export const newLine = `\n`;

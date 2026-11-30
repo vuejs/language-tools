@@ -1,5 +1,11 @@
-import { allFeatures, type Code, type IR, type IRBlock, structureFeatures } from '@vue/language-core';
-import { embeddedCodeIds, type EmbeddedDocument, rootTagsLanguageId } from './embeddedDocument';
+import { allFeatures, type IR, type IRBlock } from '@vue/content-mapper';
+import {
+	type Code,
+	embeddedCodeIds,
+	type EmbeddedDocument,
+	rootTagsLanguageId,
+	structureFeatures,
+} from './embeddedDocument';
 
 /** The whole file, for the SFC block features; it holds the documents of the blocks. */
 export function getRootTagsDocument(ir: IR): EmbeddedDocument {

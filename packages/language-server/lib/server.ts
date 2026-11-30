@@ -1,16 +1,15 @@
-import type { LanguageServer, MessageActionItem } from '@volar/language-server';
+import type { LanguagePlugin, LanguageServer, MessageActionItem } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
 import { createConnection, createServer } from '@volar/language-server/node';
 import {
-	createLanguage,
 	getComponentIsBinding,
-	type LanguagePlugin,
 	type RawVueCompilerOptions,
 	resolveVueCompilerOptions,
 	type TypeScript as CoreTypeScript,
-} from '@vue/language-core';
-import { readFileIfExists } from '@vue/language-core/lib/options/readFileIfExists';
+} from '@vue/content-mapper';
+import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists';
 import {
+	createLanguage,
 	createLanguageService,
 	createUriMap,
 	createVueLanguagePlugin,

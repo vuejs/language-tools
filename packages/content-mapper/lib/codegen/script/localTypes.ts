@@ -1,4 +1,4 @@
-import type { VueCompilerOptions } from '@vue/language-core';
+import type { VueCompilerOptions } from '../../types';
 import { endOfLine, isTsLang, newLine } from '../writers';
 
 export function getLocalTypesGenerator(vueCompilerOptions: VueCompilerOptions, lang: string) {

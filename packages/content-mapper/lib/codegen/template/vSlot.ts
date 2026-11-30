@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '@vue/language-core';
-import { getTypeScriptAST } from '@vue/language-core/lib/typescript/typescriptAST';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
+import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import { names } from '../names';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
 import { endOfLine, isTsLang, newLine } from '../writers';
