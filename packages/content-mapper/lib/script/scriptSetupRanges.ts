@@ -84,9 +84,17 @@ export function parseScriptSetupRanges(
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 	const jsDocImportOffsets: number[] = [];
+	const importsAfterSection: TextRange[] = [];
 
 	sourceFile.forEachChild(node => {
 		if (foundNonImportExportNode) {
+			// an import is one wherever it stands, and has to reach module scope with those of the section
+			if (
+				!(node.flags & ts.NodeFlags.Reparsed)
+				&& (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node))
+			) {
+				importsAfterSection.push(getStartEnd(node, sourceFile));
+			}
 			return;
 		}
 		// a JSDoc tag in JavaScript, as `@typedef`, is reparsed into a statement that starts inside its comment
@@ -140,6 +148,7 @@ export function parseScriptSetupRanges(
 		bindings: parseBindings(ts, sourceFile),
 		leadingCommentEndOffset,
 		importSectionEndOffset,
+		importsAfterSection,
 		defineModel,
 		defineProps,
 		withDefaults,

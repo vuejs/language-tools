@@ -91,11 +91,19 @@ export function createScriptSetupCopies(
 		};
 	}
 	addTransforms(options, blockRewrite, scriptSetupRanges);
+	// The body is not at module scope, where every import has to be.
+	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(range =>
+		blockRewrite.cut(range.node, { data: { features: scriptFeatures } })
+	);
 	return {
 		*generateImports() {
 			yield generateBlockAnchor(scriptSetup);
 			if (importSectionEnd > 0) {
 				yield* blockRewrite.render(0, importSectionEnd, false);
+			}
+			for (const slice of importsAfterSection) {
+				yield* blockRewrite.renderSlice(slice);
+				yield newLine;
 			}
 		},
 		*generateBody() {

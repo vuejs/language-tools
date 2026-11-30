@@ -713,6 +713,9 @@
 			"path": "./js-typedef-macros/tsconfig.json"
 		},
 		{
+			"path": "./late-imports/tsconfig.json"
+		},
+		{
 			"path": "./macros-alias/tsconfig.json"
 		},
 		{
