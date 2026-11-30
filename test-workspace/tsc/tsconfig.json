@@ -707,6 +707,9 @@
 			"path": "./js-slot-ctx-strict/tsconfig.json"
 		},
 		{
+			"path": "./js-import-tag-setup/tsconfig.json"
+		},
+		{
 			"path": "./js-typedef-macros/tsconfig.json"
 		},
 		{

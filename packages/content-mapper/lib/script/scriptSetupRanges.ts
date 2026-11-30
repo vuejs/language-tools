@@ -83,13 +83,21 @@ export function parseScriptSetupRanges(
 
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
+	const jsDocImportOffsets: number[] = [];
 
 	sourceFile.forEachChild(node => {
+		if (foundNonImportExportNode) {
+			return;
+		}
+		// a JSDoc tag in JavaScript, as `@typedef`, is reparsed into a statement that starts inside its comment
+		if (node.flags & ts.NodeFlags.Reparsed) {
+			if (node.kind === ts.SyntaxKind.JSImportDeclaration) {
+				jsDocImportOffsets.push(node.pos);
+			}
+			return;
+		}
 		if (
-			foundNonImportExportNode
-			// a JSDoc `@typedef` in JavaScript is reparsed into a statement that starts inside its comment
-			|| node.flags & ts.NodeFlags.Reparsed
-			|| ts.isImportDeclaration(node)
+			ts.isImportDeclaration(node)
 			|| ts.isExportDeclaration(node)
 			|| ts.isEmptyStatement(node)
 			// fix https://github.com/vuejs/language-tools/issues/1223
@@ -105,14 +113,25 @@ export function parseScriptSetupRanges(
 			return;
 		}
 
-		const commentRanges = ts.getLeadingCommentRanges(text, node.pos);
-		if (commentRanges?.length) {
-			const commentRange = commentRanges.sort((a, b) => a.pos - b.pos)[0]!;
-			importSectionEndOffset = commentRange.pos;
-		}
-		else {
-			importSectionEndOffset = getStartEnd(node, sourceFile).start;
-		}
+		const commentRanges = (ts.getLeadingCommentRanges(text, node.pos) ?? []).sort((a, b) => a.pos - b.pos);
+		// A JSDoc `@import` is an import, so its comment ends the import section, unless the comment documents the
+		// statement too: one comment has one place.
+		const documentation = node.jsDoc?.at(-1);
+		const documents = !!documentation
+			&& ts.isJSDoc(documentation)
+			&& !!documentation.tags?.some(tag => !ts.isJSDocImportTag(tag));
+		let bodyCommentIndex = 0;
+		commentRanges.forEach((range, index) => {
+			if (
+				jsDocImportOffsets.some(offset => range.pos < offset && offset < range.end)
+				&& !(documents && index === commentRanges.length - 1)
+			) {
+				bodyCommentIndex = index + 1;
+			}
+		});
+		importSectionEndOffset = commentRanges[bodyCommentIndex]?.pos
+			?? commentRanges[bodyCommentIndex - 1]?.end
+			?? getStartEnd(node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
 	sourceFile.forEachChild(node => visitNode(node, [sourceFile]));
