@@ -1,4 +1,4 @@
-import type { CodeSource } from '@vue/language-core';
+import type { CodeSource } from '../../types';
 import { mapped, type TsCode } from '../tsCode';
 
 /** The parts map only as part of the enclosing boundary. */

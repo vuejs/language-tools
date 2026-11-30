@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
-import { forEachElementNode, getTemplateRef } from '@vue/language-core';
+import { forEachElementNode, getTemplateRef } from '@vue/content-mapper';
 import { embeddedCodeIds } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
 

@@ -8,8 +8,10 @@ declare global {
 	};
 
 	type __VLS_BuiltInDirectives = {
-		vHtml: (el: HTMLElement, binding: { value: string }) => void;
-		vText: (el: HTMLElement, binding: { value: string | number }) => void;
+		// `innerHTML` is not set for `null` and `undefined`
+		vHtml: (el: HTMLElement, binding: { value: string | null | undefined }) => void;
+		// displayed as an interpolation is
+		vText: (el: HTMLElement, binding: { value: unknown }) => void;
 		vCloak: (el: HTMLElement) => void;
 		vMemo: (el: HTMLElement, binding: { value: any[] }) => void;
 	};

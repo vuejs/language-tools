@@ -49,7 +49,7 @@ npm install typescript @vue/content-mapper --save-dev
 | Package | Description |
 | :--- | :--- |
 | [Vue (Official)](./extensions/vscode) | Vue, Vitepress, petite-vue language support extension for VSCode |
-| [@vue/content-mapper](./packages/content-mapper) | Type-check `.vue` files with native TypeScript |
+| [@vue/content-mapper](./packages/content-mapper) | Type-check `.vue` files with native TypeScript; also exports the Vue file parser and IR |
 
 ### For Editor Integration
 
@@ -57,12 +57,6 @@ npm install typescript @vue/content-mapper --save-dev
 | :--- | :--- |
 | [@vue/language-server](./packages/language-server) | The language server itself |
 | [@vue/language-service](./packages/language-service) | Language service plugin collection |
-
-### Core Module
-
-| Package | Description |
-| :--- | :--- |
-| [@vue/language-core](./packages/language-core) | SFC parsing and virtual code generation |
 
 ### Helper Tools
 
@@ -131,7 +125,7 @@ Configure Vue compiler options inside the content mapper's `options`:
 }
 ```
 
-For detailed options, please refer to the [@vue/language-core](./packages/language-core) documentation.
+For detailed options, please refer to the [@vue/content-mapper](./packages/content-mapper#vue-compiler-options) documentation.
 
 ## Contribution Guide
 
@@ -158,20 +152,20 @@ Additional info for contributing to open source projects can be found here: http
 
 ### Repository layout
 
-A Vue file is read into the IR by `@vue/language-core`; `@vue/content-mapper` generates TypeScript from the IR for TS 7.1, `@vue/language-service` builds the embedded documents of the editor features, and `vue-component-meta` reads component types through the TS 7.1 API.
+`@vue/content-mapper` reads a Vue file into the IR and generates TypeScript from the IR for TS 7.1, without Volar; `@vue/language-service` builds the embedded documents of the editor features from the IR on Volar, and `vue-component-meta` reads component types through the TS 7.1 API.
 
 ```
 packages/
-  language-core/lib/      Vue file -> IR
-    formats/              file formats: .vue SFC, VitePress markdown, petite-vue HTML -> SFC blocks
-    template/             template blocks: compiling, element queries, expression scopes
-    script/               script blocks: script and script setup ranges, bindings
-    style/                style blocks: CSS bindings and classes, scoped class references
-    typescript/           loading the TypeScript API, cached parsing, node helpers
-    options/              Vue compiler options, comment options, IR plugins
-    ir/                   the IR pipeline and the reactive IR and analysis of a file
-    mappings/             mapping features and source mappings
-  content-mapper/         TS 7.1 Content Mapper (server.ts: the process)
+  content-mapper/         Vue file -> IR -> TS 7.1 Content Mapper; entries index.ts (IR, options, plugin
+                          types), mapper.ts, stdio.ts, typescript.ts, and server.ts (the process)
+    lib/formats/          file formats: .vue SFC, VitePress markdown, petite-vue HTML -> SFC blocks
+    lib/template/         template blocks: compiling, element queries, expression scopes
+    lib/script/           script blocks: script and script setup ranges, bindings
+    lib/style/            style blocks: CSS bindings and classes, scoped class references
+    lib/typescript/       loading the TypeScript API, cached parsing, node helpers
+    lib/options/          Vue compiler options, comment options, IR plugins
+    lib/ir/               the IR pipeline and the reactive IR and analysis of a file
+    lib/mappings/         mapping features, offsets of block pieces in the file
     lib/protocol.ts       the protocol messages
     lib/server/           JSON-RPC over stdio
     lib/mapper/           projects, their Vue options and option diagnostics, the transform of a file

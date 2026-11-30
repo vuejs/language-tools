@@ -1,5 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { parseInterpolationNode, scriptFeatures } from '@vue/language-core';
+import { scriptFeatures } from '../../mappings/features';
+import { parseInterpolationNode } from '../../template/templateExpressions';
 import type { TsCode } from '../tsCode';
 import { endOfLine } from '../writers';
 import type { TemplateCodegenContext } from './context';

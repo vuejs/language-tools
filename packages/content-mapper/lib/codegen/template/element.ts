@@ -1,14 +1,9 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import {
-	codeToString,
-	completionFeatures,
-	getComponentIsBinding,
-	navigationFeatures,
-	scriptFeatures,
-	semanticFeatures,
-} from '@vue/language-core';
-import { getElementTagOffsets, getWrittenTagOffsets } from '@vue/language-core/lib/template/elementTag';
 import { camelize, capitalize } from '@vue/shared';
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
+import { getComponentIsBinding } from '../../template/elements';
+import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
+import { codeToString } from '../../types';
 import { names } from '../names';
 import { generateExportDeclareEqual } from '../script';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';

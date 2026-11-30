@@ -1,6 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '@vue/language-core';
 import { camelize, isBuiltInDirective } from '@vue/shared';
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { names } from '../names';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
 import { asType, endOfLine, identifierRE, newLine } from '../writers';

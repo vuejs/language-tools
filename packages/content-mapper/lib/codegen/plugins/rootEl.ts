@@ -1,5 +1,5 @@
-import { getScriptLang } from '@vue/language-core';
 import { computed } from 'alien-signals';
+import { getScriptLang } from '../../ir/scriptAnalysis';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
 import type { TsCode } from '../tsCode';
 import { asType, newLine, typeAliasRef } from '../writers';

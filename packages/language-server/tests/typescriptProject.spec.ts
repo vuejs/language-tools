@@ -1,4 +1,4 @@
-import { getDefaultCompilerOptions } from '@vue/language-core';
+import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { createVueLanguagePlugin, type VueVirtualCode } from '@vue/language-service';
 import * as fs from 'node:fs';
 import * as os from 'node:os';

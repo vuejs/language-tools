@@ -1,4 +1,4 @@
-import { navigationFeatures } from '@vue/language-core';
+import { navigationFeatures } from '../../mappings/features';
 import { names } from '../names';
 import type { TsCode } from '../tsCode';
 import {

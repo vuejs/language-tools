@@ -1,5 +1,5 @@
 import type { InsertTextFormat, LanguageServicePlugin, TextEdit } from '@volar/language-service';
-import type { TypeScript } from '@vue/language-core';
+import type { TypeScript } from '@vue/content-mapper';
 import { hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
 import { getTagNameCasing, TagNameCasing } from '../nameCasing';

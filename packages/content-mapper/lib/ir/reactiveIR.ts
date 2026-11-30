@@ -1,4 +1,3 @@
-import type { IScriptSnapshot } from '@volar/language-core';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { computed, setActiveSub } from 'alien-signals';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
@@ -11,6 +10,7 @@ import type {
 	IRScriptSetup,
 	IRStyle,
 	IRTemplate,
+	SourceSnapshot,
 	TemplateCompiler,
 	TemplateCompileResult,
 	TypeScript,
@@ -23,7 +23,7 @@ export function useIR(
 	ts: TypeScript,
 	pipeline: IRPipeline,
 	fileName: string,
-	getSnapshot: () => IScriptSnapshot,
+	getSnapshot: () => SourceSnapshot,
 	getFormatResult: () => VueFormatResult | undefined,
 ): IR {
 	const getUntrackedSnapshot = () => {
@@ -198,7 +198,7 @@ export function useIR(
 
 	function useParseTemplateResult(base: IRBlock) {
 		return computed<{
-			snapshot: IScriptSnapshot;
+			snapshot: SourceSnapshot;
 			template: string;
 			errors: CompilerDOM.CompilerError[];
 			warnings: CompilerDOM.CompilerError[];

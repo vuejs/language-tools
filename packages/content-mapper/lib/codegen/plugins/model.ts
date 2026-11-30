@@ -1,11 +1,7 @@
-import {
-	getDefineModelPropName,
-	getScriptLang,
-	type IRScriptSetup,
-	navigationFeatures,
-	type ScriptSetupRanges,
-	type TextRange,
-} from '@vue/language-core';
+import { getScriptLang } from '../../ir/scriptAnalysis';
+import { navigationFeatures } from '../../mappings/features';
+import { getDefineModelPropName, type ScriptSetupRanges } from '../../script/scriptSetupRanges';
+import type { IRScriptSetup, TextRange } from '../../types';
 import { names } from '../names';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';

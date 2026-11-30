@@ -1,4 +1,4 @@
-import { getDefaultCompilerOptions } from '@vue/language-core';
+import { getDefaultCompilerOptions } from '../options/compilerOptions';
 import type { OptionDiagnostic } from '../protocol';
 
 /**

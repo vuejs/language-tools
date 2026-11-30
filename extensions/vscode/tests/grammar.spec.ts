@@ -25,7 +25,7 @@ describe('grammar', async () => {
 
 it('component tags exclude exactly the native tags of the Vue compiler', () => {
 	const require = createRequire(import.meta.url);
-	const sharedPath = require.resolve('@vue/shared', { paths: [require.resolve('@vue/language-core')] });
+	const sharedPath = require.resolve('@vue/shared', { paths: [require.resolve('@vue/content-mapper')] });
 	const sharedSource = fs.readFileSync(sharedPath.replace(/index\.js$/, 'dist/shared.cjs.js'), 'utf8');
 	const nativeTags = new Set(
 		['HTML_TAGS', 'SVG_TAGS', 'MATH_TAGS'].flatMap(name =>

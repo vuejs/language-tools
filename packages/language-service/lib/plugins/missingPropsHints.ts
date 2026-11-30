@@ -1,7 +1,7 @@
 import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, hyphenateAttr } from '@vue/language-core';
-import { getElementTagOffsets } from '@vue/language-core/lib/template/elementTag';
+import { forEachElementNode, hyphenateAttr } from '@vue/content-mapper';
+import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
 import { AttrNameCasing, getAttrNameCasing } from '../nameCasing';
 import { embeddedCodeIds } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';

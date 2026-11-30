@@ -1,5 +1,7 @@
-import { getScriptLang, type IR, type ScriptAnalysis, type TypeScript, type VueSource } from '@vue/language-core';
 import { computed } from 'alien-signals';
+import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis';
+import type { VueSource } from '../ir/vueSource';
+import type { IR, TypeScript } from '../types';
 import { type FilePlugin, mergeSlots } from './filePlugin';
 import { createPluginNames, names } from './names';
 import {

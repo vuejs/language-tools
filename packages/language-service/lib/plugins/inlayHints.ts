@@ -1,5 +1,5 @@
 import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/language-service';
-import { collectBindingIdentifiers, isFunctionLike, type ts, type TypeScript } from '@vue/language-core';
+import { collectBindingIdentifiers, isFunctionLike, type ts, type TypeScript } from '@vue/content-mapper';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
 
 export function create(): LanguageServicePlugin {

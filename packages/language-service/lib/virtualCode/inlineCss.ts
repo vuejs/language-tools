@@ -1,13 +1,12 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import {
-	type Code,
 	forEachElementNode,
 	type IR,
 	type IRTemplate,
 	normalizeAttributeValue,
 	scriptFeatures,
-} from '@vue/language-core';
-import { embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
+} from '@vue/content-mapper';
+import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
 
 /** The `style` attributes of the template elements, as CSS rules. */
 export function getTemplateInlineCssDocument(ir: IR): EmbeddedDocument | undefined {

@@ -1,11 +1,12 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import type { TemplateBlockScope, TemplateExpression, TemplateScope, VueSource } from '@vue/language-core';
-import { readFileIfExists } from '@vue/language-core/lib/options/readFileIfExists';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
 import { afterAll, expect, test } from 'vitest';
+import type { VueSource } from '../lib/ir/vueSource';
 import { resolveMapperOptions } from '../lib/mapper/mapperOptions';
+import { readFileIfExists } from '../lib/options/readFileIfExists';
+import type { TemplateBlockScope, TemplateExpression, TemplateScope } from '../lib/template/templateScope';
 import { createSource, generateFromSource, repositoryRoot } from './utils';
 
 const workspace = path.join(repositoryRoot, 'test-workspace');

@@ -1,4 +1,4 @@
-import { SpanMapFeature } from '@volar/language-core';
+import { SpanMapFeature } from '../protocol';
 
 export const completionFeatures = SpanMapFeature.Completion
 	| SpanMapFeature.AutoInsert;
@@ -18,18 +18,16 @@ export const navigationFeatures = SpanMapFeature.Definition
 	| SpanMapFeature.CodeActions
 	| SpanMapFeature.LinkedEditing;
 
-/** The features of generated script code; the structure and formatting ones belong to whole embedded documents. */
+/** The features of generated script code. */
 export const scriptFeatures = completionFeatures
 	| semanticFeatures
 	| SpanMapFeature.SemanticTokens
 	| navigationFeatures;
 
-export const structureFeatures = SpanMapFeature.FoldingRanges
+/** Every protocol feature; the other bits of a mapping are Vue's own. */
+export const allFeatures = scriptFeatures
+	| SpanMapFeature.Formatting
+	| SpanMapFeature.FoldingRanges
 	| SpanMapFeature.SelectionRanges
 	| SpanMapFeature.DocumentSymbols
 	| SpanMapFeature.CodeLens;
-
-/** Every protocol feature; the other bits of a mapping are Vue's own. */
-export const allFeatures = scriptFeatures
-	| structureFeatures
-	| SpanMapFeature.Formatting;

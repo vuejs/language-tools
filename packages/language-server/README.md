@@ -74,7 +74,7 @@ Besides LSP, the client that starts this server must connect it to the editor's 
 
 1. Start the TypeScript 7 language server (`tsc --lsp --stdio`) with `initializationOptions: { runExternalCode: true }`, so that it loads the `contentMappers` of the project's tsconfig. `tsc --lsp` has no `--runExternalCode` flag.
 2. Answer [`vue/typescriptApiConnection`](#vuetypescriptapiconnection-required).
-   The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [`vueCompilerOptions`](../language-core#vuecompileroptions); so the client should sync only Vue documents (e.g. the `vue` language id).
+   The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [Vue compiler options](../content-mapper#vue-compiler-options); so the client should sync only Vue documents (e.g. the `vue` language id).
 3. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig.
 
 ### `vue/typescriptApiConnection` (required)
@@ -112,9 +112,8 @@ vim.lsp.config('vue_ls', {
 
 ## Related Packages
 
-- [`@vue/language-core`](https://github.com/vuejs/language-tools/tree/master/packages/language-core) - Core module
 - [`@vue/language-service`](https://github.com/vuejs/language-tools/tree/master/packages/language-service) - Language service plugins
-- [`@vue/content-mapper`](https://www.npmjs.com/package/@vue/content-mapper) - TypeScript 7 content mapper for Vue files
+- [`@vue/content-mapper`](https://www.npmjs.com/package/@vue/content-mapper) - Vue file parsing and IR; TypeScript 7 content mapper for Vue files
 
 ## License
 

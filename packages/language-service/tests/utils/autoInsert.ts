@@ -6,8 +6,8 @@ import {
 	type LanguageServicePlugin,
 } from '@volar/language-service';
 import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
-import { getDefaultCompilerOptions } from '@vue/language-core';
-import { loadTypeScript } from '@vue/language-core/typescript';
+import { getDefaultCompilerOptions } from '@vue/content-mapper';
+import { loadTypeScript } from '@vue/content-mapper/typescript';
 import { describe, expect, it } from 'vitest';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../..';

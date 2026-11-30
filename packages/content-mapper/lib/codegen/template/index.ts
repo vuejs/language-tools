@@ -1,5 +1,6 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import type { IRTemplate, TemplateScope, TypeScript, VueCompilerOptions } from '@vue/language-core';
+import type { TemplateScope } from '../../template/templateScope';
+import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types';
 import type { TsCode } from '../tsCode';
 import { createTemplateCodegenContext, type TemplateCodegenContext } from './context';
 import type { ElementSlots } from './element';

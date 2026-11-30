@@ -10,7 +10,9 @@
 		"types",
 		"README.md"
 	],
-	"sideEffects": true,
+	"sideEffects": [
+		"./server.js"
+	],
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/vuejs/language-tools.git",
@@ -31,18 +33,23 @@
 	"peerDependencies": {
 		"typescript": ">=7.1.0-beta"
 	},
+	"peerDependenciesMeta": {
+		"typescript": {
+			"optional": true
+		}
+	},
 	"dependencies": {
-		"@volar/language-core": "workspace:*",
 		"@vue/compiler-dom": "^3.5.0",
-		"@vue/language-core": "workspace:*",
 		"@vue/shared": "^3.5.0",
 		"alien-signals": "^3.2.1",
 		"muggle-string": "^1.0.6",
-		"path-browserify": "^1.0.1"
+		"path-browserify": "^1.0.1",
+		"picomatch": "^4.0.4"
 	},
 	"devDependencies": {
 		"@types/node": "^26.0.1",
 		"@types/path-browserify": "^1.0.3",
+		"@types/picomatch": "^4.0.3",
 		"@vue/compiler-sfc": "^3.5.0",
 		"typescript": "npm:typescript@7.1.0-beta"
 	}

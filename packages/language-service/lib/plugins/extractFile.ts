@@ -1,6 +1,6 @@
 import type { CreateFile, LanguageServicePlugin, TextDocumentEdit, TextEdit } from '@volar/language-service';
 import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
-import type { IRTemplate, ts, TypeScript } from '@vue/language-core';
+import type { IRTemplate, ts, TypeScript } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';

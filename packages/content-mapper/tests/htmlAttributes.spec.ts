@@ -1,5 +1,5 @@
-import { CompilerOptionsResolver } from '@vue/language-core';
 import { expect, test } from 'vitest';
+import { CompilerOptionsResolver } from '../lib/options/compilerOptions';
 import { generate } from './utils';
 
 test('spreads default htmlAttributes on components (#6318)', () => {

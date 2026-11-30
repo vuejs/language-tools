@@ -8,7 +8,7 @@ import { getLanguageServer, testWorkspacePath } from './server';
 
 // The language server features read the Vue source, its IR and the verbatim code of its blocks, not the code
 // that a script code generation plugin generates for TypeScript 7.1, so the server creates no such plugin. This
-// server cannot resolve @vue/content-mapper, the package of the only such plugin.
+// server cannot load the code generation, mapper or mapper server modules of @vue/content-mapper.
 const serverModule = require.resolve('./noScriptCodegenServer.js');
 
 test('creates no generated script code', async () => {

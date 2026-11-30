@@ -1,6 +1,6 @@
-import { SpanMapKind } from '@volar/language-core';
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { SpanMapKind } from '../protocol';
 import { normalizeAttributeValue } from '../template/elements';
 import type { IRBlock, TypeScript } from '../types';
 import { getNodeText, isStringLiteralLike } from '../typescript/nodes';

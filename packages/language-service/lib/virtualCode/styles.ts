@@ -1,5 +1,5 @@
-import { allFeatures, type Code, type IR } from '@vue/language-core';
-import { embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
+import { allFeatures, type IR } from '@vue/content-mapper';
+import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
 
 /** Each style block, holding the TypeScript of its `v-bind()` bindings if it has any. */
 export function getStyleDocuments(ir: IR): EmbeddedDocument[] {

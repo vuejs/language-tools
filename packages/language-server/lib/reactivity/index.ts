@@ -4,7 +4,7 @@ import {
 	parseInterpolationNode,
 	type ts,
 	type TypeScript,
-} from '@vue/language-core';
+} from '@vue/content-mapper';
 import type { VueVirtualCode } from '@vue/language-service';
 import { type AnalysisContext, analyze, type ReactivityAnalysisResult, type SameFileSymbols } from './analyze';
 import { vueRules } from './rules';

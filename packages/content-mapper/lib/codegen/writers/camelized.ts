@@ -1,5 +1,5 @@
-import type { CodeSource, VueCodeMarker } from '@vue/language-core';
 import { capitalize } from '@vue/shared';
+import type { CodeSource, VueCodeMarker } from '../../types';
 import { Boundary, mapped, type TsCode } from '../tsCode';
 
 /** Without features, the parts map only as part of the enclosing boundary. */

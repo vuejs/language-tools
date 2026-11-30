@@ -1,9 +1,10 @@
-import { SpanMapKind, type SpanMapSegment } from '@volar/language-core';
-import { completionFeatures, type IR, type IRBlock, navigationFeatures, type VueCodeMarker } from '@vue/language-core';
+import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
 import { type CodeBoundary, mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../lib/protocol';
+import { completionFeatures, navigationFeatures } from '../lib/mappings/features';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy, SpanMapKind } from '../lib/protocol';
 import { buildDiagnosticDirectives, buildMappings } from '../lib/result/tsCodeMappings';
+import type { IR, IRBlock, VueCodeMarker } from '../lib/types';
 
 // long enough for the offsets of the pieces below: a mapped piece is a range of its source
 const content = ' '.repeat(200);

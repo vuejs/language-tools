@@ -20,7 +20,7 @@
 	},
 	"dependencies": {
 		"@volar/language-server": "workspace:*",
-		"@vue/language-core": "workspace:*",
+		"@vue/content-mapper": "workspace:*",
 		"@vue/language-service": "workspace:*",
 		"@vue/shared": "^3.5.0",
 		"vscode-uri": "^3.1.0",
@@ -28,7 +28,6 @@
 	},
 	"devDependencies": {
 		"@volar/test-utils": "workspace:*",
-		"@vue/content-mapper": "workspace:*",
 		"typescript": "npm:typescript@7.1.0-beta"
 	}
 }

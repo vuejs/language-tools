@@ -1,5 +1,5 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import type { VueIRPlugin } from '@vue/language-core';
+import type { VueIRPlugin } from '@vue/content-mapper';
 import { compile } from 'muggle-pug';
 
 const classRE = /^class\s*=/;

@@ -8,7 +8,7 @@ import {
 	transformCompletionItem,
 } from '@volar/language-service';
 import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers';
-import { forEachElementNode, forEachInterpolationNode, hyphenateAttr, hyphenateTag } from '@vue/language-core';
+import { forEachElementNode, forEachInterpolationNode, hyphenateAttr, hyphenateTag } from '@vue/content-mapper';
 import { camelize, capitalize } from '@vue/shared';
 import { create as createHtmlService } from 'volar-service-html';
 import { create as createPugService } from 'volar-service-pug';

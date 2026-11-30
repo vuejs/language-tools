@@ -1,5 +1,3 @@
-import type { SpanMapKind } from '@volar/language-core';
-
 export interface InitializeParams {
 	locale?: string;
 	positionEncodings: PositionEncoding[];
@@ -102,4 +100,39 @@ export type SpanMapping = [
 	features: number,
 ];
 
-export { SpanMapFeature, SpanMapKind } from '@volar/language-core';
+/**
+ * The span map kinds of the Content Mapper protocol of TypeScript 7.1, as `SpanMapKind` of `typescript/ast`
+ * declares them. The values are part of the protocol: they are declared here because the mapper writes them where
+ * no `typescript` package may resolve, as in a bundle that leaves it out.
+ */
+export enum SpanMapKind {
+	Verbatim = 0,
+	Atom = 1,
+	Alias = 2,
+}
+
+/** The span map features of the Content Mapper protocol of TypeScript 7.1, as `SpanMapFeature` of `typescript/ast`. */
+export enum SpanMapFeature {
+	Hover = 1,
+	SignatureHelp = 2,
+	Completion = 4,
+	Definition = 8,
+	TypeDefinition = 16,
+	Implementation = 32,
+	References = 64,
+	DocumentHighlights = 128,
+	Rename = 256,
+	CallHierarchy = 512,
+	CodeActions = 1024,
+	Formatting = 2048,
+	InlayHints = 4096,
+	SemanticTokens = 8192,
+	FoldingRanges = 16384,
+	SelectionRanges = 32768,
+	LinkedEditing = 65536,
+	AutoInsert = 131072,
+	DocumentSymbols = 262144,
+	CodeLens = 524288,
+	None = 0,
+	All = 1048575,
+}

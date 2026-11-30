@@ -1,12 +1,5 @@
-import {
-	completionFeatures,
-	type IR,
-	type IRScript,
-	type IRScriptSetup,
-	SpanMapFeature,
-	structureFeatures,
-} from '@vue/language-core';
-import { embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
+import { completionFeatures, type IR, type IRScript, type IRScriptSetup, SpanMapFeature } from '@vue/content-mapper';
+import { embeddedCodeIds, type EmbeddedDocument, structureFeatures } from './embeddedDocument';
 
 /**
  * Each script block verbatim, for the TypeScript syntactic features of the block (structure, formatting, JSX closing

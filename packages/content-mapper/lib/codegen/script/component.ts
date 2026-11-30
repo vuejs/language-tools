@@ -1,4 +1,4 @@
-import type { ScriptSetupRanges } from '@vue/language-core';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
 import { names } from '../names';
 import type { TsCode } from '../tsCode';
 import { asType, asTypeCode, intersectTypes, newLine, typeAliasRef } from '../writers';

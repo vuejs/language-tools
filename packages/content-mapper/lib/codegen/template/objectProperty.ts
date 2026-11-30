@@ -1,5 +1,5 @@
-import type { VueCodeMarker } from '@vue/language-core';
 import { camelize } from '@vue/shared';
+import type { VueCodeMarker } from '../../types';
 import { names } from '../names';
 import { Boundary, type TsCode } from '../tsCode';
 import { identifierRE } from '../writers';

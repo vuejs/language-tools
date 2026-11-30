@@ -1,7 +1,9 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { codeToString, scriptFeatures, type TemplateReference } from '@vue/language-core';
-import { getTypeScriptAST } from '@vue/language-core/lib/typescript/typescriptAST';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { scriptFeatures } from '../../mappings/features';
+import type { TemplateReference } from '../../template/templateScope';
+import { codeToString } from '../../types';
+import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import type { TsCode, TsPiece } from '../tsCode';
 import { newLine } from '../writers';
 import type { TemplateCodegenContext } from './context';
