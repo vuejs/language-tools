@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { OptionDiagnosticCode } from '../lib/mapper/optionDiagnostics.js';
 import { closeProject, openProject, transformVue } from '../lib/mapper/vueContentMapper.js';
 import { DiagnosticDirectivePolicy, SpanMapFeature } from '../lib/protocol.js';
 import { getUnusedExpectErrorMessage } from '../lib/result/unusedExpectErrorMessages.js';
@@ -346,6 +347,40 @@ const count: number = 'wrong';
 		}
 		finally {
 			process.chdir(previousCwd);
+			fs.rmSync(workspace, { recursive: true, force: true });
+		}
+	});
+
+	test('reports a Vue version below the minimum target', () => {
+		const workspace = createWorkspace();
+		const configFileName = path.join(workspace, 'tsconfig.json');
+		fs.writeFileSync(configFileName, '{}');
+		const vueManifest = path.join(workspace, 'node_modules/vue/package.json');
+		const open = (options?: Record<string, unknown>) => {
+			const opened = openProject({ configFileName, projectHandle: 'target-project', compilerOptions: {}, options });
+			closeProject('target-project');
+			return opened.optionDiagnostics;
+		};
+		try {
+			fs.writeFileSync(vueManifest, JSON.stringify({ name: 'vue', version: '3.2.47' }));
+			const resolved = [{
+				path: ['target'],
+				messageText: `Vue 3.3 or later is required, but 'target' resolves to 3.2. `
+					+ `Upgrade Vue, or set 'target' to the version the project runs.`,
+				code: OptionDiagnosticCode.UnsupportedTarget,
+			}];
+			// without the option, from the installed Vue
+			assert.deepStrictEqual(open(), resolved);
+			assert.deepStrictEqual(open({ target: 'auto' }), resolved);
+			// the same diagnostic for the version written as the option
+			assert.deepStrictEqual(open({ target: 3.2 }), resolved);
+			// an older Vue that the option overrides is not reported
+			assert.deepStrictEqual(open({ target: 3.3 }), []);
+
+			fs.writeFileSync(vueManifest, JSON.stringify({ name: 'vue', version: '3.3.0' }));
+			assert.deepStrictEqual(open(), []);
+		}
+		finally {
 			fs.rmSync(workspace, { recursive: true, force: true });
 		}
 	});
