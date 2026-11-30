@@ -124,7 +124,7 @@ its `options` gets the same language server behavior.
 | `checkRequiredFallthroughAttributes` | `boolean` | `false` | Check required fallthrough attributes. |
 | `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
 | `dataAttributes` | `string[]` | `[]` | Allowed data-* attribute patterns. |
-| `htmlAttributes` | `string[]` | `['aria-*']` | Allowed HTML attribute patterns. |
+| `htmlAttributes` | `string[]` | `['aria-*']` | Patterns of attributes that are HTML attributes on a component: the name keeps its casing, and the attribute is accepted when the component does not declare it. A prop the component declares under that name is still checked. |
 | `resolveStyleClassNames` | `boolean \| 'scoped'` | `'scoped'` | Resolve class names in styles. |
 
 ### Comment options

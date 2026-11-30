@@ -119,7 +119,7 @@ export function* generateElementProps(
 				propName = propName.slice(1);
 			}
 
-			const shouldSpread = propName === 'style' || propName === 'class';
+			const shouldSpread = shouldSpreadProp(propName);
 			const shouldCamelize = getShouldCamelize(options, node, prop, propName);
 			const features = getPropsCodeFeatures();
 
@@ -190,7 +190,7 @@ export function* generateElementProps(
 				continue;
 			}
 
-			const shouldSpread = prop.name === 'style' || prop.name === 'class';
+			const shouldSpread = shouldSpreadProp(prop.name);
 			const shouldCamelize = getShouldCamelize(options, node, prop, prop.name);
 			const features = getPropsCodeFeatures();
 
@@ -262,6 +262,12 @@ export function* generateElementProps(
 				yield `,${newLine}`;
 			}
 		}
+	}
+
+	function shouldSpreadProp(name: string) {
+		// Spreading fallthrough attributes still checks their values against declared props.
+		return name === 'style' || name === 'class'
+			|| (isComponent && options.vueCompilerOptions.isHtmlAttribute(name));
 	}
 }
 
