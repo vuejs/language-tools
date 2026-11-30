@@ -226,6 +226,93 @@ div { color: v-bind(maybe); }
 	`);
 });
 
+test('Declared event prop', async () => {
+	await prepareDocument(
+		'tsconfigProject/eventPropsParent.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		import Fixture from './fixture.vue';
+		function onFoo() {}
+		</script>
+
+		<template>
+			<Fixture @foo-bar="onFoo" />
+			<Fixture @fooBar="onFoo" />
+		</template>
+	`,
+	);
+	expect(
+		await requestReferences(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<script setup lang="ts">
+			defineProps<{ |onFooBar?: () => void }>();
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "refs": [
+		    {
+		      "contextEnd": {
+		        "line": 3,
+		        "offset": 39,
+		      },
+		      "contextStart": {
+		        "line": 3,
+		        "offset": 18,
+		      },
+		      "end": {
+		        "line": 3,
+		        "offset": 26,
+		      },
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "isDefinition": true,
+		      "isWriteAccess": false,
+		      "lineText": "			defineProps<{ onFooBar?: () => void }>();",
+		      "start": {
+		        "line": 3,
+		        "offset": 18,
+		      },
+		    },
+		    {
+		      "end": {
+		        "line": 8,
+		        "offset": 21,
+		      },
+		      "file": "\${testWorkspacePath}/tsconfigProject/eventPropsParent.vue",
+		      "isDefinition": false,
+		      "isWriteAccess": true,
+		      "lineText": "			<Fixture @foo-bar="onFoo" />",
+		      "start": {
+		        "line": 8,
+		        "offset": 14,
+		      },
+		    },
+		    {
+		      "end": {
+		        "line": 9,
+		        "offset": 20,
+		      },
+		      "file": "\${testWorkspacePath}/tsconfigProject/eventPropsParent.vue",
+		      "isDefinition": false,
+		      "isWriteAccess": true,
+		      "lineText": "			<Fixture @fooBar="onFoo" />",
+		      "start": {
+		        "line": 9,
+		        "offset": 14,
+		      },
+		    },
+		  ],
+		  "symbolDisplayString": "(property) onFooBar?: (() => void) | undefined",
+		  "symbolName": "onFooBar",
+		  "symbolStartOffset": 18,
+		}
+	`);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {
