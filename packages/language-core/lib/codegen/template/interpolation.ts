@@ -7,6 +7,10 @@ import { Boundary } from '../utils/boundary';
 import { forEachDeclarations, shouldIdentifierSkipped } from './bindingReferences';
 import type { TemplateCodegenContext } from './context';
 
+/**
+ * The code of the expression `code` at `start` of `block`. The ranges of `omit` (offsets in `code`, sorted and
+ * disjoint) generate no code; the references inside them are skipped.
+ */
 export function* generateInterpolation(
 	options: IdentifierOptions & {
 		typescript: typeof import('typescript');
@@ -19,9 +23,18 @@ export function* generateInterpolation(
 	prefix: string = '',
 	suffix: string = '',
 	inNarrowing: boolean = false,
+	omit: readonly (readonly [start: number, end: number])[] = [],
 ): Generator<Code> {
 	if (prefix) {
 		yield prefix;
+	}
+
+	function* generateCodeUntil(from: number, end: number): Generator<Code> {
+		yield* omitRanges(
+			generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0),
+			start,
+			omit,
+		);
 	}
 
 	let prevEnd = 0;
@@ -36,18 +49,17 @@ export function* generateInterpolation(
 			inNarrowing,
 		)
 	) {
+		if (omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd)) {
+			yield* generateCodeUntil(prevEnd, offset);
+			prevEnd = offset + name.length;
+			continue;
+		}
 		if (isShorthand) {
-			yield* generateNonIdentifierCode(
-				code.slice(prevEnd, offset + name.length),
-				block.name,
-				start + prevEnd,
-				features,
-				prevEnd > 0,
-			);
+			yield* generateCodeUntil(prevEnd, offset + name.length);
 			yield `: `;
 		}
 		else {
-			yield* generateNonIdentifierCode(code.slice(prevEnd, offset), block.name, start + prevEnd, features, prevEnd > 0);
+			yield* generateCodeUntil(prevEnd, offset);
 		}
 
 		const codes: Code[] = [[
@@ -75,10 +87,34 @@ export function* generateInterpolation(
 		prevEnd = offset + name.length;
 	}
 
-	yield* generateNonIdentifierCode(code.slice(prevEnd), block.name, start + prevEnd, features, prevEnd > 0);
+	yield* generateCodeUntil(prevEnd, code.length);
 
 	if (suffix) {
 		yield suffix;
+	}
+}
+
+/** The parts of the source `segments` of an expression at `start` out of the ranges of `omit`. */
+function* omitRanges(
+	segments: Iterable<[string, string, number, VueCodeInformation]>,
+	start: number,
+	omit: readonly (readonly [start: number, end: number])[],
+): Generator<Code> {
+	for (const [text, source, offset, data] of segments) {
+		const end = offset + text.length;
+		let kept = offset;
+		for (const [omitStart, omitEnd] of omit) {
+			if (start + omitEnd <= kept || start + omitStart >= end) {
+				continue;
+			}
+			if (kept < start + omitStart) {
+				yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
+			}
+			kept = start + omitEnd;
+		}
+		if (kept < end) {
+			yield [text.slice(kept - offset), source, kept, data];
+		}
 	}
 }
 
@@ -96,7 +132,7 @@ function* generateNonIdentifierCode(
 	offset: number,
 	data: VueCodeInformation,
 	shouldCut = true,
-): Generator<Code> {
+): Generator<[string, string, number, VueCodeInformation]> {
 	if (!code.length) {
 		return;
 	}
