@@ -1,6 +1,6 @@
 {
 	"name": "@vue/language-core",
-	"version": "4.0.0-alpha.2",
+	"version": "4.0.0-alpha.5",
 	"license": "MIT",
 	"files": [
 		"index.d.ts",
@@ -8,8 +8,7 @@
 		"typescript.d.ts",
 		"typescript.js",
 		"lib/**/*.d.ts",
-		"lib/**/*.js",
-		"types"
+		"lib/**/*.js"
 	],
 	"sideEffects": false,
 	"repository": {
@@ -22,6 +21,7 @@
 		"@vue/compiler-dom": "^3.5.0",
 		"@vue/shared": "^3.5.0",
 		"alien-signals": "^3.2.1",
+		"muggle-string": "^1.0.6",
 		"path-browserify": "^1.0.1",
 		"picomatch": "^4.0.4"
 	},

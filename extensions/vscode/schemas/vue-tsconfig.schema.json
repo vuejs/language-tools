@@ -20,7 +20,7 @@
 				},
 				"typesRoot": {
 					"type": "string",
-					"default": "@vue/language-core/types",
+					"default": "@vue/content-mapper/types",
 					"markdownDescription": "Root path for helper type definitions. See: https://github.com/vuejs/language-tools/pull/5872"
 				},
 				"jsxSlots": {

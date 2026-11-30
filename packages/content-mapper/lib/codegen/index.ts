@@ -1,17 +1,43 @@
 import { getScriptLang, type IR, type ScriptAnalysis, type TypeScript, type VueSource } from '@vue/language-core';
-import { BindingFlag } from '@vue/language-core/lib/script/scriptBindings';
 import { computed } from 'alien-signals';
-import { type CodegenPlugin, getContributions } from './plugin';
+import { type FilePlugin, mergeSlots } from './filePlugin';
+import { createPluginNames, names } from './names';
+import {
+	type CodegenPlugin,
+	recordEdits,
+	rewriteScripts,
+	type VueCodegenFile,
+	type VueCodegenTemplate,
+} from './plugin';
+import { createEmitsPlugin } from './plugins/emits';
+import { createInheritedAttrsPlugin } from './plugins/inheritedAttrs';
+import { createModelPlugin } from './plugins/model';
+import { createPropsPlugin } from './plugins/props';
+import { createRefsPlugin } from './plugins/refs';
+import { createRootElPlugin } from './plugins/rootEl';
+import { createSlotsPlugin } from './plugins/slots';
 import { generateScript } from './script';
-import { generateStyle } from './style';
+import { createStylePlugin } from './style';
 import { generateTemplate } from './template';
-import type { TsCode } from './tsCode';
+import type { TsPiece } from './tsCode';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
 export interface ServiceScript {
 	lang: 'js' | 'jsx' | 'ts' | 'tsx';
-	codes: TsCode[];
+	codes: TsPiece[];
 }
+
+/** The built-in codegen plugins, in the order that their code takes in each slot, before the other plugins. */
+export const builtinPlugins: readonly CodegenPlugin[] = [
+	{ name: 'vue:slots', create: createSlotsPlugin },
+	{ name: 'vue:inherited-attrs', create: createInheritedAttrsPlugin },
+	{ name: 'vue:refs', create: createRefsPlugin },
+	{ name: 'vue:root-el', create: createRootElPlugin },
+	{ name: 'vue:style', create: createStylePlugin },
+	{ name: 'vue:emits', create: createEmitsPlugin },
+	{ name: 'vue:props', create: createPropsPlugin },
+	{ name: 'vue:model', create: createModelPlugin },
+];
 
 export function generateServiceScript(
 	ts: TypeScript,
@@ -46,7 +72,6 @@ function useCodegen(
 		getResolvedOptions,
 		getScriptRanges,
 		getScriptSetupRanges,
-		getBindingFlags,
 		getSetupBindings,
 		getSetupConsts,
 		getSetupRefs,
@@ -62,19 +87,60 @@ function useCodegen(
 		getComponentName,
 	} = analysis;
 
-	const getCodegenContributions = computed(() => getContributions(plugins, { ts, fileName, ir, analysis }));
-
-	const hasDefineSlots = computed(() => !!getScriptSetupRanges()?.defineSlots);
-
-	const getSetupPropsAssignName = computed(() => getScriptSetupRanges()?.defineProps?.name);
-
-	const getSetupSlotsAssignName = computed(() => getScriptSetupRanges()?.defineSlots?.name);
+	const getTemplateVars = () => getGeneratedTemplate()?.vars;
+	const template: VueCodegenTemplate = {
+		instanceType(node) {
+			const instance = getTemplateVars()?.componentInstanceVars.get(node);
+			return instance && `typeof ${instance.hoistedVar ?? instance.instanceVar}`;
+		},
+		elementType: tag => `${names.Elements}['${tag}']`,
+		slotOutletTypes(node) {
+			const outlet = getTemplateVars()?.slotVars.get(node);
+			return outlet && {
+				props: `typeof ${outlet.propsVar}`,
+				name: outlet.expVar && `NonNullable<typeof ${outlet.expVar}>`,
+			};
+		},
+		fallthroughAttrsType() {
+			const attrVars = [...getTemplateVars()?.inheritedAttrVars ?? []];
+			return attrVars.length ? attrVars.map(name => `typeof ${name}`).join(` & `) : undefined;
+		},
+	};
+	// each snapshot creates the plugins of the file in order, so that they take the same names
+	const getFilePlugins = computed(() => {
+		const pluginNames = createPluginNames();
+		let naming = true;
+		const filePlugins = [...builtinPlugins, ...plugins].map(({ name, create }): FilePlugin => {
+			const nameOf = pluginNames(name);
+			const names = new Set<string>();
+			const file: VueCodegenFile = {
+				ts,
+				fileName,
+				ir,
+				analysis,
+				template,
+				name(hint) {
+					if (!naming) {
+						throw new TypeError(`The codegen plugin '${name}' named ${JSON.stringify(hint)} after its codegen.`);
+					}
+					const pluginName = nameOf(hint);
+					names.add(pluginName);
+					return pluginName;
+				},
+			};
+			const plugin = create(file, names);
+			const getEdits = computed(() => recordEdits(name, ir, plugin.rewrite?.bind(plugin)));
+			return { ...plugin, name, getEdits };
+		});
+		naming = false;
+		return filePlugins;
+	});
+	const slots = mergeSlots(getFilePlugins, ir);
 
 	const getGeneratedTemplate = computed(() => {
 		if (!ir.template) {
 			return;
 		}
-		const dotValueBindings = getDotValueBindings();
 		return generateTemplate({
 			typescript: ts,
 			vueCompilerOptions: getResolvedOptions(),
@@ -87,42 +153,26 @@ function useCodegen(
 			setupBindings: getSetupBindings(),
 			localDirectives: getLocalDirectives(),
 			optionDirectives: getOptionDirectives().keys,
-			dotValueBindings,
-			reassertBindings: new Set(
-				[...dotValueBindings].filter(name => (getBindingFlags().get(name) ?? 0) & BindingFlag.Variable),
-			),
-			hasDefineSlots: hasDefineSlots(),
-			propsAssignName: getSetupPropsAssignName(),
-			slotsAssignName: getSetupSlotsAssignName(),
+			dotValueBindings: getDotValueBindings(),
 			inheritAttrs: getInheritAttrs(),
 			templateScope: getTemplateScope(),
-		});
-	});
-
-	const getGeneratedStyle = computed(() => {
-		if (!ir.styles.length) {
-			return;
-		}
-		return generateStyle({
-			typescript: ts,
-			vueCompilerOptions: getResolvedOptions(),
-			styles: ir.styles,
-			scriptLang: getScriptLang(ir),
-			setupRefs: getSetupRefs(),
-			setupConsts: getSetupConsts(),
-			setupBindings: getSetupBindings(),
-			dotValueBindings: getDotValueBindings(),
-			templateScope: getTemplateScope(),
+			slots: {
+				elementEnd: slots.elementEnd(),
+				instances: slots.instances(),
+				fallthroughAttrs: slots.fallthroughAttrs(),
+				declaredSlots: slots.declaredSlots(),
+				slotOutlets: slots.slotOutlets(),
+			},
 		});
 	});
 
 	const getGeneratedScript = computed(() => {
 		return generateScript({
 			vueCompilerOptions: getResolvedOptions(),
+			ir,
 			fileName,
 			script: ir.script,
 			scriptSetup: ir.scriptSetup,
-			styles: ir.styles,
 			scriptLang: getScriptLang(ir),
 			setupBindings: getScriptSetupBindingNames(),
 			localComponents: getLocalComponents(),
@@ -132,22 +182,30 @@ function useCodegen(
 			scopeBindings: getScopeBindings(),
 			scriptRanges: getScriptRanges(),
 			scriptSetupRanges: getScriptSetupRanges(),
-			templateAndStyleTypes: new Set([
-				...getGeneratedTemplate()?.generatedTypes ?? [],
-				...getGeneratedStyle()?.generatedTypes ?? [],
-			]),
-			templateAndStyleCodes: [
-				...getGeneratedStyle()?.codes ?? [],
-				...getGeneratedTemplate()?.codes ?? [],
-			],
-			scriptEdits: getCodegenContributions().scriptEdits,
-			templateContext: getCodegenContributions().templateContext,
-			props: getCodegenContributions().props,
-			emits: getCodegenContributions().emits,
-			expose: getCodegenContributions().expose,
-			elements: getCodegenContributions().elements,
-			declarations: getCodegenContributions().declarations,
-			exports: getCodegenContributions().exports,
+			templateGeneratedTypes: getGeneratedTemplate()?.generatedTypes ?? new Set(),
+			templateCodes: getGeneratedTemplate()?.codes ?? [],
+			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],
+			templateScopeEnd: getGeneratedTemplate()?.scopeEnd ?? [],
+			dollarVars: getGeneratedTemplate() ? getTemplateScope().dollarVars : new Set(),
+			slots: {
+				declarations: slots.declarations(),
+				elements: slots.elements(),
+				exports: slots.exports(),
+				templateContext: slots.templateContext(),
+				templateBody: slots.templateBody(),
+				templateTypes: slots.templateTypes(),
+				templateDollars: slots.templateDollars(),
+				componentOptions: slots.componentOptions(),
+				fallthroughProps: slots.fallthroughProps(),
+				setupBody: slots.setupBody(),
+				props: slots.props(),
+				emits: slots.emits(),
+				expose: slots.expose(),
+				generic: slots.generic(),
+				componentSlots: slots.componentSlots(),
+				exposedInstanceTypes: slots.exposedInstanceTypes(),
+			},
+			rewriteScripts: rewrites => rewriteScripts(getFilePlugins(), rewrites),
 		});
 	});
 

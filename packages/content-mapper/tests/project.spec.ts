@@ -465,31 +465,68 @@ test('propagates an exception thrown by the codegen instead of returning an empt
 	}
 });
 
-test('propagates an exception thrown by the contribute of a codegen plugin', () => {
+test('propagates an exception thrown by a hook of a codegen plugin', () => {
 	const workspace = createWorkspace();
 	const configFileName = path.join(workspace, 'tsconfig.json');
 	fs.writeFileSync(configFileName, JSON.stringify({ compilerOptions: { strict: true } }));
 	fs.writeFileSync(
 		pluginEntry(workspace),
-		`exports.codegen = { contribute() { throw new Error('contribute failed'); } };\n`,
+		`exports.codegen = () => ({ declarations() { throw new Error('declarations failed'); } });\n`,
 	);
 	try {
 		openProject({
 			configFileName,
-			projectHandle: 'contribute-exception-project',
+			projectHandle: 'hook-exception-project',
 			compilerOptions: {},
 			options: { plugins: ['vue-test-plugin'] },
 		});
 		expect(() =>
 			transformVue({
-				projectHandle: 'contribute-exception-project',
+				projectHandle: 'hook-exception-project',
 				fileName: path.join(workspace, 'App.vue'),
 				content: `<script setup lang="ts">const msg = '';</script>\n`,
 			})
-		).toThrow('contribute failed');
+		).toThrow('declarations failed');
 	}
 	finally {
-		closeProject('contribute-exception-project');
+		closeProject('hook-exception-project');
+		fs.rmSync(workspace, { recursive: true, force: true });
+	}
+});
+
+test('gives codegen plugins the directory that the options of the project resolve from', () => {
+	const workspace = createWorkspace();
+	const app = path.join(workspace, 'app');
+	fs.mkdirSync(app);
+	fs.writeFileSync(path.join(app, 'tsconfig.json'), '{}');
+	fs.writeFileSync(
+		pluginEntry(workspace),
+		`exports.codegen = (file, { projectDirectory }) => ({ declarations: () => [\`type ProjectDirectory = \${JSON.stringify(projectDirectory)};\`] });\n`,
+	);
+	const readDirectory = (projectHandle: string, configFileName: string) => {
+		try {
+			openProject({ configFileName, projectHandle, compilerOptions: {}, options: { plugins: ['vue-test-plugin'] } });
+			const { text } = transformVue({
+				projectHandle,
+				fileName: path.join(app, 'App.vue'),
+				content: `<script setup lang="ts"></script>\n`,
+			});
+			return JSON.parse(text.match(/type ProjectDirectory = (.*);/)![1]!);
+		}
+		finally {
+			closeProject(projectHandle);
+		}
+	};
+	const previousCwd = process.cwd();
+	try {
+		// the directory of the tsconfig, whatever the working directory is
+		expect(readDirectory('project-directory', path.join(app, 'tsconfig.json'))).toBe(app);
+		// without a tsconfig, the working directory, which the plugins of the entry resolve from too
+		process.chdir(workspace);
+		expect(readDirectory('inferred-project-directory', '')).toBe(workspace);
+	}
+	finally {
+		process.chdir(previousCwd);
 		fs.rmSync(workspace, { recursive: true, force: true });
 	}
 });

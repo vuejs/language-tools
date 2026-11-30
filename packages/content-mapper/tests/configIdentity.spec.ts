@@ -155,32 +155,45 @@ test('plugins that fail to load are reported as option diagnostics', () => {
 	]);
 });
 
+test('projects in different directories share an identity unless a codegen plugin can read the directory', () => {
+	const files = {
+		'tsconfig.json': '{}',
+		'codegen.cjs': `exports.codegen = () => ({});\n`,
+		'ir.cjs': plugin('ir'),
+	};
+	const first = createProject('project-directory-a', files);
+	const second = createProject('project-directory-b', files);
+	const withCodegen = { target: 3.5, plugins: ['./codegen.cjs'] };
+	const withoutCodegen = { target: 3.5, plugins: ['./ir.cjs'] };
+
+	expect(open(first, withCodegen).configIdentity).not.toBe(open(second, withCodegen).configIdentity);
+	expect(open(first, withoutCodegen).configIdentity).toBe(open(second, withoutCodegen).configIdentity);
+});
+
 test('codegen exports that are not codegen plugins are reported as option diagnostics', () => {
 	const configFileName = createProject('codegen-diagnostics', {
 		'tsconfig.json': '{}',
-		'throws.cjs': `exports.codegen = () => { throw new Error('no codegen'); };\n`,
 		'number.cjs': `exports.codegen = 1;\n`,
-		'no-contribute.cjs': `exports.codegen = { contribute: 1 };\n`,
-		'ok.cjs': `exports.codegen = ({ config }) => ({ contribute: () => config.contribution });\n`,
+		'object.cjs': `exports.codegen = { rewrite() {} };\n`,
+		'ok.cjs': `exports.codegen = (file, { config }) => ({ declarations: () => config.declarations });\n`,
 	});
 	const opened = open(configFileName, {
 		target: 3.5,
-		plugins: ['./throws.cjs', './number.cjs', './no-contribute.cjs', { name: './ok.cjs', contribution: {} }],
+		plugins: [
+			'./number.cjs',
+			'./object.cjs',
+			{ name: './ok.cjs', declarations: [] },
+		],
 	});
 	expect(opened.optionDiagnostics).toEqual([
 		{
 			path: ['plugins', 0],
-			messageText: `Plugin './throws.cjs': Failed to create the \`codegen\` export: Error: no codegen`,
+			messageText: `Plugin './number.cjs': The \`codegen\` export must be a function.`,
 			code: OptionDiagnosticCode.InvalidPlugin,
 		},
 		{
 			path: ['plugins', 1],
-			messageText: `Plugin './number.cjs': The \`codegen\` export must be an object or a function.`,
-			code: OptionDiagnosticCode.InvalidPlugin,
-		},
-		{
-			path: ['plugins', 2],
-			messageText: `Plugin './no-contribute.cjs': The \`contribute\` of the \`codegen\` export must be a function.`,
+			messageText: `Plugin './object.cjs': The \`codegen\` export must be a function.`,
 			code: OptionDiagnosticCode.InvalidPlugin,
 		},
 	]);

@@ -5,7 +5,7 @@ const { join } = require('node:path');
 generateNames();
 
 async function generateNames() {
-	const typePath = join(__dirname, '../../language-core/types/template-helpers.d.ts');
+	const typePath = join(__dirname, '../types/template-helpers.d.ts');
 	const typeText = await readFile(typePath, 'utf-8');
 
 	/** @type {Set<string>} */

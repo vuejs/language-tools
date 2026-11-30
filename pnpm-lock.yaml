@@ -17,7 +17,6 @@ overrides:
   volar-service-json: workspace:*
   volar-service-pug: workspace:*
   volar-service-pug-beautify: workspace:*
-  '@vue/language-plugin-pug': workspace:*
 
 importers:
 
@@ -116,6 +115,9 @@ importers:
       alien-signals:
         specifier: ^3.2.1
         version: 3.2.1
+      muggle-string:
+        specifier: ^1.0.6
+        version: 1.0.6
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1
@@ -147,6 +149,9 @@ importers:
       alien-signals:
         specifier: ^3.2.1
         version: 3.2.1
+      muggle-string:
+        specifier: ^1.0.6
+        version: 1.0.6
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1
@@ -169,18 +174,9 @@ importers:
 
   packages/language-plugin-pug:
     dependencies:
-      '@volar/source-map':
-        specifier: workspace:*
-        version: link:../../volar.js/packages/source-map
-      pug-lexer:
-        specifier: ^5.0.1
-        version: 5.0.1
-      pug-parser:
-        specifier: ^6.0.0
-        version: 6.0.0
-      vscode-languageserver-textdocument:
-        specifier: ^1.0.12
-        version: 1.0.12
+      muggle-pug:
+        specifier: ^0.1.0
+        version: 0.1.0
     devDependencies:
       '@types/node':
         specifier: ^26.0.1
@@ -234,9 +230,6 @@ importers:
       '@vue/language-core':
         specifier: workspace:*
         version: link:../language-core
-      '@vue/language-plugin-pug':
-        specifier: workspace:*
-        version: link:../language-plugin-pug
       '@vue/shared':
         specifier: ^3.5.0
         version: 3.5.40
@@ -365,6 +358,9 @@ importers:
       '@volar/language-service':
         specifier: workspace:*
         version: link:../../../volar.js/packages/language-service
+      muggle-pug:
+        specifier: ^0.1.0
+        version: 0.1.0
       volar-service-html:
         specifier: workspace:*
         version: link:../html
@@ -378,9 +374,6 @@ importers:
       '@types/node':
         specifier: latest
         version: 26.6.5
-      '@vue/language-plugin-pug':
-        specifier: workspace:*
-        version: link:../../../packages/language-plugin-pug
 
   services/packages/pug-beautify:
     dependencies:
@@ -2046,6 +2039,14 @@ packages:
 
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+
+  muggle-pug@0.1.0:
+    resolution: {integrity: sha512-YA7LTVUWYr0M9W9J/SFC1iLo/XDPKR2uX2MWMxq39cWdtuTaTrkG7QpWNE6vP4dPQ/UKy5pXE7L1uBfJGysVaw==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+
+  muggle-string@1.0.6:
+    resolution: {integrity: sha512-kB/+YLCZXJP3ippQ1c3NG376og/Qz+pfojyYHKFQYf+2b43HJwGDy9tEY3HQfeAcrwqiuYg/Oe1ICQeNSviDTw==}
+    engines: {node: '>=12'}
 
   mute-stream@3.0.0:
     resolution: {integrity: sha512-dkEJPVvun4FryqBmZ5KhDo0K9iDXAwn08tMLDinNdRBNPcYEDiWYysLcc6k3mjTMlbP9KyylvRpd4wFtwrT9rw==}
@@ -3972,6 +3973,14 @@ snapshots:
       minipass: 7.1.3
 
   ms@2.1.3: {}
+
+  muggle-pug@0.1.0:
+    dependencies:
+      muggle-string: 1.0.6
+      pug-lexer: 5.0.1
+      pug-parser: 6.0.0
+
+  muggle-string@1.0.6: {}
 
   mute-stream@3.0.0: {}
 

@@ -1,6 +1,7 @@
+import type { IR } from '@vue/language-core';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { synthesizedIgnore, type TsCode } from '../lib/codegen/tsCode';
+import { mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode';
 import {
 	type DiagnosticDirectiveMapping,
 	DiagnosticDirectivePolicy,
@@ -10,6 +11,9 @@ import {
 import { getUnmappedRanges } from '../lib/result/transformResult';
 import { buildDiagnosticDirectives } from '../lib/result/tsCodeMappings';
 import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
+
+// long enough for the offsets of the pieces below: a mapped piece is a range of its source
+const file = { content: ' '.repeat(200) } as IR;
 
 test('reports an unused @vue-expect-error by the directive name the user wrote', () => {
 	const result = runTsc([
@@ -46,11 +50,11 @@ test('ignores synthesized virtual regions without overlapping explicit directive
 		[6, 2, 2, 2, SpanMapKind.Verbatim, 0],
 	];
 	const expectation: DiagnosticDirectiveMapping = [0, 1, 5, 7, DiagnosticDirectivePolicy.Expect];
-	const chunks: TsCode[] = [
+	const chunks: TsPiece[] = [
 		'01234',
-		['', undefined, 0, { start: [0, 1, 0, 0, DiagnosticDirectivePolicy.Expect] }],
+		mapped('', file, 0, { start: [0, 1, 0, 0, DiagnosticDirectivePolicy.Expect] }),
 		'56',
-		['', undefined, 0, { end: true }],
+		mapped('', file, 0, { end: true }),
 		'789',
 	];
 
@@ -67,11 +71,11 @@ test('merges synthesized ignores with the ignores of mapped regions', () => {
 		[0, 2, 0, 2, SpanMapKind.Verbatim, 0],
 		[4, 2, 0, 2, SpanMapKind.Verbatim, 0],
 	];
-	const chunks: TsCode[] = [
+	const chunks: TsPiece[] = [
 		'0123',
-		['', undefined, 0, { start: synthesizedIgnore }],
+		mapped('', file, 0, { start: synthesizedIgnore }),
 		'45',
-		['', undefined, 0, { end: true }],
+		mapped('', file, 0, { end: true }),
 	];
 
 	expect(buildDiagnosticDirectives(chunks, getUnmappedRanges(6, mappings))).toEqual([

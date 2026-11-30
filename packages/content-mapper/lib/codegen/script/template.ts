@@ -8,7 +8,7 @@ import {
 	generateSfcBlockSection,
 	generateTypeAlias,
 	generateTypedVar,
-	getRefBrandArgument,
+	getRefBrandType,
 	intersectTypes,
 	isTsLang,
 	newLine,
@@ -16,6 +16,30 @@ import {
 } from '../writers';
 import { generateSpreadMerge } from '../writers/merge';
 import type { ScriptCodegenOptions } from './index';
+import { getComponentEmits, getComponentProps } from './scriptSetup';
+
+/** The slots of the template function, and of the template context that it reads. */
+export interface TemplateFunctionSlots {
+	/** Type aliases at the end of the template, in its scope, which setup and the export read by their names. */
+	templateTypes: TemplateTypeDeclaration[];
+	/**
+	 * Object types intersected into the `$` names that the template reads and types (`$slots`, `$attrs`, `$refs`,
+	 * `$el`), at the end of the template, in its scope.
+	 */
+	templateDollars: (readonly TsCode[])[];
+	/**
+	 * Object types spread into the template context (what template expressions and `$` names resolve against), after
+	 * the component instance.
+	 */
+	templateContext: (readonly TsCode[])[];
+	/** Code in the template function, before the code of the template. */
+	templateBody: TsCode[];
+}
+
+export interface TemplateTypeDeclaration {
+	name: string;
+	code: readonly TsCode[];
+}
 
 export function* generateTemplate(
 	options: ScriptCodegenOptions,
@@ -32,26 +56,51 @@ export function* generateTemplate(
 	// it reads take their render-time types, not the narrowing at the end of setup.
 	// The types setup and the export need from it are passed out through its return type.
 	const { scriptLang } = options;
-	const exportedTypes = [names.Slots, names.InheritedAttrs, names.TemplateRefs, names.RootEl, names.StyleModules]
-		.filter(name =>
-			options.templateAndStyleTypes.has(name) && !(name === names.Slots && options.scriptSetupRanges?.defineSlots)
-		);
+	const exportedTypes = options.slots.templateTypes.map(({ name }) => name);
+	yield* options.templateBindingReferences;
+
+	// Bindings the template narrows are read through `.value` wrappers. The wrappers keep the
+	// binding names, which diagnostics show, so they are created before the shadowing scope.
+	const dotValueBindings = [...options.dotValueBindings];
+	if (dotValueBindings.length) {
+		yield `const ${names.dotValueBindings} = () => ({${newLine}`;
+		for (const name of dotValueBindings) {
+			const type = `${names.WithDotValue}<typeof ${name}, ${getRefBrandType(options.vueCompilerOptions)}>`;
+			yield `${name}: ${asType(type, scriptLang)},${newLine}`;
+		}
+		yield `})${endOfLine}`;
+	}
 	yield `const ${names.template} = () => {${newLine}`;
-
-	for (const name of options.dotValueBindings) {
-		yield `${names.withDotValue}(${name}, ${getRefBrandArgument(options.vueCompilerOptions, scriptLang)})${endOfLine}`;
+	if (dotValueBindings.length) {
+		yield `const { ${dotValueBindings.join(`, `)} } = ${names.dotValueBindings}()${endOfLine}`;
 	}
 
-	if (options.templateAndStyleCodes.length) {
-		yield* options.templateAndStyleCodes;
+	yield* options.slots.templateBody;
+	yield* options.templateCodes;
+	for (const { name, code } of options.slots.templateTypes) {
+		yield* generateTypeAlias(name, scriptLang, function*() {
+			yield* code;
+		});
 	}
+	const exportedValues: string[] = [];
+	if (options.dollarVars.size) {
+		yield* generateTypedVar('var', names.dollars, scriptLang, function*() {
+			for (const type of options.slots.templateDollars) {
+				yield* intersectTypes([type]);
+				yield ` & `;
+			}
+			yield `{ [K in keyof import('${options.vueCompilerOptions.lib}').ComponentPublicInstance]: unknown }`;
+		});
+		exportedValues.push(names.dollars);
+	}
+	yield* options.templateScopeEnd;
 
 	yield `return {${newLine}`;
 	for (const name of exportedTypes) {
 		yield `${name}: ${asType(typeAliasRef(name, scriptLang), scriptLang)},${newLine}`;
 	}
-	if (options.templateAndStyleTypes.has(names.dollars)) {
-		yield `${names.dollars},${newLine}`;
+	for (const name of exportedValues) {
+		yield `${name},${newLine}`;
 	}
 	yield `}${endOfLine}`;
 	yield `}${endOfLine}`;
@@ -72,11 +121,11 @@ export function* generateTemplate(
 			used.push(...exportedTypes);
 		}
 	}
-	if (options.templateAndStyleTypes.has(names.dollars)) {
-		yield* generateTypedVar('let', names.dollars, scriptLang, function*() {
-			yield `${returnType}['${names.dollars}']`;
+	for (const name of exportedValues) {
+		yield* generateTypedVar('let', name, scriptLang, function*() {
+			yield `${returnType}['${name}']`;
 		});
-		used.push(names.dollars);
+		used.push(name);
 	}
 	yield `void [${used.join(`, `)}]${endOfLine}`;
 }
@@ -85,10 +134,9 @@ function* generateTemplateCtx(
 	options: ScriptCodegenOptions,
 	selfType: string | undefined,
 ): Generator<TsCode> {
-	const { vueCompilerOptions, templateAndStyleTypes, scriptSetupRanges, scriptLang, templateContext } = options;
-	const exps: (string | TsCode[])[] = [];
-	const emitTypes = getEmitTypes(options);
-	const propTypes: string[] = [];
+	const { vueCompilerOptions, scriptLang, slots } = options;
+	const exps: (string | readonly TsCode[])[] = [];
+	const emitTypes = getComponentEmits(options).functions;
 
 	if (vueCompilerOptions.globalTemplateContext) {
 		exps.push(`globalThis`);
@@ -99,8 +147,8 @@ function* generateTemplateCtx(
 	else {
 		exps.push(asType(`import('${vueCompilerOptions.lib}').ComponentPublicInstance`, scriptLang));
 	}
-	if (templateAndStyleTypes.has(names.StyleModules)) {
-		exps.push(asType(typeAliasRef(names.StyleModules, scriptLang), scriptLang));
+	for (const type of slots.templateContext) {
+		exps.push(asTypeCode(type, scriptLang));
 	}
 
 	if (emitTypes.length) {
@@ -112,12 +160,7 @@ function* generateTemplateCtx(
 		exps.push(asTypeCode([`{ $emit: `, ...intersectTypes(emitTypes), ` }`], scriptLang));
 	}
 
-	if (scriptSetupRanges?.defineProps) {
-		propTypes.push(`typeof ${scriptSetupRanges.defineProps.name ?? names.props}`);
-	}
-	if (scriptSetupRanges?.defineModel.length) {
-		propTypes.push(typeAliasRef(names.ModelProps, scriptLang));
-	}
+	const propTypes = getComponentProps(options).templateTypes;
 	if (emitTypes.length) {
 		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
 	}
@@ -125,33 +168,10 @@ function* generateTemplateCtx(
 		exps.push(asType(`{ $props: ${propTypes.join(` & `)} }`, scriptLang));
 		exps.push(asType(propTypes.join(` & `), scriptLang));
 	}
-	for (const type of templateContext) {
-		exps.push(asTypeCode(type, scriptLang));
-	}
 
 	yield `const ${names.ctx} = `;
 	yield* generateSpreadMerge(...exps);
 	yield endOfLine;
-}
-
-/** The types of the emit functions of a script setup component, which the codegen plugins add events to. */
-export function getEmitTypes(
-	{ scriptSetupRanges, emits }: ScriptCodegenOptions,
-): (string | TsCode[])[] {
-	const emitTypes: (string | TsCode[])[] = [];
-	if (!scriptSetupRanges) {
-		return emitTypes;
-	}
-	if (scriptSetupRanges.defineEmits) {
-		emitTypes.push(`typeof ${scriptSetupRanges.defineEmits.name ?? names.emit}`);
-	}
-	if (scriptSetupRanges.defineModel.length) {
-		emitTypes.push(`typeof ${names.modelEmit}`);
-	}
-	for (const type of emits) {
-		emitTypes.push([`${names.ShortEmits}<`, ...type, `>`]);
-	}
-	return emitTypes;
 }
 
 function* generateTemplateComponents(
@@ -238,9 +258,9 @@ function* generateTemplateDirectives(
 }
 
 function* generateTemplateScope(
-	{ vueCompilerOptions, templateAndStyleTypes, scopeBindings, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, templateGeneratedTypes, scopeBindings, scriptLang }: ScriptCodegenOptions,
 ): Generator<TsCode> {
-	if (!templateAndStyleTypes.has(names.Scope)) {
+	if (!templateGeneratedTypes.has(names.Scope)) {
 		return;
 	}
 	yield* generateTypeAlias(names.Scope, scriptLang, function*() {

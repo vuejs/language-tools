@@ -96,73 +96,163 @@ generates. It is defined and read by `@vue/content-mapper` alone: the language s
 vue-component-meta never load it, and other Content Mappers may ignore it.
 
 ```js
-// my-plugin.js, listed as `{ "name": "./my-plugin.js", ...config }` in `plugins`
-exports.codegen = ctx => ({
-	contribute({ ts, fileName, ir, analysis }) {
-		return {
-			templateContext: [['{ $foo: number }']],
-		};
-	},
-});
+// route-plugin.js, listed as `{ "name": "./route-plugin.js" }` in `plugins`:
+// `useRoute()` of `Page.vue` reads the route `/Page`, and so does `$route` of its template
+const path = require('node:path');
+
+exports.codegen = ({ ts, fileName, ir, name }) => {
+	const route = JSON.stringify('/' + path.basename(fileName, '.vue'));
+	const Route = name('Route');
+	return {
+		rewrite({ scriptSetup }) {
+			ir.scriptSetup?.ast.forEachChild(function visit(node) {
+				if (
+					ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'useRoute'
+					&& !node.typeArguments
+				) {
+					scriptSetup.insertAfter(node.expression.end, `<${route}>`);
+				}
+				node.forEachChild(visit);
+			});
+		},
+		declarations: () => [`type ${Route} = import('vue-router').RouteLocationNormalizedLoaded<${route}>;`],
+		templateContext: () => [`{ $route: ${Route} }`],
+	};
+};
 ```
 
-`codegen` is a `VueCodegenExport`: a `VueCodegenPlugin`, or a function of the entry's `config` and
-the resolved `vueCompilerOptions` that returns one. Options of the plugin come from its entry's
-`config`. A `codegen` that is neither an object nor a function, a factory that throws, and a
-`contribute` that is not a function are reported as option diagnostics at the `plugins` entry.
+`codegen(file, ctx)` is a `VueCodegenPlugin`. It runs for each snapshot of each file, in `plugins`
+order after the built-in plugins of the mapper (slots, fallthrough attributes, template refs, root
+element, style, emits, props, models), and gives the `VueCodegenFilePlugin` of the file: an
+optional `rewrite` of the user's code, and functions that give its code in the slots of the
+generated code. `ctx` holds the entry's `config`, the options of the plugin, the resolved
+`vueCompilerOptions`, and `projectDirectory`: the directory that the options of the entry resolve
+from, as its `plugins` do, which is the directory of the tsconfig, or the working directory of the
+mapper for a project without one. A relative path in `config` resolves from it. `file` holds the
+TS 7.1 AST API that parsed the scripts (`ts`), `fileName`, the IR, its analysis (resolved options,
+with SFC comment options, and script ranges), `name` and `template`. Walk ASTs with
+`node.forEachChild`. A `codegen` export that is not a function is reported as an option diagnostic at
+the `plugins` entry. An exception of `codegen` or of a hook, and a hook that is not a function or not
+one of `VueCodegenFilePlugin`, fail the transform of the file.
 
-`contribute(file)` runs for each file and returns a `VueCodegenContribution`. `file` holds the
-TS 7.1 AST API that parsed the scripts (`ts`), the IR, and its analysis (resolved options, with SFC
-comment options, and script ranges). Walk ASTs with `node.forEachChild`. An exception of
-`contribute` fails the transform of the file.
-
-`contribute` must be a pure function of `file` and the plugin's context: no file system, no
-environment, no cache shared across projects. The mapper hashes the plugin's entry file, its package's
-`name@version` and the entry config into the project identity, so nothing else is tracked. Data from
+`codegen` and its hooks must be pure functions of `file` and `ctx`: no file system, no environment,
+no cache shared across projects. The mapper hashes the plugin's entry file, its package's
+`name@version`, the entry config and `projectDirectory` into the project identity, so nothing else is
+tracked. Data from
 elsewhere reaches TypeScript through type imports (`import('…')`), which TypeScript resolves and
-watches.
+watches. The mapper runs each hook at most once for a snapshot: `rewrite` first, and a slot when it
+needs it, so what the hooks share belongs in the closure of `codegen`, and a slot can place what
+`rewrite` cut.
 
-Code is written as `VueCodegenCode`: an array of plain strings, which map nowhere and report no
-diagnostics, `VueCodegenSourceText`s (`{ text, block, offset, features }`, text copied from a block,
-mapped there with the given features, e.g. `scriptFeatures`), and `VueCodegenSourceSpan`s
-(`{ code, block, start, end, features }`, code mapped as a whole to a range, e.g. to report a
-diagnostic there). A `SourceText` whose text is not the text of its block at `offset`, and a
-`SourceSpan` out of the range of its block, keep their text but do not map. Plugins never see
-generated names or offsets.
+`file.name(hint)` gives the name of an identifier that the plugin declares: `__VLS_<hint>`, or that
+with `$<n>` when the generated code or a plugin before took it; the same hint gives the same name.
+It names only while `codegen` runs, so that each snapshot gives the plugins the same names. Plugins
+never see the names of the generated code: `file.template` gives, as type code that reads in the
+scope of the template, what the template declares — `instanceType(node)` of a component,
+`elementType(tag)`, `slotOutletTypes(node)` and `fallthroughAttrsType()`. The template declares an
+instance, the props of the slot outlets and the fallthrough attributes only for the plugins that
+read them by their `templateReads` hook, so that a file without them declares nothing that no code
+reads. The template is open as this data only; its walk, scopes and interpolation stay in the
+mapper.
 
-| Key | Where the mapper places it | What its code can reference |
+The code of a slot is a `VueCodegenPiece` or pieces in order: plain strings, which map nowhere and
+report no diagnostics, and ranges `{ source, start, end, data: { features }, text? }` of a block
+`source`, mapped there with the given features (e.g. `scriptFeatures`). A range without `text` copies
+the text of the block; with `text`, the text maps to the range char by char when it is as long as the
+range, and as a whole otherwise (e.g. to report a diagnostic there). The code of a slot can also
+hold slices that the writers of the plugin cut; the mapper places the code of each slot once, so a
+slice there moves its chars, with the edits of all plugins in them, into the slot. A piece that is
+not text or a range of a block of the file, and a slice that the writers of the plugin did not cut,
+throw.
+
+```js
+// define-prop.js: `defineProp<number>('count')` in `<script setup>` declares the prop `count`, which
+// the template reads; the type argument moves into the props, and the rest of the call goes
+const { scriptFeatures } = require('@vue/language-core');
+
+exports.codegen = ({ ts, ir }) => {
+	const block = ir.scriptSetup;
+	const props = [];
+	return {
+		rewrite({ scriptSetup }) {
+			for (const statement of block?.ast.statements ?? []) {
+				const call = ts.isExpressionStatement(statement) ? statement.expression : undefined;
+				if (
+					call && ts.isCallExpression(call) && ts.isIdentifier(call.expression)
+					&& call.expression.text === 'defineProp' && call.typeArguments?.length === 1
+					&& call.arguments.length === 1 && ts.isStringLiteral(call.arguments[0])
+				) {
+					const [type] = call.typeArguments;
+					const start = type.getStart(block.ast);
+					scriptSetup.replace(statement.getStart(block.ast), start, '');
+					scriptSetup.replace(type.end, statement.end, '');
+					props.push({
+						key: call.arguments[0].text,
+						type: scriptSetup.cut(type, { data: { features: scriptFeatures } }),
+					});
+				}
+			}
+		},
+		props: () => props.map(({ key, type }) => ({ type: [`{ ${JSON.stringify(key)}: `, type, ' }'] })),
+	};
+};
+```
+
+| Slot | Where the mapper places it | What its code can reference |
 |---|---|---|
-| `scriptEdits` | Edits of the user's code of `<script>` and `<script setup>`, wherever the mapper copies it: `{ block, insertBefore: offset, code }`, `{ block, insertAfter: offset, code }` or `{ block, replace: { start, end }, code }` | the scope of the block |
-| `templateContext` | Object types spread last into the template context | the setup scope of a script setup component, else the module scope |
-| `props`, `emits`, `expose` | `<script setup>` only: object types intersected into the public props (`defineProps<…>` form), the emits (`defineEmits<…>` form) and what the component exposes | the setup scope |
+| `templateContext` | Object types spread into the template context, after the component instance and before its props and emits | the setup scope of a script setup component, else the module scope |
+| `templateBody` | Statements in the template function, before the code of the template | the setup scope of a script setup component, else the module scope |
+| `templateTypes` | `{ name, code }`: type aliases at the end of the template, each by a name that `file.name()` gave the plugin, which the setup scope and the module scope read too | the scope of the template |
+| `templateDollars` | Object types intersected into the `$` names that the template reads (`$slots`, `$attrs`, `$refs`, `$el`) | the scope of the template |
+| `elementEnd` | A map of elements of the template to code after their props, before their children | the scope of the template at the element |
+| `setupBody` | `<script setup>` only: statements in the setup function, after the user's code | the setup scope |
+| `props` | `<script setup>` only: `{ type?, local?, runtime?, defaults? }`, props of the component: an object type in `defineProps<…>` form, the type that the template reads in its place (e.g. `typeof props`), an expression of their runtime option, and the type of an object of the `default` options of props, which the props of each declaration take. `local` and `defaults` are text only, and so is `type` with them. The component declares its props by their types from Vue 3.5 when none has a runtime option, and else by the runtime options, with options for the types | the setup scope |
+| `expose` | `<script setup>` only: object types intersected into what the component exposes (`defineExpose` form) | the setup scope |
+| `emits` | `<script setup>` only: `{ type?, emit? }`, emits of the component: an object type in `defineEmits<…>` form (`{ event: [args] }` without `emit`), and the type of their emit function, text only, e.g. `typeof emit` (with it, `type` is text only too). The component checks against the intersection of the types from Vue 3.5 when each has one, and else against the emit functions, which also type `$emit` | the setup scope |
+| `generic` | `<script setup>` only: type parameters of the component, after those of its `generic` attribute; with one, the component is generic | the module scope |
+| `declaredSlots` | Text only: an expression of the slots that the component declares (e.g. what `defineSlots` returns), which each slot outlet of the template is checked against instead of giving types to infer the slots from | the setup scope |
+| `componentSlots` | `<script setup>` only, text only: object types intersected into the slots of the component (`defineSlots` form); without one, the component takes any slot, as in Vue | where the mapper declares the component |
+| `exposedInstanceTypes`, `componentOptions` | `<script setup>` only: object types intersected into what a generic component exposes, and options of a component that is not generic, after its props | where the mapper declares the component |
+| `fallthroughProps` | `<script setup>` only, text only: object types of the props that the component takes besides its own | where the mapper declares the component |
 | `elements` | The tag → element type map of native elements, which replaces the DOM one in the file | the module scope |
 | `declarations` | Statements at module scope, after the user's code | the module scope |
 | `exports` | `names`: named exports of the component. `default: false`: no synthetic default export (a user `export default` in `<script>` stays). `docComment`: the range of a doc comment (one block comment) of a script block, copied onto the exports of the component | — |
 
-Plugins combine in `plugins` order. Arrays and `exports.names` are concatenated, and names are
-de-duplicated. For `elements`, `exports.default` and `exports.docComment`, the first plugin that sets
-one wins. Invalid entries, such as a block that is not the file's or a range out of its block, are
-dropped.
+Slots combine in `plugins` order, after the code of the built-in plugins. Arrays, the codes of an
+element in `elementEnd` and `exports.names` are concatenated, and names are de-duplicated. For
+`elements`, `exports.default` and `exports.docComment`, the first plugin that sets one wins; one
+plugin at most gives `declaredSlots`. Slots
+that are not valid, such as a doc comment out of its block or a template type that `file.name()` did
+not name, throw.
 
-Script edits never conflict. `insertBefore: offset` attaches code to the char at `offset` (at the
-end of the block, to the end of the block), `insertAfter: offset` to the char before `offset` (at
-the start of the block, to the start of the block), and the code goes wherever the mapper copies
-that char. `replace` removes the chars of `start..end` (at least one) and puts its code in the place
-of the char at `start`. Removals of several edits are united, and the inserted code of every edit
-stays. When the mapper moves a range of the user's code (e.g. the type argument of `defineProps`
-into a type alias), the inserts attached to its chars move with it, and the code of a replace that
-spans parts copied to different places stays at `start`. At one char, the code nests: a later plugin
-sits outside an earlier one, and the mapper outside all. So inserts before the char come outermost
-first, then the code of replaces and the inserts after the char come innermost first. The edits of
-one plugin at one place keep their order. An
-edit out of the range of its block, a replace that removes no char, and an entry that is not
-exactly one of the three shapes are dropped. A block whose chars are all removed still maps one
-empty position, so that an edit of the generated code there (e.g. an auto import) maps back.
+`rewrite(writers)` runs after the `rewrite` of the plugins before it. `writers.script` and
+`writers.scriptSetup` are the writers of the plugin for the file's script blocks (`undefined` without
+the block): they edit at offsets of the block's content, and cut nodes of the block's AST. Inserted code is `VueCodegenCode`: `VueCodegenPiece`s, slices, or arrays of them.
+Inserts and replacements never conflict. `insertBefore(offset, code)` attaches code to the char at
+`offset` (at the end of the block, to the end of the block), `insertAfter(offset, code)` to the char
+before `offset` (at the start of the block, to the start of the block), and the code goes wherever
+the mapper copies that char. `replace(start, end, code)` drops the chars of `start..end` and puts
+`code` in the place of the first; the code attached to them stays. Removals of several plugins are
+united. `cut(node, { data, placeholder })` returns a slice of the text of `node`, a node inside the
+AST of the block, from its start without trivia to its end, with all the edits in it, which renders
+wherever and as often as it is inserted or placed in a slot; a slice that is placed nowhere throws, as
+`replace` removes code (a plugin renders no slice: its `render` throws, as each rewrite of the script blocks replays the
+cut as a slice of its own, and a writer takes only the slices that the writers of its plugin cut). Nodes nest or are disjoint, so the cuts of all plugins and the mapper do too. Its chars map with `data.features` (e.g.
+`scriptFeatures`), and `placeholder` takes their place where they are cut from. When the mapper
+moves a range of the user's code (e.g. the type argument of `defineProps` into a type alias), the
+inserts attached to its chars move with it. At one char, the code nests: a later plugin sits outside
+an earlier one, and the mapper outside all. So inserts before the char come outermost first, and
+inserts after the char come innermost first. The edits of one plugin at one place keep their order.
+An edit out of the range of its block, a replacement of no char, a cut of what is not a node inside
+the AST of the block or of a node of no char, a cut without integer features, and code that is not
+valid throw. The start of each script block always maps one empty position, so that
+an edit of the generated code there (e.g. an auto import) maps back even when all its chars are
+removed.
 
 Unsupported, since they would need generated structure that a contribution cannot reach without
 depending on generated names: wrapping the template (e.g. checking its root as the default slot of
-a layout component), changing the shape of the component (e.g. a `defineGeneric` macro; use `generic="…"`), template
-expressions in custom blocks, and intersecting a type into the default export.
+a layout component), template expressions in custom blocks, and intersecting a type into the default
+export.
 
 Each transform selects its virtual extension through the Content Mapper
 protocol, following the `lang` of the file's script blocks: `.ts` for `lang="ts"`,

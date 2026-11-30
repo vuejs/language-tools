@@ -4,28 +4,22 @@ import {
 	completionFeatures,
 	type IRBlock,
 	type TemplateReference,
-	type TypeScript,
 	type VueCodeMarker,
 	type VueCompilerOptions,
 } from '@vue/language-core';
-import { getStartEnd } from '@vue/language-core/lib/typescript/nodes';
-import { getTypeScriptAST } from '@vue/language-core/lib/typescript/typescriptAST';
-import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
 import { names } from '../names';
-import { Boundary, type TsCode } from '../tsCode';
-import { endOfLine, getRefBrandArgument, newLine } from '../writers';
+import { Boundary, mapped, type TsCode, type TsCodeData, type TsPiece } from '../tsCode';
+import { getRefBrandArgument, isTsLang } from '../writers';
 import type { TemplateCodegenContext } from './context';
 
 /**
- * The code of the expression `code` at `start` of `block`. The ranges of `omit` (offsets in `code`, sorted and
- * disjoint) generate no code; the references inside them are skipped. The code out of references in the ranges of
- * `renamedElsewhere` (sorted and disjoint too) takes no rename, which another copy of the same source takes.
+ * The code of the expression `code` at `start` of `block`: a rewrite of `code` that replaces its references with their
+ * accesses. The ranges of `omit` (offsets in `code`, sorted and disjoint) generate no code; the references inside them
+ * are skipped. The code out of references in the ranges of `noRename` (sorted and disjoint too) takes no rename.
  */
 export function* generateInterpolation(
-	options: IdentifierOptions & {
-		typescript?: TypeScript;
-		reassertBindings?: Set<string>;
-	},
+	options: IdentifierOptions,
 	ctx: TemplateCodegenContext,
 	block: IRBlock,
 	features: VueCodeMarker,
@@ -34,8 +28,8 @@ export function* generateInterpolation(
 	prefix: string = '',
 	suffix: string = '',
 	omit: readonly (readonly [start: number, end: number])[] = [],
-	renamedElsewhere: readonly (readonly [start: number, end: number])[] = [],
-): Generator<TsCode> {
+	noRename: readonly (readonly [start: number, end: number])[] = [],
+): Generator<TsPiece> {
 	if (prefix) {
 		yield prefix;
 	}
@@ -46,101 +40,19 @@ export function* generateInterpolation(
 		features: features.features & ~completionFeatures,
 	};
 
-	// Assertion narrowing does not flow into functions for imports and `let`/`var`
-	// bindings (TS limitation), so each function body re-asserts the ones it reads.
-	// Parameter defaults run before the body, so each one that reads such a binding
-	// re-asserts it in an immediately invoked arrow, whose flow stays in the function.
-	// Bodies are buffered until their end, when those reads are known.
 	const references = ctx.getExpression(block, start, code).references;
-	const bodies = options.typescript && options.reassertBindings?.size
-			&& references.some(({ name, local }) => !local && options.reassertBindings!.has(name))
-		? collectFunctionBodies(options.typescript, getTypeScriptAST(options.typescript, block, prefix + code + suffix))
-			.map(body => ({ ...body, start: body.start - prefix.length, end: body.end - prefix.length }))
-		: [];
-	// Exits precede enters at the same offset; the stable sort keeps the inner exit and the outer enter first.
-	const marks = [
-		...bodies.map(body => ({ offset: body.end, body, enter: false })).reverse(),
-		...bodies.map(body => ({ offset: body.start, body, enter: true })),
-	].sort((a, b) => a.offset - b.offset);
-	const frames: { body: typeof bodies[number]; codes: TsCode[]; reasserts: Set<string> }[] = [];
-	let markIndex = 0;
+	/**
+	 * The offsets of the runs of code between the references, but the first.
+	 * The first char of each maps without features: adjacent mappings share the boundary offset (closed interval), so
+	 * both the end of the token before and the start of the run claim it, and rename / navigation would fire on the
+	 * neighbouring token.
+	 */
+	const runStarts: number[] = [];
 
-	function* write(codes: Iterable<TsCode>): Generator<TsCode> {
-		if (frames.length) {
-			frames[frames.length - 1]!.codes.push(...codes);
-		}
-		else {
-			yield* codes;
-		}
-	}
-
-	function* generateSourceCode(from: number, to: number): Generator<TsCode> {
-		yield* write(omitRanges(
-			withoutRename(
-				generateNonIdentifierCode(code.slice(from, to), block, start + from, features, from > 0),
-				start,
-				renamedElsewhere,
-			),
-			start,
-			omit,
-		));
-	}
-
-	function* generateCodeUntil(from: number, end: number): Generator<TsCode> {
-		while (markIndex < marks.length && marks[markIndex]!.offset <= end) {
-			const { offset, body, enter } = marks[markIndex++]!;
-			yield* generateSourceCode(from, offset);
-			from = offset;
-			if (enter) {
-				frames.push({ body, codes: [], reasserts: new Set() });
-			}
-			else {
-				yield* write(generateFunctionBody(frames.pop()!));
-			}
-		}
-		yield* generateSourceCode(from, end);
-	}
-
-	function* generateFunctionBody({ body, codes, reasserts }: typeof frames[number]): Generator<TsCode> {
-		if (!reasserts.size) {
-			yield* codes;
-			return;
-		}
-		if (body.kind === 'block') {
-			yield newLine;
-			yield* generateReasserts(reasserts);
-			yield* codes;
-			return;
-		}
-		// Diagnostics reported on the generated call, or on the `return` keyword (where TS reports
-		// return type mismatches), map back to the original expression.
-		if (body.kind === 'parameter') {
-			const boundary = yield* Boundary.start(block, start + body.start, start + body.end, { features: 0 });
-			yield `(() => {${newLine}`;
-			yield* generateReasserts(reasserts);
-			yield `return (`;
-			yield* codes;
-			yield `)${endOfLine}})()`;
-			yield boundary.end();
-		}
-		else {
-			yield `{${newLine}`;
-			yield* generateReasserts(reasserts);
-			const boundary = yield* Boundary.start(block, start + body.start, start + body.end, { features: 0 });
-			yield `return`;
-			yield boundary.end();
-			yield ` (`;
-			yield* codes;
-			yield `)${endOfLine}}`;
-		}
-	}
-
-	function* generateReasserts(reasserts: Set<string>): Generator<TsCode> {
-		for (const name of reasserts) {
-			yield `${names.withDotValue}(${name}, ${
-				getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)
-			})${endOfLine}`;
-		}
+	const expression = { content: code };
+	const rewrite = createSourceRewrite<Source, { data: TsCodeData }>(expression);
+	for (const [omitStart, omitEnd] of omit) {
+		rewrite.replace(omitStart, omitEnd, '');
 	}
 
 	let prevEnd = 0;
@@ -153,230 +65,92 @@ export function* generateInterpolation(
 		if (local && !member) {
 			continue;
 		}
-		yield* generateCodeUntil(prevEnd, offset);
+		addRun(prevEnd, offset);
 		prevEnd = offset + name.length;
 		if (omitted) {
+			if (name) {
+				rewrite.replace(offset, prevEnd, '');
+			}
 			continue;
 		}
 
 		const identifierFeatures = member ? featuresWithoutCompletion : features;
 		if (local || (isShorthand && options.setupConsts.has(name))) {
-			yield* write([[name, block, start + offset, identifierFeatures]]);
+			replaceReference(offset, prevEnd, mapped(name, block, start + offset, identifierFeatures));
 			continue;
 		}
 		const marker = isShorthand ? { ...identifierFeatures, kind: SpanMapKind.Atom } : identifierFeatures;
-		if (isShorthand) {
-			yield* write([[name, block, start + offset, marker], `: `]);
-		}
 
-		if (
-			frames.length
-			&& options.reassertBindings!.has(name)
-			&& !options.setupConsts.has(name)
-			&& !options.setupRefs.has(name)
-		) {
-			frames[frames.length - 1]!.reasserts.add(name);
-		}
-
-		const codes: TsCode[] = [[name, block, start + offset, marker]];
-
-		yield* write(generateIdentifier(
+		const codes: TsPiece[] = isShorthand ? [mapped(name, block, start + offset, marker), `: `] : [];
+		codes.push(...generateIdentifier(
 			options,
 			ctx,
-			codes,
+			[mapped(name, block, start + offset, marker)],
 			reference,
 			block,
 			start + offset,
-			start + offset + name.length,
+			start + prevEnd,
 		));
+		replaceReference(offset, prevEnd, codes);
 	}
+	addRun(prevEnd, code.length);
 
-	yield* generateCodeUntil(prevEnd, code.length);
+	const pieces: TsPiece[] = [];
+	const sink = (piece: Piece<RewriteOrigin<Source, { data: TsCodeData }>>) => {
+		pieces.push(
+			typeof piece !== 'string' && piece.source === expression
+				? mapped(code.slice(piece.start, piece.end), block, start + piece.start, piece.data as VueCodeMarker)
+				: piece as TsPiece,
+		);
+	};
+	// the kept code renders by views, which give the features of its ranges
+	const runStartFeatures: VueCodeMarker = { features: 0 };
+	const noRenameFeatures: VueCodeMarker = { ...features, features: features.features & ~SpanMapFeature.Rename };
+	let viewEnd = 0;
+	let runIndex = 0;
+	const renderView = (end: number, data: VueCodeMarker) => {
+		// an empty expression renders its inserts too
+		if (viewEnd < end || !code.length) {
+			rewrite.render(viewEnd, end, sink, { data });
+			viewEnd = end;
+		}
+	};
+	const renderUntil = (end: number, data: VueCodeMarker) => {
+		end = Math.min(end, code.length);
+		for (; runIndex < runStarts.length && runStarts[runIndex]! < end; runIndex++) {
+			renderView(runStarts[runIndex]!, data);
+			renderView(runStarts[runIndex]! + 1, runStartFeatures);
+		}
+		renderView(end, data);
+	};
+	for (const [rangeStart, rangeEnd] of noRename) {
+		renderUntil(rangeStart, features);
+		renderUntil(rangeEnd, noRenameFeatures);
+	}
+	renderUntil(code.length, features);
+	yield* pieces;
 
 	if (suffix) {
 		yield suffix;
 	}
-}
 
-// Function scopes in pre-order: the expressions a parameter list evaluates, then the body.
-// A block body spans from after its directive prologue to its closing brace.
-function collectFunctionBodies(ts: TypeScript, ast: ts.SourceFile) {
-	const bodies: { start: number; end: number; kind: 'block' | 'expression' | 'parameter' }[] = [];
-	const pushParameterExpression = (node: ts.Expression) => {
-		const { start, end } = getStartEnd(node, ast);
-		bodies.push({ start, end, kind: 'parameter' });
-		visit(node);
-	};
-	const visitBinding = (name: ts.BindingName) => {
-		if (ts.isIdentifier(name)) {
-			return;
+	/**
+	 * Replaces the reference at `from`..`to` with `codes`. A reference of no char, which a parse error gives, maybe
+	 * past the end of `code`, inserts them.
+	 */
+	function replaceReference(from: number, to: number, codes: TsPiece | TsPiece[]) {
+		if (from < to) {
+			rewrite.replace(from, to, codes);
 		}
-		for (const element of name.elements) {
-			if (!ts.isBindingElement(element)) {
-				continue;
-			}
-			if (element.propertyName && ts.isComputedPropertyName(element.propertyName)) {
-				pushParameterExpression(element.propertyName.expression);
-			}
-			if (element.name) {
-				visitBinding(element.name);
-			}
-			if (element.initializer) {
-				pushParameterExpression(element.initializer);
-			}
+		else {
+			rewrite.writer(0).insertBefore(Math.min(from, code.length), codes);
 		}
-	};
-	function visit(node: ts.Node): undefined {
-		if (
-			(ts.isArrowFunction(node)
-				|| ts.isFunctionExpression(node)
-				|| ts.isFunctionDeclaration(node)
-				|| ts.isMethodDeclaration(node)
-				|| ts.isGetAccessorDeclaration(node)
-				|| ts.isSetAccessorDeclaration(node)
-				|| ts.isConstructorDeclaration(node)
-				|| ts.isClassStaticBlockDeclaration(node))
-			&& node.body
-		) {
-			if (!ts.isClassStaticBlockDeclaration(node)) {
-				for (const modifier of node.modifiers ?? []) {
-					visit(modifier);
-				}
-				if (!ts.isArrowFunction(node) && !ts.isConstructorDeclaration(node) && node.name) {
-					visit(node.name);
-				}
-				for (const typeParameter of node.typeParameters ?? []) {
-					visit(typeParameter);
-				}
-				for (const parameter of node.parameters) {
-					for (const modifier of parameter.modifiers ?? []) {
-						visit(modifier);
-					}
-					visitBinding(parameter.name);
-					if (parameter.type) {
-						visit(parameter.type);
-					}
-					if (parameter.initializer) {
-						pushParameterExpression(parameter.initializer);
-					}
-				}
-				if (node.type) {
-					visit(node.type);
-				}
-			}
-			const { start, end } = getStartEnd(node.body, ast);
-			if (ts.isBlock(node.body)) {
-				const statements = node.body.statements;
-				const prologue = statements.findIndex(statement =>
-					!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)
-				);
-				if (prologue !== -1) {
-					bodies.push({
-						start: prologue ? statements[prologue - 1]!.end : start + 1,
-						end: end - 1,
-						kind: 'block',
-					});
-				}
-			}
-			else {
-				bodies.push({ start, end, kind: 'expression' });
-			}
-			visit(node.body);
-			return;
-		}
-		node.forEachChild(visit);
 	}
-	ast.forEachChild(visit);
-	return bodies;
-}
 
-/** The parts of the source `segments` of an expression at `start` out of the ranges of `omit`. */
-function* omitRanges(
-	segments: Generator<[string, CodeSource, number, VueCodeMarker]>,
-	start: number,
-	omit: readonly (readonly [start: number, end: number])[],
-): Generator<TsCode> {
-	for (const [text, source, offset, data] of segments) {
-		const end = offset + text.length;
-		let kept = offset;
-		for (const [omitStart, omitEnd] of omit) {
-			if (start + omitEnd <= kept || start + omitStart >= end) {
-				continue;
-			}
-			if (kept < start + omitStart) {
-				yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
-			}
-			kept = start + omitEnd;
+	function addRun(from: number, to: number) {
+		if (from > 0 && from < to) {
+			runStarts.push(from);
 		}
-		if (kept < end) {
-			yield [text.slice(kept - offset), source, kept, data];
-		}
-	}
-}
-
-/** The parts of the source `segments` of an expression at `start`, without rename in the ranges of `ranges`. */
-function* withoutRename(
-	segments: Generator<[string, CodeSource, number, VueCodeMarker]>,
-	start: number,
-	ranges: readonly (readonly [start: number, end: number])[],
-): Generator<[string, CodeSource, number, VueCodeMarker]> {
-	for (const segment of segments) {
-		const [text, source, offset, data] = segment;
-		const end = offset + text.length;
-		let kept = offset;
-		for (const [rangeStart, rangeEnd] of ranges) {
-			const from = Math.max(start + rangeStart, kept);
-			const to = Math.min(start + rangeEnd, end);
-			if (from >= to) {
-				continue;
-			}
-			if (kept < from) {
-				yield [text.slice(kept - offset, from - offset), source, kept, data];
-			}
-			yield [
-				text.slice(from - offset, to - offset),
-				source,
-				from,
-				{ ...data, features: data.features & ~SpanMapFeature.Rename },
-			];
-			kept = to;
-		}
-		if (kept < end) {
-			yield [text.slice(kept - offset), source, kept, data];
-		}
-	}
-}
-
-/**
- * Yield a code chunk, cutting the boundary character off as diagnostics-only.
- *
- * Adjacent mappings share the boundary offset (closed interval), so both the
- * neighbouring token's end and this chunk's start claim the same source offset.
- * Downgrading the boundary character to diagnostics-only keeps content-sensitive
- * features (rename / navigation) from firing on the neighbouring chunk.
- */
-function* generateNonIdentifierCode(
-	code: string,
-	source: CodeSource,
-	offset: number,
-	data: VueCodeMarker,
-	shouldCut = true,
-): Generator<[string, CodeSource, number, VueCodeMarker]> {
-	if (!code.length) {
-		return;
-	}
-	if (!shouldCut) {
-		yield [code, source, offset, data];
-		return;
-	}
-	yield [
-		code.slice(0, 1),
-		source,
-		offset,
-		{ features: 0 },
-	];
-	if (code.length > 1) {
-		yield [code.slice(1), source, offset + 1, data];
 	}
 }
 
@@ -394,19 +168,20 @@ interface IdentifierOptions {
 // - locals and globals of the template scope → direct reference (the interpolation
 //   path filters these earlier; the v-bind shorthand path relies on this branch)
 // - template refs → direct `.value`
-// - dotValue bindings (narrowed at least once anywhere) → `.value` at
-//   every position; narrowing then works on the `.value` reference chain
+// - dotValue bindings (narrowed at least once anywhere) → `.value` of the wrapper
+//   that shadows the binding in the template function, at every position;
+//   narrowing then works on the `.value` reference chain
 // - other bindings → `__VLS_unwrap` (plain reads keep the original type)
 // - otherwise → `__VLS_ctx.<name>`
-export function* generateIdentifier(
+export function* generateIdentifier<Code extends TsCode>(
 	options: IdentifierOptions,
 	ctx: TemplateCodegenContext,
-	codes: Iterable<TsCode>,
+	codes: Iterable<Code>,
 	{ name, local, inTypeQuery, isNewOperand }: TemplateReference,
 	source: CodeSource,
 	start: number,
 	end: number,
-): Generator<TsCode> {
+): Generator<Code | TsPiece> {
 	if (options.setupConsts.has(name) || local) {
 		yield* codes;
 	}
@@ -423,17 +198,17 @@ export function* generateIdentifier(
 		yield boundary.end();
 	}
 	else if (options.setupBindings.has(name)) {
-		ctx.accessBinding(name);
 		if (inTypeQuery || options.dotValueBindings.has(name)) {
-			yield* codes;
-			yield `.`;
-			const boundary = yield* Boundary.start(
-				source,
-				start,
-				end,
-				{ features: 0 },
+			// The template reads a wrapper that shadows the binding. A type query outside
+			// the template function links the source to the binding without reading it;
+			// the tuple keeps a `const` enum from being the type of an expression (TS2475).
+			ctx.bindingReferences.push(
+				...isTsLang(options.scriptLang)
+					? [`void ({} as unknown as [typeof `, ...codes, `]);\n`]
+					: [`void /** @type {[typeof `, ...codes, `]} */ (/** @type {unknown} */ ({}));\n`],
 			);
-			yield `value`;
+			const boundary = yield* Boundary.start(source, start, end, { features: 0 });
+			yield `${name}.value`;
 			yield boundary.end();
 		}
 		else {
@@ -442,9 +217,18 @@ export function* generateIdentifier(
 			if (isNewOperand) {
 				yield `(`;
 			}
+			// A diagnostic on the whole call, e.g. as an argument of a wrong type,
+			// starts at `__VLS_unwrap`; map it to the binding.
+			const boundary = yield* Boundary.start(
+				source,
+				start,
+				end,
+				{ features: 0 },
+			);
 			yield `${names.unwrap}(`;
 			yield* codes;
 			yield `, ${getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)})`;
+			yield boundary.end();
 			if (isNewOperand) {
 				yield `)`;
 			}
@@ -462,7 +246,6 @@ export function* generateIdentifier(
 			yield names.dollars;
 		}
 		else {
-			ctx.accessLog.push(name);
 			yield names.ctx;
 		}
 		yield `.`;

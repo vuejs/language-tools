@@ -1,6 +1,7 @@
 import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, getElementTagOffsets, hyphenateAttr } from '@vue/language-core';
+import { forEachElementNode, hyphenateAttr } from '@vue/language-core';
+import { getElementTagOffsets } from '@vue/language-core/lib/template/elementTag';
 import { AttrNameCasing, getAttrNameCasing } from '../nameCasing';
 import { embeddedCodeIds } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
@@ -45,6 +46,9 @@ export function create(
 						}
 
 						const [startTagOffset] = getElementTagOffsets(node, template);
+						if (startTagOffset === undefined) {
+							continue;
+						}
 						const sourceOffset = startTagOffset + node.tag.length;
 
 						const generatedOffset = map.originalToVirtualPositions(template.offset + sourceOffset)[0]?.position;

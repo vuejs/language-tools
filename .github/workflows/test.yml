@@ -24,4 +24,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The grammar tests download the grammars of VS Code that are not on disk, and GitHub answers
+      # part of those downloads with 429, with or without a token. A run downloads only the files
+      # whose checksum in the lock file the last saved ones do not have. The hash of the lock
+      # file differs on Windows (line endings), hence the prefix.
+      - uses: actions/cache@v6
+        with:
+          path: extensions/vscode/tests/embeddedGrammars/*.tmLanguage.json
+          key: embedded-grammars-${{ hashFiles('extensions/vscode/tests/embeddedGrammars/_lock.json') }}
+          restore-keys: embedded-grammars-
+          enableCrossOsArchive: true
+
       - run: npm run test

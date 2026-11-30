@@ -1,5 +1,11 @@
 declare global {
-	const __VLS_directiveBindingRestFields: { instance: null; oldValue: null; value: null; modifiers: any; dir: any };
+	const __VLS_directiveBindingRestFields: {
+		instance: null;
+		oldValue: null;
+		value: undefined;
+		modifiers: any;
+		dir: any;
+	};
 
 	type __VLS_BuiltInDirectives = {
 		vHtml: (el: HTMLElement, binding: { value: string }) => void;
@@ -97,9 +103,11 @@ declare global {
 		onEvent extends string,
 		Event extends string,
 		CamelizedEvent extends string,
+		HyphenatedEvent extends string,
 	> = __VLS_IsFunction<Props, onEvent> extends true ? Pick<Props, onEvent & keyof Props>
 		: __VLS_IsFunction<Emits, Event> extends true ? { [K in onEvent]?: Emits[Event & keyof Emits] }
 		: __VLS_IsFunction<Emits, CamelizedEvent> extends true ? { [K in onEvent]?: Emits[CamelizedEvent & keyof Emits] }
+		: __VLS_IsFunction<Emits, HyphenatedEvent> extends true ? { [K in onEvent]?: Emits[HyphenatedEvent & keyof Emits] }
 		: Props;
 	// the rest parameter `$event` of an inline handler is destructured from, as if it were contextually typed by `T[K]`:
 	// the parameters of the handler (`[undefined?]` for none), or `any[]` without one handler signature
@@ -215,22 +223,15 @@ declare global {
 		: (S extends null | undefined ? never : S & ((props: S) => any));
 	function __VLS_omit<T, K>(target: T, props: K): Omit<T, keyof K>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
-	// Rewrites the binding so codegen's appended `.value` resolves with the
-	// unwrapped type: a wholly-ref type stays as-is; anything else gains a
-	// `Ref` conjunct (passed by the caller — this file cannot import vue) that
-	// doubles as the idempotency marker for re-assertion. The tuple form keeps
-	// every branch assignable to `T` (TS2677); distributing the intersection
-	// would turn nullish union members into `never`.
-	function __VLS_withDotValue<T, Ref>(
-		t: T,
-		ref: Ref,
-	): asserts t is [T] extends [Ref] ? T
-		: NonNullable<T> & Ref & { value: T extends Ref & { value: infer V } ? V : T };
+	// What the template reads of a setup binding: a ref unwraps to its value.
+	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
+	// What a binding that the template narrows reads as, through `.value`: a ref keeps its type, with its readonly
+	// value; anything else is wrapped. A type, so that the binding is only queried, never read (a `const` enum).
+	type __VLS_WithDotValue<T, Ref> = [T] extends [Ref] ? T : { value: __VLS_Unwrap<T, Ref> };
 	// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
 	// the false-branch `T` is the distributed type parameter, which no longer
 	// counts as `T` appearing at the top level of the return type.
-	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): T extends Ref & { value: infer V } ? V
-		: T;
+	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): __VLS_Unwrap<T, Ref>;
 }
 
 export {};

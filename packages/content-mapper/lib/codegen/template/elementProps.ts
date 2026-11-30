@@ -13,7 +13,7 @@ import {
 } from '@vue/language-core';
 import { camelize } from '@vue/shared';
 import { names } from '../names';
-import { Boundary, type TsCode } from '../tsCode';
+import { Boundary, mapped, type TsCode } from '../tsCode';
 import { asType, identifierRE, newLine } from '../writers';
 import { generateCamelized } from '../writers/camelized';
 import { generateUnicode } from '../writers/unicode';
@@ -184,8 +184,11 @@ export function* generateElementProps(
 						? `[${names.tryAsConstant}(\`\${${prop.arg.content}}Modifiers\`)]`
 						: camelize(propName) + `Modifiers`
 					: `modelModifiers`;
+				// the vnode props carry the modifiers whether or not the component declares them: a spread property takes
+				// no excess property check, while the modifiers of a declared one are still checked against its type
+				yield `...{ `;
 				yield* generateModifiers(options, ctx, prop, propertyName);
-				yield newLine;
+				yield `},${newLine}`;
 			}
 		}
 		else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
@@ -210,7 +213,7 @@ export function* generateElementProps(
 			if (prefix === '.' || prefix === '#') {
 				// Pug shorthand syntax
 				for (const char of prop.name) {
-					yield [char, options.template, prop.loc.start.offset, features];
+					yield mapped(char, options.template, prop.loc.start.offset, features);
 				}
 			}
 			else {
@@ -288,13 +291,7 @@ export function* generatePropExp(
 			`(`,
 			`)`,
 			[],
-			// a class name renames through its reference to the style classes; the chars around it share its offsets
-			[...forEachPropStyleScopedClassReference(options.typescript, options.template, prop)]
-				.map(([className, offset]) => {
-					const start = offset - exp.loc.start.offset;
-					return [start - 1, start + className.length + 1] as const;
-				})
-				.sort((a, b) => a[0] - b[0]),
+			getClassNameRanges(options, prop, exp.loc.start.offset),
 		);
 	}
 	else {
@@ -374,4 +371,19 @@ function shouldSkipUnknownPropCheck(
 
 function getPropsCodeFeatures(): VueCodeMarker {
 	return { features: semanticFeatures | navigationFeatures };
+}
+
+/**
+ * The ranges, at offsets of the expression at `start`, of the class names of a `:class` binding and the chars that
+ * share their offsets. A class name there is a CSS class, not code to rename: the expression copy takes no rename, so
+ * that a rename starts at the reference to the class.
+ */
+function getClassNameRanges(
+	options: TemplateCodegenOptions,
+	prop: CompilerDOM.DirectiveNode,
+	start: number,
+): (readonly [number, number])[] {
+	return [...forEachPropStyleScopedClassReference(options.typescript, options.template, prop)]
+		.map(([className, offset]) => [offset - 1 - start, offset + className.length + 1 - start] as const)
+		.sort((a, b) => a[0] - b[0]);
 }

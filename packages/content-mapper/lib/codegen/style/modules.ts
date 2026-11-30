@@ -1,94 +1,80 @@
-import { type IRStyle, navigationFeatures } from '@vue/language-core';
+import { type IR, type IRAttr, type IRStyle, navigationFeatures, type VueCompilerOptions } from '@vue/language-core';
 import { names } from '../names';
-import type { TemplateCodegenContext } from '../template/context';
-import { Boundary, type TsCode } from '../tsCode';
-import { endOfLine, generateTypeAlias, identifierRE, newLine } from '../writers';
-import type { StyleCodegenOptions } from '.';
+import { Boundary, mapped, type TsCode } from '../tsCode';
+import { endOfLine, identifierRE, newLine } from '../writers';
 import { generateClassProperty, generateStyleSrc } from './common';
 
 /**
  * `<style module src>` is typed by an ordinary import of the src, so whatever types that module
  * (a CSS content mapper, an ambient declaration) types the CSS module; Vue does not read the file.
  */
-export function* generateStyleModuleImports(styles: readonly IRStyle[]): Generator<TsCode> {
-	for (const style of styles) {
-		if (style.module && typeof style.src === 'object') {
-			yield `import ${getStyleModuleImportName(style)} from `;
-			yield* generateStyleSrc(style.src);
-			yield endOfLine;
-		}
+export function* generateStyleModuleImports(
+	ir: IR,
+	imports: readonly StyleModuleImport[],
+): Generator<TsCode[]> {
+	for (const { name, src } of imports) {
+		yield [`import ${name} from `, ...generateStyleSrc(ir, src), `;`];
 	}
 }
 
-function getStyleModuleImportName(style: IRStyle) {
-	return `__VLS_${style.name}`;
+/** The import of the src of a CSS module, by the name that the style plugin gave it. */
+export interface StyleModuleImport {
+	style: IRStyle;
+	src: Exclude<IRAttr, true>;
+	name: string;
 }
 
-export function* generateStyleModules(
-	{ vueCompilerOptions, styles, scriptLang }: StyleCodegenOptions,
-	ctx: TemplateCodegenContext,
+/** The type of the CSS modules of `styleModules`, by their names; one with a src reads its import of `imports`. */
+export function* generateStyleModulesType(
+	ir: IR,
+	vueCompilerOptions: VueCompilerOptions,
+	styleModules: readonly IRStyle[],
+	imports: readonly StyleModuleImport[],
 ): Generator<TsCode> {
-	const styleModules = styles.filter(style => style.module);
-	if (!styleModules.length) {
-		return;
-	}
-	ctx.generatedTypes.add(names.StyleModules);
-
-	yield* generateTypeAlias(names.StyleModules, scriptLang, function*() {
-		yield `{${newLine}`;
-		for (const style of styleModules) {
-			if (style.module === true) {
-				yield `$style`;
+	yield `{${newLine}`;
+	for (const style of styleModules) {
+		if (style.module === true) {
+			yield `$style`;
+		}
+		else {
+			const { text, offset } = style.module!;
+			if (!text) {
+				yield mapped(`$style`, ir, offset, { features: 0 });
+			}
+			else if (identifierRE.test(text)) {
+				yield mapped(text, ir, offset, { features: navigationFeatures });
 			}
 			else {
-				const { text, offset } = style.module!;
-				if (!text) {
-					yield [
-						`$style`,
-						undefined,
-						offset,
-						{ features: 0 },
-					];
-				}
-				else if (identifierRE.test(text)) {
-					yield [
-						text,
-						undefined,
-						offset,
-						{ features: navigationFeatures },
-					];
-				}
-				else {
-					const boundary = yield* Boundary.start(
-						undefined,
-						offset,
-						offset + text.length,
-						{ features: navigationFeatures },
-					);
-					yield `'`;
-					yield [text, undefined, offset, undefined];
-					yield `'`;
-					yield boundary.end();
-				}
-			}
-			yield `: `;
-			if (!vueCompilerOptions.strictCssModules) {
-				yield `Record<string, string> & `;
-			}
-			yield `${names.PrettifyGlobal}<{}`;
-			if (typeof style.src === 'object') {
-				yield `${newLine} & typeof ${getStyleModuleImportName(style)}`;
-			}
-			for (const className of style.classNames) {
-				yield* generateClassProperty(
-					style,
-					className.text,
-					className.offset,
-					'string',
+				const boundary = yield* Boundary.start(
+					ir,
+					offset,
+					offset + text.length,
+					{ features: navigationFeatures },
 				);
+				yield `'`;
+				yield mapped(text, ir, offset, undefined);
+				yield `'`;
+				yield boundary.end();
 			}
-			yield `>${endOfLine}`;
 		}
-		yield `}`;
-	});
+		yield `: `;
+		if (!vueCompilerOptions.strictCssModules) {
+			yield `Record<string, string> & `;
+		}
+		yield `${names.PrettifyGlobal}<{}`;
+		const moduleImport = imports.find(moduleImport => moduleImport.style === style);
+		if (moduleImport) {
+			yield `${newLine} & typeof ${moduleImport.name}`;
+		}
+		for (const className of style.classNames) {
+			yield* generateClassProperty(
+				style,
+				className.text,
+				className.offset,
+				'string',
+			);
+		}
+		yield `>${endOfLine}`;
+	}
+	yield `}`;
 }

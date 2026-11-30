@@ -3,6 +3,10 @@ shellEmulator: true
 trustPolicy: no-downgrade
 trustPolicyExclude:
   - semver@5.7.2
+# published by the maintainer of this repo for it, within the minimum release age that pnpm applies by default
+minimumReleaseAgeExclude:
+  - muggle-string
+  - muggle-pug
 
 packages:
   - extensions/*
@@ -45,5 +49,3 @@ overrides:
   volar-service-json: workspace:*
   volar-service-pug: workspace:*
   volar-service-pug-beautify: workspace:*
-  # volar-service-pug feeds its baseParse mappings to @volar/language-service, so both must share one format
-  '@vue/language-plugin-pug': workspace:*
