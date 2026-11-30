@@ -28,6 +28,15 @@ describe('pug template compiler', () => {
 		expect(ranges).toEqual([[0, 4], [8, 12]]);
 	});
 
+	it('gives warnings at the offsets of the pug source', () => {
+		// the compiler only warns of deprecations in compat mode
+		const warned = `div\n  em(v-if="a" v-for="n in b")`;
+		const { warnings } = compile(warned, { compatConfig: { MODE: 2 } });
+		expect(warnings.map(warning => [warning.loc?.start.offset, warning.loc?.end.offset])).toEqual([
+			[warned.indexOf('em'), warned.length],
+		]);
+	});
+
 	// #118 with CRLF line ends
 	it('keeps the name of a multiline attribute with CRLF line ends', () => {
 		const source = ['div(', `  :class="[ \\`, `    'a', \\`, `  ]"`, ') Foo'].join('\r\n');
