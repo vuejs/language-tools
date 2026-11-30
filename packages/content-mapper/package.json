@@ -1,6 +1,6 @@
 {
 	"name": "@vue/content-mapper",
-	"version": "4.0.0-alpha.4",
+	"version": "4.0.0-alpha.5",
 	"license": "MIT",
 	"files": [
 		"*.d.ts",
