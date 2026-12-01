@@ -76,39 +76,49 @@ Please run "pnpm test:prepare -u" to update the lock hash.`,
 	return false;
 }
 
+const DEFAULT_GRAMMARS: LockItem[] = [
+	{
+		'file': 'css.tmLanguage.json',
+		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/css/syntaxes/css.tmLanguage.json',
+	},
+	{
+		'file': 'html.tmLanguage.json',
+		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html.tmLanguage.json',
+	},
+	{
+		'file': 'javascript.tmLanguage.json',
+		'url':
+			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScript.tmLanguage.json',
+	},
+	{
+		'file': 'scss.tmLanguage.json',
+		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json',
+	},
+	{
+		'file': 'typescript.tmLanguage.json',
+		'url':
+			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScript.tmLanguage.json',
+	},
+];
+
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const dirPath = path.resolve(dir, '../tests/embeddedGrammars');
-const lockPath = path.resolve(dirPath, '_lock.json');
-const update = !fs.existsSync(lockPath);
-const lock: LockItem[] = update
-	? [
-		{
-			'file': 'css.tmLanguage.json',
-			'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/css/syntaxes/css.tmLanguage.json',
-		},
-		{
-			'file': 'html.tmLanguage.json',
-			'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html.tmLanguage.json',
-		},
-		{
-			'file': 'javascript.tmLanguage.json',
-			'url':
-				'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScript.tmLanguage.json',
-		},
-		{
-			'file': 'scss.tmLanguage.json',
-			'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json',
-		},
-		{
-			'file': 'typescript.tmLanguage.json',
-			'url':
-				'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScript.tmLanguage.json',
-		},
-	]
-	: JSON.parse(await readFile(lockPath, 'utf8'));
-if (!Array.isArray(lock)) {
-	throw new Error('_lock.json must contain an array of lock items.');
+
+const themes = ['dark_vs', 'dark_plus', 'dark_modern', 'light_vs', 'light_plus', 'light_modern'].map(name => ({
+	'file': `${name}.json`,
+	'url': `https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/${name}.json`,
+}));
+
+async function sync(dirPath: string, defaults: LockItem[]) {
+	const lockPath = path.resolve(dirPath, '_lock.json');
+	const update = !fs.existsSync(lockPath);
+	const lock: LockItem[] = update ? defaults : JSON.parse(await readFile(lockPath, 'utf8'));
+	if (!Array.isArray(lock)) {
+		throw new Error('_lock.json must contain an array of lock items.');
+	}
+	await Promise.all(lock.map(item => processItem(dirPath, item, update)));
+	await mkdir(dirPath, { recursive: true });
+	await writeFile(lockPath, JSON.stringify(lock, null, '\t') + '\n', 'utf8');
 }
-await Promise.all(lock.map(item => processItem(dirPath, item, update)));
-await mkdir(dirPath, { recursive: true });
-await writeFile(lockPath, JSON.stringify(lock, null, '\t') + '\n', 'utf8');
+
+await sync(path.resolve(dir, '../tests/embeddedGrammars'), DEFAULT_GRAMMARS);
+await sync(path.resolve(dir, '../tests/themes'), themes);

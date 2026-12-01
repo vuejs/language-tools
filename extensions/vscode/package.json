@@ -500,6 +500,7 @@
 		"rolldown": "latest",
 		"typescript": "latest",
 		"vscode-ext-gen": "latest",
-		"vscode-tmlanguage-snapshot": "latest"
+		"vscode-oniguruma": "2.0.1",
+		"vscode-textmate": "9.3.2"
 	}
 }

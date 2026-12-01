@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="984.8" height="220" viewBox="0 0 984.8 220" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>grammar / inline-style.vue</title>
+<rect width="984.8" height="220" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">grammar / inline-style.vue</text>
+<g transform="translate(0 28)">
+<rect width="484.4" height="192" fill="#1F1F1F"/>
+<text x="468.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;</tspan><tspan fill="#569CD6"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#808080"><title>text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC"><title>text.html.vue text.html.derivative</title>    &lt;div style=&quot;width: 100%; height: auto;&quot;&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;/</tspan><tspan fill="#569CD6"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#808080"><title>text.html.vue punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC"><title>text.html.vue</title></tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;</tspan><tspan fill="#569CD6"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#CCCCCC"><title>text.html.vue meta.tag-stuff</title> lang=&quot;pug&quot;</tspan><tspan fill="#808080"><title>text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC"><title>text.html.vue</title>div(style=&quot;width: 100%; height: auto;&quot;)</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;/</tspan><tspan fill="#569CD6"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#808080"><title>text.html.vue punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC"><title>text.html.vue</title></tspan></text>
+</g>
+<g transform="translate(500.4 28)">
+<rect width="484.4" height="192" fill="#FFFFFF"/>
+<text x="468.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;</tspan><tspan fill="#800000"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#800000"><title>text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B"><title>text.html.vue text.html.derivative</title>    &lt;div style=&quot;width: 100%; height: auto;&quot;&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;/</tspan><tspan fill="#800000"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#800000"><title>text.html.vue punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B"><title>text.html.vue</title></tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;</tspan><tspan fill="#800000"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#3B3B3B"><title>text.html.vue meta.tag-stuff</title> lang=&quot;pug&quot;</tspan><tspan fill="#800000"><title>text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B"><title>text.html.vue</title>div(style=&quot;width: 100%; height: auto;&quot;)</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000"><title>text.html.vue punctuation.definition.tag.begin.html.vue</title>&lt;/</tspan><tspan fill="#800000"><title>text.html.vue entity.name.tag.template.html.vue</title>template</tspan><tspan fill="#800000"><title>text.html.vue punctuation.definition.tag.end.html.vue</title>&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B"><title>text.html.vue</title></tspan></text>
+</g>
+</svg>
