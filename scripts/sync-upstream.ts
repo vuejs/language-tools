@@ -56,6 +56,23 @@ const sources: Source[] = [
 		whenTestsFail: () => succeeds('npm run test:grammar -- -u'),
 	},
 	{
+		// The Vue grammars are generated from extensions/vscode/vue.monogram.ts by Monogram, pinned to a commit.
+		name: 'monogram',
+		async update() {
+			const { sha } = await (await request('https://api.github.com/repos/johnsoncodehk/monogram/commits/master'))
+				.json();
+			const packageJsonPath = path.join(root, 'extensions/vscode/package.json');
+			writeFileSync(
+				packageJsonPath,
+				readFileSync(packageJsonPath, 'utf8').replace(/(johnsoncodehk\/monogram#)[0-9a-f]+/, `$1${sha}`),
+			);
+			run('pnpm install --no-frozen-lockfile');
+			run('npm run gen:grammar');
+		},
+		// The grammar snapshots then show what the new Monogram changes in the highlighting.
+		whenTestsFail: () => succeeds('npm run test:grammar -- -u'),
+	},
+	{
 		name: 'adapted files',
 		async update() {
 			for (const item of upstream.adapted) {

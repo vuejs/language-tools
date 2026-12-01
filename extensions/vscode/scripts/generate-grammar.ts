@@ -3,7 +3,7 @@
 // in extensions/vscode/package.json, pinned to a commit). The grammar DEFINITION (vue.monogram.ts)
 // is maintained in this repo; the engine (gen-tm / gen-vscode-config) and the reused HTML base
 // (html.ts) come from the pinned dependency. Bumping the pin + re-running this keeps us in sync
-// with Monogram — see `.github/workflows/sync-grammar.yml`.
+// with Monogram — the `monogram` source in scripts/sync-upstream.ts does both daily.
 //
 // Run via `npm run gen:grammar`, which uses `node --import scripts/strip-node-modules-types.mjs`
 // so Node strips Monogram's `.ts` sources from node_modules (which it refuses to do by default).
