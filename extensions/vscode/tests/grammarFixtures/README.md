@@ -36,7 +36,7 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `script/generic.vue` | `generic="T"`, constraints that contain `<`, `,` and `extends`, defaults and `in` / `out` | #6406; defaults and `in` / `out` are new |
 | `script/type-semicolon.vue` | a trailing `type a = 1` without `;` does not swallow the rest | #2060, #5853 |
 | `script/leading-operator.vue` | a line starting with `<` is the operator, not a tag, in js, jsx, ts, tsx (`interface Foo` + `<T>` on the next line is the TS counterpart) | #4741, #5801 |
-| `script/end-tag-in-string.vue` | a `</script>` inside a string does not end the block (the line is the case: not valid Vue) | #3861 |
+| `script/end-tag-in-string.vue` | where the block ends when a `</script>` sits inside a string: at that first `</script>`, as Vue's parser reads it (it reports `Invalid end tag` for the rest; the line is the case, not valid Vue) | #3861 |
 | `style/plain.vue` | `<style>`, `scoped`, `module="classes"` with CSS | #3861 (`basic.vue`); `module` is new |
 | `style/lang-css.vue`, `lang-scss.vue`, `lang-less.vue`, `lang-sass.vue`, `lang-stylus.vue`, `lang-postcss.vue` | each style `lang` gets its grammar (css, scss and less are drawn in colour; sass, stylus and postcss have no grammar in the test, so only their tags are) | #3861 (scss); the others are new |
 | `style/open-tag-multi-line.vue` | attributes of the open tag on their own lines, for css, scss, stylus, less, postcss | #3999, #5830 |
