@@ -1,60 +1,163 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Records, for each upstream file a file of this repository was adapted from by hand, the latest
-// upstream commit that touched it. A change of that commit is the notice that there may be
-// something to port; the commit the adaptation is based on stays in the adapted file's header.
+// Refreshes everything this repository takes from other repositories. The sources are listed in
+// `sources` below and in upstream.json; all of them are files in version control, so nothing else
+// (tests included) fetches from upstream.
+//
+//   node scripts/sync-upstream.ts                  update the files, touch nothing else
+//   node scripts/sync-upstream.ts --commit         one source at a time: update, run the tests,
+//                                                  commit it if they pass, otherwise set it aside
+//                                                  on the branch `ci/sync-upstream`
+//   node scripts/sync-upstream.ts --commit --push  also push the commits, and open or update the
+//                                                  pull request of that branch (the daily workflow)
 
-interface AdaptedFile {
-	repo: string;
-	path: string;
-	adaptedIn: string;
-	commit?: string;
+interface Upstream {
+	/** Copied as they are. */
+	fetched: { url: string; file: string }[];
+	/**
+	 * Adapted by hand into `adaptedIn`, whose header notes the upstream commit it is based on.
+	 * `commit` is the latest upstream commit; tests/upstream.spec.ts fails while the two differ.
+	 */
+	adapted: { repo: string; path: string; adaptedIn: string; commit: string }[];
 }
 
-const file = path.join(path.dirname(fileURLToPath(import.meta.url)), 'upstream-adapted.json');
-const items: AdaptedFile[] = JSON.parse(readFileSync(file, 'utf8'));
-
-for (const item of items) {
-	item.commit = await retry(() => getLatestCommit(item.repo, item.path));
-	console.log(`${item.repo}/${item.path}: ${item.commit}`);
+interface Source {
+	name: string;
+	update(): void | Promise<void>;
+	/** Run when the tests fail with the update, before it is set aside for a person to look at. */
+	whenTestsFail?(): void;
 }
 
-writeFileSync(file, JSON.stringify(items, null, '\t') + '\n');
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const upstreamPath = path.join(root, 'scripts/upstream.json');
+const upstream: Upstream = JSON.parse(readFileSync(upstreamPath, 'utf8'));
+const syncBranch = 'ci/sync-upstream';
 
-async function getLatestCommit(repo: string, path: string): Promise<string> {
-	const token = process.env.GH_TOKEN;
-	const response = await fetch(
-		`https://api.github.com/repos/${repo}/commits?path=${encodeURIComponent(path)}&per_page=1`,
-		{
-			headers: {
-				'Accept': 'application/vnd.github+json',
-				'X-GitHub-Api-Version': '2022-11-28',
-				...token && { 'Authorization': `Bearer ${token}` },
-			},
+const sources: Source[] = [
+	{
+		name: 'html data',
+		update: () => run('npm run update-html-data', 'packages/language-service'),
+	},
+	{
+		name: 'fetched files',
+		async update() {
+			for (const { url, file } of upstream.fetched) {
+				const target = path.join(root, file);
+				mkdirSync(path.dirname(target), { recursive: true });
+				writeFileSync(target, await (await request(url)).text());
+			}
 		},
-	);
-	if (!response.ok) {
-		throw new Error(`${repo}/${path}: ${response.status} ${response.statusText}`);
+		// The grammar snapshots then show what the fetched grammar changes in the highlighting.
+		whenTestsFail: () => succeeds('npm run test:grammar -- -u'),
+	},
+	{
+		name: 'adapted files',
+		async update() {
+			for (const item of upstream.adapted) {
+				const commits = await (await request(
+					`https://api.github.com/repos/${item.repo}/commits?path=${encodeURIComponent(item.path)}&per_page=1`,
+				)).json();
+				item.commit = commits[0].sha;
+			}
+			writeFileSync(upstreamPath, JSON.stringify(upstream, null, '\t') + '\n');
+		},
+	},
+];
+
+const commit = process.argv.includes('--commit');
+const push = process.argv.includes('--push');
+
+if (!commit) {
+	for (const source of sources) {
+		console.log(`# ${source.name}`);
+		await source.update();
 	}
-	const sha: string | undefined = (await response.json())[0]?.sha;
-	if (!sha) {
-		throw new Error(`No commits found for ${repo}/${path}`);
+}
+else {
+	if (output('git status --porcelain')) {
+		throw new Error('--commit needs a clean working tree.');
 	}
-	return sha;
+	const base = output('git rev-parse --abbrev-ref HEAD');
+	const setAside: string[] = [];
+
+	for (const source of sources) {
+		console.log(`# ${source.name}`);
+		await source.update();
+		if (!output('git status --porcelain')) {
+			console.log('unchanged');
+			continue;
+		}
+		if (succeeds('npm run test')) {
+			run('git add -A');
+			run(`git commit -m "ci: sync upstream (${source.name})"`);
+			continue;
+		}
+		console.log('The tests fail with this update: it is set aside for a pull request.');
+		source.whenTestsFail?.();
+		run('git add -A');
+		setAside.push(execSync('git diff --cached --binary', { cwd: root, maxBuffer: 1 << 30 }).toString());
+		run('git reset --hard');
+	}
+
+	if (push) {
+		run(`git push origin HEAD:${base}`);
+	}
+	if (setAside.length) {
+		run(`git switch -C ${syncBranch}`);
+		for (const patch of setAside) {
+			execSync('git apply --index --binary', { cwd: root, input: patch, stdio: ['pipe', 'inherit', 'inherit'] });
+		}
+		run('git commit -m "chore: sync upstream"');
+		// The same change as the last run's is not pushed again.
+		const changed = output('git diff --name-only HEAD~1 HEAD').split('\n').join(' ');
+		const pushed = succeeds(`git fetch origin ${syncBranch}`)
+			&& succeeds(`git diff --quiet FETCH_HEAD HEAD -- ${changed}`);
+		if (push && !pushed) {
+			run(`git push --force origin ${syncBranch}`);
+			if (!output(`gh pr list --head ${syncBranch} --state open --json number --jq ".[].number"`)) {
+				const body = path.join(root, 'scripts/sync-upstream-pr.md');
+				run(`gh pr create --base ${base} --head ${syncBranch} --title "chore: sync upstream" --body-file ${body}`);
+			}
+		}
+		run(`git switch ${base}`);
+	}
 }
 
-async function retry<T>(fn: () => Promise<T>, retries = 3, delay = 1000): Promise<T> {
+function run(command: string, cwd = '.') {
+	execSync(command, { cwd: path.join(root, cwd), stdio: 'inherit' });
+}
+
+function succeeds(command: string) {
 	try {
-		return await fn();
+		run(command);
+		return true;
 	}
-	catch (error) {
-		if (retries <= 0) {
-			throw error;
+	catch {
+		return false;
+	}
+}
+
+function output(command: string) {
+	return execSync(command, { cwd: root }).toString().trim();
+}
+
+/** `fetch` that waits and tries again when the server is busy or limits the rate. */
+async function request(url: string) {
+	const token = url.startsWith('https://api.github.com/') ? process.env.GH_TOKEN : undefined;
+	const get = () => fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+	let response = await get();
+	for (const seconds of [2, 8, 30]) {
+		if (response.ok || (response.status !== 429 && response.status < 500)) {
+			break;
 		}
-		console.warn(`Retrying... (${retries} left)`);
-		await new Promise(resolve => setTimeout(resolve, delay));
-		return retry(fn, retries - 1, delay);
+		await new Promise(resolve => setTimeout(resolve, seconds * 1000));
+		response = await get();
 	}
+	if (!response.ok) {
+		throw new Error(`${url}: ${response.status} ${response.statusText}`);
+	}
+	return response;
 }

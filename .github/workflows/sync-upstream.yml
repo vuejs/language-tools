@@ -1,13 +1,7 @@
 name: Sync upstream
 
-# Everything this repository takes from other repositories is refreshed here, once a day:
-#   1. data generated from the Vue docs;
-#   2. files fetched as they are (the grammars the grammar tests load, pinned by checksum);
-#   3. files adapted by hand from an upstream file: their latest upstream commit is recorded in
-#      scripts/upstream-adapted.json.
-# 1 and 2 are committed directly when the tests still pass with them. A pull request is opened only
-# for what needs a person: an update the tests fail with, and a new upstream commit of an adapted
-# file (there is something to port).
+# Refreshes everything this repository takes from other repositories: see scripts/sync-upstream.ts.
+# An update the tests pass with is committed directly; one they fail with goes to a pull request.
 
 on:
   workflow_dispatch:
@@ -17,11 +11,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-
-env:
-  SYNC_BRANCH: ci/sync-upstream
-  BASE_BRANCH: ${{ github.event.repository.default_branch }}
-  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   sync-upstream:
@@ -39,59 +28,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Update
-        run: |
-          (cd packages/language-service && npm run update-html-data)
-          SYNC_UPSTREAM_UPDATE=1 node extensions/vscode/scripts/grammars-sync.ts
-          node scripts/sync-upstream.ts
-
-      - name: Commit what the tests pass with
-        run: |
+      - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          AUTO="packages/language-service/data extensions/vscode/tests"
-          if [ -z "$(git status --porcelain -- $AUTO)" ]; then
-            echo "No update to commit."
-          elif npm run test; then
-            git add -- $AUTO
-            git commit -m "ci: sync upstream"
-            git push origin "HEAD:$BASE_BRANCH"
-          else
-            echo "The tests fail with this update: it goes to the pull request."
-            # The grammar snapshots are updated there, to show what changed.
-            npm run test:grammar -- -u || true
-          fi
-
-      - name: Open or update the pull request for the rest
-        run: |
-          if [ -z "$(git status --porcelain)" ]; then
-            echo "Nothing needs a person."
-            exit 0
-          fi
-
-          git switch -C "$SYNC_BRANCH"
-          git add -A
-          git commit -m "chore: sync upstream"
-
-          # The same change as yesterday's is not pushed again.
-          if git fetch origin "$SYNC_BRANCH" 2>/dev/null \
-            && git diff --quiet FETCH_HEAD HEAD -- $(git diff --name-only HEAD~1 HEAD); then
-            echo "The pull request already has this change."
-            exit 0
-          fi
-
-          git push --force origin "$SYNC_BRANCH"
-
-          if [ -z "$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[].number')" ]; then
-            gh pr create \
-              --base "$BASE_BRANCH" \
-              --head "$SYNC_BRANCH" \
-              --title "chore: sync upstream" \
-              --body "Opened by the \`Sync upstream\` workflow, and updated by it while it is open. It holds only what the workflow could not commit by itself.
-
-          - Changes under \`packages/language-service/data\` or \`extensions/vscode/tests\`: the tests fail with this update. For a grammar fetched from upstream, the lock and the grammar snapshots are already updated here; check what the change does to the highlighting.
-          - Changes in \`scripts/upstream-adapted.json\`: an upstream file that a file here was adapted from has a new commit. Port what applies to the file named in \`adaptedIn\`, and update the commit noted in that file's header.
-
-          Pull requests opened by a workflow do not start the test workflow: close and reopen this one to run it."
-          fi
+          node scripts/sync-upstream.ts --commit --push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
