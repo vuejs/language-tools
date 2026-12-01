@@ -1,0 +1,42 @@
+><template>
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^^^ text.html.vue entity.name.tag.template.html.vue
+#         ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>	<div>
+#^ text.html.vue text.html.derivative
+# ^ text.html.vue text.html.derivative meta.tag.structure.div.start.html punctuation.definition.tag.begin.html
+#  ^^^ text.html.vue text.html.derivative meta.tag.structure.div.start.html entity.name.tag.html
+#     ^ text.html.vue text.html.derivative meta.tag.structure.div.start.html punctuation.definition.tag.end.html
+>		<template v-if="ok">a</template>
+#^^ text.html.vue text.html.derivative
+#  ^ text.html.vue text.html.derivative meta.template-tag.start punctuation.definition.tag.begin.html.vue
+#   ^^^^^^^^ text.html.vue text.html.derivative meta.template-tag.start entity.name.tag.template.html.vue
+#           ^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end meta.tag-stuff
+#            ^^^^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end meta.tag-stuff meta.attribute.directive.control.vue keyword.control.conditional.vue
+#                ^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end meta.tag-stuff meta.attribute.directive.control.vue punctuation.separator.key-value.html.vue
+#                 ^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end meta.tag-stuff meta.attribute.directive.control.vue punctuation.definition.string.begin.html.vue
+#                  ^^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end meta.tag-stuff meta.attribute.directive.control.vue source.ts.embedded.html.vue variable.other.readwrite.ts
+#                    ^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end meta.tag-stuff meta.attribute.directive.control.vue punctuation.definition.string.end.html.vue
+#                     ^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end meta.tag-stuff punctuation.definition.tag.end.html.vue
+#                      ^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end
+#                       ^^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end punctuation.definition.tag.begin.html.vue
+#                         ^^^^^^^^ text.html.vue text.html.derivative meta.template-tag.start meta.template-tag.end entity.name.tag.template.html.vue
+#                                 ^ text.html.vue text.html.derivative meta.template-tag.start punctuation.definition.tag.end.html.vue
+>		{{ msg }}
+#^^ text.html.vue text.html.derivative
+#  ^^ text.html.vue text.html.derivative expression.embedded.vue punctuation.definition.interpolation.begin.html.vue
+#    ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue
+#     ^^^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue variable.other.readwrite.ts
+#        ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue
+#         ^^ text.html.vue text.html.derivative expression.embedded.vue punctuation.definition.interpolation.end.html.vue
+>	</div>
+#^ text.html.vue text.html.derivative
+# ^^ text.html.vue text.html.derivative meta.tag.structure.div.end.html punctuation.definition.tag.begin.html
+#   ^^^ text.html.vue text.html.derivative meta.tag.structure.div.end.html entity.name.tag.html
+#      ^ text.html.vue text.html.derivative meta.tag.structure.div.end.html punctuation.definition.tag.end.html
+></template>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^^^^ text.html.vue entity.name.tag.template.html.vue
+#          ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
