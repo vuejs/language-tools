@@ -462,10 +462,10 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, im
         arg1: number;
         arg2?: any;
     }) => any) | undefined;
-    onBaz?: (() => any) | undefined;
     onFoo?: ((data?: {
         foo: string;
     } | undefined) => any) | undefined;
+    onBaz?: (() => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;
