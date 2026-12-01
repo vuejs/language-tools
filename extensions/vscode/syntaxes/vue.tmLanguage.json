@@ -3213,6 +3213,28 @@
 					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
+							"match": "(:)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
+						{
+							"match": "(\\.)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
+						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {
 								"1": {
@@ -3307,6 +3329,28 @@
 					},
 					"end": "(?=[\\s/>(,)])",
 					"patterns": [
+						{
+							"match": "(:)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
+						{
+							"match": "(\\.)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {
@@ -3403,6 +3447,28 @@
 					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
+							"match": "(:)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
+						{
+							"match": "(\\.)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
+						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {
 								"1": {
@@ -3497,6 +3563,28 @@
 					},
 					"end": "(?=[\\s/>(,)])",
 					"patterns": [
+						{
+							"match": "(:)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
+						{
+							"match": "(\\.)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {
@@ -3595,6 +3683,28 @@
 					},
 					"end": "(?=[\\s/>(,)])",
 					"patterns": [
+						{
+							"match": "(:)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
+						{
+							"match": "(\\.)([\\w-]+)",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "entity.other.attribute-name.html.vue"
+								}
+							}
+						},
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {

@@ -189,6 +189,10 @@ export default defineGrammar({
 					{ char: '#', scope: 'punctuation.attribute-shorthand.slot.html.vue' },
 				],
 				prefix: 'v-',
+				// `v-bind:href`; an argument may contain it (`@update:show`, `:xlink:href`).
+				argumentSeparator: ':',
+				// Modifiers: `v-model.trim`, `@click.once`.
+				modifier: '.',
 				// In a pug template the attributes are a `(…)` list separated by `,` (`div(@click="go()", v-else)`).
 				attributeDelimiters: ['(', ',', ')'],
 				nameScope: 'entity.other.attribute-name.html.vue',
