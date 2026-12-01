@@ -82,6 +82,11 @@ const DEFAULT_GRAMMARS: LockItem[] = [
 		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/css/syntaxes/css.tmLanguage.json',
 	},
 	{
+		'file': 'html-derivative.tmLanguage.json',
+		'url':
+			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html-derivative.tmLanguage.json',
+	},
+	{
 		'file': 'html.tmLanguage.json',
 		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html.tmLanguage.json',
 	},
@@ -91,6 +96,11 @@ const DEFAULT_GRAMMARS: LockItem[] = [
 			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScript.tmLanguage.json',
 	},
 	{
+		'file': 'javascriptreact.tmLanguage.json',
+		'url':
+			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScriptReact.tmLanguage.json',
+	},
+	{
 		'file': 'scss.tmLanguage.json',
 		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json',
 	},
@@ -98,6 +108,11 @@ const DEFAULT_GRAMMARS: LockItem[] = [
 		'file': 'typescript.tmLanguage.json',
 		'url':
 			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScript.tmLanguage.json',
+	},
+	{
+		'file': 'typescriptreact.tmLanguage.json',
+		'url':
+			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScriptReact.tmLanguage.json',
 	},
 ];
 

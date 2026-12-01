@@ -9,14 +9,22 @@ const embeddedFixturesDir = path.resolve(__dirname, './embeddedGrammarFixtures')
 const embeddedGrammarsDir = path.resolve(__dirname, './embeddedGrammars');
 const snapshotsDir = path.resolve(__dirname, './__snapshots__');
 const packageJsonPath = path.resolve(__dirname, '../package.json');
-const themeOptions = {
-	themes: ['dark_modern', 'light_modern'],
-	themesDir: path.resolve(__dirname, './themes'),
-};
+
+// Every fixture is drawn the way VS Code draws it: with the grammars VS Code ships for the embedded languages
+// (without them a `<template>` body or a `<script>` body has no scopes of its own, and nothing to look at).
+const grammarsSvg = grammarsSync.then(() =>
+	createGrammarSvg(packageJsonPath, {
+		themes: ['dark_modern', 'light_modern'],
+		themesDir: path.resolve(__dirname, './themes'),
+		extraGrammarPaths: fs.readdirSync(embeddedGrammarsDir)
+			.filter(file => file.endsWith('.tmLanguage.json'))
+			.sort()
+			.map(file => path.resolve(embeddedGrammarsDir, file)),
+	})
+);
 
 describe('grammar', async () => {
-	await grammarsSync;
-	const { render } = await createGrammarSvg(packageJsonPath, themeOptions);
+	const { render } = await grammarsSvg;
 	const fixtures = fs.readdirSync(fixturesDir);
 
 	for (const fixture of fixtures) {
@@ -29,17 +37,7 @@ describe('grammar', async () => {
 });
 
 describe('embedded grammar', async () => {
-	await grammarsSync;
-	const { render } = await createGrammarSvg(packageJsonPath, {
-		...themeOptions,
-		extraGrammarPaths: [
-			path.resolve(embeddedGrammarsDir, './typescript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './javascript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './css.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './scss.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './html.tmLanguage.json'),
-		],
-	});
+	const { render } = await grammarsSvg;
 	const fixtures = fs.readdirSync(embeddedFixturesDir);
 
 	for (const fixture of fixtures) {
