@@ -7,7 +7,6 @@ import {
 import { getServiceScript } from '@volar/typescript/lib/node/utils';
 import {
 	type Language,
-	names,
 	tsCodegen,
 	type VueCodeInformation,
 	type VueCompilerOptions,
@@ -15,7 +14,7 @@ import {
 } from '@vue/language-core';
 import { camelize, capitalize, isGloballyAllowed } from '@vue/shared';
 import type * as ts from 'typescript';
-import { forEachTouchingNode } from './requests/utils';
+import { forEachTouchingNode, getTemplateBindingRead } from './requests/utils';
 
 const windowsPathRE = /\\/g;
 
@@ -135,15 +134,8 @@ export function preprocessLanguageService(
 		if (!id || !bindings.has(id.text)) {
 			return;
 		}
-		const { parent } = id;
-		const isUnwrapCall = ts.isCallExpression(parent)
-			&& parent.arguments[0] === id
-			&& ts.isIdentifier(parent.expression)
-			&& parent.expression.text === names.unwrap;
-		const isDotValue = ts.isPropertyAccessExpression(parent)
-			&& parent.expression === id
-			&& parent.name.text === 'value';
-		if (!isUnwrapCall && !isDotValue) {
+		const parent = getTemplateBindingRead(ts, id);
+		if (!parent) {
 			return;
 		}
 		const checker = program.getTypeChecker();
