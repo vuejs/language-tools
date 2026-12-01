@@ -87,7 +87,10 @@ export default defineGrammar({
 				// <template lang="pug"> embeds text.pug (delegated to the Pug grammar the editor provides,
 				// exactly as <style> delegates to source.css — Monogram needn't implement pug); a plain
 				// <template> keeps the embedded-HTML-fragment scope text.html.derivative.
-				template: { default: 'text.html.derivative', lang: { pug: 'text.pug' } },
+				// nests: the HTML body holds `<template v-if>` / `<template #slot>` elements, so the root block ends
+				// at its MATCHING `</template>` (Vue's SFC parser parses a lang-less / html template as markup; a
+				// `lang="pug"` body is raw text to the first `</template>`).
+				template: { default: 'text.html.derivative', lang: { pug: 'text.pug' }, nests: true },
 				// <script lang="ts"> embeds Monogram's OWN proven TS grammar (more correct than VS Code's).
 				// forceClose: JS can swallow `</script>` mid-line (a `//` line comment, a string) and an
 				// unterminated `type T =` must unwind at the close — so the body needs the `begin/while`
