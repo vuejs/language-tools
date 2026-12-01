@@ -2681,7 +2681,7 @@
 					"begin": "(on[A-Za-z0-9_]+)(?=[\\s=>/]|$)",
 					"beginCaptures": {
 						"1": {
-							"name": "entity.other.attribute-name.vue"
+							"name": "entity.other.attribute-name.html"
 						}
 					},
 					"end": "(?=[\\s>/])",
@@ -2690,10 +2690,10 @@
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								},
 								"3": {
 									"name": "source.js",
@@ -2704,7 +2704,7 @@
 									]
 								},
 								"4": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
@@ -2712,10 +2712,10 @@
 							"match": "(=)\\s*(')([^']*)(')",
 							"captures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								},
 								"3": {
 									"name": "source.js",
@@ -2726,7 +2726,7 @@
 									]
 								},
 								"4": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
@@ -2734,16 +2734,16 @@
 							"begin": "(=)\\s*([\"'])",
 							"beginCaptures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								}
 							},
 							"end": "\\2",
 							"endCaptures": {
 								"0": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							},
 							"contentName": "source.js",
@@ -2759,7 +2759,7 @@
 					"begin": "(style)(?=[\\s=>/]|$)",
 					"beginCaptures": {
 						"1": {
-							"name": "entity.other.attribute-name.vue"
+							"name": "entity.other.attribute-name.html"
 						}
 					},
 					"end": "(?=[\\s>/])",
@@ -2768,10 +2768,10 @@
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								},
 								"3": {
 									"name": "source.css",
@@ -2782,7 +2782,7 @@
 									]
 								},
 								"4": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
@@ -2790,10 +2790,10 @@
 							"match": "(=)\\s*(')([^']*)(')",
 							"captures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								},
 								"3": {
 									"name": "source.css",
@@ -2804,7 +2804,7 @@
 									]
 								},
 								"4": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
@@ -2812,16 +2812,16 @@
 							"begin": "(=)\\s*([\"'])",
 							"beginCaptures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								}
 							},
 							"end": "\\2",
 							"endCaptures": {
 								"0": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							},
 							"contentName": "source.css",
@@ -2837,7 +2837,7 @@
 					"begin": "(generic)(?=[\\s=>/]|$)",
 					"beginCaptures": {
 						"1": {
-							"name": "entity.other.attribute-name.vue"
+							"name": "entity.other.attribute-name.html"
 						}
 					},
 					"end": "(?=[\\s>/])",
@@ -2846,10 +2846,10 @@
 							"match": "(=)\\s*(\")([^\"]*)(\")",
 							"captures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								},
 								"3": {
 									"name": "source.ts",
@@ -2874,7 +2874,7 @@
 									]
 								},
 								"4": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
@@ -2882,10 +2882,10 @@
 							"match": "(=)\\s*(')([^']*)(')",
 							"captures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								},
 								"3": {
 									"name": "source.ts",
@@ -2910,7 +2910,7 @@
 									]
 								},
 								"4": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
@@ -2918,16 +2918,16 @@
 							"begin": "(=)\\s*([\"'])",
 							"beginCaptures": {
 								"1": {
-									"name": "punctuation.separator.key-value.vue"
+									"name": "punctuation.separator.key-value.html"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								}
 							},
 							"end": "\\2",
 							"endCaptures": {
 								"0": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							},
 							"contentName": "source.ts",
@@ -2955,13 +2955,13 @@
 				},
 				{
 					"match": "([^\\t\\n\\f\\r />=\"'<\\x00]+)(?=\\s*=)",
-					"name": "entity.other.attribute-name.vue"
+					"name": "entity.other.attribute-name.html"
 				},
 				{
 					"begin": "(=)\\s*",
 					"beginCaptures": {
 						"1": {
-							"name": "punctuation.separator.key-value.vue"
+							"name": "punctuation.separator.key-value.html"
 						}
 					},
 					"end": "(?=[\\s>])|(?<=[\"'])(?=/)",
@@ -2969,42 +2969,42 @@
 						{
 							"begin": "\"",
 							"end": "\"",
-							"name": "string.quoted.double.vue",
+							"name": "string.quoted.double.html",
 							"beginCaptures": {
 								"0": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								}
 							},
 							"endCaptures": {
 								"0": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
 						{
 							"begin": "'",
 							"end": "'",
-							"name": "string.quoted.single.vue",
+							"name": "string.quoted.single.html",
 							"beginCaptures": {
 								"0": {
-									"name": "punctuation.definition.string.begin.vue"
+									"name": "punctuation.definition.string.begin.html"
 								}
 							},
 							"endCaptures": {
 								"0": {
-									"name": "punctuation.definition.string.end.vue"
+									"name": "punctuation.definition.string.end.html"
 								}
 							}
 						},
 						{
 							"match": "[^\\s\"'<>=`]+",
-							"name": "string.unquoted.vue"
+							"name": "string.unquoted.html"
 						}
 					]
 				},
 				{
 					"match": "([^\\t\\n\\f\\r />=\"'<\\x00]+)",
-					"name": "entity.other.attribute-name.vue"
+					"name": "entity.other.attribute-name.html"
 				}
 			]
 		},
