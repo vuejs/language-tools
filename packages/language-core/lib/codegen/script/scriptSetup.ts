@@ -181,16 +181,7 @@ export function* generateSetupFunction(
 	for (const { defaultPropsArg } of scriptSetupRanges.defineModel) {
 		if (defaultPropsArg) {
 			transforms.push(insert(defaultPropsArg.end, function*() {
-				yield `: `;
-				if (scriptSetupRanges.defineProps?.typeArg) {
-					yield names.Props;
-				}
-				else if (runtimeDefineProps) {
-					yield typeAliasRef(names.RuntimeProps, options.scriptLang);
-				}
-				else {
-					yield `typeof ${names.props}`;
-				}
+				yield `: ${getDefaultPropsArgType(options, scriptSetupRanges)}`;
 			}));
 		}
 	}
@@ -594,6 +585,16 @@ function hasSlotsType(options: ScriptCodegenOptions): boolean {
 	);
 }
 
+function getDefaultPropsArgType(options: ScriptCodegenOptions, scriptSetupRanges: ScriptSetupRanges) {
+	if (scriptSetupRanges.defineProps?.typeArg) {
+		return names.Props;
+	}
+	if (scriptSetupRanges.defineProps) {
+		return typeAliasRef(names.RuntimeProps, options.scriptLang);
+	}
+	return `typeof ${names.props}`;
+}
+
 function* generateModels(
 	options: ScriptCodegenOptions,
 	scriptSetup: IRScriptSetup,
@@ -630,9 +631,15 @@ function* generateModels(
 		}
 
 		if (defineModel.defaultValue) {
-			defaultCodes.push(
-				`'${propName}': ${getRangeText(scriptSetup, defineModel.defaultValue)},${newLine}`,
-			);
+			let defaultCode = getRangeText(scriptSetup, defineModel.defaultValue);
+			if (defineModel.defaultPropsArg) {
+				// this copy of the default needs the annotation that the default itself is given
+				const offset = defineModel.defaultPropsArg.end - defineModel.defaultValue.start;
+				defaultCode = defaultCode.slice(0, offset)
+					+ `: ${getDefaultPropsArgType(options, scriptSetupRanges)}`
+					+ defaultCode.slice(offset);
+			}
+			defaultCodes.push(`'${propName}': ${defaultCode},${newLine}`);
 		}
 
 		propCodes.push(generateModelProp(options, scriptSetup, defineModel, propName, modelType));
