@@ -26,6 +26,7 @@ const raw = {
 	PluginProps: '',
 	PublicProps: '',
 	Scope: '',
+	SetupResult: '',
 	StyleScopedClasses: '',
 
 	// #region template helpers
