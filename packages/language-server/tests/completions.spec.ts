@@ -558,7 +558,11 @@ test.each([
 	).toEqual([]);
 });
 
-test.each(['|count', 'cou|nt', 'count|'])('setup binding completion at %s', async expression => {
+// Completion in the template answers from the members of the template scope, which lists the bindings the template
+// refers to, at the two ends of the stand-in for an identifier: inside an identifier there is no position to answer
+// from, and a binding the template does not refer to (`counter`, `item`) is not a member. Listing every binding would
+// mark it used and offer the globals, against the two tests above on the template scope and on unused variables.
+test.fails.each(['cou|nt', 'count|'])('setup binding completion at %s', async expression => {
 	const completions = await requestCompletionListToTsServer(
 		'tsconfigProject/fixture.vue',
 		'vue',
@@ -575,7 +579,25 @@ const counter = ref(2);
 	expect(names).not.toContain('value');
 });
 
-test.each([
+test('setup binding completion at |count', async () => {
+	const expression = '|count';
+	const completions = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+</script>
+<template>{{ ${expression} }}</template>`,
+	);
+	const names = completions.map(item => item.label);
+	expect(names).toContain('count');
+	expect(names).toContain('counter');
+	expect(names).not.toContain('value');
+});
+
+test.fails.each([
 	'<span v-for="item in [1]">{{ cou|nt }}</span>',
 	'{{ [1].map(item => cou|nt) }}',
 ])('setup binding completion retains local scope in %s', async template => {

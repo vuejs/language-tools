@@ -20,6 +20,10 @@ exports[`content mapper full corpus 1`] = `
   Type 'undefined' is not assignable to type 'number'.",
   "test-workspace/tsc/#5840/main.vue(11,3): error TS2339: Property 'Comp' does not exist on type '{}'.",
   "test-workspace/tsc/#5899/main.vue(2,1): error TS2339: Property 'Input' does not exist on type '{}'.",
+  "test-workspace/tsc/#6237/generic-unconstrained.vue(10,12): error TS2345: Argument of type '__VLS_Unwrap<T, Ref<unknown, unknown>>' is not assignable to parameter of type 'T extends Ref<unknown, unknown> & { value: infer V; } ? V : T'.
+  Type 'unknown' is not assignable to type 'T extends Ref<unknown, unknown> & { value: infer V; } ? V : T'.
+    Type 'T' is not assignable to type 'T'. Two different types with this name exist, but they are unrelated.
+      'T' is only assignable to the non-distributed 'T', but 'T' has been distributed here.",
   "test-workspace/tsc/#6345/main.vue(7,12): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
   "test-workspace/tsc/#6345/main.vue(8,24): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
   "test-workspace/tsc/#6345/main.vue(9,22): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
