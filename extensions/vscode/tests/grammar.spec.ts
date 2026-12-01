@@ -29,11 +29,6 @@ describe('embedded grammar', async () => {
 		path.resolve(embeddedGrammarsDir, './scss.tmLanguage.json'),
 		path.resolve(embeddedGrammarsDir, './html.tmLanguage.json'),
 	];
-	// TODO: remove once the `Sync upstream` workflow has committed these files (its first run).
-	if (!extraGrammarPaths.every(file => fs.existsSync(file))) {
-		it.skip('the embedded grammars are not fetched yet: node scripts/sync-upstream.ts');
-		return;
-	}
 	const snapshot = await createGrammarSnapshot(packageJsonPath, { extraGrammarPaths });
 	const fixtures = fs.readdirSync(embeddedFixturesDir);
 
