@@ -195,7 +195,9 @@ export function* generateGeneric(
 		propTypes.push(emitProps ? `Omit<${type}, keyof ${emitProps}>` : type);
 	}
 
-	yield `return {} as {${newLine}`;
+	// a type alias, not a type literal in the assertion: with the literal, a setup binding whose type depends on the
+	// component itself makes the component's type circular
+	yield `type ${names.SetupResult} = {${newLine}`;
 	yield `	props: `;
 	yield vueCompilerOptions.target >= 3.4
 		? `import('${vueCompilerOptions.lib}').PublicProps`
@@ -227,6 +229,7 @@ export function* generateGeneric(
 	yield* emitTypes.length ? intersectTypes(emitTypes) : [`{}`];
 	yield endOfLine;
 	yield `}${endOfLine}`;
+	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
 	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: NonNullable<Awaited<typeof ${names.setup}>> }))${endOfLine}`;
 }
