@@ -195,6 +195,7 @@ function useCodegen(
 			setupRefs: getSetupRefs(),
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
+			localDirectives: getLocalDirectives(),
 			dotValueBindings,
 			hasDefineSlots: hasDefineSlots(),
 			propsAssignName: getSetupPropsAssignName(),
@@ -239,7 +240,8 @@ function useCodegen(
 		// `v[A-Z]` is a naming heuristic: without type analysis there is no
 		// reliable signal to tell a directive from a same-named value binding.
 		// This feeds the local-directive type / completion, where false positives
-		// are harmless (they only surface as extra completion candidates).
+		// are harmless (they only surface as extra completion candidates), and the
+		// template, where `v-foo` refers to `vFoo` like `@vue/compiler-sfc` resolves it.
 		return new Set([...bindings].filter(name => /^v[A-Z]/.test(name)));
 	});
 

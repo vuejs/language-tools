@@ -208,6 +208,21 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
+test('Directive of a setup binding', async () => {
+	const content = `<script setup lang="ts">
+const vMyDir = { mounted() {} };
+</script>
+
+<template>
+	<div |v-my-dir></div>
+</template>
+`;
+	expect(
+		(await requestDefinition('tsconfigProject/fixture.vue', 'vue', content))
+			.map(({ start }: any) => `${start.line}:${start.offset}`),
+	).toEqual(['2:7']);
+});
+
 async function requestDefinition(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	expect(offset).toBeGreaterThanOrEqual(0);

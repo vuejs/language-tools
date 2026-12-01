@@ -10,7 +10,7 @@ import { generateStringLiteralKey } from '../utils/stringLiteralKey';
 import type { TemplateCodegenContext } from './context';
 import { generatePropExp } from './elementProps';
 import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
+import { generateIdentifier as generateBindingIdentifier, generateInterpolation } from './interpolation';
 import { generateObjectProperty } from './objectProperty';
 
 export function* generateElementDirectives(
@@ -78,28 +78,42 @@ function* generateIdentifier(
 	prop: CompilerDOM.DirectiveNode,
 ): Generator<Code> {
 	const rawName = 'v-' + prop.name;
+	const name = camelize(rawName);
 	const startOffset = prop.loc.start.offset;
-	const boundary = yield* Boundary.start(
-		'template',
-		startOffset,
-		startOffset + rawName.length,
-		codeFeatures.verification,
-	);
-	yield names.directives;
-	yield `.`;
-	yield* generateCamelized(
+	const endOffset = startOffset + rawName.length;
+	const builtIn = isBuiltInDirective(prop.name);
+	const nameCodes = generateCamelized(
 		rawName,
 		'template',
-		prop.loc.start.offset,
+		startOffset,
 		{
 			...codeFeatures.withoutHighlightAndCompletion,
-			verification: options.vueCompilerOptions.checkUnknownDirectives && !isBuiltInDirective(prop.name),
+			verification: options.vueCompilerOptions.checkUnknownDirectives && !builtIn,
+			// A rename writes the new name of the binding or key as it is typed, which is not a directive in
+			// the template (`vFoo` for `v-foo`); the template use is left to the user instead.
+			navigation: { shouldRename: () => false },
 		},
 	);
-	if (!isBuiltInDirective(prop.name)) {
-		ctx.accessVariable('template', camelize(rawName), prop.loc.start.offset, false, rawName);
+	// Like `@vue/compiler-sfc`, a directive refers to the setup binding of its name; reading the binding
+	// like a template expression does links the directive to it.
+	if (options.localDirectives.has(name)) {
+		yield* generateBindingIdentifier(options, ctx, nameCodes, name, 'template', startOffset, endOffset);
 	}
-	yield boundary.end();
+	else {
+		const boundary = yield* Boundary.start(
+			'template',
+			startOffset,
+			endOffset,
+			codeFeatures.verification,
+		);
+		yield names.directives;
+		yield `.`;
+		yield* nameCodes;
+		yield boundary.end();
+	}
+	if (!builtIn) {
+		ctx.accessVariable('template', name, startOffset, false, rawName);
+	}
 }
 
 function* generateArg(
