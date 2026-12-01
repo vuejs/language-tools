@@ -16,10 +16,9 @@ const grammarsSvg = grammarsSync.then(() =>
 	createGrammarSvg(packageJsonPath, {
 		themes: ['dark_modern', 'light_modern'],
 		themesDir: path.resolve(__dirname, './themes'),
-		extraGrammarPaths: fs.readdirSync(embeddedGrammarsDir)
-			.filter(file => file.endsWith('.tmLanguage.json'))
-			.sort()
-			.map(file => path.resolve(embeddedGrammarsDir, file)),
+		extraGrammarPaths: (JSON.parse(
+			fs.readFileSync(path.resolve(embeddedGrammarsDir, './_lock.json'), 'utf8'),
+		) as { file: string }[]).map(({ file }) => path.resolve(embeddedGrammarsDir, file)),
 	})
 );
 

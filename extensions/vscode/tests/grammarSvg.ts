@@ -12,7 +12,7 @@ export interface GrammarSvgOptions {
 	themesDir: string;
 }
 
-export interface GrammarToken {
+interface GrammarToken {
 	line: number;
 	start: number;
 	/** Exclusive; one past the line length when the token includes the virtual end of line. */
@@ -323,7 +323,7 @@ export async function createGrammarSvg(packageJsonPath: string, options: Grammar
 		return out.join('\n') + '\n';
 	}
 
-	return { render, tokenize };
+	return { render };
 }
 
 function expandTabs(text: string, column: number) {
