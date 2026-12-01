@@ -25,6 +25,11 @@
 		"checksum": "sha256-dd29ed97c74d9be896c76c1e8ba51534ca29b253ab50b2abb575f321cb2ac635"
 	},
 	{
+		"file": "pug.tmLanguage.json",
+		"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/pug/syntaxes/pug.tmLanguage.json",
+		"checksum": "sha256-4f8be868584155102e3fcda3a2e643865db08f37e5534bd70db6e5dee257af99"
+	},
+	{
 		"file": "scss.tmLanguage.json",
 		"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json",
 		"checksum": "sha256-8f2824a80a7c6fd558fc538ec52d0a7a42a4d7ecb7ddf20d79f0d1f00fa6602b"

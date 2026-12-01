@@ -101,6 +101,10 @@ const DEFAULT_GRAMMARS: LockItem[] = [
 			'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScriptReact.tmLanguage.json',
 	},
 	{
+		'file': 'pug.tmLanguage.json',
+		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/pug/syntaxes/pug.tmLanguage.json',
+	},
+	{
 		'file': 'scss.tmLanguage.json',
 		'url': 'https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json',
 	},
