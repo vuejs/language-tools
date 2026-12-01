@@ -65,7 +65,7 @@ async function processItem(dirPath: string, item: LockItem, update: boolean): Pr
 	if (checksum !== expected) {
 		throw new Error(
 			`Checksum mismatch for ${item.file}. Expected ${expected}, got ${checksum}.
-Please run "pnpm test:prepare -u" to update the lock hash.`,
+Run "SYNC_UPSTREAM_UPDATE=1 node extensions/vscode/scripts/grammars-sync.ts" to update the lock.`,
 		);
 	}
 
@@ -79,8 +79,10 @@ Please run "pnpm test:prepare -u" to update the lock hash.`,
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const dirPath = path.resolve(dir, '../tests/embeddedGrammars');
 const lockPath = path.resolve(dirPath, '_lock.json');
-const update = !fs.existsSync(lockPath);
-const lock: LockItem[] = update
+const hasLock = fs.existsSync(lockPath);
+// SYNC_UPSTREAM_UPDATE=1: fetch every file again and record its new checksum.
+const update = !hasLock || process.env.SYNC_UPSTREAM_UPDATE === '1';
+const lock: LockItem[] = !hasLock
 	? [
 		{
 			'file': 'css.tmLanguage.json',

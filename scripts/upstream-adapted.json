@@ -1,0 +1,14 @@
+[
+	{
+		"repo": "microsoft/TypeScript",
+		"path": "src/services/types.ts",
+		"adaptedIn": "lint/typescript-services-types-rule.ts",
+		"commit": "5f647a841a6a4dec9d8594854c320d5808134809"
+	},
+	{
+		"repo": "microsoft/vscode-html-languageservice",
+		"path": "src/services/htmlFormatter.ts",
+		"adaptedIn": "packages/language-service/lib/htmlFormatter.ts",
+		"commit": "b03e81d137118fff3e7357cab7ab33ab8613f3d3"
+	}
+]
