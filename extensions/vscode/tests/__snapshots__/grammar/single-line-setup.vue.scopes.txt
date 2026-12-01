@@ -1,0 +1,25 @@
+><script setup lang="ts">const a = 1;</script>
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue
+#        ^^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#             ^ text.html.vue meta.script.vue
+#              ^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#                  ^ text.html.vue meta.script.vue punctuation.separator.key-value.html
+#                   ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.begin.html
+#                    ^^ text.html.vue meta.script.vue string.quoted.double.html
+#                      ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.end.html
+#                       ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+#                        ^^^^^ text.html.vue meta.script.vue source.ts meta.var.expr.ts storage.type.ts
+#                             ^ text.html.vue meta.script.vue source.ts meta.var.expr.ts
+#                              ^ text.html.vue meta.script.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.definition.variable.ts variable.other.constant.ts
+#                               ^ text.html.vue meta.script.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts
+#                                ^ text.html.vue meta.script.vue source.ts meta.var.expr.ts keyword.operator.assignment.ts
+#                                 ^ text.html.vue meta.script.vue source.ts meta.var.expr.ts
+#                                  ^ text.html.vue meta.script.vue source.ts meta.var.expr.ts constant.numeric.decimal.ts
+#                                   ^ text.html.vue meta.script.vue source.ts punctuation.terminator.statement.ts
+#                                    ^^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+#                                      ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#                                            ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue

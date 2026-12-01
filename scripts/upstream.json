@@ -1,6 +1,10 @@
 {
 	"fetched": [
 		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/coffeescript/syntaxes/coffeescript.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/coffeescript.tmLanguage.json"
+		},
+		{
 			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/css/syntaxes/css.tmLanguage.json",
 			"file": "extensions/vscode/tests/embeddedGrammars/css.tmLanguage.json"
 		},
@@ -19,6 +23,22 @@
 		{
 			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScriptReact.tmLanguage.json",
 			"file": "extensions/vscode/tests/embeddedGrammars/javascriptreact.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/json/syntaxes/JSON.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/json.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/json/syntaxes/JSONC.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/jsonc.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/less/syntaxes/less.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/less.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/markdown-basics/syntaxes/markdown.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/markdown.tmLanguage.json"
 		},
 		{
 			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/pug/syntaxes/pug.tmLanguage.json",

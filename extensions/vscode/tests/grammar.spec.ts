@@ -27,9 +27,11 @@ describe('grammar', async () => {
 
 	for (const fixture of fs.readdirSync(fixturesDir)) {
 		it.skipIf(fixture === 'snippet-import.md')(fixture, async () => {
-			const svg = await render(path.resolve(fixturesDir, fixture), fixture);
+			const { svg, scopes } = await render(path.resolve(fixturesDir, fixture), fixture);
 
+			// The picture changes only when a colour does; a scope that changes without one shows in the text file.
 			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.svg`));
+			await expect(scopes).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.scopes.txt`));
 		});
 	}
 });

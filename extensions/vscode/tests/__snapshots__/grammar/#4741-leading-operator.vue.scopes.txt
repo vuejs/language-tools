@@ -1,0 +1,206 @@
+><script>
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>if (false
+#^^ text.html.vue meta.script.vue source.js keyword.control.conditional.js
+#  ^ text.html.vue meta.script.vue source.js
+#   ^ text.html.vue meta.script.vue source.js meta.brace.round.js
+#    ^^^^^ text.html.vue meta.script.vue source.js constant.language.boolean.false.js
+>< true
+#^ text.html.vue meta.script.vue source.js keyword.operator.relational.js
+# ^ text.html.vue meta.script.vue source.js
+#  ^^^^ text.html.vue meta.script.vue source.js constant.language.boolean.true.js
+>) { }
+#^ text.html.vue meta.script.vue source.js meta.brace.round.js
+# ^ text.html.vue meta.script.vue source.js
+#  ^ text.html.vue meta.script.vue source.js meta.block.js punctuation.definition.block.js
+#   ^ text.html.vue meta.script.vue source.js meta.block.js
+#    ^ text.html.vue meta.script.vue source.js meta.block.js punctuation.definition.block.js
+></script>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><script lang="js">
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue
+#        ^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.script.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^ text.html.vue meta.script.vue string.quoted.double.html
+#                ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.end.html
+#                 ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>if (false
+#^^ text.html.vue meta.script.vue source.js keyword.control.conditional.js
+#  ^ text.html.vue meta.script.vue source.js
+#   ^ text.html.vue meta.script.vue source.js meta.brace.round.js
+#    ^^^^^ text.html.vue meta.script.vue source.js constant.language.boolean.false.js
+>< true
+#^ text.html.vue meta.script.vue source.js keyword.operator.relational.js
+# ^ text.html.vue meta.script.vue source.js
+#  ^^^^ text.html.vue meta.script.vue source.js constant.language.boolean.true.js
+>) {}
+#^ text.html.vue meta.script.vue source.js meta.brace.round.js
+# ^ text.html.vue meta.script.vue source.js
+#  ^ text.html.vue meta.script.vue source.js meta.block.js punctuation.definition.block.js
+#   ^ text.html.vue meta.script.vue source.js meta.block.js punctuation.definition.block.js
+></script>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><script lang="jsx">
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue
+#        ^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.script.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^^ text.html.vue meta.script.vue string.quoted.double.html
+#                 ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>if (false
+#^^ text.html.vue meta.script.vue source.js.jsx keyword.control.conditional.js.jsx
+#  ^ text.html.vue meta.script.vue source.js.jsx
+#   ^ text.html.vue meta.script.vue source.js.jsx meta.brace.round.js.jsx
+#    ^^^^^ text.html.vue meta.script.vue source.js.jsx constant.language.boolean.false.js.jsx
+>< true
+#^ text.html.vue meta.script.vue source.js.jsx keyword.operator.relational.js
+# ^ text.html.vue meta.script.vue source.js.jsx
+#  ^^^^ text.html.vue meta.script.vue source.js.jsx constant.language.boolean.true.js.jsx
+>) {}
+#^ text.html.vue meta.script.vue source.js.jsx meta.brace.round.js.jsx
+# ^ text.html.vue meta.script.vue source.js.jsx
+#  ^ text.html.vue meta.script.vue source.js.jsx meta.block.js.jsx punctuation.definition.block.js.jsx
+#   ^ text.html.vue meta.script.vue source.js.jsx meta.block.js.jsx punctuation.definition.block.js.jsx
+>(
+#^ text.html.vue meta.script.vue source.js.jsx meta.brace.round.js.jsx
+><br />
+#^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx punctuation.definition.tag.begin.js.jsx
+# ^^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx entity.name.tag.js.jsx
+#   ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx
+#    ^^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx punctuation.definition.tag.end.js.jsx
+>);
+#^ text.html.vue meta.script.vue source.js.jsx meta.brace.round.js.jsx
+# ^ text.html.vue meta.script.vue source.js.jsx punctuation.terminator.statement.js.jsx
+></script>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><script lang="ts">
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue
+#        ^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.script.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^ text.html.vue meta.script.vue string.quoted.double.html
+#                ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.end.html
+#                 ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>if (false
+#^^ text.html.vue meta.script.vue source.ts keyword.control.conditional.ts
+#  ^ text.html.vue meta.script.vue source.ts
+#   ^ text.html.vue meta.script.vue source.ts meta.brace.round.ts
+#    ^^^^^ text.html.vue meta.script.vue source.ts constant.language.boolean.false.ts
+>< true
+#^ text.html.vue meta.script.vue source.ts keyword.operator.relational.ts
+# ^ text.html.vue meta.script.vue source.ts
+#  ^^^^ text.html.vue meta.script.vue source.ts constant.language.boolean.true.ts
+>) {}
+#^ text.html.vue meta.script.vue source.ts meta.brace.round.ts
+# ^ text.html.vue meta.script.vue source.ts
+#  ^ text.html.vue meta.script.vue source.ts meta.block.ts punctuation.definition.block.ts
+#   ^ text.html.vue meta.script.vue source.ts meta.block.ts punctuation.definition.block.ts
+>interface Foo
+#^^^^^^^^^ text.html.vue meta.script.vue source.ts meta.interface.ts storage.type.interface.ts
+#         ^ text.html.vue meta.script.vue source.ts meta.interface.ts
+#          ^^^ text.html.vue meta.script.vue source.ts meta.interface.ts entity.name.type.interface.ts
+><T> { value: T; }
+#^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+# ^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.type.parameters.ts entity.name.type.ts
+#  ^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#   ^ text.html.vue meta.script.vue source.ts meta.interface.ts
+#    ^ text.html.vue meta.script.vue source.ts meta.interface.ts punctuation.definition.block.ts
+#     ^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.field.declaration.ts
+#      ^^^^^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#           ^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#            ^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts
+#             ^ text.html.vue meta.script.vue source.ts meta.interface.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#              ^ text.html.vue meta.script.vue source.ts meta.interface.ts punctuation.terminator.statement.ts
+#               ^ text.html.vue meta.script.vue source.ts meta.interface.ts
+#                ^ text.html.vue meta.script.vue source.ts meta.interface.ts punctuation.definition.block.ts
+></script>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><script lang="tsx">
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue
+#        ^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.script.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^^ text.html.vue meta.script.vue string.quoted.double.html
+#                 ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>if (false
+#^^ text.html.vue meta.script.vue source.tsx keyword.control.conditional.tsx
+#  ^ text.html.vue meta.script.vue source.tsx
+#   ^ text.html.vue meta.script.vue source.tsx meta.brace.round.tsx
+#    ^^^^^ text.html.vue meta.script.vue source.tsx constant.language.boolean.false.tsx
+>< true
+#^ text.html.vue meta.script.vue source.tsx keyword.operator.relational.js
+# ^ text.html.vue meta.script.vue source.tsx
+#  ^^^^ text.html.vue meta.script.vue source.tsx constant.language.boolean.true.tsx
+>) {}
+#^ text.html.vue meta.script.vue source.tsx meta.brace.round.tsx
+# ^ text.html.vue meta.script.vue source.tsx
+#  ^ text.html.vue meta.script.vue source.tsx meta.block.tsx punctuation.definition.block.tsx
+#   ^ text.html.vue meta.script.vue source.tsx meta.block.tsx punctuation.definition.block.tsx
+>interface Foo
+#^^^^^^^^^ text.html.vue meta.script.vue source.tsx meta.interface.tsx storage.type.interface.tsx
+#         ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx
+#          ^^^ text.html.vue meta.script.vue source.tsx meta.interface.tsx entity.name.type.interface.tsx
+><T> { value: T; }
+#^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.type.parameters.tsx punctuation.definition.typeparameters.begin.tsx
+# ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.type.parameters.tsx entity.name.type.tsx
+#  ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.type.parameters.tsx punctuation.definition.typeparameters.end.tsx
+#   ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx
+#    ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx punctuation.definition.block.tsx
+#     ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.field.declaration.tsx
+#      ^^^^^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.field.declaration.tsx meta.definition.property.tsx variable.object.property.tsx
+#           ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.field.declaration.tsx meta.type.annotation.tsx keyword.operator.type.annotation.tsx
+#            ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.field.declaration.tsx meta.type.annotation.tsx
+#             ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx meta.field.declaration.tsx meta.type.annotation.tsx entity.name.type.tsx
+#              ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx punctuation.terminator.statement.tsx
+#               ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx
+#                ^ text.html.vue meta.script.vue source.tsx meta.interface.tsx punctuation.definition.block.tsx
+>(
+#^ text.html.vue meta.script.vue source.tsx meta.brace.round.tsx
+><br />
+#^ text.html.vue meta.script.vue source.tsx meta.tag.tsx punctuation.definition.tag.begin.tsx
+# ^^ text.html.vue meta.script.vue source.tsx meta.tag.tsx entity.name.tag.tsx
+#   ^ text.html.vue meta.script.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx
+#    ^^ text.html.vue meta.script.vue source.tsx meta.tag.tsx punctuation.definition.tag.end.tsx
+>);
+#^ text.html.vue meta.script.vue source.tsx meta.brace.round.tsx
+# ^ text.html.vue meta.script.vue source.tsx punctuation.terminator.statement.tsx
+></script>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
