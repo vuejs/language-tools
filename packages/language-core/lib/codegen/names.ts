@@ -34,6 +34,7 @@ const raw = {
 	PublicProps: '',
 	RootEl: '',
 	RuntimeProps: '',
+	SetupResult: '',
 	Slots: '',
 	StyleModules: '',
 	StyleScopedClasses: '',

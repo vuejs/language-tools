@@ -114,7 +114,9 @@ export function* generateGeneric(
 		emitTypes.push(`typeof ${names.modelEmit}`);
 	}
 
-	yield `return {} as {${newLine}`;
+	// a type alias, not a type literal in the assertion: with the literal, a setup binding whose type depends on the
+	// component itself makes the component's type circular (TS 5.9 when the component is checked first, tsgo always)
+	yield `type ${names.SetupResult} = {${newLine}`;
 	yield `	props: `;
 	yield vueCompilerOptions.target >= 3.4
 		? `import('${vueCompilerOptions.lib}').PublicProps`
@@ -148,6 +150,7 @@ export function* generateGeneric(
 	yield `	slots: ${hasSlotsType(options) ? typeAliasRef(names.Slots, scriptLang) : `{}`}${endOfLine}`;
 	yield `	emit: ${emitTypes.length ? emitTypes.join(` & `) : `{}`}${endOfLine}`;
 	yield `}${endOfLine}`;
+	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
 	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: NonNullable<Awaited<typeof ${names.setup}>> }))${endOfLine}`;
 }
