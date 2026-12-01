@@ -7,7 +7,7 @@ export function getComponentType(
 	ts: typeof import('typescript'),
 	checker: ts.TypeChecker,
 	sourceFile: ts.SourceFile,
-	{ fileName, sfc }: VueVirtualCode,
+	{ fileName, ir }: VueVirtualCode,
 	tag: string,
 ): {
 	node: ts.Node;
@@ -18,7 +18,7 @@ export function getComponentType(
 		camelize(tag),
 		capitalize(camelize(tag)),
 	]);
-	const codegen = tsCodegen.get(sfc);
+	const codegen = tsCodegen.get(ir);
 
 	for (const importedName of codegen?.getImportedComponents() ?? []) {
 		if (testNames.has(importedName)) {
@@ -38,33 +38,32 @@ export function getComponentType(
 		let componentSymbol = components.type.getProperty(nameParts[0])
 			?? components.type.getProperty(camelize(nameParts[0]))
 			?? components.type.getProperty(capitalize(camelize(nameParts[0])));
-		let componentType: ts.Type | undefined;
-		if (!componentSymbol) {
-			const name = getSelfComponentName(fileName);
-			if (name === capitalize(camelize(tag))) {
-				componentType = getVariableType(ts, checker, sourceFile, names._export)?.type;
-			}
-		}
-		else {
-			componentType = checker.getTypeOfSymbolAtLocation(componentSymbol, components.node);
+		if (componentSymbol) {
+			let componentType = checker.getTypeOfSymbolAtLocation(componentSymbol, components.node);
 			for (let i = 1; i < nameParts.length; i++) {
 				componentSymbol = componentType.getProperty(nameParts[i]!);
 				if (componentSymbol) {
 					componentType = checker.getTypeOfSymbolAtLocation(componentSymbol, components.node);
 				}
 			}
+			if (componentType) {
+				return {
+					node: components.node,
+					type: componentType,
+				};
+			}
 		}
-		if (componentType) {
-			return {
-				node: components.node,
-				type: componentType,
-			};
+		else {
+			const name = getSelfComponentName(fileName);
+			if (name === capitalize(camelize(tag))) {
+				return getVariableType(ts, checker, sourceFile, names.export);
+			}
 		}
 	}
 
 	const selfName = getSelfComponentName(fileName);
 	if (testNames.has(selfName)) {
-		return getVariableType(ts, checker, sourceFile, names._export);
+		return getVariableType(ts, checker, sourceFile, names.export);
 	}
 }
 
@@ -93,7 +92,7 @@ function searchVariableDeclarationNode(
 	sourceFile: ts.SourceFile,
 	name: string,
 ) {
-	let result: ts.Node | undefined;
+	let result: ts.VariableDeclaration | undefined;
 	walk(sourceFile);
 	return result;
 
@@ -132,5 +131,83 @@ function searchDefaultImportIdentifier(
 		else {
 			node.forEachChild(walk);
 		}
+	}
+}
+
+export const booleanExceptionProps = new Set(['class', 'style']);
+
+export function hasBooleanType(ts: typeof import('typescript'), type: ts.Type): boolean {
+	if (type.flags & ts.TypeFlags.BooleanLike) {
+		return true;
+	}
+	if (type.isUnionOrIntersection()) {
+		return type.types.some(type => hasBooleanType(ts, type));
+	}
+	return false;
+}
+
+export function* forEachTouchingNode(
+	ts: typeof import('typescript'),
+	sourceFile: ts.SourceFile,
+	position: number,
+) {
+	yield* binaryVisit(ts, sourceFile, sourceFile, position);
+}
+
+function* binaryVisit(
+	ts: typeof import('typescript'),
+	sourceFile: ts.SourceFile,
+	node: ts.Node,
+	position: number,
+): Generator<ts.Node> {
+	const nodes: ts.Node[] = [];
+	ts.forEachChild(node, child => {
+		nodes.push(child);
+	});
+
+	let left = 0;
+	let right = nodes.length - 1;
+
+	while (left <= right) {
+		const mid = Math.floor((left + right) / 2);
+		const node = nodes[mid]!;
+
+		if (position > node.end) {
+			left = mid + 1;
+		}
+		else if (position < node.getStart(sourceFile)) {
+			right = mid - 1;
+		}
+		else {
+			yield node;
+			yield* binaryVisit(ts, sourceFile, node, position);
+			return;
+		}
+	}
+}
+
+/**
+ * The expression by which the template reads the setup binding `id`: `__VLS_unwrap(id, ...)` or `id.value`.
+ * The identifier alone keeps the type of the binding, a `Ref` for a ref that the template reads unwrapped.
+ */
+export function getTemplateBindingRead(
+	ts: typeof import('typescript'),
+	id: ts.Identifier,
+): ts.Expression | undefined {
+	const { parent } = id;
+	if (
+		ts.isCallExpression(parent)
+		&& parent.arguments[0] === id
+		&& ts.isIdentifier(parent.expression)
+		&& parent.expression.text === names.unwrap
+	) {
+		return parent;
+	}
+	if (
+		ts.isPropertyAccessExpression(parent)
+		&& parent.expression === id
+		&& parent.name.text === 'value'
+	) {
+		return parent;
 	}
 }

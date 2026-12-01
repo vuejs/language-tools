@@ -1,6 +1,6 @@
 import type { CreateFile, LanguageServicePlugin, TextDocumentEdit, TextEdit } from '@volar/language-service';
 import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
-import { type Sfc, tsCodegen } from '@vue/language-core';
+import { type IR, type IRTemplate, tsCodegen } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { URI } from 'vscode-uri';
 import { resolveEmbeddedCode } from '../utils';
@@ -10,8 +10,6 @@ interface ActionData {
 	range: [number, number];
 	newName: string;
 }
-
-const unicodeReg = /\\u/g;
 
 export function create(
 	ts: typeof import('typescript'),
@@ -43,13 +41,13 @@ export function create(
 						return;
 					}
 
-					const { sfc } = info.root;
-					const script = sfc.scriptSetup ?? sfc.script;
-					if (!sfc.template || !script) {
+					const { ir } = info.root;
+					const script = ir.scriptSetup ?? ir.script;
+					if (!ir.template || !script) {
 						return;
 					}
 
-					const templateCodeRange = selectTemplateCode(startOffset, endOffset, sfc.template);
+					const templateCodeRange = selectTemplateCode(startOffset, endOffset, ir.template);
 					if (!templateCodeRange) {
 						return;
 					}
@@ -76,13 +74,13 @@ export function create(
 						return codeAction;
 					}
 
-					const { sfc } = info.root;
-					const script = sfc.scriptSetup ?? sfc.script;
-					if (!sfc.template || !script) {
+					const { ir } = info.root;
+					const script = ir.scriptSetup ?? ir.script;
+					if (!ir.template || !script) {
 						return codeAction;
 					}
 
-					const templateCodeRange = selectTemplateCode(startOffset, endOffset, sfc.template);
+					const templateCodeRange = selectTemplateCode(startOffset, endOffset, ir.template);
 					if (!templateCodeRange) {
 						return codeAction;
 					}
@@ -106,7 +104,7 @@ export function create(
 							'template',
 							[],
 							templateInitialIndent,
-							sfc.template.content.slice(templateCodeRange[0], templateCodeRange[1]),
+							ir.template.content.slice(templateCodeRange[0], templateCodeRange[1]),
 						),
 					);
 
@@ -115,7 +113,7 @@ export function create(
 							constructTag('script', ['setup', 'lang="ts"'], scriptInitialIndent, generateNewScriptContents()),
 						);
 					}
-					if (sfc.template.startTagEnd > script.startTagEnd) {
+					if (ir.template.startTagEnd > script.startTagEnd) {
 						newFileTags = newFileTags.reverse();
 					}
 
@@ -144,13 +142,13 @@ export function create(
 						},
 					];
 
-					if (sfc.script) {
-						const edit = createAddComponentToOptionEdit(ts, sfc, sfc.script.ast, newName);
+					if (ir.script) {
+						const edit = createAddComponentToOptionEdit(ir, ir.script.ast, newName);
 						if (edit) {
 							sfcEdits.push({
 								range: {
-									start: sfcDocument.positionAt(sfc.script.startTagEnd + edit.range.start),
-									end: sfcDocument.positionAt(sfc.script.startTagEnd + edit.range.end),
+									start: sfcDocument.positionAt(ir.script.startTagEnd + edit.range.start),
+									end: sfcDocument.positionAt(ir.script.startTagEnd + edit.range.end),
 								},
 								newText: edit.newText,
 							});
@@ -235,7 +233,7 @@ export function create(
 function selectTemplateCode(
 	startOffset: number,
 	endOffset: number,
-	templateBlock: NonNullable<Sfc['template']>,
+	templateBlock: IRTemplate,
 ): [number, number] | undefined {
 	const insideNodes: (TemplateChildNode | ExpressionNode)[] = [];
 
@@ -293,45 +291,31 @@ export function getLastImportNode(ts: typeof import('typescript'), sourceFile: t
 	return lastImportNode;
 }
 
-export function createAddComponentToOptionEdit(
-	ts: typeof import('typescript'),
-	sfc: Sfc,
-	ast: ts.SourceFile,
-	componentName: string,
-) {
-	const componentOptions = tsCodegen.get(sfc)?.getScriptRanges()?.componentOptions;
+export function createAddComponentToOptionEdit(ir: IR, ast: ts.SourceFile, componentName: string) {
+	const componentOptions = tsCodegen.get(ir)?.getScriptRanges()?.exportDefault?.options;
 	if (!componentOptions) {
 		return;
 	}
+	if (componentOptions.components) {
+		return addObjectProperty(ast, componentOptions.components.node, componentName);
+	}
+	return addObjectProperty(ast, componentOptions.args.node, `components: { ${componentName} }`);
+}
 
-	// https://github.com/microsoft/TypeScript/issues/36174
-	const printer = ts.createPrinter();
-	if (componentOptions.components && componentOptions.componentsNode) {
-		const newNode: typeof componentOptions.componentsNode = {
-			...componentOptions.componentsNode,
-			properties: [
-				...componentOptions.componentsNode.properties,
-				ts.factory.createShorthandPropertyAssignment(componentName),
-			] as any as ts.NodeArray<ts.ObjectLiteralElementLike>,
-		};
-		const printText = printer.printNode(ts.EmitHint.Expression, newNode, ast);
-		return {
-			range: componentOptions.components,
-			newText: unescape(printText.replace(unicodeReg, '%u')),
-		};
+/** Inserts a property after the last one of an object literal, on its own line if that property is. */
+function addObjectProperty(ast: ts.SourceFile, node: ts.ObjectLiteralExpression, property: string) {
+	const last = node.properties.at(-1);
+	if (!last) {
+		const pos = node.end - 1;
+		return { range: { start: pos, end: pos }, newText: ` ${property} ` };
 	}
-	else {
-		const newNode: typeof componentOptions.argsNode = {
-			...componentOptions.argsNode,
-			properties: [
-				...componentOptions.argsNode.properties,
-				ts.factory.createShorthandPropertyAssignment(`components: { ${componentName} }`),
-			] as any as ts.NodeArray<ts.ObjectLiteralElementLike>,
-		};
-		const printText = printer.printNode(ts.EmitHint.Expression, newNode, ast);
-		return {
-			range: componentOptions.args,
-			newText: unescape(printText.replace(unicodeReg, '%u')),
-		};
-	}
+	const start = last.getStart(ast);
+	const lineBreak = ast.text.lastIndexOf('\n', start - 1);
+	const indent = ast.text.slice(lineBreak + 1, start);
+	return {
+		range: { start: last.end, end: last.end },
+		newText: lineBreak > node.getStart(ast) && !indent.trim()
+			? `,\n${indent}${property}`
+			: `, ${property}`,
+	};
 }

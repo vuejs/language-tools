@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { type ComponentMetaChecker, createChecker, createCheckerByJson, type MetaCheckerOptions, TypeMeta } from '..';
@@ -11,14 +12,22 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			);
 			const meta = checker.getComponentMeta(componentPath);
 
-			expect(meta.props.map(prop => prop.name)).toEqual([
-				'key',
-				'ref',
-				'ref_for',
-				'ref_key',
-				'class',
-				'style',
-			]);
+			expect(meta.props.map(prop => prop.name)).toMatchInlineSnapshot(`
+				[
+				  "key",
+				  "ref",
+				  "ref_for",
+				  "ref_key",
+				  "onVue:beforeMount",
+				  "onVue:mounted",
+				  "onVue:beforeUpdate",
+				  "onVue:updated",
+				  "onVue:beforeUnmount",
+				  "onVue:unmounted",
+				  "class",
+				  "style",
+				]
+			`);
 			expect(meta.props.filter(prop => !prop.global)).toEqual([]);
 		});
 
@@ -39,6 +48,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": undefined,
 				  "description": "required number modelValue",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "modelValue",
@@ -59,6 +69,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": "false",
 				  "description": "optional boolean foo with default false",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "foo",
@@ -86,7 +97,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(bar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "optional string bar with lazy and trim modifiers",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "bar",
@@ -104,27 +117,56 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "type": "string | undefined",
 				}
 			`);
-			expect(barModifiers).toMatchInlineSnapshot(`
-				{
-				  "declarations": [],
-				  "description": "",
-				  "getTypeObject": [Function],
-				  "global": false,
-				  "name": "barModifiers",
-				  "rawType": undefined,
-				  "required": false,
-				  "schema": {
-				    "kind": "enum",
-				    "schema": [
-				      "undefined",
-				      "Partial<Record<"trim" | "lazy", true>>",
-				    ],
-				    "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
-				  },
-				  "tags": [],
-				  "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
-				}
-			`);
+			if (withTsconfig) {
+				expect(barModifiers).toMatchInlineSnapshot(`
+					{
+					  "declarations": [],
+					  "default": undefined,
+					  "description": "",
+					  "getDeclarations": [Function],
+					  "getTypeObject": [Function],
+					  "global": false,
+					  "name": "barModifiers",
+					  "rawType": undefined,
+					  "required": false,
+					  "schema": {
+					    "kind": "enum",
+					    "schema": [
+					      "undefined",
+					      "Partial<Record<"lazy" | "trim", true>>",
+					    ],
+					    "type": "Partial<Record<"lazy" | "trim", true>> | undefined",
+					  },
+					  "tags": [],
+					  "type": "Partial<Record<"lazy" | "trim", true>> | undefined",
+					}
+				`);
+			}
+			else {
+				expect(barModifiers).toMatchInlineSnapshot(`
+					{
+					  "declarations": [],
+					  "default": undefined,
+					  "description": "",
+					  "getDeclarations": [Function],
+					  "getTypeObject": [Function],
+					  "global": false,
+					  "name": "barModifiers",
+					  "rawType": undefined,
+					  "required": false,
+					  "schema": {
+					    "kind": "enum",
+					    "schema": [
+					      "undefined",
+					      "Partial<Record<"trim" | "lazy", true>>",
+					    ],
+					    "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
+					  },
+					  "tags": [],
+					  "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
+					}
+				`);
+			}
 			expect(onUpdateBaz).toBeDefined();
 		});
 
@@ -141,7 +183,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(foo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "string foo",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "foo",
@@ -180,6 +224,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": "1",
 				  "description": "optional number bar",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "bar",
@@ -204,6 +249,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": "["foo", "bar"]",
 				  "description": "string array baz",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "baz",
@@ -232,7 +278,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(union).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "required union type",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "union",
@@ -255,7 +303,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(unionOptional).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "optional union type",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "unionOptional",
@@ -279,7 +329,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(nested).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "required nested object",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "nested",
@@ -290,7 +342,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				    "schema": {
 				      "nestedProp": {
 				        "declarations": [],
+				        "default": undefined,
 				        "description": "nested prop documentation",
+				        "getDeclarations": [Function],
 				        "getTypeObject": [Function],
 				        "global": false,
 				        "name": "nestedProp",
@@ -312,7 +366,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(nestedIntersection).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "required nested object with intersection",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "nestedIntersection",
@@ -323,7 +379,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				    "schema": {
 				      "additionalProp": {
 				        "declarations": [],
+				        "default": undefined,
 				        "description": "required additional property",
+				        "getDeclarations": [Function],
 				        "getTypeObject": [Function],
 				        "global": false,
 				        "name": "additionalProp",
@@ -335,7 +393,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				      },
 				      "nestedProp": {
 				        "declarations": [],
+				        "default": undefined,
 				        "description": "nested prop documentation",
+				        "getDeclarations": [Function],
 				        "getTypeObject": [Function],
 				        "global": false,
 				        "name": "nestedProp",
@@ -354,51 +414,104 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			`);
 
 			const nestedOptional = meta.props.find(prop => prop.name === 'nestedOptional');
-			expect(nestedOptional).toMatchInlineSnapshot(`
-				{
-				  "declarations": [],
-				  "description": "optional nested object",
-				  "getTypeObject": [Function],
-				  "global": false,
-				  "name": "nestedOptional",
-				  "rawType": undefined,
-				  "required": false,
-				  "schema": {
-				    "kind": "enum",
-				    "schema": [
-				      "undefined",
-				      {
-				        "kind": "object",
-				        "schema": {
-				          "nestedProp": {
-				            "declarations": [],
-				            "description": "nested prop documentation",
-				            "getTypeObject": [Function],
-				            "global": false,
-				            "name": "nestedProp",
-				            "rawType": undefined,
-				            "required": true,
-				            "schema": "string",
-				            "tags": [],
-				            "type": "string",
-				          },
-				        },
-				        "type": "MyNestedProps",
-				      },
-				      "MyIgnoredNestedProps",
-				    ],
-				    "type": "MyNestedProps | MyIgnoredNestedProps | undefined",
-				  },
-				  "tags": [],
-				  "type": "MyNestedProps | MyIgnoredNestedProps | undefined",
-				}
-			`);
+			if (withTsconfig) {
+				expect(nestedOptional).toMatchInlineSnapshot(`
+					{
+					  "declarations": [],
+					  "default": undefined,
+					  "description": "optional nested object",
+					  "getDeclarations": [Function],
+					  "getTypeObject": [Function],
+					  "global": false,
+					  "name": "nestedOptional",
+					  "rawType": undefined,
+					  "required": false,
+					  "schema": {
+					    "kind": "enum",
+					    "schema": [
+					      "undefined",
+					      "MyIgnoredNestedProps",
+					      {
+					        "kind": "object",
+					        "schema": {
+					          "nestedProp": {
+					            "declarations": [],
+					            "default": undefined,
+					            "description": "nested prop documentation",
+					            "getDeclarations": [Function],
+					            "getTypeObject": [Function],
+					            "global": false,
+					            "name": "nestedProp",
+					            "rawType": undefined,
+					            "required": true,
+					            "schema": "string",
+					            "tags": [],
+					            "type": "string",
+					          },
+					        },
+					        "type": "MyNestedProps",
+					      },
+					    ],
+					    "type": "MyIgnoredNestedProps | MyNestedProps | undefined",
+					  },
+					  "tags": [],
+					  "type": "MyIgnoredNestedProps | MyNestedProps | undefined",
+					}
+				`);
+			}
+			else {
+				expect(nestedOptional).toMatchInlineSnapshot(`
+					{
+					  "declarations": [],
+					  "default": undefined,
+					  "description": "optional nested object",
+					  "getDeclarations": [Function],
+					  "getTypeObject": [Function],
+					  "global": false,
+					  "name": "nestedOptional",
+					  "rawType": undefined,
+					  "required": false,
+					  "schema": {
+					    "kind": "enum",
+					    "schema": [
+					      "undefined",
+					      {
+					        "kind": "object",
+					        "schema": {
+					          "nestedProp": {
+					            "declarations": [],
+					            "default": undefined,
+					            "description": "nested prop documentation",
+					            "getDeclarations": [Function],
+					            "getTypeObject": [Function],
+					            "global": false,
+					            "name": "nestedProp",
+					            "rawType": undefined,
+					            "required": true,
+					            "schema": "string",
+					            "tags": [],
+					            "type": "string",
+					          },
+					        },
+					        "type": "MyNestedProps",
+					      },
+					      "MyIgnoredNestedProps",
+					    ],
+					    "type": "MyNestedProps | MyIgnoredNestedProps | undefined",
+					  },
+					  "tags": [],
+					  "type": "MyNestedProps | MyIgnoredNestedProps | undefined",
+					}
+				`);
+			}
 
 			const array = meta.props.find(prop => prop.name === 'array');
 			expect(array).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "required array object",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "array",
@@ -412,7 +525,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				        "schema": {
 				          "nestedProp": {
 				            "declarations": [],
+				            "default": undefined,
 				            "description": "nested prop documentation",
+				            "getDeclarations": [Function],
 				            "getTypeObject": [Function],
 				            "global": false,
 				            "name": "nestedProp",
@@ -437,7 +552,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(arrayOptional).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "optional array object",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "arrayOptional",
@@ -455,7 +572,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				            "schema": {
 				              "nestedProp": {
 				                "declarations": [],
+				                "default": undefined,
 				                "description": "nested prop documentation",
+				                "getDeclarations": [Function],
 				                "getTypeObject": [Function],
 				                "global": false,
 				                "name": "nestedProp",
@@ -483,7 +602,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(enumValue).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "enum value",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "enumValue",
@@ -492,9 +613,21 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "schema": {
 				    "kind": "enum",
 				    "schema": [
-				      "MyEnum.Small",
-				      "MyEnum.Medium",
-				      "MyEnum.Large",
+				      {
+				        "kind": "literal",
+				        "type": "MyEnum.Small",
+				        "value": "0",
+				      },
+				      {
+				        "kind": "literal",
+				        "type": "MyEnum.Medium",
+				        "value": "1",
+				      },
+				      {
+				        "kind": "literal",
+				        "type": "MyEnum.Large",
+				        "value": "2",
+				      },
 				    ],
 				    "type": "MyEnum",
 				  },
@@ -503,11 +636,51 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				}
 			`);
 
+			const stringEnumValue = meta.props.find(prop => prop.name === 'stringEnumValue');
+			expect(stringEnumValue).toMatchInlineSnapshot(`
+				{
+				  "declarations": [],
+				  "default": undefined,
+				  "description": "string enum value",
+				  "getDeclarations": [Function],
+				  "getTypeObject": [Function],
+				  "global": false,
+				  "name": "stringEnumValue",
+				  "rawType": undefined,
+				  "required": true,
+				  "schema": {
+				    "kind": "enum",
+				    "schema": [
+				      {
+				        "kind": "literal",
+				        "type": "MyStringEnum.Small",
+				        "value": ""small"",
+				      },
+				      {
+				        "kind": "literal",
+				        "type": "MyStringEnum.Medium",
+				        "value": ""medium"",
+				      },
+				      {
+				        "kind": "literal",
+				        "type": "MyStringEnum.Large",
+				        "value": ""large"",
+				      },
+				    ],
+				    "type": "MyStringEnum",
+				  },
+				  "tags": [],
+				  "type": "MyStringEnum",
+				}
+			`);
+
 			const namespaceType = meta.props.find(prop => prop.name === 'namespaceType');
 			expect(namespaceType).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "namespace type",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "namespaceType",
@@ -524,37 +697,72 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			`);
 
 			const literalFromContext = meta.props.find(prop => prop.name === 'literalFromContext');
-			expect(literalFromContext).toMatchInlineSnapshot(`
-				{
-				  "declarations": [],
-				  "description": "literal type alias that require context",
-				  "getTypeObject": [Function],
-				  "global": false,
-				  "name": "literalFromContext",
-				  "rawType": undefined,
-				  "required": true,
-				  "schema": {
-				    "kind": "enum",
-				    "schema": [
-				      ""Uncategorized"",
-				      ""Content"",
-				      ""Interaction"",
-				      ""Display"",
-				      ""Forms"",
-				      ""Addons"",
-				    ],
-				    "type": ""Uncategorized" | "Content" | "Interaction" | "Display" | "Forms" | "Addons"",
-				  },
-				  "tags": [],
-				  "type": ""Uncategorized" | "Content" | "Interaction" | "Display" | "Forms" | "Addons"",
-				}
-			`);
+			if (withTsconfig) {
+				expect(literalFromContext).toMatchInlineSnapshot(`
+					{
+					  "declarations": [],
+					  "default": undefined,
+					  "description": "literal type alias that require context",
+					  "getDeclarations": [Function],
+					  "getTypeObject": [Function],
+					  "global": false,
+					  "name": "literalFromContext",
+					  "rawType": undefined,
+					  "required": true,
+					  "schema": {
+					    "kind": "enum",
+					    "schema": [
+					      ""Addons"",
+					      ""Content"",
+					      ""Display"",
+					      ""Forms"",
+					      ""Interaction"",
+					      ""Uncategorized"",
+					    ],
+					    "type": ""Addons" | "Content" | "Display" | "Forms" | "Interaction" | "Uncategorized"",
+					  },
+					  "tags": [],
+					  "type": ""Addons" | "Content" | "Display" | "Forms" | "Interaction" | "Uncategorized"",
+					}
+				`);
+			}
+			else {
+				expect(literalFromContext).toMatchInlineSnapshot(`
+					{
+					  "declarations": [],
+					  "default": undefined,
+					  "description": "literal type alias that require context",
+					  "getDeclarations": [Function],
+					  "getTypeObject": [Function],
+					  "global": false,
+					  "name": "literalFromContext",
+					  "rawType": undefined,
+					  "required": true,
+					  "schema": {
+					    "kind": "enum",
+					    "schema": [
+					      ""Uncategorized"",
+					      ""Content"",
+					      ""Interaction"",
+					      ""Display"",
+					      ""Forms"",
+					      ""Addons"",
+					    ],
+					    "type": ""Uncategorized" | "Content" | "Interaction" | "Display" | "Forms" | "Addons"",
+					  },
+					  "tags": [],
+					  "type": ""Uncategorized" | "Content" | "Interaction" | "Display" | "Forms" | "Addons"",
+					}
+				`);
+			}
 
 			const inlined = meta.props.find(prop => prop.name === 'inlined');
 			expect(inlined).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "inlined",
@@ -565,7 +773,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				    "schema": {
 				      "foo": {
 				        "declarations": [],
+				        "default": undefined,
 				        "description": "",
+				        "getDeclarations": [Function],
 				        "getTypeObject": [Function],
 				        "global": false,
 				        "name": "foo",
@@ -587,7 +797,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(recursive).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "recursive",
@@ -598,7 +810,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				    "schema": {
 				      "recursive": {
 				        "declarations": [],
+				        "default": undefined,
 				        "description": "",
+				        "getDeclarations": [Function],
 				        "getTypeObject": [Function],
 				        "global": false,
 				        "name": "recursive",
@@ -627,8 +841,47 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(meta.type).toEqual(TypeMeta.Class);
 
 			const text = meta.props.find(prop => prop.name === 'text');
-
 			expect(text?.default).toEqual('"foobar"');
+		});
+
+		test('reference-type-props-block-default', () => {
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/reference-type-props/component-block-default.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			expect(meta.props.find(prop => prop.name === 'expression')?.default).toEqual('[1]');
+			expect(meta.props.find(prop => prop.name === 'returned')?.default).toEqual('[2]');
+			expect(meta.props.find(prop => prop.name === 'statements')?.default).toEqual(
+				'() => {\n    const value = [3];\n    return value;\n}',
+			);
+		});
+
+		test('reference-type-props-quoted-default', () => {
+			const getProps = (file: string) =>
+				checker.getComponentMeta(path.resolve(__dirname, '../../../test-workspace/component-meta', file)).props;
+
+			const destructured = getProps('reference-type-props/component-destructure-quoted.vue');
+			expect(destructured.find(prop => prop.name === 'foo')?.default).toEqual('1');
+			expect(destructured.find(prop => prop.name === 'foo-bar')?.default).toEqual('[2]');
+			expect(
+				getProps('reference-type-props/component-quoted-default.vue').find(prop => prop.name === 'foo-bar')?.default,
+			)
+				.toEqual('1');
+		});
+
+		test('reference-type-props-non-ascii-default', () => {
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/reference-type-props/component-non-ascii.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			expect(meta.type).toEqual(TypeMeta.Class);
+
+			const label = meta.props.find(prop => prop.name === 'label');
+			expect(label?.default).toEqual('"こんにちは"');
 		});
 
 		test('reference-type-props-js', () => {
@@ -646,6 +899,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "foo",
@@ -661,8 +915,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(bar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
-				  "default": ""BAR"",
+				  "default": "'BAR'",
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "bar",
@@ -687,6 +942,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "baz",
@@ -709,7 +965,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(xfoo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "xfoo",
@@ -725,7 +983,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(xbar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "xbar",
@@ -748,7 +1008,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(xbaz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "xbaz",
@@ -783,6 +1045,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "foo",
@@ -798,8 +1061,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(bar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
-				  "default": ""BAR"",
+				  "default": "'BAR'",
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "bar",
@@ -824,6 +1088,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "baz",
@@ -846,7 +1111,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(xfoo).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "xfoo",
@@ -862,7 +1129,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(xbar).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "xbar",
@@ -885,7 +1154,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(xbaz).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
+				  "default": undefined,
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "xbaz",
@@ -908,8 +1179,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			expect(hello).toMatchInlineSnapshot(`
 				{
 				  "declarations": [],
-				  "default": ""Hello"",
+				  "default": "'Hello'",
 				  "description": "The hello property.",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "hello",
@@ -939,6 +1211,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": "42",
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "numberOrStringProp",
@@ -964,6 +1237,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": "[42, 43, 44]",
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "arrayProps",
@@ -1003,6 +1277,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "name": "foo",
 				  "rawType": undefined,
@@ -1016,7 +1291,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				          "schema": {
 				            "foo": {
 				              "declarations": [],
+				              "default": undefined,
 				              "description": "",
+				              "getDeclarations": [Function],
 				              "getTypeObject": [Function],
 				              "global": false,
 				              "name": "foo",
@@ -1035,7 +1312,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  ],
 				  "signature": "(event: "foo", data?: { foo: string; } | undefined): void",
 				  "tags": [],
-				  "type": "[{ foo: string; } | undefined]",
+				  "type": "[data?: { foo: string; } | undefined]",
 				}
 			`);
 
@@ -1044,6 +1321,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "name": "bar",
 				  "rawType": undefined,
@@ -1053,7 +1331,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				      "schema": {
 				        "arg1": {
 				          "declarations": [],
+				          "default": undefined,
 				          "description": "",
+				          "getDeclarations": [Function],
 				          "getTypeObject": [Function],
 				          "global": false,
 				          "name": "arg1",
@@ -1065,7 +1345,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				        },
 				        "arg2": {
 				          "declarations": [],
+				          "default": undefined,
 				          "description": "",
+				          "getDeclarations": [Function],
 				          "getTypeObject": [Function],
 				          "global": false,
 				          "name": "arg2",
@@ -1081,7 +1363,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  ],
 				  "signature": "(event: "bar", value: { arg1: number; arg2?: any; }): void",
 				  "tags": [],
-				  "type": "[{ arg1: number; arg2?: any; }]",
+				  "type": "[value: { arg1: number; arg2?: any; }]",
 				}
 			`);
 
@@ -1090,11 +1372,12 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "name": "baz",
 				  "rawType": undefined,
 				  "schema": [],
-				  "signature": "(e: "baz"): void",
+				  "signature": "(event: "baz"): void",
 				  "tags": [],
 				  "type": "[]",
 				}
@@ -1112,6 +1395,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "name": "bar",
 				  "rawType": undefined,
@@ -1223,6 +1507,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "description": "a counter string",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "name": "counter",
 				  "rawType": undefined,
@@ -1264,6 +1549,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "description": "Resets the counter to zero",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "name": "reset",
 				  "rawType": undefined,
@@ -1327,7 +1613,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 		test('ts-component.tsx', () => {
 			const componentPath = path.resolve(
 				__dirname,
-				'../../../test-workspace/component-meta/ts-component/component.tsx',
+				'../../../test-workspace/component-meta/ts-component/component-tsx.tsx',
 			);
 			const meta = checker.getComponentMeta(componentPath);
 
@@ -1389,6 +1675,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "description": "",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "name": "submit",
 				  "rawType": undefined,
@@ -1398,7 +1685,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				      "schema": {
 				        "email": {
 				          "declarations": [],
+				          "default": undefined,
 				          "description": "email of user",
+				          "getDeclarations": [Function],
 				          "getTypeObject": [Function],
 				          "global": false,
 				          "name": "email",
@@ -1410,7 +1699,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				        },
 				        "password": {
 				          "declarations": [],
+				          "default": undefined,
 				          "description": "password of same user",
+				          "getDeclarations": [Function],
 				          "getTypeObject": [Function],
 				          "global": false,
 				          "name": "password",
@@ -1436,6 +1727,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": "42",
 				  "description": "Default number",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "numberDefault",
@@ -1459,9 +1751,10 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				{
 				  "declarations": [],
 				  "default": "{
-				    foo: "bar",
+				    foo: 'bar',
 				}",
 				  "description": "Default function Object",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "objectDefault",
@@ -1486,6 +1779,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "declarations": [],
 				  "default": "[1, 2, 3]",
 				  "description": "Default function Array",
+				  "getDeclarations": [Function],
 				  "getTypeObject": [Function],
 				  "global": false,
 				  "name": "arrayDefault",
@@ -1509,6 +1803,39 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				  "type": "unknown[] | undefined",
 				}
 			`);
+		});
+
+		test('js-component (script setup)', () => {
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/js-component/component.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			expect(meta.type).toEqual(TypeMeta.Class);
+			expect(
+				meta.props.filter(prop => !prop.global).map(prop => [prop.name, prop.type, prop.required]),
+			).toEqual([
+				['bar', 'number | undefined', false],
+				['foo', 'string', true],
+			]);
+			expect(meta.slots.map(slot => [slot.name, slot.type])).toEqual([['header', '{ count: number; }']]);
+		});
+
+		test('js-component (options api)', () => {
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/js-component/component-options.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			expect(meta.type).toEqual(TypeMeta.Class);
+			expect(
+				meta.props.filter(prop => !prop.global).map(prop => [prop.name, prop.type, prop.required]),
+			).toEqual([
+				['foo', 'string', true],
+			]);
+			expect(meta.events.map(event => event.name)).toEqual(['change']);
 		});
 
 		test('component-name-description (vue)', () => {
@@ -1549,8 +1876,6 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 	});
 
 const checkerOptions: MetaCheckerOptions = {
-	forceUseTs: true,
-	noDeclarations: true,
 	schema: { ignore: ['MyIgnoredNestedProps'] },
 	printer: { newLine: 1 },
 };
@@ -1571,3 +1896,78 @@ const noTsConfigChecker = createCheckerByJson(
 
 worker(tsconfigChecker, true);
 worker(noTsConfigChecker, false);
+
+describe('project scope', () => {
+	const scopedChecker = createCheckerByJson(
+		path.resolve(__dirname, '../../../test-workspace/component-meta'),
+		{
+			'extends': '../tsconfig.base.json',
+			'include': [
+				'empty-component/**/*',
+			],
+		},
+		checkerOptions,
+	);
+	const outsidePath = path.resolve(
+		__dirname,
+		'../../../test-workspace/component-meta/reference-type-props/component.vue',
+	);
+
+	test('component outside the project', () => {
+		expect(() => scopedChecker.getExportNames(outsidePath)).toThrow();
+		expect(() => scopedChecker.getComponentMeta(outsidePath)).toThrow();
+	});
+
+	test('component outside the project (program unchanged)', () => {
+		const before = scopedChecker.getProgram()!.getRootFileNames();
+
+		expect(() => scopedChecker.getExportNames(outsidePath)).toThrow();
+		expect(scopedChecker.getProgram()!.getRootFileNames()).toEqual(before);
+	});
+
+	test('component outside the project w/ updateFile', () => {
+		scopedChecker.updateFile(outsidePath, fs.readFileSync(outsidePath, 'utf8'));
+
+		expect(scopedChecker.getExportNames(outsidePath)).toContain('default');
+	});
+});
+
+describe('checker deleteFile', () => {
+	const rootDir = path.resolve(__dirname, '../../../test-workspace/component-meta');
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': [
+				'empty-component/**/*',
+			],
+		},
+		checkerOptions,
+	);
+
+	// in-memory files
+	const consumerPath = path.join(rootDir, 'empty-component/delete-file-consumer.vue');
+	const depPath = path.join(rootDir, 'empty-component/delete-file-dep.ts');
+
+	test('deleted in-memory file no longer resolves', () => {
+		checker.updateFile(depPath, `export interface DepProps { foo: string }`);
+		checker.updateFile(
+			consumerPath,
+			`<script setup lang="ts">
+import type { DepProps } from './delete-file-dep';
+defineProps<DepProps>();
+</script>`,
+		);
+
+		const propNames = (p: string) => checker.getComponentMeta(p).props.map(prop => prop.name);
+		expect(propNames(consumerPath)).toContain('foo');
+
+		checker.deleteFile(depPath);
+
+		expect(propNames(consumerPath)).not.toContain('foo');
+
+		checker.deleteFile(consumerPath);
+
+		expect(() => checker.getComponentMeta(consumerPath)).toThrow();
+	});
+});

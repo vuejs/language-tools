@@ -1,29 +1,22 @@
 import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
-import type { Code, Sfc } from '../../types';
+import type { Code, IRScriptSetup } from '../../types';
 import { codeFeatures } from '../codeFeatures';
-import * as names from '../names';
-import { generateSfcBlockSection, newLine } from '../utils';
-import { generateIntersectMerge, generateSpreadMerge } from '../utils/merge';
+import { names } from '../names';
+import { asType, generateSfcBlockSection, newLine, typeAliasRef } from '../utils';
+import { generateSpreadMerge } from '../utils/merge';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
 
 export function* generateComponent(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
-	scriptSetup: NonNullable<Sfc['scriptSetup']>,
+	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
 	yield `(await import('${options.vueCompilerOptions.lib}')).defineComponent({${newLine}`;
 
-	const returns: string[][] = [];
-
 	if (scriptSetupRanges.defineExpose) {
-		returns.push([names.exposed]);
-	}
-	if (returns.length) {
-		yield `setup: () => (`;
-		yield* generateSpreadMerge(returns);
-		yield `),${newLine}`;
+		yield `setup: () => ${names.exposed},${newLine}`;
 	}
 
 	const emitOptionCodes = [...generateEmitsOption(options, scriptSetupRanges)];
@@ -35,14 +28,14 @@ export function* generateComponent(
 		&& options.vueCompilerOptions.inferComponentDollarRefs
 		&& options.templateAndStyleTypes.has(names.TemplateRefs)
 	) {
-		yield `__typeRefs: {} as ${names.TemplateRefs},${newLine}`;
+		yield `__typeRefs: ${asType(typeAliasRef(names.TemplateRefs, options.scriptLang), options.scriptLang)},${newLine}`;
 	}
 	if (
 		options.vueCompilerOptions.target >= 3.5
 		&& options.vueCompilerOptions.inferComponentDollarEl
 		&& options.templateAndStyleTypes.has(names.RootEl)
 	) {
-		yield `__typeEl: {} as ${names.RootEl},${newLine}`;
+		yield `__typeEl: ${asType(typeAliasRef(names.RootEl, options.scriptLang), options.scriptLang)},${newLine}`;
 	}
 	yield `})`;
 }
@@ -51,96 +44,136 @@ function* generateEmitsOption(
 	options: ScriptCodegenOptions,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
-	const optionCodes: Code[][] = [];
-	const typeOptionCodes: Code[][] = [];
+	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineEmits?.hasUnionTypeArg
+		? [...generateTypeEmitsOption(options, scriptSetupRanges)]
+		: [];
 
+	const runtimeCodes = !typeCodes.length
+		? [...generateRuntimeEmitsOption(options, scriptSetupRanges)]
+		: [];
+
+	if (typeCodes.length) {
+		yield `__typeEmits: ${asType(typeCodes.join(` & `), options.scriptLang)},${newLine}`;
+	}
+	else if (runtimeCodes.length) {
+		yield `emits: `;
+		yield* generateSpreadMerge(...runtimeCodes);
+		yield `,${newLine}`;
+	}
+}
+
+function* generateTypeEmitsOption(
+	options: ScriptCodegenOptions,
+	scriptSetupRanges: ScriptSetupRanges,
+): Generator<string> {
 	if (scriptSetupRanges.defineModel.length) {
-		optionCodes.push([`{} as __VLS_NormalizeEmits<typeof ${names.modelEmit}>`]);
-		typeOptionCodes.push([names.ModelEmit]);
+		yield typeAliasRef(names.ModelEmit, options.scriptLang);
+	}
+	if (scriptSetupRanges.defineEmits?.typeArg) {
+		yield names.Emit;
+	}
+}
+
+function* generateRuntimeEmitsOption(
+	options: ScriptCodegenOptions,
+	scriptSetupRanges: ScriptSetupRanges,
+): Generator<string> {
+	if (scriptSetupRanges.defineModel.length) {
+		yield asType(`${names.NormalizeEmits}<typeof ${names.modelEmit}>`, options.scriptLang);
 	}
 	if (scriptSetupRanges.defineEmits) {
-		const { name, typeArg, hasUnionTypeArg } = scriptSetupRanges.defineEmits;
-		optionCodes.push([`{} as __VLS_NormalizeEmits<typeof ${name ?? names.emit}>`]);
-		if (typeArg && !hasUnionTypeArg) {
-			typeOptionCodes.push([names.Emit]);
-		}
-		else {
-			typeOptionCodes.length = 0;
-		}
-	}
-
-	if (options.vueCompilerOptions.target >= 3.5 && typeOptionCodes.length) {
-		yield `__typeEmits: {} as `;
-		yield* generateIntersectMerge(typeOptionCodes);
-		yield `,${newLine}`;
-	}
-	else if (optionCodes.length) {
-		yield `emits: `;
-		yield* generateSpreadMerge(optionCodes);
-		yield `,${newLine}`;
+		yield asType(
+			`${names.NormalizeEmits}<typeof ${scriptSetupRanges.defineEmits.name ?? names.emit}>`,
+			options.scriptLang,
+		);
 	}
 }
 
 function* generatePropsOption(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
-	scriptSetup: NonNullable<Sfc['scriptSetup']>,
+	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 	hasEmitsOption: boolean,
 ): Generator<Code> {
-	const optionGenerates: (() => Iterable<Code>)[] = [];
-	const typeOptionGenerates: (() => Iterable<Code>)[] = [];
+	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineProps?.arg
+		? [...generateTypePropsOption(options, ctx, hasEmitsOption)]
+		: [];
 
+	// the instance type of a component gives the props that have defaults through the runtime option, also next to
+	// `__typeProps`
+	const runtimeCodes = ctx.propDefaults || !typeCodes.length
+		? [...generateRuntimePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption, !!typeCodes.length)]
+		: [];
+
+	if (typeCodes.length) {
+		yield `__typeProps: `;
+		yield* generateSpreadMerge(...typeCodes);
+		yield `,${newLine}`;
+	}
+	if (runtimeCodes.length) {
+		yield `props: `;
+		yield* generateSpreadMerge(...runtimeCodes);
+		yield `,${newLine}`;
+	}
+}
+
+function* generateTypePropsOption(
+	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
+	hasEmitsOption: boolean,
+): Generator<Code> {
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
-		const attrsType = hasEmitsOption
-			? `Omit<${names.InheritedAttrs}, keyof ${names.EmitProps}>`
-			: names.InheritedAttrs;
-		optionGenerates.push(function*() {
-			const propsType = `__VLS_PickNotAny<${ctx.localTypes.OmitIndexSignature}<${attrsType}>, {}>`;
-			const optionType = `${ctx.localTypes.TypePropsToOption}<${propsType}>`;
-			yield `{} as ${optionType}`;
-		});
-		typeOptionGenerates.push(function*() {
-			yield `{} as ${attrsType}`;
-		});
+		yield asType(getInheritedAttrsType(options, hasEmitsOption), options.scriptLang);
 	}
 	if (ctx.generatedTypes.has(names.PublicProps)) {
-		if (options.vueCompilerOptions.target < 3.6) {
-			optionGenerates.push(function*() {
-				let propsType = `${ctx.localTypes.TypePropsToOption}<${names.PublicProps}>`;
-				if (scriptSetupRanges.withDefaults?.arg) {
-					propsType = `${ctx.localTypes.WithDefaults}<${propsType}, typeof ${names.defaults}>`;
-				}
-				yield `{} as ${propsType}`;
-			});
-		}
-		typeOptionGenerates.push(function*() {
-			yield `{} as ${names.PublicProps}`;
-		});
+		yield asType(typeAliasRef(names.PublicProps, options.scriptLang), options.scriptLang);
+	}
+}
+
+function* generateRuntimePropsOption(
+	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
+	hasEmitsOption: boolean,
+	hasTypeProps: boolean,
+): Generator<Code> {
+	if (!hasTypeProps && options.templateAndStyleTypes.has(names.InheritedAttrs)) {
+		const attrsType = getInheritedAttrsType(options, hasEmitsOption);
+		const propsType = ctx.localTypes.TypePropsToOption(
+			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
+		);
+		yield asType(propsType, options.scriptLang);
+	}
+	// a runtime `defineProps` argument alone types the props of a 3.6 component, but not its models
+	if (
+		!hasTypeProps
+		&& ctx.generatedTypes.has(names.PublicProps)
+		&& (
+			options.vueCompilerOptions.target < 3.6
+			|| (scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg)
+		)
+	) {
+		yield asType(
+			ctx.localTypes.TypePropsToOption(typeAliasRef(names.PublicProps, options.scriptLang)),
+			options.scriptLang,
+		);
 	}
 	if (scriptSetupRanges.defineProps?.arg) {
 		const { arg } = scriptSetupRanges.defineProps;
-		optionGenerates.push(() => generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.navigation));
-		typeOptionGenerates.length = 0;
+		yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.navigation);
 	}
+	// last, so that a prop with a default takes its option from it
+	if (ctx.propDefaults) {
+		const { props, defaults } = ctx.propDefaults;
+		yield asType(ctx.localTypes.WithDefaults(props.join(' & '), defaults.join(' & ')), options.scriptLang);
+	}
+}
 
-	const useTypeOption = options.vueCompilerOptions.target >= 3.5 && typeOptionGenerates.length;
-	const useOption = (!useTypeOption || scriptSetupRanges.withDefaults) && optionGenerates.length;
-
-	if (useTypeOption) {
-		if (
-			options.vueCompilerOptions.target >= 3.6
-			&& scriptSetupRanges.withDefaults?.arg
-		) {
-			yield `__defaults: ${names.defaults},${newLine}`;
-		}
-		yield `__typeProps: `;
-		yield* generateSpreadMerge(typeOptionGenerates.map(g => g()));
-		yield `,${newLine}`;
-	}
-	if (useOption) {
-		yield `props: `;
-		yield* generateSpreadMerge(optionGenerates.map(g => g()));
-		yield `,${newLine}`;
-	}
+function getInheritedAttrsType(options: ScriptCodegenOptions, hasEmitsOption: boolean) {
+	const inheritedAttrs = typeAliasRef(names.InheritedAttrs, options.scriptLang);
+	return hasEmitsOption
+		? `Omit<${inheritedAttrs}, keyof ${typeAliasRef(names.EmitProps, options.scriptLang)}>`
+		: inheritedAttrs;
 }

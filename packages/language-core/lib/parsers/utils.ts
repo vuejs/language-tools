@@ -1,35 +1,45 @@
 import type * as ts from 'typescript';
 import type { TextRange } from '../types';
 import { collectBindingRanges } from '../utils/collectBindings';
-import { getNodeText, getStartEnd } from '../utils/shared';
+import { getNodeText } from '../utils/shared';
 
-export function parseBindingRanges(
+export const enum BindingFlag {
+	None,
+	// Imports and `let`/`var` bindings.
+	Variable,
+	Const = 1 << 1,
+	Component = 1 << 2,
+}
+
+export function parseBindings(
 	ts: typeof import('typescript'),
 	ast: ts.SourceFile,
 	componentExtsensions: string[],
 ) {
-	const bindings: TextRange[] = [];
-	const components: TextRange[] = [];
+	const bindings = new Map<string, BindingFlag>();
 
 	ts.forEachChild(ast, node => {
 		if (ts.isVariableStatement(node)) {
+			const isConst = !!(node.declarationList.flags & ts.NodeFlags.Const);
 			for (const decl of node.declarationList.declarations) {
-				const ranges = collectBindingRanges(ts, decl.name, ast);
-				bindings.push(...ranges);
+				const flags = isConst ? BindingFlag.None : BindingFlag.Variable;
+				for (const { start, end } of collectBindingRanges(ts, decl.name, ast)) {
+					bindings.set(ast.text.slice(start, end), flags);
+				}
 			}
 		}
 		else if (ts.isFunctionDeclaration(node)) {
 			if (node.name && ts.isIdentifier(node.name)) {
-				bindings.push(_getStartEnd(node.name));
+				bindings.set(_getNodeText(node.name), BindingFlag.Const);
 			}
 		}
 		else if (ts.isClassDeclaration(node)) {
 			if (node.name) {
-				bindings.push(_getStartEnd(node.name));
+				bindings.set(_getNodeText(node.name), BindingFlag.Const);
 			}
 		}
 		else if (ts.isEnumDeclaration(node)) {
-			bindings.push(_getStartEnd(node.name));
+			bindings.set(_getNodeText(node.name), BindingFlag.Const);
 		}
 
 		if (ts.isImportDeclaration(node)) {
@@ -40,10 +50,10 @@ export function parseBindingRanges(
 
 				if (name) {
 					if (componentExtsensions.some(ext => moduleName.endsWith(ext))) {
-						components.push(_getStartEnd(name));
+						bindings.set(_getNodeText(name), BindingFlag.Const | BindingFlag.Component);
 					}
 					else {
-						bindings.push(_getStartEnd(name));
+						bindings.set(_getNodeText(name), BindingFlag.Variable);
 					}
 				}
 				if (namedBindings) {
@@ -57,29 +67,22 @@ export function parseBindingRanges(
 								&& _getNodeText(element.propertyName) === 'default'
 								&& componentExtsensions.some(ext => moduleName.endsWith(ext))
 							) {
-								components.push(_getStartEnd(element.name));
+								bindings.set(_getNodeText(element.name), BindingFlag.Const | BindingFlag.Component);
 							}
 							else {
-								bindings.push(_getStartEnd(element.name));
+								bindings.set(_getNodeText(element.name), BindingFlag.Variable);
 							}
 						}
 					}
 					else {
-						bindings.push(_getStartEnd(namedBindings.name));
+						bindings.set(_getNodeText(namedBindings.name), BindingFlag.Variable);
 					}
 				}
 			}
 		}
 	});
 
-	return {
-		bindings,
-		components,
-	};
-
-	function _getStartEnd(node: ts.Node) {
-		return getStartEnd(ts, node, ast);
-	}
+	return bindings;
 
 	function _getNodeText(node: ts.Node) {
 		return getNodeText(ts, node, ast);
@@ -91,7 +94,7 @@ export function getClosestMultiLineCommentRange(
 	node: ts.Node,
 	parents: ts.Node[],
 	ast: ts.SourceFile,
-) {
+): TextRange | undefined {
 	for (let i = parents.length - 1; i >= 0; i--) {
 		if (ts.isStatement(node)) {
 			break;
@@ -104,8 +107,21 @@ export function getClosestMultiLineCommentRange(
 
 	if (comment) {
 		return {
+			node,
 			start: comment.pos,
 			end: comment.end,
 		};
 	}
+}
+
+export function getUnwrappedExpression(ts: typeof import('typescript'), node: ts.Node) {
+	while (
+		ts.isParenthesizedExpression(node)
+		|| ts.isAssertionExpression(node)
+		|| ts.isNonNullExpression(node)
+		|| ts.isSatisfiesExpression(node)
+	) {
+		node = node.expression;
+	}
+	return node;
 }

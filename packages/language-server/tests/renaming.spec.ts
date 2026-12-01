@@ -1,7 +1,8 @@
 import type { TextDocument } from '@volar/language-server';
+import type * as ts from 'typescript';
 import { afterEach, expect, test } from 'vitest';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server.js';
+import { getLanguageServer, testWorkspacePath } from './server';
 
 test('#2410', async () => {
 	expect(
@@ -238,7 +239,7 @@ test('CSS', async () => {
 		    "canRename": true,
 		    "displayName": "foo",
 		    "fullDisplayName": "foo",
-		    "kind": "property",
+		    "kind": "const",
 		    "kindModifiers": "",
 		    "triggerSpan": {
 		      "end": {
@@ -255,24 +256,6 @@ test('CSS', async () => {
 		    {
 		      "file": "\${testWorkspacePath}/fixture.vue",
 		      "locs": [
-		        {
-		          "contextEnd": {
-		            "line": 3,
-		            "offset": 18,
-		          },
-		          "contextStart": {
-		            "line": 3,
-		            "offset": 4,
-		          },
-		          "end": {
-		            "line": 3,
-		            "offset": 13,
-		          },
-		          "start": {
-		            "line": 3,
-		            "offset": 10,
-		          },
-		        },
 		        {
 		          "end": {
 		            "line": 12,
@@ -343,6 +326,24 @@ test('CSS', async () => {
 		            "offset": 25,
 		          },
 		        },
+		        {
+		          "contextEnd": {
+		            "line": 3,
+		            "offset": 18,
+		          },
+		          "contextStart": {
+		            "line": 3,
+		            "offset": 4,
+		          },
+		          "end": {
+		            "line": 3,
+		            "offset": 13,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 10,
+		          },
+		        },
 		      ],
 		    },
 		  ],
@@ -400,6 +401,31 @@ test('Component props', async () => {
 		  },
 		  "locs": [
 		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/foo.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 4,
+		            "offset": 17,
+		          },
+		          "start": {
+		            "line": 4,
+		            "offset": 11,
+		          },
+		        },
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 18,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 11,
+		          },
+		        },
+		      ],
+		    },
+		    {
 		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
 		      "locs": [
 		        {
@@ -428,31 +454,6 @@ test('Component props', async () => {
 		          "start": {
 		            "line": 3,
 		            "offset": 8,
-		          },
-		        },
-		      ],
-		    },
-		    {
-		      "file": "\${testWorkspacePath}/tsconfigProject/foo.vue",
-		      "locs": [
-		        {
-		          "end": {
-		            "line": 4,
-		            "offset": 17,
-		          },
-		          "start": {
-		            "line": 4,
-		            "offset": 11,
-		          },
-		        },
-		        {
-		          "end": {
-		            "line": 3,
-		            "offset": 18,
-		          },
-		          "start": {
-		            "line": 3,
-		            "offset": 11,
 		          },
 		        },
 		      ],
@@ -512,6 +513,31 @@ test('Component type props', async () => {
 		  },
 		  "locs": [
 		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/foo.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 4,
+		            "offset": 17,
+		          },
+		          "start": {
+		            "line": 4,
+		            "offset": 11,
+		          },
+		        },
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 18,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 11,
+		          },
+		        },
+		      ],
+		    },
+		    {
 		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
 		      "locs": [
 		        {
@@ -544,31 +570,6 @@ test('Component type props', async () => {
 		        },
 		      ],
 		    },
-		    {
-		      "file": "\${testWorkspacePath}/tsconfigProject/foo.vue",
-		      "locs": [
-		        {
-		          "end": {
-		            "line": 4,
-		            "offset": 17,
-		          },
-		          "start": {
-		            "line": 4,
-		            "offset": 11,
-		          },
-		        },
-		        {
-		          "end": {
-		            "line": 3,
-		            "offset": 18,
-		          },
-		          "start": {
-		            "line": 3,
-		            "offset": 11,
-		          },
-		        },
-		      ],
-		    },
 		  ],
 		}
 	`);
@@ -595,7 +596,7 @@ test('Component dynamic props', async () => {
 		    "canRename": true,
 		    "displayName": "foo",
 		    "fullDisplayName": "foo",
-		    "kind": "property",
+		    "kind": "const",
 		    "kindModifiers": "",
 		    "triggerSpan": {
 		      "end": {
@@ -612,6 +613,16 @@ test('Component dynamic props', async () => {
 		    {
 		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
 		      "locs": [
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 15,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 12,
+		          },
+		        },
 		        {
 		          "contextEnd": {
 		            "line": 7,
@@ -630,6 +641,52 @@ test('Component dynamic props', async () => {
 		            "offset": 10,
 		          },
 		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+});
+
+test('#6176', async () => {
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<div :[foo|]="123"></div>
+			</template>
+
+			<script lang="ts" setup>
+			import { useTemplateRef } from 'vue';
+			const foo = useTemplateRef('foo');
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "foo",
+		    "fullDisplayName": "foo",
+		    "kind": "const",
+		    "kindModifiers": "",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 3,
+		        "offset": 15,
+		      },
+		      "start": {
+		        "line": 3,
+		        "offset": 12,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
 		        {
 		          "end": {
 		            "line": 3,
@@ -638,6 +695,16 @@ test('Component dynamic props', async () => {
 		          "start": {
 		            "line": 3,
 		            "offset": 12,
+		          },
+		        },
+		        {
+		          "end": {
+		            "line": 8,
+		            "offset": 13,
+		          },
+		          "start": {
+		            "line": 8,
+		            "offset": 10,
 		          },
 		        },
 		      ],
@@ -749,7 +816,7 @@ test('<script setup>', async () => {
 		    "canRename": true,
 		    "displayName": "foo",
 		    "fullDisplayName": "foo",
-		    "kind": "property",
+		    "kind": "const",
 		    "kindModifiers": "",
 		    "triggerSpan": {
 		      "end": {
@@ -767,6 +834,16 @@ test('<script setup>', async () => {
 		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
 		      "locs": [
 		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 11,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 8,
+		          },
+		        },
+		        {
 		          "contextEnd": {
 		            "line": 7,
 		            "offset": 18,
@@ -782,16 +859,6 @@ test('<script setup>', async () => {
 		          "start": {
 		            "line": 7,
 		            "offset": 10,
-		          },
-		        },
-		        {
-		          "end": {
-		            "line": 3,
-		            "offset": 11,
-		          },
-		          "start": {
-		            "line": 3,
-		            "offset": 8,
 		          },
 		        },
 		      ],
@@ -1125,6 +1192,7 @@ test('Scoped Classes', async () => {
 		            "line": 5,
 		            "offset": 20,
 		          },
+		          "suffixText": ": foo",
 		        },
 		        {
 		          "end": {
@@ -1239,7 +1307,675 @@ test('Template Ref', async () => {
 	`);
 });
 
+test('Same Name Shorthand', async () => {
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<Comp :foo-bar| />
+				{{ new Comp({ fooBar }) }}
+			</template>
+
+			<script lang="ts" setup>
+			const fooBar = 1;
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "fooBar",
+		    "fullDisplayName": "__object.fooBar",
+		    "kind": "property",
+		    "kindModifiers": "",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 3,
+		        "offset": 19,
+		      },
+		      "start": {
+		        "line": 3,
+		        "offset": 12,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 4,
+		            "offset": 25,
+		          },
+		          "prefixText": "fooBar: ",
+		          "start": {
+		            "line": 4,
+		            "offset": 19,
+		          },
+		        },
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 19,
+		          },
+		          "prefixText": "foo-bar="",
+		          "start": {
+		            "line": 3,
+		            "offset": 12,
+		          },
+		          "suffixText": """,
+		        },
+		        {
+		          "contextEnd": {
+		            "line": 8,
+		            "offset": 21,
+		          },
+		          "contextStart": {
+		            "line": 8,
+		            "offset": 4,
+		          },
+		          "end": {
+		            "line": 8,
+		            "offset": 16,
+		          },
+		          "start": {
+		            "line": 8,
+		            "offset": 10,
+		          },
+		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<Comp :foo-bar />
+				{{ new Comp({ fooBar }) }}
+			</template>
+
+			<script lang="ts" setup>
+			declare function Comp(props: {
+				fooBar|: number;
+			}): void;
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "fooBar",
+		    "fullDisplayName": "__type.fooBar",
+		    "kind": "property",
+		    "kindModifiers": "declare",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 9,
+		        "offset": 11,
+		      },
+		      "start": {
+		        "line": 9,
+		        "offset": 5,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 4,
+		            "offset": 25,
+		          },
+		          "start": {
+		            "line": 4,
+		            "offset": 19,
+		          },
+		          "suffixText": ": fooBar",
+		        },
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 19,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 12,
+		          },
+		          "suffixText": "="fooBar"",
+		        },
+		        {
+		          "contextEnd": {
+		            "line": 9,
+		            "offset": 20,
+		          },
+		          "contextStart": {
+		            "line": 9,
+		            "offset": 5,
+		          },
+		          "end": {
+		            "line": 9,
+		            "offset": 11,
+		          },
+		          "start": {
+		            "line": 9,
+		            "offset": 5,
+		          },
+		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+});
+
+// from #6280
+test('#6237', async () => {
+	await prepareDocument('tsconfigProject/constants.ts', 'typescript', 'export const options = { mode: 0 };');
+	const result = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { options } from './constants';
+</script>
+<template>
+<button @click="() => opt|ions.mode" />
+<button @click="() => { options.mode; }" />
+</template>`,
+	);
+	expect(result.info.canRename).toBe(true);
+	expect(toRanges(result.locs)).toEqual([
+		{
+			file: '${testWorkspacePath}/tsconfigProject/constants.ts',
+			ranges: ['1:14-1:21'],
+		},
+		{
+			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+			ranges: ['2:10-2:17', '5:23-5:30', '6:25-6:32'],
+		},
+	]);
+});
+
+test('Narrowed setup binding', async () => {
+	// the declaration, the reads of the template (one in a closure), and the read of the style
+	const expected = [
+		{
+			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+			ranges: ['2:7-2:12', '6:13-6:18', '6:23-6:28', '7:24-7:29', '11:21-11:26'],
+		},
+	];
+	for (
+		const content of [
+			`<script setup lang="ts">
+const |maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`,
+			`<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ |maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`,
+			`<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(|maybe); }
+</style>
+`,
+		]
+	) {
+		const result = await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+		expect(result.info.canRename).toBe(true);
+		expect(toRanges(result.locs)).toEqual(expected);
+	}
+});
+
+test('Directive', async () => {
+	// A rename writes the new name as it is typed, which would not be a directive in the template
+	// (`vFoo` for `v-foo`), so the template uses of a directive are not renamed; references reach them.
+	const options = `<script lang="ts">
+const myDir = { mounted() {} };
+export default {
+	directives: { myDir },
+};
+</script>
+
+<template>
+	<div v-my-dir></div>
+</template>
+`;
+	const result = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		options.replace('{ myDir', '{ |myDir'),
+	);
+	expect(toRanges(result.locs)).toEqual([
+		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:7-2:12', '4:16-4:21'] },
+	]);
+	const setup = `<script setup lang="ts">
+const vMyDir = { mounted() {} };
+</script>
+
+<template>
+	<div v-my-dir></div>
+</template>
+`;
+	const setupResult = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		setup.replace('const vMyDir', 'const |vMyDir'),
+	);
+	expect(toRanges(setupResult.locs)).toEqual([
+		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:7-2:13'] },
+	]);
+});
+
+function toRanges(locations: ts.server.protocol.SpanGroup[]) {
+	return locations.map(({ file, locs }) => ({
+		file,
+		ranges: locs.map(({ start, end }) => [start.line, start.offset, end.line, end.offset])
+			.sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!)
+			.map(([line, offset, endLine, endOffset]) => `${line}:${offset}-${endLine}:${endOffset}`),
+	})).sort((a, b) => a.file.localeCompare(b.file));
+}
+
 const openedDocuments: TextDocument[] = [];
+
+test('Setup binding access positions', async () => {
+	// interpolation read
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				{{ cou|nt }}
+			</template>
+
+			<script lang="ts" setup>
+			import { ref } from 'vue';
+			const count = ref(0);
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "count",
+		    "fullDisplayName": "count",
+		    "kind": "const",
+		    "kindModifiers": "",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 3,
+		        "offset": 13,
+		      },
+		      "start": {
+		        "line": 3,
+		        "offset": 8,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 13,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 8,
+		          },
+		        },
+		        {
+		          "contextEnd": {
+		            "line": 8,
+		            "offset": 25,
+		          },
+		          "contextStart": {
+		            "line": 8,
+		            "offset": 4,
+		          },
+		          "end": {
+		            "line": 8,
+		            "offset": 15,
+		          },
+		          "start": {
+		            "line": 8,
+		            "offset": 10,
+		          },
+		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+
+	// v-for source
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<div v-for="n in num|s">{{ n }}</div>
+			</template>
+
+			<script lang="ts" setup>
+			import { ref } from 'vue';
+			const nums = ref<number[]>([]);
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "nums",
+		    "fullDisplayName": "nums",
+		    "kind": "const",
+		    "kindModifiers": "",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 3,
+		        "offset": 26,
+		      },
+		      "start": {
+		        "line": 3,
+		        "offset": 22,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 26,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 22,
+		          },
+		        },
+		        {
+		          "contextEnd": {
+		            "line": 8,
+		            "offset": 35,
+		          },
+		          "contextStart": {
+		            "line": 8,
+		            "offset": 4,
+		          },
+		          "end": {
+		            "line": 8,
+		            "offset": 14,
+		          },
+		          "start": {
+		            "line": 8,
+		            "offset": 10,
+		          },
+		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+
+	// inline event handler write target
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<button @click="cou|nt++" />
+			</template>
+
+			<script lang="ts" setup>
+			import { ref } from 'vue';
+			const count = ref(0);
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "count",
+		    "fullDisplayName": "count",
+		    "kind": "const",
+		    "kindModifiers": "",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 3,
+		        "offset": 26,
+		      },
+		      "start": {
+		        "line": 3,
+		        "offset": 21,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 26,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 21,
+		          },
+		        },
+		        {
+		          "contextEnd": {
+		            "line": 8,
+		            "offset": 25,
+		          },
+		          "contextStart": {
+		            "line": 8,
+		            "offset": 4,
+		          },
+		          "end": {
+		            "line": 8,
+		            "offset": 15,
+		          },
+		          "start": {
+		            "line": 8,
+		            "offset": 10,
+		          },
+		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+
+	// v-bind shorthand
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<div :cou|nt />
+			</template>
+
+			<script lang="ts" setup>
+			import { ref } from 'vue';
+			const count = ref(0);
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "count",
+		    "fullDisplayName": "__object.count",
+		    "kind": "property",
+		    "kindModifiers": "",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 3,
+		        "offset": 16,
+		      },
+		      "start": {
+		        "line": 3,
+		        "offset": 11,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 16,
+		          },
+		          "prefixText": "count="",
+		          "start": {
+		            "line": 3,
+		            "offset": 11,
+		          },
+		          "suffixText": """,
+		        },
+		        {
+		          "contextEnd": {
+		            "line": 8,
+		            "offset": 25,
+		          },
+		          "contextStart": {
+		            "line": 8,
+		            "offset": 4,
+		          },
+		          "end": {
+		            "line": 8,
+		            "offset": 15,
+		          },
+		          "start": {
+		            "line": 8,
+		            "offset": 10,
+		          },
+		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+
+	// inline for-of with a same-named loop variable: matches plain TS, which
+	// binds the source to the loop declaration (TS2448), so rename covers the
+	// loop variable's occurrences
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<button @click="for (const nums of nu|ms) {}" />
+			</template>
+
+			<script lang="ts" setup>
+			import { ref } from 'vue';
+			const nums = ref<number[]>([]);
+			</script>
+		`,
+		),
+	).toMatchInlineSnapshot(`
+		{
+		  "info": {
+		    "canRename": true,
+		    "displayName": "nums",
+		    "fullDisplayName": "nums",
+		    "kind": "const",
+		    "kindModifiers": "",
+		    "triggerSpan": {
+		      "end": {
+		        "line": 3,
+		        "offset": 44,
+		      },
+		      "start": {
+		        "line": 3,
+		        "offset": 40,
+		      },
+		    },
+		  },
+		  "locs": [
+		    {
+		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
+		      "locs": [
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 44,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 40,
+		          },
+		        },
+		        {
+		          "end": {
+		            "line": 3,
+		            "offset": 36,
+		          },
+		          "start": {
+		            "line": 3,
+		            "offset": 32,
+		          },
+		        },
+		      ],
+		    },
+		  ],
+		}
+	`);
+});
 
 afterEach(async () => {
 	const server = await getLanguageServer();

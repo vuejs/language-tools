@@ -1,15 +1,10 @@
 import { names } from '@vue/language-core';
+import { getAssetName } from '@vue/language-core/lib/utils/assetNames';
+import { camelize } from '@vue/shared';
 import type * as ts from 'typescript';
 import { getVariableType } from './utils';
 
-const builtInDirectives = new Set([
-	'vBind',
-	'vIf',
-	'vOn',
-	'vOnce',
-	'vShow',
-	'vSlot',
-]);
+const directiveRE = /^v[A-Z]/;
 
 export function getComponentDirectives(
 	ts: typeof import('typescript'),
@@ -26,9 +21,13 @@ export function getComponentDirectives(
 	if (!directives) {
 		return [];
 	}
+	// The template reads the keys of the `directives` option directly, so they are offered by a name that resolves them.
+	const option = getVariableType(ts, checker, sourceFile, names.directivesOption);
 
-	return directives.type.getProperties()
-		.map(({ name }) => name)
-		.filter(name => name.startsWith('v') && name.length >= 2 && name[1] === name[1]!.toUpperCase())
-		.filter(name => !builtInDirectives.has(name));
+	return [
+		...new Set([
+			...directives.type.getProperties().map(({ name }) => name),
+			...option?.type.getProperties().map(({ name }) => camelize('v-' + getAssetName(name))) ?? [],
+		]),
+	].filter(name => directiveRE.test(name));
 }

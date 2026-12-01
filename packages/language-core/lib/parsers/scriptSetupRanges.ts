@@ -2,105 +2,98 @@ import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
-import { getClosestMultiLineCommentRange, parseBindingRanges } from './utils';
+import { getClosestMultiLineCommentRange, parseBindings } from './utils';
 
-const tsCheckReg = /^\/\/\s*@ts-(?:no)?check(?:$|\s)/;
+const tsCheckRE = /^\/\/(?:\s*@ts-(?:no)?check(?:$|\s)|\/\s*<reference\s)/;
 
-type CallExpressionRange = {
+export interface CallExpressionRange {
 	callExp: TextRange;
 	exp: TextRange;
 	arg?: TextRange;
 	typeArg?: TextRange;
-};
+}
 
-type DefineModel = {
+export interface DefineModel {
+	arg?: TextRange;
 	localName?: TextRange;
 	name?: TextRange;
 	type?: TextRange;
 	modifierType?: TextRange;
 	runtimeType?: TextRange;
 	defaultValue?: TextRange;
+	defaultPropsArg?: TextRange;
 	required?: boolean;
 	comments?: TextRange;
-	// used by component-meta
-	argNode?: ts.Expression;
-};
+}
 
-type DefineProps = CallExpressionRange & {
+export interface DefineProps extends CallExpressionRange {
 	name?: string;
 	destructured?: Map<string, ts.Expression | undefined>;
 	destructuredRest?: string;
+	/** The default values of the destructure, by the text of the prop name as written (`a`, `'foo-bar'`). */
+	destructuredDefaults?: { key: string; value: TextRange }[];
 	statement: TextRange;
-	// used by component-meta
-	argNode?: ts.Expression;
-};
+}
 
-type WithDefaults = Omit<CallExpressionRange, 'typeArg'> & {
-	// used by component-meta
-	argNode?: ts.Expression;
-};
-
-type DefineEmits = CallExpressionRange & {
+export interface DefineEmits extends CallExpressionRange {
 	name?: string;
 	hasUnionTypeArg?: boolean;
 	statement: TextRange;
-};
+}
 
-type DefineSlots = CallExpressionRange & {
+export interface DefineSlots extends CallExpressionRange {
 	name?: string;
 	statement: TextRange;
-};
+}
 
-type DefineExpose = CallExpressionRange;
-
-type DefineOptions = {
+export interface DefineOptions {
 	name?: string;
 	inheritAttrs?: string;
-};
+}
 
-type UseAttrs = CallExpressionRange;
-
-type UseCssModule = CallExpressionRange;
-
-type UseSlots = CallExpressionRange;
-
-type UseTemplateRef = CallExpressionRange & {
+export interface UseTemplateRef extends CallExpressionRange {
 	name?: string;
-};
+}
 
 export interface ScriptSetupRanges extends ReturnType<typeof parseScriptSetupRanges> {}
 
 export function parseScriptSetupRanges(
 	ts: typeof import('typescript'),
-	ast: ts.SourceFile,
+	sourceFile: ts.SourceFile,
 	vueCompilerOptions: VueCompilerOptions,
 ) {
 	const defineModel: DefineModel[] = [];
 	let defineProps: DefineProps | undefined;
-	let withDefaults: WithDefaults | undefined;
+	let withDefaults: CallExpressionRange | undefined;
 	let defineEmits: DefineEmits | undefined;
 	let defineSlots: DefineSlots | undefined;
-	let defineExpose: DefineExpose | undefined;
+	let defineExpose: CallExpressionRange | undefined;
 	let defineOptions: DefineOptions | undefined;
-	const useAttrs: UseAttrs[] = [];
-	const useCssModule: UseCssModule[] = [];
-	const useSlots: UseSlots[] = [];
+	const useAttrs: CallExpressionRange[] = [];
+	const useCssModule: CallExpressionRange[] = [];
+	const useSlots: CallExpressionRange[] = [];
 	const useTemplateRef: UseTemplateRef[] = [];
-	const text = ast.text;
+	const text = sourceFile.text;
 
 	const leadingCommentRanges = ts.getLeadingCommentRanges(text, 0)?.reverse() ?? [];
 	const leadingCommentEndOffset = leadingCommentRanges.find(
-		range => tsCheckReg.test(text.slice(range.pos, range.end)),
+		range => tsCheckRE.test(text.slice(range.pos, range.end)),
 	)?.end ?? 0;
 
-	let { bindings, components } = parseBindingRanges(ts, ast, vueCompilerOptions.extensions);
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
+	const importsAfterSection: TextRange[] = [];
 
-	ts.forEachChild(ast, node => {
+	ts.forEachChild(sourceFile, node => {
+		if (foundNonImportExportNode) {
+			// an import is one wherever it stands, and has to reach module scope with those of the section
+			if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+				importsAfterSection.push(getStartEnd(ts, node, sourceFile));
+			}
+			return;
+		}
 		if (
-			foundNonImportExportNode
-			|| ts.isImportDeclaration(node)
+			ts.isImportDeclaration(node)
 			|| ts.isExportDeclaration(node)
 			|| ts.isEmptyStatement(node)
 			// fix https://github.com/vuejs/language-tools/issues/1223
@@ -116,29 +109,37 @@ export function parseScriptSetupRanges(
 			return;
 		}
 
-		const commentRanges = ts.getLeadingCommentRanges(text, node.pos);
-		if (commentRanges?.length) {
-			const commentRange = commentRanges.sort((a, b) => a.pos - b.pos)[0]!;
-			importSectionEndOffset = commentRange.pos;
-		}
-		else {
-			importSectionEndOffset = getStartEnd(ts, node, ast).start;
-		}
+		const commentRanges = (ts.getLeadingCommentRanges(text, node.pos) ?? []).sort((a, b) => a.pos - b.pos);
+		// A JSDoc `@import` is an import, so its comment ends the import section, unless the comment documents the
+		// statement too: one comment has one place.
+		// `jsDoc` is internal to TypeScript: it holds every JSDoc comment before the node, where the public API gives the
+		// last one only
+		const jsDocs = (node as { jsDoc?: ts.JSDoc[] }).jsDoc ?? [];
+		const importJsDocOffsets = jsDocs
+			.filter(jsDoc => jsDoc.tags?.some(tag => ts.isJSDocImportTag(tag)))
+			.map(jsDoc => jsDoc.pos);
+		const documents = !!jsDocs.at(-1)?.tags?.some(tag => !ts.isJSDocImportTag(tag));
+		let bodyCommentIndex = 0;
+		commentRanges.forEach((range, index) => {
+			if (
+				importJsDocOffsets.includes(range.pos)
+				&& !(documents && index === commentRanges.length - 1)
+			) {
+				bodyCommentIndex = index + 1;
+			}
+		});
+		importSectionEndOffset = commentRanges[bodyCommentIndex]?.pos
+			?? commentRanges[bodyCommentIndex - 1]?.end
+			?? getStartEnd(ts, node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
-	ts.forEachChild(ast, node => visitNode(node, [ast]));
-
-	const templateRefNames = new Set(useTemplateRef.map(ref => ref.name));
-	bindings = bindings.filter(range => {
-		const name = text.slice(range.start, range.end);
-		return !templateRefNames.has(name);
-	});
+	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));
 
 	return {
+		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
 		leadingCommentEndOffset,
 		importSectionEndOffset,
-		bindings,
-		components,
+		importsAfterSection,
 		defineModel,
 		defineProps,
 		withDefaults,
@@ -167,6 +168,7 @@ export function parseScriptSetupRanges(
 				let modifierType: TextRange | undefined;
 				let runtimeType: TextRange | undefined;
 				let defaultValue: TextRange | undefined;
+				let defaultPropsArg: TextRange | undefined;
 				let required = false;
 
 				if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
@@ -197,18 +199,43 @@ export function parseScriptSetupRanges(
 
 				if (options && ts.isObjectLiteralExpression(options)) {
 					for (const property of options.properties) {
-						if (!ts.isPropertyAssignment(property) || !ts.isIdentifier(property.name)) {
+						let initializer: ts.Node;
+						if (ts.isPropertyAssignment(property)) {
+							initializer = property.initializer;
+						}
+						else if (ts.isMethodDeclaration(property) && _getNodeText(property.name) === 'default') {
+							initializer = property;
+						}
+						else {
 							continue;
 						}
-						const text = _getNodeText(property.name);
-						if (text === 'type') {
-							runtimeType = _getStartEnd(property.initializer);
+						if (!ts.isIdentifier(property.name)) {
+							continue;
 						}
-						else if (text === 'default') {
-							defaultValue = _getStartEnd(property.initializer);
-						}
-						else if (text === 'required' && property.initializer.kind === ts.SyntaxKind.TrueKeyword) {
-							required = true;
+
+						switch (_getNodeText(property.name)) {
+							case 'type': {
+								runtimeType = _getStartEnd(initializer);
+								break;
+							}
+							case 'default': {
+								if (ts.isPropertyAssignment(property)) {
+									defaultValue = _getStartEnd(initializer);
+								}
+								if (ts.isFunctionLike(initializer) && initializer.parameters.length) {
+									const firstArg = initializer.parameters[0]!;
+									if (!firstArg.dotDotDotToken && !firstArg.type) {
+										defaultPropsArg = _getStartEnd(firstArg);
+									}
+								}
+								break;
+							}
+							case 'required': {
+								if (initializer.kind === ts.SyntaxKind.TrueKeyword) {
+									required = true;
+								}
+								break;
+							}
 						}
 					}
 				}
@@ -225,16 +252,16 @@ export function parseScriptSetupRanges(
 					modifierType,
 					runtimeType,
 					defaultValue,
+					defaultPropsArg,
 					required,
-					comments: getClosestMultiLineCommentRange(ts, node, parents, ast),
-					argNode: options,
+					comments: getClosestMultiLineCommentRange(ts, node, parents, sourceFile),
+					arg: _getStartEnd(node),
 				});
 			}
 			else if (vueCompilerOptions.macros.defineProps.includes(callText)) {
 				defineProps = {
 					...parseCallExpressionAssignment(node, parent),
-					statement: getStatementRange(ts, parents, node, ast),
-					argNode: node.arguments[0],
+					statement: getStatementRange(ts, parents, node, sourceFile),
 				};
 				if (ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name)) {
 					defineProps.destructured = new Map();
@@ -246,6 +273,16 @@ export function parseScriptSetupRanges(
 						}
 						else {
 							defineProps.destructured.set(name, initializer);
+						}
+					}
+					defineProps.destructuredDefaults = [];
+					for (const element of parent.name.elements) {
+						const key: ts.Node | undefined = element.propertyName ?? element.name;
+						if (key && !element.dotDotDotToken && element.initializer && !ts.isComputedPropertyName(key)) {
+							defineProps.destructuredDefaults.push({
+								key: _getNodeText(key),
+								value: _getStartEnd(element.initializer),
+							});
 						}
 					}
 				}
@@ -265,13 +302,12 @@ export function parseScriptSetupRanges(
 					callExp: _getStartEnd(node),
 					exp: _getStartEnd(node.expression),
 					arg: arg ? _getStartEnd(arg) : undefined,
-					argNode: arg,
 				};
 			}
 			else if (vueCompilerOptions.macros.defineEmits.includes(callText)) {
 				defineEmits = {
 					...parseCallExpressionAssignment(node, parent),
-					statement: getStatementRange(ts, parents, node, ast),
+					statement: getStatementRange(ts, parents, node, sourceFile),
 				};
 				if (node.typeArguments?.length && ts.isTypeLiteralNode(node.typeArguments[0]!)) {
 					for (const member of node.typeArguments[0].members) {
@@ -288,7 +324,7 @@ export function parseScriptSetupRanges(
 			else if (vueCompilerOptions.macros.defineSlots.includes(callText)) {
 				defineSlots = {
 					...parseCallExpressionAssignment(node, parent),
-					statement: getStatementRange(ts, parents, node, ast),
+					statement: getStatementRange(ts, parents, node, sourceFile),
 				};
 			}
 			else if (vueCompilerOptions.macros.defineExpose.includes(callText)) {
@@ -359,11 +395,11 @@ export function parseScriptSetupRanges(
 	}
 
 	function _getStartEnd(node: ts.Node) {
-		return getStartEnd(ts, node, ast);
+		return getStartEnd(ts, node, sourceFile);
 	}
 
 	function _getNodeText(node: ts.Node) {
-		return getNodeText(ts, node, ast);
+		return getNodeText(ts, node, sourceFile);
 	}
 }
 

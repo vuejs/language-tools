@@ -2,7 +2,6 @@ import type { InsertTextFormat, LanguageServicePlugin, WorkspaceEdit } from '@vo
 import { forEachEmbeddedCode } from '@vue/language-core';
 import { camelize, capitalize, hyphenate } from '@vue/shared';
 import { posix as path } from 'path-browserify';
-import { getUserPreferences } from 'volar-service-typescript/lib/configs/getUserPreferences';
 import { URI } from 'vscode-uri';
 import { getTagNameCasing, TagNameCasing } from '../nameCasing';
 import { createAddComponentToOptionEdit, getLastImportNode } from '../plugins/vue-extract-file';
@@ -38,11 +37,13 @@ export function create(
 						return;
 					}
 
-					const { sfc } = info.root;
-					const script = sfc.scriptSetup ?? sfc.script;
-					if (!script) {
+					const { ir } = info.root;
+					// The IR fills in an empty `scriptSetup` for an SFC without script.
+					const descriptor = info.root.vueSfc?.descriptor;
+					if (!descriptor?.scriptSetup && !descriptor?.script) {
 						return;
 					}
+					const script = (ir.scriptSetup ?? ir.script)!;
 
 					const tagNameCasing = await getTagNameCasing(context, info.script.id);
 					const baseName = path.basename(importUri);
@@ -50,28 +51,12 @@ export function create(
 
 					const additionalEdit: WorkspaceEdit = {};
 					const code = [...forEachEmbeddedCode(info.root)].find(code =>
-						code.id === (sfc.scriptSetup ? 'scriptsetup_raw' : 'script_raw')
+						code.id === (ir.scriptSetup ? 'scriptsetup_raw' : 'script_raw')
 					)!;
 					const lastImportNode = getLastImportNode(ts, script.ast);
 					const incomingFileName = URI.parse(importUri).fsPath.replace(/\\/g, '/');
 
-					let importPath: string | null | undefined;
-
-					const serviceScript = info.script.generated.languagePlugin.typescript?.getServiceScript(info.root);
-					if (serviceScript) {
-						const tsDocumentUri = context.encodeEmbeddedDocumentUri(info.script.id, serviceScript.code.id);
-						const tsDocument = context.documents.get(
-							tsDocumentUri,
-							serviceScript.code.languageId,
-							serviceScript.code.snapshot,
-						);
-						const preferences = await getUserPreferences(context, tsDocument);
-						importPath = await getImportPathForFile(
-							info.root.fileName,
-							incomingFileName,
-							preferences,
-						);
-					}
+					let importPath = await getImportPathForFile(info.root.fileName, incomingFileName);
 
 					if (!importPath) {
 						importPath = path.relative(path.dirname(info.root.fileName), incomingFileName)
@@ -100,13 +85,15 @@ export function create(
 							+ (lastImportNode ? '' : '\n'),
 					});
 
-					if (sfc.script) {
-						const edit = createAddComponentToOptionEdit(ts, sfc, sfc.script.ast, newName);
+					if (ir.script) {
+						const edit = createAddComponentToOptionEdit(ir, ir.script.ast, newName);
 						if (edit) {
-							additionalEdit.changes[embeddedDocumentUriStr].push({
+							const scriptDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, 'script_raw')
+								.toString();
+							(additionalEdit.changes[scriptDocumentUriStr] ??= []).push({
 								range: {
-									start: document.positionAt(edit.range.start),
-									end: document.positionAt(edit.range.end),
+									start: ir.script.ast.getLineAndCharacterOfPosition(edit.range.start),
+									end: ir.script.ast.getLineAndCharacterOfPosition(edit.range.end),
 								},
 								newText: edit.newText,
 							});

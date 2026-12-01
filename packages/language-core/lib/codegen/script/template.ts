@@ -1,96 +1,159 @@
 import type { Code } from '../../types';
 import { codeFeatures } from '../codeFeatures';
-import * as names from '../names';
-import { endOfLine, generateSfcBlockSection, newLine } from '../utils';
+import { names } from '../names';
+import {
+	asType,
+	endOfLine,
+	generateSfcBlockSection,
+	generateTypeAlias,
+	generateTypedVar,
+	getRefBrandType,
+	newLine,
+	typeAliasRef,
+} from '../utils';
 import { generateSpreadMerge } from '../utils/merge';
-import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
 
 export function* generateTemplate(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
 	selfType?: string,
 ): Generator<Code> {
-	yield* generateSetupExposed(options, ctx);
-	yield* generateTemplateCtx(options, ctx, selfType);
-	yield* generateTemplateComponents(options, ctx);
-	yield* generateTemplateDirectives(options, ctx);
+	yield* generateTemplateCtx(options, selfType);
+	yield* generateTemplateComponents(options);
+	yield* generateTemplateDirectives(options);
+
+	const declared = [names.ctx, names.components, names.intrinsics, names.directives];
+	// The template reads the `directives` option only for the directives it uses.
+	if (options.script && options.scriptRanges?.exportDefault?.options?.directives) {
+		declared.push(names.directivesOption);
+	}
+	yield `void ${declared.join(`, `)}${endOfLine}`;
+
+	// The template renders after setup, so it runs in its own function: the bindings
+	// it reads take their render-time types, not the narrowing at the end of setup.
+	// The types setup and the export need from it are passed out through its return type.
+	const exportedTypes = [names.Slots, names.InheritedAttrs, names.TemplateRefs, names.RootEl, names.StyleModules]
+		.filter(name =>
+			options.templateAndStyleTypes.has(name) && !(name === names.Slots && options.scriptSetupRanges?.defineSlots)
+		);
+	yield* options.templateAndStyleBindingReferences;
+
+	// Bindings the template narrows are read through `.value` wrappers. The wrappers keep the
+	// binding names, which diagnostics show, so they are created before the shadowing scope.
+	const dotValueBindings = [...options.dotValueBindings];
+	if (dotValueBindings.length) {
+		yield `const ${names.dotValueBindings} = () => ({${newLine}`;
+		for (const name of dotValueBindings) {
+			const type = `${names.WithDotValue}<typeof ${name}, ${getRefBrandType(options.vueCompilerOptions)}>`;
+			yield `${name}: ${asType(type, options.scriptLang)},${newLine}`;
+		}
+		yield `})${endOfLine}`;
+	}
+	yield `const ${names.template} = () => {${newLine}`;
+	if (dotValueBindings.length) {
+		yield `const { ${dotValueBindings.join(`, `)} } = ${names.dotValueBindings}()${endOfLine}`;
+	}
 
 	if (options.templateAndStyleCodes.length) {
 		yield* options.templateAndStyleCodes;
 	}
+
+	yield `return {${newLine}`;
+	for (const name of exportedTypes) {
+		yield `${name}: ${asType(typeAliasRef(name, options.scriptLang), options.scriptLang)},${newLine}`;
+	}
+	if (options.templateAndStyleTypes.has(names.dollars)) {
+		yield `${names.dollars},${newLine}`;
+	}
+	yield `}${endOfLine}`;
+	yield `}${endOfLine}`;
+
+	// Consumed only by the parts of setup and the export that apply.
+	const used = [names.template];
+	const returnType = `ReturnType<typeof ${names.template}>`;
+	for (const name of exportedTypes) {
+		yield* generateTypeAlias(name, options.scriptLang, function*() {
+			yield `${returnType}['${name}']`;
+		});
+	}
+	if (exportedTypes.length) {
+		used.push(
+			asType(`[${exportedTypes.map(name => typeAliasRef(name, options.scriptLang)).join(`, `)}]`, options.scriptLang),
+		);
+	}
+	if (options.templateAndStyleTypes.has(names.dollars)) {
+		yield* generateTypedVar('let', names.dollars, options.scriptLang, function*() {
+			yield `${returnType}['${names.dollars}']`;
+		});
+		used.push(names.dollars);
+	}
+	yield `void [${used.join(`, `)}]${endOfLine}`;
 }
 
 function* generateTemplateCtx(
-	{ vueCompilerOptions, templateAndStyleTypes, scriptSetupRanges, fileName }: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
+	{ vueCompilerOptions, templateAndStyleTypes, scriptSetupRanges, fileName, scriptLang }: ScriptCodegenOptions,
 	selfType: string | undefined,
 ): Generator<Code> {
-	const exps: Iterable<Code>[] = [];
+	const exps: Code[] = [];
 	const emitTypes: string[] = [];
 	const propTypes: string[] = [];
 
 	if (vueCompilerOptions.petiteVueExtensions.some(ext => fileName.endsWith(ext))) {
-		exps.push([`globalThis`]);
+		exps.push(`globalThis`);
 	}
 	if (selfType) {
-		exps.push([`{} as InstanceType<__VLS_PickNotAny<typeof ${selfType}, new () => {}>>`]);
+		exps.push(asType(`InstanceType<${names.PickNotAny}<typeof ${selfType}, new () => {}>>`, scriptLang));
 	}
 	else {
-		exps.push([`{} as import('${vueCompilerOptions.lib}').ComponentPublicInstance`]);
+		exps.push(asType(`import('${vueCompilerOptions.lib}').ComponentPublicInstance`, scriptLang));
 	}
 	if (templateAndStyleTypes.has(names.StyleModules)) {
-		exps.push([`{} as ${names.StyleModules}`]);
+		exps.push(asType(typeAliasRef(names.StyleModules, scriptLang), scriptLang));
 	}
 
 	if (scriptSetupRanges?.defineEmits) {
-		const { defineEmits } = scriptSetupRanges;
-		emitTypes.push(`typeof ${defineEmits.name ?? names.emit}`);
+		emitTypes.push(`typeof ${scriptSetupRanges.defineEmits.name ?? names.emit}`);
 	}
 	if (scriptSetupRanges?.defineModel.length) {
 		emitTypes.push(`typeof ${names.modelEmit}`);
 	}
 	if (emitTypes.length) {
-		yield `type ${names.EmitProps} = __VLS_EmitsToProps<__VLS_NormalizeEmits<${emitTypes.join(` & `)}>>${endOfLine}`;
-		exps.push([`{} as { $emit: ${emitTypes.join(` & `)} }`]);
+		yield* generateTypeAlias(names.EmitProps, scriptLang, function*() {
+			yield `${names.EmitsToProps}<${names.NormalizeEmits}<${emitTypes.join(` & `)}>>`;
+		});
+		exps.push(asType(`{ $emit: ${emitTypes.join(` & `)} }`, scriptLang));
 	}
 
 	if (scriptSetupRanges?.defineProps) {
 		propTypes.push(`typeof ${scriptSetupRanges.defineProps.name ?? names.props}`);
 	}
 	if (scriptSetupRanges?.defineModel.length) {
-		propTypes.push(names.ModelProps);
+		propTypes.push(typeAliasRef(names.ModelProps, scriptLang));
 	}
 	if (emitTypes.length) {
-		propTypes.push(names.EmitProps);
+		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
 	}
 	if (propTypes.length) {
-		yield `type ${names.InternalProps} = ${propTypes.join(` & `)}${endOfLine}`;
-		exps.push([`{} as { $props: ${names.InternalProps} }`]);
-		exps.push([`{} as ${names.InternalProps}`]);
-	}
-
-	if (ctx.generatedTypes.has(names.SetupExposed)) {
-		exps.push([`{} as ${names.SetupExposed}`]);
+		exps.push(asType(`{ $props: ${propTypes.join(` & `)} }`, scriptLang));
+		exps.push(asType(propTypes.join(` & `), scriptLang));
 	}
 
 	yield `const ${names.ctx} = `;
-	yield* generateSpreadMerge(exps);
+	yield* generateSpreadMerge(...exps);
 	yield endOfLine;
 }
 
 function* generateTemplateComponents(
-	{ vueCompilerOptions, script, scriptRanges }: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
+	{ vueCompilerOptions, script, scriptRanges, localComponents, scriptLang }: ScriptCodegenOptions,
 ): Generator<Code> {
 	const types: string[] = [];
 
-	if (ctx.generatedTypes.has(names.SetupExposed)) {
-		types.push(names.SetupExposed);
+	if (localComponents.size) {
+		types.push(generateExposedType(vueCompilerOptions.lib, localComponents));
 	}
-	if (script && scriptRanges?.componentOptions?.components) {
-		const { components } = scriptRanges.componentOptions;
-		yield `const __VLS_componentsOption = `;
+	if (script && scriptRanges?.exportDefault?.options?.components) {
+		const { components } = scriptRanges.exportDefault.options;
+		yield `const ${names.componentsOption} = `;
 		yield* generateSfcBlockSection(
 			script,
 			components.start,
@@ -98,35 +161,39 @@ function* generateTemplateComponents(
 			codeFeatures.navigation,
 		);
 		yield endOfLine;
-		types.push(`typeof __VLS_componentsOption`);
+		types.push(`typeof ${names.componentsOption}`);
 	}
 
-	yield `type __VLS_LocalComponents = ${types.length ? types.join(` & `) : `{}`}${endOfLine}`;
-	yield `type __VLS_GlobalComponents = ${
-		vueCompilerOptions.target >= 3.5
+	yield* generateTypeAlias(names.LocalComponents, scriptLang, function*() {
+		yield types.length ? types.join(` & `) : `{}`;
+	});
+	yield* generateTypeAlias(names.GlobalComponents, scriptLang, function*() {
+		yield vueCompilerOptions.target >= 3.5
 			? `import('${vueCompilerOptions.lib}').GlobalComponents`
-			: `import('${vueCompilerOptions.lib}').GlobalComponents & Pick<typeof import('${vueCompilerOptions.lib}'), 'Transition' | 'TransitionGroup' | 'KeepAlive' | 'Suspense' | 'Teleport'>`
-	}${endOfLine}`;
-	yield `let ${names.components}!: __VLS_LocalComponents & __VLS_GlobalComponents${endOfLine}`;
-	yield `let ${names.intrinsics}!: ${
-		vueCompilerOptions.target >= 3.3
+			: `import('${vueCompilerOptions.lib}').GlobalComponents & Pick<typeof import('${vueCompilerOptions.lib}'), 'Transition' | 'TransitionGroup' | 'KeepAlive' | 'Suspense' | 'Teleport'>`;
+	});
+	yield* generateTypedVar('let', names.components, scriptLang, function*() {
+		yield `${typeAliasRef(names.LocalComponents, scriptLang)} & ${typeAliasRef(names.GlobalComponents, scriptLang)}`;
+	});
+	yield* generateTypedVar('let', names.intrinsics, scriptLang, function*() {
+		yield vueCompilerOptions.target >= 3.3
 			? `import('${vueCompilerOptions.lib}/jsx-runtime').JSX.IntrinsicElements`
-			: `globalThis.JSX.IntrinsicElements`
-	}${endOfLine}`;
+			: `globalThis.JSX.IntrinsicElements`;
+	});
 }
 
 function* generateTemplateDirectives(
-	{ vueCompilerOptions, script, scriptRanges }: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
+	{ vueCompilerOptions, script, scriptRanges, localDirectives, templateUnlistedDirectives, scriptLang }:
+		ScriptCodegenOptions,
 ): Generator<Code> {
 	const types: string[] = [];
 
-	if (ctx.generatedTypes.has(names.SetupExposed)) {
-		types.push(names.SetupExposed);
+	if (localDirectives.size) {
+		types.push(generateExposedType(vueCompilerOptions.lib, localDirectives));
 	}
-	if (script && scriptRanges?.componentOptions?.directives) {
-		const { directives } = scriptRanges.componentOptions;
-		yield `const __VLS_directivesOption = `;
+	if (script && scriptRanges?.exportDefault?.options?.directives) {
+		const { directives } = scriptRanges.exportDefault.options;
+		yield `const ${names.directivesOption} = `;
 		yield* generateSfcBlockSection(
 			script,
 			directives.start,
@@ -134,30 +201,24 @@ function* generateTemplateDirectives(
 			codeFeatures.navigation,
 		);
 		yield endOfLine;
-		types.push(`__VLS_ResolveDirectives<typeof __VLS_directivesOption>`);
+		// The template reads the directives that resolve to a listed key of the option by that key; only those whose
+		// key the syntax of the option does not show are resolved by its type, from the keys the template searches.
+		if (templateUnlistedDirectives.size) {
+			const searched = [...templateUnlistedDirectives].map(([name, keys]) =>
+				`${JSON.stringify(name)}: [${keys.map(key => JSON.stringify(key)).join(`, `)}]`
+			);
+			types.push(`${names.ResolveDirectives}<typeof ${names.directivesOption}, { ${searched.join(`, `)} }>`);
+		}
 	}
 
-	yield `type __VLS_LocalDirectives = ${types.length ? types.join(` & `) : `{}`}${endOfLine}`;
-	yield `let ${names.directives}!: __VLS_LocalDirectives & import('${vueCompilerOptions.lib}').GlobalDirectives${endOfLine}`;
+	yield* generateTypeAlias(names.LocalDirectives, scriptLang, function*() {
+		yield types.length ? types.join(` & `) : `{}`;
+	});
+	yield* generateTypedVar('let', names.directives, scriptLang, function*() {
+		yield `${typeAliasRef(names.LocalDirectives, scriptLang)} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
+	});
 }
 
-function* generateSetupExposed(
-	{ vueCompilerOptions, exposed }: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
-): Generator<Code> {
-	if (!exposed.size) {
-		return;
-	}
-	ctx.generatedTypes.add(names.SetupExposed);
-
-	yield `type ${names.SetupExposed} = import('${vueCompilerOptions.lib}').ShallowUnwrapRef<{${newLine}`;
-	for (const bindingName of exposed) {
-		const token = Symbol(bindingName.length);
-		yield ['', undefined, 0, { __linkedToken: token }];
-		yield `${bindingName}: typeof `;
-		yield ['', undefined, 0, { __linkedToken: token }];
-		yield bindingName;
-		yield endOfLine;
-	}
-	yield `}>${endOfLine}`;
+function generateExposedType(lib: string, bindings: Set<string>): string {
+	return `import('${lib}').ShallowUnwrapRef<{\n${[...bindings].map(name => `${name}: typeof ${name};`).join(`\n`)}\n}>`;
 }

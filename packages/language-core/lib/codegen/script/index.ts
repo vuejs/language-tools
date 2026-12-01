@@ -1,27 +1,33 @@
 import * as path from 'path-browserify';
 import type { ScriptRanges } from '../../parsers/scriptRanges';
 import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
-import type { Code, Sfc, SfcBlock, VueCompilerOptions } from '../../types';
+import type { Code, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
-import * as names from '../names';
-import { endOfLine, generateSfcBlockSection, newLine } from '../utils';
-import { endBoundary, startBoundary } from '../utils/boundary';
+import { names } from '../names';
+import { asType, endOfLine, generateSfcBlockSection, generateSfcBlockSectionEnd, newLine } from '../utils';
+import { Boundary } from '../utils/boundary';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
-import { generateGeneric, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
+import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
 import { generateTemplate } from './template';
-
-const exportExpression = `{} as typeof ${names._export}`;
 
 export interface ScriptCodegenOptions {
 	vueCompilerOptions: VueCompilerOptions;
-	script: Sfc['script'];
-	scriptSetup: Sfc['scriptSetup'];
+	script: IRScript | undefined;
+	scriptSetup: IRScriptSetup | undefined;
 	fileName: string;
+	scriptLang: string;
 	scriptRanges: ScriptRanges | undefined;
 	scriptSetupRanges: ScriptSetupRanges | undefined;
 	templateAndStyleTypes: Set<string>;
 	templateAndStyleCodes: Code[];
-	exposed: Set<string>;
+	/** Type queries that link template and style reads of shadowed bindings back to the setup bindings. */
+	templateAndStyleBindingReferences: Code[];
+	setupBindings: Set<string>;
+	localComponents: Set<string>;
+	localDirectives: Set<string>;
+	// The keys searched for each template directive that the `directives` option resolves only by its type.
+	templateUnlistedDirectives: Map<string, string[]>;
+	dotValueBindings: Set<string>;
 }
 
 export { generate as generateScript };
@@ -37,6 +43,7 @@ function* generateWorker(
 	ctx: ScriptCodegenContext,
 ): Generator<Code> {
 	const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName } = options;
+	const exportExpression = asType(`typeof ${names.export}`, options.scriptLang);
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
@@ -50,20 +57,25 @@ function* generateWorker(
 			src = src.slice(0, -'.tsx'.length) + '.jsx';
 		}
 
-		yield `import __VLS_default from `;
-		const token = yield* startBoundary('main', script.src.offset, {
-			...codeFeatures.all,
-			...src !== script.src.text ? codeFeatures.navigationWithoutRename : {},
-		});
+		yield `import ${names.src} from `;
+		const boundary = yield* Boundary.start(
+			'main',
+			script.src.offset,
+			script.src.offset + script.src.text.length,
+			{
+				...codeFeatures.all,
+				...src !== script.src.text ? codeFeatures.navigationWithoutRename : {},
+			},
+		);
 		yield `'`;
-		yield [src.slice(0, script.src.text.length), 'main', script.src.offset, { __combineToken: token }];
+		yield [src.slice(0, script.src.text.length), 'main', script.src.offset, boundary.features];
 		yield src.slice(script.src.text.length);
 		yield `'`;
-		yield endBoundary(token, script.src.offset + script.src.text.length);
+		yield boundary.end();
 		yield endOfLine;
-		yield `export default __VLS_default;${endOfLine}`;
+		yield `export default ${names.src}${endOfLine}`;
 
-		yield* generateTemplate(options, ctx, '__VLS_default');
+		yield* generateTemplate(options, names.src);
 	}
 	// <script> + <script setup>
 	else if (script && scriptRanges && scriptSetup && scriptSetupRanges) {
@@ -79,16 +91,18 @@ function* generateWorker(
 				scriptRanges,
 				exportDefault,
 				vueCompilerOptions,
-				selfType = '__VLS_self',
+				selfType = names.self,
+				exportExpression,
 			);
 		}
 		else {
-			yield* generateSfcBlockSection(script, 0, script.content.length, codeFeatures.all);
+			yield* generateSfcBlockSectionEnd(script, 0, script.content.length, codeFeatures.all);
 			yield `export default ${exportExpression}${endOfLine}`;
 		}
 
 		// <script setup>
-		yield* generateExportDeclareEqual(scriptSetup, names._export);
+		yield* generateMacros(options);
+		yield* generateExportDeclareEqual(scriptSetup, names.export);
 		if (scriptSetup.generic) {
 			yield* generateGeneric(
 				options,
@@ -101,7 +115,7 @@ function* generateWorker(
 					ctx,
 					scriptSetup,
 					scriptSetupRanges,
-					generateTemplate(options, ctx, selfType),
+					generateTemplate(options, selfType),
 				),
 			);
 		}
@@ -112,7 +126,7 @@ function* generateWorker(
 				ctx,
 				scriptSetup,
 				scriptSetupRanges,
-				generateTemplate(options, ctx, selfType),
+				generateTemplate(options, selfType),
 				[`return `],
 			);
 			yield `})()${endOfLine}`;
@@ -121,9 +135,10 @@ function* generateWorker(
 	// only <script setup>
 	else if (scriptSetup && scriptSetupRanges) {
 		yield* generateScriptSetupImports(scriptSetup, scriptSetupRanges);
+		yield* generateMacros(options);
 
 		if (scriptSetup.generic) {
-			yield* generateExportDeclareEqual(scriptSetup, names._export);
+			yield* generateExportDeclareEqual(scriptSetup, names.export);
 			yield* generateGeneric(
 				options,
 				ctx,
@@ -135,7 +150,7 @@ function* generateWorker(
 					ctx,
 					scriptSetup,
 					scriptSetupRanges,
-					generateTemplate(options, ctx),
+					generateTemplate(options),
 				),
 			);
 		}
@@ -146,8 +161,8 @@ function* generateWorker(
 				ctx,
 				scriptSetup,
 				scriptSetupRanges,
-				generateTemplate(options, ctx),
-				generateExportDeclareEqual(scriptSetup, names._export),
+				generateTemplate(options),
+				generateExportDeclareEqual(scriptSetup, names.export),
 			);
 		}
 		yield `export default ${exportExpression}${endOfLine}`;
@@ -162,15 +177,16 @@ function* generateWorker(
 				scriptRanges,
 				exportDefault,
 				vueCompilerOptions,
-				names._export,
-				generateTemplate(options, ctx, names._export),
+				names.export,
+				exportExpression,
+				generateTemplate(options, names.export),
 			);
 		}
 		else {
-			yield* generateSfcBlockSection(script, 0, script.content.length, codeFeatures.all);
-			yield* generateExportDeclareEqual(script, names._export);
+			yield* generateSfcBlockSectionEnd(script, 0, script.content.length, codeFeatures.all);
+			yield* generateExportDeclareEqual(script, names.export);
 			yield `(await import('${vueCompilerOptions.lib}')).defineComponent({})${endOfLine}`;
-			yield* generateTemplate(options, ctx, names._export);
+			yield* generateTemplate(options, names.export);
 			yield `export default ${exportExpression}${endOfLine}`;
 		}
 	}
@@ -180,14 +196,15 @@ function* generateWorker(
 
 function* generateScriptWithExportDefault(
 	ctx: ScriptCodegenContext,
-	script: NonNullable<Sfc['script']>,
+	script: IRScript,
 	scriptRanges: ScriptRanges,
 	exportDefault: NonNullable<ScriptRanges['exportDefault']>,
 	vueCompilerOptions: VueCompilerOptions,
 	varName: string,
+	exportExpression: string,
 	templateGenerator?: Generator<Code>,
 ): Generator<Code> {
-	const { componentOptions } = scriptRanges;
+	const componentOptions = scriptRanges.exportDefault?.options;
 	const { expression, isObjectLiteral } = componentOptions ?? exportDefault;
 
 	let wrapLeft: string | undefined;
@@ -231,7 +248,7 @@ function* generateScriptWithExportDefault(
 		yield* generateSfcBlockSection(script, expression.start, expression.end, codeFeatures.all);
 	}
 	yield endOfLine;
-	yield* generateSfcBlockSection(script, exportDefault.end, script.content.length, codeFeatures.all);
+	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
 }
 
 function* generateGlobalTypesReference(
@@ -262,10 +279,10 @@ function* generateGlobalTypesReference(
 	}
 }
 
-function* generateExportDeclareEqual(block: SfcBlock, name: string): Generator<Code> {
+function* generateExportDeclareEqual(block: IRBlock, name: string): Generator<Code> {
 	yield `const `;
-	const token = yield* startBoundary(block.name, 0, codeFeatures.doNotReportTs6133);
+	const boundary = yield* Boundary.start(block.name, 0, block.content.length, codeFeatures.doNotReportTs6133);
 	yield name;
-	yield endBoundary(token, block.content.length);
+	yield boundary.end();
 	yield ` = `;
 }
