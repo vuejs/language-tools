@@ -626,6 +626,101 @@ test.fails('Same Name Shorthand', async () => {
 	]);
 });
 
+// from #6280: an imported binding that the template narrows, read in two closures
+test('#6237', async () => {
+	await prepareDocument('tsconfigProject/constants.ts', 'typescript', 'export const options = { mode: 0 };');
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
+import { options } from './constants';
+</script>
+<template>
+<button @click="() => opt|ions.mode" />
+<button @click="() => { options.mode; }" />
+</template>`,
+		),
+	).toEqual([
+		'tsconfigProject/fixture.vue:1:9-1:16 -> options as NEW',
+		'tsconfigProject/fixture.vue:4:22-4:29 -> NEW',
+		'tsconfigProject/fixture.vue:5:24-5:31 -> NEW',
+	]);
+});
+
+test('Narrowed setup binding', async () => {
+	// the declaration, the reads of the template (one in a closure), and the read of the style
+	const content = `<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`;
+	for (const search of ['const maybe', '{{ maybe', 'v-bind(maybe']) {
+		const offset = content.indexOf(search) + search.length - 'maybe'.length;
+		expect(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				content.slice(0, offset) + '|' + content.slice(offset),
+			),
+		).toEqual([
+			'tsconfigProject/fixture.vue:10:20-10:25 -> NEW',
+			'tsconfigProject/fixture.vue:1:6-1:11 -> NEW',
+			'tsconfigProject/fixture.vue:5:12-5:17 -> NEW',
+			'tsconfigProject/fixture.vue:5:22-5:27 -> NEW',
+			'tsconfigProject/fixture.vue:6:23-6:28 -> NEW',
+		]);
+	}
+});
+
+test('Directive', async () => {
+	// A rename writes the new name as it is typed, which would not be a directive in the template
+	// (`vFoo` for `v-foo`), so the template uses of a directive are not renamed; references reach them.
+	const options = `<script lang="ts">
+const myDir = { mounted() {} };
+export default {
+	directives: { myDir },
+};
+</script>
+
+<template>
+	<div v-my-dir></div>
+</template>
+`;
+	expect(
+		await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', options.replace('{ myDir', '{ |myDir')),
+	).toEqual([
+		'tsconfigProject/fixture.vue:1:6-1:11 -> NEW',
+		'tsconfigProject/fixture.vue:3:15-3:20 -> myDir: NEW',
+	]);
+	const setup = `<script setup lang="ts">
+const vMyDir = { mounted() {} };
+</script>
+
+<template>
+	<div v-my-dir></div>
+</template>
+`;
+	expect(
+		await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', setup.replace('const vMyDir', 'const |vMyDir')),
+	).toEqual(['tsconfigProject/fixture.vue:1:6-1:12 -> NEW']);
+	expect(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			setup.replace('<div v-my-dir', '<div |v-my-dir'),
+		),
+	).toEqual([]);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 test('Setup binding access positions', async () => {

@@ -548,7 +548,13 @@
 			"path": "./#625/tsconfig.json"
 		},
 		{
+			"path": "./#6267/tsconfig.json"
+		},
+		{
 			"path": "./#6275/tsconfig.json"
+		},
+		{
+			"path": "./#6280/tsconfig.json"
 		},
 		{
 			"path": "./#6288/tsconfig.json"
@@ -612,6 +618,9 @@
 		},
 		{
 			"path": "./_failed_fragment_props/tsconfig.json"
+		},
+		{
+			"path": "./_failed_templateNarrowing/tsconfig.json"
 		},
 		{
 			"path": "./_failed_vueIgnoreScope/tsconfig.json"
@@ -728,6 +737,12 @@
 			"path": "./noPropertyAccessFromIndexSignature/tsconfig.json"
 		},
 		{
+			"path": "./propDefaults/tsconfig.json"
+		},
+		{
+			"path": "./propDefaults_target3.5/tsconfig.json"
+		},
+		{
 			"path": "./pug/tsconfig.json"
 		},
 		{
@@ -744,6 +759,9 @@
 		},
 		{
 			"path": "./script_src/tsconfig.json"
+		},
+		{
+			"path": "./slot-parameter-types/tsconfig.json"
 		},
 		{
 			"path": "./slots/tsconfig.json"

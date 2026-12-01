@@ -165,6 +165,32 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
+test('Narrowed setup binding', async () => {
+	const content = `<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`;
+	for (const search of ['{{ maybe', '=> maybe', 'v-bind(maybe']) {
+		const offset = content.indexOf(search) + search.length - 'maybe'.length;
+		expect(
+			await requestDefinition(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				content.slice(0, offset) + '|' + content.slice(offset),
+			),
+		).toEqual(['tsconfigProject/fixture.vue:1:6-1:11']);
+	}
+});
+
 async function requestDefinition(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	expect(offset).toBeGreaterThanOrEqual(0);

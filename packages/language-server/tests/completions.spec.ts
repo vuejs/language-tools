@@ -788,6 +788,24 @@ test('#2454', async () => {
 	);
 });
 
+test('Directives of the directives option', async () => {
+	const content = `
+		<script lang="ts">
+		const myDir = {};
+		export default {
+			directives: { myDir, Focus: {}, 'kebab-dir': {} },
+		};
+		</script>
+
+		<template>
+		<div v-|></div>
+		</template>
+	`;
+	for (const label of ['v-my-dir', 'v-focus', 'v-kebab-dir']) {
+		await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, label);
+	}
+});
+
 test.skip('#2511', async () => {
 	await prepareDocument('tsconfigProject/component-for-auto-import.vue', 'vue', `<script setup lang="ts"></script>`);
 	expect(

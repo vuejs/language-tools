@@ -508,6 +508,9 @@ describe('vue-component-meta', async () => {
 		expect(props(await getMeta('reference-type-props/component-quoted-default.vue'))['foo-bar']).toMatchObject({
 			default: '1',
 		});
+		const destructured = props(await getMeta('reference-type-props/component-destructure-quoted.vue'));
+		expect(destructured.foo).toMatchObject({ default: '1' });
+		expect(destructured['foo-bar']).toMatchObject({ default: '[2]' });
 	});
 
 	test('reference-type-events w/ generic', async () => {

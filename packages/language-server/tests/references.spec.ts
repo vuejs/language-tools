@@ -90,6 +90,34 @@ test('v-bind shorthand', async () => {
 	`);
 });
 
+test('Narrowed setup binding', async () => {
+	expect(
+		await requestReferences(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
+const |maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`,
+		),
+	).toEqual([
+		'tsconfigProject/fixture.vue:10:20-10:25',
+		'tsconfigProject/fixture.vue:1:6-1:11',
+		'tsconfigProject/fixture.vue:5:12-5:17',
+		'tsconfigProject/fixture.vue:5:22-5:27',
+		'tsconfigProject/fixture.vue:6:23-6:28',
+	]);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {
