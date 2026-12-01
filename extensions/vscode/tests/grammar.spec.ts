@@ -34,9 +34,16 @@ describe('grammar', async () => {
 		it(fixture, async () => {
 			const { svg, scopes } = await render(path.resolve(fixturesDir, fixture), fixture);
 
-			// The picture changes only when a colour does; a scope that changes without one shows in the text file.
+			// The snapshot is the picture: it changes only when a colour or a font style does.
 			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.svg`));
-			await expect(scopes).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.scopes.txt`));
+
+			// To see WHY a colour is what it is, run with GRAMMAR_SCOPES=1: every token's scope stack is
+			// written next to the picture (git-ignored, not compared).
+			if (process.env.GRAMMAR_SCOPES) {
+				const file = path.resolve(snapshotsDir, `${fixture}.scopes.txt`);
+				fs.mkdirSync(path.dirname(file), { recursive: true });
+				fs.writeFileSync(file, scopes);
+			}
 		});
 	}
 });

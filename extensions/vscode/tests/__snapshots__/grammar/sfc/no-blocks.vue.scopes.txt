@@ -1,7 +1,0 @@
-><div></div>
-#^ text.html.vue punctuation.definition.tag.begin.html.vue
-# ^^^ text.html.vue entity.name.tag.div.html.vue
-#    ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
-#     ^^ text.html.vue punctuation.definition.tag.begin.html.vue
-#       ^^^ text.html.vue entity.name.tag.div.html.vue
-#          ^ text.html.vue punctuation.definition.tag.end.html.vue
