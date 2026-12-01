@@ -261,6 +261,10 @@ export function createTemplateCodegenContext() {
 	// bindings; they are emitted outside of it.
 	const bindingReferences: Code[] = [];
 
+	// The keys searched for each directive whose key the syntax of the `directives` option does not show, by the
+	// name the template reads it by; the type of the option resolves them.
+	const unlistedDirectives = new Map<string, string[]>();
+
 	// conditions -----------------------------------------------------------------
 
 	// Active branch conditions; inline-handler closures replay the guards of the ones that they do not keep.
@@ -363,6 +367,7 @@ export function createTemplateCodegenContext() {
 		accessVariable,
 		generateAutoImport,
 		bindingReferences,
+		unlistedDirectives,
 		conditions,
 		addCondition,
 		generateConditionGuards,

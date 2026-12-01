@@ -22,7 +22,12 @@ export function* generateTemplate(
 	yield* generateTemplateComponents(options);
 	yield* generateTemplateDirectives(options);
 
-	yield `void ${names.ctx}, ${names.components}, ${names.intrinsics}, ${names.directives}${endOfLine}`;
+	const declared = [names.ctx, names.components, names.intrinsics, names.directives];
+	// The template reads the `directives` option only for the directives it uses.
+	if (options.script && options.scriptRanges?.exportDefault?.options?.directives) {
+		declared.push(names.directivesOption);
+	}
+	yield `void ${declared.join(`, `)}${endOfLine}`;
 
 	// The template renders after setup, so it runs in its own function: the bindings
 	// it reads take their render-time types, not the narrowing at the end of setup.
@@ -178,7 +183,8 @@ function* generateTemplateComponents(
 }
 
 function* generateTemplateDirectives(
-	{ vueCompilerOptions, script, scriptRanges, localDirectives, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, script, scriptRanges, localDirectives, templateUnlistedDirectives, scriptLang }:
+		ScriptCodegenOptions,
 ): Generator<Code> {
 	const types: string[] = [];
 
@@ -195,7 +201,14 @@ function* generateTemplateDirectives(
 			codeFeatures.navigation,
 		);
 		yield endOfLine;
-		types.push(`${names.ResolveDirectives}<typeof ${names.directivesOption}>`);
+		// The template reads the directives that resolve to a listed key of the option by that key; only those whose
+		// key the syntax of the option does not show are resolved by its type, from the keys the template searches.
+		if (templateUnlistedDirectives.size) {
+			const searched = [...templateUnlistedDirectives].map(([name, keys]) =>
+				`${JSON.stringify(name)}: [${keys.map(key => JSON.stringify(key)).join(`, `)}]`
+			);
+			types.push(`${names.ResolveDirectives}<typeof ${names.directivesOption}, { ${searched.join(`, `)} }>`);
+		}
 	}
 
 	yield* generateTypeAlias(names.LocalDirectives, scriptLang, function*() {

@@ -1563,6 +1563,46 @@ div { color: v-bind(|maybe); }
 	}
 });
 
+test('Directive', async () => {
+	// A rename writes the new name as it is typed, which would not be a directive in the template
+	// (`vFoo` for `v-foo`), so the template uses of a directive are not renamed; references reach them.
+	const options = `<script lang="ts">
+const myDir = { mounted() {} };
+export default {
+	directives: { myDir },
+};
+</script>
+
+<template>
+	<div v-my-dir></div>
+</template>
+`;
+	const result = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		options.replace('{ myDir', '{ |myDir'),
+	);
+	expect(toRanges(result.locs)).toEqual([
+		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:7-2:12', '4:16-4:21'] },
+	]);
+	const setup = `<script setup lang="ts">
+const vMyDir = { mounted() {} };
+</script>
+
+<template>
+	<div v-my-dir></div>
+</template>
+`;
+	const setupResult = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		setup.replace('const vMyDir', 'const |vMyDir'),
+	);
+	expect(toRanges(setupResult.locs)).toEqual([
+		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:7-2:13'] },
+	]);
+});
+
 function toRanges(locations: ts.server.protocol.SpanGroup[]) {
 	return locations.map(({ file, locs }) => ({
 		file,
