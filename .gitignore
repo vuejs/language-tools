@@ -5,9 +5,6 @@ node_modules
 
 extensions/vscode/types
 extensions/vscode/out
-extensions/vscode/tests/embeddedGrammars/*.tmLanguage.json
-extensions/vscode/tests/themes/*.json
-!extensions/vscode/tests/themes/_lock.json
 packages/*/*.d.ts
 packages/*/*.js
 packages/*/*.map

@@ -22,14 +22,4 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # The grammars and themes the grammar tests fetch from microsoft/vscode, by checksum.
-      # A restored file is still verified against its lock; a missing one is downloaded.
-      - uses: actions/cache@v6
-        with:
-          path: |
-            extensions/vscode/tests/embeddedGrammars/*.tmLanguage.json
-            extensions/vscode/tests/themes/*.json
-          key: grammar-test-files-${{ hashFiles('extensions/vscode/tests/embeddedGrammars/_lock.json', 'extensions/vscode/tests/themes/_lock.json') }}
-          enableCrossOsArchive: true
-
       - run: npm run test

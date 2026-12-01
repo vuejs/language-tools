@@ -1,0 +1,78 @@
+{
+	"fetched": [
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/css/syntaxes/css.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/css.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html-derivative.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/html-derivative.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/html/syntaxes/html.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/html.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScript.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/javascript.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/javascript/syntaxes/JavaScriptReact.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/javascriptreact.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/pug/syntaxes/pug.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/pug.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/scss/syntaxes/scss.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/scss.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScript.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/typescript.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/typescript-basics/syntaxes/TypeScriptReact.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/typescriptreact.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/dark_modern.json",
+			"file": "extensions/vscode/tests/themes/dark_modern.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/dark_plus.json",
+			"file": "extensions/vscode/tests/themes/dark_plus.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/dark_vs.json",
+			"file": "extensions/vscode/tests/themes/dark_vs.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/light_modern.json",
+			"file": "extensions/vscode/tests/themes/light_modern.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/light_plus.json",
+			"file": "extensions/vscode/tests/themes/light_plus.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/light_vs.json",
+			"file": "extensions/vscode/tests/themes/light_vs.json"
+		}
+	],
+	"adapted": [
+		{
+			"repo": "microsoft/TypeScript",
+			"path": "src/services/types.ts",
+			"adaptedIn": "lint/typescript-services-types-rule.ts",
+			"commit": "96acaa52902feb1320e1d8ec8936b8669cca447d"
+		},
+		{
+			"repo": "microsoft/vscode-html-languageservice",
+			"path": "src/services/htmlFormatter.ts",
+			"adaptedIn": "packages/language-service/lib/htmlFormatter.ts",
+			"commit": "a134f3050c22fe80954241467cd429811792a81d"
+		}
+	]
+}

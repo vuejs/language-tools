@@ -3,24 +3,25 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createGrammarSvg } from './grammarSvg';
 
-const grammarsSync = import('../scripts/grammars-sync');
 const fixturesDir = path.resolve(__dirname, './grammarFixtures');
 const embeddedFixturesDir = path.resolve(__dirname, './embeddedGrammarFixtures');
-const embeddedGrammarsDir = path.resolve(__dirname, './embeddedGrammars');
 const snapshotsDir = path.resolve(__dirname, './__snapshots__');
 const packageJsonPath = path.resolve(__dirname, '../package.json');
+const root = path.resolve(__dirname, '../../..');
 
 // Every fixture is drawn the way VS Code draws it: with the grammars VS Code ships for the embedded languages
 // (without them a `<template>` body or a `<script>` body has no scopes of its own, and nothing to look at).
-const grammarsSvg = grammarsSync.then(() =>
-	createGrammarSvg(packageJsonPath, {
-		themes: ['dark_modern', 'light_modern'],
-		themesDir: path.resolve(__dirname, './themes'),
-		extraGrammarPaths: (JSON.parse(
-			fs.readFileSync(path.resolve(embeddedGrammarsDir, './_lock.json'), 'utf8'),
-		) as { file: string }[]).map(({ file }) => path.resolve(embeddedGrammarsDir, file)),
-	})
+// Those grammars and the themes are the files scripts/upstream.json lists as fetched.
+const upstream: { fetched: { file: string }[] } = JSON.parse(
+	fs.readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
 );
+const grammarsSvg = createGrammarSvg(packageJsonPath, {
+	themes: ['dark_modern', 'light_modern'],
+	themesDir: path.resolve(__dirname, './themes'),
+	extraGrammarPaths: upstream.fetched
+		.filter(({ file }) => file.endsWith('.tmLanguage.json'))
+		.map(({ file }) => path.resolve(root, file)),
+});
 
 describe('grammar', async () => {
 	const { render } = await grammarsSvg;
