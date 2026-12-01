@@ -117,14 +117,15 @@ declare global {
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
-	// The entries of a `directives` option by the name the template reads them by: the camelized `v-` name. Vue searches
-	// the option by the name a template uses, its camelized and its capitalized camelized form, which all map to that name.
-	type __VLS_ResolveDirectives<T> = {
-		[K in keyof T & string as `v${Capitalize<__VLS_Camelize<K>>}`]: T[K];
+	// The entries of a `directives` option by the names of `Searched`, each the entry of the first key in its list that
+	// the option has; the names and keys are given by the template, which searches the keys like Vue does.
+	type __VLS_ResolveDirectives<T, Searched extends Record<string, string[]>> = {
+		[N in keyof Searched as [__VLS_FirstKey<T, Searched[N]>] extends [never] ? never : N]: T[
+			__VLS_FirstKey<T, Searched[N]> & keyof T
+		];
 	};
-	type __VLS_Camelize<S extends string> = S extends `${infer Head}-${infer Tail}`
-		? `${Head}${Capitalize<__VLS_Camelize<Tail>>}`
-		: S;
+	type __VLS_FirstKey<T, Keys> = Keys extends [infer K, ...infer Rest] ? K extends keyof T ? K : __VLS_FirstKey<T, Rest>
+		: never;
 	type __VLS_PrettifyGlobal<T> = (T extends any ? { [K in keyof T]: T[K] } : { [K in keyof T as K]: T[K] }) & {};
 
 	// hooks are called with their own arity; those taking fewer than (el, binding) are padded so the binding can be passed

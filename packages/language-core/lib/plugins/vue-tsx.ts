@@ -10,6 +10,7 @@ import { parseScriptSetupRanges } from '../parsers/scriptSetupRanges';
 import { BindingFlag } from '../parsers/utils';
 import { parseVueCompilerOptions } from '../parsers/vueCompilerOptions';
 import type { IR, VueCompilerOptions, VueLanguagePlugin } from '../types';
+import { getNodeText } from '../utils/shared';
 import { computedSet } from '../utils/signals';
 
 export const serviceScriptRE = /^script_(?:js|jsx|ts|tsx)$/;
@@ -180,6 +181,32 @@ function useCodegen(
 		return capitalize(camelize(name));
 	});
 
+	// The keys that the syntax of the `directives` option lists, and whether they are all of its keys: not when it
+	// has a spread or a computed key, or is not an object literal.
+	const getDirectivesOptionKeys = computed(() => {
+		const option = getScriptRanges()?.exportDefault?.options?.directives;
+		if (!option) {
+			return;
+		}
+		const keys = new Set<string>();
+		let complete = ts.isObjectLiteralExpression(option.node);
+		if (ts.isObjectLiteralExpression(option.node)) {
+			for (const property of option.node.properties) {
+				const name = ts.isSpreadAssignment(property) ? undefined : property.name;
+				if (name && ts.isIdentifier(name)) {
+					keys.add(getNodeText(ts, name, ir.script!.ast));
+				}
+				else if (name && ts.isStringLiteral(name)) {
+					keys.add(name.text);
+				}
+				else {
+					complete = false;
+				}
+			}
+		}
+		return { keys, complete };
+	});
+
 	const generateTemplatePass = (dotValueBindings: Set<string>) => {
 		if (getResolvedOptions().skipTemplateCodegen || !ir.template) {
 			return;
@@ -196,6 +223,7 @@ function useCodegen(
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
 			localDirectives: getLocalDirectives(),
+			directivesOptionKeys: getDirectivesOptionKeys(),
 			dotValueBindings,
 			hasDefineSlots: hasDefineSlots(),
 			propsAssignName: getSetupPropsAssignName(),
@@ -301,6 +329,7 @@ function useCodegen(
 				...getGeneratedStyle()?.codes ?? [],
 				...getGeneratedTemplate()?.codes ?? [],
 			],
+			templateUnlistedDirectives: getGeneratedTemplate()?.unlistedDirectives ?? new Map(),
 			templateAndStyleBindingReferences: [
 				...getGeneratedStyle()?.bindingReferences ?? [],
 				...getGeneratedTemplate()?.bindingReferences ?? [],

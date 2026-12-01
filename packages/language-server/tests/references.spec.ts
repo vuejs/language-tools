@@ -313,6 +313,31 @@ test('Declared event prop', async () => {
 	`);
 });
 
+test('Directive of the directives option', async () => {
+	const content = `<script lang="ts">
+const myDir = { mounted() {} };
+export default {
+	directives: { myDir, Focus: { mounted() {} } },
+};
+</script>
+
+<template>
+	<div v-my-dir v-focus></div>
+</template>
+`;
+	expect(await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('{ myDir,', '{ |myDir,')))
+		.toEqual([
+			'2:7 const myDir = { mounted() {} };',
+			'4:16 directives: { myDir, Focus: { mounted() {} } },',
+			'9:7 <div v-my-dir v-focus></div>',
+		]);
+	expect(await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('Focus:', '|Focus:')))
+		.toEqual([
+			'4:23 directives: { myDir, Focus: { mounted() {} } },',
+			'9:16 <div v-my-dir v-focus></div>',
+		]);
+});
+
 test('Directive of a setup binding', async () => {
 	const content = `<script setup lang="ts">
 const vMyDir = { mounted() {} };

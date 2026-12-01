@@ -21,6 +21,8 @@ export interface TemplateCodegenOptions {
 	setupBindings: Set<string>;
 	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
 	localDirectives: Set<string>;
+	// The keys that the syntax of the `directives` option lists, and whether they are all of its keys.
+	directivesOptionKeys: { keys: Set<string>; complete: boolean } | undefined;
 	// Bindings narrowed at least once anywhere in the template/styles; every
 	// access of these is emitted with `.value`. Collected by a first codegen pass.
 	dotValueBindings: Set<string>;

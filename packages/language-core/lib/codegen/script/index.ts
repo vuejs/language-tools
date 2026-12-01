@@ -25,6 +25,8 @@ export interface ScriptCodegenOptions {
 	setupBindings: Set<string>;
 	localComponents: Set<string>;
 	localDirectives: Set<string>;
+	// The keys searched for each template directive that the `directives` option resolves only by its type.
+	templateUnlistedDirectives: Map<string, string[]>;
 	dotValueBindings: Set<string>;
 }
 

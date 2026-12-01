@@ -208,6 +208,25 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
+test('Directive of the directives option', async () => {
+	const content = `<script lang="ts">
+const myDir = { mounted() {} };
+export default {
+	directives: { myDir, Focus: { mounted() {} } },
+};
+</script>
+
+<template>
+	<div v-my-dir v-focus></div>
+</template>
+`;
+	const positions = async (content: string) =>
+		(await requestDefinition('tsconfigProject/fixture.vue', 'vue', content))
+			.map(({ start }: any) => `${start.line}:${start.offset}`);
+	expect(await positions(content.replace('<div v-my-dir', '<div |v-my-dir'))).toEqual(['4:16']);
+	expect(await positions(content.replace('v-focus', '|v-focus'))).toEqual(['4:23']);
+});
+
 test('Directive of a setup binding', async () => {
 	const content = `<script setup lang="ts">
 const vMyDir = { mounted() {} };
