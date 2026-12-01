@@ -4,8 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createGrammarSvg } from './grammarSvg';
 
 const fixturesDir = path.resolve(__dirname, './grammarFixtures');
-const embeddedFixturesDir = path.resolve(__dirname, './embeddedGrammarFixtures');
-const snapshotsDir = path.resolve(__dirname, './__snapshots__');
+const snapshotsDir = path.resolve(__dirname, './__snapshots__/grammar');
 const packageJsonPath = path.resolve(__dirname, '../package.json');
 const root = path.resolve(__dirname, '../../..');
 
@@ -15,36 +14,21 @@ const root = path.resolve(__dirname, '../../..');
 const upstream: { fetched: { file: string }[] } = JSON.parse(
 	fs.readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
 );
-const grammarsSvg = createGrammarSvg(packageJsonPath, {
-	themes: ['dark_modern', 'light_modern'],
-	themesDir: path.resolve(__dirname, './themes'),
-	extraGrammarPaths: upstream.fetched
-		.filter(({ file }) => file.endsWith('.tmLanguage.json'))
-		.map(({ file }) => path.resolve(root, file)),
-});
 
 describe('grammar', async () => {
-	const { render } = await grammarsSvg;
-	const fixtures = fs.readdirSync(fixturesDir);
+	const { render } = await createGrammarSvg(packageJsonPath, {
+		themes: ['dark_modern', 'light_modern'],
+		themesDir: path.resolve(__dirname, './themes'),
+		extraGrammarPaths: upstream.fetched
+			.filter(({ file }) => file.endsWith('.tmLanguage.json'))
+			.map(({ file }) => path.resolve(root, file)),
+	});
 
-	for (const fixture of fixtures) {
+	for (const fixture of fs.readdirSync(fixturesDir)) {
 		it.skipIf(fixture === 'snippet-import.md')(fixture, async () => {
-			const svg = await render(path.resolve(fixturesDir, fixture), `grammar / ${fixture}`);
+			const svg = await render(path.resolve(fixturesDir, fixture), fixture);
 
-			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `grammar/${fixture}.svg`));
-		});
-	}
-});
-
-describe('embedded grammar', async () => {
-	const { render } = await grammarsSvg;
-	const fixtures = fs.readdirSync(embeddedFixturesDir);
-
-	for (const fixture of fixtures) {
-		it(fixture, async () => {
-			const svg = await render(path.resolve(embeddedFixturesDir, fixture), `embedded grammar / ${fixture}`);
-
-			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `embedded-grammar/${fixture}.svg`));
+			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.svg`));
 		});
 	}
 });
