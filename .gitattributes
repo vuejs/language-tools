@@ -1,3 +1,6 @@
+# Text files are LF in the repository and in every checkout, on Windows too.
+* text=auto eol=lf
+
 # Written by a tool, not by hand: collapsed in GitHub's diffs and left out of its language statistics.
 
 # copied as they are from upstream by scripts/sync-upstream.ts
