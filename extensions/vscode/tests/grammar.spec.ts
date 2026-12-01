@@ -1,42 +1,34 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createGrammarSnapshot } from 'vscode-tmlanguage-snapshot';
+import { createGrammarSvg } from './grammarSvg';
 
 const fixturesDir = path.resolve(__dirname, './grammarFixtures');
-const embeddedFixturesDir = path.resolve(__dirname, './embeddedGrammarFixtures');
+const snapshotsDir = path.resolve(__dirname, './__snapshots__/grammar');
 const packageJsonPath = path.resolve(__dirname, '../package.json');
+const root = path.resolve(__dirname, '../../..');
+
+// Every fixture is drawn the way VS Code draws it: with the grammars VS Code ships for the embedded languages
+// (without them a `<template>` body or a `<script>` body has no scopes of its own, and nothing to look at).
+// Those grammars and the themes are the files scripts/upstream.json lists as fetched.
+const upstream: { fetched: { file: string }[] } = JSON.parse(
+	fs.readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
+);
 
 describe('grammar', async () => {
-	const snapshot = await createGrammarSnapshot(packageJsonPath);
-	const fixtures = fs.readdirSync(fixturesDir);
+	const { render } = await createGrammarSvg(packageJsonPath, {
+		themes: ['dark_modern', 'light_modern'],
+		themesDir: path.resolve(__dirname, './themes'),
+		extraGrammarPaths: upstream.fetched
+			.filter(({ file }) => file.endsWith('.tmLanguage.json'))
+			.map(({ file }) => path.resolve(root, file)),
+	});
 
-	for (const fixture of fixtures) {
+	for (const fixture of fs.readdirSync(fixturesDir)) {
 		it.skipIf(fixture === 'snippet-import.md')(fixture, async () => {
-			const result = await snapshot(`tests/grammarFixtures/${fixture}`);
+			const svg = await render(path.resolve(fixturesDir, fixture), fixture);
 
-			expect(result).toMatchSnapshot();
-		});
-	}
-});
-
-describe('embedded grammar', async () => {
-	const embeddedGrammarsDir = path.resolve(__dirname, './embeddedGrammars');
-	const extraGrammarPaths = [
-		path.resolve(embeddedGrammarsDir, './typescript.tmLanguage.json'),
-		path.resolve(embeddedGrammarsDir, './javascript.tmLanguage.json'),
-		path.resolve(embeddedGrammarsDir, './css.tmLanguage.json'),
-		path.resolve(embeddedGrammarsDir, './scss.tmLanguage.json'),
-		path.resolve(embeddedGrammarsDir, './html.tmLanguage.json'),
-	];
-	const snapshot = await createGrammarSnapshot(packageJsonPath, { extraGrammarPaths });
-	const fixtures = fs.readdirSync(embeddedFixturesDir);
-
-	for (const fixture of fixtures) {
-		it(fixture, async () => {
-			const result = await snapshot(`tests/embeddedGrammarFixtures/${fixture}`);
-
-			expect(result).toMatchSnapshot();
+			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.svg`));
 		});
 	}
 });
