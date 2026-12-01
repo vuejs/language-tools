@@ -1,7 +1,8 @@
 # Grammar fixtures
 
 Each `.vue` file here is tokenised with the Vue TextMate grammars and drawn (Dark Modern | Light Modern) to
-`../__snapshots__/grammar/<same path>.svg`, next to `<same path>.scopes.txt` (every token's scope stack).
+`../__snapshots__/grammar/<same path>.svg`. The picture is the snapshot; to see every token's scope stack, run the
+test with `GRAMMAR_SCOPES=1`: it writes `<same path>.scopes.txt` next to each picture (git-ignored, not compared).
 Run it with `vitest run extensions/vscode/tests/grammar.spec.ts` (`-u` rewrites the snapshots). The test walks this
 directory, so a new fixture is a new file, nothing else.
 

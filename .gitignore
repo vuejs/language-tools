@@ -11,3 +11,4 @@ packages/*/*.map
 packages/*/lib/**/*.d.ts
 packages/*/lib/**/*.js
 packages/*/lib/**/*.map
+extensions/vscode/tests/__snapshots__/grammar/**/*.scopes.txt
