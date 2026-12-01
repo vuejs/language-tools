@@ -19,9 +19,10 @@ interface Upstream {
 	fetched: { url: string; file: string }[];
 	/**
 	 * Adapted by hand into `adaptedIn`, whose header notes the upstream commit it is based on.
-	 * `commit` is the latest upstream commit; tests/upstream.spec.ts fails while the two differ.
+	 * `commit` is the latest upstream commit of `path` on `ref` (the default branch when omitted);
+	 * tests/upstream.spec.ts fails while the two differ.
 	 */
-	adapted: { repo: string; path: string; adaptedIn: string; commit: string }[];
+	adapted: { repo: string; path: string; ref?: string; adaptedIn: string; commit: string }[];
 }
 
 interface Source {
@@ -58,7 +59,9 @@ const sources: Source[] = [
 		async update() {
 			for (const item of upstream.adapted) {
 				const commits = await (await request(
-					`https://api.github.com/repos/${item.repo}/commits?path=${encodeURIComponent(item.path)}&per_page=1`,
+					`https://api.github.com/repos/${item.repo}/commits?path=${encodeURIComponent(item.path)}${
+						item.ref ? `&sha=${encodeURIComponent(item.ref)}` : ''
+					}&per_page=1`,
 				)).json();
 				item.commit = commits[0].sha;
 			}

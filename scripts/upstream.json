@@ -65,6 +65,7 @@
 		{
 			"repo": "microsoft/TypeScript",
 			"path": "src/services/types.ts",
+			"ref": "release-6.0",
 			"adaptedIn": "lint/typescript-services-types-rule.ts",
 			"commit": "5f647a841a6a4dec9d8594854c320d5808134809"
 		},
