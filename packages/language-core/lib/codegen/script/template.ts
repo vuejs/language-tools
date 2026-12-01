@@ -9,6 +9,7 @@ import {
 	generateTypedVar,
 	getRefBrandType,
 	newLine,
+	typeAliasRef,
 } from '../utils';
 import { generateSpreadMerge } from '../utils/merge';
 import type { ScriptCodegenOptions } from './index';
@@ -54,7 +55,7 @@ export function* generateTemplate(
 
 	yield `return {${newLine}`;
 	for (const name of exportedTypes) {
-		yield `${name}: ${asType(name, options.scriptLang)},${newLine}`;
+		yield `${name}: ${asType(typeAliasRef(name, options.scriptLang), options.scriptLang)},${newLine}`;
 	}
 	if (options.templateAndStyleTypes.has(names.dollars)) {
 		yield `${names.dollars},${newLine}`;
@@ -71,7 +72,9 @@ export function* generateTemplate(
 		});
 	}
 	if (exportedTypes.length) {
-		used.push(asType(`[${exportedTypes.join(`, `)}]`, options.scriptLang));
+		used.push(
+			asType(`[${exportedTypes.map(name => typeAliasRef(name, options.scriptLang)).join(`, `)}]`, options.scriptLang),
+		);
 	}
 	if (options.templateAndStyleTypes.has(names.dollars)) {
 		yield* generateTypedVar('let', names.dollars, options.scriptLang, function*() {
@@ -100,7 +103,7 @@ function* generateTemplateCtx(
 		exps.push(asType(`import('${vueCompilerOptions.lib}').ComponentPublicInstance`, scriptLang));
 	}
 	if (templateAndStyleTypes.has(names.StyleModules)) {
-		exps.push(asType(names.StyleModules, scriptLang));
+		exps.push(asType(typeAliasRef(names.StyleModules, scriptLang), scriptLang));
 	}
 
 	if (scriptSetupRanges?.defineEmits) {
@@ -120,10 +123,10 @@ function* generateTemplateCtx(
 		propTypes.push(`typeof ${scriptSetupRanges.defineProps.name ?? names.props}`);
 	}
 	if (scriptSetupRanges?.defineModel.length) {
-		propTypes.push(names.ModelProps);
+		propTypes.push(typeAliasRef(names.ModelProps, scriptLang));
 	}
 	if (emitTypes.length) {
-		propTypes.push(names.EmitProps);
+		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
 	}
 	if (propTypes.length) {
 		exps.push(asType(`{ $props: ${propTypes.join(` & `)} }`, scriptLang));
@@ -165,7 +168,7 @@ function* generateTemplateComponents(
 			: `import('${vueCompilerOptions.lib}').GlobalComponents & Pick<typeof import('${vueCompilerOptions.lib}'), 'Transition' | 'TransitionGroup' | 'KeepAlive' | 'Suspense' | 'Teleport'>`;
 	});
 	yield* generateTypedVar('let', names.components, scriptLang, function*() {
-		yield `${names.LocalComponents} & ${names.GlobalComponents}`;
+		yield `${typeAliasRef(names.LocalComponents, scriptLang)} & ${typeAliasRef(names.GlobalComponents, scriptLang)}`;
 	});
 	yield* generateTypedVar('let', names.intrinsics, scriptLang, function*() {
 		yield vueCompilerOptions.target >= 3.3
@@ -199,7 +202,7 @@ function* generateTemplateDirectives(
 		yield types.length ? types.join(` & `) : `{}`;
 	});
 	yield* generateTypedVar('let', names.directives, scriptLang, function*() {
-		yield `${names.LocalDirectives} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
+		yield `${typeAliasRef(names.LocalDirectives, scriptLang)} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
 	});
 }
 

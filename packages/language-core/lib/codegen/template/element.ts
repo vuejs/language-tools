@@ -3,11 +3,17 @@ import { camelize, capitalize } from '@vue/shared';
 import { toString } from 'muggle-string';
 import type * as ts from 'typescript';
 import type { Code, TextRange } from '../../types';
-import { getElementTagOffsets, getStartEnd, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
+import {
+	getElementTagOffsets,
+	getStartEnd,
+	getWrittenTagOffsets,
+	hyphenateTag,
+	normalizeAttributeValue,
+} from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
-import { endOfLine, generateTypedVar, getTypeScriptAST, identifierRE, newLine } from '../utils';
+import { endOfLine, generateTypedVar, getTypeScriptAST, identifierRE, newLine, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { generateStringLiteralKey } from '../utils/stringLiteralKey';
@@ -28,7 +34,7 @@ export function* generateComponent(
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
 	let { tag, props } = node;
-	let [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
 	let isExpression = false;
 	let isIsShorthand = false;
 
@@ -120,7 +126,9 @@ export function* generateComponent(
 		}
 		else {
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield `${names.WithComponent}<'${tag}', ${names.LocalComponents}, ${names.GlobalComponents}`;
+				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
+					typeAliasRef(names.GlobalComponents, options.scriptLang)
+				}`;
 				yield originalNames.has(options.componentName)
 					? `, typeof ${names.export}`
 					: `, void`;
@@ -328,19 +336,28 @@ export function* generateElement(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
-	const [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
+	// reported at the tag maps to the point where the element starts
+	const startTagOffset = tagOffset ?? node.loc.start.offset;
+	const startTagEndOffset = tagOffset === undefined ? startTagOffset : startTagOffset + node.tag.length;
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	yield `${
 		options.vueCompilerOptions.checkUnknownProps ? names.asFunctionalElement0 : names.asFunctionalElement1
 	}(${names.intrinsics}`;
-	yield* generatePropertyAccess(
-		options,
-		ctx,
-		node.tag,
-		startTagOffset,
-		codeFeatures.withoutHighlightAndCompletion,
-	);
+	if (tagOffset === undefined) {
+		yield identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
+	}
+	else {
+		yield* generatePropertyAccess(
+			options,
+			ctx,
+			node.tag,
+			tagOffset,
+			codeFeatures.withoutHighlightAndCompletion,
+		);
+	}
 	if (endTagOffset !== undefined) {
 		yield `, `;
 		yield names.intrinsics;
@@ -356,7 +373,7 @@ export function* generateElement(
 	const boundary = yield* Boundary.start(
 		'template',
 		startTagOffset,
-		startTagOffset + node.tag.length,
+		startTagEndOffset,
 		codeFeatures.verification,
 	);
 	yield `{${newLine}`;
@@ -406,7 +423,7 @@ export function* generateFragment(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
-	const [startTagOffset] = getElementTagOffsets(node, options.template);
+	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	// special case for <template v-for="..." :key="..." />

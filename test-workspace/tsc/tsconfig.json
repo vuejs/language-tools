@@ -560,6 +560,9 @@
 			"path": "./#6307/tsconfig.json"
 		},
 		{
+			"path": "./#6318/tsconfig.json"
+		},
+		{
 			"path": "./#6322/tsconfig.json"
 		},
 		{
@@ -686,7 +689,13 @@
 			"path": "./js-hoist-vars/tsconfig.json"
 		},
 		{
+			"path": "./js-import-tag-setup/tsconfig.json"
+		},
+		{
 			"path": "./js-slot-ctx-strict/tsconfig.json"
+		},
+		{
+			"path": "./late-imports/tsconfig.json"
 		},
 		{
 			"path": "./macros-alias/tsconfig.json"
@@ -699,6 +708,12 @@
 		},
 		{
 			"path": "./noPropertyAccessFromIndexSignature/tsconfig.json"
+		},
+		{
+			"path": "./propDefaults/tsconfig.json"
+		},
+		{
+			"path": "./propDefaults_target3.5/tsconfig.json"
 		},
 		{
 			"path": "./pug/tsconfig.json"
@@ -717,6 +732,9 @@
 		},
 		{
 			"path": "./script_src/tsconfig.json"
+		},
+		{
+			"path": "./slot-parameter-types/tsconfig.json"
 		},
 		{
 			"path": "./slots/tsconfig.json"
