@@ -47,6 +47,8 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `template/nested-template.vue` | `<template>` inside `<template>` | #3861 |
 | `template/slot-template.vue` | `<template #slot>`, `v-slot:`, with `v-if`, `v-else-if`, `v-for` | #6406 |
 | `template/interpolation.vue` | `{{ }}`: one line, two per line, several lines | new |
+| `template/interpolation-text-only.vue` | `{{ }}` directly under `<template>`, with no element around it | #6085 |
+| `template/interpolation-after-nested-template.vue` | `{{ }}` after a nested `<template>` has closed | #6085 |
 | `template/comments.vue` | comments in a template, over several lines | new |
 | `template/comment-directive.vue` | `<!-- @vue-generic {…} -->` and `<!-- @vue-expect-error -->` above a component | new |
 | `template/directive-event.vue` | `@event`, modifiers, with and without value (`@click`, `@click="{}"`, several statements) | #3861, #4482 |
@@ -60,6 +62,7 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `template/directive-unquoted-value.vue` | an attribute value without quotes | new |
 | `template/directive-on-component.vue` | the same directives on `Child`, `my-comp`, `Component` | #6406 |
 | `template/style-attribute.vue` | `style="..."`: declarations, a custom property, a stray `;` | #3861 (`inline-style.vue`); the custom property and the `;` are new |
+| `template/style-attribute-quotes.vue` | `style` in double and single quotes, next to a `:style` binding | #6085 |
 | `template/lang-html.vue` | `<template lang="html">` highlights directives and interpolation like the bare `<template>` | #5728 |
 | `template-pug/elements.vue` | `h1.myClass(class=...)`, `h1#myId(...)` (#1826), nested `template` | #1826, #3861 |
 | `template-pug/directives.vue` | the directive list of `template/` in pug attribute syntax | #4482, #5728 |
