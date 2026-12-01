@@ -19,7 +19,16 @@ function computeChecksum(content: string | Buffer): string {
 
 async function fetchWithChecksum(url: string) {
 	console.log(`Downloading ${url}...`);
-	const res = await fetch(url);
+	// raw.githubusercontent.com answers 429 when several jobs fetch at once: wait and try again.
+	let res = await fetch(url);
+	for (const seconds of [2, 8, 30]) {
+		if (res.ok || (res.status !== 429 && res.status < 500)) {
+			break;
+		}
+		console.log(`${res.status} ${res.statusText}, retrying in ${seconds}s...`);
+		await new Promise(resolve => setTimeout(resolve, seconds * 1000));
+		res = await fetch(url);
+	}
 	if (!res.ok) {
 		throw new Error(`Failed to download ${url}: ${res.status} ${res.statusText}`);
 	}
@@ -134,7 +143,9 @@ async function sync(dirPath: string, defaults: LockItem[]) {
 	if (!Array.isArray(lock)) {
 		throw new Error('_lock.json must contain an array of lock items.');
 	}
-	await Promise.all(lock.map(item => processItem(dirPath, item, update)));
+	for (const item of lock) {
+		await processItem(dirPath, item, update);
+	}
 	await mkdir(dirPath, { recursive: true });
 	await writeFile(lockPath, JSON.stringify(lock, null, '\t') + '\n', 'utf8');
 }
