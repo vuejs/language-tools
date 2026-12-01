@@ -189,6 +189,8 @@ export default defineGrammar({
 					{ char: '#', scope: 'punctuation.attribute-shorthand.slot.html.vue' },
 				],
 				prefix: 'v-',
+				// In a pug template the attributes are a `(…)` list separated by `,` (`div(@click="go()", v-else)`).
+				attributeDelimiters: ['(', ',', ')'],
 				nameScope: 'entity.other.attribute-name.html.vue',
 				eqScope: 'punctuation.separator.key-value.html.vue',
 				// The quotes around a directive value — string punctuation, matching the official.

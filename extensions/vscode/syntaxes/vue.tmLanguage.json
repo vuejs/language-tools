@@ -3031,13 +3031,13 @@
 		"vue-directives": {
 			"patterns": [
 				{
-					"begin": "(?<=[\\s<])(v-for)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<(,)])(v-for)(?=[=\\s/>(,)]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "keyword.control.loop.vue"
 						}
 					},
-					"end": "(?=[\\s/>])",
+					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
@@ -3109,13 +3109,13 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(v-if|v-else-if|v-else)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<(,)])(v-if|v-else-if|v-else)(?=[=\\s/>(,)]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "keyword.control.conditional.vue"
 						}
 					},
-					"end": "(?=[\\s/>])",
+					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
@@ -3187,7 +3187,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(:)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
+					"begin": "(?<=[\\s<(,)])(:)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
 					"beginCaptures": {
 						"1": {
 							"name": "punctuation.attribute-shorthand.bind.html.vue"
@@ -3210,7 +3210,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						}
 					},
-					"end": "(?=[\\s/>])",
+					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
@@ -3282,7 +3282,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(\\.)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
+					"begin": "(?<=[\\s<(,)])(\\.)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
 					"beginCaptures": {
 						"1": {
 							"name": "punctuation.attribute-shorthand.bind.html.vue"
@@ -3305,7 +3305,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						}
 					},
-					"end": "(?=[\\s/>])",
+					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
@@ -3377,7 +3377,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(@)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
+					"begin": "(?<=[\\s<(,)])(@)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
 					"beginCaptures": {
 						"1": {
 							"name": "punctuation.attribute-shorthand.event.html.vue"
@@ -3400,7 +3400,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						}
 					},
-					"end": "(?=[\\s/>])",
+					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
@@ -3472,7 +3472,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(#)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
+					"begin": "(?<=[\\s<(,)])(#)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?",
 					"beginCaptures": {
 						"1": {
 							"name": "punctuation.attribute-shorthand.slot.html.vue"
@@ -3495,7 +3495,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						}
 					},
-					"end": "(?=[\\s/>])",
+					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
@@ -3567,7 +3567,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(v-[\\w-]+)(?:(:)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?)?",
+					"begin": "(?<=[\\s<(,)])(v-[\\w-]+)(?:(:)(?:(?:(\\[)([^\\]]*)(\\]))|([\\w-]+))?)?",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -3593,7 +3593,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						}
 					},
-					"end": "(?=[\\s/>])",
+					"end": "(?=[\\s/>(,)])",
 					"patterns": [
 						{
 							"match": "(=)\\s*(\")([^\"]*)(\")",
