@@ -59,7 +59,7 @@
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
 <text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
-<text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">@color: red;</tspan></text>
+<text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"><tspan fill="#9CDCFE">@color</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">red</tspan><tspan fill="#CCCCCC">;</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
 <text x="62.8" y="570" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">style</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>
@@ -139,7 +139,7 @@
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
 <text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
-<text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">@color: red;</tspan></text>
+<text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"><tspan fill="#E50000">@color</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#0451A5">red</tspan><tspan fill="#3B3B3B">;</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
 <text x="62.8" y="570" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/style&gt;</tspan></text>
 <text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>

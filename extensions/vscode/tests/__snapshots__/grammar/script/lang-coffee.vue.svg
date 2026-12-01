@@ -9,7 +9,7 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;coffee&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">square = (x) -&gt; x * x</tspan></text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#DCDCAA">square </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">) </tspan><tspan fill="#569CD6">-&gt;</tspan><tspan fill="#CCCCCC"> x </tspan><tspan fill="#D4D4D4">*</tspan><tspan fill="#CCCCCC"> x</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
@@ -21,7 +21,7 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;coffee&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">square = (x) -&gt; x * x</tspan></text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#795E26">square </tspan><tspan fill="#000000">= </tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">) </tspan><tspan fill="#0000FF">-&gt;</tspan><tspan fill="#3B3B3B"> x </tspan><tspan fill="#000000">*</tspan><tspan fill="#3B3B3B"> x</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>

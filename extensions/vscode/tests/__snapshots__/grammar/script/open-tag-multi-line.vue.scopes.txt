@@ -133,7 +133,18 @@
 >>
 #^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
 >square = (x) -> x * x
-#^^^^^^^^^^^^^^^^^^^^^^ text.html.vue
+#^^^^^^ text.html.vue source.coffee meta.function.coffee entity.name.function.coffee
+#      ^ text.html.vue source.coffee meta.function.coffee
+#       ^ text.html.vue source.coffee meta.function.coffee keyword.operator.assignment.coffee
+#        ^ text.html.vue source.coffee meta.function.coffee
+#         ^ text.html.vue source.coffee meta.function.coffee meta.parameters.coffee punctuation.definition.parameters.begin.bracket.round.coffee
+#          ^ text.html.vue source.coffee meta.function.coffee meta.parameters.coffee variable.parameter.function.coffee
+#           ^ text.html.vue source.coffee meta.function.coffee meta.parameters.coffee punctuation.definition.parameters.end.bracket.round.coffee
+#            ^ text.html.vue source.coffee meta.function.coffee
+#             ^^ text.html.vue source.coffee meta.function.coffee storage.type.function.coffee
+#               ^^^ text.html.vue source.coffee
+#                  ^ text.html.vue source.coffee keyword.operator.coffee
+#                   ^^^ text.html.vue source.coffee
 ></script>
 #^^ text.html.vue punctuation.definition.tag.begin.html.vue
 #  ^^^^^^ text.html.vue entity.name.tag.script.html.vue

@@ -37,7 +37,7 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `script/leading-operator.vue` | a line starting with `<` is the operator, not a tag, in js, jsx, ts, tsx (`interface Foo` + `<T>` on the next line is the TS counterpart) | #4741, #5801 |
 | `script/end-tag-in-string.vue` | a `</script>` inside a string does not end the block (the line is the case: not valid Vue) | #3861 |
 | `style/plain.vue` | `<style>`, `scoped`, `module="classes"` with CSS | #3861 (`basic.vue`); `module` is new |
-| `style/lang-css.vue`, `lang-scss.vue`, `lang-less.vue`, `lang-sass.vue`, `lang-stylus.vue`, `lang-postcss.vue` | each style `lang` gets its grammar (scss is the only preprocessor drawn in colour: the others are not among the fetched grammars) | #3861 (scss); the others are new |
+| `style/lang-css.vue`, `lang-scss.vue`, `lang-less.vue`, `lang-sass.vue`, `lang-stylus.vue`, `lang-postcss.vue` | each style `lang` gets its grammar (css, scss and less are drawn in colour; sass, stylus and postcss have no grammar in the test, so only their tags are) | #3861 (scss); the others are new |
 | `style/open-tag-multi-line.vue` | attributes of the open tag on their own lines, for css, scss, stylus, less, postcss | #3999, #5830 |
 | `style/v-bind.vue` | `v-bind(x)`, `v-bind('x')`, `v-bind("x")` in CSS and SCSS | new |
 | `template/elements.vue` | plain HTML: nesting, void elements, attributes, self-closing | #3861 (`basic.vue`) |
@@ -48,6 +48,7 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `template/slot-template.vue` | `<template #slot>`, `v-slot:`, with `v-if`, `v-else-if`, `v-for` | #6406 |
 | `template/interpolation.vue` | `{{ }}`: one line, two per line, several lines | new |
 | `template/comments.vue` | comments in a template, over several lines | new |
+| `template/comment-directive.vue` | `<!-- @vue-generic {…} -->` and `<!-- @vue-expect-error -->` above a component | new |
 | `template/directive-event.vue` | `@event`, modifiers, with and without value (`@click`, `@click="{}"`, several statements) | #3861, #4482 |
 | `template/directive-bind.vue` | `:prop`, `v-bind="{}"`, strings and arrays in the value, `:xlink:special.d` | #4482 |
 | `template/directive-prop-shorthand.vue` | `.prop` shorthand | #3729 |
@@ -72,20 +73,20 @@ no language in `package.json`, and the markdown grammar it needs is not fetched 
 
 Measured by giving every rule of every Vue grammar (`vue.tmLanguage.json` and the five injection grammars: 109 rules, every
 element with `match` or `begin`) a unique scope in a scratch copy, tokenising all fixtures, and listing the rules whose scope
-never appears. The previous corpus reached **50 of 109**; this one reaches **88 of 109**.
+never appears. The previous corpus reached **50 of 109**; this one reaches **95 of 109**.
 
-### Not reachable (21)
+### Not reachable (14)
 
 With the grammars the test has (`scripts/upstream.json`), these rules never run. VS Code skips a begin/end rule whose
 only pattern is an `include` it cannot resolve, so the body of a block in a language that is not fetched is never
 entered (the tag around it is; those rules are covered):
 
-- 16 body rules for `lang` `md`, `stylus`, `postcss`, `sass`, `less`, `coffee`, `json`, `jsonc`, `json5`, `yaml`,
-  `toml`, `graphql` on a single-line open tag (`(?<=>)` after the tag, `patterns[2].patterns[n].patterns[1]`), and
-  coffee / stylus / less / postcss on a multi-line open tag (`multi-line-script-tag-stuff`, `multi-line-style-tag-stuff`).
-  Needs the grammar of that language.
-- `vue-comments-key-value` (`<!-- @vue-generic {string} -->`): includes `source.json#value`, not fetched.
+- 9 body rules for `lang` `stylus`, `postcss`, `sass`, `json5`, `yaml`, `toml`, `graphql` on a single-line open tag, and
+  stylus / postcss on a multi-line open tag. Needs the grammar of that language; VS Code ships none of them as one file.
 - `markdown-vue` and `mdx-vue` (3 rules, fenced `vue` code blocks): they inject into `text.html.markdown` and
-  `source.mdx`, hosts the test does not have. Neither a stub host nor a `.md` fixture would test the real thing.
+  `source.mdx`. `.md` has no language entry in `package.json`, so the test cannot open a markdown fixture as VS Code would.
+- `vue-comments-key-value`, `(<!--)\s*(@)([\w$]+)(?=\s)`: the name pattern has no `-`, so it matches none of the
+  comment directives Vue has (`@vue-generic`, `@vue-expect-error`, `@vue-ignore`, `@vue-skip`): they are drawn as
+  plain comments, see `template/comment-directive.vue`.
 - `vue-directives-original` `(\.)([\w-]*)` (modifiers inside the directive): dead. The enclosing rule ends at
   `(?=\s*[^=\s])`, which matches before this pattern can at any position where a `.` could follow, so no input reaches it.
