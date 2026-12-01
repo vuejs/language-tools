@@ -227,9 +227,13 @@ declare global {
 	function __VLS_tryAsConstant<const T>(t: T): T;
 	// What the template reads of a setup binding: a ref unwraps to its value.
 	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
-	// What a binding that the template narrows reads as, through `.value`: a ref keeps its type, with its readonly
-	// value; anything else is wrapped. A type, so that the binding is only queried, never read (a `const` enum).
-	type __VLS_WithDotValue<T, Ref> = [T] extends [Ref] ? T : { value: __VLS_Unwrap<T, Ref> };
+	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
+	// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
+	// members and a write takes the write types of the members left. A type, so that the binding is only queried,
+	// never read (a `const` enum).
+	type __VLS_WithDotValue<T, Ref> = __VLS_WithDotValueOf<T, Ref, Exclude<T, Ref>>;
+	// Distributes over the members of `T`; `NonRef`, its members that are not refs, is taken before distributing.
+	type __VLS_WithDotValueOf<T, Ref, NonRef> = T extends Ref ? T : { value: NonRef };
 	// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
 	// the false-branch `T` is the distributed type parameter, which no longer
 	// counts as `T` appearing at the top level of the return type.
