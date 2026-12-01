@@ -1,4 +1,5 @@
 import type { TextDocument } from '@volar/language-server';
+import type * as ts from 'typescript';
 import { afterEach, expect, test } from 'vitest';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server';
@@ -1477,6 +1478,99 @@ test('Same Name Shorthand', async () => {
 		}
 	`);
 });
+
+// from #6280
+test('#6237', async () => {
+	await prepareDocument('tsconfigProject/constants.ts', 'typescript', 'export const options = { mode: 0 };');
+	const result = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { options } from './constants';
+</script>
+<template>
+<button @click="() => opt|ions.mode" />
+<button @click="() => { options.mode; }" />
+</template>`,
+	);
+	expect(result.info.canRename).toBe(true);
+	expect(toRanges(result.locs)).toEqual([
+		{
+			file: '${testWorkspacePath}/tsconfigProject/constants.ts',
+			ranges: ['1:14-1:21'],
+		},
+		{
+			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+			ranges: ['2:10-2:17', '5:23-5:30', '6:25-6:32'],
+		},
+	]);
+});
+
+test('Narrowed setup binding', async () => {
+	// the declaration, the reads of the template (one in a closure), and the read of the style
+	const expected = [
+		{
+			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+			ranges: ['2:7-2:12', '6:13-6:18', '6:23-6:28', '7:24-7:29', '11:21-11:26'],
+		},
+	];
+	for (
+		const content of [
+			`<script setup lang="ts">
+const |maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`,
+			`<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ |maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
+`,
+			`<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
+</script>
+
+<template>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
+</template>
+
+<style>
+div { color: v-bind(|maybe); }
+</style>
+`,
+		]
+	) {
+		const result = await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+		expect(result.info.canRename).toBe(true);
+		expect(toRanges(result.locs)).toEqual(expected);
+	}
+});
+
+function toRanges(locations: ts.server.protocol.SpanGroup[]) {
+	return locations.map(({ file, locs }) => ({
+		file,
+		ranges: locs.map(({ start, end }) => [start.line, start.offset, end.line, end.offset])
+			.sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!)
+			.map(([line, offset, endLine, endOffset]) => `${line}:${offset}-${endLine}:${endOffset}`),
+	})).sort((a, b) => a.file.localeCompare(b.file));
+}
 
 const openedDocuments: TextDocument[] = [];
 

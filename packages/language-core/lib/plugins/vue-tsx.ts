@@ -196,9 +196,6 @@ function useCodegen(
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
 			dotValueBindings,
-			reassertBindings: new Set(
-				[...dotValueBindings].filter(name => (getBindingFlags().get(name) ?? 0) & BindingFlag.Variable),
-			),
 			hasDefineSlots: hasDefineSlots(),
 			propsAssignName: getSetupPropsAssignName(),
 			slotsAssignName: getSetupSlotsAssignName(),
@@ -301,6 +298,10 @@ function useCodegen(
 			templateAndStyleCodes: [
 				...getGeneratedStyle()?.codes ?? [],
 				...getGeneratedTemplate()?.codes ?? [],
+			],
+			templateAndStyleBindingReferences: [
+				...getGeneratedStyle()?.bindingReferences ?? [],
+				...getGeneratedTemplate()?.bindingReferences ?? [],
 			],
 		});
 	});
