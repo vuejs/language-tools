@@ -202,7 +202,11 @@ function* generateWorker(
 		exportExpression = names.src;
 		yield* generateSyntheticDefaultExport(options, exportExpression);
 
-		yield* generateTemplate(options, names.src);
+		// Vue's component options also allow arbitrary names through an index signature.
+		const components = ctx.localTypes.OmitIndexSignature(
+			`typeof ${names.src} extends { components?: infer C } ? NonNullable<C> : {}`,
+		);
+		yield* generateTemplate(options, names.src, components);
 	}
 	// <script> + <script setup>
 	else if (script && scriptRanges && scriptSetup && scriptSetupRanges) {

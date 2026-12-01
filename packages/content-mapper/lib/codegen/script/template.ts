@@ -44,9 +44,10 @@ export interface TemplateTypeDeclaration {
 export function* generateTemplate(
 	options: ScriptCodegenOptions,
 	selfType?: string,
+	externalComponentsType?: string,
 ): Generator<TsCode> {
 	yield* generateTemplateCtx(options, selfType);
-	yield* generateTemplateComponents(options);
+	yield* generateTemplateComponents(options, externalComponentsType);
 	yield* generateTemplateDirectives(options);
 	yield* generateTemplateScope(options);
 
@@ -176,8 +177,9 @@ function* generateTemplateCtx(
 
 function* generateTemplateComponents(
 	{ vueCompilerOptions, script, scriptRanges, localComponents, scriptLang }: ScriptCodegenOptions,
+	externalComponentsType: string | undefined,
 ): Generator<TsCode> {
-	const types: string[] = [];
+	const types: string[] = externalComponentsType ? [externalComponentsType] : [];
 
 	if (localComponents.size) {
 		types.push(generateExposedType(vueCompilerOptions.lib, localComponents));
