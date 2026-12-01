@@ -1,11 +1,13 @@
 name: Sync upstream
 
 # Everything this repository takes from other repositories is refreshed here, once a day:
-#   1. data generated from the Vue docs: committed directly;
-#   2. files fetched as they are (the grammars the grammar tests load, pinned by checksum) and the
-#      snapshots that depend on them: updated in a pull request;
+#   1. data generated from the Vue docs;
+#   2. files fetched as they are (the grammars the grammar tests load, pinned by checksum);
 #   3. files adapted by hand from an upstream file: their latest upstream commit is recorded in
-#      scripts/upstream-adapted.json, so the same pull request shows that there is something to port.
+#      scripts/upstream-adapted.json.
+# 1 and 2 are committed directly when the tests still pass with them. A pull request is opened only
+# for what needs a person: an update the tests fail with, and a new upstream commit of an adapted
+# file (there is something to port).
 
 on:
   workflow_dispatch:
@@ -18,9 +20,12 @@ permissions:
 
 env:
   SYNC_BRANCH: ci/sync-upstream
+  BASE_BRANCH: ${{ github.event.repository.default_branch }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   sync-upstream:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -34,38 +39,37 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Update HTML data
-        run: cd packages/language-service && npm run update-html-data
-
-      - name: Commit HTML data
-        uses: EndBug/add-and-commit@v9
-        with:
-          message: "ci(language-service): update html data"
-          add: "packages/language-service/data"
-          default_author: github_actions
-
-      - name: Update fetched files and their snapshots
+      - name: Update
         run: |
+          (cd packages/language-service && npm run update-html-data)
           SYNC_UPSTREAM_UPDATE=1 node extensions/vscode/scripts/grammars-sync.ts
-          npm run test:grammar -- -u
+          node scripts/sync-upstream.ts
 
-      - name: Record the upstream commits of adapted files
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/sync-upstream.ts
+      - name: Commit what the tests pass with
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Open or update the pull request
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          AUTO="packages/language-service/data extensions/vscode/tests"
+          if [ -z "$(git status --porcelain -- $AUTO)" ]; then
+            echo "No update to commit."
+          elif npm run test; then
+            git add -- $AUTO
+            git commit -m "ci: sync upstream"
+            git push origin "HEAD:$BASE_BRANCH"
+          else
+            echo "The tests fail with this update: it goes to the pull request."
+            # The grammar snapshots are updated there, to show what changed.
+            npm run test:grammar -- -u || true
+          fi
+
+      - name: Open or update the pull request for the rest
         run: |
           if [ -z "$(git status --porcelain)" ]; then
-            echo "Nothing changed upstream."
+            echo "Nothing needs a person."
             exit 0
           fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$SYNC_BRANCH"
           git add -A
           git commit -m "chore: sync upstream"
@@ -84,9 +88,9 @@ jobs:
               --base "$BASE_BRANCH" \
               --head "$SYNC_BRANCH" \
               --title "chore: sync upstream" \
-              --body "Opened by the \`Sync upstream\` workflow, and updated by it while it is open.
+              --body "Opened by the \`Sync upstream\` workflow, and updated by it while it is open. It holds only what the workflow could not commit by itself.
 
-          - Changes under \`extensions/vscode/tests\`: a grammar fetched from upstream changed. The lock and the grammar snapshots are already updated; check what the change does to the highlighting.
+          - Changes under \`packages/language-service/data\` or \`extensions/vscode/tests\`: the tests fail with this update. For a grammar fetched from upstream, the lock and the grammar snapshots are already updated here; check what the change does to the highlighting.
           - Changes in \`scripts/upstream-adapted.json\`: an upstream file that a file here was adapted from has a new commit. Port what applies to the file named in \`adaptedIn\`, and update the commit noted in that file's header.
 
           Pull requests opened by a workflow do not start the test workflow: close and reopen this one to run it."
