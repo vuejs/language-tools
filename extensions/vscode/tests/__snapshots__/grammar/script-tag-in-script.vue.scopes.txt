@@ -1,0 +1,12 @@
+><script>'<script></script>'</script>
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#       ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+#        ^ text.html.vue source.js string.quoted.single.js punctuation.definition.string.begin.js
+#         ^^^^^^^^^^^^^^^^^ text.html.vue source.js string.quoted.single.js
+#                          ^ text.html.vue source.js string.quoted.single.js punctuation.definition.string.end.js
+#                           ^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#                             ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#                                   ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue

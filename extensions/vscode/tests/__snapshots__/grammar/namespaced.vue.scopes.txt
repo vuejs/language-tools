@@ -1,0 +1,189 @@
+><script setup lang="ts">
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#       ^ text.html.vue meta.tag-stuff
+#        ^^^^^ text.html.vue meta.tag-stuff meta.attribute.unrecognized.setup.html entity.other.attribute-name.html
+#             ^ text.html.vue meta.tag-stuff
+#              ^^^^ text.html.vue meta.tag-stuff meta.attribute.lang.html entity.other.attribute-name.html
+#                  ^ text.html.vue meta.tag-stuff meta.attribute.lang.html punctuation.separator.key-value.html
+#                   ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.begin.html
+#                    ^^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html
+#                      ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.end.html
+#                       ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>import { Component } from "vue";
+#^^^^^^ text.html.vue source.ts meta.import.ts keyword.control.import.ts
+#      ^ text.html.vue source.ts meta.import.ts
+#       ^ text.html.vue source.ts meta.import.ts meta.block.ts punctuation.definition.block.ts
+#        ^ text.html.vue source.ts meta.import.ts meta.block.ts
+#         ^^^^^^^^^ text.html.vue source.ts meta.import.ts meta.block.ts variable.other.readwrite.alias.ts
+#                  ^ text.html.vue source.ts meta.import.ts meta.block.ts
+#                   ^ text.html.vue source.ts meta.import.ts meta.block.ts punctuation.definition.block.ts
+#                    ^ text.html.vue source.ts meta.import.ts
+#                     ^^^^ text.html.vue source.ts meta.import.ts keyword.control.from.ts
+#                         ^ text.html.vue source.ts meta.import.ts
+#                          ^ text.html.vue source.ts meta.import.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#                           ^^^ text.html.vue source.ts meta.import.ts string.quoted.double.ts
+#                              ^ text.html.vue source.ts meta.import.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#                               ^ text.html.vue source.ts punctuation.terminator.statement.ts
+>import { defineComponent } from "vue";
+#^^^^^^ text.html.vue source.ts meta.import.ts keyword.control.import.ts
+#      ^ text.html.vue source.ts meta.import.ts
+#       ^ text.html.vue source.ts meta.import.ts meta.block.ts punctuation.definition.block.ts
+#        ^ text.html.vue source.ts meta.import.ts meta.block.ts
+#         ^^^^^^^^^^^^^^^ text.html.vue source.ts meta.import.ts meta.block.ts variable.other.readwrite.alias.ts
+#                        ^ text.html.vue source.ts meta.import.ts meta.block.ts
+#                         ^ text.html.vue source.ts meta.import.ts meta.block.ts punctuation.definition.block.ts
+#                          ^ text.html.vue source.ts meta.import.ts
+#                           ^^^^ text.html.vue source.ts meta.import.ts keyword.control.from.ts
+#                               ^ text.html.vue source.ts meta.import.ts
+#                                ^ text.html.vue source.ts meta.import.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#                                 ^^^ text.html.vue source.ts meta.import.ts string.quoted.double.ts
+#                                    ^ text.html.vue source.ts meta.import.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#                                     ^ text.html.vue source.ts punctuation.terminator.statement.ts
+>const A = {
+#^^^^^ text.html.vue source.ts meta.var.expr.ts storage.type.ts
+#     ^ text.html.vue source.ts meta.var.expr.ts
+#      ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.definition.variable.ts variable.other.constant.ts
+#       ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts
+#        ^ text.html.vue source.ts meta.var.expr.ts keyword.operator.assignment.ts
+#         ^ text.html.vue source.ts meta.var.expr.ts
+#          ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts punctuation.definition.block.ts
+>  B: {
+#^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts
+#  ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts
+#   ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts punctuation.separator.key-value.ts
+#    ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts
+#     ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.definition.block.ts
+>    C: defineComponent({
+#^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts
+#    ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts
+#     ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.object-literal.key.ts punctuation.separator.key-value.ts
+#      ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts
+#       ^^^^^^^^^^^^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.function-call.ts entity.name.function.ts
+#                      ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.brace.round.ts
+#                       ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.definition.block.ts
+>      setup() {
+#^^^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts
+#      ^^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.definition.method.ts entity.name.function.ts
+#           ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.parameters.ts punctuation.definition.parameters.begin.ts
+#            ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.parameters.ts punctuation.definition.parameters.end.ts
+#             ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts
+#              ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts punctuation.definition.block.ts
+>        return () => "";
+#^^^^^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts
+#        ^^^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts keyword.control.flow.ts
+#              ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts meta.arrow.ts
+#               ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts meta.arrow.ts meta.parameters.ts punctuation.definition.parameters.begin.ts
+#                ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts meta.arrow.ts meta.parameters.ts punctuation.definition.parameters.end.ts
+#                 ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts meta.arrow.ts
+#                  ^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts meta.arrow.ts storage.type.function.arrow.ts
+#                    ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts meta.arrow.ts
+#                     ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts string.quoted.double.ts punctuation.definition.string.begin.ts
+#                      ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts string.quoted.double.ts punctuation.definition.string.end.ts
+#                       ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts punctuation.terminator.statement.ts
+>      },
+#^^^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts
+#      ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.method.declaration.ts meta.block.ts punctuation.definition.block.ts
+#       ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.separator.comma.ts
+>    }),
+#^^^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts
+#    ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.definition.block.ts
+#     ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts meta.object.member.ts meta.brace.round.ts
+#      ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.separator.comma.ts
+>  },
+#^^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts
+#  ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts meta.object.member.ts meta.objectliteral.ts punctuation.definition.block.ts
+#   ^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts punctuation.separator.comma.ts
+>};
+#^ text.html.vue source.ts meta.var.expr.ts meta.objectliteral.ts punctuation.definition.block.ts
+# ^ text.html.vue source.ts punctuation.terminator.statement.ts
+>const C: Component & {
+#^^^^^ text.html.vue source.ts meta.var.expr.ts storage.type.ts
+#     ^ text.html.vue source.ts meta.var.expr.ts
+#      ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.definition.variable.ts variable.other.constant.ts
+#       ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#        ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts
+#         ^^^^^^^^^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts entity.name.type.ts
+#                  ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts
+#                   ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts keyword.operator.type.ts
+#                    ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts
+#                     ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts punctuation.definition.block.ts
+>  D: Component;
+#^^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts meta.field.declaration.ts
+#  ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#   ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#    ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#     ^^^^^^^^^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#              ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts punctuation.terminator.statement.ts
+>} = null!;
+#^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts meta.object.type.ts punctuation.definition.block.ts
+# ^ text.html.vue source.ts meta.var.expr.ts meta.var-single-variable.expr.ts meta.type.annotation.ts
+#  ^ text.html.vue source.ts meta.var.expr.ts keyword.operator.assignment.ts
+#   ^ text.html.vue source.ts meta.var.expr.ts
+#    ^^^^ text.html.vue source.ts meta.var.expr.ts constant.language.null.ts
+#        ^ text.html.vue source.ts meta.var.expr.ts keyword.operator.logical.ts
+#         ^ text.html.vue source.ts punctuation.terminator.statement.ts
+></script>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#        ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
+><template>
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^^^ text.html.vue entity.name.tag.template.html.vue
+#         ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>  <A.B.C> {{ A.B.C }} </A.B.C>
+#^^ text.html.vue text.html.derivative
+#  ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.begin.html
+#   ^^^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative entity.name.tag.html
+#        ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.end.html
+#         ^ text.html.vue text.html.derivative
+#          ^^ text.html.vue text.html.derivative expression.embedded.vue punctuation.definition.interpolation.begin.html.vue
+#            ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue
+#             ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue variable.other.constant.object.ts
+#              ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue punctuation.accessor.ts
+#               ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue variable.other.constant.object.property.ts
+#                ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue punctuation.accessor.ts
+#                 ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue variable.other.constant.property.ts
+#                  ^ text.html.vue text.html.derivative expression.embedded.vue source.ts.embedded.html.vue
+#                   ^^ text.html.vue text.html.derivative expression.embedded.vue punctuation.definition.interpolation.end.html.vue
+#                     ^ text.html.vue text.html.derivative
+#                      ^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.begin.html
+#                        ^^^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative entity.name.tag.html
+#                             ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.end.html
+>  <A.B.C />
+#^^ text.html.vue text.html.derivative
+#  ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.begin.html
+#   ^^^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative entity.name.tag.html
+#        ^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.end.html
+>  <C>
+#^^ text.html.vue text.html.derivative
+#  ^ text.html.vue text.html.derivative meta.tag.structure.C.start.html.vue punctuation.definition.tag.begin.html.vue
+#   ^ text.html.vue text.html.derivative meta.tag.structure.C.start.html.vue entity.name.tag.html.vue
+#    ^ text.html.vue text.html.derivative meta.tag.structure.C.start.html.vue punctuation.definition.tag.end.html.vue
+>    <C.D> 222 </C.D>
+#^^^^ text.html.vue text.html.derivative
+#    ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.begin.html
+#     ^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative entity.name.tag.html
+#        ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.end.html
+#         ^^^^^ text.html.vue text.html.derivative
+#              ^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.begin.html
+#                ^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative entity.name.tag.html
+#                   ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.end.html
+>    <C.D />
+#^^^^ text.html.vue text.html.derivative
+#    ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.begin.html
+#     ^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative entity.name.tag.html
+#        ^^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.end.html
+>  </C>
+#^^ text.html.vue text.html.derivative
+#  ^^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.begin.html
+#    ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative entity.name.tag.html
+#     ^ text.html.vue text.html.derivative meta.tag.other.unrecognized.html.derivative punctuation.definition.tag.end.html
+></template>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^^^^ text.html.vue entity.name.tag.template.html.vue
+#          ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue

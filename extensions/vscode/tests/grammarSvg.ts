@@ -294,6 +294,14 @@ export async function createGrammarSvg(packageJsonPath: string, options: Grammar
 				);
 				let column = 0;
 				let runs = '';
+				let runAttrs = '';
+				let runText = '';
+				const flushRun = () => {
+					if (runText) {
+						runs += `<tspan${runAttrs}>${escapeXml(runText)}</tspan>`;
+					}
+					runText = '';
+				};
 				for (; tokenIndex < tokens.length && tokens[tokenIndex]!.line === line; tokenIndex++) {
 					const token = tokens[tokenIndex]!;
 					const style = styles[themeIndex]![tokenIndex]!;
@@ -311,8 +319,18 @@ export async function createGrammarSvg(packageJsonPath: string, options: Grammar
 					if (decorations) {
 						attrs += ` text-decoration="${decorations}"`;
 					}
-					runs += `<tspan${attrs}><title>${escapeXml(token.scopes.join(' '))}</title>${escapeXml(content)}</tspan>`;
+					// One run per stretch of one style: the picture changes only when a colour or a font style does.
+					// (blank text has no colour to show, so it never starts a run of its own)
+					if (attrs === runAttrs || (!content.trim() && !decorations)) {
+						runText += content;
+					}
+					else {
+						flushRun();
+						runAttrs = attrs;
+						runText = content;
+					}
 				}
+				flushRun();
 				out.push(
 					`<text x="${margin + gutterWidth}" y="${y}" fill="${theme.foreground}" xml:space="preserve">${runs}</text>`,
 				);
@@ -320,6 +338,22 @@ export async function createGrammarSvg(packageJsonPath: string, options: Grammar
 			out.push(`</g>`);
 		}
 		out.push(`</svg>`);
+		return { svg: out.join('\n') + '\n', scopes: renderScopes(lines, tokens) };
+	}
+
+	/** Every token's scope stack, under the line it is on: what the picture does not show. */
+	function renderScopes(lines: string[], tokens: GrammarToken[]) {
+		const out: string[] = [];
+		let tokenIndex = 0;
+		for (let line = 0; line < lines.length; line++) {
+			out.push(`>${lines[line]}`);
+			for (; tokenIndex < tokens.length && tokens[tokenIndex]!.line === line; tokenIndex++) {
+				const token = tokens[tokenIndex]!;
+				out.push(
+					`#${' '.repeat(token.start)}${'^'.repeat(Math.max(token.end - token.start, 1))} ${token.scopes.join(' ')}`,
+				);
+			}
+		}
 		return out.join('\n') + '\n';
 	}
 
