@@ -751,6 +751,9 @@
 					"include": "#raw-template-nest"
 				},
 				{
+					"include": "#raw-template-component"
+				},
+				{
 					"include": "text.html.derivative"
 				}
 			]
@@ -805,9 +808,35 @@
 							"include": "#raw-template-nest"
 						},
 						{
+							"include": "#raw-template-component"
+						},
+						{
 							"include": "text.html.derivative"
 						}
 					]
+				}
+			]
+		},
+		"raw-template-component": {
+			"name": "meta.tag.vue",
+			"begin": "(<)([A-Z][a-zA-Z0-9:\\-]*)(?=[\\s/>]|$)",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.vue"
+				},
+				"2": {
+					"name": "entity.name.tag.vue"
+				}
+			},
+			"end": "(/?>)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.end.vue"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#attribute"
 				}
 			]
 		},
@@ -897,6 +926,9 @@
 					"patterns": [
 						{
 							"include": "#raw-template-nest"
+						},
+						{
+							"include": "#raw-template-component"
 						},
 						{
 							"include": "text.html.derivative"

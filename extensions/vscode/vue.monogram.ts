@@ -14,7 +14,7 @@
 // is HTML's raw-text mechanism with a per-block embed map) and only swaps the markup config
 // + scope name. We import those reusable pieces and build through `defineGrammar` — the same
 // API every other grammar uses — instead of spreading html's already-built grammar object.
-import { altPattern, defineGrammar } from 'monogram/api';
+import { altPattern, defineGrammar, oneOf, range, seq, star } from 'monogram/api';
 import { markup as htmlMarkup, rules, scopes, tokens } from 'monogram/grammars/html';
 
 export default defineGrammar({
@@ -90,7 +90,14 @@ export default defineGrammar({
 				// nests: the HTML body holds `<template v-if>` / `<template #slot>` elements, so the root block ends
 				// at its MATCHING `</template>` (Vue's SFC parser parses a lang-less / html template as markup; a
 				// `lang="pug"` body is raw text to the first `</template>`).
-				template: { default: 'text.html.derivative', lang: { pug: 'text.pug' }, nests: true },
+				// componentName: a capitalised tag is a Vue component, not an HTML element, so `<Div />` is not read
+				// as HTML's `<div>` (whose `/` the HTML grammar flags).
+				template: {
+					default: 'text.html.derivative',
+					lang: { pug: 'text.pug' },
+					nests: true,
+					componentName: seq(range('A', 'Z'), star(oneOf(range('a', 'z'), range('A', 'Z'), range('0', '9'), ':', '-'))),
+				},
 				// <script lang="ts"> embeds Monogram's OWN proven TS grammar (more correct than VS Code's).
 				// forceClose: JS can swallow `</script>` mid-line (a `//` line comment, a string) and an
 				// unterminated `type T =` must unwind at the close — so the body needs the `begin/while`
