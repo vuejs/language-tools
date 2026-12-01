@@ -1,0 +1,66 @@
+><docs>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#     ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>A custom block holds plain text.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue
+></docs>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#      ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><i18n>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#     ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>{
+#^^ text.html.vue
+>	"en": { "hello": "Hello" }
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue
+>}
+#^^ text.html.vue
+></i18n>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#      ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><route-meta foo="bar" />
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#           ^ text.html.vue meta.tag.vue
+#            ^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#               ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#                ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#                 ^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                    ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                     ^ text.html.vue meta.tag.vue
+#                      ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+#                       ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><script setup>
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue
+#        ^^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#             ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>const a = 0;
+#^^^^^ text.html.vue meta.script.vue source.js meta.var.expr.js storage.type.js
+#     ^ text.html.vue meta.script.vue source.js meta.var.expr.js
+#      ^ text.html.vue meta.script.vue source.js meta.var.expr.js meta.var-single-variable.expr.js meta.definition.variable.js variable.other.constant.js
+#       ^ text.html.vue meta.script.vue source.js meta.var.expr.js meta.var-single-variable.expr.js
+#        ^ text.html.vue meta.script.vue source.js meta.var.expr.js keyword.operator.assignment.js
+#         ^ text.html.vue meta.script.vue source.js meta.var.expr.js
+#          ^ text.html.vue meta.script.vue source.js meta.var.expr.js constant.numeric.decimal.js
+#           ^ text.html.vue meta.script.vue source.js punctuation.terminator.statement.js
+></script>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue

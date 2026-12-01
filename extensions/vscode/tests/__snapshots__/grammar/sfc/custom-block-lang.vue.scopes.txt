@@ -1,0 +1,276 @@
+><i18n lang="json">
+#^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.embedded.block.vue entity.name.tag.vue
+#     ^ text.html.vue meta.embedded.block.vue
+#      ^^^^ text.html.vue meta.embedded.block.vue entity.other.attribute-name.html
+#          ^ text.html.vue meta.embedded.block.vue punctuation.separator.key-value.html
+#           ^ text.html.vue meta.embedded.block.vue string.quoted.double.html punctuation.definition.string.begin.html
+#            ^^^^ text.html.vue meta.embedded.block.vue string.quoted.double.html
+#                ^ text.html.vue meta.embedded.block.vue string.quoted.double.html punctuation.definition.string.end.html
+#                 ^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.end.vue
+>{ "en": { "hello": "Hello" } }
+#^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json punctuation.definition.dictionary.begin.json
+# ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json
+#  ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.begin.json
+#   ^^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json string.json support.type.property-name.json
+#     ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.end.json
+#      ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.key-value.json
+#       ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#        ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json punctuation.definition.dictionary.begin.json
+#         ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json
+#          ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.begin.json
+#           ^^^^^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json string.json support.type.property-name.json
+#                ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json string.json support.type.property-name.json punctuation.support.type.property-name.end.json
+#                 ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json punctuation.separator.dictionary.key-value.json
+#                  ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#                   ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.begin.json
+#                    ^^^^^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json
+#                         ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json string.quoted.double.json punctuation.definition.string.end.json
+#                          ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#                           ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json meta.structure.dictionary.json punctuation.definition.dictionary.end.json
+#                            ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json meta.structure.dictionary.value.json
+#                             ^ text.html.vue meta.embedded.block.vue source.json meta.structure.dictionary.json punctuation.definition.dictionary.end.json
+></i18n>
+#^^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.embedded.block.vue entity.name.tag.vue
+#      ^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><i18n lang="jsonc">
+#^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.embedded.block.vue entity.name.tag.vue
+#     ^ text.html.vue meta.embedded.block.vue
+#      ^^^^ text.html.vue meta.embedded.block.vue entity.other.attribute-name.html
+#          ^ text.html.vue meta.embedded.block.vue punctuation.separator.key-value.html
+#           ^ text.html.vue meta.embedded.block.vue string.quoted.double.html punctuation.definition.string.begin.html
+#            ^^^^^ text.html.vue meta.embedded.block.vue string.quoted.double.html
+#                 ^ text.html.vue meta.embedded.block.vue string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.end.vue
+>{
+#^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments punctuation.definition.dictionary.begin.json.comments
+>	// greeting
+#^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments
+# ^^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments comment.line.double-slash.js punctuation.definition.comment.json.comments
+#   ^^^^^^^^^^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments comment.line.double-slash.js
+>	"en": { "hello": "Hello" }
+#^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments
+# ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments string.json.comments support.type.property-name.json.comments punctuation.support.type.property-name.begin.json.comments
+#  ^^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments string.json.comments support.type.property-name.json.comments
+#    ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments string.json.comments support.type.property-name.json.comments punctuation.support.type.property-name.end.json.comments
+#     ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments punctuation.separator.dictionary.key-value.json.comments
+#      ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments
+#       ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments punctuation.definition.dictionary.begin.json.comments
+#        ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments
+#         ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments string.json.comments support.type.property-name.json.comments punctuation.support.type.property-name.begin.json.comments
+#          ^^^^^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments string.json.comments support.type.property-name.json.comments
+#               ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments string.json.comments support.type.property-name.json.comments punctuation.support.type.property-name.end.json.comments
+#                ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments punctuation.separator.dictionary.key-value.json.comments
+#                 ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments
+#                  ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments string.quoted.double.json.comments punctuation.definition.string.begin.json.comments
+#                   ^^^^^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments string.quoted.double.json.comments
+#                        ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments string.quoted.double.json.comments punctuation.definition.string.end.json.comments
+#                         ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments
+#                          ^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments meta.structure.dictionary.value.json.comments meta.structure.dictionary.json.comments punctuation.definition.dictionary.end.json.comments
+>}
+#^ text.html.vue meta.embedded.block.vue source.json.comments meta.structure.dictionary.json.comments punctuation.definition.dictionary.end.json.comments
+></i18n>
+#^^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.embedded.block.vue entity.name.tag.vue
+#      ^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><i18n lang="json5">
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#     ^ text.html.vue meta.tag.vue
+#      ^^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#          ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#           ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#            ^^^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                 ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>{ en: { hello: 'Hello' } }
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue
+></i18n>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#      ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><i18n lang="yaml">
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#     ^ text.html.vue meta.tag.vue
+#      ^^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#          ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#           ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#            ^^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                 ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>en:
+#^^^^ text.html.vue
+>  hello: Hello
+#^^^^^^^^^^^^^^^ text.html.vue
+></i18n>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#      ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><config lang="toml">
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#       ^ text.html.vue meta.tag.vue
+#        ^^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                  ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                   ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>title = "Home"
+#^^^^^^^^^^^^^^^ text.html.vue
+></config>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><schema lang="graphql">
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#       ^ text.html.vue meta.tag.vue
+#        ^^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^^^^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                     ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                      ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>type Query { hello: String }
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue
+></schema>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><schema lang="gql">
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#       ^ text.html.vue meta.tag.vue
+#        ^^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                 ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>type Query { hello: String }
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue
+></schema>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><docs lang="md">
+#^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.embedded.block.vue entity.name.tag.vue
+#     ^ text.html.vue meta.embedded.block.vue
+#      ^^^^ text.html.vue meta.embedded.block.vue entity.other.attribute-name.html
+#          ^ text.html.vue meta.embedded.block.vue punctuation.separator.key-value.html
+#           ^ text.html.vue meta.embedded.block.vue string.quoted.double.html punctuation.definition.string.begin.html
+#            ^^ text.html.vue meta.embedded.block.vue string.quoted.double.html
+#              ^ text.html.vue meta.embedded.block.vue string.quoted.double.html punctuation.definition.string.end.html
+#               ^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.end.vue
+># Home
+#^ text.html.vue meta.embedded.block.vue text.html.markdown markup.heading.markdown heading.1.markdown punctuation.definition.heading.markdown
+# ^ text.html.vue meta.embedded.block.vue text.html.markdown markup.heading.markdown heading.1.markdown
+#  ^^^^ text.html.vue meta.embedded.block.vue text.html.markdown markup.heading.markdown heading.1.markdown entity.name.section.markdown
+>
+#^ text.html.vue meta.embedded.block.vue text.html.markdown
+>Some *markdown*.
+#^^^^^ text.html.vue meta.embedded.block.vue text.html.markdown meta.paragraph.markdown
+#     ^ text.html.vue meta.embedded.block.vue text.html.markdown meta.paragraph.markdown markup.italic.markdown punctuation.definition.italic.markdown
+#      ^^^^^^^^ text.html.vue meta.embedded.block.vue text.html.markdown meta.paragraph.markdown markup.italic.markdown
+#              ^ text.html.vue meta.embedded.block.vue text.html.markdown meta.paragraph.markdown markup.italic.markdown punctuation.definition.italic.markdown
+#               ^^ text.html.vue meta.embedded.block.vue text.html.markdown meta.paragraph.markdown
+></docs>
+#^^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.embedded.block.vue entity.name.tag.vue
+#      ^ text.html.vue meta.embedded.block.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><docs lang="html">
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#     ^ text.html.vue meta.tag.vue
+#      ^^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#          ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#           ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#            ^^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                 ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+><p>Some <em>html</em>.</p>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue entity.name.tag.vue
+#  ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+#   ^^^^^ text.html.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#         ^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#           ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+#            ^^^^ text.html.vue
+#                ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#                 ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#                  ^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#                    ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+#                     ^ text.html.vue
+#                      ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#                       ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#                        ^ text.html.vue meta.tag.vue entity.name.tag.vue
+#                         ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+></docs>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#      ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><example lang="vue">
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue
+#         ^^^^ text.html.vue meta.tag.vue entity.other.attribute-name.html
+#             ^ text.html.vue meta.tag.vue punctuation.separator.key-value.html
+#              ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.begin.html
+#               ^^^ text.html.vue meta.tag.vue string.quoted.double.html
+#                  ^ text.html.vue meta.tag.vue string.quoted.double.html punctuation.definition.string.end.html
+#                   ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+><template>
+#^ text.html.vue meta.template.vue punctuation.definition.tag.begin.vue
+# ^^^^^^^^ text.html.vue meta.template.vue entity.name.tag.vue
+#         ^ text.html.vue meta.template.vue punctuation.definition.tag.end.vue
+>	<p>A nested single-file component</p>
+#^ text.html.vue meta.template.vue text.html.derivative
+# ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.p.start.html punctuation.definition.tag.begin.html
+#  ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.p.start.html entity.name.tag.html
+#   ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.p.start.html punctuation.definition.tag.end.html
+#    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue meta.template.vue text.html.derivative
+#                                  ^^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.p.end.html punctuation.definition.tag.begin.html
+#                                    ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.p.end.html entity.name.tag.html
+#                                     ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.p.end.html punctuation.definition.tag.end.html
+></template>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#          ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+></example>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#         ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue

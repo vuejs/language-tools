@@ -1,0 +1,133 @@
+><style
+#^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+# ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+>  scoped
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^^^ text.html.vue meta.style.vue meta.tag.vue entity.other.attribute-name.html
+>>
+#^ text.html.vue meta.style.vue meta.tag.vue punctuation.definition.tag.end.vue
+>:root {
+#^ text.html.vue meta.style.vue source.css meta.selector.css entity.other.attribute-name.pseudo-class.css punctuation.definition.entity.css
+# ^^^^ text.html.vue meta.style.vue source.css meta.selector.css entity.other.attribute-name.pseudo-class.css
+#     ^ text.html.vue meta.style.vue source.css
+#      ^ text.html.vue meta.style.vue source.css meta.property-list.css punctuation.section.property-list.begin.bracket.curly.css
+>  color: red;
+#^^ text.html.vue meta.style.vue source.css meta.property-list.css
+#  ^^^^^ text.html.vue meta.style.vue source.css meta.property-list.css meta.property-name.css support.type.property-name.css
+#       ^ text.html.vue meta.style.vue source.css meta.property-list.css punctuation.separator.key-value.css
+#        ^ text.html.vue meta.style.vue source.css meta.property-list.css
+#         ^^^ text.html.vue meta.style.vue source.css meta.property-list.css meta.property-value.css support.constant.color.w3c-standard-color-name.css
+#            ^ text.html.vue meta.style.vue source.css meta.property-list.css punctuation.terminator.rule.css
+>}
+#^ text.html.vue meta.style.vue source.css meta.property-list.css punctuation.section.property-list.end.bracket.curly.css
+></style>
+#^^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+#  ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+#       ^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><style
+#^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+# ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+>  scoped
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^^^ text.html.vue meta.style.vue meta.tag.vue entity.other.attribute-name.html
+>  lang="scss"
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^ text.html.vue meta.style.vue entity.other.attribute-name.html
+#      ^ text.html.vue meta.style.vue punctuation.separator.key-value.html
+#       ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.begin.html
+#        ^^^^ text.html.vue meta.style.vue string.quoted.double.html
+#            ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.end.html
+>>
+#^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>$color: red;
+#^^^^^^ text.html.vue meta.style.vue source.css.scss meta.definition.variable.scss variable.scss
+#      ^ text.html.vue meta.style.vue source.css.scss meta.definition.variable.scss punctuation.separator.key-value.scss
+#       ^ text.html.vue meta.style.vue source.css.scss meta.definition.variable.scss
+#        ^^^ text.html.vue meta.style.vue source.css.scss meta.definition.variable.scss support.constant.color.w3c-standard-color-name.css
+#           ^ text.html.vue meta.style.vue source.css.scss punctuation.terminator.rule.scss
+></style>
+#^^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+#  ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+#       ^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><style
+#^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+# ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+>  scoped
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^^^ text.html.vue meta.style.vue meta.tag.vue entity.other.attribute-name.html
+>  lang="stylus"
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^ text.html.vue meta.style.vue entity.other.attribute-name.html
+#      ^ text.html.vue meta.style.vue punctuation.separator.key-value.html
+#       ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.begin.html
+#        ^^^^^^ text.html.vue meta.style.vue string.quoted.double.html
+#              ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.end.html
+>>
+#^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>color = red
+#^^^^^^^^^^^^ text.html.vue meta.style.vue
+></style>
+#^^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+#  ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+#       ^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><style
+#^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+# ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+>  scoped
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^^^ text.html.vue meta.style.vue meta.tag.vue entity.other.attribute-name.html
+>  lang="less"
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^ text.html.vue meta.style.vue entity.other.attribute-name.html
+#      ^ text.html.vue meta.style.vue punctuation.separator.key-value.html
+#       ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.begin.html
+#        ^^^^ text.html.vue meta.style.vue string.quoted.double.html
+#            ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.end.html
+>>
+#^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>@color: red;
+#^ text.html.vue meta.style.vue source.css.less meta.property-value.less variable.other.readwrite.less punctuation.definition.variable.less
+# ^^^^^ text.html.vue meta.style.vue source.css.less meta.property-value.less variable.other.readwrite.less support.other.variable.less
+#      ^ text.html.vue meta.style.vue source.css.less meta.property-value.less punctuation.separator.key-value.less
+#       ^ text.html.vue meta.style.vue source.css.less meta.property-value.less meta.property-value.less
+#        ^^^ text.html.vue meta.style.vue source.css.less meta.property-value.less support.constant.color.w3c-standard-color-name.less
+#           ^ text.html.vue meta.style.vue source.css.less meta.property-value.less punctuation.terminator.rule.less
+></style>
+#^^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+#  ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+#       ^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><style
+#^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+# ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+>  scoped
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^^^ text.html.vue meta.style.vue meta.tag.vue entity.other.attribute-name.html
+>  lang="postcss"
+#^^ text.html.vue meta.style.vue meta.tag.vue
+#  ^^^^ text.html.vue meta.style.vue entity.other.attribute-name.html
+#      ^ text.html.vue meta.style.vue punctuation.separator.key-value.html
+#       ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.begin.html
+#        ^^^^^^^ text.html.vue meta.style.vue string.quoted.double.html
+#               ^ text.html.vue meta.style.vue string.quoted.double.html punctuation.definition.string.end.html
+>>
+#^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>.title {
+#^^^^^^^^^ text.html.vue meta.style.vue
+>  @apply font-bold;
+#^^^^^^^^^^^^^^^^^^^^ text.html.vue meta.style.vue
+>}
+#^^ text.html.vue meta.style.vue
+></style>
+#^^ text.html.vue meta.style.vue punctuation.definition.tag.begin.vue
+#  ^^^^^ text.html.vue meta.style.vue entity.name.tag.vue
+#       ^ text.html.vue meta.style.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue

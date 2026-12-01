@@ -1,0 +1,64 @@
+><template lang="pug">
+#^ text.html.vue meta.template.vue punctuation.definition.tag.begin.vue
+# ^^^^^^^^ text.html.vue meta.template.vue entity.name.tag.vue
+#         ^ text.html.vue meta.template.vue
+#          ^^^^ text.html.vue meta.template.vue entity.other.attribute-name.html
+#              ^ text.html.vue meta.template.vue punctuation.separator.key-value.html
+#               ^ text.html.vue meta.template.vue string.quoted.double.html punctuation.definition.string.begin.html
+#                ^^^ text.html.vue meta.template.vue string.quoted.double.html
+#                   ^ text.html.vue meta.template.vue string.quoted.double.html punctuation.definition.string.end.html
+#                    ^ text.html.vue meta.template.vue punctuation.definition.tag.end.vue
+>h1.myClass(class="text-right") hello
+#^^ text.html.vue meta.template.vue text.pug meta.tag.other entity.name.tag.pug
+#  ^^^^^^^^ text.html.vue meta.template.vue text.pug meta.selector.css entity.other.attribute-name.class.css.pug
+#          ^ text.html.vue meta.template.vue text.pug meta.tag.other constant.name.attribute.tag.pug
+#           ^^^^^ text.html.vue meta.template.vue text.pug meta.tag.other entity.other.attribute-name.tag.pug
+#                ^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value
+#                 ^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value string.quoted.double.js punctuation.definition.string.begin.js
+#                  ^^^^^^^^^^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value string.quoted.double.js
+#                            ^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value string.quoted.double.js punctuation.definition.string.end.js
+#                             ^ text.html.vue meta.template.vue text.pug meta.tag.other constant.name.attribute.tag.pug
+#                              ^^^^^^ text.html.vue meta.template.vue text.pug
+>//- https://github.com/vuejs/language-tools/issues/1826
+#^^^ text.html.vue meta.template.vue text.pug comment.unbuffered.block.pug
+#   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue meta.template.vue text.pug comment.unbuffered.block.pug
+>h1#myId(class="text-right") hello
+#^^ text.html.vue meta.template.vue text.pug meta.tag.other entity.name.tag.pug
+#  ^^^^^ text.html.vue meta.template.vue text.pug meta.selector.css entity.other.attribute-name.id.css.pug
+#       ^ text.html.vue meta.template.vue text.pug meta.tag.other constant.name.attribute.tag.pug
+#        ^^^^^ text.html.vue meta.template.vue text.pug meta.tag.other entity.other.attribute-name.tag.pug
+#             ^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value
+#              ^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value string.quoted.double.js punctuation.definition.string.begin.js
+#               ^^^^^^^^^^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value string.quoted.double.js
+#                         ^ text.html.vue meta.template.vue text.pug meta.tag.other attribute_value string.quoted.double.js punctuation.definition.string.end.js
+#                          ^ text.html.vue meta.template.vue text.pug meta.tag.other constant.name.attribute.tag.pug
+#                           ^^^^^^ text.html.vue meta.template.vue text.pug
+></template>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#          ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue
+><template lang="pug">
+#^ text.html.vue meta.template.vue punctuation.definition.tag.begin.vue
+# ^^^^^^^^ text.html.vue meta.template.vue entity.name.tag.vue
+#         ^ text.html.vue meta.template.vue
+#          ^^^^ text.html.vue meta.template.vue entity.other.attribute-name.html
+#              ^ text.html.vue meta.template.vue punctuation.separator.key-value.html
+#               ^ text.html.vue meta.template.vue string.quoted.double.html punctuation.definition.string.begin.html
+#                ^^^ text.html.vue meta.template.vue string.quoted.double.html
+#                   ^ text.html.vue meta.template.vue string.quoted.double.html punctuation.definition.string.end.html
+#                    ^ text.html.vue meta.template.vue punctuation.definition.tag.end.vue
+>template
+#^^^^^^^^ text.html.vue meta.template.vue text.pug meta.tag.other entity.name.tag.pug
+>	template
+#^ text.html.vue meta.template.vue text.pug
+# ^^^^^^^^ text.html.vue meta.template.vue text.pug meta.tag.other entity.name.tag.pug
+></template>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#          ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue

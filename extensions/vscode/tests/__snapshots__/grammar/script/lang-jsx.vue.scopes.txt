@@ -1,0 +1,40 @@
+><script lang="jsx">
+#^ text.html.vue meta.script.vue punctuation.definition.tag.begin.vue
+# ^^^^^^ text.html.vue meta.script.vue entity.name.tag.vue
+#       ^ text.html.vue meta.script.vue
+#        ^^^^ text.html.vue meta.script.vue entity.other.attribute-name.html
+#            ^ text.html.vue meta.script.vue punctuation.separator.key-value.html
+#             ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^^ text.html.vue meta.script.vue string.quoted.double.html
+#                 ^ text.html.vue meta.script.vue string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.script.vue punctuation.definition.tag.end.vue
+>(<Foo
+#^ text.html.vue meta.script.vue source.js.jsx meta.brace.round.js.jsx
+# ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx punctuation.definition.tag.begin.js.jsx
+#  ^^^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx entity.name.tag.js.jsx support.class.component.js.jsx
+>	class={{ 'foo': 123 }}
+#^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx
+# ^^^^^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx entity.other.attribute-name.js.jsx
+#      ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx keyword.operator.assignment.js.jsx
+#       ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx punctuation.section.embedded.begin.js.jsx
+#        ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx punctuation.definition.block.js.jsx
+#         ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx
+#          ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx meta.object.member.js.jsx meta.object-literal.key.js.jsx string.quoted.single.js.jsx punctuation.definition.string.begin.js.jsx
+#           ^^^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx meta.object.member.js.jsx meta.object-literal.key.js.jsx string.quoted.single.js.jsx
+#              ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx meta.object.member.js.jsx meta.object-literal.key.js.jsx string.quoted.single.js.jsx punctuation.definition.string.end.js.jsx
+#               ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx meta.object.member.js.jsx meta.object-literal.key.js.jsx punctuation.separator.key-value.js.jsx
+#                ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx meta.object.member.js.jsx
+#                 ^^^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx meta.object.member.js.jsx constant.numeric.decimal.js.jsx
+#                    ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx meta.object.member.js.jsx
+#                     ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx meta.embedded.expression.js.jsx meta.objectliteral.js.jsx punctuation.definition.block.js.jsx
+#                      ^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx meta.tag.attributes.js.jsx punctuation.section.embedded.end.js.jsx
+>/>)
+#^^ text.html.vue meta.script.vue source.js.jsx meta.tag.js.jsx punctuation.definition.tag.end.js.jsx
+#  ^ text.html.vue meta.script.vue source.js.jsx meta.brace.round.js.jsx
+></script>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#        ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue

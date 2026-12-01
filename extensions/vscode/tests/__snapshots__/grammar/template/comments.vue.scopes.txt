@@ -1,0 +1,45 @@
+><template>
+#^ text.html.vue meta.template.vue punctuation.definition.tag.begin.vue
+# ^^^^^^^^ text.html.vue meta.template.vue entity.name.tag.vue
+#         ^ text.html.vue meta.template.vue punctuation.definition.tag.end.vue
+>	<!-- A comment -->
+#^ text.html.vue meta.template.vue text.html.derivative
+# ^^^^ text.html.vue meta.template.vue text.html.derivative comment.block.html punctuation.definition.comment.html
+#     ^^^^^^^^^^^ text.html.vue meta.template.vue text.html.derivative comment.block.html
+#                ^^^ text.html.vue meta.template.vue text.html.derivative comment.block.html punctuation.definition.comment.html
+>	<div>
+#^ text.html.vue meta.template.vue text.html.derivative
+# ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.div.start.html punctuation.definition.tag.begin.html
+#  ^^^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.div.start.html entity.name.tag.html
+#     ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.div.start.html punctuation.definition.tag.end.html
+>		<!--
+#^^ text.html.vue meta.template.vue text.html.derivative
+#  ^^^^ text.html.vue meta.template.vue text.html.derivative comment.block.html punctuation.definition.comment.html
+>			A comment
+#^^^^^^^^^^^^^ text.html.vue meta.template.vue text.html.derivative comment.block.html
+>			over several lines, with <b>markup</b> and {{ interpolation }}
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue meta.template.vue text.html.derivative comment.block.html
+>		-->
+#^^ text.html.vue meta.template.vue text.html.derivative comment.block.html
+#  ^^^ text.html.vue meta.template.vue text.html.derivative comment.block.html punctuation.definition.comment.html
+>		<span>text</span>
+#^^ text.html.vue meta.template.vue text.html.derivative
+#  ^ text.html.vue meta.template.vue text.html.derivative meta.tag.inline.span.start.html punctuation.definition.tag.begin.html
+#   ^^^^ text.html.vue meta.template.vue text.html.derivative meta.tag.inline.span.start.html entity.name.tag.html
+#       ^ text.html.vue meta.template.vue text.html.derivative meta.tag.inline.span.start.html punctuation.definition.tag.end.html
+#        ^^^^ text.html.vue meta.template.vue text.html.derivative
+#            ^^ text.html.vue meta.template.vue text.html.derivative meta.tag.inline.span.end.html punctuation.definition.tag.begin.html
+#              ^^^^ text.html.vue meta.template.vue text.html.derivative meta.tag.inline.span.end.html entity.name.tag.html
+#                  ^ text.html.vue meta.template.vue text.html.derivative meta.tag.inline.span.end.html punctuation.definition.tag.end.html
+>	</div>
+#^ text.html.vue meta.template.vue text.html.derivative
+# ^^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.div.end.html punctuation.definition.tag.begin.html
+#   ^^^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.div.end.html entity.name.tag.html
+#      ^ text.html.vue meta.template.vue text.html.derivative meta.tag.structure.div.end.html punctuation.definition.tag.end.html
+></template>
+#^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+# ^ text.html.vue meta.tag.vue punctuation.definition.tag.begin.vue
+#  ^^^^^^^^ text.html.vue meta.tag.vue entity.name.tag.vue
+#          ^ text.html.vue meta.tag.vue punctuation.definition.tag.end.vue
+>
+#^ text.html.vue

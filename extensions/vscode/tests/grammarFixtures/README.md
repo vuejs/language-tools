@@ -1,0 +1,95 @@
+# Grammar fixtures
+
+Each `.vue` file here is tokenised with the Vue TextMate grammars and drawn (Dark Modern | Light Modern) to
+`../__snapshots__/grammar/<same path>.svg`, next to `<same path>.scopes.txt` (every token's scope stack).
+Run it with `vitest run extensions/vscode/tests/grammar.spec.ts` (`-u` rewrites the snapshots). The test walks this
+directory, so a new fixture is a new file, nothing else.
+
+## Layout
+
+The directories follow what the grammar has to decide, from the outside in:
+
+- `sfc/`: the block level. Which top-level thing a `<` starts (comment, custom block, embedded `lang`), and what
+  surrounds the blocks.
+- `script/`: `<script>` and `<script setup>`: the `lang` of the open tag, a multi-line or one-line tag, `generic`, where the block ends,
+  and the two injections that fix up script bodies.
+- `style/`: `<style>`: `lang`, multi-line open tag, `v-bind()` in CSS.
+- `template/`: `<template>` with HTML in it: tag kinds, nesting, interpolation, comments, directives (one file per kind of
+  directive), the `style` attribute, and `lang="html"`.
+- `template-pug/`: the same decisions for `<template lang="pug">`, which uses another host grammar and another injection selector.
+
+Rules for a file: one concern, named in plain words (no issue numbers); every line has a reason; cases go from the simplest
+to the most involved. Content is valid Vue except where a line is the case itself (marked in the table).
+The markdown and mdx injections have no fixtures: see "Not reachable".
+
+| Fixture | What it guards | From |
+| --- | --- | --- |
+| `sfc/no-blocks.vue` | a file with no SFC block at all | #3861 |
+| `sfc/comments.vue` | HTML comments between blocks, one line and several | new (#5327 fixed inline comments) |
+| `sfc/custom-block.vue` | a custom block is plain text; a self-closing custom block | new |
+| `sfc/custom-block-lang.vue` | `lang` on a custom block picks the embedded grammar (json, jsonc, json5, yaml, toml, graphql, gql, md, html, vue) | new |
+| `script/plain.vue` | `<script>` and `<script setup>` without `lang` | #3861 (`basic.vue`) |
+| `script/lang-js.vue`, `lang-jsx.vue`, `lang-ts.vue`, `lang-tsx.vue`, `lang-coffee.vue` | each script `lang` gets its grammar, incl. JSX (`class={{ 'foo': 123 }}`) | #3861; js and coffee are new |
+| `script/single-line.vue` | a block opened and closed on one line, for every grammar that has a one-line rule (`<script setup lang="ts">const a = 1;</script>`) | #5861 |
+| `script/open-tag-multi-line.vue` | attributes of the open tag on their own lines, with and without `lang`, content on the `>` line | #3999, #5830 |
+| `script/generic.vue` | `generic="T"`, constraints that contain `<`, `,` and `extends`, defaults and `in` / `out` | #6406; defaults and `in` / `out` are new |
+| `script/type-semicolon.vue` | a trailing `type a = 1` without `;` does not swallow the rest | #2060, #5853 |
+| `script/leading-operator.vue` | a line starting with `<` is the operator, not a tag, in js, jsx, ts, tsx (`interface Foo` + `<T>` on the next line is the TS counterpart) | #4741, #5801 |
+| `script/end-tag-in-string.vue` | a `</script>` inside a string does not end the block (the line is the case: not valid Vue) | #3861 |
+| `style/plain.vue` | `<style>`, `scoped`, `module="classes"` with CSS | #3861 (`basic.vue`); `module` is new |
+| `style/lang-css.vue`, `lang-scss.vue`, `lang-less.vue`, `lang-sass.vue`, `lang-stylus.vue`, `lang-postcss.vue` | each style `lang` gets its grammar (css, scss and less are drawn in colour; sass, stylus and postcss have no grammar in the test, so only their tags are) | #3861 (scss); the others are new |
+| `style/open-tag-multi-line.vue` | attributes of the open tag on their own lines, for css, scss, stylus, less, postcss | #3999, #5830 |
+| `style/v-bind.vue` | `v-bind(x)`, `v-bind('x')`, `v-bind("x")` in CSS and SCSS | new |
+| `template/elements.vue` | plain HTML: nesting, void elements, attributes, self-closing | #3861 (`basic.vue`) |
+| `template/capitalized-tag.vue` | a capitalised tag is a component; `/>` is not invalid; `>` inside an attribute value | #6065, #6073 |
+| `template/namespaced-tag.vue` | `<A.B.C>` start, end and self-closing tags | #4623 |
+| `template/tag-starts-with-template.vue` | `template-foo`, `template:foo`, `template.foo[0].bar` are not `<template>` (the dotted tag is not valid Vue) | #4770, #5755 |
+| `template/nested-template.vue` | `<template>` inside `<template>` | #3861 |
+| `template/slot-template.vue` | `<template #slot>`, `v-slot:`, with `v-if`, `v-else-if`, `v-for` | #6406 |
+| `template/interpolation.vue` | `{{ }}`: one line, two per line, several lines | new |
+| `template/interpolation-text-only.vue` | `{{ }}` directly under `<template>`, with no element around it | #6085 |
+| `template/interpolation-after-nested-template.vue` | `{{ }}` after a nested `<template>` has closed | #6085 |
+| `template/comments.vue` | comments in a template, over several lines | new |
+| `template/comment-directive.vue` | `<!-- @vue-generic {…} -->` and `<!-- @vue-expect-error -->` above a component | new |
+| `template/directive-event.vue` | `@event`, modifiers, with and without value (`@click`, `@click="{}"`, several statements) | #3861, #4482 |
+| `template/directive-bind.vue` | `:prop`, `v-bind="{}"`, strings and arrays in the value, `:xlink:special.d` | #4482 |
+| `template/directive-prop-shorthand.vue` | `.prop` shorthand | #3729 |
+| `template/directive-slot.vue` | `#name`, `#name="props"`, `#` and `#="props"` | #4482 |
+| `template/directive-control.vue` | `v-if`, `v-else-if`, `v-else`, `v-for` alone and together (the last line of the file is not valid Vue) | #5399, #5470, #5728 |
+| `template/directive-dynamic-argument.vue` | `:[arg]`, `@[event]`, `v-a:[({a:1}).a].d` | #4482 |
+| `template/directive-modifiers.vue` | `v-model.trim`, several modifiers | #4482 (`v-a.c.d`) |
+| `template/directive-expression.vue` | `as`, `instanceof`, `typeof`, a method call on a string, inside a directive value | #4412 |
+| `template/directive-unquoted-value.vue` | an attribute value without quotes | new |
+| `template/directive-on-component.vue` | the same directives on `Child`, `my-comp`, `Component` | #6406 |
+| `template/style-attribute.vue` | `style="..."`: declarations, a custom property, a stray `;` | #3861 (`inline-style.vue`); the custom property and the `;` are new |
+| `template/style-attribute-quotes.vue` | `style` in double and single quotes, next to a `:style` binding | #6085 |
+| `template/lang-html.vue` | `<template lang="html">` highlights directives and interpolation like the bare `<template>` | #5728 |
+| `template-pug/elements.vue` | `h1.myClass(class=...)`, `h1#myId(...)` (#1826), nested `template` | #1826, #3861 |
+| `template-pug/directives.vue` | the directive list of `template/` in pug attribute syntax | #4482, #5728 |
+| `template-pug/style-attribute.vue` | `style="..."` in pug | #3861 |
+| `template-pug/interpolation.vue` | `{{ }}` in pug text | new |
+
+Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: `.md` is
+no language in `package.json`, and the markdown grammar it needs is not fetched (see below).
+
+## Measured coverage
+
+Measured by giving every rule of every Vue grammar (`vue.tmLanguage.json` and the five injection grammars: 109 rules, every
+element with `match` or `begin`) a unique scope in a scratch copy, tokenising all fixtures, and listing the rules whose scope
+never appears. The previous corpus reached **50 of 109**; this one reaches **95 of 109**.
+
+### Not reachable (14)
+
+With the grammars the test has (`scripts/upstream.json`), these rules never run. VS Code skips a begin/end rule whose
+only pattern is an `include` it cannot resolve, so the body of a block in a language that is not fetched is never
+entered (the tag around it is; those rules are covered):
+
+- 9 body rules for `lang` `stylus`, `postcss`, `sass`, `json5`, `yaml`, `toml`, `graphql` on a single-line open tag, and
+  stylus / postcss on a multi-line open tag. Needs the grammar of that language; VS Code ships none of them as one file.
+- `markdown-vue` and `mdx-vue` (3 rules, fenced `vue` code blocks): they inject into `text.html.markdown` and
+  `source.mdx`. `.md` has no language entry in `package.json`, so the test cannot open a markdown fixture as VS Code would.
+- `vue-comments-key-value`, `(<!--)\s*(@)([\w$]+)(?=\s)`: the name pattern has no `-`, so it matches none of the
+  comment directives Vue has (`@vue-generic`, `@vue-expect-error`, `@vue-ignore`, `@vue-skip`): they are drawn as
+  plain comments, see `template/comment-directive.vue`.
+- `vue-directives-original` `(\.)([\w-]*)` (modifiers inside the directive): dead. The enclosing rule ends at
+  `(?=\s*[^=\s])`, which matches before this pattern can at any position where a `.` could follow, so no input reaches it.
