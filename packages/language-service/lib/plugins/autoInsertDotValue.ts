@@ -35,11 +35,7 @@ export function create(
 					const block = [ir.script, ir.scriptSetup].find(block =>
 						block && offset >= block.offset && offset <= block.offset + block.content.length
 					);
-					if (!block) {
-						return;
-					}
-
-					if (shouldSkip(info.root.ts, block.ast, offset - block.offset, false)) {
+					if (block && shouldSkip(info.root.ts, block.ast, offset - block.offset, false)) {
 						return;
 					}
 

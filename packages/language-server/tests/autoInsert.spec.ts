@@ -33,6 +33,78 @@ test('No .value after a non-ref', async () => {
 	).toBeFalsy();
 });
 
+test('No .value after a top-level const ref in the template, which reads it unwrapped', async () => {
+	expect(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const userArr = ref<string[]>([]);
+			</script>
+
+			<template>
+				{{ userArr| }}
+			</template>
+			`,
+		),
+	).toBeFalsy();
+});
+
+test('No .value after a top-level let ref in the template, which reads it unwrapped', async () => {
+	expect(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			let counter = ref(0);
+			</script>
+
+			<template>
+				{{ counter| }}
+			</template>
+			`,
+		),
+	).toBeFalsy();
+});
+
+test('.value after a v-for item that is a ref in the template', async () => {
+	expect(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const list = [ref(1), ref(2)];
+			</script>
+
+			<template>
+				<div v-for="item in list">{{ item| }}</div>
+			</template>
+			`,
+		),
+	).toBe('${1:.value}');
+});
+
+test('.value after a ref in an object property in the template', async () => {
+	expect(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const obj = { count: ref(1) };
+			</script>
+
+			<template>
+				{{ obj.count| }}
+			</template>
+			`,
+		),
+	).toBe('${1:.value}');
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {
