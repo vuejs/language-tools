@@ -214,7 +214,7 @@
 		},
 		"block-md": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?md\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?md\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -254,7 +254,7 @@
 		},
 		"block-json": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?json\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?json\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -294,7 +294,7 @@
 		},
 		"block-jsonc": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?jsonc\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?jsonc\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -334,7 +334,7 @@
 		},
 		"block-json5": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?json5\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?json5\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -374,7 +374,7 @@
 		},
 		"block-yaml": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?yaml\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?yaml\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -414,7 +414,7 @@
 		},
 		"block-toml": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?toml\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?toml\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -454,7 +454,7 @@
 		},
 		"block-gql": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?gql\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?gql\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -494,7 +494,7 @@
 		},
 		"block-graphql": {
 			"name": "meta.embedded.block.vue",
-			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?graphql\\b)([^>]*)(>)",
+			"begin": "(<)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)\\b(?=[^>]*\\blang\\s*=\\s*[\"']?graphql\\b)([^>]*)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -2596,7 +2596,7 @@
 		},
 		"tag": {
 			"name": "meta.tag.vue",
-			"begin": "(<)(/?)([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)",
+			"begin": "(<)(/?)([a-zA-Z][A-Za-z0-9_:.\\-$\\u200c\\u200d\\p{ID_Continue}]*)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.vue"
@@ -2626,7 +2626,7 @@
 		"attribute": {
 			"patterns": [
 				{
-					"begin": "(on[A-Za-z0-9_]+)(?![\\w:.-])",
+					"begin": "(on[A-Za-z0-9_]+)(?=[\\s=>/]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.vue"
@@ -2704,7 +2704,7 @@
 					]
 				},
 				{
-					"begin": "(style)(?![\\w:.-])",
+					"begin": "(style)(?=[\\s=>/]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.vue"
@@ -2782,7 +2782,7 @@
 					]
 				},
 				{
-					"begin": "(generic)(?![\\w:.-])",
+					"begin": "(generic)(?=[\\s=>/]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.vue"
@@ -2902,7 +2902,7 @@
 					]
 				},
 				{
-					"match": "([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)(?=\\s*=)",
+					"match": "([^\\t\\n\\f\\r />=\"'<\\x00]+)(?=\\s*=)",
 					"name": "entity.other.attribute-name.vue"
 				},
 				{
@@ -2951,7 +2951,7 @@
 					]
 				},
 				{
-					"match": "([a-zA-Z][A-Za-z0-9_:.\\-\\p{L}\\p{Nl}\\p{Nd}\\p{Mn}\\p{Mc}\\p{Pc}]*)",
+					"match": "([^\\t\\n\\f\\r />=\"'<\\x00]+)",
 					"name": "entity.other.attribute-name.vue"
 				}
 			]
