@@ -1,0 +1,147 @@
+><script setup generic="T"></script>
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#       ^ text.html.vue meta.tag-stuff
+#        ^^^^^ text.html.vue meta.tag-stuff meta.attribute.unrecognized.setup.html entity.other.attribute-name.html
+#             ^ text.html.vue meta.tag-stuff
+#              ^^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue entity.other.attribute-name.html.vue
+#                     ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue punctuation.separator.key-value.html.vue
+#                      ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.definition.string.begin.html.vue
+#                       ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                        ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.definition.string.end.html.vue
+#                         ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+#                          ^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#                            ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#                                  ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
+><script setup lang="ts" generic="T extends Record<string, string>, V extends Map<T, string>">
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#       ^ text.html.vue meta.tag-stuff
+#        ^^^^^ text.html.vue meta.tag-stuff meta.attribute.unrecognized.setup.html entity.other.attribute-name.html
+#             ^ text.html.vue meta.tag-stuff
+#              ^^^^ text.html.vue meta.tag-stuff meta.attribute.lang.html entity.other.attribute-name.html
+#                  ^ text.html.vue meta.tag-stuff meta.attribute.lang.html punctuation.separator.key-value.html
+#                   ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.begin.html
+#                    ^^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html
+#                      ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.end.html
+#                       ^ text.html.vue meta.tag-stuff
+#                        ^^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue entity.other.attribute-name.html.vue
+#                               ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue punctuation.separator.key-value.html.vue
+#                                ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.definition.string.begin.html.vue
+#                                 ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                                  ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                   ^^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue storage.modifier.ts
+#                                          ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                           ^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                                                 ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#                                                  ^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts support.type.primitive.ts
+#                                                        ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts punctuation.separator.comma.ts
+#                                                         ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts
+#                                                          ^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts support.type.primitive.ts
+#                                                                ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#                                                                 ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.separator.comma.ts
+#                                                                  ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                                   ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                                                                    ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                                     ^^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue storage.modifier.ts
+#                                                                            ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                                             ^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                                                                                ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#                                                                                 ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts entity.name.type.ts
+#                                                                                  ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts punctuation.separator.comma.ts
+#                                                                                   ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts
+#                                                                                    ^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts support.type.primitive.ts
+#                                                                                          ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#                                                                                           ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.definition.string.end.html.vue
+#                                                                                            ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>defineProps<{ value: T; map: V }>();
+#^^^^^^^^^^^ text.html.vue source.ts meta.function-call.ts entity.name.function.ts
+#           ^ text.html.vue source.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#            ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#             ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#              ^^^^^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#                   ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#                    ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#                     ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#                      ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts punctuation.terminator.statement.ts
+#                       ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#                        ^^^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#                           ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#                            ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#                             ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#                              ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#                               ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#                                ^ text.html.vue source.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#                                 ^ text.html.vue source.ts meta.brace.round.ts
+#                                  ^ text.html.vue source.ts meta.brace.round.ts
+#                                   ^ text.html.vue source.ts punctuation.terminator.statement.ts
+></script>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#        ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
+><script setup lang="ts" generic="T = string, in out U extends keyof T">
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#       ^ text.html.vue meta.tag-stuff
+#        ^^^^^ text.html.vue meta.tag-stuff meta.attribute.unrecognized.setup.html entity.other.attribute-name.html
+#             ^ text.html.vue meta.tag-stuff
+#              ^^^^ text.html.vue meta.tag-stuff meta.attribute.lang.html entity.other.attribute-name.html
+#                  ^ text.html.vue meta.tag-stuff meta.attribute.lang.html punctuation.separator.key-value.html
+#                   ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.begin.html
+#                    ^^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html
+#                      ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.end.html
+#                       ^ text.html.vue meta.tag-stuff
+#                        ^^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue entity.other.attribute-name.html.vue
+#                               ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue punctuation.separator.key-value.html.vue
+#                                ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.definition.string.begin.html.vue
+#                                 ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                                  ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                   ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue keyword.operator.assignment.ts
+#                                    ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                     ^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue support.type.primitive.ts
+#                                           ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.separator.comma.ts
+#                                            ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                             ^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue storage.modifier.ts
+#                                               ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                ^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue storage.modifier.ts
+#                                                   ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                    ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                                                     ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                      ^^^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue storage.modifier.ts
+#                                                             ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                              ^^^^^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue keyword.operator.expression.keyof.ts
+#                                                                   ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue
+#                                                                    ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue entity.name.type.ts
+#                                                                     ^ text.html.vue meta.tag-stuff meta.attribute.generic.vue meta.type.parameters.vue punctuation.definition.string.end.html.vue
+#                                                                      ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>defineProps<{ value: T; key: U }>();
+#^^^^^^^^^^^ text.html.vue source.ts meta.function-call.ts entity.name.function.ts
+#           ^ text.html.vue source.ts meta.type.parameters.ts punctuation.definition.typeparameters.begin.ts
+#            ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#             ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#              ^^^^^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#                   ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#                    ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#                     ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#                      ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts punctuation.terminator.statement.ts
+#                       ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts
+#                        ^^^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.definition.property.ts variable.object.property.ts
+#                           ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts keyword.operator.type.annotation.ts
+#                            ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#                             ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts entity.name.type.ts
+#                              ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts meta.field.declaration.ts meta.type.annotation.ts
+#                               ^ text.html.vue source.ts meta.type.parameters.ts meta.object.type.ts punctuation.definition.block.ts
+#                                ^ text.html.vue source.ts meta.type.parameters.ts punctuation.definition.typeparameters.end.ts
+#                                 ^ text.html.vue source.ts meta.brace.round.ts
+#                                  ^ text.html.vue source.ts meta.brace.round.ts
+#                                   ^ text.html.vue source.ts punctuation.terminator.statement.ts
+></script>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#        ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue

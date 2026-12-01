@@ -1,0 +1,40 @@
+><style lang="less">
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^ text.html.vue entity.name.tag.style.html.vue
+#      ^ text.html.vue meta.tag-stuff
+#       ^^^^ text.html.vue meta.tag-stuff meta.attribute.lang.html entity.other.attribute-name.html
+#           ^ text.html.vue meta.tag-stuff meta.attribute.lang.html punctuation.separator.key-value.html
+#            ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.begin.html
+#             ^^^^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html
+#                 ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>@color: red;
+#^ text.html.vue source.css.less meta.property-value.less variable.other.readwrite.less punctuation.definition.variable.less
+# ^^^^^ text.html.vue source.css.less meta.property-value.less variable.other.readwrite.less support.other.variable.less
+#      ^ text.html.vue source.css.less meta.property-value.less punctuation.separator.key-value.less
+#       ^ text.html.vue source.css.less meta.property-value.less meta.property-value.less
+#        ^^^ text.html.vue source.css.less meta.property-value.less support.constant.color.w3c-standard-color-name.less
+#           ^ text.html.vue source.css.less meta.property-value.less punctuation.terminator.rule.less
+>
+#^ text.html.vue source.css.less
+>.title {
+#^ text.html.vue source.css.less meta.selector.less entity.other.attribute-name.class.less punctuation.definition.entity.less
+# ^^^^^ text.html.vue source.css.less meta.selector.less entity.other.attribute-name.class.less
+#      ^ text.html.vue source.css.less meta.selector.less
+#       ^ text.html.vue source.css.less meta.property-list.less punctuation.definition.block.begin.less
+>	color: @color;
+#^ text.html.vue source.css.less meta.property-list.less
+# ^^^^^ text.html.vue source.css.less meta.property-list.less support.type.property-name.less
+#      ^ text.html.vue source.css.less meta.property-list.less punctuation.separator.key-value.less
+#       ^ text.html.vue source.css.less meta.property-list.less meta.property-value.less
+#        ^ text.html.vue source.css.less meta.property-list.less meta.property-value.less variable.other.readwrite.less punctuation.definition.variable.less
+#         ^^^^^ text.html.vue source.css.less meta.property-list.less meta.property-value.less variable.other.readwrite.less support.other.variable.less
+#              ^ text.html.vue source.css.less meta.property-list.less punctuation.terminator.rule.less
+>}
+#^ text.html.vue source.css.less punctuation.definition.block.end.less
+></style>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^ text.html.vue entity.name.tag.style.html.vue
+#       ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue

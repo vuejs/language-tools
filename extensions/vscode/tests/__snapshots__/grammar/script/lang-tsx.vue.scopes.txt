@@ -1,0 +1,40 @@
+><script lang="tsx">
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#       ^ text.html.vue meta.tag-stuff
+#        ^^^^ text.html.vue meta.tag-stuff meta.attribute.lang.html entity.other.attribute-name.html
+#            ^ text.html.vue meta.tag-stuff meta.attribute.lang.html punctuation.separator.key-value.html
+#             ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.begin.html
+#              ^^^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html
+#                 ^ text.html.vue meta.tag-stuff meta.attribute.lang.html string.quoted.double.html punctuation.definition.string.end.html
+#                  ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>(<Foo
+#^ text.html.vue source.tsx meta.brace.round.tsx
+# ^ text.html.vue source.tsx meta.tag.tsx punctuation.definition.tag.begin.tsx
+#  ^^^ text.html.vue source.tsx meta.tag.tsx entity.name.tag.tsx support.class.component.tsx
+>	class={{ 'foo': 123 }}
+#^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx
+# ^^^^^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx entity.other.attribute-name.tsx
+#      ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx keyword.operator.assignment.tsx
+#       ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx punctuation.section.embedded.begin.tsx
+#        ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx punctuation.definition.block.tsx
+#         ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx
+#          ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx meta.object.member.tsx meta.object-literal.key.tsx string.quoted.single.tsx punctuation.definition.string.begin.tsx
+#           ^^^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx meta.object.member.tsx meta.object-literal.key.tsx string.quoted.single.tsx
+#              ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx meta.object.member.tsx meta.object-literal.key.tsx string.quoted.single.tsx punctuation.definition.string.end.tsx
+#               ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx meta.object.member.tsx meta.object-literal.key.tsx punctuation.separator.key-value.tsx
+#                ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx meta.object.member.tsx
+#                 ^^^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx meta.object.member.tsx constant.numeric.decimal.tsx
+#                    ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx meta.object.member.tsx
+#                     ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx meta.embedded.expression.tsx meta.objectliteral.tsx punctuation.definition.block.tsx
+#                      ^ text.html.vue source.tsx meta.tag.tsx meta.tag.attributes.tsx punctuation.section.embedded.end.tsx
+>/>);
+#^^ text.html.vue source.tsx meta.tag.tsx punctuation.definition.tag.end.tsx
+#  ^ text.html.vue source.tsx meta.brace.round.tsx
+#   ^ text.html.vue source.tsx punctuation.terminator.statement.tsx
+></script>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#        ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
