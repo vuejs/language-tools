@@ -161,21 +161,12 @@ export default _default;
 exports[`Input: js-component/component.vue, Output: js-component/component.vue.d.ts 1`] = `
 "declare const _default: typeof __VLS_export;
 export default _default;
-export type __VLS_LocalComponents = {};
-export type __VLS_GlobalComponents = import("vue").GlobalComponents;
-export type __VLS_LocalDirectives = {};
-export type __VLS_Slots = {} & {
-    header?: (props: typeof __VLS_1) => any;
-};
-export type __VLS_WithSlots<T, S> = T & {
+declare const __VLS_export: ReturnType<typeof __VLS_WithSlots<typeof __VLS_base, typeof __VLS_Slots>>;
+declare var __VLS_WithSlots: <T, S>() => T & {
     new (): {
         $slots: S;
     };
 };
-declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
-declare namespace __VLS_1 {
-    let count: number;
-}
 declare const __VLS_base: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
@@ -197,18 +188,20 @@ declare const __VLS_base: import("vue").DefineComponent<import("vue").ExtractPro
 }>> & Readonly<{}>, {
     bar: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+declare var __VLS_Slots: ReturnType<typeof __VLS_template>["__VLS_Slots"];
+declare function __VLS_template(): {
+    __VLS_Slots: {
+        header?: (props: {
+            count: number;
+        }) => any;
+    };
+};
 "
 `;
 
 exports[`Input: js-component/component-options.vue, Output: js-component/component-options.vue.d.ts 1`] = `
 "declare const _default: typeof __VLS_export;
 export default _default;
-export type __VLS_LocalComponents = {};
-export type __VLS_GlobalComponents = import("vue").GlobalComponents;
-export type __VLS_LocalDirectives = {};
-export type __VLS_Slots = {} & {
-    header?: (props: typeof __VLS_1) => any;
-};
 declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
@@ -222,9 +215,80 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
 }>> & Readonly<{
     onChange?: ((...args: any[]) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare namespace __VLS_1 {
-    let count: number;
-}
+"
+`;
+
+exports[`Input: js-script-setup/runtime-props.vue, Output: js-script-setup/runtime-props.vue.d.ts 1`] = `
+"declare const _default: typeof __VLS_export;
+export default _default;
+declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+        required: true;
+    };
+}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    go: (...args: any[]) => void;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+        required: true;
+    };
+}>> & Readonly<{
+    onGo?: ((...args: any[]) => any) | undefined;
+}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+"
+`;
+
+exports[`Input: js-script-setup/runtime-props-ts.vue, Output: js-script-setup/runtime-props-ts.vue.d.ts 1`] = `
+"declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+        required: true;
+    };
+}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    go: (...args: any[]) => void;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+        required: true;
+    };
+}>> & Readonly<{
+    onGo?: ((...args: any[]) => any) | undefined;
+}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+declare const _default: typeof __VLS_export;
+export default _default;
+"
+`;
+
+exports[`Input: js-script-setup/template-types.vue, Output: js-script-setup/template-types.vue.d.ts 1`] = `
+"declare const _default: typeof __VLS_export;
+export default _default;
+declare const __VLS_export: ReturnType<typeof __VLS_WithSlots<typeof __VLS_base, typeof __VLS_Slots>>;
+declare var __VLS_WithSlots: <T, S>() => T & {
+    new (): {
+        $slots: S;
+    };
+};
+declare const __VLS_base: import("vue").DefineComponent<{
+    modelValue?: (typeof model)["value"];
+}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    "update:modelValue": (value: string) => any;
+}, string, import("vue").PublicProps, Readonly<{
+    modelValue?: (typeof model)["value"];
+}> & Readonly<{
+    "onUpdate:modelValue"?: ((value: string) => any) | undefined;
+}>, {
+    modelValue: string;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare var __VLS_Slots: ReturnType<typeof __VLS_template>["__VLS_Slots"];
+declare const model: import("vue").ModelRef<string, string, string, string>;
+declare function __VLS_template(): {
+    __VLS_Slots: {
+        footer?: (props: {
+            value: string;
+        }) => any;
+    };
+};
 "
 `;
 
@@ -398,10 +462,10 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, im
         arg1: number;
         arg2?: any;
     }) => any) | undefined;
-    onBaz?: (() => any) | undefined;
     onFoo?: ((data?: {
         foo: string;
     } | undefined) => any) | undefined;
+    onBaz?: (() => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -506,7 +570,9 @@ declare const __VLS_export: import("vue").DefineComponent<__VLS_ModelProps, {}, 
     "onUpdate:modelValue"?: ((value: number) => any) | undefined;
     "onUpdate:foo"?: ((value: boolean) => any) | undefined;
     "onUpdate:bar"?: ((value: string | undefined) => any) | undefined;
-}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+}>, {
+    foo: boolean;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;
 "
@@ -514,7 +580,26 @@ export default _default;
 
 exports[`Input: reference-type-props/component.vue, Output: reference-type-props/component.vue.d.ts 1`] = `
 "import { MyProps } from './my-props';
-declare const __VLS_export: import("vue").DefineComponent<MyProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<MyProps> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const __VLS_export: import("vue").DefineComponent<MyProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<MyProps> & Readonly<{}>, {
+    bar: number;
+    baz: string[];
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const _default: typeof __VLS_export;
+export default _default;
+"
+`;
+
+exports[`Input: reference-type-props/component-block-default.vue, Output: reference-type-props/component-block-default.vue.d.ts 1`] = `
+"type __VLS_Props = {
+    expression?: number[];
+    returned?: number[];
+    statements?: number[];
+};
+declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+    expression: number[];
+    returned: number[];
+    statements: number[];
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;
 "
@@ -524,7 +609,24 @@ exports[`Input: reference-type-props/component-destructure.vue, Output: referenc
 "type __VLS_Props = {
     text: string;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+    text: string;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const _default: typeof __VLS_export;
+export default _default;
+"
+`;
+
+exports[`Input: reference-type-props/component-destructure-quoted.vue, Output: reference-type-props/component-destructure-quoted.vue.d.ts 1`] = `
+"type __VLS_Props = {
+    foo?: number;
+    bar?: string;
+    'foo-bar'?: number[];
+};
+declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+    foo: number;
+    'foo-bar': number[];
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;
 "
@@ -683,7 +785,21 @@ exports[`Input: reference-type-props/component-non-ascii.vue, Output: reference-
 "type __VLS_Props = {
     label?: string;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+    label: string;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const _default: typeof __VLS_export;
+export default _default;
+"
+`;
+
+exports[`Input: reference-type-props/component-quoted-default.vue, Output: reference-type-props/component-quoted-default.vue.d.ts 1`] = `
+"type __VLS_Props = {
+    'foo-bar'?: number;
+};
+declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+    'foo-bar': number;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;
 "
@@ -810,23 +926,25 @@ export {};
 `;
 
 exports[`Input: reference-type-slots/component.vue, Output: reference-type-slots/component.vue.d.ts 1`] = `
-"declare var __VLS_1: {}, __VLS_3: {
-    num: number;
-}, __VLS_5: {
-    str: string;
-}, __VLS_7: {
-    num: number;
-    str: string;
+"declare const __VLS_template: () => {
+    __VLS_Slots: {
+        'no-bind'?: (props: {}) => any;
+    } & {
+        default?: (props: {
+            num: number;
+        }) => any;
+    } & {
+        'named-slot'?: (props: {
+            str: string;
+        }) => any;
+    } & {
+        vbind?: (props: {
+            num: number;
+            str: string;
+        }) => any;
+    };
 };
-type __VLS_Slots = {} & {
-    'no-bind'?: (props: typeof __VLS_1) => any;
-} & {
-    default?: (props: typeof __VLS_3) => any;
-} & {
-    'named-slot'?: (props: typeof __VLS_5) => any;
-} & {
-    vbind?: (props: typeof __VLS_7) => any;
-};
+type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_base: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
 declare const _default: typeof __VLS_export;
@@ -855,23 +973,25 @@ type __VLS_WithSlots<T, S> = T & {
 `;
 
 exports[`Input: reference-type-slots/component-no-script.vue, Output: reference-type-slots/component-no-script.vue.d.ts 1`] = `
-"declare var __VLS_1: {}, __VLS_3: {
-    num: number;
-}, __VLS_5: {
-    str: string;
-}, __VLS_7: {
-    num: number;
-    str: string;
+"declare const __VLS_template: () => {
+    __VLS_Slots: {
+        'no-bind'?: (props: {}) => any;
+    } & {
+        default?: (props: {
+            num: number;
+        }) => any;
+    } & {
+        'named-slot'?: (props: {
+            str: string;
+        }) => any;
+    } & {
+        vbind?: (props: {
+            num: number;
+            str: string;
+        }) => any;
+    };
 };
-type __VLS_Slots = {} & {
-    'no-bind'?: (props: typeof __VLS_1) => any;
-} & {
-    default?: (props: typeof __VLS_3) => any;
-} & {
-    'named-slot'?: (props: typeof __VLS_5) => any;
-} & {
-    vbind?: (props: typeof __VLS_7) => any;
-};
+type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_base: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
 declare const _default: typeof __VLS_export;

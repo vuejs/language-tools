@@ -1,7 +1,7 @@
 {
 	"private": true,
 	"name": "volar",
-	"version": "3.3.13",
+	"version": "3.3.14",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/vuejs/language-tools.git",
@@ -501,6 +501,7 @@
 		"rolldown": "latest",
 		"typescript": "latest",
 		"vscode-ext-gen": "latest",
-		"vscode-tmlanguage-snapshot": "latest"
+		"vscode-oniguruma": "latest",
+		"vscode-textmate": "latest"
 	}
 }

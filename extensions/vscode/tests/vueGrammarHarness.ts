@@ -1,15 +1,19 @@
 // Tokenizes a .vue source string through the GENERATED Vue grammar + its injections, the same
-// way VS Code does — via `vscode-tmlanguage-snapshot` resolving the grammar/injection set from
-// the extension's `package.json` `contributes`. Ported from monogram's vue-grammar-harness.ts
-// (mono-only): the Vue correctness gates that lived in monogram assert tokenization PROPERTIES
-// (not snapshots), so they move here with this `tokenize(src)` helper.
-import { mkdtempSync, writeFileSync } from 'node:fs';
+// way VS Code does — with grammarSvg.ts's tokenizer, which resolves the grammar/injection set from
+// the extension's `package.json` `contributes` and the embedded grammars scripts/upstream.json
+// lists as fetched (the same set grammar.spec.ts draws with). Ported from monogram's
+// vue-grammar-harness.ts: the Vue correctness gates that lived in monogram assert tokenization
+// PROPERTIES (not snapshots), so they move here with this `tokenize(src)` helper.
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
-import { createGrammarSnapshot } from 'vscode-tmlanguage-snapshot';
+import { createGrammarSvg } from './grammarSvg';
 
 const packageJsonPath = path.resolve(__dirname, '../package.json');
-const embeddedGrammarsDir = path.resolve(__dirname, './embeddedGrammars');
+const root = path.resolve(__dirname, '../../..');
+const upstream: { fetched: { file: string }[] } = JSON.parse(
+	readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
+);
 
 // CSS dialects the Vue grammar can embed but for which we ship no grammar (only css + scss are
 // real). A one-scope stub keeps the dialect scope resolvable, so a `<style lang="less">` body
@@ -21,23 +25,16 @@ const stub = (scopeName: string) => {
 	return file;
 };
 
-// The embedded grammars are downloaded (not committed) by scripts/grammars-sync — await it first,
-// like grammar.spec.ts, so this harness doesn't read them before they exist (a CI race otherwise).
-const snapshotPromise = import('../scripts/grammars-sync').then(() =>
-	createGrammarSnapshot(packageJsonPath, {
-		extraGrammarPaths: [
-			path.resolve(embeddedGrammarsDir, './typescript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './typescriptreact.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './javascriptreact.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './javascript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './css.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './scss.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './html.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './html-derivative.tmLanguage.json'),
-			...['source.css.less', 'source.sass', 'source.stylus', 'source.postcss'].map(stub),
-		],
-	})
-);
+const grammarSvgPromise = createGrammarSvg(packageJsonPath, {
+	themes: ['dark_modern'],
+	themesDir: path.resolve(__dirname, './themes'),
+	extraGrammarPaths: [
+		...upstream.fetched
+			.filter(({ file }) => file.endsWith('.tmLanguage.json'))
+			.map(({ file }) => path.resolve(root, file)),
+		...['source.css.less', 'source.sass', 'source.stylus', 'source.postcss'].map(stub),
+	],
+});
 
 interface Tok {
 	startIndex: number;
@@ -45,36 +42,20 @@ interface Tok {
 	scopes: string[];
 }
 
-// Parse the tool's rendered snapshot (a `>source` line, then `#  ^^^ scope scope…` token lines)
-// back into per-line token arrays.
-function parseSnapshot(rendered: string): Tok[][] {
-	const lines: Tok[][] = [];
-	let cur: Tok[] | null = null;
-	for (const row of rendered.split('\n')) {
-		if (row[0] === '>') {
-			cur = [];
-			lines.push(cur);
-		}
-		else if (row[0] === '#' && cur) {
-			const m = /^#( *)(\^+) (.*)$/.exec(row);
-			if (m) {
-				cur.push({ startIndex: m[1].length, endIndex: m[1].length + m[2].length, scopes: m[3].split(' ') });
-			}
-		}
-	}
-	return lines;
-}
-
 const work = mkdtempSync(path.join(tmpdir(), 'vue-harness-'));
 let counter = 0;
 
-// Per-line token arrays for a source. A fresh fixture path per call avoids any path-keyed
-// snapshot caching.
+// Per-line token arrays for a source.
 async function tokenizeLines(src: string): Promise<Tok[][]> {
-	const snapshot = await snapshotPromise;
+	const { tokenize } = await grammarSvgPromise;
 	const fixture = path.join(work, `case-${counter++}.vue`);
 	writeFileSync(fixture, src);
-	return parseSnapshot(await snapshot(fixture));
+	const { lines, tokens } = await tokenize(fixture);
+	const out: Tok[][] = lines.map(() => []);
+	for (const { line, start, end, scopes } of tokens) {
+		out[line]!.push({ startIndex: start, endIndex: end, scopes });
+	}
+	return out;
 }
 
 export interface TextTok {

@@ -8,6 +8,7 @@ const raw = {
 	defaults: '',
 	directives: '',
 	directivesOption: '',
+	dotValueBindings: '',
 	dollars: '',
 	emit: '',
 	exposed: '',
@@ -19,6 +20,7 @@ const raw = {
 	setup: '',
 	slots: '',
 	src: '',
+	template: '',
 
 	Emit: '',
 	EmitProps: '',
@@ -31,6 +33,8 @@ const raw = {
 	Props: '',
 	PublicProps: '',
 	RootEl: '',
+	RuntimeProps: '',
+	SetupResult: '',
 	Slots: '',
 	StyleModules: '',
 	StyleScopedClasses: '',
@@ -52,7 +56,6 @@ const raw = {
 	unwrap: '',
 	vFor: '',
 	vSlot: '',
-	withDotValue: '',
 
 	ConstructorOverloads: '',
 	Elements: '',
@@ -78,6 +81,7 @@ const raw = {
 	SpreadMerge: '',
 	UnionToIntersection: '',
 	WithComponent: '',
+	WithDotValue: '',
 	// #endregion
 };
 
