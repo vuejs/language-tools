@@ -19,9 +19,10 @@ interface Upstream {
 	fetched: { url: string; file: string }[];
 	/**
 	 * Adapted by hand into `adaptedIn`, whose header notes the upstream commit it is based on.
-	 * `commit` is the latest upstream commit; tests/upstream.spec.ts fails while the two differ.
+	 * `commit` is the latest upstream commit of `path` on `ref` (the default branch when omitted);
+	 * tests/upstream.spec.ts fails while the two differ.
 	 */
-	adapted: { repo: string; path: string; adaptedIn: string; commit: string }[];
+	adapted: { repo: string; path: string; ref?: string; adaptedIn: string; commit: string }[];
 }
 
 interface Source {
@@ -35,6 +36,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const upstreamPath = path.join(root, 'scripts/upstream.json');
 const upstream: Upstream = JSON.parse(readFileSync(upstreamPath, 'utf8'));
 const syncBranch = 'ci/sync-upstream';
+const botName = 'github-actions[bot]';
 
 const sources: Source[] = [
 	{
@@ -58,7 +60,9 @@ const sources: Source[] = [
 		async update() {
 			for (const item of upstream.adapted) {
 				const commits = await (await request(
-					`https://api.github.com/repos/${item.repo}/commits?path=${encodeURIComponent(item.path)}&per_page=1`,
+					`https://api.github.com/repos/${item.repo}/commits?path=${encodeURIComponent(item.path)}${
+						item.ref ? `&sha=${encodeURIComponent(item.ref)}` : ''
+					}&per_page=1`,
 				)).json();
 				item.commit = commits[0].sha;
 			}
@@ -113,9 +117,16 @@ else {
 		run('git commit -m "chore: sync upstream"');
 		// The same change as the last run's is not pushed again.
 		const changed = output('git diff --name-only HEAD~1 HEAD').split('\n').join(' ');
-		const pushed = succeeds(`git fetch origin ${syncBranch}`)
-			&& succeeds(`git diff --quiet FETCH_HEAD HEAD -- ${changed}`);
-		if (push && !pushed) {
+		const exists = succeeds(`git fetch origin ${syncBranch}`);
+		const pushed = exists && succeeds(`git diff --quiet FETCH_HEAD HEAD -- ${changed}`);
+		// Someone is working on the branch (porting an adapted file, say): their commits are not overwritten.
+		const taken = push && exists
+			&& output(`gh api "repos/{owner}/{repo}/compare/${base}...${syncBranch}" --jq ".commits[].commit.author.name"`)
+				.split('\n').some(author => author !== botName);
+		if (taken && !pushed) {
+			console.log(`${syncBranch} has commits made by people: it is left as it is until it is merged or closed.`);
+		}
+		else if (push && !pushed) {
 			run(`git push --force origin ${syncBranch}`);
 			if (!output(`gh pr list --head ${syncBranch} --state open --json number --jq ".[].number"`)) {
 				const body = path.join(root, 'scripts/sync-upstream-pr.md');
@@ -123,6 +134,13 @@ else {
 			}
 		}
 		run(`git switch ${base}`);
+	}
+	else if (push) {
+		// Nothing is set aside any more: a pull request left open from an earlier run has nothing to say.
+		const open = output(`gh pr list --head ${syncBranch} --state open --json number --jq ".[].number"`);
+		if (open) {
+			run(`gh pr close ${open} --delete-branch --comment "Everything upstream is in ${base} now."`);
+		}
 	}
 }
 
