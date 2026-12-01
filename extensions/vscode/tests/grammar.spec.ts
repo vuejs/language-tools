@@ -22,15 +22,19 @@ describe('grammar', async () => {
 
 describe('embedded grammar', async () => {
 	const embeddedGrammarsDir = path.resolve(__dirname, './embeddedGrammars');
-	const snapshot = await createGrammarSnapshot(packageJsonPath, {
-		extraGrammarPaths: [
-			path.resolve(embeddedGrammarsDir, './typescript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './javascript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './css.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './scss.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './html.tmLanguage.json'),
-		],
-	});
+	const extraGrammarPaths = [
+		path.resolve(embeddedGrammarsDir, './typescript.tmLanguage.json'),
+		path.resolve(embeddedGrammarsDir, './javascript.tmLanguage.json'),
+		path.resolve(embeddedGrammarsDir, './css.tmLanguage.json'),
+		path.resolve(embeddedGrammarsDir, './scss.tmLanguage.json'),
+		path.resolve(embeddedGrammarsDir, './html.tmLanguage.json'),
+	];
+	// TODO: remove once the `Sync upstream` workflow has committed these files (its first run).
+	if (!extraGrammarPaths.every(file => fs.existsSync(file))) {
+		it.skip('the embedded grammars are not fetched yet: node scripts/sync-upstream.ts');
+		return;
+	}
+	const snapshot = await createGrammarSnapshot(packageJsonPath, { extraGrammarPaths });
 	const fixtures = fs.readdirSync(embeddedFixturesDir);
 
 	for (const fixture of fixtures) {
