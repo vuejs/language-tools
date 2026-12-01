@@ -9,9 +9,9 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">style </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;postcss&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#D7BA7D">.title </tspan><tspan fill="#CCCCCC">{</tspan></text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">.title {</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#C586C0">@apply</tspan><tspan fill="#CCCCCC"> font-bold;</tspan></text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">    @apply font-bold;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">}</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
@@ -25,9 +25,9 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;style </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;postcss&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">.title </tspan><tspan fill="#3B3B3B">{</tspan></text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">.title {</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#AF00DB">@apply</tspan><tspan fill="#3B3B3B"> font-bold;</tspan></text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">    @apply font-bold;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">}</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>

@@ -13,7 +13,7 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#D7BA7D">.title</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">.title</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">    color: $color</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
@@ -31,7 +31,7 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">.title</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">.title</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">    color: $color</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
