@@ -31,6 +31,35 @@ const foo = 1;
 	expect(hover?.contents?.value).toContain('var Math: Math');
 });
 
+test.each([
+	'ref(1)',
+	'computed(() => 1)',
+	'computed({ get: () => 1, set: (_value: string) => {} })',
+])('setup binding documentation with %s', async initializer => {
+	const content = `<script setup lang="ts">
+import { computed, ref } from 'vue';
+/** Number of selected rows. */
+const count = ${initializer};
+</script>
+<template>{{ count }}</template>`;
+
+	const server = await getLanguageServer();
+	const document = await server.open(
+		URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`).toString(),
+		'vue',
+		content,
+	);
+
+	const hover = await server.typescript('textDocument/hover', {
+		textDocument: { uri: document.uri },
+		position: document.positionAt(content.lastIndexOf('count') + 2),
+	});
+
+	await server.close(document.uri);
+
+	expect(hover?.contents?.value).toContain('Number of selected rows.');
+});
+
 test('rich hover of a component tag shows its meta from the TypeScript language server', async () => {
 	const value = await getRichHover('Parent.vue', 'Child');
 
