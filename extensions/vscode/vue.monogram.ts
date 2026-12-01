@@ -193,6 +193,9 @@ export default defineGrammar({
 				argumentSeparator: ':',
 				// Modifiers: `v-model.trim`, `@click.once`.
 				modifier: '.',
+				// `style="…"` in the template is CSS declarations, as on html.ts's own tags (a host HTML grammar may
+				// leave it a flat string).
+				attributeEmbed: htmlMarkup.attributeEmbed!.filter(a => a.namePattern === 'style'),
 				// In a pug template the attributes are a `(…)` list separated by `,` (`div(@click="go()", v-else)`).
 				attributeDelimiters: ['(', ',', ')'],
 				nameScope: 'entity.other.attribute-name.html.vue',

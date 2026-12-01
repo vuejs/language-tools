@@ -3031,6 +3031,84 @@
 		"vue-directives": {
 			"patterns": [
 				{
+					"begin": "(?<=[\\s<(,)])(style)(?=[=\\s/>(,)]|$)",
+					"beginCaptures": {
+						"1": {
+							"name": "entity.other.attribute-name.html.vue"
+						}
+					},
+					"end": "(?=[\\s/>(,)])",
+					"patterns": [
+						{
+							"match": "(=)\\s*(\")([^\"]*)(\")",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"3": {
+									"name": "source.css",
+									"patterns": [
+										{
+											"include": "source.css#rule-list-innards"
+										}
+									]
+								},
+								"4": {
+									"name": "punctuation.definition.string.end.html.vue"
+								}
+							}
+						},
+						{
+							"match": "(=)\\s*(')([^']*)(')",
+							"captures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"3": {
+									"name": "source.css",
+									"patterns": [
+										{
+											"include": "source.css#rule-list-innards"
+										}
+									]
+								},
+								"4": {
+									"name": "punctuation.definition.string.end.html.vue"
+								}
+							}
+						},
+						{
+							"begin": "(=)\\s*([\"'])",
+							"beginCaptures": {
+								"1": {
+									"name": "punctuation.separator.key-value.html.vue"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								}
+							},
+							"end": "\\2",
+							"endCaptures": {
+								"0": {
+									"name": "punctuation.definition.string.end.html.vue"
+								}
+							},
+							"contentName": "source.css",
+							"patterns": [
+								{
+									"include": "source.css#rule-list-innards"
+								}
+							]
+						}
+					]
+				},
+				{
 					"begin": "(?<=[\\s<(,)])(v-for)(?=[=\\s/>(,)]|$)",
 					"beginCaptures": {
 						"1": {
