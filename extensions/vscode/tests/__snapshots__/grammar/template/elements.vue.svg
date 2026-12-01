@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="984.8" height="320" viewBox="0 0 984.8 320" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>template/elements.vue</title>
+<rect width="984.8" height="320" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">template/elements.vue</text>
+<g transform="translate(0 28)">
+<rect width="484.4" height="292" fill="#1F1F1F"/>
+<text x="468.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#F44747">/</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">section </tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;card&quot; </tspan><tspan fill="#9CDCFE">id</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;card&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">h1</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">Title</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">h1</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">Some </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">strong</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">bold</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">strong</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC"> text.</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">img </tspan><tspan fill="#9CDCFE">src</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;logo.png&quot; </tspan><tspan fill="#9CDCFE">alt</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;Logo&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">input </tspan><tspan fill="#9CDCFE">type</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;checkbox&quot; </tspan><tspan fill="#9CDCFE">checked disabled </tspan><tspan fill="#808080">/&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">section</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(500.4 28)">
+<rect width="484.4" height="292" fill="#FFFFFF"/>
+<text x="468.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#CD3131">/</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;section </tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;card&quot; </tspan><tspan fill="#E50000">id</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;card&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;h1&gt;</tspan><tspan fill="#3B3B3B">Title</tspan><tspan fill="#800000">&lt;/h1&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;p&gt;</tspan><tspan fill="#3B3B3B">Some </tspan><tspan fill="#800000">&lt;strong&gt;</tspan><tspan fill="#3B3B3B">bold</tspan><tspan fill="#800000">&lt;/strong&gt;</tspan><tspan fill="#3B3B3B"> text.</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;img </tspan><tspan fill="#E50000">src</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;logo.png&quot; </tspan><tspan fill="#E50000">alt</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;Logo&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;input </tspan><tspan fill="#E50000">type</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;checkbox&quot; </tspan><tspan fill="#E50000">checked disabled </tspan><tspan fill="#800000">/&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;/section&gt;</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>

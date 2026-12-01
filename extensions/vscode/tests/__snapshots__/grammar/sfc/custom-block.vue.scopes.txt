@@ -1,0 +1,62 @@
+><docs>
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^ text.html.vue entity.name.tag.docs.html.vue
+#     ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>A custom block holds plain text.
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue text
+></docs>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^ text.html.vue entity.name.tag.docs.html.vue
+#      ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
+><i18n>
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^ text.html.vue entity.name.tag.i18n.html.vue
+#     ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>{
+#^^ text.html.vue text
+>	"en": { "hello": "Hello" }
+#^^^^^^^^^^^^^^^^^^^^^^^^^^^^ text.html.vue text
+>}
+#^^ text.html.vue text
+></i18n>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^ text.html.vue entity.name.tag.i18n.html.vue
+#      ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
+><route-meta foo="bar" />
+#^ text.html.vue self-closing-tag punctuation.definition.tag.begin.html.vue
+# ^^^^^^^^^^ text.html.vue self-closing-tag entity.name.tag.route-meta.html.vue
+#           ^ text.html.vue self-closing-tag meta.tag-stuff
+#            ^^^ text.html.vue self-closing-tag meta.tag-stuff meta.attribute.unrecognized.foo.html entity.other.attribute-name.html
+#               ^ text.html.vue self-closing-tag meta.tag-stuff meta.attribute.unrecognized.foo.html punctuation.separator.key-value.html
+#                ^ text.html.vue self-closing-tag meta.tag-stuff meta.attribute.unrecognized.foo.html string.quoted.double.html punctuation.definition.string.begin.html
+#                 ^^^ text.html.vue self-closing-tag meta.tag-stuff meta.attribute.unrecognized.foo.html string.quoted.double.html
+#                    ^ text.html.vue self-closing-tag meta.tag-stuff meta.attribute.unrecognized.foo.html string.quoted.double.html punctuation.definition.string.end.html
+#                     ^ text.html.vue self-closing-tag meta.tag-stuff
+#                      ^^ text.html.vue self-closing-tag punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue
+><script setup>
+#^ text.html.vue punctuation.definition.tag.begin.html.vue
+# ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#       ^ text.html.vue meta.tag-stuff
+#        ^^^^^ text.html.vue meta.tag-stuff meta.attribute.unrecognized.setup.html entity.other.attribute-name.html
+#             ^ text.html.vue meta.tag-stuff punctuation.definition.tag.end.html.vue
+>const a = 0;
+#^^^^^ text.html.vue source.js meta.var.expr.js storage.type.js
+#     ^ text.html.vue source.js meta.var.expr.js
+#      ^ text.html.vue source.js meta.var.expr.js meta.var-single-variable.expr.js meta.definition.variable.js variable.other.constant.js
+#       ^ text.html.vue source.js meta.var.expr.js meta.var-single-variable.expr.js
+#        ^ text.html.vue source.js meta.var.expr.js keyword.operator.assignment.js
+#         ^ text.html.vue source.js meta.var.expr.js
+#          ^ text.html.vue source.js meta.var.expr.js constant.numeric.decimal.js
+#           ^ text.html.vue source.js punctuation.terminator.statement.js
+></script>
+#^^ text.html.vue punctuation.definition.tag.begin.html.vue
+#  ^^^^^^ text.html.vue entity.name.tag.script.html.vue
+#        ^ text.html.vue punctuation.definition.tag.end.html.vue
+>
+#^ text.html.vue

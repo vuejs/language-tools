@@ -15,6 +15,12 @@ const upstream: { fetched: { file: string }[] } = JSON.parse(
 	fs.readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
 );
 
+// grammarFixtures/<concern>/<name>.vue, with its snapshots at the same path under __snapshots__/grammar.
+const fixtures = fs.readdirSync(fixturesDir, { recursive: true, encoding: 'utf8' })
+	.filter(file => file.endsWith('.vue'))
+	.map(file => file.split(path.sep).join('/'))
+	.sort();
+
 describe('grammar', async () => {
 	const { render } = await createGrammarSvg(packageJsonPath, {
 		themes: ['dark_modern', 'light_modern'],
@@ -24,8 +30,8 @@ describe('grammar', async () => {
 			.map(({ file }) => path.resolve(root, file)),
 	});
 
-	for (const fixture of fs.readdirSync(fixturesDir)) {
-		it.skipIf(fixture === 'snippet-import.md')(fixture, async () => {
+	for (const fixture of fixtures) {
+		it(fixture, async () => {
 			const { svg, scopes } = await render(path.resolve(fixturesDir, fixture), fixture);
 
 			// The picture changes only when a colour does; a scope that changes without one shows in the text file.
