@@ -249,6 +249,9 @@
 			"patterns": [
 				{
 					"include": "text.html.markdown"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -289,6 +292,9 @@
 			"patterns": [
 				{
 					"include": "source.json"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -329,6 +335,9 @@
 			"patterns": [
 				{
 					"include": "source.json.comments"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -369,6 +378,9 @@
 			"patterns": [
 				{
 					"include": "source.json5"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -409,6 +421,9 @@
 			"patterns": [
 				{
 					"include": "source.yaml"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -449,6 +464,9 @@
 			"patterns": [
 				{
 					"include": "source.toml"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -489,6 +507,9 @@
 			"patterns": [
 				{
 					"include": "source.graphql"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -529,6 +550,9 @@
 			"patterns": [
 				{
 					"include": "source.graphql"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -639,6 +663,9 @@
 			"patterns": [
 				{
 					"include": "text.pug"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -755,6 +782,9 @@
 				},
 				{
 					"include": "text.html.derivative"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -812,6 +842,9 @@
 						},
 						{
 							"include": "text.html.derivative"
+						},
+						{
+							"match": "(?!)"
 						}
 					]
 				}
@@ -904,6 +937,9 @@
 							"patterns": [
 								{
 									"include": "text.pug"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -914,6 +950,9 @@
 							"patterns": [
 								{
 									"include": "text.pug"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -932,6 +971,9 @@
 						},
 						{
 							"include": "text.html.derivative"
+						},
+						{
+							"match": "(?!)"
 						}
 					]
 				}
@@ -1044,6 +1086,9 @@
 			"patterns": [
 				{
 					"include": "source.ts"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -1154,6 +1199,9 @@
 			"patterns": [
 				{
 					"include": "source.tsx"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -1264,6 +1312,9 @@
 			"patterns": [
 				{
 					"include": "source.js.jsx"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -1374,6 +1425,9 @@
 			"patterns": [
 				{
 					"include": "source.coffee"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -1484,6 +1538,9 @@
 			"patterns": [
 				{
 					"include": "source.js"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -1600,6 +1657,9 @@
 							"patterns": [
 								{
 									"include": "source.ts"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -1610,6 +1670,9 @@
 							"patterns": [
 								{
 									"include": "source.ts"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -1640,6 +1703,9 @@
 							"patterns": [
 								{
 									"include": "source.tsx"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -1650,6 +1716,9 @@
 							"patterns": [
 								{
 									"include": "source.tsx"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -1680,6 +1749,9 @@
 							"patterns": [
 								{
 									"include": "source.js.jsx"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -1690,6 +1762,9 @@
 							"patterns": [
 								{
 									"include": "source.js.jsx"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -1720,6 +1795,9 @@
 							"patterns": [
 								{
 									"include": "source.coffee"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -1730,6 +1808,9 @@
 							"patterns": [
 								{
 									"include": "source.coffee"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -1742,6 +1823,9 @@
 					"patterns": [
 						{
 							"include": "source.js"
+						},
+						{
+							"match": "(?!)"
 						}
 					]
 				},
@@ -1752,6 +1836,9 @@
 					"patterns": [
 						{
 							"include": "source.js"
+						},
+						{
+							"match": "(?!)"
 						}
 					]
 				}
@@ -1864,6 +1951,9 @@
 			"patterns": [
 				{
 					"include": "source.css.scss"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -1974,6 +2064,9 @@
 			"patterns": [
 				{
 					"include": "source.css.less"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -2084,6 +2177,9 @@
 			"patterns": [
 				{
 					"include": "source.stylus"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -2194,6 +2290,9 @@
 			"patterns": [
 				{
 					"include": "source.postcss"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -2304,6 +2403,9 @@
 			"patterns": [
 				{
 					"include": "source.sass"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -2414,6 +2516,9 @@
 			"patterns": [
 				{
 					"include": "source.css"
+				},
+				{
+					"match": "(?!)"
 				}
 			]
 		},
@@ -2481,6 +2586,9 @@
 							"patterns": [
 								{
 									"include": "source.css.scss"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -2491,6 +2599,9 @@
 							"patterns": [
 								{
 									"include": "source.css.scss"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -2521,6 +2632,9 @@
 							"patterns": [
 								{
 									"include": "source.css.less"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -2531,6 +2645,9 @@
 							"patterns": [
 								{
 									"include": "source.css.less"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -2561,6 +2678,9 @@
 							"patterns": [
 								{
 									"include": "source.stylus"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -2571,6 +2691,9 @@
 							"patterns": [
 								{
 									"include": "source.stylus"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -2601,6 +2724,9 @@
 							"patterns": [
 								{
 									"include": "source.postcss"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -2611,6 +2737,9 @@
 							"patterns": [
 								{
 									"include": "source.postcss"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -2641,6 +2770,9 @@
 							"patterns": [
 								{
 									"include": "source.sass"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						},
@@ -2651,6 +2783,9 @@
 							"patterns": [
 								{
 									"include": "source.sass"
+								},
+								{
+									"match": "(?!)"
 								}
 							]
 						}
@@ -2663,6 +2798,9 @@
 					"patterns": [
 						{
 							"include": "source.css"
+						},
+						{
+							"match": "(?!)"
 						}
 					]
 				},
@@ -2673,6 +2811,9 @@
 					"patterns": [
 						{
 							"include": "source.css"
+						},
+						{
+							"match": "(?!)"
 						}
 					]
 				}
