@@ -54,11 +54,14 @@ const AttrPart = token(seq(oneOf(range('a', 'z'), range('A', 'Z'), '_'), star(on
 // as Vue's InDirDynamicArg state, which a blank, `/`, `>` or `=` ends with an error.
 const DynArg = token(seq('[', star(noneOf(']', space, '/', '>', '=', '"', "'", '<')), ']'));
 // A name run that begins with `[` and is no closed `[…]`: a later piece of a plain name or a modifier (`a[b`).
-const BracketName = token(seq('[', star(noneOf(space, '/', '>', '=', '"', "'", '<'))));
-// A name run that begins with no other piece's unit (`(e)`, `$x`, `*ngIf`, `é`, `!x`, `0`).
+// Outside a dynamic argument's `[…]` a name run stops at `.`: Vue ends an argument and each modifier at every `.`
+// (`:$x.y` is argument `$x`, modifier `y`; `:a.[b.c` modifiers `[b`, `c`).
+const BracketName = token(seq('[', star(noneOf(space, '/', '>', '=', '"', "'", '<', '.'))));
+// A name run that begins with no other piece's unit (`(e)`, `$x`, `*ngIf`, `é`, `!x`, `0`); it stops at `.` and at
+// `[`, which in an argument opens a dynamic `[…]` (`:$x[a.b]` is argument `$x[a.b]`).
 const Generic = token(seq(
 	noneOf(space, '/', '>', '=', '"', "'", '<', range('a', 'z'), range('A', 'Z'), '_', ':', '.', '@', '#', '['),
-	star(noneOf(space, '/', '>', '=', '"', "'", '<')),
+	star(noneOf(space, '/', '>', '=', '"', "'", '<', '.', '[')),
 ));
 // `{{ expr }}`: Vue ends an interpolation at the first `}}` without reading the expression.
 const Interpolation = token(seq('{{', star(anyChar(), { greedy: false }), '}}'), { scope: 'expression.embedded.vue' });
@@ -170,6 +173,8 @@ export default defineGrammar({
 		{ literal: '.', within: [Directive, Control], scope: 'punctuation.attribute-shorthand.bind' },
 		{ token: DirName, within: [DirHead, Arg], scope: 'entity.other.attribute-name' },
 		{ token: AttrPart, within: [Arg, Directive, Control], scope: 'entity.other.attribute-name' },
+		// a comment between the blocks is Vue's (one in the template is HTML's)
+		{ token: Comment, within: Document, scope: 'comment.block.vue' },
 	],
 	// The file is the children of a root region: html.ts's, with the template's attribute names lexed by the rules
 	// above (no one attribute-name token) and `{{ }}` a text token. What a .vue file states beyond HTML, each Vue's
@@ -274,6 +279,7 @@ export default defineGrammar({
 			when: { sibling: AttrPart, text: 'generic' },
 			language: 'source.ts',
 			scope: 'meta.attribute.generic.vue',
+			valueScope: 'meta.type.parameters.vue',
 			valuePatterns: [
 				{ include: 'source.ts#comment' },
 				{

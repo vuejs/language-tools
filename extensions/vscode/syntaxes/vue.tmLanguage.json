@@ -186,12 +186,12 @@
 	],
 	"repository": {
 		"comment": {
-			"name": "comment.block.html",
+			"name": "comment.block.vue",
 			"begin": "<!--",
 			"end": "-->",
 			"captures": {
 				"0": {
-					"name": "punctuation.definition.comment.html.vue"
+					"name": "punctuation.definition.comment.vue"
 				}
 			}
 		},
@@ -1004,18 +1004,7 @@
 					"end": "(?=</template(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</template(?:[\\s>]|$))",
@@ -1050,18 +1039,7 @@
 					"end": "(?=</template(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</template(?:[\\s>]|$))",
@@ -1761,18 +1739,7 @@
 					"end": "(?=</script(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</script(?:[\\s>]|$))",
@@ -1807,18 +1774,7 @@
 					"end": "(?=</script(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</script(?:[\\s>]|$))",
@@ -1853,18 +1809,7 @@
 					"end": "(?=</script(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</script(?:[\\s>]|$))",
@@ -1899,18 +1844,7 @@
 					"end": "(?=</script(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</script(?:[\\s>]|$))",
@@ -2690,18 +2624,7 @@
 					"end": "(?=</style(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</style(?:[\\s>]|$))",
@@ -2736,18 +2659,7 @@
 					"end": "(?=</style(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</style(?:[\\s>]|$))",
@@ -2782,18 +2694,7 @@
 					"end": "(?=</style(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</style(?:[\\s>]|$))",
@@ -2828,18 +2729,7 @@
 					"end": "(?=</style(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</style(?:[\\s>]|$))",
@@ -2874,18 +2764,7 @@
 					"end": "(?=</style(?:[\\s>]|$))",
 					"patterns": [
 						{
-							"begin": "\\G",
-							"end": "(>)",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.tag.end.html.vue"
-								}
-							},
-							"patterns": [
-								{
-									"include": "#attribute"
-								}
-							]
+							"include": "#raw-template-ml-shared-1"
 						},
 						{
 							"begin": "(?<=>)(?=[^\\n]*</style(?:[\\s>]|$))",
@@ -3173,19 +3052,7 @@
 			},
 			"patterns": [
 				{
-					"name": "meta.tag.html",
-					"begin": "\\G",
-					"end": "(>)",
-					"endCaptures": {
-						"1": {
-							"name": "punctuation.definition.tag.end.html"
-						}
-					},
-					"patterns": [
-						{
-							"include": "#attribute"
-						}
-					]
+					"include": "#body-raw-script-ml-shared-1"
 				},
 				{
 					"begin": "(?<=>)(?=[^\\n]*</script(?:[\\s>]|$))",
@@ -3353,19 +3220,7 @@
 			},
 			"patterns": [
 				{
-					"name": "meta.tag.html",
-					"begin": "\\G",
-					"end": "(>)",
-					"endCaptures": {
-						"1": {
-							"name": "punctuation.definition.tag.end.html"
-						}
-					},
-					"patterns": [
-						{
-							"include": "#attribute"
-						}
-					]
+					"include": "#body-raw-script-ml-shared-1"
 				},
 				{
 					"begin": "(?<=>)(?=[^\\n]*</style(?:[\\s>]|$))",
@@ -3594,404 +3449,6 @@
 				},
 				{
 					"include": "#body-tag-3"
-				}
-			]
-		},
-		"attribute-value-1": {
-			"patterns": [
-				{
-					"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`]+))",
-					"captures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						},
-						"2": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						},
-						"3": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						"4": {
-							"name": "punctuation.definition.string.end.html.vue"
-						},
-						"5": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						},
-						"6": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						"7": {
-							"name": "punctuation.definition.string.end.html.vue"
-						},
-						"8": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						}
-					}
-				},
-				{
-					"begin": "(=)\\s*(\")",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						},
-						"2": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						}
-					},
-					"end": "(\")",
-					"endCaptures": {
-						"1": {
-							"name": "punctuation.definition.string.end.html.vue"
-						}
-					},
-					"contentName": "source.ts.embedded.html.vue",
-					"patterns": [
-						{
-							"include": "source.ts#expression"
-						}
-					]
-				},
-				{
-					"begin": "(=)\\s*(')",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						},
-						"2": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						}
-					},
-					"end": "(')",
-					"endCaptures": {
-						"1": {
-							"name": "punctuation.definition.string.end.html.vue"
-						}
-					},
-					"contentName": "source.ts.embedded.html.vue",
-					"patterns": [
-						{
-							"include": "source.ts#expression"
-						}
-					]
-				},
-				{
-					"begin": "(=)(?=\\s*$)",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						}
-					},
-					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
-					"patterns": [
-						{
-							"match": "(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`]+))",
-							"captures": {
-								"1": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								},
-								"2": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								},
-								"3": {
-									"name": "punctuation.definition.string.end.html.vue"
-								},
-								"4": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								},
-								"5": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								},
-								"6": {
-									"name": "punctuation.definition.string.end.html.vue"
-								},
-								"7": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								}
-							}
-						},
-						{
-							"begin": "\\s*(\")",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(\")",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						{
-							"begin": "\\s*(')",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(')",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						}
-					]
-				}
-			]
-		},
-		"attribute-value-2": {
-			"patterns": [
-				{
-					"match": "(=)\\s*(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
-					"captures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						},
-						"2": {
-							"name": "string.quoted.double.html"
-						},
-						"3": {
-							"name": "punctuation.definition.string.begin.html"
-						},
-						"4": {
-							"name": "string.quoted.double.html",
-							"patterns": [
-								{
-									"include": "#entities"
-								}
-							]
-						},
-						"5": {
-							"name": "punctuation.definition.string.end.html"
-						},
-						"6": {
-							"name": "string.quoted.single.html"
-						},
-						"7": {
-							"name": "punctuation.definition.string.begin.html"
-						},
-						"8": {
-							"name": "string.quoted.single.html",
-							"patterns": [
-								{
-									"include": "#entities"
-								}
-							]
-						},
-						"9": {
-							"name": "punctuation.definition.string.end.html"
-						},
-						"10": {
-							"name": "string.unquoted.html"
-						}
-					}
-				},
-				{
-					"begin": "(=)\\s*((\"))",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						},
-						"2": {
-							"name": "string.quoted.double.html"
-						},
-						"3": {
-							"name": "punctuation.definition.string.begin.html"
-						}
-					},
-					"end": "((\"))",
-					"endCaptures": {
-						"1": {
-							"name": "string.quoted.double.html"
-						},
-						"2": {
-							"name": "punctuation.definition.string.end.html"
-						}
-					},
-					"contentName": "string.quoted.double.html",
-					"patterns": [
-						{
-							"include": "#entities"
-						}
-					]
-				},
-				{
-					"begin": "(=)\\s*(('))",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						},
-						"2": {
-							"name": "string.quoted.single.html"
-						},
-						"3": {
-							"name": "punctuation.definition.string.begin.html"
-						}
-					},
-					"end": "(('))",
-					"endCaptures": {
-						"1": {
-							"name": "string.quoted.single.html"
-						},
-						"2": {
-							"name": "punctuation.definition.string.end.html"
-						}
-					},
-					"contentName": "string.quoted.single.html",
-					"patterns": [
-						{
-							"include": "#entities"
-						}
-					]
-				},
-				{
-					"begin": "(=)(?=\\s*$)",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						}
-					},
-					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
-					"patterns": [
-						{
-							"match": "(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
-							"captures": {
-								"1": {
-									"name": "string.quoted.double.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html"
-								},
-								"3": {
-									"name": "string.quoted.double.html",
-									"patterns": [
-										{
-											"include": "#entities"
-										}
-									]
-								},
-								"4": {
-									"name": "punctuation.definition.string.end.html"
-								},
-								"5": {
-									"name": "string.quoted.single.html"
-								},
-								"6": {
-									"name": "punctuation.definition.string.begin.html"
-								},
-								"7": {
-									"name": "string.quoted.single.html",
-									"patterns": [
-										{
-											"include": "#entities"
-										}
-									]
-								},
-								"8": {
-									"name": "punctuation.definition.string.end.html"
-								},
-								"9": {
-									"name": "string.unquoted.html"
-								}
-							}
-						},
-						{
-							"begin": "\\s*((\"))",
-							"beginCaptures": {
-								"1": {
-									"name": "string.quoted.double.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html"
-								}
-							},
-							"end": "((\"))",
-							"endCaptures": {
-								"1": {
-									"name": "string.quoted.double.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.end.html"
-								}
-							},
-							"contentName": "string.quoted.double.html",
-							"patterns": [
-								{
-									"include": "#entities"
-								}
-							]
-						},
-						{
-							"begin": "\\s*(('))",
-							"beginCaptures": {
-								"1": {
-									"name": "string.quoted.single.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html"
-								}
-							},
-							"end": "(('))",
-							"endCaptures": {
-								"1": {
-									"name": "string.quoted.single.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.end.html"
-								}
-							},
-							"contentName": "string.quoted.single.html",
-							"patterns": [
-								{
-									"include": "#entities"
-								}
-							]
-						}
-					]
 				}
 			]
 		},
@@ -4266,50 +3723,7 @@
 							}
 						},
 						{
-							"begin": "(=)\\s*(\")",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.separator.key-value.html.vue"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(\")",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.css.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.css#rule-list-innards"
-								}
-							]
-						},
-						{
-							"begin": "(=)\\s*(')",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.separator.key-value.html.vue"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(')",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.css.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.css#rule-list-innards"
-								}
-							]
+							"include": "#attribute-shared-6"
 						},
 						{
 							"begin": "(=)(?=\\s*$)",
@@ -4357,44 +3771,7 @@
 									}
 								},
 								{
-									"begin": "\\s*(\")",
-									"beginCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.begin.html.vue"
-										}
-									},
-									"end": "(\")",
-									"endCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.end.html.vue"
-										}
-									},
-									"contentName": "source.css.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.css#rule-list-innards"
-										}
-									]
-								},
-								{
-									"begin": "\\s*(')",
-									"beginCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.begin.html.vue"
-										}
-									},
-									"end": "(')",
-									"endCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.end.html.vue"
-										}
-									},
-									"contentName": "source.css.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.css#rule-list-innards"
-										}
-									]
+									"include": "#attribute-shared-7"
 								}
 							]
 						}
@@ -4411,143 +3788,76 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`]+))",
+							"match": "(=)\\s*(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
 							"captures": {
 								"1": {
 									"name": "punctuation.separator.key-value.html.vue"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.html.vue"
+									"name": "meta.type.parameters.vue"
 								},
 								"3": {
-									"name": "source.ts",
-									"patterns": [
-										{
-											"include": "source.ts#comment"
-										},
-										{
-											"name": "storage.modifier.ts",
-											"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-										},
-										{
-											"include": "source.ts#type"
-										},
-										{
-											"include": "source.ts#punctuation-comma"
-										},
-										{
-											"name": "keyword.operator.assignment.ts",
-											"match": "(=)(?!>)"
-										}
-									]
-								},
-								"4": {
-									"name": "punctuation.definition.string.end.html.vue"
-								},
-								"5": {
 									"name": "punctuation.definition.string.begin.html.vue"
 								},
-								"6": {
-									"name": "source.ts",
+								"4": {
+									"name": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "source.ts#comment"
-										},
-										{
-											"name": "storage.modifier.ts",
-											"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-										},
-										{
-											"include": "source.ts#type"
-										},
-										{
-											"include": "source.ts#punctuation-comma"
-										},
-										{
-											"name": "keyword.operator.assignment.ts",
-											"match": "(=)(?!>)"
+											"include": "#attribute-shared-4"
 										}
 									]
 								},
-								"7": {
+								"5": {
 									"name": "punctuation.definition.string.end.html.vue"
 								},
+								"6": {
+									"name": "meta.type.parameters.vue"
+								},
+								"7": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
 								"8": {
+									"name": "meta.type.parameters.vue source.ts",
+									"patterns": [
+										{
+											"include": "#attribute-shared-4"
+										}
+									]
+								},
+								"9": {
+									"name": "punctuation.definition.string.end.html.vue"
+								},
+								"10": {
 									"name": "string.unquoted.html.vue"
 								}
 							}
 						},
 						{
-							"begin": "(=)\\s*(\")",
+							"begin": "(=)\\s*((\"|'))",
 							"beginCaptures": {
 								"1": {
 									"name": "punctuation.separator.key-value.html.vue"
 								},
 								"2": {
+									"name": "meta.type.parameters.vue"
+								},
+								"3": {
 									"name": "punctuation.definition.string.begin.html.vue"
 								}
 							},
-							"end": "(\")",
+							"end": "((\\3))",
 							"endCaptures": {
 								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.ts",
-							"patterns": [
-								{
-									"include": "source.ts#comment"
-								},
-								{
-									"name": "storage.modifier.ts",
-									"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-								},
-								{
-									"include": "source.ts#type"
-								},
-								{
-									"include": "source.ts#punctuation-comma"
-								},
-								{
-									"name": "keyword.operator.assignment.ts",
-									"match": "(=)(?!>)"
-								}
-							]
-						},
-						{
-							"begin": "(=)\\s*(')",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.separator.key-value.html.vue"
+									"name": "meta.type.parameters.vue"
 								},
 								"2": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(')",
-							"endCaptures": {
-								"1": {
 									"name": "punctuation.definition.string.end.html.vue"
 								}
 							},
-							"contentName": "source.ts",
+							"contentName": "meta.type.parameters.vue source.ts",
 							"patterns": [
 								{
-									"include": "source.ts#comment"
-								},
-								{
-									"name": "storage.modifier.ts",
-									"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-								},
-								{
-									"include": "source.ts#type"
-								},
-								{
-									"include": "source.ts#punctuation-comma"
-								},
-								{
-									"name": "keyword.operator.assignment.ts",
-									"match": "(=)(?!>)"
+									"include": "#attribute-shared-4"
 								}
 							]
 						},
@@ -4561,134 +3871,70 @@
 							"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 							"patterns": [
 								{
-									"match": "(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`]+))",
+									"match": "(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
 									"captures": {
 										"1": {
-											"name": "punctuation.definition.string.begin.html.vue"
+											"name": "meta.type.parameters.vue"
 										},
 										"2": {
-											"name": "source.ts",
-											"patterns": [
-												{
-													"include": "source.ts#comment"
-												},
-												{
-													"name": "storage.modifier.ts",
-													"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-												},
-												{
-													"include": "source.ts#type"
-												},
-												{
-													"include": "source.ts#punctuation-comma"
-												},
-												{
-													"name": "keyword.operator.assignment.ts",
-													"match": "(=)(?!>)"
-												}
-											]
-										},
-										"3": {
-											"name": "punctuation.definition.string.end.html.vue"
-										},
-										"4": {
 											"name": "punctuation.definition.string.begin.html.vue"
 										},
-										"5": {
-											"name": "source.ts",
+										"3": {
+											"name": "meta.type.parameters.vue source.ts",
 											"patterns": [
 												{
-													"include": "source.ts#comment"
-												},
-												{
-													"name": "storage.modifier.ts",
-													"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-												},
-												{
-													"include": "source.ts#type"
-												},
-												{
-													"include": "source.ts#punctuation-comma"
-												},
-												{
-													"name": "keyword.operator.assignment.ts",
-													"match": "(=)(?!>)"
+													"include": "#attribute-shared-4"
 												}
 											]
 										},
-										"6": {
+										"4": {
 											"name": "punctuation.definition.string.end.html.vue"
 										},
+										"5": {
+											"name": "meta.type.parameters.vue"
+										},
+										"6": {
+											"name": "punctuation.definition.string.begin.html.vue"
+										},
 										"7": {
+											"name": "meta.type.parameters.vue source.ts",
+											"patterns": [
+												{
+													"include": "#attribute-shared-4"
+												}
+											]
+										},
+										"8": {
+											"name": "punctuation.definition.string.end.html.vue"
+										},
+										"9": {
 											"name": "string.unquoted.html.vue"
 										}
 									}
 								},
 								{
-									"begin": "\\s*(\")",
+									"begin": "\\s*((\"|'))",
 									"beginCaptures": {
 										"1": {
+											"name": "meta.type.parameters.vue"
+										},
+										"2": {
 											"name": "punctuation.definition.string.begin.html.vue"
 										}
 									},
-									"end": "(\")",
+									"end": "((\\2))",
 									"endCaptures": {
 										"1": {
+											"name": "meta.type.parameters.vue"
+										},
+										"2": {
 											"name": "punctuation.definition.string.end.html.vue"
 										}
 									},
-									"contentName": "source.ts",
+									"contentName": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "source.ts#comment"
-										},
-										{
-											"name": "storage.modifier.ts",
-											"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-										},
-										{
-											"include": "source.ts#type"
-										},
-										{
-											"include": "source.ts#punctuation-comma"
-										},
-										{
-											"name": "keyword.operator.assignment.ts",
-											"match": "(=)(?!>)"
-										}
-									]
-								},
-								{
-									"begin": "\\s*(')",
-									"beginCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.begin.html.vue"
-										}
-									},
-									"end": "(')",
-									"endCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.end.html.vue"
-										}
-									},
-									"contentName": "source.ts",
-									"patterns": [
-										{
-											"include": "source.ts#comment"
-										},
-										{
-											"name": "storage.modifier.ts",
-											"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
-										},
-										{
-											"include": "source.ts#type"
-										},
-										{
-											"include": "source.ts#punctuation-comma"
-										},
-										{
-											"name": "keyword.operator.assignment.ts",
-											"match": "(=)(?!>)"
+											"include": "#attribute-shared-4"
 										}
 									]
 								}
@@ -4697,7 +3943,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(?:(v-if)|(v-else-if)|(v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|@|#))*))?(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<\"'\\]])(?:(v-if)|(v-else-if)|(v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<.]*)|:|@|#))*))?(?=[=\\s/>]|$)",
 					"name": "meta.attribute.directive.control.vue",
 					"beginCaptures": {
 						"1": {
@@ -4732,41 +3978,7 @@
 						"9": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -4791,41 +4003,7 @@
 						"16": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -4835,7 +4013,7 @@
 						"18": {
 							"patterns": [
 								{
-									"match": "(?:(\\.)|([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(@)|(#))",
+									"match": "(?:(\\.)|([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<.]*)|(:)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "punctuation.attribute-shorthand.bind.html.vue"
@@ -4872,12 +4050,12 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#attribute-value-1"
+							"include": "#attribute-shared-3"
 						}
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)(?:(\\.)((?:(?:\\.|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|@|#))*))?(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<\"'\\]])(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@)|(#))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)(?:(\\.)((?:(?:\\.|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<.]*)|:|@|#))*))?(?=[=\\s/>]|$)",
 					"name": "meta.attribute.directive.vue",
 					"beginCaptures": {
 						"1": {
@@ -4903,41 +4081,7 @@
 						"6": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -4962,41 +4106,7 @@
 						"13": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -5026,41 +4136,7 @@
 						"20": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -5085,41 +4161,7 @@
 						"27": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -5143,41 +4185,7 @@
 						"32": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -5202,41 +4210,7 @@
 						"39": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#attribute-shared-1"
 								}
 							]
 						},
@@ -5246,7 +4220,7 @@
 						"41": {
 							"patterns": [
 								{
-									"match": "(?:(\\.)|([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(@)|(#))",
+									"match": "(?:(\\.)|([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<.]*)|(:)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "punctuation.attribute-shorthand.bind.html.vue"
@@ -5283,12 +4257,12 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#attribute-value-1"
+							"include": "#attribute-shared-3"
 						}
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])([a-zA-Z_][A-Za-z0-9_\\-]*)((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<\"'\\]])([a-zA-Z_][A-Za-z0-9_\\-]*)((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<.]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -5296,36 +4270,7 @@
 						"2": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"4": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"5": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"6": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"7": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html"
-										}
-									}
+									"include": "#attribute-shared-5"
 								}
 							]
 						}
@@ -5333,12 +4278,12 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#attribute-value-2"
+							"include": "#attribute-shared-2"
 						}
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(?:([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<\"'\\]])(?:([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\]))((?:(?:(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<.]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -5349,36 +4294,7 @@
 						"3": {
 							"patterns": [
 								{
-									"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"4": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"5": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"6": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"7": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html"
-										}
-									}
+									"include": "#attribute-shared-5"
 								}
 							]
 						}
@@ -5386,7 +4302,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#attribute-value-2"
+							"include": "#attribute-shared-2"
 						}
 					]
 				}
@@ -5395,211 +4311,7 @@
 		"vue-interpolations": {
 			"patterns": [
 				{
-					"name": "expression.embedded.vue",
-					"begin": "(\\{\\{)",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.definition.interpolation.begin.html.vue"
-						}
-					},
-					"end": "(\\}\\})",
-					"endCaptures": {
-						"1": {
-							"name": "punctuation.definition.interpolation.end.html.vue"
-						}
-					},
-					"contentName": "source.ts.embedded.html.vue",
-					"patterns": [
-						{
-							"include": "source.ts#expression"
-						}
-					]
-				}
-			]
-		},
-		"vue-directives-value-1": {
-			"patterns": [
-				{
-					"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
-					"captures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						},
-						"2": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						},
-						"3": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						"4": {
-							"name": "punctuation.definition.string.end.html.vue"
-						},
-						"5": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						},
-						"6": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						"7": {
-							"name": "punctuation.definition.string.end.html.vue"
-						},
-						"8": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						}
-					}
-				},
-				{
-					"begin": "(=)\\s*(\")",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						},
-						"2": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						}
-					},
-					"end": "(\")",
-					"endCaptures": {
-						"1": {
-							"name": "punctuation.definition.string.end.html.vue"
-						}
-					},
-					"contentName": "source.ts.embedded.html.vue",
-					"patterns": [
-						{
-							"include": "source.ts#expression"
-						}
-					]
-				},
-				{
-					"begin": "(=)\\s*(')",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						},
-						"2": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						}
-					},
-					"end": "(')",
-					"endCaptures": {
-						"1": {
-							"name": "punctuation.definition.string.end.html.vue"
-						}
-					},
-					"contentName": "source.ts.embedded.html.vue",
-					"patterns": [
-						{
-							"include": "source.ts#expression"
-						}
-					]
-				},
-				{
-					"begin": "(=)(?=\\s*$)",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						}
-					},
-					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
-					"patterns": [
-						{
-							"match": "(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
-							"captures": {
-								"1": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								},
-								"2": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								},
-								"3": {
-									"name": "punctuation.definition.string.end.html.vue"
-								},
-								"4": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								},
-								"5": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								},
-								"6": {
-									"name": "punctuation.definition.string.end.html.vue"
-								},
-								"7": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								}
-							}
-						},
-						{
-							"begin": "\\s*(\")",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(\")",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						{
-							"begin": "\\s*(')",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(')",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						}
-					]
+					"include": "#text-token-1"
 				}
 			]
 		},
@@ -5655,50 +4367,7 @@
 							}
 						},
 						{
-							"begin": "(=)\\s*(\")",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.separator.key-value.html.vue"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(\")",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.css.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.css#rule-list-innards"
-								}
-							]
-						},
-						{
-							"begin": "(=)\\s*(')",
-							"beginCaptures": {
-								"1": {
-									"name": "punctuation.separator.key-value.html.vue"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								}
-							},
-							"end": "(')",
-							"endCaptures": {
-								"1": {
-									"name": "punctuation.definition.string.end.html.vue"
-								}
-							},
-							"contentName": "source.css.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.css#rule-list-innards"
-								}
-							]
+							"include": "#attribute-shared-6"
 						},
 						{
 							"begin": "(=)(?=\\s*$)",
@@ -5746,51 +4415,14 @@
 									}
 								},
 								{
-									"begin": "\\s*(\")",
-									"beginCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.begin.html.vue"
-										}
-									},
-									"end": "(\")",
-									"endCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.end.html.vue"
-										}
-									},
-									"contentName": "source.css.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.css#rule-list-innards"
-										}
-									]
-								},
-								{
-									"begin": "\\s*(')",
-									"beginCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.begin.html.vue"
-										}
-									},
-									"end": "(')",
-									"endCaptures": {
-										"1": {
-											"name": "punctuation.definition.string.end.html.vue"
-										}
-									},
-									"contentName": "source.css.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.css#rule-list-innards"
-										}
-									]
+									"include": "#attribute-shared-7"
 								}
 							]
 						}
 					]
 				},
 				{
-					"begin": "(?<=[\\s<(,)\"'\\]])(?:(v-if)|(v-else-if)|(v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<(,)]*)|:|@|#))*))?(?=[=\\s/>(,)]|$)",
+					"begin": "(?<=[\\s<(,)\"'\\]])(?:(v-if)|(v-else-if)|(v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<.(,)]*)|:|@|#))*))?(?=[=\\s/>(,)]|$)",
 					"name": "meta.attribute.directive.control.vue",
 					"beginCaptures": {
 						"1": {
@@ -5825,41 +4457,7 @@
 						"9": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -5884,41 +4482,7 @@
 						"16": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -5928,7 +4492,7 @@
 						"18": {
 							"patterns": [
 								{
-									"match": "(?:(\\.)|((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<(,)]*)|(:)|(@)|(#))",
+									"match": "(?:(\\.)|((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<.(,)]*)|(:)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "punctuation.attribute-shorthand.bind.html.vue"
@@ -5965,12 +4529,12 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#vue-directives-value-1"
+							"include": "#vue-directives-shared-2"
 						}
 					]
 				},
 				{
-					"begin": "(?<=[\\s<(,)\"'\\]])(?:(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)(?:(\\.)((?:(?:\\.|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<(,)]*)|:|@|#))*))?(?=[=\\s/>(,)]|$)",
+					"begin": "(?<=[\\s<(,)\"'\\]])(?:(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)|(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(:)|(@)|(#))((?:(?:(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|@|#))*)))?)(?:(\\.)((?:(?:\\.|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|(?:[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<.(,)]*)|:|@|#))*))?(?=[=\\s/>(,)]|$)",
 					"name": "meta.attribute.directive.vue",
 					"beginCaptures": {
 						"1": {
@@ -5996,41 +4560,7 @@
 						"6": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -6055,41 +4585,7 @@
 						"13": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -6119,41 +4615,7 @@
 						"20": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -6178,41 +4640,7 @@
 						"27": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -6236,41 +4664,7 @@
 						"32": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -6295,41 +4689,7 @@
 						"39": {
 							"patterns": [
 								{
-									"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"2": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"3": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"4": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"5": {
-											"name": "source.ts.embedded.html.vue",
-											"patterns": [
-												{
-													"include": "source.ts#expression"
-												}
-											]
-										},
-										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
-										},
-										"7": {
-											"name": "punctuation.attribute-shorthand.bind.html.vue"
-										},
-										"8": {
-											"name": "entity.other.attribute-name.html.vue"
-										},
-										"9": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#vue-directives-shared-1"
 								}
 							]
 						},
@@ -6339,7 +4699,7 @@
 						"41": {
 							"patterns": [
 								{
-									"match": "(?:(\\.)|((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<(,)]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<(,)]*)|(:)|(@)|(#))",
+									"match": "(?:(\\.)|((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<.(,)]*)|(:)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "punctuation.attribute-shorthand.bind.html.vue"
@@ -6376,9 +4736,675 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#vue-directives-value-1"
+							"include": "#vue-directives-shared-2"
 						}
 					]
+				}
+			]
+		},
+		"vue-directives-shared-1": {
+			"match": "(?:((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
+			"captures": {
+				"1": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"2": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"3": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"4": {
+					"name": "punctuation.separator.key-value.html.vue"
+				},
+				"5": {
+					"name": "source.ts.embedded.html.vue",
+					"patterns": [
+						{
+							"include": "source.ts#expression"
+						}
+					]
+				},
+				"6": {
+					"name": "punctuation.separator.key-value.html.vue"
+				},
+				"7": {
+					"name": "punctuation.attribute-shorthand.bind.html.vue"
+				},
+				"8": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"9": {
+					"name": "entity.other.attribute-name.html.vue"
+				}
+			}
+		},
+		"attribute-shared-1": {
+			"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|(:)|(@)|(#))",
+			"captures": {
+				"1": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"2": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"3": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"4": {
+					"name": "punctuation.separator.key-value.html.vue"
+				},
+				"5": {
+					"name": "source.ts.embedded.html.vue",
+					"patterns": [
+						{
+							"include": "source.ts#expression"
+						}
+					]
+				},
+				"6": {
+					"name": "punctuation.separator.key-value.html.vue"
+				},
+				"7": {
+					"name": "punctuation.attribute-shorthand.bind.html.vue"
+				},
+				"8": {
+					"name": "entity.other.attribute-name.html.vue"
+				},
+				"9": {
+					"name": "entity.other.attribute-name.html.vue"
+				}
+			}
+		},
+		"attribute-shared-2": {
+			"patterns": [
+				{
+					"match": "(=)\\s*(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
+					"captures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						},
+						"2": {
+							"name": "string.quoted.double.html"
+						},
+						"3": {
+							"name": "punctuation.definition.string.begin.html"
+						},
+						"4": {
+							"name": "string.quoted.double.html",
+							"patterns": [
+								{
+									"include": "#entities"
+								}
+							]
+						},
+						"5": {
+							"name": "punctuation.definition.string.end.html"
+						},
+						"6": {
+							"name": "string.quoted.single.html"
+						},
+						"7": {
+							"name": "punctuation.definition.string.begin.html"
+						},
+						"8": {
+							"name": "string.quoted.single.html",
+							"patterns": [
+								{
+									"include": "#entities"
+								}
+							]
+						},
+						"9": {
+							"name": "punctuation.definition.string.end.html"
+						},
+						"10": {
+							"name": "string.unquoted.html"
+						}
+					}
+				},
+				{
+					"begin": "(=)\\s*((\"))",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						},
+						"2": {
+							"name": "string.quoted.double.html"
+						},
+						"3": {
+							"name": "punctuation.definition.string.begin.html"
+						}
+					},
+					"end": "((\"))",
+					"endCaptures": {
+						"1": {
+							"name": "string.quoted.double.html"
+						},
+						"2": {
+							"name": "punctuation.definition.string.end.html"
+						}
+					},
+					"contentName": "string.quoted.double.html",
+					"patterns": [
+						{
+							"include": "#entities"
+						}
+					]
+				},
+				{
+					"begin": "(=)\\s*(('))",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						},
+						"2": {
+							"name": "string.quoted.single.html"
+						},
+						"3": {
+							"name": "punctuation.definition.string.begin.html"
+						}
+					},
+					"end": "(('))",
+					"endCaptures": {
+						"1": {
+							"name": "string.quoted.single.html"
+						},
+						"2": {
+							"name": "punctuation.definition.string.end.html"
+						}
+					},
+					"contentName": "string.quoted.single.html",
+					"patterns": [
+						{
+							"include": "#entities"
+						}
+					]
+				},
+				{
+					"begin": "(=)(?=\\s*$)",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						}
+					},
+					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
+					"patterns": [
+						{
+							"match": "(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
+							"captures": {
+								"1": {
+									"name": "string.quoted.double.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html"
+								},
+								"3": {
+									"name": "string.quoted.double.html",
+									"patterns": [
+										{
+											"include": "#entities"
+										}
+									]
+								},
+								"4": {
+									"name": "punctuation.definition.string.end.html"
+								},
+								"5": {
+									"name": "string.quoted.single.html"
+								},
+								"6": {
+									"name": "punctuation.definition.string.begin.html"
+								},
+								"7": {
+									"name": "string.quoted.single.html",
+									"patterns": [
+										{
+											"include": "#entities"
+										}
+									]
+								},
+								"8": {
+									"name": "punctuation.definition.string.end.html"
+								},
+								"9": {
+									"name": "string.unquoted.html"
+								}
+							}
+						},
+						{
+							"begin": "\\s*((\"))",
+							"beginCaptures": {
+								"1": {
+									"name": "string.quoted.double.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html"
+								}
+							},
+							"end": "((\"))",
+							"endCaptures": {
+								"1": {
+									"name": "string.quoted.double.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.end.html"
+								}
+							},
+							"contentName": "string.quoted.double.html",
+							"patterns": [
+								{
+									"include": "#entities"
+								}
+							]
+						},
+						{
+							"begin": "\\s*(('))",
+							"beginCaptures": {
+								"1": {
+									"name": "string.quoted.single.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html"
+								}
+							},
+							"end": "(('))",
+							"endCaptures": {
+								"1": {
+									"name": "string.quoted.single.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.end.html"
+								}
+							},
+							"contentName": "string.quoted.single.html",
+							"patterns": [
+								{
+									"include": "#entities"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
+		"attribute-shared-3": {
+			"patterns": [
+				{
+					"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`]+))",
+					"captures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html.vue"
+						},
+						"2": {
+							"name": "punctuation.definition.string.begin.html.vue"
+						},
+						"3": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						},
+						"4": {
+							"name": "punctuation.definition.string.end.html.vue"
+						},
+						"5": {
+							"name": "punctuation.definition.string.begin.html.vue"
+						},
+						"6": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						},
+						"7": {
+							"name": "punctuation.definition.string.end.html.vue"
+						},
+						"8": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						}
+					}
+				},
+				{
+					"include": "#attribute-shared-3-shared-1"
+				},
+				{
+					"begin": "(=)(?=\\s*$)",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html.vue"
+						}
+					},
+					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
+					"patterns": [
+						{
+							"match": "(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`]+))",
+							"captures": {
+								"1": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"2": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								},
+								"3": {
+									"name": "punctuation.definition.string.end.html.vue"
+								},
+								"4": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"5": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								},
+								"6": {
+									"name": "punctuation.definition.string.end.html.vue"
+								},
+								"7": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								}
+							}
+						},
+						{
+							"include": "#attribute-shared-3-shared-2"
+						}
+					]
+				}
+			]
+		},
+		"vue-directives-shared-2": {
+			"patterns": [
+				{
+					"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
+					"captures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html.vue"
+						},
+						"2": {
+							"name": "punctuation.definition.string.begin.html.vue"
+						},
+						"3": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						},
+						"4": {
+							"name": "punctuation.definition.string.end.html.vue"
+						},
+						"5": {
+							"name": "punctuation.definition.string.begin.html.vue"
+						},
+						"6": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						},
+						"7": {
+							"name": "punctuation.definition.string.end.html.vue"
+						},
+						"8": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						}
+					}
+				},
+				{
+					"include": "#attribute-shared-3-shared-1"
+				},
+				{
+					"begin": "(=)(?=\\s*$)",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html.vue"
+						}
+					},
+					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
+					"patterns": [
+						{
+							"match": "(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
+							"captures": {
+								"1": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"2": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								},
+								"3": {
+									"name": "punctuation.definition.string.end.html.vue"
+								},
+								"4": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"5": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								},
+								"6": {
+									"name": "punctuation.definition.string.end.html.vue"
+								},
+								"7": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								}
+							}
+						},
+						{
+							"include": "#attribute-shared-3-shared-2"
+						}
+					]
+				}
+			]
+		},
+		"raw-template-ml-shared-1": {
+			"begin": "\\G",
+			"end": "(>)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.end.html.vue"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#attribute"
+				}
+			]
+		},
+		"attribute-shared-4": {
+			"patterns": [
+				{
+					"include": "source.ts#comment"
+				},
+				{
+					"name": "storage.modifier.ts",
+					"match": "(?<![_$[:alnum:]])(?:(?<=\\.\\.\\.)|(?<!\\.))(extends|in|out)(?![_$[:alnum:]])(?:(?=\\.\\.\\.)|(?!\\.))"
+				},
+				{
+					"include": "source.ts#type"
+				},
+				{
+					"include": "source.ts#punctuation-comma"
+				},
+				{
+					"name": "keyword.operator.assignment.ts",
+					"match": "(=)(?!>)"
+				}
+			]
+		},
+		"attribute-shared-5": {
+			"match": "(?:([a-zA-Z_][A-Za-z0-9_\\-]*)|(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<.]*)|(:)|(\\.)|(@)|(#))",
+			"captures": {
+				"1": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"2": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"3": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"4": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"5": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"6": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"7": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"8": {
+					"name": "entity.other.attribute-name.html"
+				},
+				"9": {
+					"name": "entity.other.attribute-name.html"
+				}
+			}
+		},
+		"attribute-shared-6": {
+			"begin": "(=)\\s*(\"|')",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.separator.key-value.html.vue"
+				},
+				"2": {
+					"name": "punctuation.definition.string.begin.html.vue"
+				}
+			},
+			"end": "(\\2)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.string.end.html.vue"
+				}
+			},
+			"contentName": "source.css.embedded.html.vue",
+			"patterns": [
+				{
+					"include": "source.css#rule-list-innards"
+				}
+			]
+		},
+		"attribute-shared-3-shared-1": {
+			"begin": "(=)\\s*(\"|')",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.separator.key-value.html.vue"
+				},
+				"2": {
+					"name": "punctuation.definition.string.begin.html.vue"
+				}
+			},
+			"end": "(\\2)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.string.end.html.vue"
+				}
+			},
+			"contentName": "source.ts.embedded.html.vue",
+			"patterns": [
+				{
+					"include": "source.ts#expression"
+				}
+			]
+		},
+		"attribute-shared-7": {
+			"begin": "\\s*(\"|')",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.string.begin.html.vue"
+				}
+			},
+			"end": "(\\1)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.string.end.html.vue"
+				}
+			},
+			"contentName": "source.css.embedded.html.vue",
+			"patterns": [
+				{
+					"include": "source.css#rule-list-innards"
+				}
+			]
+		},
+		"attribute-shared-3-shared-2": {
+			"begin": "\\s*(\"|')",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.string.begin.html.vue"
+				}
+			},
+			"end": "(\\1)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.string.end.html.vue"
+				}
+			},
+			"contentName": "source.ts.embedded.html.vue",
+			"patterns": [
+				{
+					"include": "source.ts#expression"
+				}
+			]
+		},
+		"body-raw-script-ml-shared-1": {
+			"name": "meta.tag.html",
+			"begin": "\\G",
+			"end": "(>)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.end.html"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#attribute"
 				}
 			]
 		}
