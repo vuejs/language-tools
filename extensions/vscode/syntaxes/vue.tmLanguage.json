@@ -4909,7 +4909,7 @@
 		"attribute": {
 			"patterns": [
 				{
-					"begin": "(?<=[\\s<])(on[A-Za-z0-9_]+)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<])(on[A-Za-z0-9_]+)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:[^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -4917,7 +4917,7 @@
 						"2": {
 							"patterns": [
 								{
-									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(\\.)|(@)|(#))",
+									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|([^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "entity.other.attribute-name.html"
@@ -4938,6 +4938,12 @@
 											"name": "entity.other.attribute-name.html"
 										},
 										"7": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"8": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"9": {
 											"name": "entity.other.attribute-name.html"
 										}
 									}
@@ -5122,7 +5128,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(style)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<])(style)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:[^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -5130,7 +5136,7 @@
 						"2": {
 							"patterns": [
 								{
-									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(\\.)|(@)|(#))",
+									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|([^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -5151,6 +5157,12 @@
 											"name": "entity.other.attribute-name.html.vue"
 										},
 										"7": {
+											"name": "entity.other.attribute-name.html.vue"
+										},
+										"8": {
+											"name": "entity.other.attribute-name.html.vue"
+										},
+										"9": {
 											"name": "entity.other.attribute-name.html.vue"
 										}
 									}
@@ -5335,7 +5347,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(generic)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<])(generic)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:[^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -5343,7 +5355,7 @@
 						"2": {
 							"patterns": [
 								{
-									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(\\.)|(@)|(#))",
+									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|([^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "entity.other.attribute-name.html"
@@ -5364,6 +5376,12 @@
 											"name": "entity.other.attribute-name.html"
 										},
 										"7": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"8": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"9": {
 											"name": "entity.other.attribute-name.html"
 										}
 									}
@@ -6336,7 +6354,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])([A-Za-z0-9_\\-]+)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<])([A-Za-z0-9_\\-]+)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:[^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -6344,7 +6362,7 @@
 						"2": {
 							"patterns": [
 								{
-									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(\\.)|(@)|(#))",
+									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|([^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "entity.other.attribute-name.html"
@@ -6365,6 +6383,12 @@
 											"name": "entity.other.attribute-name.html"
 										},
 										"7": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"8": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"9": {
 											"name": "entity.other.attribute-name.html"
 										}
 									}
@@ -6475,7 +6499,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<])(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?<=[\\s<])(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:[^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -6483,7 +6507,7 @@
 						"2": {
 							"patterns": [
 								{
-									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(\\.)|(@)|(#))",
+									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|([^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "entity.other.attribute-name.html"
@@ -6504,6 +6528,12 @@
 											"name": "entity.other.attribute-name.html"
 										},
 										"7": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"8": {
+											"name": "entity.other.attribute-name.html"
+										},
+										"9": {
 											"name": "entity.other.attribute-name.html"
 										}
 									}
@@ -6751,7 +6781,7 @@
 		"vue-directives": {
 			"patterns": [
 				{
-					"begin": "(?<=[\\s<(,)])(style)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|:|\\.|@|#))*)(?=[=\\s/>(,)]|$)",
+					"begin": "(?<=[\\s<(,)])(style)((?:(?:(?:[A-Za-z0-9_\\-]+)|(?:v-[A-Za-z0-9_\\-]+)|(?:[^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(?:\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(?:\\[[^\\t\\n\\f\\r />=\"'<]*)|:|\\.|@|#))*)(?=[=\\s/>(,)]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -6759,7 +6789,7 @@
 						"2": {
 							"patterns": [
 								{
-									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(\\.)|(@)|(#))",
+									"match": "(?:([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|([^\\t\\n\\f\\r />=\"'<A-Za-z0-9_\\-:.@#\\[][^\\t\\n\\f\\r />=\"'<]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<]*)|(:)|(\\.)|(@)|(#))",
 									"captures": {
 										"1": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -6780,6 +6810,12 @@
 											"name": "entity.other.attribute-name.html.vue"
 										},
 										"7": {
+											"name": "entity.other.attribute-name.html.vue"
+										},
+										"8": {
+											"name": "entity.other.attribute-name.html.vue"
+										},
+										"9": {
 											"name": "entity.other.attribute-name.html.vue"
 										}
 									}

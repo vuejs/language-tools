@@ -38,14 +38,15 @@ const { Name, VoidName, AttrValue, UnquotedValue, Text, RawText, Comment } = H;
 
 // ── The template language's attribute syntax (@vue/compiler-core 3.5's tokenizer) ──
 // An attribute's name runs, as in Vue's tokenizer, to a blank, `/`, `>` or `=`; it is read in pieces that
-// touch (`adjacent`): name runs (DirName, AttrPart, Generic), a closed `[…]` (DynArg) and the punctuation
-// `:` `.` `@` `#`. A name that begins `v-` + a name, `:`, `.`, `@` or `#` is a directive: its name, then its
+// touch (`adjacent`): name runs (DirName, AttrPart, Generic), bracket runs (DynArg, BracketName) and the
+// punctuation `:` `.` `@` `#`. A name that begins `v-` + a name, `:`, `.`, `@` or `#` is a directive: its name, then its
 // argument (after the first `:`, or after the shorthand) up to a `.`, then its modifiers, each up to the next
 // `.`; any of them may be empty (`@`, `v-on:`, `:a.`), as Vue reads them.
-// Not stated (yet): a piece that may hold `(` `,` `)` after another piece (Vue's `v-@x`, `:$x`, `a.(b)`,
-// `:a.[b`). The pieces are also drawn in pug's `div(@click, :a="b")`, where those end an attribute, and
-// Monogram's injection lowering ends a piece only at the characters its pattern excludes; so DirName and
-// AttrPart are runs of word characters and `-`, and Generic is only an attribute's first piece.
+// Not stated (yet) in a DIRECTIVE: a piece that may hold `(` `,` `)` (Vue's `v-@x`, `:$x`, `:a.[b`). A directive is
+// also drawn in pug's `div(@click, :a="b")` (manifest.injections), where those end an attribute, and Monogram's
+// injection lowering ends a piece only at the characters its pattern excludes; so a directive's pieces are runs
+// of word characters and `-`, a closed `[…]` and the punctuation. A plain attribute is not injected: its name
+// takes every piece.
 // A directive's name: `v-` and its name (`v-model`, `v-my-dir`; declared before AttrPart: it wins the tie).
 const DirName = token(seq('v-', plus(oneOf(word, '-'))));
 // A part of an attribute's name: word characters and `-`.
@@ -53,7 +54,9 @@ const AttrPart = token(plus(oneOf(word, '-')));
 // A dynamic argument `[expr]` (`:[key]`, `v-slot:[name]`), its inside an expression: ended at the first `]`,
 // as Vue's InDirDynamicArg state, which a blank, `/`, `>` or `=` ends with an error.
 const DynArg = token(seq('[', star(noneOf(']', space, '/', '>', '=', '"', "'", '<')), ']'));
-// Any other attribute name, whole (`(e)`, `$x`, `*ngIf`, `é`, `!x`): a first unit that begins no other piece.
+// A name run that begins with `[` and is no closed `[…]`: a later piece of a plain name (`a[b`).
+const BracketName = token(seq('[', star(noneOf(space, '/', '>', '=', '"', "'", '<'))));
+// A name run that begins with no other piece's unit (`(e)`, `$x`, `*ngIf`, `é`, `!x`, the `é` of `dataé`).
 const Generic = token(seq(
 	noneOf(space, '/', '>', '=', '"', "'", '<', word, '-', ':', '.', '@', '#', '['),
 	star(noneOf(space, '/', '>', '=', '"', "'", '<')),
@@ -85,8 +88,8 @@ const Directive = rule(() => [[
 // An attribute: a directive, or a plain attribute's name of touching pieces (`xlink:href`, `[k]`, `a.b`).
 const Attr = rule(() => [
 	Directive,
-	[AttrPart, many(adjacent, alt(AttrPart, DirName, DynArg, ':', '.', '@', '#')), opt(Value)],
-	[DynArg, many(adjacent, alt(AttrPart, DirName, DynArg, ':', '.', '@', '#')), opt(Value)],
+	[AttrPart, many(adjacent, alt(AttrPart, DirName, Generic, DynArg, BracketName, ':', '.', '@', '#')), opt(Value)],
+	[DynArg, many(adjacent, alt(AttrPart, DirName, Generic, DynArg, BracketName, ':', '.', '@', '#')), opt(Value)],
 	[Generic, opt(Value)],
 ]);
 // html.ts's element rules (void, self-closing, container, raw text) over these attributes, with `{{ }}` a
@@ -107,6 +110,7 @@ export default defineGrammar({
 		DirName,
 		AttrPart,
 		DynArg,
+		BracketName,
 		Generic,
 		Interpolation,
 		AttrValue,
