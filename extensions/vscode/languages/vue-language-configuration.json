@@ -105,23 +105,14 @@
 	"wordPattern": "(-?\\d*\\.\\d\\w*)|([^\\`\\~\\!\\@\\$\\^\\&\\*\\(\\)\\=\\+\\[\\{\\]\\}\\\\\\|\\;\\:\\'\\\"\\,\\.\\<\\>\\/\\s]+)",
 	"onEnterRules": [
 		{
-			"beforeText": {
-				"pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([A-Za-z][\\w:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
-				"flags": "i"
-			},
-			"afterText": {
-				"pattern": "^</([A-Za-z][\\w:.\\-]*)\\s*>",
-				"flags": "i"
-			},
+			"beforeText": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([A-Za-z][\\w:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
+			"afterText": "^</([A-Za-z][\\w:.\\-]*)\\s*>",
 			"action": {
 				"indent": "indentOutdent"
 			}
 		},
 		{
-			"beforeText": {
-				"pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([A-Za-z][\\w:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
-				"flags": "i"
-			},
+			"beforeText": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([A-Za-z][\\w:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
 			"action": {
 				"indent": "indent"
 			}

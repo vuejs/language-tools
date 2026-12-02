@@ -1,6 +1,7 @@
 // Vue Single-File Components — a markup language built on html.ts's pieces. A .vue file is a set of
-// top-level blocks (<template>, <script>, <style>, custom) whose bodies embed a sub-language: HTML's
-// raw-text-element mechanism with the block embeds below (`embeds`). The template language's own
+// top-level blocks (<template>, <script>, <style>, custom): a raw body embedding a sub-language (the
+// root's raw-text list, with the block embeds below), but the <template> body is this grammar's own
+// markup, html.ts's elements with the template language's attributes and text. The template language's own
 // syntax (directives `v-if` / `:bind` / `@event` / `#slot` / `.prop`, and `{{ }}` interpolation) is
 // stated here as tokens and rules, once: Monogram draws a tag's attributes from these rules in this
 // grammar's own tags, and derives the injection grammars that carry them into the editor's HTML,
@@ -26,6 +27,7 @@ import {
 import {
 	elements as htmlElements,
 	markup as htmlMarkup,
+	markupRules,
 	scopes as htmlScopes,
 	tokens as H,
 } from 'monogram/grammars/html';
@@ -89,15 +91,9 @@ const Attr = rule(() => [
 	[AttrPart, many(adjacent, ':', adjacent, AttrPart), opt(Value)],
 	[Generic, opt(Value)],
 ]);
-// html.ts's element shapes over these attributes.
-const Node = rule(() => [Element, Comment, RawText, Text]);
-const Element = rule(() => [
-	['<', VoidName, many(Attr), opt('/'), '>'],
-	['<', Name, many(Attr), '/', '>'],
-	['<', Name, many(Attr), '>', many(Node), '<', '/', Name, '>'],
-	['<', Name, many(Attr), '>', RawText],
-]);
-const Document = rule(() => [[many(alt(Element, Comment, Text))]]);
+// html.ts's element rules (void, self-closing, container, raw text) over these attributes, with `{{ }}` a
+// node of its own in an element's children.
+const { Element, Node, Document } = markupRules({ TagName: Name, Attr, text: [Interpolation] });
 
 // The embedded expression: Monogram's own TS, its expression-only sub-grammar (so `{{ const x }}` does
 // not light statement keywords), under the scope the official grammar uses.
@@ -142,19 +138,34 @@ export default defineGrammar({
 		{ token: DirName, within: DirHead, scope: 'entity.other.attribute-name.html.vue' },
 		{ token: AttrPart, within: [Arg, Directive], scope: 'entity.other.attribute-name.html.vue' },
 	],
-	// The file is the children of a root region: html.ts's, with the SFC's blocks as raw text, the
-	// template's attribute names lexed by the rules above (no one attribute-name token), and `{{ }}` a
-	// text token.
+	// The file is the children of a root region: html.ts's, with the template's attribute names lexed by the rules
+	// above (no one attribute-name token) and `{{ }}` a text token. What a .vue file states beyond HTML, each Vue's
+	// (@vue/compiler-core 3.5, SFC parse mode):
+	// - a tag opened at the top level has a raw body (the root's own raw list, `root.rawText`), ended by `</` + its
+	//   name, unless it is a <template> whose `lang` is absent, empty or `html`: that body is MARKUP (this grammar's
+	//   elements) and ends at its MATCHING </template> (a nested <template v-if> / <template #slot> inside);
+	// - inside the template, <script> <style> bodies are raw text. <textarea> <title> are Vue's RCDATA: raw, but
+	//   `{{ }}` still interpolates; a raw-text body here carries no text tokens, so they stay elements (as VS Code's
+	//   HTML draws them today) until the region can state a raw body with text tokens;
+	// - void and raw-text names are case-sensitive (`<Input>` is a component, `<input>` void);
+	// - no optional end tags (the root's list counts the open elements).
 	elements: {
 		...htmlElements,
 		tagTokens: [{ token: 'UnquotedValue', after: '=' }],
 		textTokens: [{ token: 'Comment' }, { token: 'Interpolation' }],
-		rawText: [{ tags: ['template', 'script', 'style'], token: 'RawText', ignoreCase: true, ignoreSelfClose: true }],
+		voidTags: { ...htmlElements.voidTags!, ignoreCase: false },
+		rawText: [{ tags: ['script', 'style'], token: 'RawText' }],
+		root: {
+			rawText: [
+				{ tags: ['template'], token: 'RawText', unlessAttribute: { name: 'lang', values: [null, '', 'html'] } },
+				{ tags: '*', token: 'RawText' },
+			],
+		},
 	},
 	embeds: [
-		// <template> embeds text.html.derivative, the embedded-HTML-fragment scope the interpolation
-		// injection targets (Monogram's html.ts emits it as an alias of text.html.basic, VS Code ships it
-		// too); <template lang="pug"> embeds the editor's pug grammar.
+		// <template>: without `lang` (or `lang=""` / `lang="html"`) its body is this grammar's own markup (above), drawn by its
+		// own patterns under the scope text.html.derivative (the editor's embedded HTML: Emmet and the like work there);
+		// `lang="pug"` embeds the editor's pug grammar; another `lang` value is raw text under text.html.derivative.
 		{ token: RawText, tag: ['template'], language: 'text.html.derivative', lang: { pug: 'text.pug' } },
 		// <script> embeds Monogram's own JS / TS. forceClose: JS can swallow `</script>` mid-line (a `//`
 		// comment, a string) and an unterminated `type T =` must unwind at the close (tmbundle#85,
@@ -227,17 +238,8 @@ export default defineGrammar({
 		{ token: DynArg, within: Arg, ...expr },
 		{ token: Interpolation, ...expr },
 	],
-	markup: {
-		...htmlMarkup,
-		// TRANSITION (markup.templateBody): the <template> body is markup in which <template> nests, and a
-		// capitalised tag is a component, not an HTML element (`<Div />` is not `<div>`).
-		templateBody: {
-			template: {
-				nests: true,
-				componentName: seq(range('A', 'Z'), star(oneOf(range('a', 'z'), range('A', 'Z'), range('0', '9'), ':', '-'))),
-			},
-		},
-	},
+	// html.ts's highlight facts without its optional end tags (only the parser read them; Vue has none).
+	markup: withoutOptionalEnds(htmlMarkup),
 	// VS Code `contributes` packaging → vue.contributes.json, and the injection files: the directives
 	// and `{{ }}` are injected onto the editor's HTML / markdown / pug scopes, so a Vue template in any
 	// of them lights up (the official topology: vue.directives / vue.interpolations include this
@@ -297,3 +299,6 @@ export default defineGrammar({
 		],
 	},
 });
+function withoutOptionalEnds<T extends { optionalEndTags?: unknown }>({ optionalEndTags: _, ...facts }: T) {
+	return facts;
+}
