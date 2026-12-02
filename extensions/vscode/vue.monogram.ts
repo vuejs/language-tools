@@ -36,59 +36,57 @@ const word = oneOf(range('A', 'Z'), range('a', 'z'), range('0', '9'), '_');
 const space = oneOf('\t', '\n', '\f', '\r', ' ');
 const { Name, VoidName, AttrValue, UnquotedValue, Text, RawText, Comment } = H;
 
-// ── The template language's attribute syntax ──
-// A part of an attribute's name: word characters and `-` (`:` and `.` separate the parts of a
-// directive's argument and its modifiers, so they end a part).
-const AttrPart = token(plus(oneOf(word, '-')));
-// A directive's name: `v-` and its name (`v-model`, `v-on`, `v-my-dir`).
+// ── The template language's attribute syntax (@vue/compiler-core 3.5's tokenizer) ──
+// An attribute's name runs, as in Vue's tokenizer, to a blank, `/`, `>` or `=`; it is read in pieces that
+// touch (`adjacent`): name runs (DirName, AttrPart, Generic), a closed `[…]` (DynArg) and the punctuation
+// `:` `.` `@` `#`. A name that begins `v-` + a name, `:`, `.`, `@` or `#` is a directive: its name, then its
+// argument (after the first `:`, or after the shorthand) up to a `.`, then its modifiers, each up to the next
+// `.`; any of them may be empty (`@`, `v-on:`, `:a.`), as Vue reads them.
+// Not stated (yet): a piece that may hold `(` `,` `)` after another piece (Vue's `v-@x`, `:$x`, `a.(b)`,
+// `:a.[b`). The pieces are also drawn in pug's `div(@click, :a="b")`, where those end an attribute, and
+// Monogram's injection lowering ends a piece only at the characters its pattern excludes; so DirName and
+// AttrPart are runs of word characters and `-`, and Generic is only an attribute's first piece.
+// A directive's name: `v-` and its name (`v-model`, `v-my-dir`; declared before AttrPart: it wins the tie).
 const DirName = token(seq('v-', plus(oneOf(word, '-'))));
-// Any other attribute name (HTML allows `@`-free names such as `1x`, `$x`, `(e)`, `*ngFor`, `x.y`):
-// a first character that starts none of the forms above, then any attribute-name character.
+// A part of an attribute's name: word characters and `-`.
+const AttrPart = token(plus(oneOf(word, '-')));
+// A dynamic argument `[expr]` (`:[key]`, `v-slot:[name]`), its inside an expression: ended at the first `]`,
+// as Vue's InDirDynamicArg state, which a blank, `/`, `>` or `=` ends with an error.
+const DynArg = token(seq('[', star(noneOf(']', space, '/', '>', '=', '"', "'", '<')), ']'));
+// Any other attribute name, whole (`(e)`, `$x`, `*ngIf`, `é`, `!x`): a first unit that begins no other piece.
 const Generic = token(seq(
-	noneOf(
-		space,
-		'/',
-		'>',
-		'=',
-		'"',
-		"'",
-		'<',
-		'`',
-		range('a', 'z'),
-		range('A', 'Z'),
-		range('0', '9'),
-		'_',
-		'-',
-		':',
-		'.',
-		'@',
-		'#',
-		'[',
-		'!',
-		'?',
-	),
-	star(noneOf(space, '/', '>', '=', '"', "'", '<', '`')),
+	noneOf(space, '/', '>', '=', '"', "'", '<', word, '-', ':', '.', '@', '#', '['),
+	star(noneOf(space, '/', '>', '=', '"', "'", '<')),
 ));
-// A dynamic argument `[expr]` (`:[key]`, `v-slot:[name]`); its inside is an expression.
-const DynArg = token(seq('[', star(noneOf(']', '"', "'", '>')), ']'));
 // `{{ expr }}`: Vue ends an interpolation at the first `}}` without reading the expression.
 const Interpolation = token(seq('{{', star(anyChar(), { greedy: false }), '}}'));
 
 const Value = rule(() => [['=', alt(AttrValue, UnquotedValue)]]);
-const Arg = rule(() => [[AttrPart, many(adjacent, ':', adjacent, AttrPart)], [DynArg]]);
+// A directive's argument: a run of pieces up to a `.` (`update:show`, `:a` in `::a`, `v-if` in `:v-if`), or a
+// closed `[…]` and what touches it up to a `.`, which Vue reads as dynamic (`:[k]x` is one directive).
+const Arg = rule(() => [
+	[DynArg, many(adjacent, alt(AttrPart, DirName, DynArg, ':', '@', '#'))],
+	[alt(AttrPart, DirName, ':', '@', '#'), many(adjacent, alt(AttrPart, DirName, DynArg, ':', '@', '#'))],
+]);
 const Shorthand = rule(() => [':', '@', '.']);
 const DirHead = rule(() => [
-	[alt('v-if', 'v-else-if', 'v-else', 'v-for')],
+	[alt('v-if', 'v-else-if', 'v-else', 'v-for'), opt(adjacent, ':', opt(adjacent, Arg))],
 	[DirName, opt(adjacent, ':', opt(adjacent, Arg))],
 	[Shorthand, opt(adjacent, Arg)],
 	['#', opt(adjacent, Arg)],
 ]);
-// A directive: its head, modifiers (`.trim`, `.once`), a value.
-const Directive = rule(() => [[DirHead, many(adjacent, '.', adjacent, AttrPart), opt(Value)]]);
-// An attribute: a directive, or a plain attribute (`xlink:href` is one name), or another name.
+// A directive: its head, modifiers (`.trim`, `.once`: a `.` touching the head, then a run of touching pieces in
+// which each `.` begins one, empty when another `.` or the name's end follows), a value.
+const Directive = rule(() => [[
+	DirHead,
+	opt(adjacent, '.', many(adjacent, alt('.', AttrPart, DirName, DynArg, ':', '@', '#'))),
+	opt(Value),
+]]);
+// An attribute: a directive, or a plain attribute's name of touching pieces (`xlink:href`, `[k]`, `a.b`).
 const Attr = rule(() => [
 	Directive,
-	[AttrPart, many(adjacent, ':', adjacent, AttrPart), opt(Value)],
+	[AttrPart, many(adjacent, alt(AttrPart, DirName, DynArg, ':', '.', '@', '#')), opt(Value)],
+	[DynArg, many(adjacent, alt(AttrPart, DirName, DynArg, ':', '.', '@', '#')), opt(Value)],
 	[Generic, opt(Value)],
 ]);
 // html.ts's element rules (void, self-closing, container, raw text) over these attributes, with `{{ }}` a
@@ -108,8 +106,8 @@ export default defineGrammar({
 		VoidName,
 		DirName,
 		AttrPart,
-		Generic,
 		DynArg,
+		Generic,
 		Interpolation,
 		AttrValue,
 		UnquotedValue,
@@ -135,7 +133,7 @@ export default defineGrammar({
 		{ literal: '#', within: DirHead, scope: 'punctuation.attribute-shorthand.slot.html.vue' },
 		{ literal: ':', within: [DirHead, Arg], scope: 'punctuation.separator.key-value.html.vue' },
 		{ literal: '.', within: Directive, scope: 'punctuation.separator.key-value.html.vue' },
-		{ token: DirName, within: DirHead, scope: 'entity.other.attribute-name.html.vue' },
+		{ token: DirName, within: [DirHead, Arg], scope: 'entity.other.attribute-name.html.vue' },
 		{ token: AttrPart, within: [Arg, Directive], scope: 'entity.other.attribute-name.html.vue' },
 	],
 	// The file is the children of a root region: html.ts's, with the template's attribute names lexed by the rules
