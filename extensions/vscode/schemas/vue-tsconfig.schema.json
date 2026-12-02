@@ -104,7 +104,7 @@
 				"dataAttributes": {
 					"type": "array",
 					"default": [],
-					"markdownDescription": "A glob matcher array that should always avoid recognized as HTML Attributes and Component props."
+					"markdownDescription": "Attribute patterns allowed on native elements and components. Components still check the types of matching declared props."
 				},
 				"htmlAttributes": {
 					"type": "array",
