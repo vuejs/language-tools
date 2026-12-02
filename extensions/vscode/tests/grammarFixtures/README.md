@@ -69,6 +69,7 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `template-pug/directives.vue` | the directive list of `template/` in pug attribute syntax | #4482, #5728 |
 | `template-pug/style-attribute.vue` | `style="..."` in pug | #3861 |
 | `template-pug/interpolation.vue` | `{{ }}` in pug text | new |
+| `template-pug/script-and-style.vue` | `script.` and `style.` blocks are JS and CSS, with no directives in them (Vue ignores these tags in a template, they are the case) | #6417 |
 
 Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: `.md` is
 no language in `package.json`, and the markdown grammar it needs is not fetched (see below).
