@@ -81,7 +81,6 @@
 		]
 	],
 	"autoCloseBefore": ";:.,=})]><`\"' \n\t",
-	"wordPattern": "(-?\\d*\\.\\d\\w*)|([^\\`\\~\\!\\@\\$\\^\\&\\*\\(\\)\\=\\+\\[\\{\\]\\}\\\\\\|\\;\\:\\'\\\"\\,\\.\\<\\>\\/\\s]+)",
 	"brackets": [
 		[
 			"<!--",
@@ -103,14 +102,15 @@
 			"end": "^\\s*<!--\\s*#endregion\\b.*-->"
 		}
 	},
+	"wordPattern": "(-?\\d*\\.\\d\\w*)|([^\\`\\~\\!\\@\\$\\^\\&\\*\\(\\)\\=\\+\\[\\{\\]\\}\\\\\\|\\;\\:\\'\\\"\\,\\.\\<\\>\\/\\s]+)",
 	"onEnterRules": [
 		{
 			"beforeText": {
-				"pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([a-zA-Z][A-Za-z0-9_:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
+				"pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([A-Za-z][\\w:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
 				"flags": "i"
 			},
 			"afterText": {
-				"pattern": "^</([a-zA-Z][A-Za-z0-9_:.\\-]*)\\s*>",
+				"pattern": "^</([A-Za-z][\\w:.\\-]*)\\s*>",
 				"flags": "i"
 			},
 			"action": {
@@ -119,7 +119,7 @@
 		},
 		{
 			"beforeText": {
-				"pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([a-zA-Z][A-Za-z0-9_:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
+				"pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([A-Za-z][\\w:.\\-]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
 				"flags": "i"
 			},
 			"action": {

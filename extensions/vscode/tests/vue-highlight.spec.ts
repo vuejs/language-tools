@@ -129,9 +129,10 @@ describe('vue interpolation expression scoping', () => {
 // A `<style lang="X">` body must embed the CSS dialect the grammar declares, at every structural
 // position. Oracle = the grammar's own embed map (closed loop, no hand-written grammar needed).
 describe('vue raw-style embed', () => {
-	const style = (grammar as any).markup?.rawText?.embed?.style;
+	const style = (grammar.embeds as { tag?: string | string[]; language: string; lang?: Record<string, string> }[])
+		.find(e => Array.isArray(e.tag) && e.tag.includes('style'))!;
 	const dialects: [string | null, string][] = [
-		[null, style.default],
+		[null, style.language],
 		...Object.entries(style.lang as Record<string, string>).map(([k, v]) => [k, v] as [string, string]),
 	];
 	const witnesses = (lang: string | null) => {

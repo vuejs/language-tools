@@ -15,7 +15,7 @@
 //   - syntaxes/vue.interpolations.tmLanguage.json  (injection, scopeName vue.interpolations)
 //   - languages/vue-language-configuration.json    (editor behavior: indent / folding / brackets)
 import { generateLanguageConfig } from 'monogram/language-configuration';
-import { generateMarkupInjection, generateTmLanguage } from 'monogram/textmate';
+import { generateInjections, generateTmLanguage } from 'monogram/textmate';
 import { writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -25,14 +25,15 @@ import grammar from '../vue.monogram.ts';
 // truth for the output filenames, mirroring Monogram's CLI (`grammar.name`).
 const { name } = grammar;
 
-// Path (relative to the extension root) → generated grammar/config object. Injection
+// Path (relative to the extension root) → generated grammar/config object. The injection
+// grammars are derived from the rules and `manifest.injections` of vue.monogram.ts; their
 // scopeNames (`vue.directives` / `vue.interpolations`) map straight to their filenames.
 export function generateArtifacts(): Record<string, unknown> {
 	const artifacts: Record<string, unknown> = {
 		[`syntaxes/${name}.tmLanguage.json`]: generateTmLanguage(grammar),
 		[`languages/${name}-language-configuration.json`]: generateLanguageConfig(grammar),
 	};
-	for (const injection of generateMarkupInjection(grammar)) {
+	for (const injection of generateInjections(grammar).files) {
 		artifacts[`syntaxes/${injection.scopeName}.tmLanguage.json`] = injection;
 	}
 	return artifacts;
