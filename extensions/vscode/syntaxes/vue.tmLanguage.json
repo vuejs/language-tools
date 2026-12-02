@@ -5170,7 +5170,7 @@
 									"name": "punctuation.definition.string.begin.html.vue"
 								},
 								"3": {
-									"name": "source.css",
+									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -5184,7 +5184,7 @@
 									"name": "punctuation.definition.string.begin.html.vue"
 								},
 								"6": {
-									"name": "source.css",
+									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -5215,7 +5215,7 @@
 									"name": "punctuation.definition.string.end.html.vue"
 								}
 							},
-							"contentName": "source.css",
+							"contentName": "source.css.embedded.html.vue",
 							"patterns": [
 								{
 									"include": "source.css#rule-list-innards"
@@ -5238,7 +5238,7 @@
 									"name": "punctuation.definition.string.end.html.vue"
 								}
 							},
-							"contentName": "source.css",
+							"contentName": "source.css.embedded.html.vue",
 							"patterns": [
 								{
 									"include": "source.css#rule-list-innards"
@@ -5261,7 +5261,7 @@
 											"name": "punctuation.definition.string.begin.html.vue"
 										},
 										"2": {
-											"name": "source.css",
+											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
 													"include": "source.css#rule-list-innards"
@@ -5275,7 +5275,7 @@
 											"name": "punctuation.definition.string.begin.html.vue"
 										},
 										"5": {
-											"name": "source.css",
+											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
 													"include": "source.css#rule-list-innards"
@@ -5303,7 +5303,7 @@
 											"name": "punctuation.definition.string.end.html.vue"
 										}
 									},
-									"contentName": "source.css",
+									"contentName": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -5323,7 +5323,7 @@
 											"name": "punctuation.definition.string.end.html.vue"
 										}
 									},
-									"contentName": "source.css",
+									"contentName": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -5383,7 +5383,7 @@
 									"name": "punctuation.definition.string.begin.html"
 								},
 								"3": {
-									"name": "source.ts",
+									"name": "meta.type.parameters.vue",
 									"patterns": [
 										{
 											"include": "source.ts#comment"
@@ -5411,7 +5411,7 @@
 									"name": "punctuation.definition.string.begin.html"
 								},
 								"6": {
-									"name": "source.ts",
+									"name": "meta.type.parameters.vue",
 									"patterns": [
 										{
 											"include": "source.ts#comment"
@@ -5456,7 +5456,7 @@
 									"name": "punctuation.definition.string.end.html"
 								}
 							},
-							"contentName": "source.ts",
+							"contentName": "meta.type.parameters.vue",
 							"patterns": [
 								{
 									"include": "source.ts#comment"
@@ -5493,7 +5493,7 @@
 									"name": "punctuation.definition.string.end.html"
 								}
 							},
-							"contentName": "source.ts",
+							"contentName": "meta.type.parameters.vue",
 							"patterns": [
 								{
 									"include": "source.ts#comment"
@@ -5530,7 +5530,7 @@
 											"name": "punctuation.definition.string.begin.html"
 										},
 										"2": {
-											"name": "source.ts",
+											"name": "meta.type.parameters.vue",
 											"patterns": [
 												{
 													"include": "source.ts#comment"
@@ -5558,7 +5558,7 @@
 											"name": "punctuation.definition.string.begin.html"
 										},
 										"5": {
-											"name": "source.ts",
+											"name": "meta.type.parameters.vue",
 											"patterns": [
 												{
 													"include": "source.ts#comment"
@@ -5600,7 +5600,7 @@
 											"name": "punctuation.definition.string.end.html"
 										}
 									},
-									"contentName": "source.ts",
+									"contentName": "meta.type.parameters.vue",
 									"patterns": [
 										{
 											"include": "source.ts#comment"
@@ -5634,7 +5634,7 @@
 											"name": "punctuation.definition.string.end.html"
 										}
 									},
-									"contentName": "source.ts",
+									"contentName": "meta.type.parameters.vue",
 									"patterns": [
 										{
 											"include": "source.ts#comment"
@@ -5717,7 +5717,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -5736,7 +5736,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"12": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"13": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -5770,7 +5770,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -5828,7 +5828,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -5847,7 +5847,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"24": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"25": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -5881,7 +5881,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -5942,7 +5942,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -5961,7 +5961,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"37": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"38": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -5995,7 +5995,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -6050,7 +6050,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -6069,7 +6069,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"48": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"49": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -6103,7 +6103,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -6116,7 +6116,7 @@
 							]
 						},
 						"52": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"53": {
 							"patterns": [
@@ -6124,7 +6124,7 @@
 									"match": "(?:(\\.)|([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(@)|(#))",
 									"captures": {
 										"1": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"2": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -6799,7 +6799,7 @@
 									"name": "punctuation.definition.string.begin.html.vue"
 								},
 								"3": {
-									"name": "source.css",
+									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -6813,7 +6813,7 @@
 									"name": "punctuation.definition.string.begin.html.vue"
 								},
 								"6": {
-									"name": "source.css",
+									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -6844,7 +6844,7 @@
 									"name": "punctuation.definition.string.end.html.vue"
 								}
 							},
-							"contentName": "source.css",
+							"contentName": "source.css.embedded.html.vue",
 							"patterns": [
 								{
 									"include": "source.css#rule-list-innards"
@@ -6867,7 +6867,7 @@
 									"name": "punctuation.definition.string.end.html.vue"
 								}
 							},
-							"contentName": "source.css",
+							"contentName": "source.css.embedded.html.vue",
 							"patterns": [
 								{
 									"include": "source.css#rule-list-innards"
@@ -6890,7 +6890,7 @@
 											"name": "punctuation.definition.string.begin.html.vue"
 										},
 										"2": {
-											"name": "source.css",
+											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
 													"include": "source.css#rule-list-innards"
@@ -6904,7 +6904,7 @@
 											"name": "punctuation.definition.string.begin.html.vue"
 										},
 										"5": {
-											"name": "source.css",
+											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
 													"include": "source.css#rule-list-innards"
@@ -6932,7 +6932,7 @@
 											"name": "punctuation.definition.string.end.html.vue"
 										}
 									},
-									"contentName": "source.css",
+									"contentName": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -6952,7 +6952,7 @@
 											"name": "punctuation.definition.string.end.html.vue"
 										}
 									},
-									"contentName": "source.css",
+									"contentName": "source.css.embedded.html.vue",
 									"patterns": [
 										{
 											"include": "source.css#rule-list-innards"
@@ -7021,7 +7021,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7040,7 +7040,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"12": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"13": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -7074,7 +7074,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7132,7 +7132,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7151,7 +7151,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"24": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"25": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -7185,7 +7185,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7246,7 +7246,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7265,7 +7265,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"37": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"38": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -7299,7 +7299,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7354,7 +7354,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7373,7 +7373,7 @@
 							"name": "entity.other.attribute-name.html.vue"
 						},
 						"48": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"49": {
 							"name": "entity.other.attribute-name.html.vue"
@@ -7407,7 +7407,7 @@
 											"name": "punctuation.separator.key-value.html.vue"
 										},
 										"6": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"7": {
 											"name": "entity.other.attribute-name.html.vue"
@@ -7420,7 +7420,7 @@
 							]
 						},
 						"52": {
-							"name": "punctuation.separator.key-value.html.vue"
+							"name": "punctuation.attribute-shorthand.bind.html.vue"
 						},
 						"53": {
 							"patterns": [
@@ -7428,7 +7428,7 @@
 									"match": "(?:(\\.)|([A-Za-z0-9_\\-]+)|(v-[A-Za-z0-9_\\-]+)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(:)|(@)|(#))",
 									"captures": {
 										"1": {
-											"name": "punctuation.separator.key-value.html.vue"
+											"name": "punctuation.attribute-shorthand.bind.html.vue"
 										},
 										"2": {
 											"name": "entity.other.attribute-name.html.vue"

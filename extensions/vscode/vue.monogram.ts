@@ -131,8 +131,10 @@ export default defineGrammar({
 		{ literal: '.', within: Shorthand, scope: 'punctuation.attribute-shorthand.bind.html.vue' },
 		{ literal: '@', within: Shorthand, scope: 'punctuation.attribute-shorthand.event.html.vue' },
 		{ literal: '#', within: DirHead, scope: 'punctuation.attribute-shorthand.slot.html.vue' },
-		{ literal: ':', within: [DirHead, Arg], scope: 'punctuation.separator.key-value.html.vue' },
-		{ literal: '.', within: Directive, scope: 'punctuation.separator.key-value.html.vue' },
+		{ literal: ':', within: DirHead, scope: 'punctuation.separator.key-value.html.vue' },
+		// a `:` inside an argument (`update:show`) and a modifier's `.` keep the scope the hand-written grammar gave them
+		{ literal: ':', within: Arg, scope: 'punctuation.attribute-shorthand.bind.html.vue' },
+		{ literal: '.', within: Directive, scope: 'punctuation.attribute-shorthand.bind.html.vue' },
 		{ token: DirName, within: [DirHead, Arg], scope: 'entity.other.attribute-name.html.vue' },
 		{ token: AttrPart, within: [Arg, Directive], scope: 'entity.other.attribute-name.html.vue' },
 	],
@@ -211,6 +213,7 @@ export default defineGrammar({
 			when: { sibling: AttrPart, text: 'style' },
 			language: 'source.css',
 			include: 'source.css#rule-list-innards',
+			scope: 'source.css.embedded.html.vue',
 		},
 		// `<script setup generic="T, U extends V">`: a TS type-parameter list, tokenized as the
 		// hand-written `vue-directives-generic-attr` does, through source.ts's public repository keys.
@@ -218,6 +221,7 @@ export default defineGrammar({
 			token: AttrValue,
 			when: { sibling: AttrPart, text: 'generic' },
 			language: 'source.ts',
+			scope: 'meta.type.parameters.vue',
 			valuePatterns: [
 				{ include: 'source.ts#comment' },
 				{
