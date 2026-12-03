@@ -36,7 +36,11 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 						sourceOffset = offset;
 						break;
 					}
-					if (sourceOffset === undefined) {
+					if (
+						sourceOffset === undefined
+						|| sourceOffset < scriptSetup.startTagEnd
+						|| sourceOffset > scriptSetup.endTagStart
+					) {
 						return;
 					}
 

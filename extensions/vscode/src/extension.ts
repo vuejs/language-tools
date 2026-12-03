@@ -8,6 +8,7 @@ import {
 	extensionContext,
 	nextTick,
 	onDeactivate,
+	shallowRef,
 	useActiveTextEditor,
 	useCommand,
 	useVisibleTextEditors,
@@ -19,11 +20,18 @@ import * as focusMode from './focusMode';
 import * as interpolationDecorators from './interpolationDecorators';
 import { restrictFormattingEditsToRange } from './rangeFormatting';
 import * as reactivityVisualization from './reactivityVisualization';
-import { registerModuleTransform } from './registerModuleTransform';
+import { registerModuleTransform, reloadModuleExports } from './registerModuleTransform';
 import * as welcome from './welcome';
 
-let serverPath = resolveServerPath();
-const neededRestart = !patchTypeScriptExtension();
+let serverPath: string | undefined;
+let neededRestart = false;
+const isWorkspacePrepared = shallowRef(false);
+
+prepareWorkspace();
+if (!isWorkspacePrepared.value) {
+	vscode.workspace.onDidGrantWorkspaceTrust(prepareWorkspace);
+	vscode.extensions.onDidChange(prepareWorkspace);
+}
 
 for (
 	const incompatibleExtensionId of [
@@ -53,7 +61,10 @@ export = defineExtension(() => {
 	const volarLabs = createLabsInfo();
 	const activeTextEditor = useActiveTextEditor();
 	const visibleTextEditors = useVisibleTextEditors();
-	const { stop } = watch(activeTextEditor, () => {
+	const { stop } = watch([activeTextEditor, isWorkspacePrepared], () => {
+		if (!isWorkspacePrepared.value) {
+			return;
+		}
 		if (
 			!visibleTextEditors.value.some(
 				editor => config.server.includeLanguages.includes(editor.document.languageId),
@@ -247,6 +258,19 @@ function resolveTsdkPath() {
 	}
 }
 
+function prepareWorkspace() {
+	if (
+		isWorkspacePrepared.value
+		|| !vscode.workspace.isTrusted
+		|| !vscode.extensions.getExtension('vscode.typescript-language-features')
+	) {
+		return;
+	}
+	serverPath = resolveServerPath();
+	neededRestart = !patchTypeScriptExtension();
+	isWorkspacePrepared.value = true;
+}
+
 function resolveServerPath() {
 	if (!config.server.path) {
 		return;
@@ -376,11 +400,7 @@ function patchTypeScriptExtension() {
 		return path.isAbsolute(file) && path.basename(file) === 'tsserver.js';
 	}
 
-	const loadedModule = require.cache[extensionJsPath];
-	if (loadedModule) {
-		delete require.cache[extensionJsPath];
-		const patchedModule = require(extensionJsPath);
-		Object.assign(loadedModule.exports, patchedModule);
-	}
-	return true;
+	// the TypeScript extension may already be loading when this module is evaluated, in which case the
+	// patch only applies if its exports can be swapped in place before VS Code calls activate()
+	return reloadModuleExports(extensionJsPath);
 }

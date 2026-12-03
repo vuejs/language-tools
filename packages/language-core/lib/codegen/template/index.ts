@@ -2,7 +2,7 @@ import type * as ts from 'typescript';
 import type { Code, IRTemplate, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { endOfLine, generateTypeAlias, generateTypedVar, newLine } from '../utils';
+import { endOfLine, generateTypeAlias, generateTypedVar, newLine, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { createTemplateCodegenContext, type TemplateCodegenContext } from './context';
 import { generateObjectProperty } from './objectProperty';
@@ -19,11 +19,13 @@ export interface TemplateCodegenOptions {
 	setupRefs: Set<string>;
 	setupConsts: Set<string>;
 	setupBindings: Set<string>;
+	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
+	localDirectives: Set<string>;
+	// The keys that the syntax of the `directives` option lists, and whether they are all of its keys.
+	directivesOptionKeys: { keys: Set<string>; complete: boolean } | undefined;
 	// Bindings narrowed at least once anywhere in the template/styles; every
 	// access of these is emitted with `.value`. Collected by a first codegen pass.
 	dotValueBindings: Set<string>;
-	// The subset of `dotValueBindings` re-asserted at closure tops (imports, `let`/`var`).
-	reassertBindings: Set<string>;
 	hasDefineSlots?: boolean;
 	propsAssignName?: string;
 	slotsAssignName?: string;
@@ -86,27 +88,31 @@ function* generateWorker(
 	yield* generateInheritedAttrsType(options, ctx);
 	yield* generateTemplateRefsType(options, ctx);
 	yield* generateRootElType(options, ctx);
+	yield* generateElementsType(options, ctx);
 
 	if (ctx.dollarVars.size) {
+		ctx.generatedTypes.add(names.dollars);
 		yield* generateTypedVar('var', names.dollars, options.scriptLang, function*() {
 			yield `{${newLine}`;
 			if (ctx.dollarVars.has('$slots')) {
-				const type = ctx.generatedTypes.has(names.Slots) ? names.Slots : `{}`;
+				const type = ctx.generatedTypes.has(names.Slots) ? typeAliasRef(names.Slots, options.scriptLang) : `{}`;
 				yield `$slots: ${type}${endOfLine}`;
 			}
 			if (ctx.dollarVars.has('$attrs')) {
 				yield `$attrs: import('${vueCompilerOptions.lib}').ComponentPublicInstance['$attrs']`;
 				if (ctx.generatedTypes.has(names.InheritedAttrs)) {
-					yield ` & ${names.InheritedAttrs}`;
+					yield ` & ${typeAliasRef(names.InheritedAttrs, options.scriptLang)}`;
 				}
 				yield endOfLine;
 			}
 			if (ctx.dollarVars.has('$refs')) {
-				const type = ctx.generatedTypes.has(names.TemplateRefs) ? names.TemplateRefs : `{}`;
+				const type = ctx.generatedTypes.has(names.TemplateRefs)
+					? typeAliasRef(names.TemplateRefs, options.scriptLang)
+					: `{}`;
 				yield `$refs: ${type}${endOfLine}`;
 			}
 			if (ctx.dollarVars.has('$el')) {
-				const type = ctx.generatedTypes.has(names.RootEl) ? names.RootEl : `any`;
+				const type = ctx.generatedTypes.has(names.RootEl) ? typeAliasRef(names.RootEl, options.scriptLang) : `any`;
 				yield `$el: ${type}${endOfLine}`;
 			}
 			yield `} & { [K in keyof import('${vueCompilerOptions.lib}').ComponentPublicInstance]: unknown }`;
@@ -231,5 +237,26 @@ function* generateRootElType(
 		for (const type of ctx.singleRootElTypes) {
 			yield `${newLine}| ${type}`;
 		}
+	});
+}
+
+function* generateElementsType(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+): Generator<Code> {
+	const types: string[] = [];
+	if (ctx.generatedTypes.has(names.TemplateRefs)) {
+		types.push(...[...ctx.templateRefs.values()].flat().map(ref => ref.typeExp));
+	}
+	if (ctx.generatedTypes.has(names.RootEl)) {
+		types.push(...ctx.singleRootElTypes);
+	}
+	if (!types.some(type => type.startsWith(names.Elements))) {
+		return;
+	}
+
+	// Declared in the template function so the emitted d.ts inlines the element types.
+	yield* generateTypeAlias(names.Elements, options.scriptLang, function*() {
+		yield `${names.SpreadMerge}<SVGElementTagNameMap, HTMLElementTagNameMap>`;
 	});
 }

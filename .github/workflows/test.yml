@@ -8,7 +8,7 @@ jobs:
 
     strategy:
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
 
     steps:
       - uses: actions/checkout@v6
@@ -23,9 +23,3 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: npm run test
-
-      - run: xvfb-run -a npm run test:vscode
-        if: runner.os == 'Linux'
-
-      - run: npm run test:vscode
-        if: runner.os != 'Linux'

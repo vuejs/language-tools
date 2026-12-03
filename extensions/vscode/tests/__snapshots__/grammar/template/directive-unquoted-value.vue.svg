@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="953.6" height="160" viewBox="0 0 953.6 160" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>template/directive-unquoted-value.vue</title>
+<rect width="953.6" height="160" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">template/directive-unquoted-value.vue</text>
+<g transform="translate(0 28)">
+<rect width="468.8" height="132" fill="#1F1F1F"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">id</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#9CDCFE">id</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#9CDCFE">cls </tspan><tspan fill="#CCCCCC">@</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#9CDCFE">onClick</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(484.8 28)">
+<rect width="468.8" height="132" fill="#FFFFFF"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">id</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#001080">id</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#001080">cls </tspan><tspan fill="#3B3B3B">@</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#001080">onClick</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>

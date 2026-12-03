@@ -1,0 +1,10 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"scopeName": "vue.v-pre.pug",
+	"injectionSelector": "L:text.pug -comment -string.comment -meta.raw-text.pug.vue -text.html.vue meta.template.html.vue text.html.derivative -meta.v-pre.vue",
+	"patterns": [
+		{
+			"include": "text.html.vue#vue-v-pre-pug"
+		}
+	]
+}

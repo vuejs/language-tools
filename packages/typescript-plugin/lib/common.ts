@@ -7,7 +7,6 @@ import {
 import { getServiceScript } from '@volar/typescript/lib/node/utils';
 import {
 	type Language,
-	names,
 	tsCodegen,
 	type VueCodeInformation,
 	type VueCompilerOptions,
@@ -15,7 +14,7 @@ import {
 } from '@vue/language-core';
 import { camelize, capitalize, isGloballyAllowed } from '@vue/shared';
 import type * as ts from 'typescript';
-import { forEachTouchingNode } from './requests/utils';
+import { forEachTouchingNode, getTemplateBindingRead } from './requests/utils';
 
 const windowsPathRE = /\\/g;
 
@@ -117,7 +116,7 @@ export function preprocessLanguageService(
 		};
 	}
 
-	// Template reads of setup bindings compile to `__VLS_unwrap(foo, ...)` or `foo.value`,
+	// Template reads of setup bindings compile to `__VLS_unwrap(foo, ...)[0]` or `foo.value`,
 	// so the mapped identifier alone still carries the wrapped `Ref` type.
 	function unwrapTemplateBindingQuickInfo(fileName: string, quickInfo: ts.QuickInfo, bindings: Set<string>) {
 		const program = languageService.getProgram();
@@ -135,15 +134,8 @@ export function preprocessLanguageService(
 		if (!id || !bindings.has(id.text)) {
 			return;
 		}
-		const { parent } = id;
-		const isUnwrapCall = ts.isCallExpression(parent)
-			&& parent.arguments[0] === id
-			&& ts.isIdentifier(parent.expression)
-			&& parent.expression.text === names.unwrap;
-		const isDotValue = ts.isPropertyAccessExpression(parent)
-			&& parent.expression === id
-			&& parent.name.text === 'value';
-		if (!isUnwrapCall && !isDotValue) {
+		const parent = getTemplateBindingRead(ts, id);
+		if (!parent) {
 			return;
 		}
 		const checker = program.getTypeChecker();
@@ -723,8 +715,9 @@ export function resolveCompletionResult<T>(
 				if (item.source.endsWith(vueExt) && item.name.endsWith(suffix)) {
 					item.name = capitalize(item.name.slice(0, -suffix.length));
 					if (item.insertText) {
-						// #2286
-						item.insertText = item.insertText.replace(`${suffix}$1`, '$1');
+						// #2286, #6283: import statement completions carry the whole statement,
+						// so the name TypeScript derived from the file name has to be swapped out
+						item.insertText = item.insertText.replace(oldName, item.name);
 					}
 					if (data) {
 						data.__vue__componentAutoImport = {

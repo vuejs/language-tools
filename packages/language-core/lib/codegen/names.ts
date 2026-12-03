@@ -8,6 +8,7 @@ const raw = {
 	defaults: '',
 	directives: '',
 	directivesOption: '',
+	dotValueBindings: '',
 	dollars: '',
 	emit: '',
 	exposed: '',
@@ -19,7 +20,9 @@ const raw = {
 	setup: '',
 	slots: '',
 	src: '',
+	template: '',
 
+	Elements: '',
 	Emit: '',
 	EmitProps: '',
 	GlobalComponents: '',
@@ -31,12 +34,14 @@ const raw = {
 	Props: '',
 	PublicProps: '',
 	RootEl: '',
+	SetupResult: '',
 	Slots: '',
 	StyleModules: '',
 	StyleScopedClasses: '',
 	TemplateRefs: '',
 
 	// #region template helpers
+	asDefaultFactory: '',
 	asFunctionalComponent0: '',
 	asFunctionalComponent1: '',
 	asFunctionalDirective: '',
@@ -52,10 +57,8 @@ const raw = {
 	unwrap: '',
 	vFor: '',
 	vSlot: '',
-	withDotValue: '',
 
 	ConstructorOverloads: '',
-	Elements: '',
 	EmitsToProps: '',
 	EventArgs: '',
 	ExtractComponentContext: '',
@@ -78,6 +81,7 @@ const raw = {
 	SpreadMerge: '',
 	UnionToIntersection: '',
 	WithComponent: '',
+	WithDotValue: '',
 	// #endregion
 };
 

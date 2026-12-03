@@ -1,4 +1,3 @@
-import { BindingFlag } from '../../parsers/utils';
 import type { Code } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
@@ -8,8 +7,9 @@ import {
 	generateSfcBlockSection,
 	generateTypeAlias,
 	generateTypedVar,
-	getRefBrandArgument,
-	isTsLang,
+	getRefBrandType,
+	newLine,
+	typeAliasRef,
 } from '../utils';
 import { generateSpreadMerge } from '../utils/merge';
 import type { ScriptCodegenOptions } from './index';
@@ -18,32 +18,80 @@ export function* generateTemplate(
 	options: ScriptCodegenOptions,
 	selfType?: string,
 ): Generator<Code> {
+	// Declared outside the template function: `__VLS_ctx` reads it, and reading it
+	// through the template's return type would make the template's inferred type
+	// depend on itself whenever that type depends on `$style` (e.g. a slot name).
+	yield* options.styleModulesCodes;
 	yield* generateTemplateCtx(options, selfType);
 	yield* generateTemplateComponents(options);
 	yield* generateTemplateDirectives(options);
 
-	yield `void ${names.ctx}, ${names.components}, ${names.intrinsics}, ${names.directives}${endOfLine}`;
+	const declared = [names.ctx, names.components, names.intrinsics, names.directives];
+	// The template reads the `directives` option only for the directives it uses.
+	if (options.script && options.scriptRanges?.exportDefault?.options?.directives) {
+		declared.push(names.directivesOption);
+	}
+	yield `void ${declared.join(`, `)}${endOfLine}`;
 
-	for (const name of options.dotValueBindings) {
-		const flags = options.scriptSetupRanges?.bindings.get(name) ?? options.scriptRanges?.bindings.get(name) ?? 0;
-		// an assignment is not a read, so it cannot raise TS2454; the assertion
-		// still narrows `name` through the assignment target. The `unknown` step
-		// avoids TS2352 when `typeof name` is `undefined` (an untyped `let`).
-		const target = flags & BindingFlag.Uninitialized
-			? `${name} = ${
-				isTsLang(options.scriptLang)
-					? `{} as unknown as typeof ${name}`
-					: `/** @type {typeof ${name}} */ (/** @type {unknown} */ ({}))`
-			}`
-			: name;
-		yield `${names.withDotValue}(${target}, ${
-			getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)
-		})${endOfLine}`;
+	// The template renders after setup, so it runs in its own function: the bindings
+	// it reads take their render-time types, not the narrowing at the end of setup.
+	// The types setup and the export need from it are passed out through its return type.
+	const exportedTypes = [names.Slots, names.InheritedAttrs, names.TemplateRefs, names.RootEl]
+		.filter(name =>
+			options.templateAndStyleTypes.has(name) && !(name === names.Slots && options.scriptSetupRanges?.defineSlots)
+		);
+	yield* options.templateAndStyleBindingReferences;
+
+	// Bindings the template narrows are read through `.value` wrappers. The wrappers keep the
+	// binding names, which diagnostics show, so they are created before the shadowing scope.
+	const dotValueBindings = [...options.dotValueBindings];
+	if (dotValueBindings.length) {
+		yield `const ${names.dotValueBindings} = () => ({${newLine}`;
+		for (const name of dotValueBindings) {
+			const type = `${names.WithDotValue}<typeof ${name}, ${getRefBrandType(options.vueCompilerOptions)}>`;
+			yield `${name}: ${asType(type, options.scriptLang)},${newLine}`;
+		}
+		yield `})${endOfLine}`;
+	}
+	yield `const ${names.template} = () => {${newLine}`;
+	if (dotValueBindings.length) {
+		yield `const { ${dotValueBindings.join(`, `)} } = ${names.dotValueBindings}()${endOfLine}`;
 	}
 
 	if (options.templateAndStyleCodes.length) {
 		yield* options.templateAndStyleCodes;
 	}
+
+	yield `return {${newLine}`;
+	for (const name of exportedTypes) {
+		yield `${name}: ${asType(typeAliasRef(name, options.scriptLang), options.scriptLang)},${newLine}`;
+	}
+	if (options.templateAndStyleTypes.has(names.dollars)) {
+		yield `${names.dollars},${newLine}`;
+	}
+	yield `}${endOfLine}`;
+	yield `}${endOfLine}`;
+
+	// Consumed only by the parts of setup and the export that apply.
+	const used = [names.template];
+	const returnType = `ReturnType<typeof ${names.template}>`;
+	for (const name of exportedTypes) {
+		yield* generateTypeAlias(name, options.scriptLang, function*() {
+			yield `${returnType}['${name}']`;
+		});
+	}
+	if (exportedTypes.length) {
+		used.push(
+			asType(`[${exportedTypes.map(name => typeAliasRef(name, options.scriptLang)).join(`, `)}]`, options.scriptLang),
+		);
+	}
+	if (options.templateAndStyleTypes.has(names.dollars)) {
+		yield* generateTypedVar('let', names.dollars, options.scriptLang, function*() {
+			yield `${returnType}['${names.dollars}']`;
+		});
+		used.push(names.dollars);
+	}
+	yield `void [${used.join(`, `)}]${endOfLine}`;
 }
 
 function* generateTemplateCtx(
@@ -64,7 +112,7 @@ function* generateTemplateCtx(
 		exps.push(asType(`import('${vueCompilerOptions.lib}').ComponentPublicInstance`, scriptLang));
 	}
 	if (templateAndStyleTypes.has(names.StyleModules)) {
-		exps.push(asType(names.StyleModules, scriptLang));
+		exps.push(asType(typeAliasRef(names.StyleModules, scriptLang), scriptLang));
 	}
 
 	if (scriptSetupRanges?.defineEmits) {
@@ -84,10 +132,10 @@ function* generateTemplateCtx(
 		propTypes.push(`typeof ${scriptSetupRanges.defineProps.name ?? names.props}`);
 	}
 	if (scriptSetupRanges?.defineModel.length) {
-		propTypes.push(names.ModelProps);
+		propTypes.push(typeAliasRef(names.ModelProps, scriptLang));
 	}
 	if (emitTypes.length) {
-		propTypes.push(names.EmitProps);
+		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
 	}
 	if (propTypes.length) {
 		exps.push(asType(`{ $props: ${propTypes.join(` & `)} }`, scriptLang));
@@ -129,7 +177,7 @@ function* generateTemplateComponents(
 			: `import('${vueCompilerOptions.lib}').GlobalComponents & Pick<typeof import('${vueCompilerOptions.lib}'), 'Transition' | 'TransitionGroup' | 'KeepAlive' | 'Suspense' | 'Teleport'>`;
 	});
 	yield* generateTypedVar('let', names.components, scriptLang, function*() {
-		yield `${names.LocalComponents} & ${names.GlobalComponents}`;
+		yield `${typeAliasRef(names.LocalComponents, scriptLang)} & ${typeAliasRef(names.GlobalComponents, scriptLang)}`;
 	});
 	yield* generateTypedVar('let', names.intrinsics, scriptLang, function*() {
 		yield vueCompilerOptions.target >= 3.3
@@ -139,7 +187,8 @@ function* generateTemplateComponents(
 }
 
 function* generateTemplateDirectives(
-	{ vueCompilerOptions, script, scriptRanges, localDirectives, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, script, scriptRanges, localDirectives, templateUnlistedDirectives, scriptLang }:
+		ScriptCodegenOptions,
 ): Generator<Code> {
 	const types: string[] = [];
 
@@ -156,14 +205,21 @@ function* generateTemplateDirectives(
 			codeFeatures.navigation,
 		);
 		yield endOfLine;
-		types.push(`${names.ResolveDirectives}<typeof ${names.directivesOption}>`);
+		// The template reads the directives that resolve to a listed key of the option by that key; only those whose
+		// key the syntax of the option does not show are resolved by its type, from the keys the template searches.
+		if (templateUnlistedDirectives.size) {
+			const searched = [...templateUnlistedDirectives].map(([name, keys]) =>
+				`${JSON.stringify(name)}: [${keys.map(key => JSON.stringify(key)).join(`, `)}]`
+			);
+			types.push(`${names.ResolveDirectives}<typeof ${names.directivesOption}, { ${searched.join(`, `)} }>`);
+		}
 	}
 
 	yield* generateTypeAlias(names.LocalDirectives, scriptLang, function*() {
 		yield types.length ? types.join(` & `) : `{}`;
 	});
 	yield* generateTypedVar('let', names.directives, scriptLang, function*() {
-		yield `${names.LocalDirectives} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
+		yield `${typeAliasRef(names.LocalDirectives, scriptLang)} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
 	});
 }
 

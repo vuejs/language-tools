@@ -1,12 +1,19 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize } from '@vue/shared';
 import { toString } from 'muggle-string';
-import type { Code } from '../../types';
-import { getElementTagOffsets, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
+import type * as ts from 'typescript';
+import type { Code, TextRange } from '../../types';
+import {
+	getElementTagOffsets,
+	getStartEnd,
+	getWrittenTagOffsets,
+	hyphenateTag,
+	normalizeAttributeValue,
+} from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
-import { endOfLine, generateTypedVar, identifierRE, newLine } from '../utils';
+import { endOfLine, generateTypedVar, getTypeScriptAST, identifierRE, newLine, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { generateStringLiteralKey } from '../utils/stringLiteralKey';
@@ -27,7 +34,7 @@ export function* generateComponent(
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
 	let { tag, props } = node;
-	let [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
 	let isExpression = false;
 	let isIsShorthand = false;
 
@@ -119,7 +126,9 @@ export function* generateComponent(
 		}
 		else {
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield `${names.WithComponent}<'${tag}', ${names.LocalComponents}, ${names.GlobalComponents}`;
+				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
+					typeAliasRef(names.GlobalComponents, options.scriptLang)
+				}`;
 				yield originalNames.has(options.componentName)
 					? `, typeof ${names.export}`
 					: `, void`;
@@ -191,7 +200,7 @@ export function* generateComponent(
 	// overloads of the component and infers its type parameters from the props, including intersections of
 	// construct signatures such as `DefineComponent<...> & (new <T>(props: { items: T[] }, slots) => ...)` of
 	// Vuetify's `genericComponent`. Inferring from the constructor type alone takes the last overload and loses
-	// the type parameters of intersections. The two `@ts-ignore`s cover what the call reports for valid templates:
+	// the type parameters of intersections. The `@ts-ignore`s cover what the call reports for valid templates:
 	// - components that are not constructable (functional components, plain objects, `{}`) or abstract;
 	// - construct signatures of other arities (`new () => ...`, Vuetify's `(props, slots)`);
 	// - excess or weakly matching props, since attributes and events are passed along with the props;
@@ -202,10 +211,7 @@ export function* generateComponent(
 	yield `const ${functionalVar} = ${
 		options.vueCompilerOptions.checkUnknownProps ? names.asFunctionalComponent0 : names.asFunctionalComponent1
 	}(${componentVar}, new ${componentVar}({${newLine}`;
-	yield `// @ts-ignore${newLine}`;
-	yield propsStr
-		.replace(/\/\/(.*)$/gm, (_, body) => `/*${body.replaceAll('*/', '*\\/')} */`)
-		.replace(/\n/g, ' ');
+	yield ignoreEachLine(options, propsStr);
 	yield `}))${endOfLine}`;
 
 	yield `const `;
@@ -293,7 +299,11 @@ export function* generateComponent(
 	if (shouldInheritAttrs) {
 		if (options.vueCompilerOptions.checkRequiredFallthroughAttributes) {
 			const restsVar = ctx.getInternalVariable();
-			yield `var ${restsVar} = ${names.omit}(${getPropsVar()}, {\n${propsStr}})${endOfLine}`;
+			// only the keys of the copy are read; like the copy above, it is not mapped to the template and its
+			// own diagnostics are ignored: it has no contextual type, so function expressions report implicit `any`
+			yield `var ${restsVar} = ${names.omit}(${getPropsVar()}, {${newLine}`;
+			yield ignoreEachLine(options, propsStr);
+			yield `})${endOfLine}`;
 			ctx.inheritedAttrVars.add(restsVar);
 		}
 		else {
@@ -330,19 +340,28 @@ export function* generateElement(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
-	const [startTagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
+	// reported at the tag maps to the point where the element starts
+	const startTagOffset = tagOffset ?? node.loc.start.offset;
+	const startTagEndOffset = tagOffset === undefined ? startTagOffset : startTagOffset + node.tag.length;
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	yield `${
 		options.vueCompilerOptions.checkUnknownProps ? names.asFunctionalElement0 : names.asFunctionalElement1
 	}(${names.intrinsics}`;
-	yield* generatePropertyAccess(
-		options,
-		ctx,
-		node.tag,
-		startTagOffset,
-		codeFeatures.withoutHighlightAndCompletion,
-	);
+	if (tagOffset === undefined) {
+		yield identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
+	}
+	else {
+		yield* generatePropertyAccess(
+			options,
+			ctx,
+			node.tag,
+			tagOffset,
+			codeFeatures.withoutHighlightAndCompletion,
+		);
+	}
 	if (endTagOffset !== undefined) {
 		yield `, `;
 		yield names.intrinsics;
@@ -358,7 +377,7 @@ export function* generateElement(
 	const boundary = yield* Boundary.start(
 		'template',
 		startTagOffset,
-		startTagOffset + node.tag.length,
+		startTagEndOffset,
 		codeFeatures.verification,
 	);
 	yield `{${newLine}`;
@@ -408,7 +427,7 @@ export function* generateFragment(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
-	const [startTagOffset] = getElementTagOffsets(node, options.template);
+	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	// special case for <template v-for="..." :key="..." />
@@ -489,4 +508,72 @@ function hasVBindAttrs(
 			&& prop.exp?.loc.source === '$attrs'
 		)
 	);
+}
+
+/**
+ * Puts a `@ts-ignore` before each line of the code: a directive covers one line, and the lines cannot be
+ * joined, as their breaks end `//` comments and statements.
+ */
+function ignoreEachLine(options: TemplateCodegenOptions, code: string) {
+	return prepareForDirectives(options, code).replace(/(?<=^|\n)(?=[^\r\n])/g, `// @ts-ignore${newLine}`);
+}
+
+const commentRE = /\/\/.*|\/\*[^]*?\*\//g;
+
+/**
+ * Rewrites what keeps a directive before each line from covering the code:
+ * - a template literal or a string that spans lines, as a line that starts inside one cannot get a directive.
+ *   It is written again from its value on one line, which keeps its type;
+ * - a block comment that spans lines, for the same reason. It is written on one line, and a line break follows
+ *   it, as such a comment ends a statement like a line break does;
+ * - `@ts-expect-error` in a comment, which becomes `@ts-ignore`: the code may not have the expected error
+ *   when it is checked against other types, and an expectation that is not met is an error itself.
+ */
+function prepareForDirectives(options: TemplateCodegenOptions, text: string) {
+	if (!/`|\\\r?\n|\/\*|@ts-expect-error/.test(text)) {
+		return text;
+	}
+
+	const { typescript: ts } = options;
+	const prefix = `({`;
+	const suffix = `})`;
+	const ast = getTypeScriptAST(ts, options.template, `${prefix}${text}${suffix}`);
+	// the tokens that can contain what looks like a comment
+	const tokens: TextRange<ts.LiteralLikeNode>[] = [];
+	const visit = (node: ts.Node) => {
+		if (
+			node.kind === ts.SyntaxKind.StringLiteral
+			|| node.kind === ts.SyntaxKind.RegularExpressionLiteral
+			|| node.kind >= ts.SyntaxKind.FirstTemplateToken && node.kind <= ts.SyntaxKind.LastTemplateToken
+		) {
+			tokens.push(getStartEnd(ts, node as ts.LiteralLikeNode, ast));
+		}
+		else {
+			ts.forEachChild(node, visit);
+		}
+	};
+	visit(ast);
+
+	const rewriteComments = (code: string) =>
+		code.replace(
+			commentRE,
+			comment =>
+				(comment.includes(newLine) ? comment.replace(/\r?\n/g, ' ') + newLine : comment)
+					.replace(/@ts-expect-error/g, '@ts-ignore'),
+		);
+	let result = '';
+	let offset = 0;
+	for (const { node, start, end } of tokens.sort((a, b) => a.start - b.start)) {
+		let token = ast.text.slice(start, end);
+		if (token.includes(newLine) && !node.isUnterminated) {
+			const value = JSON.stringify(node.text);
+			token = node.kind === ts.SyntaxKind.StringLiteral
+				? value
+				// between the delimiters of the token: a backtick or `}`, and a backtick or `${`
+				: token[0] + value.slice(1, -1).replace(/[`$]/g, '\\$&') + (token.endsWith('`') ? '`' : '${');
+		}
+		result += rewriteComments(ast.text.slice(offset, start)) + token;
+		offset = end;
+	}
+	return (result + rewriteComments(ast.text.slice(offset))).slice(prefix.length, -suffix.length);
 }

@@ -810,6 +810,44 @@ test('Directive modifiers', async () => {
 		`);
 });
 
+test.each(['|count', 'cou|nt', 'count|'])('setup binding completion at %s', async expression => {
+	const completions = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+</script>
+<template>{{ ${expression} }}</template>`,
+	);
+	const names = completions.map(item => item.name);
+	expect(names).toContain('count');
+	expect(names).toContain('counter');
+	expect(names).not.toContain('value');
+});
+
+test.each([
+	'<span v-for="item in [1]">{{ cou|nt }}</span>',
+	'{{ [1].map(item => cou|nt) }}',
+])('setup binding completion retains local scope in %s', async template => {
+	const completions = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+</script>
+<template>${template}</template>`,
+	);
+	const names = completions.map(item => item.name);
+	expect(names).toContain('count');
+	expect(names).toContain('counter');
+	expect(names).toContain('item');
+	expect(names).not.toContain('value');
+});
+
 test('$event argument', async () => {
 	await requestCompletionItemToTsServer(
 		'fixture.vue',
@@ -935,6 +973,24 @@ test('#2454', async () => {
 	);
 });
 
+test('Directives of the directives option', async () => {
+	const content = `
+		<script lang="ts">
+		const myDir = {};
+		export default {
+			directives: { myDir, Focus: {}, 'kebab-dir': {} },
+		};
+		</script>
+
+		<template>
+		<div v-|></div>
+		</template>
+	`;
+	for (const label of ['v-my-dir', 'v-focus', 'v-kebab-dir']) {
+		await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, label);
+	}
+});
+
 test.skip('#2511', async () => {
 	await prepareDocument('tsconfigProject/component-for-auto-import.vue', 'vue', `<script setup lang="ts"></script>`);
 	expect(
@@ -950,7 +1006,7 @@ test.skip('#2511', async () => {
 		),
 	).toMatchInlineSnapshot(`
 			{
-			  "newText": "import componentForAutoImport$1 from './component-for-auto-import.vue';",
+			  "newText": "import ComponentForAutoImport$1 from './component-for-auto-import.vue';",
 			  "range": {
 			    "end": {
 			      "character": 23,
@@ -1231,6 +1287,31 @@ test('Auto insert defines', async () => {
 	`);
 });
 
+test('Auto insert defines only in script setup', async () => {
+	const content = `
+<script lang="ts" setup>
+defineProps<{ foo: string }>();
+</script>
+
+<script lang="ts">
+props
+</script>
+
+<template>
+	<div>{{ props }}</div>
+</template>
+`;
+	for (const textBefore of ['\nprops', '{{ props']) {
+		const offset = content.indexOf(textBefore) + textBefore.length;
+		const completions = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content.slice(0, offset) + '|' + content.slice(offset),
+		);
+		expect(completions.items.filter(item => item.label === 'props' && item.additionalTextEdits)).toEqual([]);
+	}
+});
+
 test('#5847', async () => {
 	await prepareDocument(
 		'tsconfigProject/fixture.ts',
@@ -1281,6 +1362,109 @@ test('#6110', async () => {
 	`,
 		'Comp',
 	);
+});
+
+test('#6259', async () => {
+	const item = await requestCompletionItemToTsServer(
+		'fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const obj = { 'foo-bar': 1 };
+		</script>
+
+		<template>{{ obj.| }}</template>
+	`,
+		'foo-bar',
+	);
+	expect(item).toMatchInlineSnapshot(`
+		{
+		  "insertText": "['foo-bar']",
+		  "kind": "property",
+		  "kindModifiers": "",
+		  "name": "foo-bar",
+		  "replacementSpan": {
+		    "end": {
+		      "line": 6,
+		      "offset": 20,
+		    },
+		    "start": {
+		      "line": 6,
+		      "offset": 19,
+		    },
+		  },
+		  "sortText": "11",
+		}
+	`);
+});
+
+test('#6259 (partially typed member)', async () => {
+	const item = await requestCompletionItemToTsServer(
+		'fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const obj = { 'foo-bar': 1 };
+		</script>
+
+		<template>{{ obj.fo| }}</template>
+	`,
+		'foo-bar',
+	);
+	expect(item).toMatchInlineSnapshot(`
+		{
+		  "insertText": "['foo-bar']",
+		  "kind": "property",
+		  "kindModifiers": "",
+		  "name": "foo-bar",
+		  "replacementSpan": {
+		    "end": {
+		      "line": 6,
+		      "offset": 22,
+		    },
+		    "start": {
+		      "line": 6,
+		      "offset": 19,
+		    },
+		  },
+		  "sortText": "11",
+		}
+	`);
+});
+
+test('#6259 (ref binding)', async () => {
+	const item = await requestCompletionItemToTsServer(
+		'fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		import { ref } from 'vue';
+		const error = ref<Error>();
+		</script>
+
+		<template>{{ error.| ?? 'Unknown Error' }}</template>
+	`,
+		'message',
+	);
+	expect(item).toMatchInlineSnapshot(`
+		{
+		  "insertText": "?.message",
+		  "kind": "property",
+		  "kindModifiers": "declare",
+		  "name": "message",
+		  "replacementSpan": {
+		    "end": {
+		      "line": 7,
+		      "offset": 22,
+		    },
+		    "start": {
+		      "line": 7,
+		      "offset": 21,
+		    },
+		  },
+		  "sortText": "11",
+		}
+	`);
 });
 
 const openedDocuments: TextDocument[] = [];

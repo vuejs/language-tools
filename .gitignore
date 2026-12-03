@@ -2,15 +2,13 @@ dist
 node_modules
 *.tsbuildinfo
 *.vsix
-.vscode-test
 
 extensions/vscode/types
 extensions/vscode/out
-extensions/vscode/e2e/out
-extensions/vscode/tests/embeddedGrammars/*.tmLanguage.json
 packages/*/*.d.ts
 packages/*/*.js
 packages/*/*.map
 packages/*/lib/**/*.d.ts
 packages/*/lib/**/*.js
 packages/*/lib/**/*.map
+extensions/vscode/tests/__snapshots__/grammar/**/*.scopes.txt
