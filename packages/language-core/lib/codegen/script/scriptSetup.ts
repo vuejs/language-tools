@@ -168,31 +168,43 @@ export function* generateSetupFunction(
 	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
 		transforms.push(replace(start, end, function*() {}));
 	}
-	const runtimeDefineProps = scriptSetupRanges.defineProps?.typeArg ? undefined : scriptSetupRanges.defineProps;
-	if (runtimeDefineProps && scriptSetupRanges.defineModel.some(({ defaultPropsArg }) => defaultPropsArg)) {
-		// the parameter of `default` may have the name of the props, which `typeof` in its own annotation would refer to
-		transforms.push(insert(runtimeDefineProps.statement.end, function*() {
-			yield newLine;
-			yield* generateTypeAlias(names.RuntimeProps, options.scriptLang, function*() {
-				const { name } = runtimeDefineProps;
-				// a destructure has no name of the props, which are then generated as `names.props`
-				yield `typeof ${name && identifierRE.test(name) ? name : names.props}`;
-			});
-		}));
-	}
-	for (const { defaultPropsArg } of scriptSetupRanges.defineModel) {
-		if (defaultPropsArg) {
-			transforms.push(insert(defaultPropsArg.end, function*() {
-				yield `: ${getDefaultPropsArgType(options, scriptSetupRanges)}`;
-			}));
-		}
-	}
 	if (scriptSetupRanges.defineProps) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineProps;
 		const _callExp = scriptSetupRanges.withDefaults?.callExp ?? callExp;
 		transforms.push(
 			...generateDefineWithTypeTransforms(scriptSetup, statement, _callExp, typeArg, name, names.props, names.Props),
 		);
+		// a destructure has no name of the props, which are then generated as `names.props`
+		const propsName = name && identifierRE.test(name) ? name : names.props;
+		for (const { defaultValue, defaultMethod } of scriptSetupRanges.defineModel) {
+			// infer the parameter from the props instead of annotating it, so that
+			// `props => ...` and typed models (checked against `(props: Data) => T`) work
+			if (defaultValue) {
+				transforms.push(
+					// the leading parenthesis keeps the helper name off the mapped start of `props => ...`
+					insert(defaultValue.start, function*() {
+						yield `(${names.asDefaultFactory}(`;
+					}),
+					insert(defaultValue.end, function*() {
+						yield `, ${propsName}))`;
+					}),
+				);
+			}
+			else if (defaultMethod) {
+				// default(props) {} -> default: __VLS_asDefaultFactory(function(props) {}, props)
+				transforms.push(
+					insert(defaultMethod.start, function*() {
+						yield `default: ${names.asDefaultFactory}(`;
+					}),
+					replace(defaultMethod.name.start, defaultMethod.name.end, function*() {
+						yield `function`;
+					}),
+					insert(defaultMethod.end, function*() {
+						yield `, ${propsName})`;
+					}),
+				);
+			}
+		}
 	}
 	if (scriptSetupRanges.defineEmits) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineEmits;
@@ -587,16 +599,6 @@ function hasSlotsType(options: ScriptCodegenOptions): boolean {
 	);
 }
 
-function getDefaultPropsArgType(options: ScriptCodegenOptions, scriptSetupRanges: ScriptSetupRanges) {
-	if (scriptSetupRanges.defineProps?.typeArg) {
-		return names.Props;
-	}
-	if (scriptSetupRanges.defineProps) {
-		return typeAliasRef(names.RuntimeProps, options.scriptLang);
-	}
-	return `typeof ${names.props}`;
-}
-
 function* generateModels(
 	options: ScriptCodegenOptions,
 	scriptSetup: IRScriptSetup,
@@ -633,15 +635,17 @@ function* generateModels(
 		}
 
 		if (defineModel.defaultValue) {
-			let defaultCode = getRangeText(scriptSetup, defineModel.defaultValue);
-			if (defineModel.defaultPropsArg) {
-				// this copy of the default needs the annotation that the default itself is given
-				const offset = defineModel.defaultPropsArg.end - defineModel.defaultValue.start;
-				defaultCode = defaultCode.slice(0, offset)
-					+ `: ${getDefaultPropsArgType(options, scriptSetupRanges)}`
-					+ defaultCode.slice(offset);
-			}
-			defaultCodes.push(`'${propName}': ${defaultCode},${newLine}`);
+			const defaultText = getRangeText(scriptSetup, defineModel.defaultValue);
+			const { defineProps } = scriptSetupRanges;
+			defaultCodes.push(
+				`'${propName}': ${
+					defineProps
+						? `${names.asDefaultFactory}(${defaultText}, ${
+							defineProps.name && identifierRE.test(defineProps.name) ? defineProps.name : names.props
+						})`
+						: defaultText
+				},${newLine}`,
+			);
 		}
 
 		propCodes.push(generateModelProp(options, scriptSetup, defineModel, propName, modelType));

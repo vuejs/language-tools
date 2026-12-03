@@ -34,7 +34,6 @@ const raw = {
 	Props: '',
 	PublicProps: '',
 	RootEl: '',
-	RuntimeProps: '',
 	SetupResult: '',
 	Slots: '',
 	StyleModules: '',
@@ -42,6 +41,7 @@ const raw = {
 	TemplateRefs: '',
 
 	// #region template helpers
+	asDefaultFactory: '',
 	asFunctionalComponent0: '',
 	asFunctionalComponent1: '',
 	asFunctionalDirective: '',
