@@ -117,9 +117,15 @@ declare global {
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
-	type __VLS_ResolveDirectives<T> = {
-		[K in keyof T & string as `v${Capitalize<K>}`]: T[K];
+	// The entries of a `directives` option by the names of `Searched`, each the entry of the first key in its list that
+	// the option has; the names and keys are given by the template, which searches the keys like Vue does.
+	type __VLS_ResolveDirectives<T, Searched extends Record<string, string[]>> = {
+		[N in keyof Searched as [__VLS_FirstKey<T, Searched[N]>] extends [never] ? never : N]: T[
+			__VLS_FirstKey<T, Searched[N]> & keyof T
+		];
 	};
+	type __VLS_FirstKey<T, Keys> = Keys extends [infer K, ...infer Rest] ? K extends keyof T ? K : __VLS_FirstKey<T, Rest>
+		: never;
 	type __VLS_PrettifyGlobal<T> = (T extends any ? { [K in keyof T]: T[K] } : { [K in keyof T as K]: T[K] }) & {};
 
 	// hooks are called with their own arity; those taking fewer than (el, binding) are padded so the binding can be passed
@@ -181,22 +187,20 @@ declare global {
 		: (S extends null | undefined ? never : S & ((props: S) => any));
 	function __VLS_omit<T, K>(target: T, props: K): Omit<T, keyof K>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
-	// Rewrites the binding so codegen's appended `.value` resolves with the
-	// unwrapped type: a wholly-ref type stays as-is; anything else gains a
-	// `Ref` conjunct (passed by the caller — this file cannot import vue) that
-	// doubles as the idempotency marker for re-assertion. The tuple form keeps
-	// every branch assignable to `T` (TS2677); distributing the intersection
-	// would turn nullish union members into `never`.
-	function __VLS_withDotValue<T, Ref>(
-		t: T,
-		ref: Ref,
-	): asserts t is [T] extends [Ref] ? T
-		: NonNullable<T> & Ref & { value: T extends Ref & { value: infer V } ? V : T };
+	// What the template reads of a setup binding: a ref unwraps to its value.
+	// `Ref` is passed by the caller: this file cannot import vue.
+	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
+	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
+	// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
+	// members and a write takes the write types of the members left. A type, so that the binding is only queried,
+	// never read (a `const` enum).
+	type __VLS_WithDotValue<T, Ref> = __VLS_WithDotValueOf<T, Ref, Exclude<T, Ref>>;
+	// Distributes over the members of `T`; `NonRef`, its members that are not refs, is taken before distributing.
+	type __VLS_WithDotValueOf<T, Ref, NonRef> = T extends Ref ? T : { value: NonRef };
 	// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
 	// the false-branch `T` is the distributed type parameter, which no longer
 	// counts as `T` appearing at the top level of the return type.
-	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): T extends Ref & { value: infer V } ? V
-		: T;
+	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): __VLS_Unwrap<T, Ref>;
 }
 
 export {};

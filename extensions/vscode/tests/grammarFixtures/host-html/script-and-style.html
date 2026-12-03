@@ -1,0 +1,9 @@
+<script>
+  Vue.createApp({ data: () => ({ seen: true }) }).mount('#app')
+</script>
+<script type="text/x-template" id="t">
+  <div :a="b" @c="d">{{ e }}</div>
+</script>
+<style>
+.a { color: red }
+</style>

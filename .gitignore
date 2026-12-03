@@ -5,10 +5,10 @@ node_modules
 
 extensions/vscode/types
 extensions/vscode/out
-extensions/vscode/tests/embeddedGrammars/*.tmLanguage.json
 packages/*/*.d.ts
 packages/*/*.js
 packages/*/*.map
 packages/*/lib/**/*.d.ts
 packages/*/lib/**/*.js
 packages/*/lib/**/*.map
+extensions/vscode/tests/__snapshots__/grammar/**/*.scopes.txt
