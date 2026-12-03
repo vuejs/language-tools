@@ -155,4 +155,3 @@ This project is made possible thanks to our generous sponsors:
 ## License
 
 [MIT](./LICENSE) License
-
