@@ -20,6 +20,7 @@ export interface ScriptCodegenOptions {
 	scriptSetupRanges: ScriptSetupRanges | undefined;
 	templateAndStyleTypes: Set<string>;
 	templateAndStyleCodes: Code[];
+	styleModulesCodes: Code[];
 	/** Type queries that link template and style reads of shadowed bindings back to the setup bindings. */
 	templateAndStyleBindingReferences: Code[];
 	setupBindings: Set<string>;
