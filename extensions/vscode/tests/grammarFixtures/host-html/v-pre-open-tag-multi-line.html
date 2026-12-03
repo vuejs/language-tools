@@ -1,0 +1,10 @@
+<div
+  v-pre
+>
+  {{ raw }} <span @click="raw">{{ raw }}</span>
+</div>
+<pre
+  v-pre
+  :class="raw"
+>{{ raw }}</pre>
+<p :class="compiled">{{ compiled }}</p>

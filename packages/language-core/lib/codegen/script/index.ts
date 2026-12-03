@@ -4,7 +4,7 @@ import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { asType, endOfLine, generateSfcBlockSection, newLine } from '../utils';
+import { asType, endOfLine, generateSfcBlockSection, generateSfcBlockSectionEnd, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
@@ -20,9 +20,13 @@ export interface ScriptCodegenOptions {
 	scriptSetupRanges: ScriptSetupRanges | undefined;
 	templateAndStyleTypes: Set<string>;
 	templateAndStyleCodes: Code[];
+	/** Type queries that link template and style reads of shadowed bindings back to the setup bindings. */
+	templateAndStyleBindingReferences: Code[];
 	setupBindings: Set<string>;
 	localComponents: Set<string>;
 	localDirectives: Set<string>;
+	// The keys searched for each template directive that the `directives` option resolves only by its type.
+	templateUnlistedDirectives: Map<string, string[]>;
 	dotValueBindings: Set<string>;
 }
 
@@ -92,7 +96,7 @@ function* generateWorker(
 			);
 		}
 		else {
-			yield* generateSfcBlockSection(script, 0, script.content.length, codeFeatures.all);
+			yield* generateSfcBlockSectionEnd(script, 0, script.content.length, codeFeatures.all);
 			yield `export default ${exportExpression}${endOfLine}`;
 		}
 
@@ -179,7 +183,7 @@ function* generateWorker(
 			);
 		}
 		else {
-			yield* generateSfcBlockSection(script, 0, script.content.length, codeFeatures.all);
+			yield* generateSfcBlockSectionEnd(script, 0, script.content.length, codeFeatures.all);
 			yield* generateExportDeclareEqual(script, names.export);
 			yield `(await import('${vueCompilerOptions.lib}')).defineComponent({})${endOfLine}`;
 			yield* generateTemplate(options, names.export);
@@ -244,7 +248,7 @@ function* generateScriptWithExportDefault(
 		yield* generateSfcBlockSection(script, expression.start, expression.end, codeFeatures.all);
 	}
 	yield endOfLine;
-	yield* generateSfcBlockSection(script, exportDefault.end, script.content.length, codeFeatures.all);
+	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
 }
 
 function* generateGlobalTypesReference(
