@@ -1,11 +1,12 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import * as core from '@vue/language-core';
-import { describe, expect, it } from 'vitest';
-import pug = require('../index');
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import pug from '../index.js';
 
 function compile(source: string, options: CompilerDOM.CompilerOptions = {}) {
 	const plugin = pug(
-		{ modules: { '@vue/language-core': core } } as Parameters<typeof pug>[0],
+		{ modules: { '@vue/language-core': core } } as unknown as Parameters<typeof pug>[0],
 	) as core.VueLanguagePluginReturn;
 	const errors: CompilerDOM.CompilerError[] = [];
 	const warnings: CompilerDOM.CompilerError[] = [];
@@ -25,14 +26,14 @@ describe('pug template compiler', () => {
 			const { loc } = ((child as CompilerDOM.ElementNode).props[0] as CompilerDOM.AttributeNode).value!;
 			return [loc.start.offset, loc.end.offset];
 		});
-		expect(ranges).toEqual([[0, 4], [8, 12]]);
+		assert.deepStrictEqual(ranges, [[0, 4], [8, 12]]);
 	});
 
 	it('gives warnings at the offsets of the pug source', () => {
 		// the compiler only warns of deprecations in compat mode
 		const warned = `div\n  em(v-if="a" v-for="n in b")`;
 		const { warnings } = compile(warned, { compatConfig: { MODE: 2 } });
-		expect(warnings.map(warning => [warning.loc?.start.offset, warning.loc?.end.offset])).toEqual([
+		assert.deepStrictEqual(warnings.map(warning => [warning.loc?.start.offset, warning.loc?.end.offset]), [
 			[warned.indexOf('em'), warned.length],
 		]);
 	});
@@ -41,6 +42,6 @@ describe('pug template compiler', () => {
 	it('keeps the name of a multiline attribute with CRLF line ends', () => {
 		const source = ['div(', `  :class="[ \\`, `    'a', \\`, `  ]"`, ') Foo'].join('\r\n');
 		const div = compile(source).ast.children[0] as CompilerDOM.ElementNode;
-		expect(div.props.map(prop => prop.name)).toEqual(['bind']);
+		assert.deepStrictEqual(div.props.map(prop => prop.name), ['bind']);
 	});
 });
