@@ -1,8 +1,10 @@
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
-import { test } from 'vitest';
+import { test } from 'node:test';
 
-const root = path.resolve(__dirname, '../../..');
+const root = path.resolve(import.meta.dirname, '../../..');
 
+const require = createRequire(import.meta.url);
 const transform = require('@volar/typescript/lib/node/transform.js');
 const utils = require('@volar/typescript/lib/node/utils.js');
 

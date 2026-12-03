@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
-import { runTsc } from './utils';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { runTsc } from './utils.ts';
 
 test(`vue-tsc --build`, () => {
-	expect(() => runTsc('tscBuild')).not.toThrow();
+	assert.doesNotThrow(() => runTsc('tscBuild'));
 });
