@@ -1,6 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import type { Code } from '../../types';
-import { getElementTagOffsets, normalizeAttributeValue } from '../../utils/shared';
+import { getWrittenTagOffsets, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
@@ -18,7 +18,7 @@ export function* generateSlotOutlet(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.SlotOutletNode,
 ): Generator<Code> {
-	const [startTagOffset] = getElementTagOffsets(node, options.template);
+	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
 	const startTagEndOffset = startTagOffset + node.tag.length;
 	const propsVar = ctx.getInternalVariable();
 	const nameProp = node.props.find(prop => {
@@ -34,7 +34,8 @@ export function* generateSlotOutlet(
 	});
 
 	if (options.hasDefineSlots) {
-		yield `${names.asFunctionalSlot}(`;
+		const slotVar = ctx.getInternalVariable();
+		yield `const ${slotVar} = ${names.asFunctionalSlot}(`;
 		if (nameProp) {
 			let codes: Generator<Code> | Code[];
 			if (nameProp.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
@@ -89,7 +90,8 @@ export function* generateSlotOutlet(
 			yield `]`;
 			yield boundary.end();
 		}
-		yield `)(`;
+		yield `)${endOfLine}`;
+		yield `${slotVar}(`;
 		const boundary = yield* Boundary.start(
 			'template',
 			startTagOffset,
@@ -103,6 +105,8 @@ export function* generateSlotOutlet(
 			node,
 			node.props.filter(prop => prop !== nameProp),
 			true,
+			undefined,
+			`Parameters<typeof ${slotVar}>[0]`,
 		);
 		yield `}`;
 		yield boundary.end();

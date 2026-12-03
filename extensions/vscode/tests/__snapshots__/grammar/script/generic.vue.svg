@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1655.6" height="260" viewBox="0 0 1655.6 260" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>script/generic.vue</title>
+<rect width="1655.6" height="260" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">script/generic.vue</text>
+<g transform="translate(0 28)">
+<rect width="819.8" height="232" fill="#1F1F1F"/>
+<text x="803.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup generic</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#4EC9B0">T</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#4EC9B0">T </tspan><tspan fill="#569CD6">extends </tspan><tspan fill="#4EC9B0">Record</tspan><tspan fill="#CCCCCC">&lt;</tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">, </tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">&gt;, </tspan><tspan fill="#4EC9B0">V </tspan><tspan fill="#569CD6">extends </tspan><tspan fill="#4EC9B0">Map</tspan><tspan fill="#CCCCCC">&lt;</tspan><tspan fill="#4EC9B0">T</tspan><tspan fill="#CCCCCC">, </tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">&gt;&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#DCDCAA">defineProps</tspan><tspan fill="#CCCCCC">&lt;{ </tspan><tspan fill="#9CDCFE">value</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#4EC9B0">T</tspan><tspan fill="#CCCCCC">; </tspan><tspan fill="#9CDCFE">map</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#4EC9B0">V </tspan><tspan fill="#CCCCCC">}&gt;();</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#4EC9B0">T </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">, </tspan><tspan fill="#569CD6">in out </tspan><tspan fill="#4EC9B0">U </tspan><tspan fill="#569CD6">extends keyof </tspan><tspan fill="#4EC9B0">T</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#DCDCAA">defineProps</tspan><tspan fill="#CCCCCC">&lt;{ </tspan><tspan fill="#9CDCFE">value</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#4EC9B0">T</tspan><tspan fill="#CCCCCC">; </tspan><tspan fill="#9CDCFE">key</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#4EC9B0">U </tspan><tspan fill="#CCCCCC">}&gt;();</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(835.8 28)">
+<rect width="819.8" height="232" fill="#FFFFFF"/>
+<text x="803.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup generic</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#267F99">T</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;&lt;/script&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#267F99">T </tspan><tspan fill="#0000FF">extends </tspan><tspan fill="#267F99">Record</tspan><tspan fill="#3B3B3B">&lt;</tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">, </tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">&gt;, </tspan><tspan fill="#267F99">V </tspan><tspan fill="#0000FF">extends </tspan><tspan fill="#267F99">Map</tspan><tspan fill="#3B3B3B">&lt;</tspan><tspan fill="#267F99">T</tspan><tspan fill="#3B3B3B">, </tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">&gt;&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#795E26">defineProps</tspan><tspan fill="#3B3B3B">&lt;{ </tspan><tspan fill="#001080">value</tspan><tspan fill="#000000">: </tspan><tspan fill="#267F99">T</tspan><tspan fill="#3B3B3B">; </tspan><tspan fill="#001080">map</tspan><tspan fill="#000000">: </tspan><tspan fill="#267F99">V </tspan><tspan fill="#3B3B3B">}&gt;();</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#267F99">T </tspan><tspan fill="#000000">= </tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">, </tspan><tspan fill="#0000FF">in out </tspan><tspan fill="#267F99">U </tspan><tspan fill="#0000FF">extends keyof </tspan><tspan fill="#267F99">T</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#795E26">defineProps</tspan><tspan fill="#3B3B3B">&lt;{ </tspan><tspan fill="#001080">value</tspan><tspan fill="#000000">: </tspan><tspan fill="#267F99">T</tspan><tspan fill="#3B3B3B">; </tspan><tspan fill="#001080">key</tspan><tspan fill="#000000">: </tspan><tspan fill="#267F99">U </tspan><tspan fill="#3B3B3B">}&gt;();</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>

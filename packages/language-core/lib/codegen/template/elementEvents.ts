@@ -1,19 +1,11 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize, capitalize } from '@vue/shared';
+import { camelize, capitalize, hyphenate } from '@vue/shared';
 import type * as ts from 'typescript';
 import { getUnwrappedExpression } from '../../parsers/utils';
 import type { Code, VueCodeInformation } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import {
-	endOfLine,
-	generateTypedVar,
-	getRefBrandArgument,
-	getTypeScriptAST,
-	identifierRE,
-	isTsLang,
-	newLine,
-} from '../utils';
+import { endOfLine, generateTypedVar, getTypeScriptAST, identifierRE, isTsLang, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import type { TemplateCodegenContext } from './context';
@@ -103,7 +95,7 @@ export function* generateElementEvents(
 			options.vueCompilerOptions.checkUnknownEvents ? '' : 'Record<string, unknown> & '
 		}Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, '${propName}', '${emitName}', '${
 			camelize(emitName)
-		}'>>`;
+		}', '${hyphenate(emitName)}'>>`;
 		if (isTsLang(options.scriptLang)) {
 			yield `const ${eventVar}: ${eventType} = {${newLine}`;
 		}
@@ -111,19 +103,29 @@ export function* generateElementEvents(
 			yield `/** @type {${eventType}} */${newLine}const ${eventVar} = {${newLine}`;
 		}
 		for (const { prop, source, offset } of items) {
+			const argsType = `${names.EventArgs}<${eventType}, '${propName}'>`;
 			if (prop.name === 'on') {
 				yield `/** @type {typeof ${emitsVar}.`;
 				yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
 				yield `} */${newLine}`;
-			}
-			if (prop.name === 'on') {
+				// in JS, the JSDoc above types the property, and fails to parse for a non-identifier name
+				const emitArgName = getEventArgName(source, emitPrefix.slice(0, -1));
 				yield* generateEventArg(options, source, offset!, propPrefix.slice(0, -1));
 				yield `: `;
-				yield* generateEventExpression(options, ctx, prop);
+				yield* generateEventExpression(
+					options,
+					ctx,
+					prop,
+					isTsLang(options.scriptLang)
+						? argsType
+						: identifierRE.test(emitArgName)
+						? `${names.EventArgs}<typeof ${emitsVar}, '${emitArgName}'>`
+						: `any[]`,
+				);
 			}
 			else {
 				yield `'${propName}': `;
-				yield* generateModelEventExpression(options, ctx, prop);
+				yield* generateModelEventExpression(options, ctx, prop, argsType);
 			}
 			yield `,${newLine}`;
 		}
@@ -164,10 +166,30 @@ export function* generateEventArg(
 	}
 }
 
+export function getEventArgName(name: string, directive = 'on') {
+	if (directive.length) {
+		name = capitalize(name);
+	}
+	return directive + name.split('-').map((part, i) => i ? capitalize(part) : part).join('');
+}
+
+function* generateEventParameter(
+	options: TemplateCodegenOptions,
+	argsType: string,
+): Generator<Code> {
+	if (isTsLang(options.scriptLang)) {
+		yield `(...[$event]: ${argsType}) => {${newLine}`;
+	}
+	else {
+		yield `(/** @type {${argsType}} */ ...[$event]) => {${newLine}`;
+	}
+}
+
 export function* generateEventExpression(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	prop: CompilerDOM.DirectiveNode,
+	argsType: string,
 ): Generator<Code> {
 	if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		const ast = getTypeScriptAST(options.typescript, options.template, prop.exp.content);
@@ -187,18 +209,12 @@ export function* generateEventExpression(
 			const scope = ctx.scope();
 			scope.declare('$event');
 
-			const accessMark = ctx.accessLog.length;
-			const codes: Code[] = [];
-			for (const code of interpolation) {
-				codes.push(code);
-			}
+			const codes = [...interpolation];
 
-			yield `// @ts-ignore${newLine}`;
-			yield `(...[$event]) => {${newLine}`;
+			yield* generateEventParameter(options, argsType);
 			// consume $event to avoid TS6133 when the expression doesn't use it
 			yield `void $event${endOfLine}`;
 
-			yield* generateReasserts(options, ctx, accessMark);
 			yield* ctx.generateConditionGuards();
 
 			if (isSingleExpression(options.typescript, ast)) {
@@ -239,9 +255,9 @@ export function* generateModelEventExpression(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	prop: CompilerDOM.DirectiveNode,
+	argsType: string,
 ): Generator<Code> {
 	if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-		const accessMark = ctx.accessLog.length;
 		const codes = [...generateInterpolation(
 			options,
 			ctx,
@@ -253,11 +269,18 @@ export function* generateModelEventExpression(
 			undefined,
 			true,
 		)];
-		yield `// @ts-ignore${newLine}`;
-		yield `(...[$event]) => {${newLine}`;
-		yield* generateReasserts(options, ctx, accessMark);
+		yield* generateEventParameter(options, argsType);
 		yield* ctx.generateConditionGuards();
+		const boundary = yield* Boundary.start(
+			'template',
+			prop.exp.loc.start.offset,
+			prop.exp.loc.end.offset,
+			codeFeatures.verification,
+		);
+		yield `(`;
 		yield* codes;
+		yield `)`;
+		yield boundary.end();
 		yield ` = $event${endOfLine}`;
 		yield `}`;
 	}
@@ -266,37 +289,9 @@ export function* generateModelEventExpression(
 	}
 }
 
-// Assertion narrowing does not flow into nested closures for imports and
-// `let`/`var` bindings (TS limitation), so re-assert those bindings at closure tops.
-function* generateReasserts(
-	options: TemplateCodegenOptions,
-	ctx: TemplateCodegenContext,
-	accessMark: number,
-): Generator<Code> {
-	const reasserts = new Set<string>();
-	const collect = (name: string) => {
-		if (options.reassertBindings.has(name) && !ctx.scopes.some(scope => scope.has(name))) {
-			reasserts.add(name);
-		}
-	};
-	for (const name of ctx.accessLog.slice(accessMark)) {
-		collect(name);
-	}
-	for (const condition of ctx.conditions) {
-		for (const name of condition.accesses) {
-			collect(name);
-		}
-	}
-	for (const name of reasserts) {
-		yield `${names.withDotValue}(${name}, ${
-			getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)
-		})${endOfLine}`;
-	}
-}
-
 export function isCompoundExpression(ts: typeof import('typescript'), ast: ts.SourceFile) {
 	if (ast.statements.length === 0) {
-		return false;
+		return true;
 	}
 	if (ast.statements.length === 1 && ast.text[ast.endOfFileToken.pos - 1] !== ';') {
 		const statement = ast.statements[0]!;

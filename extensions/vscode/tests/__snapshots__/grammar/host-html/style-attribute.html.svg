@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1218.8" height="140" viewBox="0 0 1218.8 140" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>host-html/style-attribute.html</title>
+<rect width="1218.8" height="140" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">host-html/style-attribute.html</text>
+<g transform="translate(0 28)">
+<rect width="601.4" height="112" fill="#1F1F1F"/>
+<text x="585.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">red</tspan><tspan fill="#CCCCCC">&quot; :</tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">s</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">red</tspan><tspan fill="#CCCCCC">; </tspan><tspan fill="#9CDCFE">--gap</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#B5CEA8">4px</tspan><tspan fill="#CCCCCC">;&quot; :</tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">color: c </tspan><tspan fill="#CCCCCC">}&quot;</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">='</tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">red</tspan><tspan fill="#CCCCCC">' :</tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">='</tspan><tspan fill="#9CDCFE">s</tspan><tspan fill="#CCCCCC">'</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(617.4 28)">
+<rect width="601.4" height="112" fill="#FFFFFF"/>
+<text x="585.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#E50000">color</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#0451A5">red</tspan><tspan fill="#3B3B3B">&quot; :</tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">s</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#E50000">color</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#0451A5">red</tspan><tspan fill="#3B3B3B">; </tspan><tspan fill="#E50000">--gap</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#098658">4px</tspan><tspan fill="#3B3B3B">;&quot; :</tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">color: c </tspan><tspan fill="#3B3B3B">}&quot;</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">='</tspan><tspan fill="#E50000">color</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#0451A5">red</tspan><tspan fill="#3B3B3B">' :</tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">='</tspan><tspan fill="#001080">s</tspan><tspan fill="#3B3B3B">'</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>

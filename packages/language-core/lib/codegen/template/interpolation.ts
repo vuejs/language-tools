@@ -2,11 +2,15 @@ import type { Code, IRBlock, VueCodeInformation, VueCompilerOptions } from '../.
 import { getNodeText, getStartEnd } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { getRefBrandArgument, getTypeScriptAST, identifierRE } from '../utils';
+import { endOfLine, getRefBrandArgument, getTypeScriptAST, identifierRE, isTsLang } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { forEachDeclarations, shouldIdentifierSkipped } from './bindingReferences';
 import type { TemplateCodegenContext } from './context';
 
+/**
+ * The code of the expression `code` at `start` of `block`. The ranges of `omit` (offsets in `code`, sorted and
+ * disjoint) generate no code; the references inside them are skipped.
+ */
 export function* generateInterpolation(
 	options: IdentifierOptions & {
 		typescript: typeof import('typescript');
@@ -19,9 +23,18 @@ export function* generateInterpolation(
 	prefix: string = '',
 	suffix: string = '',
 	inNarrowing: boolean = false,
+	omit: readonly (readonly [start: number, end: number])[] = [],
 ): Generator<Code> {
 	if (prefix) {
 		yield prefix;
+	}
+
+	function* generateCodeUntil(from: number, end: number): Generator<Code> {
+		yield* omitRanges(
+			generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0),
+			start,
+			omit,
+		);
 	}
 
 	let prevEnd = 0;
@@ -36,24 +49,17 @@ export function* generateInterpolation(
 			inNarrowing,
 		)
 	) {
+		if (omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd)) {
+			yield* generateCodeUntil(prevEnd, offset);
+			prevEnd = offset + name.length;
+			continue;
+		}
 		if (isShorthand) {
-			yield* generateNonIdentifierCode(
-				code.slice(prevEnd, offset + name.length),
-				block.name,
-				start + prevEnd,
-				features,
-				prevEnd > 0,
-			);
+			yield* generateCodeUntil(prevEnd, offset + name.length);
 			yield `: `;
 		}
-		else if (prevEnd < offset) {
-			yield* generateNonIdentifierCode(
-				code.slice(prevEnd, offset),
-				block.name,
-				start + prevEnd,
-				features,
-				prevEnd > 0,
-			);
+		else {
+			yield* generateCodeUntil(prevEnd, offset);
 		}
 
 		const codes: Code[] = [[
@@ -81,18 +87,34 @@ export function* generateInterpolation(
 		prevEnd = offset + name.length;
 	}
 
-	if (prevEnd < code.length) {
-		yield* generateNonIdentifierCode(
-			code.slice(prevEnd),
-			block.name,
-			start + prevEnd,
-			features,
-			prevEnd > 0,
-		);
-	}
+	yield* generateCodeUntil(prevEnd, code.length);
 
 	if (suffix) {
 		yield suffix;
+	}
+}
+
+/** The parts of the source `segments` of an expression at `start` out of the ranges of `omit`. */
+function* omitRanges(
+	segments: Iterable<[string, string, number, VueCodeInformation]>,
+	start: number,
+	omit: readonly (readonly [start: number, end: number])[],
+): Generator<Code> {
+	for (const [text, source, offset, data] of segments) {
+		const end = offset + text.length;
+		let kept = offset;
+		for (const [omitStart, omitEnd] of omit) {
+			if (start + omitEnd <= kept || start + omitStart >= end) {
+				continue;
+			}
+			if (kept < start + omitStart) {
+				yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
+			}
+			kept = start + omitEnd;
+		}
+		if (kept < end) {
+			yield [text.slice(kept - offset), source, kept, data];
+		}
 	}
 }
 
@@ -110,7 +132,7 @@ function* generateNonIdentifierCode(
 	offset: number,
 	data: VueCodeInformation,
 	shouldCut = true,
-): Generator<Code> {
+): Generator<[string, string, number, VueCodeInformation]> {
 	if (!code.length) {
 		return;
 	}
@@ -138,8 +160,9 @@ interface IdentifierOptions {
 // - local-scope / global names → direct reference (the interpolation path
 //   filters these earlier; the v-bind shorthand path relies on this branch)
 // - template refs → direct `.value`
-// - dotValue bindings (narrowed at least once anywhere) → `.value` at
-//   every position; narrowing then works on the `.value` reference chain
+// - dotValue bindings (narrowed at least once anywhere) → `.value` of the wrapper
+//   that shadows the binding in the template function, at every position;
+//   narrowing then works on the `.value` reference chain
 // - other bindings → `__VLS_unwrap` (plain reads keep the original type)
 // - otherwise → `__VLS_ctx.<name>`
 export function* generateIdentifier(
@@ -173,7 +196,41 @@ export function* generateIdentifier(
 		// First pass records narrowing accesses here; the second pass emits from dotValueBindings.
 		ctx.accessVariable(source, name, start, inTypeQuery || isNarrowing);
 		if (inTypeQuery || options.dotValueBindings.has(name)) {
-			yield* codes;
+			// The template reads a wrapper that shadows the binding. A type query outside
+			// the template function links the source to the binding without reading it;
+			// the tuple keeps a `const` enum from being the type of an expression (TS2475).
+			// Navigation goes through the link, to the binding itself. The rest stays on the read:
+			// only there are the variables of the template in scope, and only there does the
+			// binding have the type the template gives it.
+			const reference: Code[] = [];
+			const read: Code[] = [];
+			const combineToken = Symbol();
+			for (const code of codes) {
+				if (typeof code === 'string') {
+					reference.push(code);
+					read.push(code);
+					continue;
+				}
+				const { navigation, __shorthandExpression, ...readFeatures } = code[3];
+				const referenceFeatures: VueCodeInformation = { verification: code[3].verification };
+				if (navigation) {
+					referenceFeatures.navigation = navigation;
+				}
+				if (__shorthandExpression) {
+					referenceFeatures.__shorthandExpression = __shorthandExpression;
+				}
+				if (code[3].__combineToken) {
+					referenceFeatures.__combineToken = combineToken;
+				}
+				reference.push([code[0], code[1], code[2], ctx.resolveCodeFeatures(referenceFeatures)]);
+				read.push([code[0], code[1], code[2], readFeatures]);
+			}
+			ctx.bindingReferences.push(
+				...isTsLang(options.scriptLang)
+					? [`void ({} as unknown as [typeof `, ...reference, `])${endOfLine}`]
+					: [`void /** @type {[typeof `, ...reference, `]} */ (/** @type {unknown} */ ({}))${endOfLine}`],
+			);
+			yield* read;
 			yield `.`;
 			const boundary = yield* Boundary.start(
 				source,

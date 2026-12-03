@@ -810,6 +810,44 @@ test('Directive modifiers', async () => {
 		`);
 });
 
+test.each(['|count', 'cou|nt', 'count|'])('setup binding completion at %s', async expression => {
+	const completions = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+</script>
+<template>{{ ${expression} }}</template>`,
+	);
+	const names = completions.map(item => item.name);
+	expect(names).toContain('count');
+	expect(names).toContain('counter');
+	expect(names).not.toContain('value');
+});
+
+test.each([
+	'<span v-for="item in [1]">{{ cou|nt }}</span>',
+	'{{ [1].map(item => cou|nt) }}',
+])('setup binding completion retains local scope in %s', async template => {
+	const completions = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+</script>
+<template>${template}</template>`,
+	);
+	const names = completions.map(item => item.name);
+	expect(names).toContain('count');
+	expect(names).toContain('counter');
+	expect(names).toContain('item');
+	expect(names).not.toContain('value');
+});
+
 test('$event argument', async () => {
 	await requestCompletionItemToTsServer(
 		'fixture.vue',
@@ -935,6 +973,24 @@ test('#2454', async () => {
 	);
 });
 
+test('Directives of the directives option', async () => {
+	const content = `
+		<script lang="ts">
+		const myDir = {};
+		export default {
+			directives: { myDir, Focus: {}, 'kebab-dir': {} },
+		};
+		</script>
+
+		<template>
+		<div v-|></div>
+		</template>
+	`;
+	for (const label of ['v-my-dir', 'v-focus', 'v-kebab-dir']) {
+		await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, label);
+	}
+});
+
 test.skip('#2511', async () => {
 	await prepareDocument('tsconfigProject/component-for-auto-import.vue', 'vue', `<script setup lang="ts"></script>`);
 	expect(
@@ -950,7 +1006,7 @@ test.skip('#2511', async () => {
 		),
 	).toMatchInlineSnapshot(`
 			{
-			  "newText": "import componentForAutoImport$1 from './component-for-auto-import.vue';",
+			  "newText": "import ComponentForAutoImport$1 from './component-for-auto-import.vue';",
 			  "range": {
 			    "end": {
 			      "character": 23,
@@ -1229,6 +1285,31 @@ test('Auto insert defines', async () => {
 		  "label": "props",
 		}
 	`);
+});
+
+test('Auto insert defines only in script setup', async () => {
+	const content = `
+<script lang="ts" setup>
+defineProps<{ foo: string }>();
+</script>
+
+<script lang="ts">
+props
+</script>
+
+<template>
+	<div>{{ props }}</div>
+</template>
+`;
+	for (const textBefore of ['\nprops', '{{ props']) {
+		const offset = content.indexOf(textBefore) + textBefore.length;
+		const completions = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content.slice(0, offset) + '|' + content.slice(offset),
+		);
+		expect(completions.items.filter(item => item.label === 'props' && item.additionalTextEdits)).toEqual([]);
+	}
 });
 
 test('#5847', async () => {

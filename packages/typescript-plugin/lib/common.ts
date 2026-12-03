@@ -14,11 +14,12 @@ import {
 } from '@vue/language-core';
 import { camelize, capitalize, isGloballyAllowed } from '@vue/shared';
 import type * as ts from 'typescript';
-import { forEachTouchingNode } from './requests/utils';
+import { forEachTouchingNode, getTemplateBindingRead } from './requests/utils';
 
 const windowsPathRE = /\\/g;
 
 export function preprocessLanguageService(
+	ts: typeof import('typescript'),
 	languageService: ts.LanguageService,
 	getLanguage: () => Language<any> | undefined,
 ) {
@@ -56,7 +57,7 @@ export function preprocessLanguageService(
 	): ts.LanguageService['getQuickInfoAtPosition'] {
 		return (fileName, position, ...rests) => {
 			const result = getQuickInfoAtPosition(fileName, position, ...rests);
-			if (!result || result.tags?.length) {
+			if (!result) {
 				return result;
 			}
 			const language = getLanguage();
@@ -67,10 +68,11 @@ export function preprocessLanguageService(
 			if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
 				return result;
 			}
-			const codegen = tsCodegen.get(sourceScript.generated.root.ir);
+			const { ir } = sourceScript.generated.root;
+			const codegen = tsCodegen.get(ir);
 			const leadingOffset = sourceScript.snapshot.getLength();
-			for (
-				const sourceRange of toSourceRanges(
+			const sourceRanges = [
+				...toSourceRanges(
 					sourceScript,
 					language,
 					serviceScript,
@@ -78,8 +80,19 @@ export function preprocessLanguageService(
 					result.textSpan.start + result.textSpan.length,
 					true,
 					() => true,
-				)
+				),
+			];
+			if (
+				codegen
+				&& ir.template
+				&& sourceRanges.some(([, start]) => start >= ir.template!.startTagEnd && start <= ir.template!.endTagStart)
 			) {
+				unwrapTemplateBindingQuickInfo(fileName, result, codegen.getUsedSetupBindings());
+			}
+			if (result.tags?.length) {
+				return result;
+			}
+			for (const sourceRange of sourceRanges) {
 				const generateRange2 = toGeneratedRange(
 					language,
 					serviceScript,
@@ -101,6 +114,47 @@ export function preprocessLanguageService(
 			}
 			return result;
 		};
+	}
+
+	// Template reads of setup bindings compile to `__VLS_unwrap(foo, ...)` or `foo.value`,
+	// so the mapped identifier alone still carries the wrapped `Ref` type.
+	function unwrapTemplateBindingQuickInfo(fileName: string, quickInfo: ts.QuickInfo, bindings: Set<string>) {
+		const program = languageService.getProgram();
+		const sourceFile = program?.getSourceFile(fileName);
+		if (!program || !sourceFile) {
+			return;
+		}
+		let id: ts.Identifier | undefined;
+		for (const node of forEachTouchingNode(ts, sourceFile, quickInfo.textSpan.start)) {
+			if (ts.isIdentifier(node)) {
+				id = node;
+				break;
+			}
+		}
+		if (!id || !bindings.has(id.text)) {
+			return;
+		}
+		const parent = getTemplateBindingRead(ts, id);
+		if (!parent) {
+			return;
+		}
+		const checker = program.getTypeChecker();
+		const type = checker.getTypeAtLocation(parent);
+		if (type === checker.getTypeAtLocation(id)) {
+			return;
+		}
+		quickInfo.kind = ts.ScriptElementKind.memberVariableElement;
+		quickInfo.kindModifiers = '';
+		quickInfo.displayParts = [
+			{ text: '(', kind: 'punctuation' },
+			{ text: 'property', kind: 'text' },
+			{ text: ')', kind: 'punctuation' },
+			{ text: ' ', kind: 'space' },
+			{ text: id.text, kind: 'propertyName' },
+			{ text: ':', kind: 'punctuation' },
+			{ text: ' ', kind: 'space' },
+			{ text: checker.typeToString(type, id), kind: 'text' },
+		];
 	}
 
 	function getCompletionsAtPosition(
@@ -661,8 +715,9 @@ export function resolveCompletionResult<T>(
 				if (item.source.endsWith(vueExt) && item.name.endsWith(suffix)) {
 					item.name = capitalize(item.name.slice(0, -suffix.length));
 					if (item.insertText) {
-						// #2286
-						item.insertText = item.insertText.replace(`${suffix}$1`, '$1');
+						// #2286, #6283: import statement completions carry the whole statement,
+						// so the name TypeScript derived from the file name has to be swapped out
+						item.insertText = item.insertText.replace(oldName, item.name);
 					}
 					if (data) {
 						data.__vue__componentAutoImport = {

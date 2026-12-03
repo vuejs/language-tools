@@ -1,5 +1,11 @@
 declare global {
-	const __VLS_directiveBindingRestFields: { instance: null; oldValue: null; value: null; modifiers: any; dir: any };
+	const __VLS_directiveBindingRestFields: {
+		instance: null;
+		oldValue: null;
+		value: undefined;
+		modifiers: any;
+		dir: any;
+	};
 
 	type __VLS_Elements = __VLS_SpreadMerge<SVGElementTagNameMap, HTMLElementTagNameMap>;
 	type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
@@ -10,6 +16,7 @@ declare global {
 		LocalComponents,
 		GlobalComponents,
 		Self,
+		Strict extends boolean,
 		N1 extends string,
 		N2 extends string = N1,
 		N3 extends string = N1,
@@ -20,7 +27,8 @@ declare global {
 		: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 		: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 		: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
-		: {};
+		: Strict extends true ? {}
+		: { [K in N0]: new(...args: any) => Record<string, any> };
 	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 		'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
 		T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any
@@ -50,10 +58,25 @@ declare global {
 		onEvent extends string,
 		Event extends string,
 		CamelizedEvent extends string,
-	> = __VLS_IsFunction<Props, onEvent> extends true ? { [K in onEvent]?: Props[K & keyof Props] }
+		HyphenatedEvent extends string,
+	> = __VLS_IsFunction<Props, onEvent> extends true ? Pick<Props, onEvent & keyof Props>
 		: __VLS_IsFunction<Emits, Event> extends true ? { [K in onEvent]?: Emits[Event & keyof Emits] }
 		: __VLS_IsFunction<Emits, CamelizedEvent> extends true ? { [K in onEvent]?: Emits[CamelizedEvent & keyof Emits] }
+		: __VLS_IsFunction<Emits, HyphenatedEvent> extends true ? { [K in onEvent]?: Emits[HyphenatedEvent & keyof Emits] }
 		: Props;
+	// the rest parameter `$event` of an inline handler is destructured from, as if it were contextually typed by `T[K]`:
+	// the parameters of the handler (`[undefined?]` for none), or `any[]` without one handler signature
+	// (no such property, or overloads or union members of different parameters);
+	// the parameters of each signature are wrapped, so a union of tuples in one signature stays one signature
+	type __VLS_EventArgs<T, K extends PropertyKey> = K extends keyof T
+		? __VLS_IsAny<T[K]> extends true ? any[] : __VLS_HandlerArgs<__VLS_HandlerParameters<NonNullable<T[K]>>>
+		: any[];
+	type __VLS_HandlerParameters<F> = F extends unknown
+		? __VLS_OverloadUnion<F> extends infer S ? S extends (...args: infer P) => any ? [P] : never : never
+		: never;
+	type __VLS_HandlerArgs<W> = [W] extends [never] ? any[]
+		: [W] extends [__VLS_UnionToIntersection<W>] ? W extends [infer P] ? P extends [] ? [undefined?] : P : never
+		: any[];
 	// fix https://github.com/vuejs/language-tools/issues/926
 	type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends
 		((arg: infer P) => unknown) ? P : never;
@@ -94,22 +117,24 @@ declare global {
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
-	type __VLS_ResolveDirectives<T> = {
-		[K in keyof T & string as `v${Capitalize<K>}`]: T[K];
+	// The entries of a `directives` option by the names of `Searched`, each the entry of the first key in its list that
+	// the option has; the names and keys are given by the template, which searches the keys like Vue does.
+	type __VLS_ResolveDirectives<T, Searched extends Record<string, string[]>> = {
+		[N in keyof Searched as [__VLS_FirstKey<T, Searched[N]>] extends [never] ? never : N]: T[
+			__VLS_FirstKey<T, Searched[N]> & keyof T
+		];
 	};
+	type __VLS_FirstKey<T, Keys> = Keys extends [infer K, ...infer Rest] ? K extends keyof T ? K : __VLS_FirstKey<T, Rest>
+		: never;
 	type __VLS_PrettifyGlobal<T> = (T extends any ? { [K in keyof T]: T[K] } : { [K in keyof T as K]: T[K] }) & {};
 
-	// Vue invokes hooks with all four args regardless of the declared arity
-	// make the generated 4-arg call legal for short hooks while their declared params stay checked.
-	type __VLS_IsRebuildable<A, B> = (<G>() => G extends A ? 1 : 2) extends (<G>() => G extends B ? 1 : 2) ? true : false;
-	type __VLS_PadDirectiveHook<F> = F extends (...args: infer A) => infer R
-		// full arity: nothing to pad
-		? A extends [any, any, any, any, ...any[]] ? F
-			// losslessly rebuildable: pad with a trailing `any` rest
-		: __VLS_IsRebuildable<F, (...args: A) => R> extends true ? (...args: [...A, ...any[]]) => R
-			// not rebuildable (generic/overloaded): add a permissive overload for the call
-		: F & ((...args: any[]) => R)
+	// hooks are called with their own arity; those taking fewer than (el, binding) are padded so the binding can be passed
+	type __VLS_DirectiveHook<F> = F extends (...args: infer A) => infer R
+		? A['length'] extends 0 | 1 ? (el: A[0], binding: unknown) => R : OmitThisParameter<F>
 		: F;
+	type __VLS_DirectiveHookArgsRest<F> = F extends (...args: [any, any, ...infer Rest]) => any
+		? { [K in keyof Rest]: never }
+		: [];
 
 	function __VLS_vFor<const T>(source: T): T extends number ? [number, number][]
 		: T extends string ? [string, number][]
@@ -121,7 +146,7 @@ declare global {
 	function __VLS_asFunctionalDirective<T, ObjectDirective>(
 		dir: T,
 		od: ObjectDirective,
-	): __VLS_PadDirectiveHook<
+	): __VLS_DirectiveHook<
 		T extends ObjectDirective ? NonNullable<
 				T[
 					keyof T & ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted')
@@ -130,6 +155,12 @@ declare global {
 			: T extends (...args: any) => any ? T
 			: (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void
 	>;
+	// the longest rest among a union of hooks
+	function __VLS_directiveHookArgsRest<F>(
+		hook: F,
+	): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
+		: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
+		: [];
 	function __VLS_asFunctionalComponent0<T, K>(
 		t: T,
 		instance: K,
@@ -153,22 +184,23 @@ declare global {
 	function __VLS_asFunctionalSlot<S>(
 		slot: S,
 	): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)
-		: (S extends null | undefined ? never : (props: S) => any);
+		: (S extends null | undefined ? never : S & ((props: S) => any));
 	function __VLS_omit<T, K>(target: T, props: K): Omit<T, keyof K>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
-	// Rewrites the binding so codegen's appended `.value` resolves with the
-	// unwrapped type: a wholly-ref type stays as-is; anything else gains a
-	// `Ref` conjunct (passed by the caller — this file cannot import vue) that
-	// doubles as the idempotency marker for re-assertion. The tuple form keeps
-	// every branch assignable to `T` (TS2677); distributing the intersection
-	// would turn nullish union members into `never`.
-	function __VLS_withDotValue<T, Ref>(
-		t: T,
-		ref: Ref,
-	): asserts t is [T] extends [Ref] ? T
-		: NonNullable<T> & Ref & { value: T extends Ref & { value: infer V } ? V : T };
-	function __VLS_unwrap<T, Ref>(t: T, ref: Ref): T extends Ref & { value: infer V } ? V
-		: T;
+	// What the template reads of a setup binding: a ref unwraps to its value.
+	// `Ref` is passed by the caller: this file cannot import vue.
+	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
+	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
+	// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
+	// members and a write takes the write types of the members left. A type, so that the binding is only queried,
+	// never read (a `const` enum).
+	type __VLS_WithDotValue<T, Ref> = __VLS_WithDotValueOf<T, Ref, Exclude<T, Ref>>;
+	// Distributes over the members of `T`; `NonRef`, its members that are not refs, is taken before distributing.
+	type __VLS_WithDotValueOf<T, Ref, NonRef> = T extends Ref ? T : { value: NonRef };
+	// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
+	// the false-branch `T` is the distributed type parameter, which no longer
+	// counts as `T` appearing at the top level of the return type.
+	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): __VLS_Unwrap<T, Ref>;
 }
 
 export {};

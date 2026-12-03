@@ -5,7 +5,7 @@ import { getNodeText } from '../utils/shared';
 
 export const enum BindingFlag {
 	None,
-	// Bindings re-asserted per closure by the template codegen (imports, `let`/`var`).
+	// Imports and `let`/`var` bindings.
 	Variable,
 	Const = 1 << 1,
 	Component = 1 << 2,
@@ -20,10 +20,9 @@ export function parseBindings(
 
 	ts.forEachChild(ast, node => {
 		if (ts.isVariableStatement(node)) {
-			const flags = (node.declarationList.flags & ts.NodeFlags.Const)
-				? BindingFlag.None
-				: BindingFlag.Variable;
+			const isConst = !!(node.declarationList.flags & ts.NodeFlags.Const);
 			for (const decl of node.declarationList.declarations) {
+				const flags = isConst ? BindingFlag.None : BindingFlag.Variable;
 				for (const { start, end } of collectBindingRanges(ts, decl.name, ast)) {
 					bindings.set(ast.text.slice(start, end), flags);
 				}
