@@ -1,13 +1,13 @@
+import { styleValuePatterns } from 'monogram/grammars/html';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { styleValuePatterns } from 'monogram/grammars/html';
 import { expect, it } from 'vitest';
 
 // A `style="…"` value is drawn by a copy of the property-value rule of VS Code's CSS grammar (the copy can end at
 // the attribute's quote, the original cannot), and by three of that grammar's rules by name. When the CSS grammar
 // fetched by `Sync upstream` changes that rule or renames one of those, the value would lose its colours without
 // any picture of this repo's own grammar changing first: this fails instead.
-it('the style value rule is still the CSS grammar\'s', () => {
+it("the style value rule is still the CSS grammar's", () => {
 	const css = JSON.parse(
 		fs.readFileSync(path.resolve(__dirname, './embeddedGrammars/css.tmLanguage.json'), 'utf8'),
 	);
