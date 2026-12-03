@@ -38,7 +38,7 @@ import {
 
 const word = oneOf(range('A', 'Z'), range('a', 'z'), range('0', '9'), '_');
 const space = oneOf('\t', '\n', '\f', '\r', ' ');
-const { Name, VoidName, AttrValue, UnquotedValue, Text, RawText, Comment } = H;
+const { Name, VoidName, AttrValue, UnquotedValue, Text, RawText, Comment, Doctype } = H;
 
 // ── The template language's attribute syntax (@vue/compiler-core 3.5's tokenizer) ──
 // The attribute rules of Monogram's test/fixtures/vuetpl.ts (checked there against @vue/compiler-dom 3.5), in full.
@@ -126,7 +126,8 @@ const BlockText = token(plus(noneOf('<')), { scope: 'source.embedded' });
 const { Element, Node, Document } = markupRules({
 	TagName: Name,
 	Attr,
-	text: [Interpolation],
+	// a DOCTYPE is a node of its own anywhere: Vue's compiler drops one wherever it is, without an error
+	text: [Interpolation, Doctype],
 	rawText: [RawText, BlockText],
 });
 
@@ -153,6 +154,7 @@ export default defineGrammar({
 		RawText,
 		BlockText,
 		Comment,
+		Doctype,
 	},
 	rules: { Value, DynamicArg, Arg, Shorthand, DirHead, Directive, Control, Attr, Node, Element, Document },
 	entry: Document,
@@ -195,7 +197,7 @@ export default defineGrammar({
 	elements: {
 		...htmlElements,
 		tagTokens: [{ token: 'UnquotedValue', after: '=' }],
-		textTokens: [{ token: 'Comment' }, { token: 'Interpolation' }],
+		textTokens: [{ token: 'Comment' }, { token: 'Doctype' }, { token: 'Interpolation' }],
 		voidTags: { ...htmlElements.voidTags!, ignoreCase: false },
 		rawText: [{ tags: ['script', 'style'], token: 'RawText' }],
 		// In the template, a tag is HTML's (`entity.name.tag.html`) but a <template> and a component (a capitalized

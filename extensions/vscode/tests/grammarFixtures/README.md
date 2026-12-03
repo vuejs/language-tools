@@ -79,6 +79,14 @@ The mdx injection has no fixtures: see "Not in the count".
 | `script/generic-multi-line.vue`, `script/generic-next-line-quoted.vue` | `generic` over several lines, its value on the next line, in either quote, without quotes, a default `=` before the line end | new |
 | `sfc/custom-block-langs.vue` | a custom block in a `lang` the test has no grammar for | new |
 | `sfc/custom-block-lang-html-directives.vue` | directives and `{{ }}` in `<docs lang="html">` | new |
+| `sfc/custom-block-open-tag-multi-line.vue` | a custom block whose open tag spans lines: the `>` on its own line, after the last attribute, followed by text; a self-closing tag with `/>` on a later line | new |
+| `sfc/custom-block-close-tag-after-content.vue` | a custom block closed on the line of its last text: one line, and over several lines, with a one-line and a multi-line open tag | new |
+| `sfc/custom-block-lang-open-tag-multi-line.vue` | a custom block (`json`) whose open tag spans lines, `lang` on the name's line, on a later line, before and after other attributes, with `/>`, the text on the `>` line | new |
+| `sfc/custom-block-langs-open-tag-multi-line.vue`, `sfc/custom-block-langs-open-tag-multi-line-content-on-gt-line.vue` | every `lang` a custom block has a grammar for (html, vue, md, json, jsonc, json5, yaml, toml, gql, graphql) on a multi-line open tag: text on the next lines, and on the `>` line closed on that line or the next | new |
+| `sfc/custom-block-langs-close-tag-after-content.vue` | the same `lang`s with a one-line open tag: the block on one line, and the close tag right after text on the last line | new |
+| `template/script-in-template-type-open-tag-multi-line.vue`, `template/script-in-template-type-close-next-line.vue` | `<script type="text/x-template">` (and `text/html`) in the template with a multi-line open tag, or its `>` of the close tag on the next line | new |
+| `template/script-in-template-open-tag-multi-line-one-line-body.vue` | a `type="module"` script in the template with a multi-line open tag and the body on one line | new |
+| `template/directive-argument-pieces.vue`, `template-pug/directive-argument-pieces.vue` | an argument with a `v-` or `[…]` piece after `:`, `@`, `#` or `.` (`:a:v-b`, `:a[b]`, `:a.b:v-c`, `v-if:a[b]`) | new |
 | `sfc/entities.vue` | character references outside and inside the template | new |
 | `sfc/root-comment-options.vue` | root comments that set compiler options (`<!-- @strictTemplates true -->`) | new |
 | `sfc/lang-unquoted-*.vue` | `lang=ts`, `lang=scss`, `lang=less`, `lang=stylus`, `lang=pug` without quotes select the dialect, one file per block | new |
