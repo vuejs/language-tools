@@ -182,14 +182,23 @@ function output(command: string) {
 /** `fetch` that waits and tries again when the server is busy or limits the rate. */
 async function request(url: string) {
 	const token = url.startsWith('https://api.github.com/') ? process.env.GH_TOKEN : undefined;
-	const get = () => fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+	// A request that gets no answer is a failed attempt too: a source's tests can run for minutes between two requests,
+	// and the connection kept open from the first one is closed by then ("other side closed"), or never answers.
+	const get = () =>
+		fetch(url, {
+			headers: token ? { Authorization: `Bearer ${token}` } : {},
+			signal: AbortSignal.timeout(60_000),
+		}).catch((error: unknown) => error instanceof Error ? error : new Error(String(error)));
 	let response = await get();
 	for (const seconds of [2, 8, 30]) {
-		if (response.ok || (response.status !== 429 && response.status < 500)) {
+		if (!(response instanceof Error) && (response.ok || (response.status !== 429 && response.status < 500))) {
 			break;
 		}
 		await new Promise(resolve => setTimeout(resolve, seconds * 1000));
 		response = await get();
+	}
+	if (response instanceof Error) {
+		throw new Error(`${url}: ${response.message}`, { cause: response });
 	}
 	if (!response.ok) {
 		throw new Error(`${url}: ${response.status} ${response.statusText}`);
