@@ -132,9 +132,10 @@ Measured on the generated grammars (`vue.tmLanguage.json` and the two injection 
 `vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 296 rules
 that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the `.vue` fixtures
 enter **288**, and all 999 numbered capture groups of those rules match text. The 8 others are the one-line body of a
-block in a language the test has no grammar for (`json5`, `yaml`, `toml`, `graphql`, `stylus`, `postcss`, `sass`, and a
-custom block without `lang`): VS Code skips a rule whose only pattern is an `include` it cannot resolve. The fixtures
-hold those shapes; with stand-in grammars for those languages the rules are entered.
+block in a language the test has no grammar for (`json5`, `yaml`, `toml`, `graphql`, `stylus`, `postcss`, `sass`), and
+of a custom block without `lang` (its language, `text`, is no grammar): VS Code skips a rule whose only pattern is an
+`include` it cannot resolve. The fixtures hold those shapes; with stand-in grammars for the seven languages their
+rules are entered.
 
 ### Not in the count
 
