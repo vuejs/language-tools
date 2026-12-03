@@ -1,6 +1,6 @@
-import { defineFormatTest } from '../utils/format';
+import { defineFormatTest } from '../utils/format.ts';
 
-const title = '#' + __filename.split('.')[0];
+const title = '#' + import.meta.filename.split('.')[0];
 
 defineFormatTest({
 	title: title + ' (with component)',

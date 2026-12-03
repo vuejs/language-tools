@@ -1,6 +1,10 @@
-import { expect, test } from 'vitest';
-import { Range, TextDocument } from 'vscode-html-languageservice';
-import { format } from '../../lib/htmlFormatter';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import htmlLanguageService from 'vscode-html-languageservice';
+import { format } from '../../lib/htmlFormatter.js';
+
+// a CommonJS module whose named exports Node cannot detect
+const { Range, TextDocument } = htmlLanguageService;
 
 const options = { insertSpaces: false, tabSize: 4 };
 
@@ -11,12 +15,12 @@ test('range formatting inside a beautify ignore block leaves the block alone', (
 	const start = text.indexOf('<p');
 	const range = Range.create(document.positionAt(start), document.positionAt(text.indexOf('</p>') + 4));
 	const edits = format(document, range, options);
-	expect(edits.map(edit => edit.newText).join('')).not.toContain('<p a="1">');
+	assert.ok(!edits.map(edit => edit.newText).join('').includes('<p a="1">'));
 });
 
 // microsoft/vscode-html-languageservice#242 (#153): an unchanged document yields no edit
 test('formatting an already formatted document returns no edit', () => {
 	const text = '<div>\n\t<p>x</p>\n</div>';
 	const document = TextDocument.create('file:///a.html', 'html', 0, text);
-	expect(format(document, undefined, options)).toEqual([]);
+	assert.deepStrictEqual(format(document, undefined, options), []);
 });
