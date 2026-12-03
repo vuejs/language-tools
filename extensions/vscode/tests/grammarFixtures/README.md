@@ -73,6 +73,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template-pug/directives.vue` | the directive list of `template/` in pug attribute syntax | #4482, #5728 |
 | `template-pug/style-attribute.vue` | `style="..."` in pug | #3861 |
 | `template-pug/interpolation.vue` | `{{ }}` in pug text | new |
+| `template-pug/script-and-style.vue` | `script.` and `style.` blocks are JS and CSS, with no directives in them (Vue ignores these tags in a template, they are the case) | #6417 |
 | `script/single-line-langs.vue`, `script/open-tag-multi-line-langs.vue`, `script/open-tag-multi-line-jsx.vue` | the one-line and multi-line open tag for every script `lang`, the close tag on the next line | new |
 | `script/single-line-attrs-close-next-line.vue` | a one-line block with attributes whose `>` of the close tag is on the next line | new |
 | `script/close-tag-after-code.vue` | `</script>` right after code on the last line, with a one-line and a multi-line open tag, for every `lang` | new |

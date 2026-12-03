@@ -201,8 +201,8 @@
 				]
 			},
 			{
-				"scopeName": "vue.inert-pug",
-				"path": "./syntaxes/vue.inert-pug.tmLanguage.json",
+				"scopeName": "vue.v-pre.pug",
+				"path": "./syntaxes/vue.v-pre.pug.tmLanguage.json",
 				"injectTo": [
 					"text.html.vue",
 					"text.html.markdown",
@@ -211,12 +211,20 @@
 				]
 			},
 			{
-				"scopeName": "vue.inert-tags",
-				"path": "./syntaxes/vue.inert-tags.tmLanguage.json",
+				"scopeName": "vue.v-pre.html",
+				"path": "./syntaxes/vue.v-pre.html.tmLanguage.json",
 				"injectTo": [
 					"text.html.vue",
 					"text.html.markdown",
 					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.pug.raw-text",
+				"path": "./syntaxes/vue-pug-raw-text.json",
+				"injectTo": [
+					"text.html.vue",
 					"text.pug"
 				]
 			},
@@ -516,7 +524,7 @@
 		"@vue/language-server": "workspace:*",
 		"@vue/typescript-plugin": "workspace:*",
 		"laplacenoma": "latest",
-		"monogram": "github:johnsoncodehk/monogram#f8de9a6c89dec39fbfb72edf671f2e7cbae15b30",
+		"monogram": "github:johnsoncodehk/monogram#857b2cd9dbd1c45e69380c4b8aec7f2cc0b924d2",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"typescript": "latest",

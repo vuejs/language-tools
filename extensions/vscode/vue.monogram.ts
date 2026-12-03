@@ -143,6 +143,7 @@ const pugHead = altPattern(seq(pugName, star(seq(oneOf('.', '#'), pugName))), pl
 
 export default defineGrammar({
 	name: 'vue',
+	displayName: 'Vue',
 	scopeName: 'text.html.vue',
 	tokens: {
 		Name,
@@ -226,7 +227,7 @@ export default defineGrammar({
 			attributeName: seq('v-pre', optPattern(oneOf(':', '.'), star(noneOf(space, '/', '>', '=')))),
 			attributeRule: 'PlainAttr',
 			textTokens: [{ token: 'Comment' }, { token: 'Doctype' }],
-			highlight: { scope: 'meta.inert.vue' },
+			highlight: { scope: 'meta.v-pre.vue' },
 		},
 		// In the template, a tag is HTML's (`entity.name.tag.html`) but a <template> and a component (a capitalized
 		// name), which are Vue's: `entity.name.tag.template.html.vue`, `entity.name.tag.html.vue`.
@@ -405,6 +406,8 @@ export default defineGrammar({
 							'meta.attribute',
 							'meta.ng-binding',
 							'entity.name.tag.pug',
+							// the code of a pug `script.` / `style.` block (vue-pug-raw-text.json), which pug scopes like a tag
+							'meta.raw-text.pug.vue',
 							'attribute_value',
 							'source.tsx',
 							'source.js.jsx',
@@ -418,8 +421,8 @@ export default defineGrammar({
 			// a `v-pre` on a later line of an HTML start tag (`<div⏎  v-pre⏎>`): the rest of the tag and the element are plain.
 			// Not in a void or raw-text element's tag (VS Code's HTML scopes), nor in pug (`div(⏎  v-pre⏎)`: see below).
 			{
-				scopeName: 'vue.inert-tags',
-				repoKey: 'vue-inert-tags',
+				scopeName: 'vue.v-pre.html',
+				repoKey: 'vue-v-pre-html',
 				contribute: [{ inert: 'start-tag' }],
 				injectTo,
 				selector: [
@@ -441,11 +444,11 @@ export default defineGrammar({
 			},
 			// a `v-pre` element in pug (`div(v-pre)`): its line and the lines indented under it are plain pug
 			{
-				scopeName: 'vue.inert-pug',
-				repoKey: 'vue-inert-pug',
+				scopeName: 'vue.v-pre.pug',
+				repoKey: 'vue-v-pre-pug',
 				contribute: [{ inert: true }],
 				injectTo,
-				selector: [{ scope: 'text.pug', excludes: ['comment', 'string.comment'] }],
+				selector: [{ scope: 'text.pug', excludes: ['comment', 'string.comment', 'meta.raw-text.pug.vue'] }],
 				host: { attributeDelimiters: ['(', ',', ')'], indentedElements: { head: pugHead } },
 			},
 		],

@@ -13,7 +13,7 @@
 //   - syntaxes/vue.tmLanguage.json                 (scopeName text.html.vue)
 //   - syntaxes/vue.directives.tmLanguage.json      (injection, scopeName vue.directives)
 //   - syntaxes/vue.interpolations.tmLanguage.json  (injection, scopeName vue.interpolations)
-//   - syntaxes/vue.inert-*.tmLanguage.json         (injections for `v-pre`)
+//   - syntaxes/vue.v-pre.*.tmLanguage.json        (injections for `v-pre`)
 //   - languages/vue-language-configuration.json    (editor behavior: indent / folding / brackets)
 import { generateLanguageConfig } from 'monogram/language-configuration';
 import { generateInjections, generateTmLanguage } from 'monogram/textmate';
