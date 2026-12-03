@@ -13,6 +13,7 @@ import {
 	altPattern,
 	anyChar,
 	defineGrammar,
+	followedBy,
 	many,
 	noneOf,
 	notFollowedBy,
@@ -30,6 +31,7 @@ import {
 	markup as htmlMarkup,
 	markupRules,
 	scopes as htmlScopes,
+	styleValuePatterns,
 	tokens as H,
 } from 'monogram/grammars/html';
 
@@ -213,7 +215,8 @@ export default defineGrammar({
 	embeds: [
 		// <template>: without `lang` (or `lang=""` / `lang="html"`) its body is this grammar's own markup (above), drawn by its
 		// own patterns under the scope text.html.derivative (the editor's embedded HTML: Emmet and the like work there);
-		// `lang="pug"` embeds the editor's pug grammar; another `lang` value is raw text under text.html.derivative.
+		// `lang="pug"` embeds the editor's pug grammar; another `lang` value (`ejs`, …) is read raw, as Vue reads it, and drawn
+		// as the template it is preprocessed into (Vue compiles the output of the lang's preprocessor as the template).
 		{ token: BlockText, tag: ['template'], language: 'text.html.derivative', lang: { pug: 'text.pug' } },
 		// <script> embeds Monogram's own JS / TS. forceClose: JS can swallow `</script>` mid-line (a `//`
 		// comment, a string) and an unterminated `type T =` must unwind at the close (tmbundle#85,
@@ -269,7 +272,7 @@ export default defineGrammar({
 			token: AttrValue,
 			when: { sibling: AttrPart, text: 'style' },
 			language: 'source.css.embedded.html.vue',
-			include: 'source.css#rule-list-innards',
+			valuePatterns: styleValuePatterns,
 			scope: 'meta.attribute.style.vue',
 		},
 		// `<script setup generic="T, U extends V">`: a TS type-parameter list, tokenized as the
@@ -299,6 +302,20 @@ export default defineGrammar({
 		{ token: UnquotedValue, within: Control, ...expr },
 		{ token: DynArg, within: Arg, ...expr },
 		{ token: Interpolation, ...expr },
+		// A root comment `<!-- @strictTemplates true -->` is a compiler option to language-tools (vueCompilerOptions.ts reads
+		// `@`, a name and a JSON value from a root comment's text); to Vue it is a comment, so the parser reads a comment.
+		{
+			token: Comment,
+			within: Document,
+			language: 'source.json',
+			include: 'source.json#value',
+			head: [
+				{ pattern: star(space) },
+				{ pattern: '@', scope: 'punctuation.definition.block.tag.comment.vue' },
+				{ pattern: plus(oneOf(word, '$')), scope: 'storage.type.class.comment.vue' },
+				{ pattern: followedBy(space) },
+			],
+		},
 	],
 	// html.ts's highlight facts without its optional end tags (only the parser read them; Vue has none).
 	// Its own scopes end `.html.vue`, as the hand-written grammar's.
