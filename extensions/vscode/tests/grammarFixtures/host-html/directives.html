@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <div id="app" v-cloak>
+    <p v-if="seen" :title="msg" @click="go($event)">visible</p>
+    <p v-else>hidden</p>
+    <li v-for="(t, i) in todos" :key="t.id" v-on:click.stop="remove(i)">item</li>
+    <input v-model.lazy="name">
+    <my-comp v-slot:item.name="{ item }" #[dyn]="p" .prop="x"></my-comp>
+  </div>
+</body>
+</html>

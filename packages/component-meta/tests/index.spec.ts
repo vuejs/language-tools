@@ -158,12 +158,12 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 					    "kind": "enum",
 					    "schema": [
 					      "undefined",
-					      "Partial<Record<"lazy" | "trim", true>>",
+					      "Partial<Record<"trim" | "lazy", true>>",
 					    ],
-					    "type": "Partial<Record<"lazy" | "trim", true>> | undefined",
+					    "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
 					  },
 					  "tags": [],
-					  "type": "Partial<Record<"lazy" | "trim", true>> | undefined",
+					  "type": "Partial<Record<"trim" | "lazy", true>> | undefined",
 					}
 				`);
 			}
@@ -842,6 +842,33 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			const text = meta.props.find(prop => prop.name === 'text');
 			expect(text?.default).toEqual('"foobar"');
+		});
+
+		test('reference-type-props-block-default', () => {
+			const componentPath = path.resolve(
+				__dirname,
+				'../../../test-workspace/component-meta/reference-type-props/component-block-default.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			expect(meta.props.find(prop => prop.name === 'expression')?.default).toEqual('[1]');
+			expect(meta.props.find(prop => prop.name === 'returned')?.default).toEqual('[2]');
+			expect(meta.props.find(prop => prop.name === 'statements')?.default).toEqual(
+				'() => {\n    const value = [3];\n    return value;\n}',
+			);
+		});
+
+		test('reference-type-props-quoted-default', () => {
+			const getProps = (file: string) =>
+				checker.getComponentMeta(path.resolve(__dirname, '../../../test-workspace/component-meta', file)).props;
+
+			const destructured = getProps('reference-type-props/component-destructure-quoted.vue');
+			expect(destructured.find(prop => prop.name === 'foo')?.default).toEqual('1');
+			expect(destructured.find(prop => prop.name === 'foo-bar')?.default).toEqual('[2]');
+			expect(
+				getProps('reference-type-props/component-quoted-default.vue').find(prop => prop.name === 'foo-bar')?.default,
+			)
+				.toEqual('1');
 		});
 
 		test('reference-type-props-non-ascii-default', () => {

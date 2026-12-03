@@ -10,6 +10,7 @@ import { parseScriptSetupRanges } from '../parsers/scriptSetupRanges';
 import { BindingFlag } from '../parsers/utils';
 import { parseVueCompilerOptions } from '../parsers/vueCompilerOptions';
 import type { IR, VueCompilerOptions, VueLanguagePlugin } from '../types';
+import { getNodeText } from '../utils/shared';
 import { computedSet } from '../utils/signals';
 
 export const serviceScriptRE = /^script_(?:js|jsx|ts|tsx)$/;
@@ -180,6 +181,32 @@ function useCodegen(
 		return capitalize(camelize(name));
 	});
 
+	// The keys that the syntax of the `directives` option lists, and whether they are all of its keys: not when it
+	// has a spread or a computed key, or is not an object literal.
+	const getDirectivesOptionKeys = computed(() => {
+		const option = getScriptRanges()?.exportDefault?.options?.directives;
+		if (!option) {
+			return;
+		}
+		const keys = new Set<string>();
+		let complete = ts.isObjectLiteralExpression(option.node);
+		if (ts.isObjectLiteralExpression(option.node)) {
+			for (const property of option.node.properties) {
+				const name = ts.isSpreadAssignment(property) ? undefined : property.name;
+				if (name && ts.isIdentifier(name)) {
+					keys.add(getNodeText(ts, name, ir.script!.ast));
+				}
+				else if (name && ts.isStringLiteral(name)) {
+					keys.add(name.text);
+				}
+				else {
+					complete = false;
+				}
+			}
+		}
+		return { keys, complete };
+	});
+
 	const generateTemplatePass = (dotValueBindings: Set<string>) => {
 		if (getResolvedOptions().skipTemplateCodegen || !ir.template) {
 			return;
@@ -195,10 +222,9 @@ function useCodegen(
 			setupRefs: getSetupRefs(),
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
+			localDirectives: getLocalDirectives(),
+			directivesOptionKeys: getDirectivesOptionKeys(),
 			dotValueBindings,
-			reassertBindings: new Set(
-				[...dotValueBindings].filter(name => (getBindingFlags().get(name) ?? 0) & BindingFlag.Variable),
-			),
 			hasDefineSlots: hasDefineSlots(),
 			propsAssignName: getSetupPropsAssignName(),
 			slotsAssignName: getSetupSlotsAssignName(),
@@ -242,7 +268,8 @@ function useCodegen(
 		// `v[A-Z]` is a naming heuristic: without type analysis there is no
 		// reliable signal to tell a directive from a same-named value binding.
 		// This feeds the local-directive type / completion, where false positives
-		// are harmless (they only surface as extra completion candidates).
+		// are harmless (they only surface as extra completion candidates), and the
+		// template, where `v-foo` refers to `vFoo` like `@vue/compiler-sfc` resolves it.
 		return new Set([...bindings].filter(name => /^v[A-Z]/.test(name)));
 	});
 
@@ -302,6 +329,11 @@ function useCodegen(
 			templateAndStyleCodes: [
 				...getGeneratedStyle()?.codes ?? [],
 				...getGeneratedTemplate()?.codes ?? [],
+			],
+			templateUnlistedDirectives: getGeneratedTemplate()?.unlistedDirectives ?? new Map(),
+			templateAndStyleBindingReferences: [
+				...getGeneratedStyle()?.bindingReferences ?? [],
+				...getGeneratedTemplate()?.bindingReferences ?? [],
 			],
 		});
 	});

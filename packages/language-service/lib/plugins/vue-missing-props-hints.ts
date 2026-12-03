@@ -44,6 +44,10 @@ export function create(
 						}
 
 						const [startTagOffset] = getElementTagOffsets(node, template);
+						// a tag that the source does not write has no hint
+						if (startTagOffset === undefined) {
+							continue;
+						}
 						const sourceOffset = startTagOffset + node.tag.length;
 
 						let generatedOffset: number | undefined;

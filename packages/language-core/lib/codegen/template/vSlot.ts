@@ -1,5 +1,4 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { replaceSourceRange } from 'muggle-string';
 import type * as ts from 'typescript';
 import type { Code } from '../../types';
 import { collectBindingNames } from '../../utils/collectBindings';
@@ -111,41 +110,32 @@ function* generateSlotParameters(
 
 	const { expression } = statement;
 	const startOffset = exp.loc.start.offset - 1;
-	const types: (Code | null)[] = [];
-	const interpolation = [...generateInterpolation(
+	const types: ([number, number] | null)[] = [];
+	const omit: [number, number][] = [[0, `(`.length]];
+	for (const { name, type } of expression.parameters) {
+		if (type) {
+			types.push([name.end, type.end]);
+			omit.push([name.end, type.end]);
+		}
+		else {
+			types.push(null);
+		}
+	}
+	omit.push([ast.text.length - `) => {}`.length, ast.text.length]);
+
+	yield `const [`;
+	yield* generateInterpolation(
 		options,
 		ctx,
 		options.template,
 		codeFeatures.all,
 		ast.text,
 		startOffset,
-	)];
-
-	replaceSourceRange(interpolation, 'template', startOffset, startOffset + `(`.length);
-	replaceSourceRange(
-		interpolation,
-		'template',
-		startOffset + ast.text.length - `) => {}`.length,
-		startOffset + ast.text.length,
+		undefined,
+		undefined,
+		undefined,
+		omit,
 	);
-
-	for (const { name, type } of expression.parameters) {
-		if (type) {
-			types.push([
-				ast.text.slice(name.end, type.end),
-				'template',
-				startOffset + name.end,
-				codeFeatures.all,
-			]);
-			replaceSourceRange(interpolation, 'template', startOffset + name.end, startOffset + type.end);
-		}
-		else {
-			types.push(null);
-		}
-	}
-
-	yield `const [`;
-	yield* interpolation;
 	yield `] = ${names.vSlot}(${names.nonNull}(${slotVar})`;
 
 	if (types.some(t => t)) {
@@ -157,7 +147,24 @@ function* generateSlotParameters(
 			codeFeatures.verification,
 		);
 		yield `(`;
-		yield* types.flatMap(type => type ? [`_`, type, `, `] : `_, `);
+		for (const type of types) {
+			yield `_`;
+			if (type) {
+				yield* generateInterpolation(
+					options,
+					ctx,
+					options.template,
+					codeFeatures.all,
+					ast.text,
+					startOffset,
+					undefined,
+					undefined,
+					undefined,
+					[[0, type[0]], [type[1], ast.text.length]],
+				);
+			}
+			yield `, `;
+		}
 		yield isTsLang(options.scriptLang) ? `) => [] as any` : `) => /** @type {any} */ ([])`;
 		yield boundary.end();
 	}
