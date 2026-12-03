@@ -69,6 +69,30 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `template-pug/directives.vue` | the directive list of `template/` in pug attribute syntax | #4482, #5728 |
 | `template-pug/style-attribute.vue` | `style="..."` in pug | #3861 |
 | `template-pug/interpolation.vue` | `{{ }}` in pug text | new |
+| `script/single-line-langs.vue`, `script/open-tag-multi-line-langs.vue`, `script/open-tag-multi-line-jsx.vue` | the one-line and multi-line open tag for every script `lang`, the close tag on the next line | new |
+| `script/single-line-attrs-close-next-line.vue` | a one-line block with attributes whose `>` of the close tag is on the next line | new |
+| `script/close-tag-after-code.vue` | `</script>` right after code on the last line, with a one-line and a multi-line open tag, for every `lang` | new |
+| `script/generic-multi-line.vue`, `script/generic-next-line-quoted.vue` | `generic` over several lines, its value on the next line, in either quote, without quotes, a default `=` before the line end | new |
+| `sfc/custom-block-langs.vue` | a custom block in a `lang` the test has no grammar for | new |
+| `sfc/custom-block-lang-html-directives.vue` | directives and `{{ }}` in `<docs lang="html">` | new |
+| `sfc/entities.vue` | character references outside and inside the template | new |
+| `sfc/root-comment-options.vue` | root comments that set compiler options (`<!-- @strictTemplates true -->`) | new |
+| `sfc/lang-unquoted-*.vue` | `lang=ts`, `lang=scss`, `lang=less`, `lang=stylus`, `lang=pug` without quotes select the dialect, one file per block | new |
+| `style/single-line-langs.vue`, `style/single-line-attrs.vue`, `style/single-line-attrs-close-next-line.vue`, `style/open-tag-multi-line-langs.vue`, `style/lang-sass-open-tag-multi-line.vue` | the one-line and multi-line open tag for every style `lang`, with attributes, the close tag on the next line | new |
+| `style/close-tag-after-code.vue` | `</style>` right after CSS on the last line, multi-line open tag, for every `lang` | new |
+| `template/open-tag-multi-line.vue` | `<template` with its attributes on the next line, html, pug and another `lang` | new |
+| `template/lang-other.vue`, `lang-other-single-line.vue`, `lang-other-open-tag-multi-line.vue` | a `lang` no grammar is listed for (`ejs`) | new |
+| `template/nested-template-close-multi-line.vue` | a nested `</template` whose `>` is on the next line | new |
+| `template/close-tag-slash.vue` | a stray end tag with a `/` before `>` inside the template | new |
+| `template/attribute-name-forms.vue`, `template/directive-name-forms.vue` | attribute names that start with a symbol or `[`, and the directive name / argument / modifier splits Vue makes | new |
+| `template/attribute-value-quote-forms.vue`, `attribute-value-multi-line.vue`, `attribute-value-next-line-unindented.vue` | values in single quotes, without quotes, over several lines, on the next line (also at column 0) | new |
+| `template/attribute-on-handler.vue` | `onclick` and other `on*` attributes in each quote form and over lines | new |
+| `template/style-attribute-multi-line.vue`, `style-attribute-value-next-line.vue`, `style-attribute-value-next-line-unindented.vue`, `style-attribute-unquoted.vue` | a `style` value over lines (the last declaration without `;` closes at the quote), on the next line, without quotes | new |
+| `template/script-in-template*.vue`, `template/style-in-template*.vue` | `<script>` / `<style>` inside the template: one line, several lines, a multi-line open tag, `type` / `lang` / `media`, the close tag after code or on the next line | new |
+| `template/svg-foreign-object.vue` | HTML inside `<svg><foreignObject>` | new |
+| `template-pug/attributes-multi-line.vue`, `attribute-value-next-line.vue`, `attribute-value-single-quoted.vue`, `attribute-value-unquoted.vue`, `directive-name-forms.vue` | the attribute forms of `template/` in pug | new |
+| `template-pug/style-attribute-multi-line.vue`, `style-attribute-value-next-line*.vue`, `style-attribute-unquoted.vue` | the `style` value forms in pug | new |
+| `template-pug/close-tag-after-code.vue` | `</template>` right after pug on the last line, multi-line open tag | new |
 
 Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: `.md` is
 no language in `package.json`, and the markdown grammar it needs is not fetched (see below).

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="953.6" height="200" viewBox="0 0 953.6 200" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>sfc/root-comment-options.vue</title>
+<rect width="953.6" height="200" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">sfc/root-comment-options.vue</text>
+<g transform="translate(0 28)">
+<rect width="468.8" height="172" fill="#1F1F1F"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6A9955">&lt;!-- @</tspan><tspan fill="#569CD6">strictTemplates true </tspan><tspan fill="#6A9955">--&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6A9955">&lt;!-- @</tspan><tspan fill="#569CD6">target </tspan><tspan fill="#B5CEA8">3.3 </tspan><tspan fill="#6A9955">--&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6A9955">&lt;!-- @</tspan><tspan fill="#569CD6">fallthroughAttributes </tspan><tspan fill="#6A9955">{</tspan><tspan fill="#9CDCFE">&quot;a&quot;</tspan><tspan fill="#6A9955">: [</tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#6A9955">, </tspan><tspan fill="#569CD6">null</tspan><tspan fill="#6A9955">]} --&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#F44747">/</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(484.8 28)">
+<rect width="468.8" height="172" fill="#FFFFFF"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#008000">&lt;!-- @</tspan><tspan fill="#0000FF">strictTemplates true </tspan><tspan fill="#008000">--&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#008000">&lt;!-- @</tspan><tspan fill="#0000FF">target </tspan><tspan fill="#098658">3.3 </tspan><tspan fill="#008000">--&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#008000">&lt;!-- @</tspan><tspan fill="#0000FF">fallthroughAttributes </tspan><tspan fill="#008000">{</tspan><tspan fill="#0451A5">&quot;a&quot;</tspan><tspan fill="#008000">: [</tspan><tspan fill="#098658">1</tspan><tspan fill="#008000">, </tspan><tspan fill="#0000FF">null</tspan><tspan fill="#008000">]} --&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#CD3131">/</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>
