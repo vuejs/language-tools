@@ -189,8 +189,10 @@ declare global {
 	function __VLS_omit<T, K>(target: T, props: K): Omit<T, keyof K>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
 	// What the template reads of a setup binding: a ref unwraps to its value.
-	// `Ref` is passed by the caller: this file cannot import vue.
-	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
+	// `Ref` is passed by the caller: this file cannot import vue. The false
+	// branch is a TS 5.0-safe `NoInfer`: a generic function binding must not
+	// fix the type parameters of the component it is passed to.
+	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : [T][T extends any ? 0 : never];
 	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
 	// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
 	// members and a write takes the write types of the members left. A type, so that the binding is only queried,
