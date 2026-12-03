@@ -6,6 +6,10 @@ test with `GRAMMAR_SCOPES=1`: it writes `<same path>.scopes.txt` next to each pi
 Run it with `vitest run extensions/vscode/tests/grammar.spec.ts` (`-u` rewrites the snapshots). The test walks this
 directory, so a new fixture is a new file, nothing else.
 
+`host-html/`, `host-markdown/` and `host-pug/` hold files of another language: the host files the extension's injection
+grammars reach (`.html`, `.md`, `.pug`). They are tokenised with the grammar VS Code opens that language with (the map
+`hostScopes` in `../grammar.spec.ts`), and the Vue injections act on them as `injectTo` says.
+
 ## Layout
 
 The directories follow what the grammar has to decide, from the outside in:
@@ -21,7 +25,7 @@ The directories follow what the grammar has to decide, from the outside in:
 
 Rules for a file: one concern, named in plain words (no issue numbers); every line has a reason; cases go from the simplest
 to the most involved. Content is valid Vue except where a line is the case itself (marked in the table).
-The markdown and mdx injections have no fixtures: see "Not in the count".
+The mdx injection has no fixtures: see "Not in the count".
 
 | Fixture | What it guards | From |
 | --- | --- | --- |
@@ -93,9 +97,24 @@ The markdown and mdx injections have no fixtures: see "Not in the count".
 | `template-pug/attributes-multi-line.vue`, `attribute-value-next-line.vue`, `attribute-value-single-quoted.vue`, `attribute-value-unquoted.vue`, `directive-name-forms.vue` | the attribute forms of `template/` in pug | new |
 | `template-pug/style-attribute-multi-line.vue`, `style-attribute-value-next-line*.vue`, `style-attribute-unquoted.vue` | the `style` value forms in pug | new |
 | `template-pug/close-tag-after-code.vue` | `</template>` right after pug on the last line, multi-line open tag | new |
+| `host-html/directives.html` | Vue directives (`v-if`, `:prop`, `@event`, `v-for`, `v-model.lazy`, `v-slot`, `#[dyn]`, `.prop`) in a plain `.html` file | new |
+| `host-html/interpolation.html` | `{{ }}` in an `.html` file: one line, two per line, several lines, inside a directive's string | new |
+| `host-html/v-pre.html` | `{{ }}` and directives under `v-pre` | new |
+| `host-html/open-tag-multi-line.html` | directives on their own lines of an open tag, `<template v-slot:…>` on one line | new |
+| `host-html/style-attribute.html` | `style` and `:style` in each quote form | new |
+| `host-html/template-element.html` | a `<template id>` element in HTML with directives and `{{ }}` | new |
+| `host-html/script-and-style.html` | `<script>`, `<script type="text/x-template">` and `<style>` bodies keep their own grammar or draw as Vue HTML | new |
+| `host-markdown/fence-vue.md` | a `vue` fenced block: template, `<script setup lang="ts">`, `<style scoped>`; `{{ }}` after the fence is text | new |
+| `host-markdown/fence-vue-blocks.md` | a `vue` fence with `<script>`, `<style lang="scss">`, a custom block | new |
+| `host-markdown/fence-vue-pug.md` | a `vue` fence with `<template lang="pug">` | new |
+| `host-markdown/fence-vue-info-string.md` | `~~~vue`, ```` ```vue{2} ````, a fence inside a list item | new |
+| `host-markdown/not-vue.md` | `{{ }}` in inline code, a `js` fence, an indented code block and an HTML comment | new |
+| `host-markdown/html-directives.md` | Vue directives, `{{ }}`, `<script setup>` and `<style module>` as raw HTML in a markdown page (VitePress) | new |
+| `host-markdown/html-inline.md` | the same inline, in a list, a quote, a `<template>` | new |
+| `host-pug/directives.pug` | directives and `{{ }}` in a plain `.pug` file | new |
 
-Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: `.md` is
-no language in `package.json`, and the markdown grammar it needs is not fetched (see below).
+Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: it was
+a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws markdown).
 
 ## Measured coverage
 
@@ -108,8 +127,9 @@ Before the files marked "new" without an issue number were added, the fixtures e
 
 ### Not in the count
 
-- `markdown-vue` and `mdx-vue` (fenced `vue` code blocks): they inject into `text.html.markdown` and `source.mdx`. `.md`
-  has no language entry in `package.json`, so the test cannot open a markdown fixture as VS Code would. For the same
-  reason the reach of `vue.directives` / `vue.interpolations` into markdown and into a plain `.html` file is not tested.
+- `mdx-vue` (the fenced `vue` code block in `.mdx`): it injects into `source.mdx`, whose grammar is not fetched, so no
+  `.mdx` fixture can be drawn.
+- The rule count above is measured on the `.vue` fixtures. `host-html/`, `host-markdown/` and `host-pug/` draw the reach
+  of `vue.directives` / `vue.interpolations` and of the fenced `vue` block into those files, outside the count.
 - The two hand-written injections for script and style bodies (`vue-sfc-script-leading-operator-fix.json`,
   `vue-sfc-style-variable-injection.json`) are not counted; `script/leading-operator.vue` and `style/v-bind.vue` draw them.

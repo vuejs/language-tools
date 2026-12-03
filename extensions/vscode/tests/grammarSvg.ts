@@ -10,6 +10,11 @@ export interface GrammarSvgOptions {
 	/** Theme files (`dark_modern`, ...) without extension, in the order they are drawn, left to right. */
 	themes: string[];
 	themesDir: string;
+	/**
+	 * The root scope of a host file this extension does not own a language for (`.html`, `.md`): the grammar VS Code
+	 * opens it with. The Vue injections reach it through their `injectTo`. `.vue` is found in `contributes.languages`.
+	 */
+	hostScopes?: Record<string, string>;
 }
 
 interface GrammarToken {
@@ -181,7 +186,8 @@ export async function createGrammarSvg(packageJsonPath: string, options: Grammar
 	}
 
 	function getScope(file: string) {
-		const scope = languageToScope[extensionToLanguage[path.extname(file)]!];
+		const extension = path.extname(file);
+		const scope = options.hostScopes?.[extension] ?? languageToScope[extensionToLanguage[extension]!];
 		if (!scope) {
 			throw new Error(`No scope found for ${file}`);
 		}
