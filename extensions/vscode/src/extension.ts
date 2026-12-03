@@ -130,7 +130,7 @@ export = defineExtension(() => {
 				serverPath = require.resolve('../node_modules/@vue/language-server');
 			}
 			catch {
-				serverPath = require.resolve('../dist/language-server.js');
+				serverPath = require.resolve('../dist/language-server-missing.js');
 			}
 		}
 

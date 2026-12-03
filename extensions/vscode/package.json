@@ -28,7 +28,7 @@
 	"browser": "./web.js",
 	"capabilities": {
 		"untrustedWorkspaces": {
-			"supported": "limited",
+			"supported": false,
 			"description": "The Vue language server only starts in a trusted workspace, because it can load plugins from the workspace. Syntax highlighting works in Restricted Mode.",
 			"restrictedConfigurations": [
 				"vue.server.path"
