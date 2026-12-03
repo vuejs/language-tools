@@ -13,7 +13,7 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#569CD6">&amp;#123; &amp;#x7B; &amp;#X7b; &amp;#0; &amp;#xD800;</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#F44747">&amp;</tspan><tspan fill="#CCCCCC">bogus; &amp;amp-x; </tspan><tspan fill="#F44747">&amp;</tspan><tspan fill="#CCCCCC">ampx;</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">&amp;bogus; </tspan><tspan fill="#569CD6">&amp;amp</tspan><tspan fill="#CCCCCC">-x; </tspan><tspan fill="#569CD6">&amp;amp</tspan><tspan fill="#CCCCCC">x;</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">&amp;</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
@@ -33,7 +33,7 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;p&gt;</tspan><tspan fill="#0000FF">&amp;#123; &amp;#x7B; &amp;#X7b; &amp;#0; &amp;#xD800;</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;p&gt;</tspan><tspan fill="#CD3131">&amp;</tspan><tspan fill="#3B3B3B">bogus; &amp;amp-x; </tspan><tspan fill="#CD3131">&amp;</tspan><tspan fill="#3B3B3B">ampx;</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;p&gt;</tspan><tspan fill="#3B3B3B">&amp;bogus; </tspan><tspan fill="#0000FF">&amp;amp</tspan><tspan fill="#3B3B3B">-x; </tspan><tspan fill="#0000FF">&amp;amp</tspan><tspan fill="#3B3B3B">x;</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;p&gt;</tspan><tspan fill="#3B3B3B">&amp;</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>

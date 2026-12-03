@@ -15,7 +15,7 @@
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">Div </tspan><tspan fill="#9CDCFE">foo</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;&gt;&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
-<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#F44747">/</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">Div</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
@@ -35,7 +35,7 @@
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;Div </tspan><tspan fill="#E50000">foo</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;&gt;&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
-<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#CD3131">/</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;div /&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;/Div&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>

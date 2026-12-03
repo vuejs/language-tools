@@ -13,15 +13,15 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">setup</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#D4D4D4">&lt;/</tspan><tspan fill="#9CDCFE">script</tspan><tspan fill="#D4D4D4">&gt;</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">setup</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
-<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#D4D4D4">=</tspan><tspan fill="#CE9178">&quot;tsx&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">const a: number = 1</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;tsx&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#4EC9B0">number </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
 <text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#D4D4D4">=</tspan><tspan fill="#CE9178">&quot;ts&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">const a: number = 1</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#4EC9B0">number </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
 <text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"></text>
 </g>
@@ -35,15 +35,15 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">setup</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan><tspan fill="#000000">&lt;/</tspan><tspan fill="#001080">script</tspan><tspan fill="#000000">&gt;</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">setup</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
-<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#000000">=</tspan><tspan fill="#A31515">&quot;tsx&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">const a: number = 1</tspan><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;tsx&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a</tspan><tspan fill="#000000">: </tspan><tspan fill="#267F99">number </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
 <text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#000000">=</tspan><tspan fill="#A31515">&quot;ts&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">const a: number = 1</tspan><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a</tspan><tspan fill="#000000">: </tspan><tspan fill="#267F99">number </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
 <text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"></text>
 </g>

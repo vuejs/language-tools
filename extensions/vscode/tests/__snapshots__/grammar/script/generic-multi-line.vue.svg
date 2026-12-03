@@ -39,15 +39,15 @@
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
 <text x="62.8" y="330" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
-<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">T&gt;</tspan></text>
+<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CE9178">T</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
-<text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">const a = 1</tspan></text>
+<text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
-<text x="62.8" y="390" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="390" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
 <text x="62.8" y="410" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="430" text-anchor="end" fill="#6E7681">21</text>
-<text x="62.8" y="430" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;script setup lang=&quot;</tspan><tspan fill="#4EC9B0">ts</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">='</tspan><tspan fill="#4EC9B0">T </tspan><tspan fill="#569CD6">extends </tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">'</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="430" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">='</tspan><tspan fill="#4EC9B0">T </tspan><tspan fill="#569CD6">extends </tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">'</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="450" text-anchor="end" fill="#6E7681">22</text>
 <text x="62.8" y="450" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan></text>
 <text x="47.2" y="470" text-anchor="end" fill="#6E7681">23</text>
@@ -55,15 +55,15 @@
 <text x="47.2" y="490" text-anchor="end" fill="#6E7681">24</text>
 <text x="62.8" y="490" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
-<text x="62.8" y="510" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">=T&gt;</tspan></text>
+<text x="62.8" y="510" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">T</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
-<text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">const a = 1</tspan></text>
+<text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
-<text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
 <text x="62.8" y="570" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>
-<text x="62.8" y="590" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;script setup lang=&quot;</tspan><tspan fill="#4EC9B0">ts</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#4EC9B0">T </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">,</tspan></text>
+<text x="62.8" y="590" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot; </tspan><tspan fill="#9CDCFE">generic</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#4EC9B0">T </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#4EC9B0">string</tspan><tspan fill="#CCCCCC">,</tspan></text>
 <text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>
 <text x="62.8" y="610" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#4EC9B0">U</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="630" text-anchor="end" fill="#6E7681">31</text>
@@ -131,15 +131,15 @@
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
 <text x="62.8" y="330" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
-<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">T&gt;</tspan></text>
+<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">T</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
-<text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">const a = 1</tspan></text>
+<text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
-<text x="62.8" y="390" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="390" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
 <text x="62.8" y="410" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="430" text-anchor="end" fill="#6E7681">21</text>
-<text x="62.8" y="430" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;script setup lang=&quot;</tspan><tspan fill="#267F99">ts</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">='</tspan><tspan fill="#267F99">T </tspan><tspan fill="#0000FF">extends </tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">'</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="62.8" y="430" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">='</tspan><tspan fill="#267F99">T </tspan><tspan fill="#0000FF">extends </tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">'</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="450" text-anchor="end" fill="#6E7681">22</text>
 <text x="62.8" y="450" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan></text>
 <text x="47.2" y="470" text-anchor="end" fill="#6E7681">23</text>
@@ -147,15 +147,15 @@
 <text x="47.2" y="490" text-anchor="end" fill="#6E7681">24</text>
 <text x="62.8" y="490" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
-<text x="62.8" y="510" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">=T&gt;</tspan></text>
+<text x="62.8" y="510" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">T</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
-<text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">const a = 1</tspan></text>
+<text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
-<text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
 <text x="62.8" y="570" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>
-<text x="62.8" y="590" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;script setup lang=&quot;</tspan><tspan fill="#267F99">ts</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#267F99">T </tspan><tspan fill="#000000">= </tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">,</tspan></text>
+<text x="62.8" y="590" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot; </tspan><tspan fill="#E50000">generic</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#267F99">T </tspan><tspan fill="#000000">= </tspan><tspan fill="#267F99">string</tspan><tspan fill="#3B3B3B">,</tspan></text>
 <text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>
 <text x="62.8" y="610" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#267F99">U</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="630" text-anchor="end" fill="#6E7681">31</text>

@@ -7,7 +7,7 @@
 <rect width="468.8" height="72" fill="#1F1F1F"/>
 <text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
-<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CE9178">'&lt;script&gt;&lt;/script&gt;'</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CE9178">'&lt;script</tspan><tspan fill="#F44747">&gt;</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">'</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"></text>
 </g>
@@ -15,7 +15,7 @@
 <rect width="468.8" height="72" fill="#FFFFFF"/>
 <text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
-<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script&gt;</tspan><tspan fill="#A31515">'&lt;script&gt;&lt;/script&gt;'</tspan><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script&gt;</tspan><tspan fill="#A31515">'&lt;script</tspan><tspan fill="#CD3131">&gt;</tspan><tspan fill="#800000">&lt;/script&gt;</tspan><tspan fill="#3B3B3B">'</tspan><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"></text>
 </g>

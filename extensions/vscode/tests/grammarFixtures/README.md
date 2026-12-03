@@ -25,7 +25,7 @@ The directories follow what the grammar has to decide, from the outside in:
 
 Rules for a file: one concern, named in plain words (no issue numbers); every line has a reason; cases go from the simplest
 to the most involved. Content is valid Vue except where a line is the case itself (marked in the table).
-The mdx injection has no fixtures: see "Not reachable".
+The mdx injection has no fixtures: see "Not in the count".
 
 | Fixture | What it guards | From |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ The mdx injection has no fixtures: see "Not reachable".
 | `script/generic.vue` | `generic="T"`, constraints that contain `<`, `,` and `extends`, defaults and `in` / `out` | #6406; defaults and `in` / `out` are new |
 | `script/type-semicolon.vue` | a trailing `type a = 1` without `;` does not swallow the rest | #2060, #5853 |
 | `script/leading-operator.vue` | a line starting with `<` is the operator, not a tag, in js, jsx, ts, tsx (`interface Foo` + `<T>` on the next line is the TS counterpart) | #4741, #5801 |
-| `script/end-tag-in-string.vue` | a `</script>` inside a string does not end the block (the line is the case: not valid Vue) | #3861 |
+| `script/end-tag-in-string.vue` | where the block ends when a `</script>` sits inside a string: at that first `</script>`, as Vue's parser reads it (it reports `Invalid end tag` for the rest; the line is the case, not valid Vue) | #3861 |
 | `style/plain.vue` | `<style>`, `scoped`, `module="classes"` with CSS | #3861 (`basic.vue`); `module` is new |
 | `style/lang-css.vue`, `lang-scss.vue`, `lang-less.vue`, `lang-sass.vue`, `lang-stylus.vue`, `lang-postcss.vue` | each style `lang` gets its grammar (css, scss and less are drawn in colour; sass, stylus and postcss have no grammar in the test, so only their tags are) | #3861 (scss); the others are new |
 | `style/open-tag-multi-line.vue` | attributes of the open tag on their own lines, for css, scss, stylus, less, postcss | #3999, #5830 |
@@ -97,7 +97,7 @@ The mdx injection has no fixtures: see "Not reachable".
 | `style/single-line-langs.vue`, `style/single-line-attrs.vue`, `style/single-line-attrs-close-next-line.vue`, `style/open-tag-multi-line-langs.vue`, `style/lang-sass-open-tag-multi-line.vue` | the one-line and multi-line open tag for every style `lang`, with attributes, the close tag on the next line | new |
 | `style/close-tag-after-code.vue` | `</style>` right after CSS on the last line, multi-line open tag, for every `lang` | new |
 | `template/open-tag-multi-line.vue` | `<template` with its attributes on the next line, html, pug and another `lang` | new |
-| `template/lang-other.vue`, `lang-other-single-line.vue`, `lang-other-open-tag-multi-line.vue` | a `lang` no grammar is listed for (`ejs`) | new |
+| `template/lang-other.vue`, `lang-other-single-line.vue`, `lang-other-open-tag-multi-line.vue` | a `lang` no grammar is listed for (`ejs`) is drawn as the template | new |
 | `template/nested-template-close-multi-line.vue` | a nested `</template` whose `>` is on the next line | new |
 | `template/close-tag-slash.vue` | a stray end tag with a `/` before `>` inside the template | new |
 | `template/attribute-name-forms.vue`, `template/directive-name-forms.vue` | attribute names that start with a symbol or `[`, and the directive name / argument / modifier splits Vue makes | new |
@@ -133,22 +133,21 @@ a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws mar
 
 ## Measured coverage
 
-Measured by giving every rule of every Vue grammar (`vue.tmLanguage.json` and the five injection grammars: 109 rules, every
-element with `match` or `begin`) a unique scope in a scratch copy, tokenising all fixtures, and listing the rules whose scope
-never appears. The previous corpus reached **50 of 109**; this one reaches **95 of 109**.
+Measured on the generated grammars (`vue.tmLanguage.json` and the two injection grammars `vue.directives` /
+`vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 288 rules
+that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the `.vue` fixtures
+enter **280**, and 817 of the 818 numbered capture groups of those rules match text (the one left is the `/` of an end
+tag of a void element, `</br>`, which is not valid Vue). The 8 other rules are the one-line body of a
+block in a language the test has no grammar for (`json5`, `yaml`, `toml`, `graphql`, `stylus`, `postcss`, `sass`), and
+of a custom block without `lang` (its language, `text`, is no grammar): VS Code skips a rule whose only pattern is an
+`include` it cannot resolve. The fixtures hold those shapes; with stand-in grammars for the seven languages their
+rules are entered.
 
-### Not reachable
+### Not in the count
 
-With the grammars the test has (`scripts/upstream.json`), these rules never run. VS Code skips a begin/end rule whose
-only pattern is an `include` it cannot resolve, so the body of a block in a language that is not fetched is never
-entered (the tag around it is; those rules are covered):
-
-- 9 body rules for `lang` `stylus`, `postcss`, `sass`, `json5`, `yaml`, `toml`, `graphql` on a single-line open tag, and
-  stylus / postcss on a multi-line open tag. Needs the grammar of that language; VS Code ships none of them as one file.
-- `mdx-vue` (the fenced `vue` code block in `.mdx`): it injects into `source.mdx`, whose grammar is not fetched, so no `.mdx` fixture can be drawn. `markdown-vue` (`text.html.markdown`) is reachable now: see
-  `host-markdown/`.
-- `vue-comments-key-value`, `(<!--)\s*(@)([\w$]+)(?=\s)`: the name pattern has no `-`, so it matches none of the
-  comment directives Vue has (`@vue-generic`, `@vue-expect-error`, `@vue-ignore`, `@vue-skip`): they are drawn as
-  plain comments, see `template/comment-directive.vue`.
-- `vue-directives-original` `(\.)([\w-]*)` (modifiers inside the directive): dead. The enclosing rule ends at
-  `(?=\s*[^=\s])`, which matches before this pattern can at any position where a `.` could follow, so no input reaches it.
+- `mdx-vue` (the fenced `vue` code block in `.mdx`): it injects into `source.mdx`, whose grammar is not fetched, so no
+  `.mdx` fixture can be drawn.
+- The rule count above is measured on the `.vue` fixtures. `host-html/`, `host-markdown/` and `host-pug/` draw the reach
+  of `vue.directives` / `vue.interpolations` and of the fenced `vue` block into those files, outside the count.
+- The two hand-written injections for script and style bodies (`vue-sfc-script-leading-operator-fix.json`,
+  `vue-sfc-style-variable-injection.json`) are not counted; `script/leading-operator.vue` and `style/v-bind.vue` draw them.

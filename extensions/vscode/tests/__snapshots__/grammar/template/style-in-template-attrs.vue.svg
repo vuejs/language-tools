@@ -9,9 +9,9 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">style </tspan><tspan fill="#9CDCFE">media</tspan><tspan fill="#D4D4D4">=</tspan><tspan fill="#CE9178">&quot;x&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#D4D4D4">.a { </tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#CE9178">red </tspan><tspan fill="#D4D4D4">}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">style</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">style </tspan><tspan fill="#9CDCFE">media</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;x&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#D4D4D4">.a { </tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#CE9178">red </tspan><tspan fill="#D4D4D4">}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">style</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">style </tspan><tspan fill="#9CDCFE">media</tspan><tspan fill="#D4D4D4">=</tspan><tspan fill="#CE9178">&quot;x&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">style </tspan><tspan fill="#9CDCFE">media</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;x&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#D7BA7D">.a </tspan><tspan fill="#D4D4D4">{ </tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#CE9178">red </tspan><tspan fill="#D4D4D4">}</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
@@ -35,9 +35,9 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;style </tspan><tspan fill="#E50000">media</tspan><tspan fill="#000000FF">=</tspan><tspan fill="#0000FF">&quot;x&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#000000FF">.a { </tspan><tspan fill="#E50000">color</tspan><tspan fill="#000000FF">: </tspan><tspan fill="#0451A5">red </tspan><tspan fill="#000000FF">}</tspan><tspan fill="#800000">&lt;/style&gt;</tspan></text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;style </tspan><tspan fill="#E50000">media</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;x&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#000000FF">.a { </tspan><tspan fill="#E50000">color</tspan><tspan fill="#000000FF">: </tspan><tspan fill="#0451A5">red </tspan><tspan fill="#000000FF">}</tspan><tspan fill="#800000">&lt;/style&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;style </tspan><tspan fill="#E50000">media</tspan><tspan fill="#000000FF">=</tspan><tspan fill="#0000FF">&quot;x&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;style </tspan><tspan fill="#E50000">media</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;x&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">.a </tspan><tspan fill="#000000FF">{ </tspan><tspan fill="#E50000">color</tspan><tspan fill="#000000FF">: </tspan><tspan fill="#0451A5">red </tspan><tspan fill="#000000FF">}</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>

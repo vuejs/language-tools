@@ -7,23 +7,23 @@
 <rect width="796.4" height="232" fill="#1F1F1F"/>
 <text x="780.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
-<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#CCCCCC">!</tspan><tspan fill="#569CD6">DOCTYPE </tspan><tspan fill="#9CDCFE">html</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;!</tspan><tspan fill="#569CD6">DOCTYPE </tspan><tspan fill="#9CDCFE">html</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;template&gt;</tspan></text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">  &lt;div&gt;a&lt;/div&gt;</tspan></text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">a</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;/template&gt;</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
-<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;!DOCTYPE html PUBLIC &quot;-//W3C//DTD HTML 4.01//EN&quot; 'http://www.w3.org/TR/html4/strict.dtd'&gt;</tspan></text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;!</tspan><tspan fill="#569CD6">DOCTYPE </tspan><tspan fill="#9CDCFE">html PUBLIC </tspan><tspan fill="#CE9178">&quot;-//W3C//DTD HTML 4.01//EN&quot; 'http://www.w3.org/TR/html4/strict.dtd'</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;script setup&gt;</tspan></text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">const a = 0;</tspan></text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">0</tspan><tspan fill="#CCCCCC">;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"></text>
 </g>
@@ -31,23 +31,23 @@
 <rect width="796.4" height="232" fill="#FFFFFF"/>
 <text x="780.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
-<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;</tspan><tspan fill="#3B3B3B">!</tspan><tspan fill="#800000">DOCTYPE </tspan><tspan fill="#E50000">html</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;!DOCTYPE </tspan><tspan fill="#E50000">html</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;template&gt;</tspan></text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">  &lt;div&gt;a&lt;/div&gt;</tspan></text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div&gt;</tspan><tspan fill="#3B3B3B">a</tspan><tspan fill="#800000">&lt;/div&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;/template&gt;</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
-<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;!DOCTYPE html PUBLIC &quot;-//W3C//DTD HTML 4.01//EN&quot; 'http://www.w3.org/TR/html4/strict.dtd'&gt;</tspan></text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;!DOCTYPE </tspan><tspan fill="#E50000">html PUBLIC </tspan><tspan fill="#0000FF">&quot;-//W3C//DTD HTML 4.01//EN&quot; 'http://www.w3.org/TR/html4/strict.dtd'</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;script setup&gt;</tspan></text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">const a = 0;</tspan></text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">0</tspan><tspan fill="#3B3B3B">;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;/script&gt;</tspan></text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"></text>
 </g>

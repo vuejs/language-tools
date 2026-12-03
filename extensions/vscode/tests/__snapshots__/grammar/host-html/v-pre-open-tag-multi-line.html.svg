@@ -13,7 +13,7 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">raw </tspan><tspan fill="#CCCCCC">}} </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">span </tspan><tspan fill="#CCCCCC">@</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">raw</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">raw </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">span</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">  {{ raw }} </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">span </tspan><tspan fill="#9CDCFE">@click</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;raw&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ raw }}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">span</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
@@ -21,9 +21,9 @@
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
 <text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">v-pre</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">raw</tspan><tspan fill="#CCCCCC">&quot;</tspan></text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">:class</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;raw&quot;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">raw </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">pre</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ raw }}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">pre</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">compiled</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">compiled </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
@@ -39,7 +39,7 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">raw </tspan><tspan fill="#3B3B3B">}} </tspan><tspan fill="#800000">&lt;span </tspan><tspan fill="#3B3B3B">@</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">raw</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">raw </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/span&gt;</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">  {{ raw }} </tspan><tspan fill="#800000">&lt;span </tspan><tspan fill="#E50000">@click</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;raw&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ raw }}</tspan><tspan fill="#800000">&lt;/span&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/div&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
@@ -47,9 +47,9 @@
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
 <text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">v-pre</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">raw</tspan><tspan fill="#3B3B3B">&quot;</tspan></text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">:class</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;raw&quot;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">raw </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/pre&gt;</tspan></text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ raw }}</tspan><tspan fill="#800000">&lt;/pre&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;p </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">compiled</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">compiled </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
 <text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>

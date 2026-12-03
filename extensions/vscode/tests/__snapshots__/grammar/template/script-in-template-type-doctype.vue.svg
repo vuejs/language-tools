@@ -9,7 +9,7 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">type</tspan><tspan fill="#D4D4D4">=</tspan><tspan fill="#CE9178">&quot;text/x-template&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">type</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;text/x-template&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;!</tspan><tspan fill="#569CD6">DOCTYPE </tspan><tspan fill="#9CDCFE">html</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
@@ -35,7 +35,7 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">type</tspan><tspan fill="#000000FF">=</tspan><tspan fill="#0000FF">&quot;text/x-template&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">type</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;text/x-template&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;!DOCTYPE </tspan><tspan fill="#E50000">html</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>

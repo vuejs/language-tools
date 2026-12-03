@@ -11,9 +11,9 @@
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ejs&quot;</tspan><tspan fill="#808080">&gt;&lt;</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">&lt;/template</tspan></text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ejs&quot;</tspan><tspan fill="#808080">&gt;&lt;</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">template</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&gt;</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
@@ -35,9 +35,9 @@
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ejs&quot;</tspan><tspan fill="#800000">&gt;&lt;div&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">a </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/div&gt;</tspan><tspan fill="#3B3B3B">&lt;/template</tspan></text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ejs&quot;</tspan><tspan fill="#800000">&gt;&lt;div&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">a </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/div&gt;&lt;/template</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&gt;</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>

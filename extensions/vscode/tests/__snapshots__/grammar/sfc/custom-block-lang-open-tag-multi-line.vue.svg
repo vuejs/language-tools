@@ -23,7 +23,7 @@
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
 <text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">locale</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;en&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ &quot;hello&quot;: &quot;Hello&quot; }</tspan></text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ </tspan><tspan fill="#9CDCFE">&quot;hello&quot;</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">&quot;Hello&quot; </tspan><tspan fill="#CCCCCC">}</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">i18n</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
@@ -37,7 +37,7 @@
 <text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
 <text x="62.8" y="310" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
-<text x="62.8" y="330" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ &quot;hello&quot;: &quot;Hello&quot; }</tspan></text>
+<text x="62.8" y="330" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ </tspan><tspan fill="#9CDCFE">&quot;hello&quot;</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">&quot;Hello&quot; </tspan><tspan fill="#CCCCCC">}</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
 <text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">i18n</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
@@ -49,15 +49,15 @@
 <text x="47.2" y="430" text-anchor="end" fill="#6E7681">21</text>
 <text x="62.8" y="430" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;json&quot;</tspan></text>
 <text x="47.2" y="450" text-anchor="end" fill="#6E7681">22</text>
-<text x="62.8" y="450" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">/&gt;</tspan></text>
+<text x="62.8" y="450" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="470" text-anchor="end" fill="#6E7681">23</text>
 <text x="62.8" y="470" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="490" text-anchor="end" fill="#6E7681">24</text>
-<text x="62.8" y="490" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&lt;i18n</tspan></text>
+<text x="62.8" y="490" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">i18n</tspan></text>
 <text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
-<text x="62.8" y="510" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">  lang=&quot;json&quot;</tspan></text>
+<text x="62.8" y="510" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;json&quot;</tspan></text>
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
-<text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&gt;{ &quot;hello&quot;: &quot;Hello&quot; }</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">i18n</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{ </tspan><tspan fill="#9CDCFE">&quot;hello&quot;</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">&quot;Hello&quot; </tspan><tspan fill="#CCCCCC">}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">i18n</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
 <text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
@@ -67,7 +67,7 @@
 <text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>
 <text x="62.8" y="610" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="630" text-anchor="end" fill="#6E7681">31</text>
-<text x="62.8" y="630" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ &quot;hello&quot;: &quot;Hello&quot; }</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">i18n</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="630" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ </tspan><tspan fill="#9CDCFE">&quot;hello&quot;</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">&quot;Hello&quot; </tspan><tspan fill="#CCCCCC">}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">i18n</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="650" text-anchor="end" fill="#6E7681">32</text>
 <text x="62.8" y="650" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="670" text-anchor="end" fill="#6E7681">33</text>
@@ -99,7 +99,7 @@
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
 <text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">locale</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;en&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ &quot;hello&quot;: &quot;Hello&quot; }</tspan></text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ </tspan><tspan fill="#0451A5">&quot;hello&quot;</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#A31515">&quot;Hello&quot; </tspan><tspan fill="#3B3B3B">}</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/i18n&gt;</tspan></text>
 <text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
@@ -113,7 +113,7 @@
 <text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
 <text x="62.8" y="310" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
-<text x="62.8" y="330" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ &quot;hello&quot;: &quot;Hello&quot; }</tspan></text>
+<text x="62.8" y="330" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ </tspan><tspan fill="#0451A5">&quot;hello&quot;</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#A31515">&quot;Hello&quot; </tspan><tspan fill="#3B3B3B">}</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
 <text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/i18n&gt;</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
@@ -125,15 +125,15 @@
 <text x="47.2" y="430" text-anchor="end" fill="#6E7681">21</text>
 <text x="62.8" y="430" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;json&quot;</tspan></text>
 <text x="47.2" y="450" text-anchor="end" fill="#6E7681">22</text>
-<text x="62.8" y="450" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">/&gt;</tspan></text>
+<text x="62.8" y="450" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="470" text-anchor="end" fill="#6E7681">23</text>
 <text x="62.8" y="470" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="490" text-anchor="end" fill="#6E7681">24</text>
-<text x="62.8" y="490" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&lt;i18n</tspan></text>
+<text x="62.8" y="490" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;i18n</tspan></text>
 <text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
-<text x="62.8" y="510" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">  lang=&quot;json&quot;</tspan></text>
+<text x="62.8" y="510" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;json&quot;</tspan></text>
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
-<text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&gt;{ &quot;hello&quot;: &quot;Hello&quot; }</tspan><tspan fill="#800000">&lt;/i18n&gt;</tspan></text>
+<text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{ </tspan><tspan fill="#0451A5">&quot;hello&quot;</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#A31515">&quot;Hello&quot; </tspan><tspan fill="#3B3B3B">}</tspan><tspan fill="#800000">&lt;/i18n&gt;</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
 <text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
@@ -143,7 +143,7 @@
 <text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>
 <text x="62.8" y="610" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="630" text-anchor="end" fill="#6E7681">31</text>
-<text x="62.8" y="630" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ &quot;hello&quot;: &quot;Hello&quot; }</tspan><tspan fill="#800000">&lt;/i18n&gt;</tspan></text>
+<text x="62.8" y="630" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ </tspan><tspan fill="#0451A5">&quot;hello&quot;</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#A31515">&quot;Hello&quot; </tspan><tspan fill="#3B3B3B">}</tspan><tspan fill="#800000">&lt;/i18n&gt;</tspan></text>
 <text x="47.2" y="650" text-anchor="end" fill="#6E7681">32</text>
 <text x="62.8" y="650" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="670" text-anchor="end" fill="#6E7681">33</text>

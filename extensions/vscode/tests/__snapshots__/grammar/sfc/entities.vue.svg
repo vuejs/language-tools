@@ -7,7 +7,7 @@
 <rect width="468.8" height="132" fill="#1F1F1F"/>
 <text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
-<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&amp;amp; &amp;#123; &amp;#x7B; &amp;lt;</tspan></text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">&amp;amp; &amp;#123; &amp;#x7B; &amp;lt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
@@ -21,7 +21,7 @@
 <rect width="468.8" height="132" fill="#FFFFFF"/>
 <text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
-<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&amp;amp; &amp;#123; &amp;#x7B; &amp;lt;</tspan></text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">&amp;amp; &amp;#123; &amp;#x7B; &amp;lt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>

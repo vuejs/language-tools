@@ -61,7 +61,7 @@
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
 <text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;sass&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
-<text x="62.8" y="570" fill="#CCCCCC" xml:space="preserve"><tspan fill="#D7BA7D">.f</tspan></text>
+<text x="62.8" y="570" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">.f</tspan></text>
 <text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>
 <text x="62.8" y="590" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">  color: red</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">style</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>
@@ -125,7 +125,7 @@
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
 <text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;sass&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
-<text x="62.8" y="570" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">.f</tspan></text>
+<text x="62.8" y="570" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">.f</tspan></text>
 <text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>
 <text x="62.8" y="590" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">  color: red</tspan><tspan fill="#800000">&lt;/style&gt;</tspan></text>
 <text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>

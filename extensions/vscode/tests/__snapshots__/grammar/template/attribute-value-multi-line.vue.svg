@@ -31,15 +31,15 @@
 <text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
 <text x="62.8" y="250" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
-<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#F44747">&quot;a&quot; </tspan><tspan fill="#CCCCCC">@</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=</tspan></text>
+<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">&quot; @</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
-<text x="62.8" y="290" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#F44747">'go()' </tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=</tspan></text>
+<text x="62.8" y="290" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#CCCCCC">'</tspan><tspan fill="#DCDCAA">go</tspan><tspan fill="#CCCCCC">()' </tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
 <text x="62.8" y="310" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#9CDCFE">ok</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
 <text x="62.8" y="330" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
-<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#F44747">&quot;a&quot; </tspan><tspan fill="#9CDCFE">title</tspan><tspan fill="#CCCCCC">=</tspan></text>
+<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">title</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
 <text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CE9178">'b'</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
@@ -57,7 +57,7 @@
 <text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
 <text x="62.8" y="510" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
-<text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">    color:red title=&quot;t&quot;</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#CE9178">color:red </tspan><tspan fill="#9CDCFE">title</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;t&quot;</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
 <text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">=</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
@@ -101,15 +101,15 @@
 <text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
 <text x="62.8" y="250" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
-<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#CD3131">&quot;a&quot; </tspan><tspan fill="#3B3B3B">@</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=</tspan></text>
+<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#001080">a</tspan><tspan fill="#3B3B3B">&quot; @</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
-<text x="62.8" y="290" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#CD3131">'go()' </tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=</tspan></text>
+<text x="62.8" y="290" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#3B3B3B">'</tspan><tspan fill="#795E26">go</tspan><tspan fill="#3B3B3B">()' </tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
-<text x="62.8" y="310" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#E50000">ok</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="62.8" y="310" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#001080">ok</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
 <text x="62.8" y="330" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
-<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#CD3131">&quot;a&quot; </tspan><tspan fill="#E50000">title</tspan><tspan fill="#3B3B3B">=</tspan></text>
+<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#001080">a</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">title</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
 <text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">'b'</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
@@ -127,7 +127,7 @@
 <text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
 <text x="62.8" y="510" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
-<text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">    color:red title=&quot;t&quot;</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#0000FF">color:red </tspan><tspan fill="#E50000">title</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;t&quot;</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
 <text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
 <text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">=</tspan></text>
 <text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>

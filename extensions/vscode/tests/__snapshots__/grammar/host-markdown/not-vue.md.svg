@@ -13,13 +13,13 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">```js</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#CE9178">'{{ </tspan><tspan fill="#9CDCFE">b </tspan><tspan fill="#CE9178">}}'</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#CE9178">'{{ b }}'</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">```</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#CCCCCC">indented {{ </tspan><tspan fill="#9CDCFE">code </tspan><tspan fill="#CCCCCC">}}</tspan></text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#CCCCCC">indented {{ code }}</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
 <text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
@@ -37,13 +37,13 @@
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">```js</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#A31515">'{{ </tspan><tspan fill="#001080">b </tspan><tspan fill="#A31515">}}'</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#A31515">'{{ b }}'</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
 <text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">```</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#3B3B3B">indented {{ </tspan><tspan fill="#001080">code </tspan><tspan fill="#3B3B3B">}}</tspan></text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#3B3B3B">indented {{ code }}</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
 <text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>

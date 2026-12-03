@@ -21,7 +21,7 @@
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
 <text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;pug&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">div(:a=&quot;b&quot;) {{ </tspan><tspan fill="#9CDCFE">c </tspan><tspan fill="#CCCCCC">}}</tspan></text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(:</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#CCCCCC">&quot;) {{ </tspan><tspan fill="#9CDCFE">c </tspan><tspan fill="#CCCCCC">}}</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
 <text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
@@ -67,7 +67,7 @@
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
 <text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;pug&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">div(:a=&quot;b&quot;) {{ </tspan><tspan fill="#001080">c </tspan><tspan fill="#3B3B3B">}}</tspan></text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(:</tspan><tspan fill="#E50000">a</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">b</tspan><tspan fill="#3B3B3B">&quot;) {{ </tspan><tspan fill="#001080">c </tspan><tspan fill="#3B3B3B">}}</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
 <text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>

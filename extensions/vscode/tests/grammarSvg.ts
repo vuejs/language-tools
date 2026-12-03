@@ -363,7 +363,7 @@ export async function createGrammarSvg(packageJsonPath: string, options: Grammar
 		return out.join('\n') + '\n';
 	}
 
-	return { render };
+	return { render, tokenize };
 }
 
 function expandTabs(text: string, column: number) {
