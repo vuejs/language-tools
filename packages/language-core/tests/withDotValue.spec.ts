@@ -13,13 +13,13 @@ function generate(source: string) {
 	return script.snapshot.getText(0, script.snapshot.getLength());
 }
 
-function generateTemplateAssertions(source: string) {
+function generateTemplateBindings(source: string) {
 	const text = generate(source);
-	return text.slice(text.indexOf('__VLS_withDotValue('), text.indexOf('// @ts-ignore\n['));
+	return text.slice(text.indexOf('void ({} as unknown as [typeof '), text.indexOf('// @ts-ignore\n['));
 }
 
-test('functions in the template re-assert the imports and mutable bindings they read', () => {
-	expect(generateTemplateAssertions(`<script setup lang="ts">
+test('the template reads the bindings it narrows through typed wrappers that shadow them', () => {
+	expect(generateTemplateBindings(`<script setup lang="ts">
 import { SOME_CONST } from './constants';
 const rows = ['a'];
 let count = 1;
@@ -33,25 +33,30 @@ let count = 1;
 	<button @click="() => { rows.map(function () { return count.toFixed(); }) }" />
 </template>
 `)).toMatchInlineSnapshot(`
-  "__VLS_withDotValue(count, {} as import('vue').Ref<unknown>);
-  __VLS_withDotValue(rows, {} as import('vue').Ref<unknown>);
-  __VLS_withDotValue(SOME_CONST, {} as import('vue').Ref<unknown>);
+  "void ({} as unknown as [typeof count]);
+  void ({} as unknown as [typeof rows]);
+  void ({} as unknown as [typeof rows]);
+  void ({} as unknown as [typeof SOME_CONST]);
+  void ({} as unknown as [typeof rows]);
+  void ({} as unknown as [typeof count]);
+  const __VLS_dotValueBindings = () => ({
+  count: {} as __VLS_WithDotValue<typeof count, import('vue').Ref<unknown>>,
+  rows: {} as __VLS_WithDotValue<typeof rows, import('vue').Ref<unknown>>,
+  SOME_CONST: {} as __VLS_WithDotValue<typeof SOME_CONST, import('vue').Ref<unknown>>,
+  });
+  const __VLS_template = () => {
+  const { count, rows, SOME_CONST } = __VLS_dotValueBindings();
   if (count.value) {
   __VLS_asFunctionalElement1(__VLS_intrinsics.div)({
   });
   }
   ( rows.value.map(row => row.length) );
-  ( rows.value.map(() => {
-  __VLS_withDotValue(SOME_CONST, {} as import('vue').Ref<unknown>);
-  return (SOME_CONST.value.A);
-  }) );
+  ( rows.value.map(() => SOME_CONST.value.A) );
   __VLS_asFunctionalElement1(__VLS_intrinsics.button)({
   ...{ onClick: (() => {})},
   });
   __VLS_asFunctionalElement1(__VLS_intrinsics.button)({
-  ...{ onClick: (() => { rows.value.map(function () {
-  __VLS_withDotValue(count, {} as import('vue').Ref<unknown>);
-   return count.value.toFixed(); }) })},
+  ...{ onClick: (() => { rows.value.map(function () { return count.value.toFixed(); }) })},
   });
   "
 `);

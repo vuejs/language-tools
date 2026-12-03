@@ -219,12 +219,7 @@ export function createTemplateCodegenContext() {
 	const contextAccesses = new Map<string, Map<string, Map<number, string>>>();
 	const dotValueAccesses = new Set<string>();
 
-	// Ordered log of accessed names; event-handler closures slice from a mark
-	// to find the names accessed within their body.
-	const accessLog: string[] = [];
-
 	function accessVariable(source: string, name: string, offset?: number, dotValue = false, sourceName = name) {
-		accessLog.push(name);
 		let map = contextAccesses.get(name);
 		if (!map) {
 			contextAccesses.set(name, map = new Map());
@@ -262,18 +257,39 @@ export function createTemplateCodegenContext() {
 		yield `]${endOfLine}`;
 	}
 
+	// Type queries that link the reads of the bindings the template function shadows back to the setup
+	// bindings; they are emitted outside of it.
+	const bindingReferences: Code[] = [];
+
+	// The keys searched for each directive whose key the syntax of the `directives` option does not show, by the
+	// name the template reads it by; the type of the option resolves them.
+	const unlistedDirectives = new Map<string, string[]>();
+
 	// conditions -----------------------------------------------------------------
 
-	// Active branch conditions with the names each accessed; the guards are
-	// replayed inside inline-handler closures.
-	const conditions: { text: string; accesses: string[] }[] = [];
+	// Active branch conditions; inline-handler closures replay the guards of the ones that they do not keep.
+	const conditions: { text: string; replayed: boolean; names: readonly string[]; scopeDepth: number }[] = [];
 
-	function* generateConditionGuards() {
+	/** Adds a branch condition, which reads the variables `names` by name, in the current scope. */
+	function addCondition(text: string, replayed: boolean, names: readonly string[]) {
+		conditions.push({ text, replayed, names, scopeDepth: scopes.length });
+	}
+
+	// A guard reads the variables of its condition by name, which a scope within may declare again.
+	function isShadowed({ names, scopeDepth }: (typeof conditions)[number]) {
+		return scopes.slice(scopeDepth).some(scope => names.some(name => scope.has(name)));
+	}
+
+	function* generateConditionGuards(): Generator<Code> {
+		// The conditions are checked where they are written. A replay may compare a local that its own
+		// branch already narrowed, like `page === 'ellipsis'` in the `v-else` of `v-if="page === 'ellipsis' || …"`,
+		// so its code is mapped, to the start of the template, with diagnostics that are never reported.
 		for (const condition of conditions) {
-			if (condition.accesses.length && condition.accesses.every(name => scopes.some(scope => scope.has(name)))) {
-				continue;
+			if (condition.replayed && !isShadowed(condition)) {
+				yield [`if (!${condition.text}) throw 0${endOfLine}`, 'template', 0, {
+					verification: { shouldReport: () => false },
+				}];
 			}
-			yield `if (!${condition.text}) throw 0${endOfLine}`;
 		}
 	}
 
@@ -348,10 +364,12 @@ export function createTemplateCodegenContext() {
 		scope,
 		contextAccesses,
 		dotValueAccesses,
-		accessLog,
 		accessVariable,
 		generateAutoImport,
+		bindingReferences,
+		unlistedDirectives,
 		conditions,
+		addCondition,
 		generateConditionGuards,
 		hoistVars,
 		getHoistVariable,

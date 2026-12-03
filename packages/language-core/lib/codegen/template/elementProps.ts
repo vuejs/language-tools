@@ -120,7 +120,7 @@ export function* generateElementProps(
 
 			const shouldSpread = propName === 'style' || propName === 'class';
 			const shouldCamelize = getShouldCamelize(options, node, prop, propName);
-			const features = getPropsCodeFeatures(checkUnknownProps);
+			const features = getPropsCodeFeatures(checkUnknownProps && !isFallthroughAttribute(propName));
 
 			if (shouldSpread) {
 				yield `...{ `;
@@ -184,7 +184,7 @@ export function* generateElementProps(
 
 			const shouldSpread = prop.name === 'style' || prop.name === 'class';
 			const shouldCamelize = getShouldCamelize(options, node, prop, prop.name);
-			const features = getPropsCodeFeatures(checkUnknownProps);
+			const features = getPropsCodeFeatures(checkUnknownProps && !isFallthroughAttribute(prop.name));
 
 			if (shouldSpread) {
 				yield `...{ `;
@@ -254,6 +254,12 @@ export function* generateElementProps(
 				yield `,${newLine}`;
 			}
 		}
+	}
+
+	// An HTML attribute (`htmlAttributes`) on a component falls through to its root element when the component
+	// does not declare it, so it is not an unknown prop; a declared one is still checked against its type.
+	function isFallthroughAttribute(name: string) {
+		return isComponent && options.vueCompilerOptions.isHtmlAttribute(name);
 	}
 }
 

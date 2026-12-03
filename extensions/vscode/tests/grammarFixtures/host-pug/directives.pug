@@ -1,0 +1,5 @@
+div#app
+  p(v-if="seen", :title="msg", @click="go($event)") {{ message }}
+  li(v-for="t in todos", :key="t.id") {{ t.text }}
+  my-comp(#default="{ a }", v-bind:b.prop="c")
+  input(v-model.lazy="name", style="color: red")
