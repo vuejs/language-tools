@@ -1,8 +1,12 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterAll, describe, expect, test } from 'vitest';
-import { registerModuleTransform, reloadModuleExports } from '../src/registerModuleTransform';
+import { after, describe, test } from 'node:test';
+import { registerModuleTransform, reloadModuleExports } from '../out/registerModuleTransform.js';
+
+const require = createRequire(import.meta.url);
 
 const tempDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vue-module-transform-')));
 
@@ -50,7 +54,7 @@ exports.activate = function activate() {
 };
 `;
 
-afterAll(() => {
+after(() => {
 	fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
@@ -58,31 +62,34 @@ describe('reloadModuleExports', () => {
 	test('swaps writable exports in place', () => {
 		const { fileName, exports } = loadModule('webpack.js', webpackModule);
 
-		expect(Object.getOwnPropertyDescriptor(exports, '__esModule')).toMatchObject({
+		const { writable, enumerable } = Object.getOwnPropertyDescriptor(exports, '__esModule')!;
+		assert.deepStrictEqual({ writable, enumerable }, {
 			writable: false,
 			enumerable: false,
 		});
-		expect(reload(fileName)).toBe(true);
-		expect(exports.activate()).toBe('PATCHED');
+		assert.strictEqual(reload(fileName), true);
+		assert.strictEqual(exports.activate(), 'PATCHED');
 	});
 
 	test('bails out on getter-only exports', () => {
 		const { fileName, exports } = loadModule('esbuild.js', esbuildModule);
 
-		expect(Object.getOwnPropertyDescriptor(exports, 'activate')).toMatchObject({
-			get: expect.any(Function),
+		const descriptor = Object.getOwnPropertyDescriptor(exports, 'activate')!;
+		assert.strictEqual(typeof descriptor.get, 'function');
+		assert.ok('set' in descriptor);
+		assert.deepStrictEqual({ set: descriptor.set, configurable: descriptor.configurable }, {
 			set: undefined,
 			configurable: false,
 		});
-		expect(reload(fileName)).toBe(false);
-		expect(exports.activate()).toBe('ORIGINAL');
+		assert.strictEqual(reload(fileName), false);
+		assert.strictEqual(exports.activate(), 'ORIGINAL');
 	});
 
 	test('reports success for a module that is not loaded yet', () => {
 		const fileName = path.join(tempDir, 'unloaded.js');
 		fs.writeFileSync(fileName, webpackModule);
 
-		expect(reload(fileName)).toBe(true);
+		assert.strictEqual(reload(fileName), true);
 	});
 });
 
@@ -90,7 +97,7 @@ function loadModule(name: string, source: string) {
 	const fileName = path.join(tempDir, name);
 	fs.writeFileSync(fileName, source);
 	const exports = require(fileName);
-	expect(exports.activate()).toBe('ORIGINAL');
+	assert.strictEqual(exports.activate(), 'ORIGINAL');
 	return { fileName, exports };
 }
 

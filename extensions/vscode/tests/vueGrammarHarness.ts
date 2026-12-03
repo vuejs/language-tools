@@ -7,10 +7,10 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
-import { createGrammarSvg } from './grammarSvg';
+import { createGrammarSvg } from './grammarSvg.ts';
 
-const packageJsonPath = path.resolve(__dirname, '../package.json');
-const root = path.resolve(__dirname, '../../..');
+const packageJsonPath = path.resolve(import.meta.dirname, '../package.json');
+const root = path.resolve(import.meta.dirname, '../../..');
 const upstream: { fetched: { file: string }[] } = JSON.parse(
 	readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
 );
@@ -27,7 +27,7 @@ const stub = (scopeName: string) => {
 
 const grammarSvgPromise = createGrammarSvg(packageJsonPath, {
 	themes: ['dark_modern'],
-	themesDir: path.resolve(__dirname, './themes'),
+	themesDir: path.resolve(import.meta.dirname, './themes'),
 	extraGrammarPaths: [
 		...upstream.fetched
 			.filter(({ file }) => file.endsWith('.tmLanguage.json'))

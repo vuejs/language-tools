@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import type * as vscode from 'vscode';
-import { type FormatableTextDocument, restrictFormattingEditsToRange } from '../src/rangeFormatting';
+import { type FormatableTextDocument, restrictFormattingEditsToRange } from '../src/rangeFormatting.ts';
 
 describe('provideDocumentRangeFormattingEdits', () => {
 	test('only replace selected range', () => {
@@ -8,7 +9,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(1, 5);
 		const edits = [createTextEdit(0, 5, '_BCDE')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"_BCDE5"`);
+		assert.strictEqual(applyEdits(document, result), '_BCDE5');
 	});
 
 	test('keeps indent when edits start on previous line', () => {
@@ -37,16 +38,17 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		];
 
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`
-			"<template>
-			  <div
-			  >1</div>
-			  <div>
-			    <div>2</div>
-			  </div>
-			</template>
-			"
-		`);
+		assert.strictEqual(
+			applyEdits(document, result),
+			`<template>
+  <div
+  >1</div>
+  <div>
+    <div>2</div>
+  </div>
+</template>
+`,
+		);
 	});
 
 	test('drops edits if the selection text unchanged after restrict', () => {
@@ -54,7 +56,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(2, 5);
 		const edits = [createTextEdit(0, 10, '0123456789')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"0123456789"`);
+		assert.strictEqual(applyEdits(document, result), '0123456789');
 	});
 
 	test('returns next edits unchanged when they fully match the selection', () => {
@@ -62,7 +64,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(2, 7);
 		const edits = [createTextEdit(3, 5, 'aa')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"012aa56789"`);
+		assert.strictEqual(applyEdits(document, result), '012aa56789');
 	});
 
 	test('keeps boundary inserts when other edits are out of range', () => {
@@ -73,7 +75,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 			createTextEdit(2, 2, 'X'),
 		];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"01X234Z6789"`);
+		assert.strictEqual(applyEdits(document, result), '01X234Z6789');
 	});
 
 	test('handles deletion where newText is shorter than oldText in selection', () => {
@@ -81,7 +83,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(1, 3);
 		const edits = [createTextEdit(0, 4, 'ab')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"ab "`);
+		assert.strictEqual(applyEdits(document, result), 'ab ');
 	});
 
 	test('handles newText completely exhausted before reaching overlapEnd', () => {
@@ -89,7 +91,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(1, 5); // select "bcde"
 		const edits = [createTextEdit(0, 6, 'ab')]; // replace all with just "ab"
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"ab"`);
+		assert.strictEqual(applyEdits(document, result), 'ab');
 	});
 
 	test('handles insertion where newText is longer than oldText', () => {
@@ -97,7 +99,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(1, 2); // select "b"
 		const edits = [createTextEdit(0, 3, 'aXYZc')]; // insert XYZ in the middle
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"aXYZc"`);
+		assert.strictEqual(applyEdits(document, result), 'aXYZc');
 	});
 
 	test('handles whitespace-only differences', () => {
@@ -105,7 +107,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(1, 6); // select "  b  "
 		const edits = [createTextEdit(0, 7, 'a b c')]; // normalize spaces
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"a b c"`);
+		assert.strictEqual(applyEdits(document, result), 'a b c');
 	});
 
 	test('handles edit range completely before selection', () => {
@@ -113,7 +115,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(5, 8);
 		const edits = [createTextEdit(0, 3, 'XYZ')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"0123456789"`);
+		assert.strictEqual(applyEdits(document, result), '0123456789');
 	});
 
 	test('handles edit range completely after selection', () => {
@@ -121,7 +123,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(2, 5);
 		const edits = [createTextEdit(7, 10, 'XYZ')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"0123456789"`);
+		assert.strictEqual(applyEdits(document, result), '0123456789');
 	});
 
 	test('handles empty selection', () => {
@@ -129,7 +131,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(5, 5); // empty selection at position 5
 		const edits = [createTextEdit(3, 7, 'ABCD')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"012ABCD789"`);
+		assert.strictEqual(applyEdits(document, result), '012ABCD789');
 	});
 
 	test('handles empty edit (pure insertion)', () => {
@@ -137,7 +139,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(3, 7);
 		const edits = [createTextEdit(5, 5, 'XXX')]; // insert at position 5
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"01234XXX56789"`);
+		assert.strictEqual(applyEdits(document, result), '01234XXX56789');
 	});
 
 	test('handles multiple edits within selection', () => {
@@ -148,7 +150,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 			createTextEdit(6, 7, 'B'),
 		];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"012A45B789"`);
+		assert.strictEqual(applyEdits(document, result), '012A45B789');
 	});
 
 	test('handles edit with mixed whitespace and non-whitespace changes', () => {
@@ -156,7 +158,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(1, 5); // select "\n\tb\n"
 		const edits = [createTextEdit(0, 7, 'a b c')]; // normalize all whitespace
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"a b	c"`);
+		assert.strictEqual(applyEdits(document, result), 'a b\tc');
 	});
 
 	test('handles non-ASCII characters', () => {
@@ -164,7 +166,7 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const selection = createRange(1, 3); // select "好世"
 		const edits = [createTextEdit(0, 4, '你好朋友')];
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
-		expect(applyEdits(document, result)).toMatchInlineSnapshot(`"你好朋友"`);
+		assert.strictEqual(applyEdits(document, result), '你好朋友');
 	});
 });
 

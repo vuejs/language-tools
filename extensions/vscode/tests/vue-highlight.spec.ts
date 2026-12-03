@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
-import grammar from '../vue.monogram';
-import { scopeLookup, type TextTok, tokenize } from './vueGrammarHarness';
-import { cases } from './vueIssueCases';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import grammar from '../vue.monogram.ts';
+import { scopeLookup, type TextTok, tokenize } from './vueGrammarHarness.ts';
+import { cases } from './vueIssueCases.ts';
 
 // Vue highlighting correctness gates, ported from monogram (vue-directives / vue-embed-boundary /
 // vue-interp-expr / vue-raw-style-embed-sites / vue-issue-cases). They assert tokenization
@@ -25,29 +26,29 @@ describe('vue directives + interpolation', async () => {
 	const toks = await tokenize(sfc);
 
 	it('v-for → keyword.control.loop.vue', () =>
-		expect(find(toks, 'v-for', s => s.includes('keyword.control.loop.vue'))).toBeTruthy());
+		assert.ok(find(toks, 'v-for', s => s.includes('keyword.control.loop.vue'))));
 	it('v-if → keyword.control.conditional.vue', () =>
-		expect(find(toks, 'v-if', s => s.includes('keyword.control.conditional.vue'))).toBeTruthy());
+		assert.ok(find(toks, 'v-if', s => s.includes('keyword.control.conditional.vue'))));
 	it(': v-bind shorthand → punctuation.attribute-shorthand.bind', () =>
-		expect(find(toks, ':', s => s.includes('punctuation.attribute-shorthand.bind'))).toBeTruthy());
+		assert.ok(find(toks, ':', s => s.includes('punctuation.attribute-shorthand.bind'))));
 	it('@ v-on shorthand → punctuation.attribute-shorthand.event', () =>
-		expect(find(toks, '@', s => s.includes('punctuation.attribute-shorthand.event'))).toBeTruthy());
+		assert.ok(find(toks, '@', s => s.includes('punctuation.attribute-shorthand.event'))));
 
 	it('v-for value `item` → embedded TS variable', () =>
-		expect(find(toks, 'item', s => s.includes('source.ts') && s.includes('variable'))).toBeTruthy());
+		assert.ok(find(toks, 'item', s => s.includes('source.ts') && s.includes('variable'))));
 	it('v-for value `in` → embedded TS keyword', () =>
-		expect(find(toks, 'in', s => s.includes('source.ts') && s.includes('keyword'))).toBeTruthy());
-	it('@click value `go` → embedded TS', () => expect(find(toks, 'go', s => s.includes('source.ts'))).toBeTruthy());
+		assert.ok(find(toks, 'in', s => s.includes('source.ts') && s.includes('keyword'))));
+	it('@click value `go` → embedded TS', () => assert.ok(find(toks, 'go', s => s.includes('source.ts'))));
 
 	it('{{ → interpolation.begin', () =>
-		expect(find(toks, '{{', s => s.includes('punctuation.definition.interpolation.begin'))).toBeTruthy());
+		assert.ok(find(toks, '{{', s => s.includes('punctuation.definition.interpolation.begin'))));
 	it('}} → interpolation.end', () =>
-		expect(find(toks, '}}', s => s.includes('punctuation.definition.interpolation.end'))).toBeTruthy());
+		assert.ok(find(toks, '}}', s => s.includes('punctuation.definition.interpolation.end'))));
 	it('interpolation body `1` → embedded TS numeric', () =>
-		expect(find(toks, '1', s => s.includes('source.ts') && s.includes('constant.numeric'))).toBeTruthy());
+		assert.ok(find(toks, '1', s => s.includes('source.ts') && s.includes('constant.numeric'))));
 
 	it('plain attr value `main` stays HTML, not TS', () =>
-		expect(find(toks, 'main', s => s.includes('string') && !s.includes('source.ts'))).toBeTruthy());
+		assert.ok(find(toks, 'main', s => s.includes('string') && !s.includes('source.ts'))));
 });
 
 // An embedded grammar (the editor's TS/JS) must not consume past the host's structural boundary,
@@ -55,26 +56,26 @@ describe('vue directives + interpolation', async () => {
 describe('vue embed boundary', () => {
 	it('#1666: trailing `type Foo = 123` then </script> — embed ends, template is not swallowed', async () => {
 		const t = await tokenize('<script lang="ts">\ntype Foo = 123\n</script>\n<template><b /></template>');
-		expect(find(t, 'type', s => s.includes('source.ts') && s.includes('storage.type'))).toBeTruthy();
-		expect(t.some(tk => tk.text === 'template' && tk.scopes.includes('source.ts'))).toBe(false);
-		expect(t.some(tk => tk.text === 'b' && tk.scopes.includes('source.ts'))).toBe(false);
+		assert.ok(find(t, 'type', s => s.includes('source.ts') && s.includes('storage.type')));
+		assert.strictEqual(t.some(tk => tk.text === 'template' && tk.scopes.includes('source.ts')), false);
+		assert.strictEqual(t.some(tk => tk.text === 'b' && tk.scopes.includes('source.ts')), false);
 	});
 
 	it('#5012: `:value="msg as string"` — the as-cast is bounded by the quote', async () => {
 		const t = await tokenize(
 			'<template>\n  <b :value="msg as string">ok</b>\n</template>\n<script>const z = 1</script>',
 		);
-		expect(find(t, 'as', s => s.includes('source.ts'))).toBeTruthy();
-		expect(t.some(tk => tk.text === 'ok' && tk.scopes.includes('source.ts'))).toBe(false);
-		expect(find(t, 'b', s => s.includes('entity.name.tag') && !s.includes('source.ts'))).toBeTruthy();
-		expect(find(t, 'const', s => s.includes('source.js') && s.includes('storage.type'))).toBeTruthy();
+		assert.ok(find(t, 'as', s => s.includes('source.ts')));
+		assert.strictEqual(t.some(tk => tk.text === 'ok' && tk.scopes.includes('source.ts')), false);
+		assert.ok(find(t, 'b', s => s.includes('entity.name.tag') && !s.includes('source.ts')));
+		assert.ok(find(t, 'const', s => s.includes('source.js') && s.includes('storage.type')));
 	});
 
 	it('#3999: multi-line `<script lang="ts">` start tag — body still embeds as TS', async () => {
 		const t = await tokenize('<script\n  lang="ts"\n>\nconst mlx = 1\n</script>');
-		expect(find(t, 'const', s => s.includes('source.ts') && s.includes('storage.type'))).toBeTruthy();
+		assert.ok(find(t, 'const', s => s.includes('source.ts') && s.includes('storage.type')));
 		const t2 = await tokenize('<script\n  setup\n>\nvar mly = 1\n</script>');
-		expect(find(t2, 'var', s => s.includes('source.js'))).toBeTruthy();
+		assert.ok(find(t2, 'var', s => s.includes('source.js')));
 	});
 });
 
@@ -87,42 +88,42 @@ describe('vue interpolation expression scoping', () => {
 
 	it('`{{ const foo }}`: const reaches the embed but is NOT storage.type', async () => {
 		const k = tok(await tokenize(wrap('const foo = 1')), 'const');
-		expect(k?.scopes.includes('source.ts')).toBe(true);
-		expect(k?.scopes.includes('storage.type')).toBe(false);
+		assert.strictEqual(k?.scopes.includes('source.ts'), true);
+		assert.strictEqual(k?.scopes.includes('storage.type'), false);
 	});
 	it('`{{ return x }}`: return is NOT keyword.control', async () => {
 		const k = tok(await tokenize(wrap('return x')), 'return');
-		expect(k && !k.scopes.includes('keyword.control')).toBeTruthy();
+		assert.ok(k && !k.scopes.includes('keyword.control'));
 	});
 	it('`{{ for }}`: for is NOT keyword.control', async () => {
 		const k = tok(await tokenize(wrap('for (;;) {}')), 'for');
-		expect(k && !k.scopes.includes('keyword.control')).toBeTruthy();
+		assert.ok(k && !k.scopes.includes('keyword.control'));
 	});
 	it('`{{ typeof x }}`: typeof IS keyword.operator', async () => {
 		const k = tok(await tokenize(wrap('typeof x')), 'typeof');
-		expect(k?.scopes.includes('keyword.operator')).toBe(true);
+		assert.strictEqual(k?.scopes.includes('keyword.operator'), true);
 	});
 	// `as` is an expression operator that must stay highlighted (not suppressed like a statement
 	// keyword). VS Code's TS grammar scopes the cast `as` as keyword.control.as.ts, so assert the
 	// keyword family rather than monogram's keyword.operator.
 	it('`{{ x as Foo }}`: as stays a keyword (highlighted)', async () => {
 		const k = tok(await tokenize(wrap('x as Foo')), 'as');
-		expect(k?.scopes.includes('keyword')).toBe(true);
+		assert.strictEqual(k?.scopes.includes('keyword'), true);
 	});
 	it('`{{ new Date() }}`: new IS scoped', async () => {
 		const k = tok(await tokenize(wrap('new Date()')), 'new');
-		expect(k && (k.scopes.includes('keyword.operator') || k.scopes.includes('new'))).toBeTruthy();
+		assert.ok(k && (k.scopes.includes('keyword.operator') || k.scopes.includes('new')));
 	});
 	it('#5722: ternary `:` in {{ }} is NOT a v-bind shorthand and highlighting recovers', async () => {
 		const t = await tokenize(wrap("ok ? 'a' : 'b'"));
 		const colon = tok(t, ':');
-		expect(colon && !colon.scopes.includes('attribute-shorthand')).toBeTruthy();
+		assert.ok(colon && !colon.scopes.includes('attribute-shorthand'));
 		const closeTags = t.filter(tk => tk.text === 'template');
-		expect(closeTags.length > 0 && closeTags.every(tk => !tk.scopes.includes('source.ts'))).toBe(true);
+		assert.strictEqual(closeTags.length > 0 && closeTags.every(tk => !tk.scopes.includes('source.ts')), true);
 	});
 	it('nested `{{ (()=>{const x})() }}`: const IS storage.type (re-enters $self)', async () => {
 		const k = tok(await tokenize(wrap('(() => { const x = 1 })()')), 'const');
-		expect(k?.scopes.includes('storage.type')).toBe(true);
+		assert.strictEqual(k?.scopes.includes('storage.type'), true);
 	});
 });
 
@@ -149,7 +150,7 @@ describe('vue raw-style embed', () => {
 			it(`<style ${lang === null ? '(default)' : `lang="${lang}"`}> @ ${w.pos} → ${expected}`, async () => {
 				const toks = await tokenize(w.src);
 				const t = toks.find(x => x.text.includes(w.find));
-				expect(t?.scopes.split(' ')).toContain(expected);
+				assert.ok(t?.scopes.split(' ').includes(expected));
 			});
 		}
 	}
@@ -167,7 +168,7 @@ describe('vue issue regressions', () => {
 				return i < 0 ? '__NOT_FOUND__' : look(i + Math.floor(text.length / 2)).join(' ');
 			};
 			for (const ch of c.checks) {
-				expect(ch.want(at(ch.at, ch.nth)), `${c.id}: ${ch.desc} (at ${JSON.stringify(ch.at)})`).toBe(true);
+				assert.strictEqual(ch.want(at(ch.at, ch.nth)), true, `${c.id}: ${ch.desc} (at ${JSON.stringify(ch.at)})`);
 			}
 		});
 	}
