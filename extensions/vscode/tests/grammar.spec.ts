@@ -15,9 +15,18 @@ const upstream: { fetched: { file: string }[] } = JSON.parse(
 	fs.readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
 );
 
-// grammarFixtures/<concern>/<name>.vue, with its snapshots at the same path under __snapshots__/grammar.
+// The files the extension injects into, besides its own `.vue`: the grammar VS Code opens each with.
+// (`.html` is the `html` language, whose grammar is `text.html.derivative`; `.mdx` is not here: its grammar is not fetched.)
+const hostScopes: Record<string, string> = {
+	'.html': 'text.html.derivative',
+	'.md': 'text.html.markdown',
+	'.pug': 'text.pug',
+};
+
+// grammarFixtures/<concern>/<name>.vue (or a host file: .html, .md, .pug), with its snapshots at the same path under __snapshots__/grammar.
 const fixtures = fs.readdirSync(fixturesDir, { recursive: true, encoding: 'utf8' })
-	.filter(file => file.endsWith('.vue'))
+	.filter(file => file !== 'README.md')
+	.filter(file => file.endsWith('.vue') || Object.keys(hostScopes).some(extension => file.endsWith(extension)))
 	.map(file => file.split(path.sep).join('/'))
 	.sort();
 
@@ -25,6 +34,7 @@ describe('grammar', async () => {
 	const { render } = await createGrammarSvg(packageJsonPath, {
 		themes: ['dark_modern', 'light_modern'],
 		themesDir: path.resolve(__dirname, './themes'),
+		hostScopes,
 		extraGrammarPaths: upstream.fetched
 			.filter(({ file }) => file.endsWith('.tmLanguage.json'))
 			.map(({ file }) => path.resolve(root, file)),
