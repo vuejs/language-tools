@@ -1,7 +1,8 @@
 import { getDefaultCompilerOptions, type Language } from '@vue/language-core';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as ts from 'typescript';
-import { expect, test } from 'vitest';
-import { resolveCompletionResult, type VueCompletionData } from '../lib/common';
+import { resolveCompletionResult, type VueCompletionData } from '../lib/common.js';
 
 /**
  * Builds the completion entry TypeScript produces for an import statement completion,
@@ -44,9 +45,9 @@ function resolveImportStatementEntry(name: string, fileName: string) {
 test('#6283', () => {
 	const entry = resolveImportStatementEntry('someComponentVue', 'some-component.vue');
 
-	expect(entry.name).toBe('SomeComponent');
-	expect(entry.insertText).toBe(`import SomeComponent$1 from './some-component.vue';`);
-	expect((entry.data as VueCompletionData)?.__vue__componentAutoImport).toEqual({
+	assert.strictEqual(entry.name, 'SomeComponent');
+	assert.strictEqual(entry.insertText, `import SomeComponent$1 from './some-component.vue';`);
+	assert.deepStrictEqual((entry.data as VueCompletionData)?.__vue__componentAutoImport, {
 		oldName: 'someComponentVue',
 		newName: 'SomeComponent',
 	});
@@ -55,6 +56,6 @@ test('#6283', () => {
 test('#2286', () => {
 	const entry = resolveImportStatementEntry('LogoBaseVue', 'LogoBase.vue');
 
-	expect(entry.name).toBe('LogoBase');
-	expect(entry.insertText).toBe(`import LogoBase$1 from './LogoBase.vue';`);
+	assert.strictEqual(entry.name, 'LogoBase');
+	assert.strictEqual(entry.insertText, `import LogoBase$1 from './LogoBase.vue';`);
 });
