@@ -201,6 +201,14 @@
 				]
 			},
 			{
+				"scopeName": "vue.pug.raw-text",
+				"path": "./syntaxes/vue-pug-raw-text.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.pug"
+				]
+			},
+			{
 				"scopeName": "vue.sfc.script.leading-operator-fix",
 				"path": "./syntaxes/vue-sfc-script-leading-operator-fix.json",
 				"injectTo": [
