@@ -109,6 +109,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template-pug/close-tag-after-code.vue` | `</template>` right after pug on the last line, multi-line open tag | new |
 | `template/v-pre.vue`, `template-pug/v-pre.vue` | an element with `v-pre`: its other attributes, its children and their directives, a nested element of the same name, a void element, and the elements after it | new |
 | `template/v-pre-open-tag-multi-line.vue`, `host-html/v-pre-open-tag-multi-line.html`, `template-pug/v-pre-attributes-multi-line.vue` | `v-pre` on a later line of the open tag than the tag name: attributes before and after it, a void and a self-closed element, a nested element of the same name; in pug, the attribute list over lines | new |
+| `template/v-pre-void-and-self-closed.vue` | `v-pre` on a self-closed and on a void element, void and self-closed elements inside a `v-pre` element, a close tag with a space before `>` | new |
 | `host-html/directives.html` | Vue directives (`v-if`, `:prop`, `@event`, `v-for`, `v-model.lazy`, `v-slot`, `#[dyn]`, `.prop`) in a plain `.html` file | new |
 | `host-html/interpolation.html` | `{{ }}` in an `.html` file: one line, two per line, several lines, inside a directive's string | new |
 | `host-html/v-pre.html` | `{{ }}` and directives under `v-pre`, a nested element of the same name, and an element after it | new |
@@ -131,9 +132,10 @@ a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws mar
 ## Measured coverage
 
 Measured on the generated grammars (`vue.tmLanguage.json` and the two injection grammars `vue.directives` /
-`vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 296 rules
+`vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 289 rules
 that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the `.vue` fixtures
-enter **288**, and all 999 numbered capture groups of those rules match text. The 8 others are the one-line body of a
+enter **281**, and 818 of the 819 numbered capture groups of those rules match text (the one left is a group of the
+void-tag rule). The 8 other rules are the one-line body of a
 block in a language the test has no grammar for (`json5`, `yaml`, `toml`, `graphql`, `stylus`, `postcss`, `sass`), and
 of a custom block without `lang` (its language, `text`, is no grammar): VS Code skips a rule whose only pattern is an
 `include` it cannot resolve. The fixtures hold those shapes; with stand-in grammars for the seven languages their
