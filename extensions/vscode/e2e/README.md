@@ -1,53 +1,12 @@
-# E2E Testing Guidelines
+# E2E tests
 
-## Scope
+These tests start a real VS Code with this extension and check only what a VS Code alone can show:
 
-E2E tests verify **IDE + LSP interaction**, not compiler internals.
+- the TypeScript extension, patched by this extension, reports diagnostics for a `.vue` file;
+- the Vue language server starts and reports diagnostics;
+- `vue.action.restartServer` restarts the server;
+- in Restricted Mode the extension stays enabled for `.vue` files and starts no server.
 
-### ✅ Test These (LSP Interface Layer)
+Language features (hover, completion, diagnostics of particular code, ...) are tested without an editor in `packages/language-server/tests` and `test-workspace`; do not add them here.
 
-| Category | Examples |
-|----------|----------|
-| **Hover Info** | ref/props/computed type display in templates |
-| **Diagnostics** | Error messages and positions in IDE |
-| **Completions** | Auto-complete lists for props, events, methods |
-| **Navigation** | Go to Definition, Find References |
-| **Multi-file** | Cross-file type inference via LSP |
-
-### ❌ Don't Test These (Unit Test Responsibility)
-
-- Type inference logic (belongs in `@vue/language-core` tests)
-- Props/Emits type constraints
-- Ref/Reactive/Computed type systems
-- Generic type resolution
-- Template expression type narrowing
-
-## Test Structure
-
-```
-suite/
-├── hover.e2e-test.ts           # Hover information accuracy
-├── diagnostics.e2e-test.ts     # Error display & position
-├── completions.e2e-test.ts     # Auto-complete lists
-└── [scenario].e2e-test.ts      # Other LSP features
-```
-
-## Utils API
-
-Use `utils.ts` helpers:
-
-```typescript
-await getDiagnostics(fileName?, waitMs?)        // LSP diagnostics
-await getHover(getPosition)                     // Hover info
-await getCompletions(getPosition)              // Completion items
-await goToDefinition(getPosition)              // Definition location
-await findReferences(getPosition)               // Reference locations
-await modifyFile(fileName, modifyFn)          // File changes + test
-```
-
-## Key Principle
-
-**Test the user's IDE experience, not compiler correctness.**
-
-If the question is "Does the IDE show correct information?", it's E2E.  
-If the question is "Does the compiler infer the type correctly?", it's unit test.
+They run only in CI (`.github/workflows/e2e.yml`), when files under `extensions/vscode/` change. Each run launches VS Code twice: `trusted.js` with `--disable-workspace-trust`, `restricted.js` without it. Neither needs a dependency: they are plain JavaScript loaded by the VS Code extension host, and `utils.js` runs them.

@@ -1,0 +1,77 @@
+const path = require('node:path');
+const vscode = require('vscode');
+
+const extensionId = 'Vue.volar';
+const workspacePath = path.join(__dirname, 'workspace');
+
+async function openDocument(fileName) {
+	const doc = await vscode.workspace.openTextDocument(path.join(workspacePath, fileName));
+	await vscode.window.showTextDocument(doc);
+	return doc;
+}
+
+/**
+ * Polls `condition` until it returns a truthy value, failing after `timeoutMs`.
+ */
+async function waitFor(condition, timeoutMs, description) {
+	const start = Date.now();
+	while (true) {
+		const value = condition();
+		if (value) {
+			return value;
+		}
+		if (Date.now() - start > timeoutMs) {
+			throw new Error(`Timed out after ${timeoutMs} ms waiting for ${description()}`);
+		}
+		await sleep(200);
+	}
+}
+
+function sleep(ms) {
+	return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * The diagnostics of a document as `source code@line` strings, e.g. `ts 2322@2`.
+ */
+function getDiagnostics(doc, source) {
+	return vscode.languages.getDiagnostics(doc.uri)
+		.filter(diagnostic => source === undefined || diagnostic.source === source)
+		.map(({ source, code, range }) =>
+			`${source} ${typeof code === 'object' ? code.value : code}@${range.start.line + 1}`
+		);
+}
+
+async function waitForDiagnostics(doc, source, expected, timeoutMs) {
+	const start = Date.now();
+	await waitFor(
+		() => JSON.stringify(getDiagnostics(doc, source)) === JSON.stringify(expected),
+		timeoutMs,
+		() => `${JSON.stringify(expected)}, got ${JSON.stringify(getDiagnostics(doc))}`,
+	);
+	console.log(`    ${source} diagnostics after ${Date.now() - start} ms`);
+}
+
+/**
+ * Runs `[name, fn]` pairs in order and rejects if any failed, which makes VS Code exit with code 1.
+ * Every wait inside a test is bounded, so no per-test timeout is needed here.
+ */
+async function runTests(tests) {
+	let failures = 0;
+	for (const [name, fn] of tests) {
+		const start = Date.now();
+		try {
+			await fn();
+			console.log(`  ok   ${name} (${Date.now() - start} ms)`);
+		}
+		catch (error) {
+			failures++;
+			console.log(`  FAIL ${name} (${Date.now() - start} ms)\n${error?.stack ?? error}`);
+		}
+	}
+	if (failures) {
+		throw new Error(`${failures} of ${tests.length} tests failed`);
+	}
+}
+
+module.exports = { extensionId, openDocument, waitFor, sleep, getDiagnostics, waitForDiagnostics, runTests };
