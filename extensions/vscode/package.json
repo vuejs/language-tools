@@ -211,6 +211,16 @@
 				]
 			},
 			{
+				"scopeName": "vue.inert-tags",
+				"path": "./syntaxes/vue.inert-tags.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.html.markdown",
+					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
 				"scopeName": "vue.sfc.script.leading-operator-fix",
 				"path": "./syntaxes/vue-sfc-script-leading-operator-fix.json",
 				"injectTo": [
@@ -506,7 +516,7 @@
 		"@vue/language-server": "workspace:*",
 		"@vue/typescript-plugin": "workspace:*",
 		"laplacenoma": "latest",
-		"monogram": "github:johnsoncodehk/monogram#b8d201cd9d44b3a8abe30cf03b849fb0a7235e5f",
+		"monogram": "github:johnsoncodehk/monogram#9a29a0b66114bc15993b4e8b2459a84db37682d2",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"typescript": "latest",

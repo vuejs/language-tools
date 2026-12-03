@@ -4503,6 +4503,9 @@
 			},
 			"patterns": [
 				{
+					"include": "#inert-continued"
+				},
+				{
 					"include": "#attribute"
 				}
 			]
@@ -4532,6 +4535,9 @@
 			},
 			"patterns": [
 				{
+					"include": "#inert-continued"
+				},
+				{
 					"include": "#attribute"
 				}
 			]
@@ -4560,6 +4566,9 @@
 				}
 			},
 			"patterns": [
+				{
+					"include": "#inert-continued"
+				},
 				{
 					"include": "#attribute"
 				}
@@ -4670,6 +4679,9 @@
 				},
 				{
 					"include": "#body-tag-2"
+				},
+				{
+					"include": "#body-tag-3-void"
 				},
 				{
 					"include": "#body-tag-3"
@@ -4897,6 +4909,83 @@
 				}
 			]
 		},
+		"inert-continued": {
+			"name": "meta.inert.vue",
+			"begin": "^(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*?(?<![^\\s])(?:v-pre(?:[:.][^\\t\\n\\f\\r />=]*)?)(?=[\\s/>=]|$))",
+			"end": "(?=/>)|(<)(/)([a-zA-Z][^\\t\\n\\f\\r />]*)(\\s*)(?=>)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"2": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"3": {
+					"name": "entity.name.tag.html"
+				}
+			},
+			"patterns": [
+				{
+					"begin": "(>)",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.definition.tag.end.html"
+						}
+					},
+					"end": "(?=</(?:[a-zA-Z][^\\t\\n\\f\\r />]*))",
+					"patterns": [
+						{
+							"include": "#inert-children"
+						}
+					]
+				},
+				{
+					"include": "#inert-attribute"
+				}
+			]
+		},
+		"inert-continued-void": {
+			"name": "meta.inert.vue",
+			"begin": "^(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*?(?<![^\\s])(?:v-pre(?:[:.][^\\t\\n\\f\\r />=]*)?)(?=[\\s/>=]|$))",
+			"end": "(?=/?>)",
+			"patterns": [
+				{
+					"include": "#inert-attribute"
+				}
+			]
+		},
+		"body-tag-3-void": {
+			"name": "meta.tag.html",
+			"begin": "(<)(/?)(?=(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"2": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"3": {
+					"name": "entity.name.tag.html"
+				}
+			},
+			"end": "(/?)(>)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.end.html"
+				},
+				"2": {
+					"name": "punctuation.definition.tag.end.html"
+				}
+			},
+			"patterns": [
+				{
+					"include": "#inert-continued-void"
+				},
+				{
+					"include": "#attribute"
+				}
+			]
+		},
 		"body-own-markup-script": {
 			"patterns": [
 				{
@@ -4934,6 +5023,9 @@
 				},
 				{
 					"include": "#body-tag-2"
+				},
+				{
+					"include": "#body-tag-3-void"
 				},
 				{
 					"include": "#body-tag-3"
@@ -6345,6 +6437,13 @@
 							"include": "#vue-directives-shared-1"
 						}
 					]
+				}
+			]
+		},
+		"vue-inert-tags": {
+			"patterns": [
+				{
+					"include": "#inert-continued"
 				}
 			]
 		},

@@ -402,6 +402,30 @@ export default defineGrammar({
 				// in a pug template the attributes are a `(…)` list separated by `,` (`div(@click="go()", v-else)`)
 				host: { attributeDelimiters: ['(', ',', ')'] },
 			},
+			// a `v-pre` on a later line of an HTML start tag (`<div⏎  v-pre⏎>`): the rest of the tag and the element are plain.
+			// Not in a void or raw-text element's tag (VS Code's HTML scopes), nor in pug (`div(⏎  v-pre⏎)`: see below).
+			{
+				scopeName: 'vue.inert-tags',
+				repoKey: 'vue-inert-tags',
+				contribute: [{ inert: 'start-tag' }],
+				injectTo,
+				selector: [
+					{
+						scope: 'meta.tag',
+						excludes: [
+							'meta.attribute',
+							'attribute_value',
+							'text.pug',
+							'meta.tag.metadata.script',
+							'meta.tag.metadata.style',
+							...['base', 'link', 'meta'].map(n => `meta.tag.metadata.${n}.void`),
+							...['col', 'hr', 'input'].map(n => `meta.tag.structure.${n}.void`),
+							...['area', 'br', 'wbr'].map(n => `meta.tag.inline.${n}.void`),
+							...['embed', 'img', 'param', 'source', 'track'].map(n => `meta.tag.object.${n}.void`),
+						],
+					},
+				],
+			},
 			// a `v-pre` element in pug (`div(v-pre)`): its line and the lines indented under it are plain pug
 			{
 				scopeName: 'vue.inert-pug',
