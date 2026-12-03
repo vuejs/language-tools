@@ -109,6 +109,7 @@ The mdx injection has no fixtures: see "Not reachable".
 | `template-pug/close-tag-after-code.vue` | `</template>` right after pug on the last line, multi-line open tag | new |
 | `template/v-pre.vue`, `template-pug/v-pre.vue` | an element with `v-pre`: its other attributes, its children and their directives, a nested element of the same name, a void element, and the elements after it | new |
 | `template/v-pre-open-tag-multi-line.vue`, `host-html/v-pre-open-tag-multi-line.html`, `template-pug/v-pre-attributes-multi-line.vue` | `v-pre` on a later line of the open tag than the tag name: attributes before and after it, a void and a self-closed element, a nested element of the same name; in pug, the attribute list over lines | new |
+| `template/v-pre-void-and-self-closed.vue` | `v-pre` on a self-closed and on a void element, void and self-closed elements inside a `v-pre` element, a close tag with a space before `>` | new |
 | `host-html/directives.html` | Vue directives (`v-if`, `:prop`, `@event`, `v-for`, `v-model.lazy`, `v-slot`, `#[dyn]`, `.prop`) in a plain `.html` file | new |
 | `host-html/interpolation.html` | `{{ }}` in an `.html` file: one line, two per line, several lines, inside a directive's string | new |
 | `host-html/v-pre.html` | `{{ }}` and directives under `v-pre`, a nested element of the same name, and an element after it | new |

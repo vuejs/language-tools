@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="953.6" height="260" viewBox="0 0 953.6 260" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>template/v-pre-void-and-self-closed.vue</title>
+<rect width="953.6" height="260" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">template/v-pre-void-and-self-closed.vue</text>
+<g transform="translate(0 28)">
+<rect width="468.8" height="232" fill="#1F1F1F"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">v-pre </tspan><tspan fill="#F44747">/</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">img </tspan><tspan fill="#9CDCFE">v-pre </tspan><tspan fill="#808080">/&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">v-pre</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">a</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">v-pre</tspan><tspan fill="#808080">&gt;&lt;</tspan><tspan fill="#569CD6">br</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">x </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">img </tspan><tspan fill="#9CDCFE">src</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;a&quot;</tspan><tspan fill="#808080">&gt;&lt;</tspan><tspan fill="#569CD6">hr</tspan><tspan fill="#808080">/&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">v-pre</tspan><tspan fill="#808080">&gt;&lt;</tspan><tspan fill="#569CD6">span</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">a</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">span </tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">b</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">v-pre</tspan><tspan fill="#808080">&gt;&lt;</tspan><tspan fill="#569CD6">i </tspan><tspan fill="#F44747">/</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">ok </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(484.8 28)">
+<rect width="468.8" height="232" fill="#FFFFFF"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">v-pre </tspan><tspan fill="#CD3131">/</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;img </tspan><tspan fill="#E50000">v-pre </tspan><tspan fill="#800000">/&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">v-pre</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">a</tspan><tspan fill="#800000">&lt;/div &gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">v-pre</tspan><tspan fill="#800000">&gt;&lt;br&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">x </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;img </tspan><tspan fill="#E50000">src</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;a&quot;</tspan><tspan fill="#800000">&gt;&lt;hr/&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">v-pre</tspan><tspan fill="#800000">&gt;&lt;span&gt;</tspan><tspan fill="#3B3B3B">a</tspan><tspan fill="#800000">&lt;/span &gt;</tspan><tspan fill="#3B3B3B">b</tspan><tspan fill="#800000">&lt;/div&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">v-pre</tspan><tspan fill="#800000">&gt;&lt;i </tspan><tspan fill="#CD3131">/</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;p&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">ok </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>
