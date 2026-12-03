@@ -1,46 +1,76 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createGrammarSnapshot } from 'vscode-tmlanguage-snapshot';
+import { generateArtifacts } from '../scripts/generate-grammar';
+import { createGrammarSvg } from './grammarSvg';
 
-const grammarsSync = import('../scripts/grammars-sync');
 const fixturesDir = path.resolve(__dirname, './grammarFixtures');
-const embeddedFixturesDir = path.resolve(__dirname, './embeddedGrammarFixtures');
+const snapshotsDir = path.resolve(__dirname, './__snapshots__/grammar');
 const packageJsonPath = path.resolve(__dirname, '../package.json');
+const root = path.resolve(__dirname, '../../..');
+
+// Every fixture is drawn the way VS Code draws it: with the grammars VS Code ships for the embedded languages
+// (without them a `<template>` body or a `<script>` body has no scopes of its own, and nothing to look at).
+// Those grammars and the themes are the files scripts/upstream.json lists as fetched.
+const upstream: { fetched: { file: string }[] } = JSON.parse(
+	fs.readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
+);
+
+// The files the extension injects into, besides its own `.vue`: the grammar VS Code opens each with.
+// (`.html` is the `html` language, whose grammar is `text.html.derivative`; `.mdx` is not here: its grammar is not fetched.)
+const hostScopes: Record<string, string> = {
+	'.html': 'text.html.derivative',
+	'.md': 'text.html.markdown',
+	'.pug': 'text.pug',
+};
+
+// grammarFixtures/<concern>/<name>.vue (or a host file: .html, .md, .pug), with its snapshots at the same path under __snapshots__/grammar.
+const fixtures = fs.readdirSync(fixturesDir, { recursive: true, encoding: 'utf8' })
+	.filter(file => file !== 'README.md')
+	.filter(file => file.endsWith('.vue') || Object.keys(hostScopes).some(extension => file.endsWith(extension)))
+	.map(file => file.split(path.sep).join('/'))
+	.sort();
 
 describe('grammar', async () => {
-	await grammarsSync;
-	const snapshot = await createGrammarSnapshot(packageJsonPath);
-	const fixtures = fs.readdirSync(fixturesDir);
+	const { render } = await createGrammarSvg(packageJsonPath, {
+		themes: ['dark_modern', 'light_modern'],
+		themesDir: path.resolve(__dirname, './themes'),
+		hostScopes,
+		extraGrammarPaths: upstream.fetched
+			.filter(({ file }) => file.endsWith('.tmLanguage.json'))
+			.map(({ file }) => path.resolve(root, file)),
+	});
 
 	for (const fixture of fixtures) {
-		it.skipIf(fixture === 'snippet-import.md')(fixture, async () => {
-			const result = await snapshot(`tests/grammarFixtures/${fixture}`);
+		it(fixture, async () => {
+			const { svg, scopes } = await render(path.resolve(fixturesDir, fixture), fixture);
 
-			expect(result).toMatchSnapshot();
+			// The snapshot is the picture: it changes only when a colour or a font style does.
+			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.svg`));
+
+			// To see WHY a colour is what it is, run with GRAMMAR_SCOPES=1: every token's scope stack is
+			// written next to the picture (git-ignored, not compared).
+			if (process.env.GRAMMAR_SCOPES) {
+				const file = path.resolve(snapshotsDir, `${fixture}.scopes.txt`);
+				fs.mkdirSync(path.dirname(file), { recursive: true });
+				fs.writeFileSync(file, scopes);
+			}
 		});
 	}
 });
 
-describe('embedded grammar', async () => {
-	await grammarsSync;
-	const embeddedGrammarsDir = path.resolve(__dirname, './embeddedGrammars');
-	const snapshot = await createGrammarSnapshot(packageJsonPath, {
-		extraGrammarPaths: [
-			path.resolve(embeddedGrammarsDir, './typescript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './javascript.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './css.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './scss.tmLanguage.json'),
-			path.resolve(embeddedGrammarsDir, './html.tmLanguage.json'),
-		],
-	});
-	const fixtures = fs.readdirSync(embeddedFixturesDir);
+// The committed grammars + language configuration are generated output of `vue.monogram.ts` +
+// the pinned `monogram` dependency. This guards against drift: editing the source or bumping the
+// pin without re-running `npm run gen:grammar` fails here. Structural compare ignores `dprint`
+// formatting (and the language config's `// …` JSONC comments, dropped by generation).
+describe('generated artifacts are in sync with source', () => {
+	const extensionRoot = path.resolve(__dirname, '..');
+	const stripJsonComments = (text: string) => text.replace(/^\s*\/\/.*$/gm, '');
 
-	for (const fixture of fixtures) {
-		it(fixture, async () => {
-			const result = await snapshot(`tests/embeddedGrammarFixtures/${fixture}`);
-
-			expect(result).toMatchSnapshot();
+	for (const [relPath, artifact] of Object.entries(generateArtifacts())) {
+		it(relPath, () => {
+			const committed = JSON.parse(stripJsonComments(fs.readFileSync(path.resolve(extensionRoot, relPath), 'utf8')));
+			expect(committed).toEqual(artifact);
 		});
 	}
 });

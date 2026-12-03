@@ -1,0 +1,10 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"scopeName": "vue.directives",
+	"injectionSelector": "L:meta.tag -meta.attribute -meta.ng-binding -entity.name.tag.pug -meta.raw-text.pug.vue -attribute_value -source.tsx -source.js.jsx -source.css.embedded.html.vue -source.ts.embedded.html.vue -text.html.vue meta.template.html.vue text.html.derivative -meta.v-pre.vue, L:meta.element -meta.attribute -source.css.embedded.html.vue -source.ts.embedded.html.vue -text.html.vue meta.template.html.vue text.html.derivative -meta.v-pre.vue",
+	"patterns": [
+		{
+			"include": "text.html.vue#vue-directives"
+		}
+	]
+}

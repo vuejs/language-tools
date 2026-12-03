@@ -3,7 +3,7 @@
 import { toGeneratedOffset } from '@volar/typescript/lib/node/transform';
 import { isCompletionEnabled, type Language, type SourceScript, type VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
-import { forEachTouchingNode } from './utils';
+import { forEachTouchingNode, getTemplateBindingRead } from './utils';
 
 export function isRefAtPosition(
 	ts: typeof import('typescript'),
@@ -28,7 +28,7 @@ export function isRefAtPosition(
 		return false;
 	}
 
-	let node: ts.Node | undefined;
+	let node: ts.Identifier | undefined;
 	for (const child of forEachTouchingNode(ts, sourceFile, position2)) {
 		if (ts.isIdentifier(child)) {
 			node = child;
@@ -40,7 +40,8 @@ export function isRefAtPosition(
 	}
 
 	const checker = program.getTypeChecker();
-	const type = checker.getTypeAtLocation(node);
+	// in the template, the value read is that of the generated read of the binding, not the binding
+	const type = checker.getTypeAtLocation(getTemplateBindingRead(ts, node) ?? node);
 	const props = type.getProperties();
 
 	return props.some(prop =>
