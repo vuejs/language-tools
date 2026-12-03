@@ -1,258 +1,256 @@
 import type { TextDocument } from '@volar/language-server';
+import assert from 'node:assert/strict';
 import * as path from 'node:path';
+import { afterEach, test } from 'node:test';
 import type * as ts from 'typescript';
-import { afterEach, expect, test } from 'vitest';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Vue tags', async () => {
-	expect(
+	assert.deepStrictEqual(
 		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<|`)).items.map(item => item.label),
-	).toMatchInlineSnapshot(`
-			[
-			  "template",
-			  "script",
-			  "script setup",
-			  "style",
-			  "script lang="ts"",
-			  "script lang="js"",
-			  "script lang="tsx"",
-			  "script lang="jsx"",
-			  "script setup lang="ts"",
-			  "script setup lang="js"",
-			  "script setup lang="tsx"",
-			  "script setup lang="jsx"",
-			  "style lang="css"",
-			  "style lang="css" scoped",
-			  "style lang="css" module",
-			  "style lang="scss"",
-			  "style lang="scss" scoped",
-			  "style lang="scss" module",
-			  "style lang="less"",
-			  "style lang="less" scoped",
-			  "style lang="less" module",
-			  "style lang="stylus"",
-			  "style lang="stylus" scoped",
-			  "style lang="stylus" module",
-			  "style lang="postcss"",
-			  "style lang="postcss" scoped",
-			  "style lang="postcss" module",
-			  "style lang="sass"",
-			  "style lang="sass" scoped",
-			  "style lang="sass" module",
-			  "template lang="pug"",
-			]
-		`);
+		[
+			'template',
+			'script',
+			'script setup',
+			'style',
+			'script lang="ts"',
+			'script lang="js"',
+			'script lang="tsx"',
+			'script lang="jsx"',
+			'script setup lang="ts"',
+			'script setup lang="js"',
+			'script setup lang="tsx"',
+			'script setup lang="jsx"',
+			'style lang="css"',
+			'style lang="css" scoped',
+			'style lang="css" module',
+			'style lang="scss"',
+			'style lang="scss" scoped',
+			'style lang="scss" module',
+			'style lang="less"',
+			'style lang="less" scoped',
+			'style lang="less" module',
+			'style lang="stylus"',
+			'style lang="stylus" scoped',
+			'style lang="stylus" module',
+			'style lang="postcss"',
+			'style lang="postcss" scoped',
+			'style lang="postcss" module',
+			'style lang="sass"',
+			'style lang="sass" scoped',
+			'style lang="sass" module',
+			'template lang="pug"',
+		],
+	);
 });
 
 test('#4670', async () => {
-	expect(
+	assert.deepStrictEqual(
 		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<template><div click| /></template>`)).items.map(
 			item => item.label,
 		).filter(label => label.includes('click')),
-	).toMatchInlineSnapshot(`
 		[
-		  "@dblclick",
-		  "v-on:dblclick",
-		  "@auxclick",
-		  "v-on:auxclick",
-		  "@click",
-		  "v-on:click",
-		]
-	`);
+			'@dblclick',
+			'v-on:dblclick',
+			'@auxclick',
+			'v-on:auxclick',
+			'@click',
+			'v-on:click',
+		],
+	);
 });
 
 test('HTML tags and built-in components', async () => {
-	expect(
+	assert.deepStrictEqual(
 		(await requestCompletionListToVueServer('tsconfigProject/empty.vue', 'vue', `<template><| /></template>`)).items
 			.map(item => item.label),
-	).toMatchInlineSnapshot(`
 		[
-		  "!DOCTYPE",
-		  "Teleport",
-		  "Suspense",
-		  "KeepAlive",
-		  "BaseTransition",
-		  "Transition",
-		  "TransitionGroup",
-		  "Empty",
-		  "a",
-		  "abbr",
-		  "address",
-		  "area",
-		  "article",
-		  "aside",
-		  "audio",
-		  "b",
-		  "base",
-		  "bdi",
-		  "bdo",
-		  "blockquote",
-		  "body",
-		  "br",
-		  "button",
-		  "canvas",
-		  "caption",
-		  "cite",
-		  "code",
-		  "col",
-		  "colgroup",
-		  "data",
-		  "datalist",
-		  "dd",
-		  "del",
-		  "details",
-		  "dfn",
-		  "dialog",
-		  "div",
-		  "dl",
-		  "dt",
-		  "em",
-		  "embed",
-		  "fieldset",
-		  "figcaption",
-		  "figure",
-		  "footer",
-		  "form",
-		  "h1",
-		  "h2",
-		  "h3",
-		  "h4",
-		  "h5",
-		  "h6",
-		  "head",
-		  "header",
-		  "hgroup",
-		  "hr",
-		  "html",
-		  "i",
-		  "iframe",
-		  "img",
-		  "input",
-		  "ins",
-		  "kbd",
-		  "keygen",
-		  "label",
-		  "legend",
-		  "li",
-		  "link",
-		  "main",
-		  "map",
-		  "mark",
-		  "menu",
-		  "meta",
-		  "meter",
-		  "nav",
-		  "noindex",
-		  "noscript",
-		  "object",
-		  "ol",
-		  "optgroup",
-		  "option",
-		  "output",
-		  "p",
-		  "param",
-		  "picture",
-		  "pre",
-		  "progress",
-		  "q",
-		  "rp",
-		  "rt",
-		  "ruby",
-		  "s",
-		  "samp",
-		  "script",
-		  "section",
-		  "select",
-		  "small",
-		  "source",
-		  "span",
-		  "strong",
-		  "style",
-		  "sub",
-		  "summary",
-		  "sup",
-		  "table",
-		  "template",
-		  "tbody",
-		  "td",
-		  "textarea",
-		  "tfoot",
-		  "th",
-		  "thead",
-		  "time",
-		  "title",
-		  "tr",
-		  "track",
-		  "u",
-		  "ul",
-		  "var",
-		  "video",
-		  "wbr",
-		  "webview",
-		  "svg",
-		  "animate",
-		  "animateMotion",
-		  "animateTransform",
-		  "circle",
-		  "clipPath",
-		  "defs",
-		  "desc",
-		  "ellipse",
-		  "feBlend",
-		  "feColorMatrix",
-		  "feComponentTransfer",
-		  "feComposite",
-		  "feConvolveMatrix",
-		  "feDiffuseLighting",
-		  "feDisplacementMap",
-		  "feDistantLight",
-		  "feDropShadow",
-		  "feFlood",
-		  "feFuncA",
-		  "feFuncB",
-		  "feFuncG",
-		  "feFuncR",
-		  "feGaussianBlur",
-		  "feImage",
-		  "feMerge",
-		  "feMergeNode",
-		  "feMorphology",
-		  "feOffset",
-		  "fePointLight",
-		  "feSpecularLighting",
-		  "feSpotLight",
-		  "feTile",
-		  "feTurbulence",
-		  "filter",
-		  "foreignObject",
-		  "g",
-		  "image",
-		  "line",
-		  "linearGradient",
-		  "marker",
-		  "mask",
-		  "metadata",
-		  "mpath",
-		  "path",
-		  "pattern",
-		  "polygon",
-		  "polyline",
-		  "radialGradient",
-		  "rect",
-		  "set",
-		  "stop",
-		  "switch",
-		  "symbol",
-		  "text",
-		  "textPath",
-		  "tspan",
-		  "use",
-		  "view",
-		  "component",
-		  "slot",
-		]
-	`);
+			'!DOCTYPE',
+			'Teleport',
+			'Suspense',
+			'KeepAlive',
+			'BaseTransition',
+			'Transition',
+			'TransitionGroup',
+			'Empty',
+			'a',
+			'abbr',
+			'address',
+			'area',
+			'article',
+			'aside',
+			'audio',
+			'b',
+			'base',
+			'bdi',
+			'bdo',
+			'blockquote',
+			'body',
+			'br',
+			'button',
+			'canvas',
+			'caption',
+			'cite',
+			'code',
+			'col',
+			'colgroup',
+			'data',
+			'datalist',
+			'dd',
+			'del',
+			'details',
+			'dfn',
+			'dialog',
+			'div',
+			'dl',
+			'dt',
+			'em',
+			'embed',
+			'fieldset',
+			'figcaption',
+			'figure',
+			'footer',
+			'form',
+			'h1',
+			'h2',
+			'h3',
+			'h4',
+			'h5',
+			'h6',
+			'head',
+			'header',
+			'hgroup',
+			'hr',
+			'html',
+			'i',
+			'iframe',
+			'img',
+			'input',
+			'ins',
+			'kbd',
+			'keygen',
+			'label',
+			'legend',
+			'li',
+			'link',
+			'main',
+			'map',
+			'mark',
+			'menu',
+			'meta',
+			'meter',
+			'nav',
+			'noindex',
+			'noscript',
+			'object',
+			'ol',
+			'optgroup',
+			'option',
+			'output',
+			'p',
+			'param',
+			'picture',
+			'pre',
+			'progress',
+			'q',
+			'rp',
+			'rt',
+			'ruby',
+			's',
+			'samp',
+			'script',
+			'section',
+			'select',
+			'small',
+			'source',
+			'span',
+			'strong',
+			'style',
+			'sub',
+			'summary',
+			'sup',
+			'table',
+			'template',
+			'tbody',
+			'td',
+			'textarea',
+			'tfoot',
+			'th',
+			'thead',
+			'time',
+			'title',
+			'tr',
+			'track',
+			'u',
+			'ul',
+			'var',
+			'video',
+			'wbr',
+			'webview',
+			'svg',
+			'animate',
+			'animateMotion',
+			'animateTransform',
+			'circle',
+			'clipPath',
+			'defs',
+			'desc',
+			'ellipse',
+			'feBlend',
+			'feColorMatrix',
+			'feComponentTransfer',
+			'feComposite',
+			'feConvolveMatrix',
+			'feDiffuseLighting',
+			'feDisplacementMap',
+			'feDistantLight',
+			'feDropShadow',
+			'feFlood',
+			'feFuncA',
+			'feFuncB',
+			'feFuncG',
+			'feFuncR',
+			'feGaussianBlur',
+			'feImage',
+			'feMerge',
+			'feMergeNode',
+			'feMorphology',
+			'feOffset',
+			'fePointLight',
+			'feSpecularLighting',
+			'feSpotLight',
+			'feTile',
+			'feTurbulence',
+			'filter',
+			'foreignObject',
+			'g',
+			'image',
+			'line',
+			'linearGradient',
+			'marker',
+			'mask',
+			'metadata',
+			'mpath',
+			'path',
+			'pattern',
+			'polygon',
+			'polyline',
+			'radialGradient',
+			'rect',
+			'set',
+			'stop',
+			'switch',
+			'symbol',
+			'text',
+			'textPath',
+			'tspan',
+			'use',
+			'view',
+			'component',
+			'slot',
+		],
+	);
 });
 
 test('Auto import', async () => {
@@ -267,439 +265,438 @@ test('Auto import', async () => {
 			},
 		} satisfies import('typescript').server.protocol.ConfigureRequestArguments,
 	});
-	expect(
+	assert.deepStrictEqual(
 		(await requestCompletionListToVueServer('tsconfigProject/empty.vue', 'vue', `<template><| /></template>`)).items
 			.map(item => item.label),
-	).toMatchInlineSnapshot(`
 		[
-		  "!DOCTYPE",
-		  "Teleport",
-		  "Suspense",
-		  "KeepAlive",
-		  "BaseTransition",
-		  "Transition",
-		  "TransitionGroup",
-		  "Empty",
-		  "a",
-		  "abbr",
-		  "address",
-		  "area",
-		  "article",
-		  "aside",
-		  "audio",
-		  "b",
-		  "base",
-		  "bdi",
-		  "bdo",
-		  "blockquote",
-		  "body",
-		  "br",
-		  "button",
-		  "canvas",
-		  "caption",
-		  "cite",
-		  "code",
-		  "col",
-		  "colgroup",
-		  "data",
-		  "datalist",
-		  "dd",
-		  "del",
-		  "details",
-		  "dfn",
-		  "dialog",
-		  "div",
-		  "dl",
-		  "dt",
-		  "em",
-		  "embed",
-		  "fieldset",
-		  "figcaption",
-		  "figure",
-		  "footer",
-		  "form",
-		  "h1",
-		  "h2",
-		  "h3",
-		  "h4",
-		  "h5",
-		  "h6",
-		  "head",
-		  "header",
-		  "hgroup",
-		  "hr",
-		  "html",
-		  "i",
-		  "iframe",
-		  "img",
-		  "input",
-		  "ins",
-		  "kbd",
-		  "keygen",
-		  "label",
-		  "legend",
-		  "li",
-		  "link",
-		  "main",
-		  "map",
-		  "mark",
-		  "menu",
-		  "meta",
-		  "meter",
-		  "nav",
-		  "noindex",
-		  "noscript",
-		  "object",
-		  "ol",
-		  "optgroup",
-		  "option",
-		  "output",
-		  "p",
-		  "param",
-		  "picture",
-		  "pre",
-		  "progress",
-		  "q",
-		  "rp",
-		  "rt",
-		  "ruby",
-		  "s",
-		  "samp",
-		  "script",
-		  "section",
-		  "select",
-		  "small",
-		  "source",
-		  "span",
-		  "strong",
-		  "style",
-		  "sub",
-		  "summary",
-		  "sup",
-		  "table",
-		  "template",
-		  "tbody",
-		  "td",
-		  "textarea",
-		  "tfoot",
-		  "th",
-		  "thead",
-		  "time",
-		  "title",
-		  "tr",
-		  "track",
-		  "u",
-		  "ul",
-		  "var",
-		  "video",
-		  "wbr",
-		  "webview",
-		  "svg",
-		  "animate",
-		  "animateMotion",
-		  "animateTransform",
-		  "circle",
-		  "clipPath",
-		  "defs",
-		  "desc",
-		  "ellipse",
-		  "feBlend",
-		  "feColorMatrix",
-		  "feComponentTransfer",
-		  "feComposite",
-		  "feConvolveMatrix",
-		  "feDiffuseLighting",
-		  "feDisplacementMap",
-		  "feDistantLight",
-		  "feDropShadow",
-		  "feFlood",
-		  "feFuncA",
-		  "feFuncB",
-		  "feFuncG",
-		  "feFuncR",
-		  "feGaussianBlur",
-		  "feImage",
-		  "feMerge",
-		  "feMergeNode",
-		  "feMorphology",
-		  "feOffset",
-		  "fePointLight",
-		  "feSpecularLighting",
-		  "feSpotLight",
-		  "feTile",
-		  "feTurbulence",
-		  "filter",
-		  "foreignObject",
-		  "g",
-		  "image",
-		  "line",
-		  "linearGradient",
-		  "marker",
-		  "mask",
-		  "metadata",
-		  "mpath",
-		  "path",
-		  "pattern",
-		  "polygon",
-		  "polyline",
-		  "radialGradient",
-		  "rect",
-		  "set",
-		  "stop",
-		  "switch",
-		  "symbol",
-		  "text",
-		  "textPath",
-		  "tspan",
-		  "use",
-		  "view",
-		  "component",
-		  "slot",
-		  "applyCheckboxModel",
-		  "applyDynamicModel",
-		  "applyRadioModel",
-		  "applySelectModel",
-		  "applyTextModel",
-		  "applyVShow",
-		  "BaseTransition",
-		  "BaseTransitionPropsValidators",
-		  "callWithAsyncErrorHandling",
-		  "callWithErrorHandling",
-		  "camelize",
-		  "capitalize",
-		  "child",
-		  "cloneVNode",
-		  "Comment",
-		  "Comment$1",
-		  "compile",
-		  "compileToFunction",
-		  "computed",
-		  "createApp",
-		  "createAssetComponent",
-		  "createBaseVNode",
-		  "createBlock",
-		  "createCommentVNode",
-		  "createComponent",
-		  "createComponentWithFallback",
-		  "createDynamicComponent",
-		  "createElementBlock",
-		  "createElementVNode",
-		  "createFor",
-		  "createForSlots",
-		  "createHydrationRenderer",
-		  "createIf",
-		  "createInvoker",
-		  "createKeyedFragment",
-		  "createPlainElement",
-		  "createRenderer",
-		  "createSelector",
-		  "createSlot",
-		  "createSlots",
-		  "createSSRApp",
-		  "createStaticVNode",
-		  "createTemplateRefSetter",
-		  "createTextNode",
-		  "createTextVNode",
-		  "createVaporApp",
-		  "createVaporSSRApp",
-		  "createVNode",
-		  "customRef",
-		  "defineAsyncComponent",
-		  "defineComponent",
-		  "defineCustomElement",
-		  "defineSSRCustomElement",
-		  "defineVaporAsyncComponent",
-		  "defineVaporComponent",
-		  "defineVaporCustomElement",
-		  "defineVaporSSRCustomElement",
-		  "delegate",
-		  "delegateEvents",
-		  "DeprecationTypes",
-		  "devtools",
-		  "DynamicFragment",
-		  "effect",
-		  "effectScope",
-		  "EffectScope",
-		  "ErrorCodes",
-		  "extend",
-		  "Fixture",
-		  "Fragment",
-		  "getCurrentInstance",
-		  "getCurrentScope",
-		  "getCurrentWatcher",
-		  "getDefaultValue",
-		  "getRestElement",
-		  "getTransitionRawChildren",
-		  "guardReactiveProps",
-		  "h",
-		  "handleError",
-		  "hasInjectionContext",
-		  "hydrate",
-		  "hydrateOnIdle",
-		  "hydrateOnInteraction",
-		  "hydrateOnMediaQuery",
-		  "hydrateOnVisible",
-		  "initCustomFormatter",
-		  "inject",
-		  "insert",
-		  "isFragment",
-		  "isMemoSame",
-		  "isProxy",
-		  "isReactive",
-		  "isReadonly",
-		  "isRef",
-		  "isRuntimeOnly",
-		  "isShallow",
-		  "isVaporComponent",
-		  "isVNode",
-		  "jsx",
-		  "jsxDEV",
-		  "jsxs",
-		  "KeepAlive",
-		  "markRaw",
-		  "mergeProps",
-		  "MoveType",
-		  "next",
-		  "nextTick",
-		  "nodeOps",
-		  "normalizeClass",
-		  "normalizeProps",
-		  "normalizeStyle",
-		  "nthChild",
-		  "NULL_DYNAMIC_COMPONENT",
-		  "on",
-		  "onActivated",
-		  "onBeforeMount",
-		  "onBeforeUnmount",
-		  "onBeforeUpdate",
-		  "onBinding",
-		  "onDeactivated",
-		  "onErrorCaptured",
-		  "onMounted",
-		  "onRenderTracked",
-		  "onRenderTriggered",
-		  "onScopeDispose",
-		  "onServerPrefetch",
-		  "onUnmounted",
-		  "onUpdated",
-		  "onWatcherCleanup",
-		  "openBlock",
-		  "patchProp",
-		  "popScopeId",
-		  "provide",
-		  "proxyRefs",
-		  "pushScopeId",
-		  "queuePostFlushCb",
-		  "reactive",
-		  "ReactiveEffect",
-		  "ReactiveFlags",
-		  "readonly",
-		  "ref",
-		  "registerRuntimeCompiler",
-		  "remove",
-		  "render",
-		  "renderEffect",
-		  "renderList",
-		  "renderSlot",
-		  "resolveComponent",
-		  "resolveDirective",
-		  "resolveDynamicComponent",
-		  "resolveTransitionHooks",
-		  "setAttr",
-		  "setBlockKey",
-		  "setBlockTracking",
-		  "setClass",
-		  "setClassName",
-		  "setDevtoolsHook",
-		  "setDOMProp",
-		  "setDynamicEvents",
-		  "setDynamicProps",
-		  "setElementText",
-		  "setHtml",
-		  "setInsertionState",
-		  "setIsHydratingEnabled",
-		  "setProp",
-		  "setStaticTemplateRef",
-		  "setStyle",
-		  "setTemplateRefBinding",
-		  "setText",
-		  "setTransitionHooks",
-		  "setValue",
-		  "shallowReactive",
-		  "shallowReadonly",
-		  "shallowRef",
-		  "ssrContextKey",
-		  "Static",
-		  "stop",
-		  "Suspense",
-		  "Teleport",
-		  "template",
-		  "Text",
-		  "toDisplayString",
-		  "toHandlerKey",
-		  "toHandlers",
-		  "toRaw",
-		  "toRef",
-		  "toRefs",
-		  "toValue",
-		  "TrackOpTypes",
-		  "transformVNodeArgs",
-		  "Transition",
-		  "TransitionGroup",
-		  "TriggerOpTypes",
-		  "triggerRef",
-		  "txt",
-		  "unref",
-		  "useAttrs",
-		  "useCssModule",
-		  "useCssVars",
-		  "useHost",
-		  "useId",
-		  "useModel",
-		  "useShadowRoot",
-		  "useSlots",
-		  "useSSRContext",
-		  "useTemplateRef",
-		  "useTransitionState",
-		  "useVaporCssVars",
-		  "VaporComponentInstance",
-		  "VaporElement",
-		  "VaporFragment",
-		  "vaporInteropPlugin",
-		  "VaporKeepAlive",
-		  "VaporTeleport",
-		  "VaporTransition",
-		  "VaporTransitionGroup",
-		  "version",
-		  "vModelCheckbox",
-		  "vModelDynamic",
-		  "vModelRadio",
-		  "vModelSelect",
-		  "vModelText",
-		  "vShow",
-		  "VueElement",
-		  "VueElementBase",
-		  "warn",
-		  "watch",
-		  "watchEffect",
-		  "watchPostEffect",
-		  "watchSyncEffect",
-		  "withAsyncContext",
-		  "withCtx",
-		  "withDirectives",
-		  "withKeys",
-		  "withMemo",
-		  "withModifiers",
-		  "withScopeId",
-		  "withVaporDirectives",
-		  "withVaporKeys",
-		  "withVaporModifiers",
-		]
-	`);
+			'!DOCTYPE',
+			'Teleport',
+			'Suspense',
+			'KeepAlive',
+			'BaseTransition',
+			'Transition',
+			'TransitionGroup',
+			'Empty',
+			'a',
+			'abbr',
+			'address',
+			'area',
+			'article',
+			'aside',
+			'audio',
+			'b',
+			'base',
+			'bdi',
+			'bdo',
+			'blockquote',
+			'body',
+			'br',
+			'button',
+			'canvas',
+			'caption',
+			'cite',
+			'code',
+			'col',
+			'colgroup',
+			'data',
+			'datalist',
+			'dd',
+			'del',
+			'details',
+			'dfn',
+			'dialog',
+			'div',
+			'dl',
+			'dt',
+			'em',
+			'embed',
+			'fieldset',
+			'figcaption',
+			'figure',
+			'footer',
+			'form',
+			'h1',
+			'h2',
+			'h3',
+			'h4',
+			'h5',
+			'h6',
+			'head',
+			'header',
+			'hgroup',
+			'hr',
+			'html',
+			'i',
+			'iframe',
+			'img',
+			'input',
+			'ins',
+			'kbd',
+			'keygen',
+			'label',
+			'legend',
+			'li',
+			'link',
+			'main',
+			'map',
+			'mark',
+			'menu',
+			'meta',
+			'meter',
+			'nav',
+			'noindex',
+			'noscript',
+			'object',
+			'ol',
+			'optgroup',
+			'option',
+			'output',
+			'p',
+			'param',
+			'picture',
+			'pre',
+			'progress',
+			'q',
+			'rp',
+			'rt',
+			'ruby',
+			's',
+			'samp',
+			'script',
+			'section',
+			'select',
+			'small',
+			'source',
+			'span',
+			'strong',
+			'style',
+			'sub',
+			'summary',
+			'sup',
+			'table',
+			'template',
+			'tbody',
+			'td',
+			'textarea',
+			'tfoot',
+			'th',
+			'thead',
+			'time',
+			'title',
+			'tr',
+			'track',
+			'u',
+			'ul',
+			'var',
+			'video',
+			'wbr',
+			'webview',
+			'svg',
+			'animate',
+			'animateMotion',
+			'animateTransform',
+			'circle',
+			'clipPath',
+			'defs',
+			'desc',
+			'ellipse',
+			'feBlend',
+			'feColorMatrix',
+			'feComponentTransfer',
+			'feComposite',
+			'feConvolveMatrix',
+			'feDiffuseLighting',
+			'feDisplacementMap',
+			'feDistantLight',
+			'feDropShadow',
+			'feFlood',
+			'feFuncA',
+			'feFuncB',
+			'feFuncG',
+			'feFuncR',
+			'feGaussianBlur',
+			'feImage',
+			'feMerge',
+			'feMergeNode',
+			'feMorphology',
+			'feOffset',
+			'fePointLight',
+			'feSpecularLighting',
+			'feSpotLight',
+			'feTile',
+			'feTurbulence',
+			'filter',
+			'foreignObject',
+			'g',
+			'image',
+			'line',
+			'linearGradient',
+			'marker',
+			'mask',
+			'metadata',
+			'mpath',
+			'path',
+			'pattern',
+			'polygon',
+			'polyline',
+			'radialGradient',
+			'rect',
+			'set',
+			'stop',
+			'switch',
+			'symbol',
+			'text',
+			'textPath',
+			'tspan',
+			'use',
+			'view',
+			'component',
+			'slot',
+			'applyCheckboxModel',
+			'applyDynamicModel',
+			'applyRadioModel',
+			'applySelectModel',
+			'applyTextModel',
+			'applyVShow',
+			'BaseTransition',
+			'BaseTransitionPropsValidators',
+			'callWithAsyncErrorHandling',
+			'callWithErrorHandling',
+			'camelize',
+			'capitalize',
+			'child',
+			'cloneVNode',
+			'Comment',
+			'Comment$1',
+			'compile',
+			'compileToFunction',
+			'computed',
+			'createApp',
+			'createAssetComponent',
+			'createBaseVNode',
+			'createBlock',
+			'createCommentVNode',
+			'createComponent',
+			'createComponentWithFallback',
+			'createDynamicComponent',
+			'createElementBlock',
+			'createElementVNode',
+			'createFor',
+			'createForSlots',
+			'createHydrationRenderer',
+			'createIf',
+			'createInvoker',
+			'createKeyedFragment',
+			'createPlainElement',
+			'createRenderer',
+			'createSelector',
+			'createSlot',
+			'createSlots',
+			'createSSRApp',
+			'createStaticVNode',
+			'createTemplateRefSetter',
+			'createTextNode',
+			'createTextVNode',
+			'createVaporApp',
+			'createVaporSSRApp',
+			'createVNode',
+			'customRef',
+			'defineAsyncComponent',
+			'defineComponent',
+			'defineCustomElement',
+			'defineSSRCustomElement',
+			'defineVaporAsyncComponent',
+			'defineVaporComponent',
+			'defineVaporCustomElement',
+			'defineVaporSSRCustomElement',
+			'delegate',
+			'delegateEvents',
+			'DeprecationTypes',
+			'devtools',
+			'DynamicFragment',
+			'effect',
+			'effectScope',
+			'EffectScope',
+			'ErrorCodes',
+			'extend',
+			'Fixture',
+			'Fragment',
+			'getCurrentInstance',
+			'getCurrentScope',
+			'getCurrentWatcher',
+			'getDefaultValue',
+			'getRestElement',
+			'getTransitionRawChildren',
+			'guardReactiveProps',
+			'h',
+			'handleError',
+			'hasInjectionContext',
+			'hydrate',
+			'hydrateOnIdle',
+			'hydrateOnInteraction',
+			'hydrateOnMediaQuery',
+			'hydrateOnVisible',
+			'initCustomFormatter',
+			'inject',
+			'insert',
+			'isFragment',
+			'isMemoSame',
+			'isProxy',
+			'isReactive',
+			'isReadonly',
+			'isRef',
+			'isRuntimeOnly',
+			'isShallow',
+			'isVaporComponent',
+			'isVNode',
+			'jsx',
+			'jsxDEV',
+			'jsxs',
+			'KeepAlive',
+			'markRaw',
+			'mergeProps',
+			'MoveType',
+			'next',
+			'nextTick',
+			'nodeOps',
+			'normalizeClass',
+			'normalizeProps',
+			'normalizeStyle',
+			'nthChild',
+			'NULL_DYNAMIC_COMPONENT',
+			'on',
+			'onActivated',
+			'onBeforeMount',
+			'onBeforeUnmount',
+			'onBeforeUpdate',
+			'onBinding',
+			'onDeactivated',
+			'onErrorCaptured',
+			'onMounted',
+			'onRenderTracked',
+			'onRenderTriggered',
+			'onScopeDispose',
+			'onServerPrefetch',
+			'onUnmounted',
+			'onUpdated',
+			'onWatcherCleanup',
+			'openBlock',
+			'patchProp',
+			'popScopeId',
+			'provide',
+			'proxyRefs',
+			'pushScopeId',
+			'queuePostFlushCb',
+			'reactive',
+			'ReactiveEffect',
+			'ReactiveFlags',
+			'readonly',
+			'ref',
+			'registerRuntimeCompiler',
+			'remove',
+			'render',
+			'renderEffect',
+			'renderList',
+			'renderSlot',
+			'resolveComponent',
+			'resolveDirective',
+			'resolveDynamicComponent',
+			'resolveTransitionHooks',
+			'setAttr',
+			'setBlockKey',
+			'setBlockTracking',
+			'setClass',
+			'setClassName',
+			'setDevtoolsHook',
+			'setDOMProp',
+			'setDynamicEvents',
+			'setDynamicProps',
+			'setElementText',
+			'setHtml',
+			'setInsertionState',
+			'setIsHydratingEnabled',
+			'setProp',
+			'setStaticTemplateRef',
+			'setStyle',
+			'setTemplateRefBinding',
+			'setText',
+			'setTransitionHooks',
+			'setValue',
+			'shallowReactive',
+			'shallowReadonly',
+			'shallowRef',
+			'ssrContextKey',
+			'Static',
+			'stop',
+			'Suspense',
+			'Teleport',
+			'template',
+			'Text',
+			'toDisplayString',
+			'toHandlerKey',
+			'toHandlers',
+			'toRaw',
+			'toRef',
+			'toRefs',
+			'toValue',
+			'TrackOpTypes',
+			'transformVNodeArgs',
+			'Transition',
+			'TransitionGroup',
+			'TriggerOpTypes',
+			'triggerRef',
+			'txt',
+			'unref',
+			'useAttrs',
+			'useCssModule',
+			'useCssVars',
+			'useHost',
+			'useId',
+			'useModel',
+			'useShadowRoot',
+			'useSlots',
+			'useSSRContext',
+			'useTemplateRef',
+			'useTransitionState',
+			'useVaporCssVars',
+			'VaporComponentInstance',
+			'VaporElement',
+			'VaporFragment',
+			'vaporInteropPlugin',
+			'VaporKeepAlive',
+			'VaporTeleport',
+			'VaporTransition',
+			'VaporTransitionGroup',
+			'version',
+			'vModelCheckbox',
+			'vModelDynamic',
+			'vModelRadio',
+			'vModelSelect',
+			'vModelText',
+			'vShow',
+			'VueElement',
+			'VueElementBase',
+			'warn',
+			'watch',
+			'watchEffect',
+			'watchPostEffect',
+			'watchSyncEffect',
+			'withAsyncContext',
+			'withCtx',
+			'withDirectives',
+			'withKeys',
+			'withMemo',
+			'withModifiers',
+			'withScopeId',
+			'withVaporDirectives',
+			'withVaporKeys',
+			'withVaporModifiers',
+		],
+	);
 });
 
 test('Boolean props', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestCompletionItemToVueServer(
 			'fixture.vue',
 			'vue',
@@ -714,28 +711,27 @@ test('Boolean props', async () => {
 		`,
 			'foo',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "insertTextFormat": 1,
-		  "kind": 12,
-		  "label": "foo",
-		  "textEdit": {
-		    "newText": "foo",
-		    "range": {
-		      "end": {
-		        "character": 10,
-		        "line": 2,
-		      },
-		      "start": {
-		        "character": 9,
-		        "line": 2,
-		      },
-		    },
-		  },
-		}
-	`);
+			insertTextFormat: 1,
+			kind: 12,
+			label: 'foo',
+			textEdit: {
+				newText: 'foo',
+				range: {
+					end: {
+						character: 10,
+						line: 2,
+					},
+					start: {
+						character: 9,
+						line: 2,
+					},
+				},
+			},
+		},
+	);
 
-	expect(
+	assert.deepStrictEqual(
 		await requestCompletionItemToVueServer(
 			'fixture.vue',
 			'vue',
@@ -746,30 +742,29 @@ test('Boolean props', async () => {
 		`,
 			'style',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "command": {
-		    "command": "editor.action.triggerSuggest",
-		    "title": "Suggest",
-		  },
-		  "insertTextFormat": 1,
-		  "kind": 12,
-		  "label": "style",
-		  "textEdit": {
-		    "newText": "style="$1"",
-		    "range": {
-		      "end": {
-		        "character": 11,
-		        "line": 2,
-		      },
-		      "start": {
-		        "character": 8,
-		        "line": 2,
-		      },
-		    },
-		  },
-		}
-	`);
+			command: {
+				command: 'editor.action.triggerSuggest',
+				title: 'Suggest',
+			},
+			insertTextFormat: 1,
+			kind: 12,
+			label: 'style',
+			textEdit: {
+				newText: 'style="$1"',
+				range: {
+					end: {
+						character: 11,
+						line: 2,
+					},
+					start: {
+						character: 8,
+						line: 2,
+					},
+				},
+			},
+		},
+	);
 });
 
 test('Directives', async () => {
@@ -780,15 +775,16 @@ test('Directives', async () => {
 });
 
 test('Directive modifiers', async () => {
-	expect(
+	assert.strictEqual(
 		(await requestCompletionListToVueServer(
 			'fixture.vue',
 			'vue',
 			`<template><div :foo.|></div></template>`,
 		)).items.filter(item => item.label === 'camel').length,
-	).toBe(1);
+		1,
+	);
 
-	expect(
+	assert.deepStrictEqual(
 		(await requestCompletionListToTsServer(
 			'fixture.vue',
 			'vue',
@@ -802,51 +798,56 @@ test('Directive modifiers', async () => {
 			</script>
 		`,
 		)).map(item => item.name),
-	).toMatchInlineSnapshot(`
-			[
-			  "attr",
-			  "prop",
-			]
-		`);
+		[
+			'attr',
+			'prop',
+		],
+	);
 });
 
-test.each(['|count', 'cou|nt', 'count|'])('setup binding completion at %s', async expression => {
-	const completions = await requestCompletionListToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`<script setup lang="ts">
+for (const expression of ['|count', 'cou|nt', 'count|']) {
+	test(`setup binding completion at ${expression}`, async () => {
+		const completions = await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
 import { ref } from 'vue';
 const count = ref(1);
 const counter = ref(2);
 </script>
 <template>{{ ${expression} }}</template>`,
-	);
-	const names = completions.map(item => item.name);
-	expect(names).toContain('count');
-	expect(names).toContain('counter');
-	expect(names).not.toContain('value');
-});
+		);
+		const names = completions.map(item => item.name);
+		assert.ok(names.includes('count'));
+		assert.ok(names.includes('counter'));
+		assert.ok(!names.includes('value'));
+	});
+}
 
-test.each([
-	'<span v-for="item in [1]">{{ cou|nt }}</span>',
-	'{{ [1].map(item => cou|nt) }}',
-])('setup binding completion retains local scope in %s', async template => {
-	const completions = await requestCompletionListToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`<script setup lang="ts">
+for (
+	const template of [
+		'<span v-for="item in [1]">{{ cou|nt }}</span>',
+		'{{ [1].map(item => cou|nt) }}',
+	]
+) {
+	test(`setup binding completion retains local scope in ${template}`, async () => {
+		const completions = await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
 import { ref } from 'vue';
 const count = ref(1);
 const counter = ref(2);
 </script>
 <template>${template}</template>`,
-	);
-	const names = completions.map(item => item.name);
-	expect(names).toContain('count');
-	expect(names).toContain('counter');
-	expect(names).toContain('item');
-	expect(names).not.toContain('value');
-});
+		);
+		const names = completions.map(item => item.name);
+		assert.ok(names.includes('count'));
+		assert.ok(names.includes('counter'));
+		assert.ok(names.includes('item'));
+		assert.ok(!names.includes('value'));
+	});
+}
 
 test('$event argument', async () => {
 	await requestCompletionItemToTsServer(
@@ -893,8 +894,11 @@ test('Slot name', async () => {
 	`,
 		'default',
 	);
-	expect(completion.replacementSpan).toBeDefined();
-	expect((completion.replacementSpan as any).end.offset - (completion.replacementSpan as any).start.offset).toBe(0);
+	assert.notStrictEqual(completion.replacementSpan, undefined);
+	assert.strictEqual(
+		(completion.replacementSpan as any).end.offset - (completion.replacementSpan as any).start.offset,
+		0,
+	);
 });
 
 test('Slot name (v-slot:)', async () => {
@@ -918,8 +922,11 @@ test('Slot name (v-slot:)', async () => {
 		`,
 		'default',
 	);
-	expect(completion.replacementSpan).toBeDefined();
-	expect((completion.replacementSpan as any).end.offset - (completion.replacementSpan as any).start.offset).toBe(0);
+	assert.notStrictEqual(completion.replacementSpan, undefined);
+	assert.strictEqual(
+		(completion.replacementSpan as any).end.offset - (completion.replacementSpan as any).start.offset,
+		0,
+	);
 });
 
 test('Slot name (bare v-slot)', async () => {
@@ -937,7 +944,7 @@ test('Slot name (bare v-slot)', async () => {
 	</script>
 	`;
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	const document = await prepareDocument(
 		'fixture.vue',
 		'vue',
@@ -953,7 +960,7 @@ test('Slot name (bare v-slot)', async () => {
 		},
 	});
 	const completions = (res.success ? res.body : undefined) as ts.CompletionEntry[] | undefined;
-	expect(completions?.find(item => item.name === 'default')).toBeUndefined();
+	assert.strictEqual(completions?.find(item => item.name === 'default'), undefined);
 });
 
 test('#2454', async () => {
@@ -993,7 +1000,7 @@ test('Directives of the directives option', async () => {
 
 test.skip('#2511', async () => {
 	await prepareDocument('tsconfigProject/component-for-auto-import.vue', 'vue', `<script setup lang="ts"></script>`);
-	expect(
+	assert.deepStrictEqual(
 		await requestCompletionItemToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -1004,21 +1011,20 @@ test.skip('#2511', async () => {
 		`,
 			'ComponentForAutoImport',
 		),
-	).toMatchInlineSnapshot(`
-			{
-			  "newText": "import ComponentForAutoImport$1 from './component-for-auto-import.vue';",
-			  "range": {
-			    "end": {
-			      "character": 23,
-			      "line": 2,
-			    },
-			    "start": {
-			      "character": 4,
-			      "line": 2,
-			    },
-			  },
-			}
-		`);
+		{
+			newText: "import ComponentForAutoImport$1 from './component-for-auto-import.vue';",
+			range: {
+				end: {
+					character: 23,
+					line: 2,
+				},
+				start: {
+					character: 4,
+					line: 2,
+				},
+			},
+		},
+	);
 });
 
 test('#3658', async () => {
@@ -1062,21 +1068,19 @@ test('#6132', async () => {
 	`,
 		'capture',
 	);
-	expect(item.textEdit).toMatchInlineSnapshot(`
-		{
-		  "newText": "capture",
-		  "range": {
-		    "end": {
-		      "character": 15,
-		      "line": 2,
-		    },
-		    "start": {
-		      "character": 15,
-		      "line": 2,
-		    },
-		  },
-		}
-	`);
+	assert.deepStrictEqual(item.textEdit, {
+		newText: 'capture',
+		range: {
+			end: {
+				character: 15,
+				line: 2,
+			},
+			start: {
+				character: 15,
+				line: 2,
+			},
+		},
+	});
 });
 
 test('Alias path', async () => {
@@ -1106,7 +1110,7 @@ test('Relative path', async () => {
 });
 
 test.skip('Component auto import', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestCompletionItemToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -1117,59 +1121,58 @@ test.skip('Component auto import', async () => {
 		`,
 			'Empty',
 		),
-	).toMatchInlineSnapshot(`
-			{
-			  "additionalTextEdits": [
-			    {
-			      "newText": "
-			import ComponentForAutoImport from './ComponentForAutoImport.vue';
-			",
-			      "range": {
-			        "end": {
-			          "character": 28,
-			          "line": 1,
-			        },
-			        "start": {
-			          "character": 28,
-			          "line": 1,
-			        },
-			      },
-			    },
-			  ],
-			  "commitCharacters": [
-			    ".",
-			    ",",
-			    ";",
-			    "(",
-			  ],
-			  "detail": "Add import from "./ComponentForAutoImport.vue"
-			(property) default: DefineComponent<{}, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, ToResolvedProps<{}, {}>, ... 8 more ..., any>",
-			  "documentation": {
-			    "kind": "markdown",
-			    "value": "",
-			  },
-			  "insertTextFormat": 1,
-			  "kind": 5,
-			  "label": "ComponentForAutoImport",
-			  "labelDetails": {
-			    "description": "./ComponentForAutoImport.vue",
-			  },
-			  "sortText": "￿16",
-			  "textEdit": {
-			    "newText": "ComponentForAutoImport",
-			    "range": {
-			      "end": {
-			        "character": 19,
-			        "line": 5,
-			      },
-			      "start": {
-			        "character": 6,
-			        "line": 5,
-			      },
-			    },
-			  },
-			}
-		`);
+		{
+			additionalTextEdits: [
+				{
+					newText: `
+import ComponentForAutoImport from './ComponentForAutoImport.vue';
+`,
+					range: {
+						end: {
+							character: 28,
+							line: 1,
+						},
+						start: {
+							character: 28,
+							line: 1,
+						},
+					},
+				},
+			],
+			commitCharacters: [
+				'.',
+				',',
+				';',
+				'(',
+			],
+			detail: `Add import from "./ComponentForAutoImport.vue"
+(property) default: DefineComponent<{}, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, ToResolvedProps<{}, {}>, ... 8 more ..., any>`,
+			documentation: {
+				kind: 'markdown',
+				value: '',
+			},
+			insertTextFormat: 1,
+			kind: 5,
+			label: 'ComponentForAutoImport',
+			labelDetails: {
+				description: './ComponentForAutoImport.vue',
+			},
+			sortText: '￿16',
+			textEdit: {
+				newText: 'ComponentForAutoImport',
+				range: {
+					end: {
+						character: 19,
+						line: 5,
+					},
+					start: {
+						character: 6,
+						line: 5,
+					},
+				},
+			},
+		},
+	);
 });
 
 test('core#8811', async () => {
@@ -1194,7 +1197,7 @@ test('core#8811', async () => {
 });
 
 test('#4796', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestCompletionItemToVueServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -1218,34 +1221,33 @@ test('#4796', async () => {
 		`,
 			':msg',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "documentation": {
-		    "kind": "plaintext",
-		    "value": "The message to display",
-		  },
-		  "insertTextFormat": 1,
-		  "kind": 5,
-		  "label": ":msg",
-		  "textEdit": {
-		    "newText": ":msg="$1"",
-		    "range": {
-		      "end": {
-		        "character": 20,
-		        "line": 2,
-		      },
-		      "start": {
-		        "character": 16,
-		        "line": 2,
-		      },
-		    },
-		  },
-		}
-	`);
+			documentation: {
+				kind: 'plaintext',
+				value: 'The message to display',
+			},
+			insertTextFormat: 1,
+			kind: 5,
+			label: ':msg',
+			textEdit: {
+				newText: ':msg="$1"',
+				range: {
+					end: {
+						character: 20,
+						line: 2,
+					},
+					start: {
+						character: 16,
+						line: 2,
+					},
+				},
+			},
+		},
+	);
 });
 
 test('Auto insert defines', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestCompletionItemToVueServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -1259,32 +1261,31 @@ test('Auto insert defines', async () => {
 		`,
 			'props',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "additionalTextEdits": [
-		    {
-		      "newText": "const props = ",
-		      "range": {
-		        "end": {
-		          "character": 3,
-		          "line": 2,
-		        },
-		        "start": {
-		          "character": 3,
-		          "line": 2,
-		        },
-		      },
-		    },
-		  ],
-		  "commitCharacters": [
-		    ".",
-		    ",",
-		    ";",
-		  ],
-		  "kind": 6,
-		  "label": "props",
-		}
-	`);
+			additionalTextEdits: [
+				{
+					newText: 'const props = ',
+					range: {
+						end: {
+							character: 3,
+							line: 2,
+						},
+						start: {
+							character: 3,
+							line: 2,
+						},
+					},
+				},
+			],
+			commitCharacters: [
+				'.',
+				',',
+				';',
+			],
+			kind: 6,
+			label: 'props',
+		},
+	);
 });
 
 test('Auto insert defines only in script setup', async () => {
@@ -1308,7 +1309,7 @@ props
 			'vue',
 			content.slice(0, offset) + '|' + content.slice(offset),
 		);
-		expect(completions.items.filter(item => item.label === 'props' && item.additionalTextEdits)).toEqual([]);
+		assert.deepStrictEqual(completions.items.filter(item => item.label === 'props' && item.additionalTextEdits), []);
 	}
 });
 
@@ -1318,7 +1319,7 @@ test('#5847', async () => {
 		'typescript',
 		`export function testFn() { console.log('testFn'); }`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestCompletionItemToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -1329,22 +1330,21 @@ test('#5847', async () => {
 			`,
 			'testFn',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "hasAction": true,
-		  "kind": "function",
-		  "kindModifiers": "export",
-		  "name": "testFn",
-		  "sortText": "16",
-		  "source": "../fixture",
-		  "sourceDisplay": [
-		    {
-		      "kind": "text",
-		      "text": "./fixture",
-		    },
-		  ],
-		}
-	`);
+			hasAction: true,
+			kind: 'function',
+			kindModifiers: 'export',
+			name: 'testFn',
+			sortText: '16',
+			source: '../fixture',
+			sourceDisplay: [
+				{
+					kind: 'text',
+					text: './fixture',
+				},
+			],
+		},
+	);
 });
 
 test('#6110', async () => {
@@ -1377,25 +1377,23 @@ test('#6259', async () => {
 	`,
 		'foo-bar',
 	);
-	expect(item).toMatchInlineSnapshot(`
-		{
-		  "insertText": "['foo-bar']",
-		  "kind": "property",
-		  "kindModifiers": "",
-		  "name": "foo-bar",
-		  "replacementSpan": {
-		    "end": {
-		      "line": 6,
-		      "offset": 20,
-		    },
-		    "start": {
-		      "line": 6,
-		      "offset": 19,
-		    },
-		  },
-		  "sortText": "11",
-		}
-	`);
+	assert.deepStrictEqual(item, {
+		insertText: "['foo-bar']",
+		kind: 'property',
+		kindModifiers: '',
+		name: 'foo-bar',
+		replacementSpan: {
+			end: {
+				line: 6,
+				offset: 20,
+			},
+			start: {
+				line: 6,
+				offset: 19,
+			},
+		},
+		sortText: '11',
+	});
 });
 
 test('#6259 (partially typed member)', async () => {
@@ -1411,25 +1409,23 @@ test('#6259 (partially typed member)', async () => {
 	`,
 		'foo-bar',
 	);
-	expect(item).toMatchInlineSnapshot(`
-		{
-		  "insertText": "['foo-bar']",
-		  "kind": "property",
-		  "kindModifiers": "",
-		  "name": "foo-bar",
-		  "replacementSpan": {
-		    "end": {
-		      "line": 6,
-		      "offset": 22,
-		    },
-		    "start": {
-		      "line": 6,
-		      "offset": 19,
-		    },
-		  },
-		  "sortText": "11",
-		}
-	`);
+	assert.deepStrictEqual(item, {
+		insertText: "['foo-bar']",
+		kind: 'property',
+		kindModifiers: '',
+		name: 'foo-bar',
+		replacementSpan: {
+			end: {
+				line: 6,
+				offset: 22,
+			},
+			start: {
+				line: 6,
+				offset: 19,
+			},
+		},
+		sortText: '11',
+	});
 });
 
 test('#6259 (ref binding)', async () => {
@@ -1446,25 +1442,23 @@ test('#6259 (ref binding)', async () => {
 	`,
 		'message',
 	);
-	expect(item).toMatchInlineSnapshot(`
-		{
-		  "insertText": "?.message",
-		  "kind": "property",
-		  "kindModifiers": "declare",
-		  "name": "message",
-		  "replacementSpan": {
-		    "end": {
-		      "line": 7,
-		      "offset": 22,
-		    },
-		    "start": {
-		      "line": 7,
-		      "offset": 21,
-		    },
-		  },
-		  "sortText": "11",
-		}
-	`);
+	assert.deepStrictEqual(item, {
+		insertText: '?.message',
+		kind: 'property',
+		kindModifiers: 'declare',
+		name: 'message',
+		replacementSpan: {
+			end: {
+				line: 7,
+				offset: 22,
+			},
+			start: {
+				line: 7,
+				offset: 21,
+			},
+		},
+		sortText: '11',
+	});
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -1485,18 +1479,18 @@ async function requestCompletionItemToVueServer(
 ) {
 	const completions = await requestCompletionListToVueServer(fileName, languageId, content);
 	let completion = completions.items.find(item => item.label === itemLabel);
-	expect(completion).toBeDefined();
+	assert.notStrictEqual(completion, undefined);
 	if (completion!.data) {
 		const server = await getLanguageServer();
 		completion = await server.vueserver.sendCompletionResolveRequest(completion!);
-		expect(completion).toBeDefined();
+		assert.notStrictEqual(completion, undefined);
 	}
 	return completion!;
 }
 
 async function requestCompletionListToVueServer(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();
@@ -1504,7 +1498,7 @@ async function requestCompletionListToVueServer(fileName: string, languageId: st
 
 	const position = document.positionAt(offset);
 	const completions = await server.vueserver.sendCompletionRequest(document.uri, position);
-	expect(completions).toBeDefined();
+	assert.notStrictEqual(completions, undefined);
 
 	return completions!;
 }
@@ -1517,7 +1511,7 @@ async function requestCompletionItemToTsServer(
 ) {
 	const completions = await requestCompletionListToTsServer(fileName, languageId, content);
 	let completion = completions.find((item: any) => item.name === itemLabel);
-	expect(completion).toBeDefined();
+	assert.notStrictEqual(completion, undefined);
 	delete completion!.data;
 	completion!.source &&= path.relative(testWorkspacePath, completion!.source).replace(/\\/g, '/');
 	return completion!;
@@ -1525,7 +1519,7 @@ async function requestCompletionItemToTsServer(
 
 async function requestCompletionListToTsServer(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();
@@ -1539,7 +1533,7 @@ async function requestCompletionListToTsServer(fileName: string, languageId: str
 			position: offset,
 		},
 	});
-	expect(res.success).toBe(true);
+	assert.strictEqual(res.success, true);
 
 	return res.body as ts.CompletionEntry[];
 }

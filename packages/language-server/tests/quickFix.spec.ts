@@ -1,7 +1,8 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 const openedDocuments: TextDocument[] = [];
 
@@ -30,13 +31,14 @@ test('"Add import" quick fix for undefined variable in template', async () => {
 		'foo',
 	);
 
-	expect(
+	assert.strictEqual(
 		codeFixes.some(
 			codeFix =>
 				codeFix.fixName === 'import'
 				&& codeFix.description.includes('./fixture'),
 		),
-	).toBe(true);
+		true,
+	);
 });
 
 test('quick fix on the last statement of a block without a trailing line break', async () => {
@@ -60,26 +62,24 @@ function unused() {}</script>
 			errorCodes: [6133],
 		},
 	});
-	expect(res.success).toBe(true);
+	assert.strictEqual(res.success, true);
 
 	const codeFix = (res.body as any[]).find(fix => fix.fixName === 'unusedIdentifier');
-	expect(codeFix?.changes.map((change: any) => change.textChanges)).toMatchInlineSnapshot(`
+	assert.deepStrictEqual(codeFix?.changes.map((change: any) => change.textChanges), [
 		[
-		  [
-		    {
-		      "end": {
-		        "line": 2,
-		        "offset": 21,
-		      },
-		      "newText": "",
-		      "start": {
-		        "line": 2,
-		        "offset": 1,
-		      },
-		    },
-		  ],
-		]
-	`);
+			{
+				end: {
+					line: 2,
+					offset: 21,
+				},
+				newText: '',
+				start: {
+					line: 2,
+					offset: 1,
+				},
+			},
+		],
+	]);
 });
 
 async function requestCodeFixes(
@@ -89,7 +89,7 @@ async function requestCodeFixes(
 	identifier: string,
 ) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
@@ -109,13 +109,13 @@ async function requestCodeFixes(
 			endOffset: end.character + 1,
 		},
 	});
-	expect(diagnostics.success).toBe(true);
+	assert.strictEqual(diagnostics.success, true);
 
 	const errorCodes = (diagnostics.body as any[])
 		.map((diagnostic: any) => diagnostic.code)
 		.filter((code): code is number => typeof code === 'number');
 
-	expect(errorCodes.length).toBeGreaterThan(0);
+	assert.ok(errorCodes.length > 0);
 
 	const res = await server.tsserver.message({
 		seq: server.nextSeq(),
@@ -130,7 +130,7 @@ async function requestCodeFixes(
 		},
 	});
 
-	expect(res.success).toBe(true);
+	assert.strictEqual(res.success, true);
 	return res.body as any[];
 }
 
