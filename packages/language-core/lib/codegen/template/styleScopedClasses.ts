@@ -4,7 +4,7 @@ import type { Code, IRBlock } from '../../types';
 import { getNodeText, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { endOfLine, forEachNode, getTypeScriptAST } from '../utils';
+import { endOfLine, forEachNode, getTypeScriptAST, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateEscaped } from '../utils/escaped';
 import type { TemplateCodegenOptions } from './index';
@@ -15,7 +15,7 @@ const classNameEscapeRE = /([\\'])/;
 export const references: WeakMap<IRBlock, [version: string, [className: string, offset: number][]]> = new WeakMap();
 
 export function* generateStyleScopedClassReferences(
-	{ template, typescript: ts }: TemplateCodegenOptions,
+	{ template, typescript: ts, scriptLang }: TemplateCodegenOptions,
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
 	for (const prop of node.props) {
@@ -26,7 +26,7 @@ export function* generateStyleScopedClassReferences(
 		) {
 			const [text, start] = normalizeAttributeValue(prop.value);
 			for (const [className, offset] of forEachClassName(text)) {
-				yield* generateStyleScopedClassReference(template, className, start + offset);
+				yield* generateStyleScopedClassReference(template, scriptLang, className, start + offset);
 			}
 		}
 		else if (
@@ -63,7 +63,7 @@ export function* generateStyleScopedClassReferences(
 			for (const literal of literals) {
 				const start = literal.end - literal.text.length - 1 + startOffset;
 				for (const [className, offset] of forEachClassName(literal.text)) {
-					yield* generateStyleScopedClassReference(template, className, start + offset);
+					yield* generateStyleScopedClassReference(template, scriptLang, className, start + offset);
 				}
 			}
 
@@ -86,7 +86,12 @@ export function* generateStyleScopedClassReferences(
 						const { name } = property;
 						if (ts.isIdentifier(name)) {
 							const text = getNodeText(ts, name, ast);
-							yield* generateStyleScopedClassReference(template, text, name.end - text.length + startOffset);
+							yield* generateStyleScopedClassReference(
+								template,
+								scriptLang,
+								text,
+								name.end - text.length + startOffset,
+							);
 						}
 						else if (ts.isStringLiteral(name)) {
 							literals.push(name);
@@ -100,7 +105,12 @@ export function* generateStyleScopedClassReferences(
 					}
 					else if (ts.isShorthandPropertyAssignment(property)) {
 						const text = getNodeText(ts, property.name, ast);
-						yield* generateStyleScopedClassReference(template, text, property.name.end - text.length + startOffset);
+						yield* generateStyleScopedClassReference(
+							template,
+							scriptLang,
+							text,
+							property.name.end - text.length + startOffset,
+						);
 					}
 				}
 			}
@@ -118,12 +128,13 @@ function* forEachClassName(content: string) {
 
 export function* generateStyleScopedClassReference(
 	block: IRBlock,
+	scriptLang: string,
 	className: string,
 	offset: number,
 	fullStart = offset,
 ): Generator<Code> {
 	if (!className) {
-		yield `/** @type {${names.StyleScopedClasses}['`;
+		yield `/** @type {${typeAliasRef(names.StyleScopedClasses, scriptLang)}['`;
 		yield ['', 'template', offset, codeFeatures.completion];
 		yield `']} */${endOfLine}`;
 		return;
@@ -139,7 +150,7 @@ export function* generateStyleScopedClassReference(
 		cache[1].push([className, offset]);
 	}
 
-	yield `/** @type {${names.StyleScopedClasses}[`;
+	yield `/** @type {${typeAliasRef(names.StyleScopedClasses, scriptLang)}[`;
 	const boundary = yield* Boundary.start(
 		block.name,
 		fullStart,

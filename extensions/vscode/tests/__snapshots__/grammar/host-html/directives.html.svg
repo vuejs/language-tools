@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1468.4" height="320" viewBox="0 0 1468.4 320" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>host-html/directives.html</title>
+<rect width="1468.4" height="320" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">host-html/directives.html</text>
+<g transform="translate(0 28)">
+<rect width="726.2" height="292" fill="#1F1F1F"/>
+<text x="710.2" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;!</tspan><tspan fill="#569CD6">DOCTYPE </tspan><tspan fill="#9CDCFE">html</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">html</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">body</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#9CDCFE">id</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;app&quot; </tspan><tspan fill="#9CDCFE">v-cloak</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p </tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">seen</tspan><tspan fill="#CCCCCC">&quot; :</tspan><tspan fill="#9CDCFE">title</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">msg</tspan><tspan fill="#CCCCCC">&quot; @</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#DCDCAA">go</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">$event</tspan><tspan fill="#CCCCCC">)&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">visible</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p </tspan><tspan fill="#C586C0">v-else</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">hidden</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">li </tspan><tspan fill="#C586C0">v-for</tspan><tspan fill="#CCCCCC">=&quot;(</tspan><tspan fill="#9CDCFE">t</tspan><tspan fill="#CCCCCC">, </tspan><tspan fill="#9CDCFE">i</tspan><tspan fill="#CCCCCC">) </tspan><tspan fill="#569CD6">in </tspan><tspan fill="#9CDCFE">todos</tspan><tspan fill="#CCCCCC">&quot; :</tspan><tspan fill="#9CDCFE">key</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">t</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">id</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">v-on</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">stop</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#DCDCAA">remove</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">i</tspan><tspan fill="#CCCCCC">)&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">item</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">li</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">input </tspan><tspan fill="#9CDCFE">v-model</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">lazy</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">name</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">my-comp </tspan><tspan fill="#9CDCFE">v-slot</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">item.name</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">item </tspan><tspan fill="#CCCCCC">}&quot; #[</tspan><tspan fill="#9CDCFE">dyn</tspan><tspan fill="#CCCCCC">]=&quot;</tspan><tspan fill="#9CDCFE">p</tspan><tspan fill="#CCCCCC">&quot; .</tspan><tspan fill="#9CDCFE">prop</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">my-comp</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">body</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">html</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(742.2 28)">
+<rect width="726.2" height="292" fill="#FFFFFF"/>
+<text x="710.2" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;!DOCTYPE </tspan><tspan fill="#E50000">html</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;html&gt;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;body&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#E50000">id</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;app&quot; </tspan><tspan fill="#E50000">v-cloak</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;p </tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">seen</tspan><tspan fill="#3B3B3B">&quot; :</tspan><tspan fill="#E50000">title</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">msg</tspan><tspan fill="#3B3B3B">&quot; @</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#795E26">go</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#001080">$event</tspan><tspan fill="#3B3B3B">)&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">visible</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;p </tspan><tspan fill="#AF00DB">v-else</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">hidden</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;li </tspan><tspan fill="#AF00DB">v-for</tspan><tspan fill="#3B3B3B">=&quot;(</tspan><tspan fill="#001080">t</tspan><tspan fill="#3B3B3B">, </tspan><tspan fill="#001080">i</tspan><tspan fill="#3B3B3B">) </tspan><tspan fill="#0000FF">in </tspan><tspan fill="#001080">todos</tspan><tspan fill="#3B3B3B">&quot; :</tspan><tspan fill="#E50000">key</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">t</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#001080">id</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">v-on</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">stop</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#795E26">remove</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#001080">i</tspan><tspan fill="#3B3B3B">)&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">item</tspan><tspan fill="#800000">&lt;/li&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;input </tspan><tspan fill="#E50000">v-model</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">lazy</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">name</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;my-comp </tspan><tspan fill="#E50000">v-slot</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">item.name</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">item </tspan><tspan fill="#3B3B3B">}&quot; #[</tspan><tspan fill="#001080">dyn</tspan><tspan fill="#3B3B3B">]=&quot;</tspan><tspan fill="#001080">p</tspan><tspan fill="#3B3B3B">&quot; .</tspan><tspan fill="#E50000">prop</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;&lt;/my-comp&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;/div&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/body&gt;</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/html&gt;</tspan></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>

@@ -1,0 +1,9 @@
+<p>{{ message }}</p>
+<p>{{ a }} and {{ b }}</p>
+<p>{{
+  message
+    .split('')
+    .reverse()
+    .join('')
+}}</p>
+<div :a="'{{ notInterpolation }}'" @b="c">{{ d }}</div>

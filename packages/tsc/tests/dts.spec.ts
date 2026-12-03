@@ -16,8 +16,22 @@ defineDtsEmitTests(
 	path.resolve(__dirname, '../../../test-workspace/dts/jsx-slots'),
 	true,
 );
+defineDtsEmitTests(
+	path.resolve(__dirname, '../../../test-workspace/dts/js-script-setup'),
+	true,
+	emitted => {
+		// the codegen of a JS component declares only what its `lang="ts"` twin declares; the declaration emit of
+		// JavaScript orders the statements in its own way
+		const lines = (file: string) => emitted.get(file)?.split('\n').sort();
+		expect(lines('runtime-props.vue.d.ts')).toEqual(lines('runtime-props-ts.vue.d.ts'));
+	},
+);
 
-function defineDtsEmitTests(workspace: string, useWorkspaceTsconfig = false) {
+function defineDtsEmitTests(
+	workspace: string,
+	useWorkspaceTsconfig = false,
+	assertEmitted?: (emitted: Map<string, string>) => void,
+) {
 	const compilerOptions: ts.CompilerOptions = {
 		rootDir: workspace,
 		declaration: true,
@@ -92,9 +106,12 @@ function defineDtsEmitTests(workspace: string, useWorkspaceTsconfig = false) {
 			);
 		}
 		expect(emitted.size).toBeGreaterThan(0);
-		for (const text of emitted.values()) {
+		for (const [file, text] of emitted) {
 			expect(text).not.toContain('/// <reference');
+			const exportedInternals = text.split('\n').filter(line => /^export\b(?!\s+default\b).*\b__VLS_/.test(line));
+			expect(exportedInternals, shortenPath(file)).toEqual([]);
 		}
+		assertEmitted?.(new Map([...emitted].map(([file, text]) => [path.basename(file), normalizeNewline(text)])));
 
 		const checkFiles = new Map<string, string>(
 			[...emitted].map(([outputFile, text]) => [outputFile.slice(0, -'.d.ts'.length) + '.check.ts', text]),

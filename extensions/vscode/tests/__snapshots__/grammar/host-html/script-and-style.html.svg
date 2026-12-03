@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1187.6" height="260" viewBox="0 0 1187.6 260" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>host-html/script-and-style.html</title>
+<rect width="1187.6" height="260" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">host-html/script-and-style.html</text>
+<g transform="translate(0 28)">
+<rect width="585.8" height="232" fill="#1F1F1F"/>
+<text x="569.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">Vue</tspan><tspan fill="#D4D4D4">.</tspan><tspan fill="#DCDCAA">createApp</tspan><tspan fill="#D4D4D4">({ </tspan><tspan fill="#DCDCAA">data</tspan><tspan fill="#9CDCFE">: </tspan><tspan fill="#D4D4D4">() </tspan><tspan fill="#569CD6">=&gt; </tspan><tspan fill="#D4D4D4">({ </tspan><tspan fill="#9CDCFE">seen: </tspan><tspan fill="#569CD6">true </tspan><tspan fill="#D4D4D4">}) }).</tspan><tspan fill="#DCDCAA">mount</tspan><tspan fill="#D4D4D4">(</tspan><tspan fill="#CE9178">'#app'</tspan><tspan fill="#D4D4D4">)</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">type</tspan><tspan fill="#D4D4D4">=</tspan><tspan fill="#CE9178">&quot;text/x-template&quot; </tspan><tspan fill="#9CDCFE">id</tspan><tspan fill="#D4D4D4">=</tspan><tspan fill="#CE9178">&quot;t&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#D4D4D4">:</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#D4D4D4">=&quot;</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#D4D4D4">&quot; @</tspan><tspan fill="#9CDCFE">c</tspan><tspan fill="#D4D4D4">=&quot;</tspan><tspan fill="#9CDCFE">d</tspan><tspan fill="#D4D4D4">&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#D4D4D4">{{ </tspan><tspan fill="#9CDCFE">e </tspan><tspan fill="#D4D4D4">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">style</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#D7BA7D">.a </tspan><tspan fill="#D4D4D4">{ </tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#CE9178">red </tspan><tspan fill="#D4D4D4">}</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">style</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(601.8 28)">
+<rect width="585.8" height="232" fill="#FFFFFF"/>
+<text x="569.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#001080">Vue</tspan><tspan fill="#000000FF">.</tspan><tspan fill="#795E26">createApp</tspan><tspan fill="#000000FF">({ </tspan><tspan fill="#795E26">data</tspan><tspan fill="#001080">: </tspan><tspan fill="#000000FF">() </tspan><tspan fill="#0000FF">=&gt; </tspan><tspan fill="#000000FF">({ </tspan><tspan fill="#001080">seen: </tspan><tspan fill="#0000FF">true </tspan><tspan fill="#000000FF">}) }).</tspan><tspan fill="#795E26">mount</tspan><tspan fill="#000000FF">(</tspan><tspan fill="#A31515">'#app'</tspan><tspan fill="#000000FF">)</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">type</tspan><tspan fill="#000000FF">=</tspan><tspan fill="#0000FF">&quot;text/x-template&quot; </tspan><tspan fill="#E50000">id</tspan><tspan fill="#000000FF">=</tspan><tspan fill="#0000FF">&quot;t&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#000000FF">:</tspan><tspan fill="#E50000">a</tspan><tspan fill="#000000FF">=&quot;</tspan><tspan fill="#001080">b</tspan><tspan fill="#000000FF">&quot; @</tspan><tspan fill="#E50000">c</tspan><tspan fill="#000000FF">=&quot;</tspan><tspan fill="#001080">d</tspan><tspan fill="#000000FF">&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#000000FF">{{ </tspan><tspan fill="#001080">e </tspan><tspan fill="#000000FF">}}</tspan><tspan fill="#800000">&lt;/div&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;style&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">.a </tspan><tspan fill="#000000FF">{ </tspan><tspan fill="#E50000">color</tspan><tspan fill="#000000FF">: </tspan><tspan fill="#0451A5">red </tspan><tspan fill="#000000FF">}</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/style&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>
