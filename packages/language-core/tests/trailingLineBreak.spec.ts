@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import * as ts from 'typescript';
-import { describe, expect, test } from 'vitest';
-import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index';
+import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index.js';
 
 function generate(source: string) {
 	const language = createLanguage<string>(
@@ -100,13 +101,15 @@ describe('generated code starts on a new line after user text', () => {
 		],
 	];
 
-	test.each(cases)('%s', (_, source, userTexts = []) => {
-		const { text, ast } = generate(source);
-		expect(syntaxErrors(ast)).toEqual([]);
-		for (const userText of userTexts) {
-			expect(restOfLine(text, userText)).toBe('');
-		}
-	});
+	for (const [name, source, userTexts = []] of cases) {
+		test(name, () => {
+			const { text, ast } = generate(source);
+			assert.deepStrictEqual(syntaxErrors(ast), []);
+			for (const userText of userTexts) {
+				assert.strictEqual(restOfLine(text, userText), '');
+			}
+		});
+	}
 });
 
 test('user text continuing on the same line is not separated', () => {
@@ -114,8 +117,8 @@ test('user text continuing on the same line is not separated', () => {
 	const { text, ast } = generate(
 		`<script lang="ts">export default {}</script><script setup lang="ts">import { ref } from 'vue'ref('')\n</script>`,
 	);
-	expect(restOfLine(text, `'vue'`)).not.toBe('');
-	expect(syntaxErrors(ast)).not.toEqual([]);
+	assert.notStrictEqual(restOfLine(text, `'vue'`), '');
+	assert.notDeepStrictEqual(syntaxErrors(ast), []);
 });
 
 test('a range through the added line break maps to the end of the block', () => {
@@ -124,13 +127,13 @@ test('a range through the added line break maps to the end of the block', () => 
 	const { text, map } = generate(source);
 	const start = text.indexOf(statement);
 	const end = start + statement.length;
-	expect(text[end]).toBe('\n');
+	assert.strictEqual(text[end], '\n');
 
 	// TypeScript replaces or removes a statement together with its line break.
 	const ranges = [...map.toSourceRange(start, end + 1, false)];
-	expect(ranges.map(([sourceStart, sourceEnd]) => source.slice(sourceStart, sourceEnd))).toEqual([statement]);
+	assert.deepStrictEqual(ranges.map(([sourceStart, sourceEnd]) => source.slice(sourceStart, sourceEnd)), [statement]);
 
 	// The end of the block first resolves before the line break, where completions are requested.
 	const [location] = map.toGeneratedLocation(source.indexOf('</script>'));
-	expect(location?.[0]).toBe(end);
+	assert.strictEqual(location?.[0], end);
 });
