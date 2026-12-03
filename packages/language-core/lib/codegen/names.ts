@@ -22,6 +22,7 @@ const raw = {
 	src: '',
 	template: '',
 
+	Elements: '',
 	Emit: '',
 	EmitProps: '',
 	GlobalComponents: '',
@@ -58,7 +59,6 @@ const raw = {
 	vSlot: '',
 
 	ConstructorOverloads: '',
-	Elements: '',
 	EmitsToProps: '',
 	EventArgs: '',
 	ExtractComponentContext: '',
