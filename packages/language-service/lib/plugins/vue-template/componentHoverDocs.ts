@@ -49,7 +49,7 @@ export function formatTable(meta: ComponentMeta) {
 			table += `<tr>
 											<td>${printName(p, modelProps.has(p))}</td>
 											<td>${printDescription(p)}</td>
-											<td>${p.default ? `<code>${p.default}</code>` : ''}</td>
+											<td>${p.default ? printCode(p.default) : ''}</td>
 										</tr>\n`;
 		}
 		tableContents.push(table);
@@ -93,7 +93,7 @@ export function formatTable(meta: ComponentMeta) {
 	return `<table>\n${tableContents.join(`\n${tableGap}\n`)}\n</table>`;
 
 	function printName(meta: { name: string; tags: { name: string }[]; required?: boolean }, model?: boolean) {
-		let name = meta.name;
+		let name = escapeText(meta.name);
 		if (meta.tags.some(tag => tag.name === 'deprecated')) {
 			name = `<del>${name}</del>`;
 		}
@@ -107,7 +107,7 @@ export function formatTable(meta: ComponentMeta) {
 	}
 
 	function printDescription(meta: { description?: string; type: string }) {
-		let desc = `<code>${meta.type}</code>`;
+		let desc = printCode(meta.type);
 		if (meta.description) {
 			// blank line for terminate HTML to support markdown
 			// see: https://github.github.com/gfm/#example-118
@@ -116,6 +116,20 @@ export function formatTable(meta: ComponentMeta) {
 		}
 		return desc;
 	}
+
+	function printCode(text: string) {
+		// on one line: a blank line would end the HTML block
+		return `<code>${escapeText(text.replace(/\s+/g, ' '))}</code>`;
+	}
+}
+
+/**
+ * Types, default values and names are source text, but the table is HTML and, next to a description, Markdown:
+ * unescaped, `Record<string, number>` loses `<string, number>` as an unknown tag, and `__a__` becomes bold.
+ * A character reference is taken literally by both.
+ */
+function escapeText(text: string) {
+	return text.replace(/[&<>*_`~[\]\\]/g, char => `&#${char.charCodeAt(0)};`);
 }
 
 /**

@@ -118,3 +118,18 @@ test('formatTable closes a code block that ends a description', () => {
 	// a closing fence followed by `<br>` on its line does not close the block, which then takes the rest of the table
 	expect(table.split('\n')).toContain('```');
 });
+
+test('formatTable keeps the characters of types, defaults and names that HTML or Markdown would take', () => {
+	const table = formatTable(component({
+		props: [
+			prop('map', { type: 'Record<string, number>', default: 'new Map<string, number>()' }),
+			prop('data-<x>', { type: '`on${Capitalize<string>}` | __a__', description: 'A description.' }),
+			prop('fn', { type: 'string', default: '() => {\n\n\treturn 1 & 2;\n}' }),
+		],
+	}));
+	expect(table).toContain('<code>Record&#60;string, number&#62;</code>');
+	expect(table).toContain('<code>new Map&#60;string, number&#62;()</code>');
+	expect(table).toContain('<td>data-&#60;x&#62;</td>');
+	expect(table).toContain('<code>&#96;on${Capitalize&#60;string&#62;}&#96; | &#95;&#95;a&#95;&#95;</code>');
+	expect(table).toContain('<code>() =&#62; { return 1 &#38; 2; }</code>');
+});
