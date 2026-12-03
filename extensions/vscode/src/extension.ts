@@ -62,9 +62,6 @@ export = defineExtension(() => {
 	const activeTextEditor = useActiveTextEditor();
 	const visibleTextEditors = useVisibleTextEditors();
 	const { stop } = watch([activeTextEditor, isWorkspacePrepared], () => {
-		if (!isWorkspacePrepared.value) {
-			return;
-		}
 		if (
 			!visibleTextEditors.value.some(
 				editor => config.server.includeLanguages.includes(editor.document.languageId),
