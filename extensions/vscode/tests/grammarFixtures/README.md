@@ -88,6 +88,8 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template/script-in-template-open-tag-multi-line-one-line-body.vue` | a `type="module"` script in the template with a multi-line open tag and the body on one line | new |
 | `template/directive-argument-pieces.vue`, `template-pug/directive-argument-pieces.vue` | an argument with a `v-` or `[…]` piece after `:`, `@`, `#` or `.` (`:a:v-b`, `:a[b]`, `:a.b:v-c`, `v-if:a[b]`) | new |
 | `sfc/entities.vue` | character references outside and inside the template | new |
+| `template/doctype.vue`, `template/doctype-public-identifier.vue`, `template/doctype-multi-line.vue`, `sfc/doctype.vue`, `template/script-in-template-type-doctype.vue` | `<!DOCTYPE html>` in the template (first, after an element, in each letter case, with a public identifier and a system literal in quotes, over lines, nested), between the blocks, and in an x-template script | new |
+| `template/entities.vue`, `template/entities-legacy-names.vue`, `template/entities-attribute-value.vue` | character references in text and in attribute values: known and misspelt names, numeric forms, the legacy names without `;` (`&amp`, `&noti;`, `&ampx`) and, in a value, a legacy name before `=`, a letter or a digit | new |
 | `sfc/root-comment-options.vue` | root comments that set compiler options (`<!-- @strictTemplates true -->`) | new |
 | `sfc/lang-unquoted-*.vue` | `lang=ts`, `lang=scss`, `lang=less`, `lang=stylus`, `lang=pug` without quotes select the dialect, one file per block | new |
 | `style/single-line-langs.vue`, `style/single-line-attrs.vue`, `style/single-line-attrs-close-next-line.vue`, `style/open-tag-multi-line-langs.vue`, `style/lang-sass-open-tag-multi-line.vue` | the one-line and multi-line open tag for every style `lang`, with attributes, the close tag on the next line | new |
@@ -127,11 +129,12 @@ a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws mar
 ## Measured coverage
 
 Measured on the generated grammars (`vue.tmLanguage.json` and the two injection grammars `vue.directives` /
-`vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 221 rules
-that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the fixtures enter
-**221**; of the 913 numbered capture groups of those rules, **906** match text. The 7 that never do are the `v-` arm
-of an attribute-name piece: the arm before it (a word) already matches every `v-…` piece, so no input reaches it.
-Before the files marked "new" without an issue number were added, the fixtures entered 82 of the 221 rules.
+`vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 296 rules
+that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the `.vue` fixtures
+enter **288**, and all 999 numbered capture groups of those rules match text. The 8 others are the one-line body of a
+block in a language the test has no grammar for (`json5`, `yaml`, `toml`, `graphql`, `stylus`, `postcss`, `sass`, and a
+custom block without `lang`): VS Code skips a rule whose only pattern is an `include` it cannot resolve. The fixtures
+hold those shapes; with stand-in grammars for those languages the rules are entered.
 
 ### Not in the count
 
