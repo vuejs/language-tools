@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1234.4" height="180" viewBox="0 0 1234.4 180" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>host-html/open-tag-multi-line.html</title>
+<rect width="1234.4" height="180" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">host-html/open-tag-multi-line.html</text>
+<g transform="translate(0 28)">
+<rect width="609.2" height="152" fill="#1F1F1F"/>
+<text x="593.2" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">&quot;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#CCCCCC">&quot;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">c </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template </tspan><tspan fill="#9CDCFE">v-slot</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">item.name</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">item </tspan><tspan fill="#CCCCCC">}&quot;</tspan><tspan fill="#808080">&gt;&lt;</tspan><tspan fill="#569CD6">b</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">item </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">b</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(625.2 28)">
+<rect width="609.2" height="152" fill="#FFFFFF"/>
+<text x="593.2" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;div</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">a</tspan><tspan fill="#3B3B3B">&quot;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">b</tspan><tspan fill="#3B3B3B">&quot;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">c </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/div&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template </tspan><tspan fill="#E50000">v-slot</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">item.name</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">item </tspan><tspan fill="#3B3B3B">}&quot;</tspan><tspan fill="#800000">&gt;&lt;b&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">item </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/b&gt;&lt;/template&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>
