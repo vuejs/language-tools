@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ComponentMeta, PropertyMeta } from 'vue-component-meta';
-import { formatJSDoc, supportsHtmlTable } from '../lib/plugins/vue-template/componentHoverDocs';
+import { formatJSDoc, formatTable, supportsHtmlTable } from '../lib/plugins/vue-template/componentHoverDocs';
 
 function prop(name: string, fields: Partial<PropertyMeta> = {}) {
 	return { name, description: '', type: 'string', global: false, required: false, tags: [], ...fields };
@@ -109,4 +109,12 @@ interface Exposed {
 }
 \`\`\``,
 	);
+});
+
+test('formatTable closes a code block that ends a description', () => {
+	const table = formatTable(component({
+		props: [prop('run', { description: 'Runs it:\n```ts\nrun()\n```' })],
+	}));
+	// a closing fence followed by `<br>` on its line does not close the block, which then takes the rest of the table
+	expect(table.split('\n')).toContain('```');
 });
