@@ -1,10 +1,11 @@
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { afterEach, describe, it } from 'node:test';
 import * as ts from 'typescript';
-import { afterEach, describe, expect, it } from 'vitest';
-import { CompilerOptionsResolver } from '../lib/compilerOptions';
-import { createPlugins } from '../lib/plugins';
+import { CompilerOptionsResolver } from '../lib/compilerOptions.js';
+import { createPlugins } from '../lib/plugins.js';
 
 const PLUGIN_NAME = '@fixture/vue-language-plugin-pug';
 
@@ -76,7 +77,7 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: [PLUGIN_NAME] }, clientDir);
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.plugins).toHaveLength(1);
+		assert.strictEqual(vueCompilerOptions.plugins.length, 1);
 
 		const instances = createPlugins({
 			modules: {
@@ -90,7 +91,7 @@ describe('CompilerOptionsResolver', () => {
 		});
 		const pugPlugin = instances.find(plugin => plugin.name === PLUGIN_NAME);
 
-		expect(pugPlugin?.compileSFCTemplate?.('pug', '', {})).toEqual({
+		assert.deepStrictEqual(pugPlugin?.compileSFCTemplate?.('pug', '', {}), {
 			ast: { tag: 'client' },
 			code: '',
 			preamble: '',
@@ -108,7 +109,7 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: ['@fixture/base'] }, baseDir);
 		resolver.addConfig({ plugins: ['@fixture/app'] }, appDir);
 
-		expect(resolver.build().plugins.map(plugin => plugin.name)).toEqual(['appPlugin']);
+		assert.deepStrictEqual(resolver.build().plugins.map(plugin => plugin.name), ['appPlugin']);
 	});
 
 	it('keeps the inherited plugins when a config does not declare them', () => {
@@ -122,8 +123,8 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ strictTemplates: true }, appDir);
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.plugins.map(plugin => plugin.name)).toEqual(['basePlugin']);
-		expect(vueCompilerOptions.checkUnknownProps).toBe(true);
+		assert.deepStrictEqual(vueCompilerOptions.plugins.map(plugin => plugin.name), ['basePlugin']);
+		assert.strictEqual(vueCompilerOptions.checkUnknownProps, true);
 	});
 
 	it('clears the inherited plugins with an empty array', () => {
@@ -136,7 +137,7 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: ['@fixture/base'] }, baseDir);
 		resolver.addConfig({ plugins: [] }, appDir);
 
-		expect(resolver.build().plugins).toEqual([]);
+		assert.deepStrictEqual(resolver.build().plugins, []);
 	});
 
 	it('keeps every plugin exported by a single module', () => {
@@ -146,7 +147,7 @@ describe('CompilerOptionsResolver', () => {
 		const resolver = new CompilerOptionsResolver(ts, () => undefined);
 		resolver.addConfig({ plugins: ['@fixture/multi'] }, tmpDir);
 
-		expect(resolver.build().plugins.map(plugin => plugin.name)).toEqual(['firstPlugin', 'secondPlugin']);
+		assert.deepStrictEqual(resolver.build().plugins.map(plugin => plugin.name), ['firstPlugin', 'secondPlugin']);
 	});
 
 	it('has no plugins when no config declares them', () => {
@@ -155,6 +156,6 @@ describe('CompilerOptionsResolver', () => {
 		const resolver = new CompilerOptionsResolver(ts, () => undefined);
 		resolver.addConfig({ strictTemplates: true }, tmpDir);
 
-		expect(resolver.build().plugins).toEqual([]);
+		assert.deepStrictEqual(resolver.build().plugins, []);
 	});
 });
