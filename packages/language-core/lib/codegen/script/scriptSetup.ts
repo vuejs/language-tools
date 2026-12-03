@@ -179,6 +179,7 @@ export function* generateSetupFunction(
 		for (const { defaultValue, defaultMethod } of scriptSetupRanges.defineModel) {
 			// infer the parameter from the props instead of annotating it, so that
 			// `props => ...` and typed models (checked against `(props: Data) => T`) work
+			// the props are read in a function: `defineModel` may come before `defineProps`
 			if (defaultValue) {
 				transforms.push(
 					// the leading parenthesis keeps the helper name off the mapped start of `props => ...`
@@ -186,7 +187,7 @@ export function* generateSetupFunction(
 						yield `(${names.asDefaultFactory}(`;
 					}),
 					insert(defaultValue.end, function*() {
-						yield `, ${propsName}))`;
+						yield `, () => ${propsName}))`;
 					}),
 				);
 			}
@@ -200,7 +201,7 @@ export function* generateSetupFunction(
 						yield `function`;
 					}),
 					insert(defaultMethod.end, function*() {
-						yield `, ${propsName})`;
+						yield `, () => ${propsName})`;
 					}),
 				);
 			}
@@ -640,7 +641,7 @@ function* generateModels(
 			defaultCodes.push(
 				`'${propName}': ${
 					defineProps
-						? `${names.asDefaultFactory}(${defaultText}, ${
+						? `${names.asDefaultFactory}(${defaultText}, () => ${
 							defineProps.name && identifierRE.test(defineProps.name) ? defineProps.name : names.props
 						})`
 						: defaultText
