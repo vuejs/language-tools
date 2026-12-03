@@ -218,6 +218,15 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
 "
 `;
 
+exports[`Input: js-component/template-ref.vue, Output: js-component/template-ref.vue.d.ts 1`] = `
+"declare const _default: typeof __VLS_export;
+export default _default;
+declare const __VLS_export: import("vue").DefineComponent<{}, {
+    child: Readonly<import("vue").ShallowRef<any, any>>;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+"
+`;
+
 exports[`Input: js-script-setup/runtime-props.vue, Output: js-script-setup/runtime-props.vue.d.ts 1`] = `
 "declare const _default: typeof __VLS_export;
 export default _default;
@@ -1026,6 +1035,28 @@ export interface MySlots {
     }) => VNode[];
     'no-bind': () => VNode[];
 }
+"
+`;
+
+exports[`Input: template-refs/component.vue, Output: template-refs/component.vue.d.ts 1`] = `
+"declare const __VLS_template: () => {
+    __VLS_Slots: {
+        default?: (props: {}) => any;
+    };
+    __VLS_TemplateRefs: {
+        container: HTMLDivElement;
+    };
+};
+type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
+declare const __VLS_base: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
+declare const _default: typeof __VLS_export;
+export default _default;
+type __VLS_WithSlots<T, S> = T & {
+    new (): {
+        $slots: S;
+    };
+};
 "
 `;
 

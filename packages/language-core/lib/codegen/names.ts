@@ -22,6 +22,7 @@ const raw = {
 	src: '',
 	template: '',
 
+	Elements: '',
 	Emit: '',
 	EmitProps: '',
 	GlobalComponents: '',
@@ -33,7 +34,6 @@ const raw = {
 	Props: '',
 	PublicProps: '',
 	RootEl: '',
-	RuntimeProps: '',
 	SetupResult: '',
 	Slots: '',
 	StyleModules: '',
@@ -41,6 +41,7 @@ const raw = {
 	TemplateRefs: '',
 
 	// #region template helpers
+	asDefaultFactory: '',
 	asFunctionalComponent0: '',
 	asFunctionalComponent1: '',
 	asFunctionalDirective: '',
@@ -58,7 +59,6 @@ const raw = {
 	vSlot: '',
 
 	ConstructorOverloads: '',
-	Elements: '',
 	EmitsToProps: '',
 	EventArgs: '',
 	ExtractComponentContext: '',

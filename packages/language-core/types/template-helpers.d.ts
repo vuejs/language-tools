@@ -7,7 +7,6 @@ declare global {
 		dir: any;
 	};
 
-	type __VLS_Elements = __VLS_SpreadMerge<SVGElementTagNameMap, HTMLElementTagNameMap>;
 	type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
 	type __VLS_PickNotAny<A, B> = __VLS_IsAny<A> extends true ? B : A;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
@@ -143,6 +142,8 @@ declare global {
 		: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
 	function __VLS_vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
 	function __VLS_nonNull<T>(value: T): NonNullable<T>;
+	function __VLS_asDefaultFactory<P, R>(factory: (props: P) => R, props: P): (props?: any) => R;
+	function __VLS_asDefaultFactory<T>(value: T, props: unknown): T;
 	function __VLS_asFunctionalDirective<T, ObjectDirective>(
 		dir: T,
 		od: ObjectDirective,
@@ -188,8 +189,10 @@ declare global {
 	function __VLS_omit<T, K>(target: T, props: K): Omit<T, keyof K>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
 	// What the template reads of a setup binding: a ref unwraps to its value.
-	// `Ref` is passed by the caller: this file cannot import vue.
-	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
+	// `Ref` is passed by the caller: this file cannot import vue. The false
+	// branch is a TS 5.0-safe `NoInfer`: a generic function binding must not
+	// fix the type parameters of the component it is passed to.
+	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : [T][T extends any ? 0 : never];
 	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
 	// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
 	// members and a write takes the write types of the members left. A type, so that the binding is only queried,
