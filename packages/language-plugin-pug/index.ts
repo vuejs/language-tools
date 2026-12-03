@@ -3,9 +3,11 @@ import type * as CompilerDOM from '@vue/compiler-dom';
 import type { VueLanguagePlugin } from '@vue/language-core';
 import { baseParse } from './lib/baseParse';
 
-const classRegex = /^class\s*=/;
+const classRE = /^class\s*=/;
 
 const plugin: VueLanguagePlugin = ({ modules }) => {
+	const { allCodeFeatures, codeFeatures, compileTemplate } = modules['@vue/language-core'];
+
 	return {
 		name: require('./package.json').name,
 
@@ -31,21 +33,13 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 					ir.template.content,
 					ir.template.name,
 					0,
-					{
-						verification: true,
-						completion: true,
-						semantic: true,
-						navigation: true,
-						structure: true,
-						format: true,
-					},
+					codeFeatures?.full ?? allCodeFeatures,
 				]);
 			}
 		},
 
 		compileSFCTemplate(lang, template, options) {
 			if (lang === 'pug') {
-				const { compileTemplate } = modules['@vue/language-core'];
 				let parsed: ReturnType<typeof baseParse>;
 				let baseOffset = 0;
 
@@ -62,12 +56,14 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 				}
 
 				const map = new SourceMap(parsed.mappings);
+				// a position is converted once, also when a warning or an error shares it with the AST
+				const visited = new Set<object>();
 				let ast = compileTemplate(parsed.htmlCode, {
 					...options,
 					onWarn(warning) {
 						if (warning.loc) {
-							warning.loc.start.offset = toPugOffset(warning.loc.start.offset);
-							warning.loc.end.offset = toPugOffset(warning.loc.end.offset);
+							convertPosition(warning.loc.start);
+							convertPosition(warning.loc.end);
 						}
 						options.onWarn?.(warning);
 					},
@@ -75,19 +71,18 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 						// #5099
 						if (
 							error.code === 2 satisfies CompilerDOM.ErrorCodes.DUPLICATE_ATTRIBUTE
-							&& classRegex.test(parsed.htmlCode.slice(error.loc?.start.offset))
+							&& classRE.test(parsed.htmlCode.slice(error.loc?.start.offset))
 						) {
 							return;
 						}
 						if (error.loc) {
-							error.loc.start.offset = toPugOffset(error.loc.start.offset);
-							error.loc.end.offset = toPugOffset(error.loc.end.offset);
+							convertPosition(error.loc.start);
+							convertPosition(error.loc.end);
 						}
 						options.onError?.(error);
 					},
 				});
 
-				const visited = new Set<object>();
 				visit(ast);
 
 				return {
@@ -103,13 +98,19 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 							if (visited.has(value)) {
 								continue;
 							}
-							visited.add(value);
 							if ('offset' in value && typeof value.offset === 'number') {
-								const originalOffset = value.offset;
-								value.offset = toPugOffset(originalOffset);
+								convertPosition(value);
 							}
+							visited.add(value);
 							visit(value);
 						}
+					}
+				}
+
+				function convertPosition(position: { offset: number }) {
+					if (!visited.has(position)) {
+						visited.add(position);
+						position.offset = toPugOffset(position.offset);
 					}
 				}
 

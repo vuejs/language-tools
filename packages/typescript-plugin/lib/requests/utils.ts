@@ -134,6 +134,8 @@ function searchDefaultImportIdentifier(
 	}
 }
 
+export const booleanExceptionProps = new Set(['class', 'style']);
+
 export function hasBooleanType(ts: typeof import('typescript'), type: ts.Type): boolean {
 	if (type.flags & ts.TypeFlags.BooleanLike) {
 		return true;
@@ -181,5 +183,33 @@ function* binaryVisit(
 			yield* binaryVisit(ts, sourceFile, node, position);
 			return;
 		}
+	}
+}
+
+/**
+ * The expression by which the template reads the setup binding `id`: `__VLS_unwrap(id, ...)[0]` or `id.value`.
+ * The identifier alone keeps the type of the binding, a `Ref` for a ref that the template reads unwrapped.
+ */
+export function getTemplateBindingRead(
+	ts: typeof import('typescript'),
+	id: ts.Identifier,
+): ts.Expression | undefined {
+	const { parent } = id;
+	if (
+		ts.isCallExpression(parent)
+		&& parent.arguments[0] === id
+		&& ts.isIdentifier(parent.expression)
+		&& parent.expression.text === names.unwrap
+		&& ts.isElementAccessExpression(parent.parent)
+		&& parent.parent.expression === parent
+	) {
+		return parent.parent;
+	}
+	if (
+		ts.isPropertyAccessExpression(parent)
+		&& parent.expression === id
+		&& parent.name.text === 'value'
+	) {
+		return parent;
 	}
 }

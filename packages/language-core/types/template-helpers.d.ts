@@ -1,7 +1,12 @@
 declare global {
-	const __VLS_directiveBindingRestFields: { instance: null; oldValue: null; modifiers: any; dir: any };
+	const __VLS_directiveBindingRestFields: {
+		instance: null;
+		oldValue: null;
+		value: undefined;
+		modifiers: any;
+		dir: any;
+	};
 
-	type __VLS_Elements = __VLS_SpreadMerge<SVGElementTagNameMap, HTMLElementTagNameMap>;
 	type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
 	type __VLS_PickNotAny<A, B> = __VLS_IsAny<A> extends true ? B : A;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
@@ -10,6 +15,7 @@ declare global {
 		LocalComponents,
 		GlobalComponents,
 		Self,
+		Strict extends boolean,
 		N1 extends string,
 		N2 extends string = N1,
 		N3 extends string = N1,
@@ -20,26 +26,18 @@ declare global {
 		: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 		: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 		: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
-		: {};
-	type __VLS_FunctionalComponentCtx<T, K> = __VLS_PickNotAny<
+		: Strict extends true ? {}
+		: { [K in N0]: new(...args: any) => Record<string, any> };
+	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 		'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
-		T extends (props: any, ctx: infer Ctx) => any ? Ctx : any
+		T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any
 	>;
-	type __VLS_FunctionalComponentProps<T, K> = '__ctx' extends keyof __VLS_PickNotAny<K, {}>
+	type __VLS_ExtractComponentProps<T, K> = '__ctx' extends keyof __VLS_PickNotAny<K, {}>
 		? K extends { __ctx?: { props?: infer P } } ? NonNullable<P> : never
 		: T extends (props: infer P, ...args: any) => any ? P
 		: {};
-	type __VLS_FunctionalComponent0<T> = (props: T extends { $props: infer Props } ? Props : {}, ctx?: any) => {
-		__ctx?: {
-			attrs?: any;
-			slots?: T extends { $slots: infer Slots } ? Slots : Record<string, any>;
-			emit?: T extends { $emit: infer Emit } ? Emit : {};
-			props?: typeof props;
-			expose?: (exposed: T) => void;
-		};
-	};
-	type __VLS_FunctionalComponent1<T> = (
-		props: (T extends { $props: infer Props } ? Props : {}) & Record<string, unknown>,
+	type __VLS_FunctionalComponent<T, P = {}> = (
+		props: (T extends { $props: infer Props } ? Props : {}) & P,
 		ctx?: any,
 	) => {
 		__ctx?: {
@@ -50,20 +48,34 @@ declare global {
 			expose?: (exposed: T) => void;
 		};
 	};
-	type __VLS_IsFunction<T, K> = K extends keyof T ? __VLS_IsAny<T[K]> extends false ? unknown extends T[K] ? false
-			: true
-		: false
+	type __VLS_IsFunction<T, K> = K extends keyof T ? unknown extends T[K] ? false
+		: true
 		: false;
-	type __VLS_NormalizeComponentEvent<
+	type __VLS_ResolveEvent<
 		Props,
 		Emits,
-		onEvent extends keyof Props,
-		Event extends keyof Emits,
-		CamelizedEvent extends keyof Emits,
-	> = __VLS_IsFunction<Props, onEvent> extends true ? Props
-		: __VLS_IsFunction<Emits, Event> extends true ? { [K in onEvent]?: Emits[Event] }
-		: __VLS_IsFunction<Emits, CamelizedEvent> extends true ? { [K in onEvent]?: Emits[CamelizedEvent] }
+		onEvent extends string,
+		Event extends string,
+		CamelizedEvent extends string,
+		HyphenatedEvent extends string,
+	> = __VLS_IsFunction<Props, onEvent> extends true ? Pick<Props, onEvent & keyof Props>
+		: __VLS_IsFunction<Emits, Event> extends true ? { [K in onEvent]?: Emits[Event & keyof Emits] }
+		: __VLS_IsFunction<Emits, CamelizedEvent> extends true ? { [K in onEvent]?: Emits[CamelizedEvent & keyof Emits] }
+		: __VLS_IsFunction<Emits, HyphenatedEvent> extends true ? { [K in onEvent]?: Emits[HyphenatedEvent & keyof Emits] }
 		: Props;
+	// the rest parameter `$event` of an inline handler is destructured from, as if it were contextually typed by `T[K]`:
+	// the parameters of the handler (`[undefined?]` for none), or `any[]` without one handler signature
+	// (no such property, or overloads or union members of different parameters);
+	// the parameters of each signature are wrapped, so a union of tuples in one signature stays one signature
+	type __VLS_EventArgs<T, K extends PropertyKey> = K extends keyof T
+		? __VLS_IsAny<T[K]> extends true ? any[] : __VLS_HandlerArgs<__VLS_HandlerParameters<NonNullable<T[K]>>>
+		: any[];
+	type __VLS_HandlerParameters<F> = F extends unknown
+		? __VLS_OverloadUnion<F> extends infer S ? S extends (...args: infer P) => any ? [P] : never : never
+		: never;
+	type __VLS_HandlerArgs<W> = [W] extends [never] ? any[]
+		: [W] extends [__VLS_UnionToIntersection<W>] ? W extends [infer P] ? P extends [] ? [undefined?] : P : never
+		: any[];
 	// fix https://github.com/vuejs/language-tools/issues/926
 	type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends
 		((arg: infer P) => unknown) ? P : never;
@@ -104,47 +116,96 @@ declare global {
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
-	type __VLS_ResolveDirectives<T> = {
-		[K in keyof T & string as `v${Capitalize<K>}`]: T[K];
+	// The entries of a `directives` option by the names of `Searched`, each the entry of the first key in its list that
+	// the option has; the names and keys are given by the template, which searches the keys like Vue does.
+	type __VLS_ResolveDirectives<T, Searched extends Record<string, string[]>> = {
+		[N in keyof Searched as [__VLS_FirstKey<T, Searched[N]>] extends [never] ? never : N]: T[
+			__VLS_FirstKey<T, Searched[N]> & keyof T
+		];
 	};
+	type __VLS_FirstKey<T, Keys> = Keys extends [infer K, ...infer Rest] ? K extends keyof T ? K : __VLS_FirstKey<T, Rest>
+		: never;
 	type __VLS_PrettifyGlobal<T> = (T extends any ? { [K in keyof T]: T[K] } : { [K in keyof T as K]: T[K] }) & {};
 
-	function __VLS_vFor<T>(source: T): T extends number ? [number, number][]
+	// hooks are called with their own arity; those taking fewer than (el, binding) are padded so the binding can be passed
+	type __VLS_DirectiveHook<F> = F extends (...args: infer A) => infer R
+		? A['length'] extends 0 | 1 ? (el: A[0], binding: unknown) => R : OmitThisParameter<F>
+		: F;
+	type __VLS_DirectiveHookArgsRest<F> = F extends (...args: [any, any, ...infer Rest]) => any
+		? { [K in keyof Rest]: never }
+		: [];
+
+	function __VLS_vFor<const T>(source: T): T extends number ? [number, number][]
 		: T extends string ? [string, number][]
-		: T extends readonly (infer U)[] ? [U, number][]
-		: T extends Iterable<infer V> ? [V, number][]
+		: T extends readonly any[] ? (T extends readonly (infer U)[] ? [U, number] : never)[]
+		: T extends Iterable<any> ? (T extends Iterable<infer V> ? [V, number] : never)[]
 		: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
 	function __VLS_vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
+	function __VLS_nonNull<T>(value: T): NonNullable<T>;
+	function __VLS_asDefaultFactory<P, R>(factory: (props: P) => R, props: () => P): (props?: any) => R;
+	function __VLS_asDefaultFactory<T>(value: T, props: unknown): T;
 	function __VLS_asFunctionalDirective<T, ObjectDirective>(
 		dir: T,
 		od: ObjectDirective,
-	): T extends ObjectDirective ? NonNullable<
-			T[keyof T & ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted')]
-		>
-		: T extends (...args: any) => any ? T
-		: (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void;
-	function __VLS_asFunctionalComponent0<T, K = T extends new(...args: any) => any ? InstanceType<T> : unknown>(
+	): __VLS_DirectiveHook<
+		T extends ObjectDirective ? NonNullable<
+				T[
+					keyof T & ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted')
+				]
+			>
+			: T extends (...args: any) => any ? T
+			: (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void
+	>;
+	// the longest rest among a union of hooks
+	function __VLS_directiveHookArgsRest<F>(
+		hook: F,
+	): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
+		: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
+		: [];
+	function __VLS_asFunctionalComponent0<T, K>(
 		t: T,
-		instance?: K,
-	): T extends new(...args: any) => any ? __VLS_FunctionalComponent0<K>
+		instance: K,
+	): T extends new(...args: any) => any ? __VLS_FunctionalComponent<K>
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
-		: __VLS_FunctionalComponent0<{}>;
-	function __VLS_asFunctionalComponent1<T, K = T extends new(...args: any) => any ? InstanceType<T> : unknown>(
+		: __VLS_FunctionalComponent<{}>;
+	function __VLS_asFunctionalComponent1<T, K>(
 		t: T,
-		instance?: K,
-	): T extends new(...args: any) => any ? __VLS_FunctionalComponent1<K>
+		instance: K,
+	): T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, Record<string, unknown>>
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
-		: __VLS_FunctionalComponent1<{}>;
+		: __VLS_FunctionalComponent<{}, Record<string, unknown>>;
+	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
 	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any>(
 		t: T,
-	): 2 extends Parameters<T>['length'] ? [any] : [];
+	): __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
 	function __VLS_asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;
 	function __VLS_asFunctionalElement1<T>(tag: T, endTag?: T): (attrs: T & Record<string, unknown>) => void;
-	function __VLS_asFunctionalSlot<S>(slot: S): S extends () => infer R ? (props: {}) => R : NonNullable<S>;
+	function __VLS_asFunctionalSlot<S>(
+		slot: S,
+	): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)
+		: (S extends null | undefined ? never : S & ((props: S) => any));
 	function __VLS_omit<T, K>(target: T, props: K): Omit<T, keyof K>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
+	// What the template reads of a setup binding: a ref unwraps to its value.
+	// `Ref` is passed by the caller: this file cannot import vue. The false
+	// branch is a TS 5.0-safe `NoInfer`: a generic function binding must not
+	// fix the type parameters of the component it is passed to.
+	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : [T][T extends any ? 0 : never];
+	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
+	// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
+	// members and a write takes the write types of the members left. A type, so that the binding is only queried,
+	// never read (a `const` enum).
+	type __VLS_WithDotValue<T, Ref> = __VLS_WithDotValueOf<T, Ref, Exclude<T, Ref>>;
+	// Distributes over the members of `T`; `NonRef`, its members that are not refs, is taken before distributing.
+	type __VLS_WithDotValueOf<T, Ref, NonRef> = T extends Ref ? T : { value: NonRef };
+	// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
+	// the false-branch `T` is the distributed type parameter, which no longer
+	// counts as `T` appearing at the top level of the return type. The result
+	// is boxed and read through `[0]`, as TS resolves a generic to its
+	// constraint on element accesses but not on call results.
+	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): [__VLS_Unwrap<T, Ref>];
 }
 
 export {};

@@ -1,7 +1,7 @@
 import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { getNodeText, getStartEnd } from '../utils/shared';
-import { getClosestMultiLineCommentRange, parseBindingRanges } from './utils';
+import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './utils';
 
 export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
 
@@ -26,8 +26,6 @@ export function parseScriptRanges(
 		}
 		| undefined;
 
-	const { bindings, components } = parseBindingRanges(ts, sourceFile, vueCompilerOptions.extensions);
-
 	ts.forEachChild(sourceFile, child => {
 		if (ts.isExportAssignment(child)) {
 			exportDefault = {
@@ -44,9 +42,8 @@ export function parseScriptRanges(
 	});
 
 	return {
+		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
 		exportDefault,
-		bindings,
-		components,
 	};
 }
 
@@ -57,9 +54,8 @@ export function parseOptionsFromExtression(
 ) {
 	let obj: ts.ObjectLiteralExpression | undefined;
 
-	while (isAsExpression(ts, exp) || ts.isParenthesizedExpression(exp)) { // fix https://github.com/vuejs/language-tools/issues/1882
-		exp = exp.expression;
-	}
+	// #1882
+	exp = getUnwrappedExpression(ts, exp);
 
 	if (ts.isObjectLiteralExpression(exp)) {
 		obj = exp;
@@ -73,7 +69,7 @@ export function parseOptionsFromExtression(
 
 	if (obj) {
 		let componentsOptionNode: ts.ObjectLiteralExpression | undefined;
-		let directivesOptionNode: ts.ObjectLiteralExpression | undefined;
+		let directivesOptionNode: ts.Expression | undefined;
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
 		ts.forEachChild(obj, node => {
@@ -82,7 +78,7 @@ export function parseOptionsFromExtression(
 				if (name === 'components' && ts.isObjectLiteralExpression(node.initializer)) {
 					componentsOptionNode = node.initializer;
 				}
-				else if (name === 'directives' && ts.isObjectLiteralExpression(node.initializer)) {
+				else if (name === 'directives') {
 					directivesOptionNode = node.initializer;
 				}
 				else if (name === 'name' && ts.isStringLiteral(node.initializer)) {
@@ -91,6 +87,9 @@ export function parseOptionsFromExtression(
 				else if (name === 'inheritAttrs') {
 					inheritAttrsOption = _getNodeText(node.initializer);
 				}
+			}
+			else if (ts.isShorthandPropertyAssignment(node) && _getNodeText(node.name) === 'directives') {
+				directivesOptionNode = node.name;
 			}
 		});
 		return {
@@ -114,9 +113,4 @@ export function parseOptionsFromExtression(
 	function _getNodeText(node: ts.Node) {
 		return getNodeText(ts, node, sourceFile);
 	}
-}
-
-// isAsExpression is missing in tsc
-function isAsExpression(ts: typeof import('typescript'), node: ts.Node): node is ts.AsExpression {
-	return node.kind === ts.SyntaxKind.AsExpression;
 }

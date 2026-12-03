@@ -7,7 +7,6 @@ import { buildMappings } from '../utils/buildMappings';
 
 export class VueEmbeddedCode {
 	public parentCodeId?: string;
-	public linkedCodeMappings: Mapping[] = [];
 	public embeddedCodes: VueEmbeddedCode[] = [];
 
 	constructor(
@@ -54,7 +53,6 @@ export function useEmbeddedCodes(
 					const virtualCode: VirtualCode = {
 						id: code.id,
 						languageId: resolveCommonLanguageId(code.lang),
-						linkedCodeMappings: code.linkedCodeMappings,
 						snapshot,
 						mappings,
 						embeddedCodes: [],
@@ -188,7 +186,7 @@ export function useEmbeddedCodes(
 			];
 		}));
 		const newMappings: typeof mappings = [];
-		const tokenMappings = new Map<symbol, Mapping>();
+		const tokenMappings = new Map<symbol, Mapping<VueCodeInformation>>();
 
 		for (let i = 0; i < mappings.length; i++) {
 			const mapping = mappings[i]!;
@@ -206,23 +204,20 @@ export function useEmbeddedCodes(
 				}
 				continue;
 			}
-			if (mapping.data.__linkedToken !== undefined) {
-				const token = mapping.data.__linkedToken;
-				if (tokenMappings.has(token)) {
-					const prevMapping = tokenMappings.get(token)!;
-					code.linkedCodeMappings.push({
-						sourceOffsets: [prevMapping.generatedOffsets[0]!],
-						generatedOffsets: [mapping.generatedOffsets[0]!],
-						lengths: [Number(token.description)],
-						data: undefined,
-					});
-				}
-				else {
-					tokenMappings.set(token, mapping);
-				}
-				continue;
-			}
 			newMappings.push(mapping);
+		}
+
+		for (const mapping of tokenMappings.values()) {
+			if (mapping.data.__combineRange && mapping.lengths.length === 2) {
+				const [sourceStart, sourceEnd] = mapping.sourceOffsets as [number, number];
+				const [generatedStart, generatedEnd] = mapping.generatedOffsets as [number, number];
+				mapping.sourceOffsets = [sourceStart];
+				mapping.generatedOffsets = [generatedStart];
+				mapping.lengths = [sourceEnd - sourceStart];
+				if (generatedEnd - generatedStart !== sourceEnd - sourceStart) {
+					mapping.generatedLengths = [generatedEnd - generatedStart];
+				}
+			}
 		}
 
 		return newMappings;

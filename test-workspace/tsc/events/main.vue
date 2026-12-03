@@ -1,8 +1,8 @@
 <template>
-	<div @click="exactType($event, {} as MouseEvent)"></div>
+	<div @click="exactType($event, {} as PointerEvent)"></div>
 
 	<!-- #3445 -->
-	<div @click="function (e) { exactType(e, {} as MouseEvent) }"></div>
+	<div @click="function (e) { exactType(e, {} as PointerEvent) }"></div>
 
 	<C1 @foo-bar="exactType($event, {} as number)" @bar-baz="exactType($event, {} as number)" />
 	<C2 @foo-bar="exactType($event, {} as number)" />
@@ -10,7 +10,7 @@
 	<C4 value="1" @foo-bar="exactType($event, {} as string)" />
 	<C4 :value="1" @foo-bar="exactType($event, {} as number)" />
 
-	<C1 @fooBar="exactType($event, {} as number)" @barBaz="exactType($event, {} as any)" />
+	<C1 @fooBar="exactType($event, {} as number)" @barBaz="exactType($event, {} as number)" />
 	<C2 @fooBar="exactType($event, {} as number)" />
 	<C3 @fooBar="exactType($event, {} as number)" />
 	<C4 value="1" @fooBar="exactType($event, {} as string)" />

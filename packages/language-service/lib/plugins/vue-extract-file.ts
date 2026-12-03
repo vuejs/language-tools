@@ -11,8 +11,6 @@ interface ActionData {
 	newName: string;
 }
 
-const unicodeReg = /\\u/g;
-
 export function create(
 	ts: typeof import('typescript'),
 	{ collectExtractProps }: import('@vue/typescript-plugin/lib/requests').Requests,
@@ -145,7 +143,7 @@ export function create(
 					];
 
 					if (ir.script) {
-						const edit = createAddComponentToOptionEdit(ts, ir, ir.script.ast, newName);
+						const edit = createAddComponentToOptionEdit(ir, ir.script.ast, newName);
 						if (edit) {
 							sfcEdits.push({
 								range: {
@@ -293,45 +291,31 @@ export function getLastImportNode(ts: typeof import('typescript'), sourceFile: t
 	return lastImportNode;
 }
 
-export function createAddComponentToOptionEdit(
-	ts: typeof import('typescript'),
-	ir: IR,
-	ast: ts.SourceFile,
-	componentName: string,
-) {
+export function createAddComponentToOptionEdit(ir: IR, ast: ts.SourceFile, componentName: string) {
 	const componentOptions = tsCodegen.get(ir)?.getScriptRanges()?.exportDefault?.options;
 	if (!componentOptions) {
 		return;
 	}
-
-	// https://github.com/microsoft/TypeScript/issues/36174
-	const printer = ts.createPrinter();
 	if (componentOptions.components) {
-		const newNode: ts.ObjectLiteralExpression = {
-			...componentOptions.components.node,
-			properties: [
-				...componentOptions.components.node.properties,
-				ts.factory.createShorthandPropertyAssignment(componentName),
-			] as any as ts.NodeArray<ts.ObjectLiteralElementLike>,
-		};
-		const printText = printer.printNode(ts.EmitHint.Expression, newNode, ast);
-		return {
-			range: componentOptions.components,
-			newText: unescape(printText.replace(unicodeReg, '%u')),
-		};
+		return addObjectProperty(ast, componentOptions.components.node, componentName);
 	}
-	else {
-		const newNode: ts.ObjectLiteralExpression = {
-			...componentOptions.args.node,
-			properties: [
-				...componentOptions.args.node.properties,
-				ts.factory.createShorthandPropertyAssignment(`components: { ${componentName} }`),
-			] as any as ts.NodeArray<ts.ObjectLiteralElementLike>,
-		};
-		const printText = printer.printNode(ts.EmitHint.Expression, newNode, ast);
-		return {
-			range: componentOptions.args,
-			newText: unescape(printText.replace(unicodeReg, '%u')),
-		};
+	return addObjectProperty(ast, componentOptions.args.node, `components: { ${componentName} }`);
+}
+
+/** Inserts a property after the last one of an object literal, on its own line if that property is. */
+function addObjectProperty(ast: ts.SourceFile, node: ts.ObjectLiteralExpression, property: string) {
+	const last = node.properties.at(-1);
+	if (!last) {
+		const pos = node.end - 1;
+		return { range: { start: pos, end: pos }, newText: ` ${property} ` };
 	}
+	const start = last.getStart(ast);
+	const lineBreak = ast.text.lastIndexOf('\n', start - 1);
+	const indent = ast.text.slice(lineBreak + 1, start);
+	return {
+		range: { start: last.end, end: last.end },
+		newText: lineBreak > node.getStart(ast) && !indent.trim()
+			? `,\n${indent}${property}`
+			: `, ${property}`,
+	};
 }

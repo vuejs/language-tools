@@ -1,7 +1,7 @@
 {
 	"private": true,
 	"name": "volar",
-	"version": "3.3.1",
+	"version": "3.3.14",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/vuejs/language-tools.git",
@@ -27,6 +27,13 @@
 	"main": "./main.js",
 	"browser": "./web.js",
 	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": "limited",
+			"description": "The Vue language server only starts in a trusted workspace, because it can load plugins from the workspace. Syntax highlighting works in Restricted Mode.",
+			"restrictedConfigurations": [
+				"vue.server.path"
+			]
+		},
 		"virtualWorkspaces": {
 			"supported": "limited",
 			"description": "Install https://marketplace.visualstudio.com/items?itemName=johnsoncodehk.vscode-typescript-web to have IntelliSense for .vue files in Web IDE."
@@ -182,7 +189,7 @@
 			},
 			{
 				"scopeName": "vue.directives",
-				"path": "./syntaxes/vue-directives.json",
+				"path": "./syntaxes/vue.directives.tmLanguage.json",
 				"injectTo": [
 					"text.html.vue",
 					"text.html.markdown",
@@ -192,11 +199,39 @@
 			},
 			{
 				"scopeName": "vue.interpolations",
-				"path": "./syntaxes/vue-interpolations.json",
+				"path": "./syntaxes/vue.interpolations.tmLanguage.json",
 				"injectTo": [
 					"text.html.vue",
 					"text.html.markdown",
 					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.v-pre.pug",
+				"path": "./syntaxes/vue.v-pre.pug.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.html.markdown",
+					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.v-pre.html",
+				"path": "./syntaxes/vue.v-pre.html.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.html.markdown",
+					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.pug.raw-text",
+				"path": "./syntaxes/vue-pug-raw-text.json",
+				"injectTo": [
+					"text.html.vue",
 					"text.pug"
 				]
 			},
@@ -253,6 +288,11 @@
 			"type": "object",
 			"title": "Vue",
 			"properties": {
+				"vue.welcome.show": {
+					"type": "boolean",
+					"default": true,
+					"markdownDescription": "%configuration.welcome.show%"
+				},
 				"vue.trace.server": {
 					"scope": "window",
 					"type": "string",
@@ -438,7 +478,8 @@
 			{
 				"command": "vue.action.restartServer",
 				"title": "%command.action.restartServer%",
-				"category": "Vue"
+				"category": "Vue",
+				"enablement": "isWorkspaceTrusted"
 			}
 		],
 		"menus": {
@@ -485,20 +526,24 @@
 	"scripts": {
 		"vscode:prepublish": "rolldown --config",
 		"pack": "npx @vscode/vsce package",
-		"gen-ext-meta": "vscode-ext-gen --scope vue --output src/generated-meta.ts && cd ../.. && npm run format"
+		"gen-ext-meta": "vscode-ext-gen --scope vue --output src/generated-meta.ts && cd ../.. && npm run format",
+		"version": "npm run gen-ext-meta && git add src/generated-meta.ts"
 	},
 	"devDependencies": {
-		"@types/node": "^24.1.0",
+		"@types/node": "^26.0.1",
 		"@types/vscode": "1.88.0",
-		"@volar/typescript": "2.4.28",
-		"@volar/vscode": "2.4.28",
+		"@volar/typescript": "2.4.30",
+		"@volar/vscode": "2.4.30",
 		"@vue/language-core": "workspace:*",
 		"@vue/language-server": "workspace:*",
 		"@vue/typescript-plugin": "workspace:*",
 		"laplacenoma": "latest",
+		"monogram": "github:johnsoncodehk/monogram#4184f5c78d47a03a87943ae7ea845b82e0557c19",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
+		"typescript": "latest",
 		"vscode-ext-gen": "latest",
-		"vscode-tmlanguage-snapshot": "latest"
+		"vscode-oniguruma": "latest",
+		"vscode-textmate": "latest"
 	}
 }
