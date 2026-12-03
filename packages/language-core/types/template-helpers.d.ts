@@ -7,7 +7,6 @@ declare global {
 		dir: any;
 	};
 
-	type __VLS_Elements = __VLS_SpreadMerge<SVGElementTagNameMap, HTMLElementTagNameMap>;
 	type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
 	type __VLS_PickNotAny<A, B> = __VLS_IsAny<A> extends true ? B : A;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
@@ -143,6 +142,8 @@ declare global {
 		: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
 	function __VLS_vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
 	function __VLS_nonNull<T>(value: T): NonNullable<T>;
+	function __VLS_asDefaultFactory<P, R>(factory: (props: P) => R, props: P): (props?: any) => R;
+	function __VLS_asDefaultFactory<T>(value: T, props: unknown): T;
 	function __VLS_asFunctionalDirective<T, ObjectDirective>(
 		dir: T,
 		od: ObjectDirective,
