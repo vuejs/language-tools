@@ -64,6 +64,7 @@ The mdx injection has no fixtures: see "Not reachable".
 | `template/directive-dynamic-argument.vue` | `:[arg]`, `@[event]`, `v-a:[({a:1}).a].d` | #4482 |
 | `template/directive-modifiers.vue` | `v-model.trim`, several modifiers | #4482 (`v-a.c.d`) |
 | `template/directive-expression.vue` | `as`, `instanceof`, `typeof`, a method call on a string, inside a directive value | #4412 |
+| `template/directive-as-cast.vue` | `as` and `satisfies` casts in directive values: each closing quote and the attribute after it | #6296, #6313 |
 | `template/directive-unquoted-value.vue` | an attribute value without quotes | new |
 | `template/directive-on-component.vue` | the same directives on `Child`, `my-comp`, `Component` | #6406 |
 | `template/style-attribute.vue` | `style="..."`: declarations, a custom property, a stray `;` | #3861 (`inline-style.vue`); the custom property and the `;` are new |
