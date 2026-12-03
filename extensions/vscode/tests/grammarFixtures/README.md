@@ -21,7 +21,7 @@ The directories follow what the grammar has to decide, from the outside in:
 
 Rules for a file: one concern, named in plain words (no issue numbers); every line has a reason; cases go from the simplest
 to the most involved. Content is valid Vue except where a line is the case itself (marked in the table).
-The markdown and mdx injections have no fixtures: see "Not reachable".
+The markdown and mdx injections have no fixtures: see "Not in the count".
 
 | Fixture | What it guards | From |
 | --- | --- | --- |
@@ -69,28 +69,47 @@ The markdown and mdx injections have no fixtures: see "Not reachable".
 | `template-pug/directives.vue` | the directive list of `template/` in pug attribute syntax | #4482, #5728 |
 | `template-pug/style-attribute.vue` | `style="..."` in pug | #3861 |
 | `template-pug/interpolation.vue` | `{{ }}` in pug text | new |
+| `script/single-line-langs.vue`, `script/open-tag-multi-line-langs.vue`, `script/open-tag-multi-line-jsx.vue` | the one-line and multi-line open tag for every script `lang`, the close tag on the next line | new |
+| `script/single-line-attrs-close-next-line.vue` | a one-line block with attributes whose `>` of the close tag is on the next line | new |
+| `script/close-tag-after-code.vue` | `</script>` right after code on the last line, with a one-line and a multi-line open tag, for every `lang` | new |
+| `script/generic-multi-line.vue`, `script/generic-next-line-quoted.vue` | `generic` over several lines, its value on the next line, in either quote, without quotes, a default `=` before the line end | new |
+| `sfc/custom-block-langs.vue` | a custom block in a `lang` the test has no grammar for | new |
+| `sfc/custom-block-lang-html-directives.vue` | directives and `{{ }}` in `<docs lang="html">` | new |
+| `sfc/entities.vue` | character references outside and inside the template | new |
+| `sfc/root-comment-options.vue` | root comments that set compiler options (`<!-- @strictTemplates true -->`) | new |
+| `sfc/lang-unquoted-*.vue` | `lang=ts`, `lang=scss`, `lang=less`, `lang=stylus`, `lang=pug` without quotes select the dialect, one file per block | new |
+| `style/single-line-langs.vue`, `style/single-line-attrs.vue`, `style/single-line-attrs-close-next-line.vue`, `style/open-tag-multi-line-langs.vue`, `style/lang-sass-open-tag-multi-line.vue` | the one-line and multi-line open tag for every style `lang`, with attributes, the close tag on the next line | new |
+| `style/close-tag-after-code.vue` | `</style>` right after CSS on the last line, multi-line open tag, for every `lang` | new |
+| `template/open-tag-multi-line.vue` | `<template` with its attributes on the next line, html, pug and another `lang` | new |
+| `template/lang-other.vue`, `lang-other-single-line.vue`, `lang-other-open-tag-multi-line.vue` | a `lang` no grammar is listed for (`ejs`) is drawn as the template | new |
+| `template/nested-template-close-multi-line.vue` | a nested `</template` whose `>` is on the next line | new |
+| `template/close-tag-slash.vue` | a stray end tag with a `/` before `>` inside the template | new |
+| `template/attribute-name-forms.vue`, `template/directive-name-forms.vue` | attribute names that start with a symbol or `[`, and the directive name / argument / modifier splits Vue makes | new |
+| `template/attribute-value-quote-forms.vue`, `attribute-value-multi-line.vue`, `attribute-value-next-line-unindented.vue` | values in single quotes, without quotes, over several lines, on the next line (also at column 0) | new |
+| `template/attribute-on-handler.vue` | `onclick` and other `on*` attributes in each quote form and over lines | new |
+| `template/style-attribute-multi-line.vue`, `style-attribute-value-next-line.vue`, `style-attribute-value-next-line-unindented.vue`, `style-attribute-unquoted.vue` | a `style` value over lines (the last declaration without `;` closes at the quote), on the next line, without quotes | new |
+| `template/script-in-template*.vue`, `template/style-in-template*.vue` | `<script>` / `<style>` inside the template: one line, several lines, a multi-line open tag, `type` / `lang` / `media`, the close tag after code or on the next line | new |
+| `template/svg-foreign-object.vue` | HTML inside `<svg><foreignObject>` | new |
+| `template-pug/attributes-multi-line.vue`, `attribute-value-next-line.vue`, `attribute-value-single-quoted.vue`, `attribute-value-unquoted.vue`, `directive-name-forms.vue` | the attribute forms of `template/` in pug | new |
+| `template-pug/style-attribute-multi-line.vue`, `style-attribute-value-next-line*.vue`, `style-attribute-unquoted.vue` | the `style` value forms in pug | new |
+| `template-pug/close-tag-after-code.vue` | `</template>` right after pug on the last line, multi-line open tag | new |
 
 Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: `.md` is
 no language in `package.json`, and the markdown grammar it needs is not fetched (see below).
 
 ## Measured coverage
 
-Measured by giving every rule of every Vue grammar (`vue.tmLanguage.json` and the five injection grammars: 109 rules, every
-element with `match` or `begin`) a unique scope in a scratch copy, tokenising all fixtures, and listing the rules whose scope
-never appears. The previous corpus reached **50 of 109**; this one reaches **95 of 109**.
+Measured on the generated grammars (`vue.tmLanguage.json` and the two injection grammars `vue.directives` /
+`vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 221 rules
+that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the fixtures enter
+**221**; of the 898 numbered capture groups of those rules, **891** match text. The 7 that never do are the `v-` arm
+of an attribute-name piece: the arm before it (a word) already matches every `v-…` piece, so no input reaches it.
+Before the files marked "new" without an issue number were added, the fixtures entered 82 of the 221 rules.
 
-### Not reachable (14)
+### Not in the count
 
-With the grammars the test has (`scripts/upstream.json`), these rules never run. VS Code skips a begin/end rule whose
-only pattern is an `include` it cannot resolve, so the body of a block in a language that is not fetched is never
-entered (the tag around it is; those rules are covered):
-
-- 9 body rules for `lang` `stylus`, `postcss`, `sass`, `json5`, `yaml`, `toml`, `graphql` on a single-line open tag, and
-  stylus / postcss on a multi-line open tag. Needs the grammar of that language; VS Code ships none of them as one file.
-- `markdown-vue` and `mdx-vue` (3 rules, fenced `vue` code blocks): they inject into `text.html.markdown` and
-  `source.mdx`. `.md` has no language entry in `package.json`, so the test cannot open a markdown fixture as VS Code would.
-- `vue-comments-key-value`, `(<!--)\s*(@)([\w$]+)(?=\s)`: the name pattern has no `-`, so it matches none of the
-  comment directives Vue has (`@vue-generic`, `@vue-expect-error`, `@vue-ignore`, `@vue-skip`): they are drawn as
-  plain comments, see `template/comment-directive.vue`.
-- `vue-directives-original` `(\.)([\w-]*)` (modifiers inside the directive): dead. The enclosing rule ends at
-  `(?=\s*[^=\s])`, which matches before this pattern can at any position where a `.` could follow, so no input reaches it.
+- `markdown-vue` and `mdx-vue` (fenced `vue` code blocks): they inject into `text.html.markdown` and `source.mdx`. `.md`
+  has no language entry in `package.json`, so the test cannot open a markdown fixture as VS Code would. For the same
+  reason the reach of `vue.directives` / `vue.interpolations` into markdown and into a plain `.html` file is not tested.
+- The two hand-written injections for script and style bodies (`vue-sfc-script-leading-operator-fix.json`,
+  `vue-sfc-style-variable-injection.json`) are not counted; `script/leading-operator.vue` and `style/v-bind.vue` draw them.
