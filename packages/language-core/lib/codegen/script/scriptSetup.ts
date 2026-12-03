@@ -95,15 +95,14 @@ export function* generateGeneric(
 			}<typeof ${names.propsOption}>`,
 		);
 	}
-	const hasEmitProps = scriptSetupRanges.defineEmits || scriptSetupRanges.defineModel.length;
-	if (hasEmitProps) {
+	if (scriptSetupRanges.defineEmits || scriptSetupRanges.defineModel.length) {
 		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
 	}
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
 		const inheritedAttrs = typeAliasRef(names.InheritedAttrs, scriptLang);
 		propTypes.push(
-			hasEmitProps
-				? `Omit<${inheritedAttrs}, keyof ${typeAliasRef(names.EmitProps, scriptLang)}>`
+			propTypes.length
+				? `Omit<${inheritedAttrs}, keyof (${propTypes.join(` & `)})>`
 				: inheritedAttrs,
 		);
 	}
