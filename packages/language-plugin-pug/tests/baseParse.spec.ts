@@ -1,6 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { describe, expect, it } from 'vitest';
-import { baseParse } from '../lib/baseParse';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { baseParse } from '../lib/baseParse.js';
 
 describe('baseParse', () => {
 	describe('multiline class binding with backticks', () => {
@@ -20,9 +21,9 @@ describe('baseParse', () => {
 
 			const result = baseParse(pugCode);
 
-			expect(result.error).toBeUndefined();
-			expect(result.htmlCode).toContain('<span');
-			expect(result.htmlCode).toContain(':class=');
+			assert.strictEqual(result.error, undefined);
+			assert.ok(result.htmlCode.includes('<span'));
+			assert.ok(result.htmlCode.includes(':class='));
 		});
 
 		it('should correctly convert backtick to double quotes when no double quotes inside', () => {
@@ -30,8 +31,8 @@ describe('baseParse', () => {
 
 			const result = baseParse(pugCode);
 
-			expect(result.error).toBeUndefined();
-			expect(result.htmlCode).toContain(":class=\"['foo', 'bar']\"");
+			assert.strictEqual(result.error, undefined);
+			assert.ok(result.htmlCode.includes(":class=\"['foo', 'bar']\""));
 		});
 
 		it('should correctly convert backtick to single quotes when double quotes inside', () => {
@@ -39,8 +40,8 @@ describe('baseParse', () => {
 
 			const result = baseParse(pugCode);
 
-			expect(result.error).toBeUndefined();
-			expect(result.htmlCode).toContain(':class=\'["foo", "bar"]\'');
+			assert.strictEqual(result.error, undefined);
+			assert.ok(result.htmlCode.includes(':class=\'["foo", "bar"]\''));
 		});
 
 		it('should handle multiline backtick values with newlines', () => {
@@ -53,7 +54,7 @@ describe('baseParse', () => {
 
 			const result = baseParse(pugCode);
 
-			expect(result.error).toBeUndefined();
+			assert.strictEqual(result.error, undefined);
 		});
 
 		it('should produce valid HTML that Vue compiler can parse when both quote types present', () => {
@@ -71,7 +72,7 @@ describe('baseParse', () => {
 )`;
 
 			const result = baseParse(pugCode);
-			expect(result.error).toBeUndefined();
+			assert.strictEqual(result.error, undefined);
 
 			const errors: any[] = [];
 			CompilerDOM.parse(result.htmlCode, {
@@ -80,16 +81,16 @@ describe('baseParse', () => {
 				},
 			});
 
-			expect(errors).toHaveLength(0);
+			assert.strictEqual(errors.length, 0);
 		});
 
 		it('should convert inner single quotes to double quotes when both quote types present', () => {
 			const pugCode = `div(:class=\`["foo", 'bar']\`)`;
 			const result = baseParse(pugCode);
 
-			expect(result.error).toBeUndefined();
+			assert.strictEqual(result.error, undefined);
 			// Inner single quotes are converted to double quotes, outer delimiter becomes single quote
-			expect(result.htmlCode).toContain(':class=\'["foo", "bar"]\'');
+			assert.ok(result.htmlCode.includes(':class=\'["foo", "bar"]\''));
 		});
 
 		it('should produce valid JavaScript expression when both quote types present', () => {
@@ -103,7 +104,7 @@ describe('baseParse', () => {
 				},
 			});
 
-			expect(errors).toHaveLength(0);
+			assert.strictEqual(errors.length, 0);
 
 			const div = ast.children[0] as CompilerDOM.ElementNode;
 			const classDir = div.props.find((p): p is CompilerDOM.DirectiveNode =>
@@ -111,7 +112,7 @@ describe('baseParse', () => {
 			);
 
 			// Single quotes in the original are converted to double quotes
-			expect((classDir?.exp as CompilerDOM.SimpleExpressionNode)?.content).toBe('["foo", "bar"]');
+			assert.strictEqual((classDir?.exp as CompilerDOM.SimpleExpressionNode)?.content, '["foo", "bar"]');
 		});
 	});
 
@@ -127,9 +128,10 @@ div
     +row
 `);
 
-			expect(result.error).toBeUndefined();
+			assert.strictEqual(result.error, undefined);
 			// the definition itself is not emitted, only the expansion inside the loop
-			expect(compact(result.htmlCode)).toBe(
+			assert.strictEqual(
+				compact(result.htmlCode),
 				compact('<div><template v-for="item in items"><span>{{ item }}</span></template></div>'),
 			);
 		});
@@ -143,7 +145,7 @@ div
   +row
 `);
 
-			expect(compact(result.htmlCode)).toBe('<div><span>a</span><span>a</span></div>');
+			assert.strictEqual(compact(result.htmlCode), '<div><span>a</span><span>a</span></div>');
 		});
 
 		it('should emit the definition of a mixin that is never called', () => {
@@ -151,7 +153,7 @@ div
   span {{ item }}
 `);
 
-			expect(compact(result.htmlCode)).toBe('<span>{{item}}</span>');
+			assert.strictEqual(compact(result.htmlCode), '<span>{{item}}</span>');
 		});
 
 		it('should place the block of a call where the mixin uses `block`', () => {
@@ -164,8 +166,8 @@ div
     span {{ item }}
 `);
 
-			expect(result.error).toBeUndefined();
-			expect(compact(result.htmlCode)).toBe('<div><section><span>{{item}}</span></section></div>');
+			assert.strictEqual(result.error, undefined);
+			assert.strictEqual(compact(result.htmlCode), '<div><section><span>{{item}}</span></section></div>');
 		});
 
 		it('should not expand a recursive mixin forever', () => {
@@ -177,8 +179,8 @@ ul
   +tree
 `);
 
-			expect(result.error).toBeUndefined();
-			expect(compact(result.htmlCode)).toBe('<ul><li></li></ul>');
+			assert.strictEqual(result.error, undefined);
+			assert.strictEqual(compact(result.htmlCode), '<ul><li></li></ul>');
 		});
 	});
 });
