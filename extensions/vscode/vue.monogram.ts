@@ -19,6 +19,7 @@ import {
 	notFollowedBy,
 	oneOf,
 	opt,
+	optPattern,
 	plus,
 	range,
 	rule,
@@ -30,6 +31,7 @@ import {
 	elements as htmlElements,
 	markup as htmlMarkup,
 	markupRules,
+	rules as htmlRules,
 	scopes as htmlScopes,
 	scriptEmbed,
 	styleValuePatterns,
@@ -38,7 +40,7 @@ import {
 
 const word = oneOf(range('A', 'Z'), range('a', 'z'), range('0', '9'), '_');
 const space = oneOf('\t', '\n', '\f', '\r', ' ');
-const { Name, VoidName, AttrValue, UnquotedValue, Text, RawText, Comment, Doctype } = H;
+const { Name, VoidName, AttrName, AttrValue, UnquotedValue, Text, RawText, Comment, Doctype } = H;
 
 // ── The template language's attribute syntax (@vue/compiler-core 3.5's tokenizer) ──
 // The attribute rules of Monogram's test/fixtures/vuetpl.ts (checked there against @vue/compiler-dom 3.5), in full.
@@ -135,6 +137,9 @@ const { Element, Node, Document } = markupRules({
 // not light statement keywords), under the scope the official grammar uses.
 const expr = { language: 'source.ts', include: 'source.ts#expression', scope: 'source.ts.embedded.html.vue' };
 const injectTo = ['text.html.vue', 'text.html.markdown', 'text.html.derivative', 'text.pug'];
+// A pug element line's head: a tag name and `.class` / `#id` shorthands, or the shorthands alone (`div.a#b`, `.a`).
+const pugName = plus(oneOf(word, '-'));
+const pugHead = altPattern(seq(pugName, star(seq(oneOf('.', '#'), pugName))), plus(seq(oneOf('.', '#'), pugName)));
 
 export default defineGrammar({
 	name: 'vue',
@@ -148,6 +153,7 @@ export default defineGrammar({
 		BracketName,
 		Generic,
 		Interpolation,
+		AttrName,
 		AttrValue,
 		UnquotedValue,
 		Text,
@@ -156,7 +162,7 @@ export default defineGrammar({
 		Comment,
 		Doctype,
 	},
-	rules: { Value, DynamicArg, Arg, Shorthand, DirHead, Directive, Control, Attr, Node, Element, Document },
+	rules: { Value, DynamicArg, Arg, Shorthand, DirHead, Directive, Control, Attr, PlainAttr: htmlRules.Attr, Node, Element, Document },
 	entry: Document,
 	// The scopes are declared without the language suffix: the generator appends `markup.language` (`html.vue`). A
 	// name that already ends in a language segment (`keyword.control.loop.vue`) is written complete and kept as written.
@@ -200,6 +206,15 @@ export default defineGrammar({
 		textTokens: [{ token: 'Comment' }, { token: 'Doctype' }, { token: 'Interpolation' }],
 		voidTags: { ...htmlElements.voidTags!, ignoreCase: false },
 		rawText: [{ tags: ['script', 'style'], token: 'RawText' }],
+		// `v-pre` (a directive named `pre`: `v-pre`, `v-pre.x`, `v-pre:x`, with or without a value): Vue compiles neither the
+		// element nor its subtree. Every attribute of its tags is HTML's (`:a="b"` an attribute named `:a`), `{{ }}` is text;
+		// comments, a DOCTYPE and character references are read as anywhere.
+		inert: {
+			attributeName: seq('v-pre', optPattern(oneOf(':', '.'), star(noneOf(space, '/', '>', '=')))),
+			attributeRule: 'PlainAttr',
+			textTokens: [{ token: 'Comment' }, { token: 'Doctype' }],
+			highlight: { scope: 'meta.inert.vue' },
+		},
 		// In the template, a tag is HTML's (`entity.name.tag.html`) but a <template> and a component (a capitalized
 		// name), which are Vue's: `entity.name.tag.template.html.vue`, `entity.name.tag.html.vue`.
 		highlight: {
@@ -353,7 +368,7 @@ export default defineGrammar({
 			{
 				scopeName: 'vue.interpolations',
 				repoKey: 'vue-interpolations',
-				contribute: ['Interpolation'],
+				contribute: [{ inert: true }, 'Interpolation'],
 				injectTo,
 				// interpolation lives in text content: the embedded-HTML-fragment scope, markdown, pug
 				selector: [
@@ -386,6 +401,15 @@ export default defineGrammar({
 				],
 				// in a pug template the attributes are a `(…)` list separated by `,` (`div(@click="go()", v-else)`)
 				host: { attributeDelimiters: ['(', ',', ')'] },
+			},
+			// a `v-pre` element in pug (`div(v-pre)`): its line and the lines indented under it are plain pug
+			{
+				scopeName: 'vue.inert-pug',
+				repoKey: 'vue-inert-pug',
+				contribute: [{ inert: true }],
+				injectTo,
+				selector: [{ scope: 'text.pug', excludes: ['comment', 'string.comment'] }],
+				host: { attributeDelimiters: ['(', ',', ')'], indentedElements: { head: pugHead } },
 			},
 		],
 	},

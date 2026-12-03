@@ -107,9 +107,10 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template-pug/attributes-multi-line.vue`, `attribute-value-next-line.vue`, `attribute-value-single-quoted.vue`, `attribute-value-unquoted.vue`, `directive-name-forms.vue` | the attribute forms of `template/` in pug | new |
 | `template-pug/style-attribute-multi-line.vue`, `style-attribute-value-next-line*.vue`, `style-attribute-unquoted.vue` | the `style` value forms in pug | new |
 | `template-pug/close-tag-after-code.vue` | `</template>` right after pug on the last line, multi-line open tag | new |
+| `template/v-pre.vue`, `template-pug/v-pre.vue` | an element with `v-pre`: its other attributes, its children and their directives, a nested element of the same name, a void element, and the elements after it | new |
 | `host-html/directives.html` | Vue directives (`v-if`, `:prop`, `@event`, `v-for`, `v-model.lazy`, `v-slot`, `#[dyn]`, `.prop`) in a plain `.html` file | new |
 | `host-html/interpolation.html` | `{{ }}` in an `.html` file: one line, two per line, several lines, inside a directive's string | new |
-| `host-html/v-pre.html` | `{{ }}` and directives under `v-pre` | new |
+| `host-html/v-pre.html` | `{{ }}` and directives under `v-pre`, a nested element of the same name, and an element after it | new |
 | `host-html/open-tag-multi-line.html` | directives on their own lines of an open tag, `<template v-slot:…>` on one line | new |
 | `host-html/style-attribute.html` | `style` and `:style` in each quote form | new |
 | `host-html/template-element.html` | a `<template id>` element in HTML with directives and `{{ }}` | new |

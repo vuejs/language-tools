@@ -1,0 +1,10 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"scopeName": "vue.inert-pug",
+	"injectionSelector": "L:text.pug -comment -string.comment -text.html.vue meta.template.html.vue text.html.derivative -meta.inert.vue",
+	"patterns": [
+		{
+			"include": "text.html.vue#vue-inert-pug"
+		}
+	]
+}

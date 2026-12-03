@@ -4600,6 +4600,9 @@
 		"markup-body": {
 			"patterns": [
 				{
+					"include": "#inert-element"
+				},
+				{
 					"include": "#body-comment"
 				},
 				{
@@ -4673,8 +4676,232 @@
 				}
 			]
 		},
+		"inert-element": {
+			"patterns": [
+				{
+					"name": "meta.inert.vue",
+					"begin": "(<)(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\\s/>]|$)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*?(?<![^\\s])(?:v-pre(?:[:.][^\\t\\n\\f\\r />=]*)?)(?=[\\s/>=]|$))",
+					"beginCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"2": {
+							"name": "meta.tag.html entity.name.tag.html"
+						}
+					},
+					"end": "(/?)(>)",
+					"endCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						},
+						"2": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#inert-element-shared-1"
+						}
+					]
+				},
+				{
+					"name": "meta.inert.vue",
+					"begin": "(<)((?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\\s/>]|$))(?!(?:script|style)(?=[\\s/>]|$))[a-zA-Z][^\\t\\n\\f\\r />]*)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*?(?<![^\\s])(?:v-pre(?:[:.][^\\t\\n\\f\\r />=]*)?)(?=[\\s/>=]|$))",
+					"beginCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"2": {
+							"name": "meta.tag.html entity.name.tag.html"
+						}
+					},
+					"end": "(/)(>)|(<)(/)(\\2)(\\s*)(>)|(?=</(?:[a-zA-Z][^\\t\\n\\f\\r />]*))",
+					"endCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						},
+						"2": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						},
+						"3": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"4": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"5": {
+							"name": "meta.tag.html entity.name.tag.html"
+						},
+						"6": {
+							"name": "meta.tag.html"
+						},
+						"7": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#inert-element-shared-1"
+						},
+						{
+							"include": "#inert-element-shared-2"
+						}
+					]
+				}
+			]
+		},
+		"inert-children": {
+			"patterns": [
+				{
+					"include": "#body-comment"
+				},
+				{
+					"include": "#body-declaration-1"
+				},
+				{
+					"include": "#entities"
+				},
+				{
+					"include": "#body-raw-script-type-markup-inline"
+				},
+				{
+					"include": "#body-raw-script-type-markup-inline-ml"
+				},
+				{
+					"include": "#body-raw-script-type-markup"
+				},
+				{
+					"include": "#body-raw-script-type-other-inline"
+				},
+				{
+					"include": "#body-raw-script-type-other-inline-ml"
+				},
+				{
+					"include": "#body-raw-script-type-other"
+				},
+				{
+					"include": "#body-raw-script-inline"
+				},
+				{
+					"include": "#body-raw-script-inline-ml"
+				},
+				{
+					"include": "#body-raw-script"
+				},
+				{
+					"include": "#body-raw-script-close"
+				},
+				{
+					"include": "#body-raw-script-close-ml"
+				},
+				{
+					"include": "#body-raw-script-ml"
+				},
+				{
+					"include": "#body-raw-style-inline"
+				},
+				{
+					"include": "#body-raw-style-inline-ml"
+				},
+				{
+					"include": "#body-raw-style"
+				},
+				{
+					"include": "#body-raw-style-ml"
+				},
+				{
+					"begin": "(<)(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\\s/>]|$)",
+					"beginCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"2": {
+							"name": "meta.tag.html entity.name.tag.html"
+						}
+					},
+					"end": "(/?)(>)",
+					"endCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						},
+						"2": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#inert-element-shared-1"
+						}
+					]
+				},
+				{
+					"begin": "(<)((?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\\s/>]|$))(?!(?:script|style)(?=[\\s/>]|$))[a-zA-Z][^\\t\\n\\f\\r />]*)",
+					"beginCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"2": {
+							"name": "meta.tag.html entity.name.tag.html"
+						}
+					},
+					"end": "(/)(>)|(<)(/)(\\2)(\\s*)(>)|(?=</(?:[a-zA-Z][^\\t\\n\\f\\r />]*))",
+					"endCaptures": {
+						"1": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						},
+						"2": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						},
+						"3": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"4": {
+							"name": "meta.tag.html punctuation.definition.tag.begin.html"
+						},
+						"5": {
+							"name": "meta.tag.html entity.name.tag.html"
+						},
+						"6": {
+							"name": "meta.tag.html"
+						},
+						"7": {
+							"name": "meta.tag.html punctuation.definition.tag.end.html"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#inert-element-shared-1"
+						},
+						{
+							"include": "#inert-element-shared-2"
+						}
+					]
+				}
+			]
+		},
+		"inert-attribute": {
+			"patterns": [
+				{
+					"begin": "(?<=[\\s<\"'\\]])([^\\t\\n\\f\\r />=\"'<\\x00]+)(?=[=\\s/>]|$)",
+					"beginCaptures": {
+						"1": {
+							"name": "entity.other.attribute-name.html"
+						}
+					},
+					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
+					"patterns": [
+						{
+							"include": "#inert-attribute-shared-1"
+						}
+					]
+				}
+			]
+		},
 		"body-own-markup-script": {
 			"patterns": [
+				{
+					"include": "#inert-element"
+				},
 				{
 					"include": "#body-comment"
 				},
@@ -4794,7 +5021,7 @@
 							"contentName": "string.quoted.double.html source.js",
 							"patterns": [
 								{
-									"include": "#attribute-shared-19"
+									"include": "#attribute-shared-18"
 								}
 							]
 						},
@@ -4912,7 +5139,7 @@
 									"contentName": "string.quoted.double.html source.js",
 									"patterns": [
 										{
-											"include": "#attribute-shared-19"
+											"include": "#attribute-shared-18"
 										}
 									]
 								},
@@ -4984,7 +5211,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#attribute-shared-17"
+											"include": "#attribute-shared-16"
 										}
 									]
 								},
@@ -5001,7 +5228,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#attribute-shared-18"
+											"include": "#attribute-shared-17"
 										}
 									]
 								},
@@ -5014,10 +5241,10 @@
 							}
 						},
 						{
-							"include": "#attribute-shared-11"
+							"include": "#attribute-shared-10"
 						},
 						{
-							"include": "#attribute-shared-12"
+							"include": "#attribute-shared-11"
 						},
 						{
 							"begin": "(=)(?=\\s*$)",
@@ -5041,7 +5268,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#attribute-shared-17"
+													"include": "#attribute-shared-16"
 												}
 											]
 										},
@@ -5058,7 +5285,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#attribute-shared-18"
+													"include": "#attribute-shared-17"
 												}
 											]
 										},
@@ -5071,10 +5298,10 @@
 									}
 								},
 								{
-									"include": "#attribute-shared-13"
+									"include": "#attribute-shared-12"
 								},
 								{
-									"include": "#attribute-shared-14"
+									"include": "#attribute-shared-13"
 								}
 							]
 						}
@@ -5106,7 +5333,7 @@
 									"name": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#attribute-shared-6"
+											"include": "#attribute-shared-5"
 										}
 									]
 								},
@@ -5123,7 +5350,7 @@
 									"name": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#attribute-shared-6"
+											"include": "#attribute-shared-5"
 										}
 									]
 								},
@@ -5160,7 +5387,7 @@
 							"contentName": "meta.type.parameters.vue source.ts",
 							"patterns": [
 								{
-									"include": "#attribute-shared-15"
+									"include": "#attribute-shared-14"
 								}
 							]
 						},
@@ -5189,7 +5416,7 @@
 							"contentName": "meta.type.parameters.vue source.ts",
 							"patterns": [
 								{
-									"include": "#attribute-shared-16"
+									"include": "#attribute-shared-15"
 								}
 							]
 						},
@@ -5215,7 +5442,7 @@
 											"name": "meta.type.parameters.vue source.ts",
 											"patterns": [
 												{
-													"include": "#attribute-shared-6"
+													"include": "#attribute-shared-5"
 												}
 											]
 										},
@@ -5232,7 +5459,7 @@
 											"name": "meta.type.parameters.vue source.ts",
 											"patterns": [
 												{
-													"include": "#attribute-shared-6"
+													"include": "#attribute-shared-5"
 												}
 											]
 										},
@@ -5266,7 +5493,7 @@
 									"contentName": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#attribute-shared-15"
+											"include": "#attribute-shared-14"
 										}
 									]
 								},
@@ -5292,7 +5519,7 @@
 									"contentName": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#attribute-shared-16"
+											"include": "#attribute-shared-15"
 										}
 									]
 								}
@@ -5336,7 +5563,7 @@
 						"9": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-5"
+									"include": "#attribute-shared-4"
 								}
 							]
 						},
@@ -5361,7 +5588,7 @@
 						"16": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-7"
+									"include": "#attribute-shared-6"
 								}
 							]
 						},
@@ -5439,7 +5666,7 @@
 						"6": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-5"
+									"include": "#attribute-shared-4"
 								}
 							]
 						},
@@ -5464,7 +5691,7 @@
 						"13": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-7"
+									"include": "#attribute-shared-6"
 								}
 							]
 						},
@@ -5494,7 +5721,7 @@
 						"20": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-5"
+									"include": "#attribute-shared-4"
 								}
 							]
 						},
@@ -5519,7 +5746,7 @@
 						"27": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-7"
+									"include": "#attribute-shared-6"
 								}
 							]
 						},
@@ -5543,7 +5770,7 @@
 						"32": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-5"
+									"include": "#attribute-shared-4"
 								}
 							]
 						},
@@ -5568,7 +5795,7 @@
 						"39": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-7"
+									"include": "#attribute-shared-6"
 								}
 							]
 						},
@@ -5628,7 +5855,7 @@
 						"2": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-10"
+									"include": "#attribute-shared-9"
 								}
 							]
 						}
@@ -5636,7 +5863,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#attribute-shared-4"
+							"include": "#inert-attribute-shared-1"
 						}
 					]
 				},
@@ -5652,7 +5879,7 @@
 						"3": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-10"
+									"include": "#attribute-shared-9"
 								}
 							]
 						}
@@ -5660,7 +5887,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#attribute-shared-4"
+							"include": "#inert-attribute-shared-1"
 						}
 					]
 				}
@@ -5668,6 +5895,9 @@
 		},
 		"vue-interpolations": {
 			"patterns": [
+				{
+					"include": "#inert-element"
+				},
 				{
 					"include": "#text-token-1"
 				}
@@ -5701,7 +5931,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#attribute-shared-17"
+											"include": "#attribute-shared-16"
 										}
 									]
 								},
@@ -5718,7 +5948,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#attribute-shared-18"
+											"include": "#attribute-shared-17"
 										}
 									]
 								},
@@ -5731,10 +5961,10 @@
 							}
 						},
 						{
-							"include": "#attribute-shared-11"
+							"include": "#attribute-shared-10"
 						},
 						{
-							"include": "#attribute-shared-12"
+							"include": "#attribute-shared-11"
 						},
 						{
 							"begin": "(=)(?=\\s*$)",
@@ -5758,7 +5988,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#attribute-shared-17"
+													"include": "#attribute-shared-16"
 												}
 											]
 										},
@@ -5775,7 +6005,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#attribute-shared-18"
+													"include": "#attribute-shared-17"
 												}
 											]
 										},
@@ -5788,10 +6018,10 @@
 									}
 								},
 								{
-									"include": "#attribute-shared-13"
+									"include": "#attribute-shared-12"
 								},
 								{
-									"include": "#attribute-shared-14"
+									"include": "#attribute-shared-13"
 								}
 							]
 						}
@@ -6118,6 +6348,232 @@
 				}
 			]
 		},
+		"vue-inert-pug": {
+			"patterns": [
+				{
+					"name": "meta.inert.vue",
+					"begin": "^(?=([ \\t]*)(?:[A-Za-z0-9_\\-]+(?:[.#][A-Za-z0-9_\\-]+)*|(?:[.#][A-Za-z0-9_\\-]+)+)\\((?:[^)\"']|\"[^\"]*\"|'[^']*')*?(?<![^\\s(,])(?:v-pre(?:[:.][^\\t\\n\\f\\r />=]*)?)(?=[\\s,)=]|$))",
+					"while": "^(?=\\1[ \\t]+\\S|[ \\t]*$)",
+					"patterns": [
+						{
+							"include": "text.pug"
+						}
+					]
+				}
+			]
+		},
+		"inert-attribute-shared-1": {
+			"patterns": [
+				{
+					"match": "(=)\\s*(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
+					"captures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						},
+						"2": {
+							"name": "string.quoted.double.html"
+						},
+						"3": {
+							"name": "punctuation.definition.string.begin.html"
+						},
+						"4": {
+							"name": "string.quoted.double.html",
+							"patterns": [
+								{
+									"include": "#value-entities"
+								}
+							]
+						},
+						"5": {
+							"name": "punctuation.definition.string.end.html"
+						},
+						"6": {
+							"name": "string.quoted.single.html"
+						},
+						"7": {
+							"name": "punctuation.definition.string.begin.html"
+						},
+						"8": {
+							"name": "string.quoted.single.html",
+							"patterns": [
+								{
+									"include": "#value-entities"
+								}
+							]
+						},
+						"9": {
+							"name": "punctuation.definition.string.end.html"
+						},
+						"10": {
+							"name": "string.unquoted.html"
+						}
+					}
+				},
+				{
+					"begin": "(=)\\s*((\"))",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						},
+						"2": {
+							"name": "string.quoted.double.html"
+						},
+						"3": {
+							"name": "punctuation.definition.string.begin.html"
+						}
+					},
+					"end": "((\"))",
+					"endCaptures": {
+						"1": {
+							"name": "string.quoted.double.html"
+						},
+						"2": {
+							"name": "punctuation.definition.string.end.html"
+						}
+					},
+					"contentName": "string.quoted.double.html",
+					"patterns": [
+						{
+							"include": "#value-entities"
+						}
+					]
+				},
+				{
+					"begin": "(=)\\s*(('))",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						},
+						"2": {
+							"name": "string.quoted.single.html"
+						},
+						"3": {
+							"name": "punctuation.definition.string.begin.html"
+						}
+					},
+					"end": "(('))",
+					"endCaptures": {
+						"1": {
+							"name": "string.quoted.single.html"
+						},
+						"2": {
+							"name": "punctuation.definition.string.end.html"
+						}
+					},
+					"contentName": "string.quoted.single.html",
+					"patterns": [
+						{
+							"include": "#value-entities"
+						}
+					]
+				},
+				{
+					"begin": "(=)(?=\\s*$)",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html"
+						}
+					},
+					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
+					"patterns": [
+						{
+							"match": "(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
+							"captures": {
+								"1": {
+									"name": "string.quoted.double.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html"
+								},
+								"3": {
+									"name": "string.quoted.double.html",
+									"patterns": [
+										{
+											"include": "#value-entities"
+										}
+									]
+								},
+								"4": {
+									"name": "punctuation.definition.string.end.html"
+								},
+								"5": {
+									"name": "string.quoted.single.html"
+								},
+								"6": {
+									"name": "punctuation.definition.string.begin.html"
+								},
+								"7": {
+									"name": "string.quoted.single.html",
+									"patterns": [
+										{
+											"include": "#value-entities"
+										}
+									]
+								},
+								"8": {
+									"name": "punctuation.definition.string.end.html"
+								},
+								"9": {
+									"name": "string.unquoted.html"
+								}
+							}
+						},
+						{
+							"begin": "\\s*((\"))",
+							"beginCaptures": {
+								"1": {
+									"name": "string.quoted.double.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html"
+								}
+							},
+							"end": "((\"))",
+							"endCaptures": {
+								"1": {
+									"name": "string.quoted.double.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.end.html"
+								}
+							},
+							"contentName": "string.quoted.double.html",
+							"patterns": [
+								{
+									"include": "#value-entities"
+								}
+							]
+						},
+						{
+							"begin": "\\s*(('))",
+							"beginCaptures": {
+								"1": {
+									"name": "string.quoted.single.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.begin.html"
+								}
+							},
+							"end": "(('))",
+							"endCaptures": {
+								"1": {
+									"name": "string.quoted.single.html"
+								},
+								"2": {
+									"name": "punctuation.definition.string.end.html"
+								}
+							},
+							"contentName": "string.quoted.single.html",
+							"patterns": [
+								{
+									"include": "#value-entities"
+								}
+							]
+						}
+					]
+				}
+			]
+		},
 		"attribute-shared-1": {
 			"begin": "(:)\\s*",
 			"beginCaptures": {
@@ -6432,218 +6888,6 @@
 				}
 			]
 		},
-		"attribute-shared-4": {
-			"patterns": [
-				{
-					"match": "(=)\\s*(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
-					"captures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						},
-						"2": {
-							"name": "string.quoted.double.html"
-						},
-						"3": {
-							"name": "punctuation.definition.string.begin.html"
-						},
-						"4": {
-							"name": "string.quoted.double.html",
-							"patterns": [
-								{
-									"include": "#value-entities"
-								}
-							]
-						},
-						"5": {
-							"name": "punctuation.definition.string.end.html"
-						},
-						"6": {
-							"name": "string.quoted.single.html"
-						},
-						"7": {
-							"name": "punctuation.definition.string.begin.html"
-						},
-						"8": {
-							"name": "string.quoted.single.html",
-							"patterns": [
-								{
-									"include": "#value-entities"
-								}
-							]
-						},
-						"9": {
-							"name": "punctuation.definition.string.end.html"
-						},
-						"10": {
-							"name": "string.unquoted.html"
-						}
-					}
-				},
-				{
-					"begin": "(=)\\s*((\"))",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						},
-						"2": {
-							"name": "string.quoted.double.html"
-						},
-						"3": {
-							"name": "punctuation.definition.string.begin.html"
-						}
-					},
-					"end": "((\"))",
-					"endCaptures": {
-						"1": {
-							"name": "string.quoted.double.html"
-						},
-						"2": {
-							"name": "punctuation.definition.string.end.html"
-						}
-					},
-					"contentName": "string.quoted.double.html",
-					"patterns": [
-						{
-							"include": "#value-entities"
-						}
-					]
-				},
-				{
-					"begin": "(=)\\s*(('))",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						},
-						"2": {
-							"name": "string.quoted.single.html"
-						},
-						"3": {
-							"name": "punctuation.definition.string.begin.html"
-						}
-					},
-					"end": "(('))",
-					"endCaptures": {
-						"1": {
-							"name": "string.quoted.single.html"
-						},
-						"2": {
-							"name": "punctuation.definition.string.end.html"
-						}
-					},
-					"contentName": "string.quoted.single.html",
-					"patterns": [
-						{
-							"include": "#value-entities"
-						}
-					]
-				},
-				{
-					"begin": "(=)(?=\\s*$)",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html"
-						}
-					},
-					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
-					"patterns": [
-						{
-							"match": "(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
-							"captures": {
-								"1": {
-									"name": "string.quoted.double.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html"
-								},
-								"3": {
-									"name": "string.quoted.double.html",
-									"patterns": [
-										{
-											"include": "#value-entities"
-										}
-									]
-								},
-								"4": {
-									"name": "punctuation.definition.string.end.html"
-								},
-								"5": {
-									"name": "string.quoted.single.html"
-								},
-								"6": {
-									"name": "punctuation.definition.string.begin.html"
-								},
-								"7": {
-									"name": "string.quoted.single.html",
-									"patterns": [
-										{
-											"include": "#value-entities"
-										}
-									]
-								},
-								"8": {
-									"name": "punctuation.definition.string.end.html"
-								},
-								"9": {
-									"name": "string.unquoted.html"
-								}
-							}
-						},
-						{
-							"begin": "\\s*((\"))",
-							"beginCaptures": {
-								"1": {
-									"name": "string.quoted.double.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html"
-								}
-							},
-							"end": "((\"))",
-							"endCaptures": {
-								"1": {
-									"name": "string.quoted.double.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.end.html"
-								}
-							},
-							"contentName": "string.quoted.double.html",
-							"patterns": [
-								{
-									"include": "#value-entities"
-								}
-							]
-						},
-						{
-							"begin": "\\s*(('))",
-							"beginCaptures": {
-								"1": {
-									"name": "string.quoted.single.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.begin.html"
-								}
-							},
-							"end": "(('))",
-							"endCaptures": {
-								"1": {
-									"name": "string.quoted.single.html"
-								},
-								"2": {
-									"name": "punctuation.definition.string.end.html"
-								}
-							},
-							"contentName": "string.quoted.single.html",
-							"patterns": [
-								{
-									"include": "#value-entities"
-								}
-							]
-						}
-					]
-				}
-			]
-		},
 		"vue-directives-shared-2": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+)|((?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(:)|(@)|(#))",
 			"captures": {
@@ -6681,7 +6925,7 @@
 				}
 			}
 		},
-		"attribute-shared-5": {
+		"attribute-shared-4": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([a-zA-Z_][A-Za-z0-9_\\-]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@)|(#))",
 			"captures": {
 				"1": {
@@ -6718,7 +6962,7 @@
 				}
 			}
 		},
-		"attribute-shared-6": {
+		"attribute-shared-5": {
 			"patterns": [
 				{
 					"include": "source.ts#comment"
@@ -6765,7 +7009,7 @@
 				}
 			}
 		},
-		"attribute-shared-7": {
+		"attribute-shared-6": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([a-zA-Z_][A-Za-z0-9_\\-]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@)|(#))",
 			"captures": {
 				"1": {
@@ -6791,7 +7035,7 @@
 				}
 			}
 		},
-		"attribute-shared-8": {
+		"attribute-shared-7": {
 			"patterns": [
 				{
 					"match": "([^\"]*)(?=\")",
@@ -6799,7 +7043,7 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-17"
+									"include": "#attribute-shared-16"
 								}
 							]
 						}
@@ -6813,7 +7057,7 @@
 				}
 			]
 		},
-		"attribute-shared-9": {
+		"attribute-shared-8": {
 			"patterns": [
 				{
 					"match": "([^']*)(?=')",
@@ -6821,7 +7065,7 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-18"
+									"include": "#attribute-shared-17"
 								}
 							]
 						}
@@ -6905,7 +7149,7 @@
 				}
 			]
 		},
-		"attribute-shared-10": {
+		"attribute-shared-9": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+)|([a-zA-Z_][A-Za-z0-9_\\-]*)|(\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\])|(\\[[^\\t\\n\\f\\r />=\"'<.]*)|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(\\.)|(@)|(#))",
 			"captures": {
 				"1": {
@@ -7001,7 +7245,7 @@
 				}
 			]
 		},
-		"attribute-shared-11": {
+		"attribute-shared-10": {
 			"begin": "(=)\\s*((\"))",
 			"beginCaptures": {
 				"1": {
@@ -7026,11 +7270,11 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#attribute-shared-8"
+					"include": "#attribute-shared-7"
 				}
 			]
 		},
-		"attribute-shared-12": {
+		"attribute-shared-11": {
 			"begin": "(=)\\s*(('))",
 			"beginCaptures": {
 				"1": {
@@ -7055,11 +7299,11 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#attribute-shared-9"
+					"include": "#attribute-shared-8"
 				}
 			]
 		},
-		"attribute-shared-13": {
+		"attribute-shared-12": {
 			"begin": "\\s*((\"))",
 			"beginCaptures": {
 				"1": {
@@ -7081,11 +7325,11 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#attribute-shared-8"
+					"include": "#attribute-shared-7"
 				}
 			]
 		},
-		"attribute-shared-14": {
+		"attribute-shared-13": {
 			"begin": "\\s*(('))",
 			"beginCaptures": {
 				"1": {
@@ -7107,11 +7351,11 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#attribute-shared-9"
+					"include": "#attribute-shared-8"
 				}
 			]
 		},
-		"attribute-shared-15": {
+		"attribute-shared-14": {
 			"patterns": [
 				{
 					"match": "([^\"]*)(?=\")",
@@ -7119,7 +7363,7 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-6"
+									"include": "#attribute-shared-5"
 								}
 							]
 						}
@@ -7144,7 +7388,7 @@
 				}
 			]
 		},
-		"attribute-shared-16": {
+		"attribute-shared-15": {
 			"patterns": [
 				{
 					"match": "([^']*)(?=')",
@@ -7152,7 +7396,7 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#attribute-shared-6"
+									"include": "#attribute-shared-5"
 								}
 							]
 						}
@@ -7210,6 +7454,30 @@
 				}
 			]
 		},
+		"inert-element-shared-1": {
+			"name": "meta.tag.html",
+			"begin": "\\G(?!/?>)",
+			"end": "(?=/?>)",
+			"patterns": [
+				{
+					"include": "#inert-attribute"
+				}
+			]
+		},
+		"inert-element-shared-2": {
+			"begin": "(>)",
+			"beginCaptures": {
+				"1": {
+					"name": "meta.tag.html punctuation.definition.tag.end.html"
+				}
+			},
+			"end": "(?=</(?:[a-zA-Z][^\\t\\n\\f\\r />]*))",
+			"patterns": [
+				{
+					"include": "#inert-children"
+				}
+			]
+		},
 		"body-raw-script-ml-shared-1": {
 			"begin": "\\G",
 			"end": "(/?>)",
@@ -7224,7 +7492,7 @@
 				}
 			]
 		},
-		"attribute-shared-17": {
+		"attribute-shared-16": {
 			"patterns": [
 				{
 					"include": "#attribute-shared-1"
@@ -7234,7 +7502,7 @@
 				}
 			]
 		},
-		"attribute-shared-18": {
+		"attribute-shared-17": {
 			"patterns": [
 				{
 					"include": "#attribute-shared-2"
@@ -7244,7 +7512,7 @@
 				}
 			]
 		},
-		"attribute-shared-19": {
+		"attribute-shared-18": {
 			"patterns": [
 				{
 					"match": "([^\"]*)(?=\")",
