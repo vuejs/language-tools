@@ -26,7 +26,7 @@ import { loadModelModifiersData, loadTemplateData } from '../data';
 import { format } from '../htmlFormatter';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
-import { formatComponentMeta, getHoverDocsSetting } from './vue-template/componentHoverDocs';
+import { formatJSDoc, formatTable, supportsHtmlTable } from './vue-template/componentHoverDocs';
 
 const EVENT_PROP_REGEX = /^on[A-Z]/;
 
@@ -408,38 +408,38 @@ export function create(
 						'hover',
 						() => baseServiceInstance.provideHover!(document, position, token),
 					);
-					const { template } = info.root.ir;
-					const hoverDocsSetting = await getHoverDocsSetting(context);
+					const templateAst = info.root.ir.template?.ast;
+					const enabledRichMessage = await context.env.getConfiguration?.('vue.hover.rich');
 
-					if (!template?.ast || !hoverDocsSetting || htmlHover && hasContents(htmlHover.contents)) {
+					if (!templateAst || !enabledRichMessage || (htmlHover && hasContents(htmlHover.contents))) {
 						return htmlHover;
 					}
 
-					for (const element of forEachElementNode(template.ast)) {
-						const start = element.loc.start.offset + element.loc.source.indexOf(element.tag);
-						const end = start + element.tag.length;
+					for (const element of forEachElementNode(templateAst)) {
+						const tagStart = element.loc.start.offset + element.loc.source.indexOf(element.tag);
+						const tagEnd = tagStart + element.tag.length;
 						const offset = document.offsetAt(position);
 
-						if (offset < start || offset > end) {
-							continue;
-						}
-
-						const meta = await tsserver.getComponentMeta(info.root.fileName, element.tag);
-						if (!meta) {
-							continue;
-						}
-
-						return {
-							range: {
-								start: document.positionAt(start),
-								end: document.positionAt(end),
-							},
-							contents: {
+						if (offset >= tagStart && offset <= tagEnd) {
+							const meta = await tsserver.getComponentMeta(info.root.fileName, element.tag);
+							if (!meta) {
+								continue;
+							}
+							htmlHover ??= {
+								range: {
+									start: document.positionAt(tagStart),
+									end: document.positionAt(tagEnd),
+								},
+								contents: '',
+							};
+							htmlHover.contents = {
 								kind: 'markdown',
-								value: formatComponentMeta(meta, hoverDocsSetting),
-							},
-						};
+								value: supportsHtmlTable(context.env.clientCapabilities) ? formatTable(meta) : formatJSDoc(meta),
+							};
+						}
 					}
+
+					return htmlHover;
 
 					function hasContents(contents: html.MarkupContent | html.MarkedString | html.MarkedString[]) {
 						if (typeof contents === 'string') {

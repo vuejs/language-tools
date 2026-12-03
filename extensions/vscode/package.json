@@ -339,14 +339,8 @@
 					"markdownDescription": "%configuration.codeActions.askNewComponentName%"
 				},
 				"vue.hover.rich": {
-					"type": "string",
-					"enum": [
-						"off",
-						"table",
-						"jsdoc",
-						"markdown"
-					],
-					"default": "off",
+					"type": "boolean",
+					"default": false,
 					"markdownDescription": "%configuration.hover.rich%"
 				},
 				"vue.suggest.componentNameCasing": {
