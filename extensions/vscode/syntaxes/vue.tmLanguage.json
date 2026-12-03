@@ -1169,7 +1169,7 @@
 					"end": "(?=</template(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</template(?:[\\s>]|$))",
@@ -1217,7 +1217,7 @@
 					"end": "(?=</template(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</template(?:[\\s>]|$))",
@@ -1741,7 +1741,7 @@
 					"end": "(?=</script(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
@@ -1789,7 +1789,7 @@
 					"end": "(?=</script(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
@@ -1837,7 +1837,7 @@
 					"end": "(?=</script(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
@@ -1885,7 +1885,7 @@
 					"end": "(?=</script(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
@@ -2511,7 +2511,7 @@
 					"end": "(?=</style(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</style(?:[\\s>]|$))",
@@ -2546,7 +2546,7 @@
 					"end": "(?=</style(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</style(?:[\\s>]|$))",
@@ -2581,7 +2581,7 @@
 					"end": "(?=</style(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</style(?:[\\s>]|$))",
@@ -2616,7 +2616,7 @@
 					"end": "(?=</style(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</style(?:[\\s>]|$))",
@@ -2651,7 +2651,7 @@
 					"end": "(?=</style(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</style(?:[\\s>]|$))",
@@ -2813,7 +2813,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -2848,7 +2848,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -2883,7 +2883,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -2918,7 +2918,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -2953,7 +2953,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -2988,7 +2988,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -3023,7 +3023,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -3058,7 +3058,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-avhs"
+							"include": "#start-tag-rest-html-vue"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -3093,7 +3093,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-list-owgj"
+							"include": "#start-tag-and-body-source-graphql"
 						}
 					]
 				},
@@ -3102,7 +3102,7 @@
 					"end": "(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-list-owgj"
+							"include": "#start-tag-and-body-source-graphql"
 						}
 					]
 				},
@@ -3240,7 +3240,7 @@
 					"name": "punctuation.definition.tag.end.html"
 				},
 				"5": {
-					"name": "meta.embedded.block.html source.embedded",
+					"name": "meta.embedded.block.html source.unknown",
 					"patterns": [
 						{
 							"include": "#captured-plain"
@@ -3283,7 +3283,7 @@
 				}
 			},
 			"end": "(?=</script(?:[\\s>]|$))",
-			"contentName": "meta.embedded.block.html source.embedded",
+			"contentName": "meta.embedded.block.html source.unknown",
 			"patterns": []
 		},
 		"body-raw-script-inline": {
@@ -3430,7 +3430,7 @@
 					"end": "(?=</script(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-html-eqpq"
+							"include": "#start-tag-rest-html"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
@@ -3462,13 +3462,13 @@
 					"end": "(?=</script(?:[\\s>]|$))|(?<=/>)(?!</)",
 					"patterns": [
 						{
-							"include": "#tag-end-html-eqpq"
+							"include": "#start-tag-rest-html"
 						},
 						{
 							"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
 							"captures": {
 								"1": {
-									"name": "meta.embedded.block.html source.embedded",
+									"name": "meta.embedded.block.html source.unknown",
 									"patterns": [
 										{
 											"include": "#captured-plain"
@@ -3480,7 +3480,7 @@
 						{
 							"begin": "(?<=>)(?!</script(?:[\\s>]|$))",
 							"end": "(?=</script(?:[\\s>]|$))",
-							"contentName": "meta.embedded.block.html source.embedded",
+							"contentName": "meta.embedded.block.html source.unknown",
 							"patterns": []
 						}
 					]
@@ -3946,7 +3946,7 @@
 					},
 					"patterns": [
 						{
-							"include": "#tag-html-qfjn"
+							"include": "#inert-start-tag"
 						}
 					]
 				},
@@ -3987,10 +3987,10 @@
 					},
 					"patterns": [
 						{
-							"include": "#tag-html-qfjn"
+							"include": "#inert-start-tag"
 						},
 						{
-							"include": "#tag-end-html-aqra"
+							"include": "#inert-element-content"
 						}
 					]
 				}
@@ -4061,7 +4061,7 @@
 					},
 					"patterns": [
 						{
-							"include": "#tag-html-qfjn"
+							"include": "#inert-start-tag"
 						}
 					]
 				},
@@ -4101,10 +4101,10 @@
 					},
 					"patterns": [
 						{
-							"include": "#tag-html-qfjn"
+							"include": "#inert-start-tag"
 						},
 						{
-							"include": "#tag-end-html-aqra"
+							"include": "#inert-element-content"
 						}
 					]
 				}
@@ -4122,7 +4122,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#separator-key-value-html-list-pmjb"
+							"include": "#attr-tail"
 						}
 					]
 				}
@@ -4329,7 +4329,16 @@
 							"contentName": "string.quoted.double.html source.js",
 							"patterns": [
 								{
-									"include": "#source-js-vqvk"
+									"match": "([^\"]*)(?=\")",
+									"captures": {
+										"1": {
+											"patterns": [
+												{
+													"include": "source.js"
+												}
+											]
+										}
+									}
 								},
 								{
 									"include": "source.js"
@@ -4361,7 +4370,16 @@
 							"contentName": "string.quoted.single.html source.js",
 							"patterns": [
 								{
-									"include": "#source-js-ztow"
+									"match": "([^']*)(?=')",
+									"captures": {
+										"1": {
+											"patterns": [
+												{
+													"include": "source.js"
+												}
+											]
+										}
+									}
 								},
 								{
 									"include": "source.js"
@@ -4441,7 +4459,16 @@
 									"contentName": "string.quoted.double.html source.js",
 									"patterns": [
 										{
-											"include": "#source-js-vqvk"
+											"match": "([^\"]*)(?=\")",
+											"captures": {
+												"1": {
+													"patterns": [
+														{
+															"include": "source.js"
+														}
+													]
+												}
+											}
 										},
 										{
 											"include": "source.js"
@@ -4470,7 +4497,16 @@
 									"contentName": "string.quoted.single.html source.js",
 									"patterns": [
 										{
-											"include": "#source-js-ztow"
+											"match": "([^']*)(?=')",
+											"captures": {
+												"1": {
+													"patterns": [
+														{
+															"include": "source.js"
+														}
+													]
+												}
+											}
 										},
 										{
 											"include": "source.js"
@@ -4507,7 +4543,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#property-value-css-list-fpff"
+											"include": "#style-value-patterns-double"
 										}
 									]
 								},
@@ -4524,7 +4560,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#property-value-css-list-emyw"
+											"include": "#style-value-patterns-single"
 										}
 									]
 								},
@@ -4537,10 +4573,10 @@
 							}
 						},
 						{
-							"include": "#css-embedded-vtdn"
+							"include": "#style-value-double-lines"
 						},
 						{
-							"include": "#css-embedded-fiim"
+							"include": "#style-value-single-lines"
 						},
 						{
 							"begin": "(=)(?=\\s*$)",
@@ -4564,7 +4600,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#property-value-css-list-fpff"
+													"include": "#style-value-patterns-double"
 												}
 											]
 										},
@@ -4581,7 +4617,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#property-value-css-list-emyw"
+													"include": "#style-value-patterns-single"
 												}
 											]
 										},
@@ -4594,10 +4630,10 @@
 									}
 								},
 								{
-									"include": "#css-embedded-qztq"
+									"include": "#style-value-double-lines-continued"
 								},
 								{
-									"include": "#css-embedded-mhxn"
+									"include": "#style-value-single-lines-continued"
 								}
 							]
 						}
@@ -4629,7 +4665,7 @@
 									"name": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#modifier-ts-list-pqzi"
+											"include": "#generic-value-patterns"
 										}
 									]
 								},
@@ -4646,7 +4682,7 @@
 									"name": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#modifier-ts-list-pqzi"
+											"include": "#generic-value-patterns"
 										}
 									]
 								},
@@ -4683,7 +4719,7 @@
 							"contentName": "meta.type.parameters.vue source.ts",
 							"patterns": [
 								{
-									"include": "#modifier-ts-list-njny"
+									"include": "#generic-value-double-lines-content"
 								}
 							]
 						},
@@ -4712,7 +4748,7 @@
 							"contentName": "meta.type.parameters.vue source.ts",
 							"patterns": [
 								{
-									"include": "#modifier-ts-list-vypc"
+									"include": "#generic-value-single-lines-content"
 								}
 							]
 						},
@@ -4738,7 +4774,7 @@
 											"name": "meta.type.parameters.vue source.ts",
 											"patterns": [
 												{
-													"include": "#modifier-ts-list-pqzi"
+													"include": "#generic-value-patterns"
 												}
 											]
 										},
@@ -4755,7 +4791,7 @@
 											"name": "meta.type.parameters.vue source.ts",
 											"patterns": [
 												{
-													"include": "#modifier-ts-list-pqzi"
+													"include": "#generic-value-patterns"
 												}
 											]
 										},
@@ -4789,7 +4825,7 @@
 									"contentName": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#modifier-ts-list-njny"
+											"include": "#generic-value-double-lines-content"
 										}
 									]
 								},
@@ -4815,7 +4851,7 @@
 									"contentName": "meta.type.parameters.vue source.ts",
 									"patterns": [
 										{
-											"include": "#modifier-ts-list-vypc"
+											"include": "#generic-value-single-lines-content"
 										}
 									]
 								}
@@ -4853,7 +4889,7 @@
 						"7": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-dxgj"
+									"include": "#dynamic-arg-repeated-part"
 								}
 							]
 						},
@@ -4869,7 +4905,7 @@
 						"11": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-givp"
+									"include": "#arg-repeated-part"
 								}
 							]
 						},
@@ -4901,7 +4937,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#separator-key-value-list-kisu"
+							"include": "#control-tail"
 						}
 					]
 				},
@@ -4932,7 +4968,7 @@
 						"6": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-dxgj"
+									"include": "#dynamic-arg-repeated-part"
 								}
 							]
 						},
@@ -4948,7 +4984,7 @@
 						"10": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-givp"
+									"include": "#arg-repeated-part"
 								}
 							]
 						},
@@ -4978,7 +5014,7 @@
 						"17": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-dxgj"
+									"include": "#dynamic-arg-repeated-part"
 								}
 							]
 						},
@@ -4994,7 +5030,7 @@
 						"21": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-givp"
+									"include": "#arg-repeated-part"
 								}
 							]
 						},
@@ -5018,7 +5054,7 @@
 						"26": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-dxgj"
+									"include": "#dynamic-arg-repeated-part"
 								}
 							]
 						},
@@ -5034,7 +5070,7 @@
 						"30": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-givp"
+									"include": "#arg-repeated-part"
 								}
 							]
 						},
@@ -5060,7 +5096,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#separator-key-value-list-kisu"
+							"include": "#control-tail"
 						}
 					]
 				},
@@ -5073,7 +5109,7 @@
 						"2": {
 							"patterns": [
 								{
-									"include": "#attribute-name-html-tmcy"
+									"include": "#attr-repeated-part"
 								}
 							]
 						}
@@ -5081,7 +5117,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#separator-key-value-html-list-pmjb"
+							"include": "#attr-tail"
 						}
 					]
 				},
@@ -5094,7 +5130,7 @@
 						"2": {
 							"patterns": [
 								{
-									"include": "#attribute-name-html-tmcy"
+									"include": "#attr-repeated-part"
 								}
 							]
 						}
@@ -5102,7 +5138,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#separator-key-value-html-list-pmjb"
+							"include": "#attr-tail"
 						}
 					]
 				}
@@ -5146,7 +5182,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#property-value-css-list-fpff"
+											"include": "#style-value-patterns-double"
 										}
 									]
 								},
@@ -5163,7 +5199,7 @@
 									"name": "source.css.embedded.html.vue",
 									"patterns": [
 										{
-											"include": "#property-value-css-list-emyw"
+											"include": "#style-value-patterns-single"
 										}
 									]
 								},
@@ -5176,10 +5212,10 @@
 							}
 						},
 						{
-							"include": "#css-embedded-vtdn"
+							"include": "#style-value-double-lines"
 						},
 						{
-							"include": "#css-embedded-fiim"
+							"include": "#style-value-single-lines"
 						},
 						{
 							"begin": "(=)(?=\\s*$)",
@@ -5203,7 +5239,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#property-value-css-list-fpff"
+													"include": "#style-value-patterns-double"
 												}
 											]
 										},
@@ -5220,7 +5256,7 @@
 											"name": "source.css.embedded.html.vue",
 											"patterns": [
 												{
-													"include": "#property-value-css-list-emyw"
+													"include": "#style-value-patterns-single"
 												}
 											]
 										},
@@ -5233,10 +5269,10 @@
 									}
 								},
 								{
-									"include": "#css-embedded-qztq"
+									"include": "#style-value-double-lines-continued"
 								},
 								{
-									"include": "#css-embedded-mhxn"
+									"include": "#style-value-single-lines-continued"
 								}
 							]
 						}
@@ -5272,7 +5308,7 @@
 						"7": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-gzty"
+									"include": "#dynamic-arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5288,7 +5324,7 @@
 						"11": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-jskz"
+									"include": "#arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5320,7 +5356,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#separator-key-value-list-eqwc"
+							"include": "#control-tail-in-a-list"
 						}
 					]
 				},
@@ -5351,7 +5387,7 @@
 						"6": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-gzty"
+									"include": "#dynamic-arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5367,7 +5403,7 @@
 						"10": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-jskz"
+									"include": "#arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5397,7 +5433,7 @@
 						"17": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-gzty"
+									"include": "#dynamic-arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5413,7 +5449,7 @@
 						"21": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-jskz"
+									"include": "#arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5437,7 +5473,7 @@
 						"26": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-gzty"
+									"include": "#dynamic-arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5453,7 +5489,7 @@
 						"30": {
 							"patterns": [
 								{
-									"include": "#entity-attribute-name-jskz"
+									"include": "#arg-repeated-part-in-a-list"
 								}
 							]
 						},
@@ -5479,7 +5515,7 @@
 					"end": "(?=\\s*[^=\\s])|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
 					"patterns": [
 						{
-							"include": "#separator-key-value-list-eqwc"
+							"include": "#control-tail-in-a-list"
 						}
 					]
 				}
@@ -5506,7 +5542,7 @@
 				}
 			]
 		},
-		"separator-key-value-html-list-pmjb": {
+		"attr-tail": {
 			"patterns": [
 				{
 					"match": "(=)\\s*(?:(?:((\")([^\"]*)(\"))|((')([^']*)(')))|([^\\t\\n\\f\\r \"'<>=`]+))",
@@ -5718,7 +5754,7 @@
 				}
 			]
 		},
-		"property-value-css-lvoy": {
+		"meta-property-value-css-ending-with-the-value-double": {
 			"begin": "(:)\\s*",
 			"beginCaptures": {
 				"1": {
@@ -5756,7 +5792,7 @@
 				}
 			]
 		},
-		"property-value-css-iarh": {
+		"meta-property-value-css-ending-with-the-value-single": {
 			"begin": "(:)\\s*",
 			"beginCaptures": {
 				"1": {
@@ -5794,119 +5830,7 @@
 				}
 			]
 		},
-		"separator-key-value-list-eqwc": {
-			"patterns": [
-				{
-					"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
-					"captures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						},
-						"2": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						},
-						"3": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						"4": {
-							"name": "punctuation.definition.string.end.html.vue"
-						},
-						"5": {
-							"name": "punctuation.definition.string.begin.html.vue"
-						},
-						"6": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						},
-						"7": {
-							"name": "punctuation.definition.string.end.html.vue"
-						},
-						"8": {
-							"name": "source.ts.embedded.html.vue",
-							"patterns": [
-								{
-									"include": "source.ts#expression"
-								}
-							]
-						}
-					}
-				},
-				{
-					"include": "#ts-embedded-srgj"
-				},
-				{
-					"include": "#ts-embedded-yhew"
-				},
-				{
-					"begin": "(=)(?=\\s*$)",
-					"beginCaptures": {
-						"1": {
-							"name": "punctuation.separator.key-value.html.vue"
-						}
-					},
-					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
-					"patterns": [
-						{
-							"match": "(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
-							"captures": {
-								"1": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								},
-								"2": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								},
-								"3": {
-									"name": "punctuation.definition.string.end.html.vue"
-								},
-								"4": {
-									"name": "punctuation.definition.string.begin.html.vue"
-								},
-								"5": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								},
-								"6": {
-									"name": "punctuation.definition.string.end.html.vue"
-								},
-								"7": {
-									"name": "source.ts.embedded.html.vue",
-									"patterns": [
-										{
-											"include": "source.ts#expression"
-										}
-									]
-								}
-							}
-						},
-						{
-							"include": "#ts-embedded-gtpa"
-						},
-						{
-							"include": "#ts-embedded-suvt"
-						}
-					]
-				}
-			]
-		},
-		"separator-key-value-list-kisu": {
+		"control-tail": {
 			"patterns": [
 				{
 					"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`]+))",
@@ -5953,10 +5877,10 @@
 					}
 				},
 				{
-					"include": "#ts-embedded-srgj"
+					"include": "#source-ts-expression-value-double-lines"
 				},
 				{
-					"include": "#ts-embedded-yhew"
+					"include": "#source-ts-expression-value-single-lines"
 				},
 				{
 					"begin": "(=)(?=\\s*$)",
@@ -6009,16 +5933,128 @@
 							}
 						},
 						{
-							"include": "#ts-embedded-gtpa"
+							"include": "#source-ts-expression-value-double-lines-continued"
 						},
 						{
-							"include": "#ts-embedded-suvt"
+							"include": "#source-ts-expression-value-single-lines-continued"
 						}
 					]
 				}
 			]
 		},
-		"tag-end-avhs": {
+		"control-tail-in-a-list": {
+			"patterns": [
+				{
+					"match": "(=)\\s*(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
+					"captures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html.vue"
+						},
+						"2": {
+							"name": "punctuation.definition.string.begin.html.vue"
+						},
+						"3": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						},
+						"4": {
+							"name": "punctuation.definition.string.end.html.vue"
+						},
+						"5": {
+							"name": "punctuation.definition.string.begin.html.vue"
+						},
+						"6": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						},
+						"7": {
+							"name": "punctuation.definition.string.end.html.vue"
+						},
+						"8": {
+							"name": "source.ts.embedded.html.vue",
+							"patterns": [
+								{
+									"include": "source.ts#expression"
+								}
+							]
+						}
+					}
+				},
+				{
+					"include": "#source-ts-expression-value-double-lines"
+				},
+				{
+					"include": "#source-ts-expression-value-single-lines"
+				},
+				{
+					"begin": "(=)(?=\\s*$)",
+					"beginCaptures": {
+						"1": {
+							"name": "punctuation.separator.key-value.html.vue"
+						}
+					},
+					"end": "(?=\\s*\\S)(?!\\s*(?:\"|'|[^\\t\\n\\f\\r \"'<>=`]))|(?!\\G)(?<=\"|'|[^\\t\\n\\f\\r \"'<>=`])",
+					"patterns": [
+						{
+							"match": "(?:(?:(\")([^\"]*)(\")|(')([^']*)('))|([^\\t\\n\\f\\r \"'<>=`(,)]+))",
+							"captures": {
+								"1": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"2": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								},
+								"3": {
+									"name": "punctuation.definition.string.end.html.vue"
+								},
+								"4": {
+									"name": "punctuation.definition.string.begin.html.vue"
+								},
+								"5": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								},
+								"6": {
+									"name": "punctuation.definition.string.end.html.vue"
+								},
+								"7": {
+									"name": "source.ts.embedded.html.vue",
+									"patterns": [
+										{
+											"include": "source.ts#expression"
+										}
+									]
+								}
+							}
+						},
+						{
+							"include": "#source-ts-expression-value-double-lines-continued"
+						},
+						{
+							"include": "#source-ts-expression-value-single-lines-continued"
+						}
+					]
+				}
+			]
+		},
+		"start-tag-rest-html-vue": {
 			"begin": "\\G",
 			"end": "(/?>)",
 			"endCaptures": {
@@ -6032,7 +6068,7 @@
 				}
 			]
 		},
-		"modifier-ts-list-pqzi": {
+		"generic-value-patterns": {
 			"patterns": [
 				{
 					"include": "source.ts#comment"
@@ -6053,7 +6089,7 @@
 				}
 			]
 		},
-		"entity-attribute-name-gzty": {
+		"dynamic-arg-repeated-part-in-a-list": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(:)|(@|#))",
 			"captures": {
 				"1": {
@@ -6084,7 +6120,7 @@
 				}
 			}
 		},
-		"entity-attribute-name-dxgj": {
+		"dynamic-arg-repeated-part": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:(\\[)([^\\]\\t\\n\\f\\r />=\"'<]*)(\\]))|([^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@|#))",
 			"captures": {
 				"1": {
@@ -6115,7 +6151,7 @@
 				}
 			}
 		},
-		"property-value-css-list-fltq": {
+		"style-value-double-lines-content": {
 			"patterns": [
 				{
 					"match": "([^\"]*)(?=\")",
@@ -6123,21 +6159,21 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#property-value-css-list-fpff"
+									"include": "#style-value-patterns-double"
 								}
 							]
 						}
 					}
 				},
 				{
-					"include": "#property-value-css-lvoy"
+					"include": "#meta-property-value-css-ending-with-the-value-double"
 				},
 				{
 					"include": "source.css#rule-list-innards"
 				}
 			]
 		},
-		"property-value-css-list-vulq": {
+		"style-value-single-lines-content": {
 			"patterns": [
 				{
 					"match": "([^']*)(?=')",
@@ -6145,21 +6181,21 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#property-value-css-list-emyw"
+									"include": "#style-value-patterns-single"
 								}
 							]
 						}
 					}
 				},
 				{
-					"include": "#property-value-css-iarh"
+					"include": "#meta-property-value-css-ending-with-the-value-single"
 				},
 				{
 					"include": "source.css#rule-list-innards"
 				}
 			]
 		},
-		"entity-attribute-name-jskz": {
+		"arg-repeated-part-in-a-list": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\]|[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=\"'<.\\[(,)]*)|(:)|(@|#))",
 			"captures": {
 				"1": {
@@ -6173,7 +6209,7 @@
 				}
 			}
 		},
-		"entity-attribute-name-givp": {
+		"arg-repeated-part": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\]|[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*)|(:)|(@|#))",
 			"captures": {
 				"1": {
@@ -6187,7 +6223,7 @@
 				}
 			}
 		},
-		"ts-embedded-srgj": {
+		"source-ts-expression-value-double-lines": {
 			"begin": "(=)\\s*(\")",
 			"beginCaptures": {
 				"1": {
@@ -6222,7 +6258,7 @@
 				}
 			]
 		},
-		"ts-embedded-yhew": {
+		"source-ts-expression-value-single-lines": {
 			"begin": "(=)\\s*(')",
 			"beginCaptures": {
 				"1": {
@@ -6257,7 +6293,7 @@
 				}
 			]
 		},
-		"ts-embedded-gtpa": {
+		"source-ts-expression-value-double-lines-continued": {
 			"begin": "\\s*(\")",
 			"beginCaptures": {
 				"1": {
@@ -6289,7 +6325,7 @@
 				}
 			]
 		},
-		"ts-embedded-suvt": {
+		"source-ts-expression-value-single-lines-continued": {
 			"begin": "\\s*(')",
 			"beginCaptures": {
 				"1": {
@@ -6321,7 +6357,7 @@
 				}
 			]
 		},
-		"css-embedded-vtdn": {
+		"style-value-double-lines": {
 			"begin": "(=)\\s*((\"))",
 			"beginCaptures": {
 				"1": {
@@ -6346,11 +6382,11 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#property-value-css-list-fltq"
+					"include": "#style-value-double-lines-content"
 				}
 			]
 		},
-		"css-embedded-fiim": {
+		"style-value-single-lines": {
 			"begin": "(=)\\s*(('))",
 			"beginCaptures": {
 				"1": {
@@ -6375,11 +6411,11 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#property-value-css-list-vulq"
+					"include": "#style-value-single-lines-content"
 				}
 			]
 		},
-		"css-embedded-qztq": {
+		"style-value-double-lines-continued": {
 			"begin": "\\s*((\"))",
 			"beginCaptures": {
 				"1": {
@@ -6401,11 +6437,11 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#property-value-css-list-fltq"
+					"include": "#style-value-double-lines-content"
 				}
 			]
 		},
-		"css-embedded-mhxn": {
+		"style-value-single-lines-continued": {
 			"begin": "\\s*(('))",
 			"beginCaptures": {
 				"1": {
@@ -6427,14 +6463,14 @@
 			"contentName": "source.css.embedded.html.vue",
 			"patterns": [
 				{
-					"include": "#property-value-css-list-vulq"
+					"include": "#style-value-single-lines-content"
 				}
 			]
 		},
-		"tag-end-list-owgj": {
+		"start-tag-and-body-source-graphql": {
 			"patterns": [
 				{
-					"include": "#tag-end-avhs"
+					"include": "#start-tag-rest-html-vue"
 				},
 				{
 					"match": "(?<=>)(.+?)(?=</[a-zA-Z][^\\t\\n\\f\\r />]*(?:[\\s>]|$))",
@@ -6464,7 +6500,7 @@
 				}
 			]
 		},
-		"modifier-ts-list-njny": {
+		"generic-value-double-lines-content": {
 			"patterns": [
 				{
 					"match": "([^\"]*)(?=\")",
@@ -6472,7 +6508,7 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#modifier-ts-list-pqzi"
+									"include": "#generic-value-patterns"
 								}
 							]
 						}
@@ -6497,7 +6533,7 @@
 				}
 			]
 		},
-		"modifier-ts-list-vypc": {
+		"generic-value-single-lines-content": {
 			"patterns": [
 				{
 					"match": "([^']*)(?=')",
@@ -6505,7 +6541,7 @@
 						"1": {
 							"patterns": [
 								{
-									"include": "#modifier-ts-list-pqzi"
+									"include": "#generic-value-patterns"
 								}
 							]
 						}
@@ -6530,7 +6566,7 @@
 				}
 			]
 		},
-		"tag-html-qfjn": {
+		"inert-start-tag": {
 			"name": "meta.tag.html",
 			"begin": "\\G(?!/?>)",
 			"end": "(?=/?>)",
@@ -6540,7 +6576,7 @@
 				}
 			]
 		},
-		"tag-end-html-aqra": {
+		"inert-element-content": {
 			"begin": "(>)",
 			"beginCaptures": {
 				"1": {
@@ -6554,7 +6590,7 @@
 				}
 			]
 		},
-		"tag-end-html-eqpq": {
+		"start-tag-rest-html": {
 			"begin": "\\G",
 			"end": "(/?>)",
 			"endCaptures": {
@@ -6568,51 +6604,27 @@
 				}
 			]
 		},
-		"source-js-vqvk": {
-			"match": "([^\"]*)(?=\")",
-			"captures": {
-				"1": {
-					"patterns": [
-						{
-							"include": "source.js"
-						}
-					]
-				}
-			}
-		},
-		"source-js-ztow": {
-			"match": "([^']*)(?=')",
-			"captures": {
-				"1": {
-					"patterns": [
-						{
-							"include": "source.js"
-						}
-					]
-				}
-			}
-		},
-		"property-value-css-list-fpff": {
+		"style-value-patterns-double": {
 			"patterns": [
 				{
-					"include": "#property-value-css-lvoy"
+					"include": "#meta-property-value-css-ending-with-the-value-double"
 				},
 				{
 					"include": "source.css#rule-list-innards"
 				}
 			]
 		},
-		"property-value-css-list-emyw": {
+		"style-value-patterns-single": {
 			"patterns": [
 				{
-					"include": "#property-value-css-iarh"
+					"include": "#meta-property-value-css-ending-with-the-value-single"
 				},
 				{
 					"include": "source.css#rule-list-innards"
 				}
 			]
 		},
-		"attribute-name-html-tmcy": {
+		"attr-repeated-part": {
 			"match": "(?:(v-[^\\t\\n\\f\\r />=\"'<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|\\[[^\\]\\t\\n\\f\\r />=\"'<]*\\]|\\[[^\\t\\n\\f\\r />=\"'<.]*|[^\\t\\n\\f\\r />=\"'<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=\"'<.\\[]*|:|\\.|@|#))",
 			"captures": {
 				"1": {
