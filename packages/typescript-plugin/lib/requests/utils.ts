@@ -187,7 +187,7 @@ function* binaryVisit(
 }
 
 /**
- * The expression by which the template reads the setup binding `id`: `__VLS_unwrap(id, ...)` or `id.value`.
+ * The expression by which the template reads the setup binding `id`: `__VLS_unwrap(id, ...)[0]` or `id.value`.
  * The identifier alone keeps the type of the binding, a `Ref` for a ref that the template reads unwrapped.
  */
 export function getTemplateBindingRead(
@@ -200,8 +200,10 @@ export function getTemplateBindingRead(
 		&& parent.arguments[0] === id
 		&& ts.isIdentifier(parent.expression)
 		&& parent.expression.text === names.unwrap
+		&& ts.isElementAccessExpression(parent.parent)
+		&& parent.parent.expression === parent
 	) {
-		return parent;
+		return parent.parent;
 	}
 	if (
 		ts.isPropertyAccessExpression(parent)

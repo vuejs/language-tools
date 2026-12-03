@@ -21,7 +21,7 @@ const userArr = ref<string[]>([]);
 	).toBeFalsy();
 });
 
-// Top-level `let` ref (generated as `__VLS_unwrap(x, ...)`) is unwrapped too -> no `.value`.
+// Top-level `let` ref (generated as `__VLS_unwrap(x, ...)[0]`) is unwrapped too -> no `.value`.
 test('top-level let ref in template', async () => {
 	expect(
 		await req(

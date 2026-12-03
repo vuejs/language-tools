@@ -202,8 +202,10 @@ declare global {
 	type __VLS_WithDotValueOf<T, Ref, NonRef> = T extends Ref ? T : { value: NonRef };
 	// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
 	// the false-branch `T` is the distributed type parameter, which no longer
-	// counts as `T` appearing at the top level of the return type.
-	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): __VLS_Unwrap<T, Ref>;
+	// counts as `T` appearing at the top level of the return type. The result
+	// is boxed and read through `[0]`, as TS resolves a generic to its
+	// constraint on element accesses but not on call results.
+	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): [__VLS_Unwrap<T, Ref>];
 }
 
 export {};
