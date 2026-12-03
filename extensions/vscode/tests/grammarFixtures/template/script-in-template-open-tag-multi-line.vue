@@ -3,6 +3,8 @@
     <script
       type="x">const a = 1</script>
     <script
+      type="module">const a = 1</script>
+    <script
       type="module">
       const a = 1
       foo()</script>

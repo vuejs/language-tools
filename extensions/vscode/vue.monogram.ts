@@ -31,6 +31,7 @@ import {
 	markup as htmlMarkup,
 	markupRules,
 	scopes as htmlScopes,
+	scriptEmbed,
 	styleValuePatterns,
 	tokens as H,
 } from 'monogram/grammars/html';
@@ -217,7 +218,10 @@ export default defineGrammar({
 		// own patterns under the scope text.html.derivative (the editor's embedded HTML: Emmet and the like work there);
 		// `lang="pug"` embeds the editor's pug grammar; another `lang` value (`ejs`, …) is read raw, as Vue reads it, and drawn
 		// as the template it is preprocessed into (Vue compiles the output of the lang's preprocessor as the template).
-		{ token: BlockText, tag: ['template'], language: 'text.html.derivative', lang: { pug: 'text.pug' } },
+		{ token: BlockText, tag: ['template'], language: 'text.html.derivative' },
+		// pug can swallow `</template>` mid-line (a line of HTML in pug reads it as a tag): its body ends at the first line
+		// holding the close, as a <script> body does.
+		{ token: BlockText, tag: ['template'], lang: { pug: 'text.pug' }, forceClose: true },
 		// <script> embeds Monogram's own JS / TS. forceClose: JS can swallow `</script>` mid-line (a `//`
 		// comment, a string) and an unterminated `type T =` must unwind at the close (tmbundle#85,
 		// #5538/#2060).
@@ -260,9 +264,9 @@ export default defineGrammar({
 				graphql: 'source.graphql',
 			},
 		},
-		// Inside the template, <script> / <style> are HTML's raw-text elements: JS / CSS, whatever their `lang` (Vue
-		// reads `lang` on a top-level block only; VS Code's HTML grammar reads none).
-		{ token: RawText, tag: ['script'], language: 'source.js', forceClose: true },
+		// Inside the template, <script> / <style> are HTML's raw-text elements, whatever their `lang` (Vue reads `lang` on a
+		// top-level block only): a <script> is HTML's (JS, or by its `type` a data block in no language), a <style> CSS.
+		scriptEmbed,
 		{ token: RawText, tag: ['style'], language: 'source.css' },
 		// Attribute values: `on*` handlers are JS in a string, as VS Code's HTML draws them; `style` is a CSS declaration
 		// list (granular, as the hand-written grammar's `vue-directives-style-attr`), its CSS under the name that grammar

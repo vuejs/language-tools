@@ -102,7 +102,7 @@ no language in `package.json`, and the markdown grammar it needs is not fetched 
 Measured on the generated grammars (`vue.tmLanguage.json` and the two injection grammars `vue.directives` /
 `vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 221 rules
 that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the fixtures enter
-**221**; of the 898 numbered capture groups of those rules, **891** match text. The 7 that never do are the `v-` arm
+**221**; of the 913 numbered capture groups of those rules, **906** match text. The 7 that never do are the `v-` arm
 of an attribute-name piece: the arm before it (a word) already matches every `v-…` piece, so no input reaches it.
 Before the files marked "new" without an issue number were added, the fixtures entered 82 of the 221 rules.
 

@@ -873,7 +873,7 @@
 					"name": "punctuation.definition.tag.end.html.vue"
 				}
 			},
-			"end": "(?=</template(?:[\\s>]|$))",
+			"while": "^(?!.*</template(?:[\\s>]|$))",
 			"contentName": "text.pug",
 			"patterns": [
 				{
@@ -1103,26 +1103,13 @@
 						},
 						{
 							"begin": "(?<=>)(?!</template(?:[\\s>]|$))",
-							"while": "^(?!.*</template(?:[\\s>]|$))",
+							"end": "(?=</template(?:[\\s>]|$))",
 							"contentName": "text.html.derivative",
 							"patterns": [
 								{
 									"include": "#markup-body"
 								}
 							]
-						},
-						{
-							"match": "^(\\s*)(\\S.*?)(?=</template(?:[\\s>]|$))",
-							"captures": {
-								"2": {
-									"name": "text.html.derivative",
-									"patterns": [
-										{
-											"include": "#markup-body"
-										}
-									]
-								}
-							}
 						}
 					]
 				},
@@ -2763,7 +2750,7 @@
 						},
 						{
 							"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-							"while": "^(?!.*</style(?:[\\s>]|$))",
+							"end": "(?=</style(?:[\\s>]|$))",
 							"contentName": "source.css.scss",
 							"patterns": [
 								{
@@ -2773,19 +2760,6 @@
 									"match": "(?!)"
 								}
 							]
-						},
-						{
-							"match": "^(\\s*)(\\S.*?)(?=</style(?:[\\s>]|$))",
-							"captures": {
-								"2": {
-									"name": "source.css.scss",
-									"patterns": [
-										{
-											"include": "source.css.scss"
-										}
-									]
-								}
-							}
 						}
 					]
 				},
@@ -2811,7 +2785,7 @@
 						},
 						{
 							"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-							"while": "^(?!.*</style(?:[\\s>]|$))",
+							"end": "(?=</style(?:[\\s>]|$))",
 							"contentName": "source.css.less",
 							"patterns": [
 								{
@@ -2821,19 +2795,6 @@
 									"match": "(?!)"
 								}
 							]
-						},
-						{
-							"match": "^(\\s*)(\\S.*?)(?=</style(?:[\\s>]|$))",
-							"captures": {
-								"2": {
-									"name": "source.css.less",
-									"patterns": [
-										{
-											"include": "source.css.less"
-										}
-									]
-								}
-							}
 						}
 					]
 				},
@@ -2859,7 +2820,7 @@
 						},
 						{
 							"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-							"while": "^(?!.*</style(?:[\\s>]|$))",
+							"end": "(?=</style(?:[\\s>]|$))",
 							"contentName": "source.stylus",
 							"patterns": [
 								{
@@ -2869,19 +2830,6 @@
 									"match": "(?!)"
 								}
 							]
-						},
-						{
-							"match": "^(\\s*)(\\S.*?)(?=</style(?:[\\s>]|$))",
-							"captures": {
-								"2": {
-									"name": "source.stylus",
-									"patterns": [
-										{
-											"include": "source.stylus"
-										}
-									]
-								}
-							}
 						}
 					]
 				},
@@ -2907,7 +2855,7 @@
 						},
 						{
 							"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-							"while": "^(?!.*</style(?:[\\s>]|$))",
+							"end": "(?=</style(?:[\\s>]|$))",
 							"contentName": "source.postcss",
 							"patterns": [
 								{
@@ -2917,19 +2865,6 @@
 									"match": "(?!)"
 								}
 							]
-						},
-						{
-							"match": "^(\\s*)(\\S.*?)(?=</style(?:[\\s>]|$))",
-							"captures": {
-								"2": {
-									"name": "source.postcss",
-									"patterns": [
-										{
-											"include": "source.postcss"
-										}
-									]
-								}
-							}
 						}
 					]
 				},
@@ -2955,7 +2890,7 @@
 						},
 						{
 							"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-							"while": "^(?!.*</style(?:[\\s>]|$))",
+							"end": "(?=</style(?:[\\s>]|$))",
 							"contentName": "source.sass",
 							"patterns": [
 								{
@@ -2965,19 +2900,6 @@
 									"match": "(?!)"
 								}
 							]
-						},
-						{
-							"match": "^(\\s*)(\\S.*?)(?=</style(?:[\\s>]|$))",
-							"captures": {
-								"2": {
-									"name": "source.sass",
-									"patterns": [
-										{
-											"include": "source.sass"
-										}
-									]
-								}
-							}
 						}
 					]
 				},
@@ -2996,7 +2918,7 @@
 				},
 				{
 					"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-					"while": "^(?!.*</style(?:[\\s>]|$))",
+					"end": "(?=</style(?:[\\s>]|$))",
 					"contentName": "source.css",
 					"patterns": [
 						{
@@ -3006,19 +2928,6 @@
 							"match": "(?!)"
 						}
 					]
-				},
-				{
-					"match": "^(\\s*)(\\S.*?)(?=</style(?:[\\s>]|$))",
-					"captures": {
-						"2": {
-							"name": "source.css",
-							"patterns": [
-								{
-									"include": "source.css"
-								}
-							]
-						}
-					}
 				}
 			]
 		},
@@ -3065,9 +2974,107 @@
 				}
 			]
 		},
+		"body-raw-script-type-other-inline": {
+			"name": "meta.script.html",
+			"match": "(<)(script)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$)(?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)(.*?)(</)(script)\\s*(>)",
+			"captures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"2": {
+					"name": "entity.name.tag.html"
+				},
+				"3": {
+					"patterns": [
+						{
+							"include": "#attribute"
+						}
+					]
+				},
+				"4": {
+					"name": "punctuation.definition.tag.end.html"
+				},
+				"5": {
+					"name": "meta.embedded.block.html source.embedded",
+					"patterns": []
+				},
+				"6": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"7": {
+					"name": "entity.name.tag.html"
+				},
+				"8": {
+					"name": "punctuation.definition.tag.end.html"
+				}
+			}
+		},
+		"body-raw-script-type-other-inline-ml": {
+			"name": "meta.script.html",
+			"begin": "(<)(script)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$)(?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)(.*?)(</)(script)(?=\\s*$)",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"2": {
+					"name": "entity.name.tag.html"
+				},
+				"3": {
+					"patterns": [
+						{
+							"include": "#attribute"
+						}
+					]
+				},
+				"4": {
+					"name": "punctuation.definition.tag.end.html"
+				},
+				"5": {
+					"name": "meta.embedded.block.html source.embedded",
+					"patterns": []
+				},
+				"6": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"7": {
+					"name": "entity.name.tag.html"
+				}
+			},
+			"end": "(>)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.end.html"
+				}
+			}
+		},
+		"body-raw-script-type-other": {
+			"name": "meta.script.html",
+			"begin": "(<)(script)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$)(?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.html"
+				},
+				"2": {
+					"name": "entity.name.tag.html"
+				},
+				"3": {
+					"patterns": [
+						{
+							"include": "#attribute"
+						}
+					]
+				},
+				"4": {
+					"name": "punctuation.definition.tag.end.html"
+				}
+			},
+			"end": "(?=</script(?:[\\s>]|$))",
+			"contentName": "meta.embedded.block.html source.embedded",
+			"patterns": []
+		},
 		"body-raw-script-inline": {
 			"name": "meta.script.html",
-			"match": "(<)(script)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)(.*?)(</)(script)\\s*(>)",
+			"match": "(<)(script)\\b(?!(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)(.*?)(</)(script)\\s*(>)",
 			"captures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html"
@@ -3106,7 +3113,7 @@
 		},
 		"body-raw-script-inline-ml": {
 			"name": "meta.script.html",
-			"begin": "(<)(script)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)(.*?)(</)(script)(?=\\s*$)",
+			"begin": "(<)(script)\\b(?!(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)(.*?)(</)(script)(?=\\s*$)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html"
@@ -3148,7 +3155,7 @@
 		},
 		"body-raw-script": {
 			"name": "meta.script.html",
-			"begin": "(<)(script)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(script)\\b(?!(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html"
@@ -3252,7 +3259,54 @@
 			},
 			"patterns": [
 				{
-					"include": "#body-raw-script-ml-shared-1"
+					"name": "meta.tag.html",
+					"begin": "\\G(?!(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$))",
+					"end": "(?=(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$))|(>)",
+					"endCaptures": {
+						"1": {
+							"name": "punctuation.definition.tag.end.html"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#attribute"
+						}
+					]
+				},
+				{
+					"begin": "(?=(?<![^\\s])[Tt][Yy][Pp][Ee]\\s*=(?>\\s*)(?!(?:[\"'][\"']|[\"']?(?:[Mm][Oo][Dd][Uu][Ll][Ee]|[Aa][Pp][Pp][Ll][Ii][Cc][Aa][Tt][Ii][Oo][Nn]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt]))|[Tt][Ee][Xx][Tt]/(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj](?:[Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt](?:1\\.(?:0|1|2|3|4|5))?|[Ss][Cc][Rr][Ii][Pp][Tt])|[Ll][Ii][Vv][Ee][Ss][Cc][Rr][Ii][Pp][Tt]|[Xx]-(?:[Ee][Cc][Mm][Aa][Ss][Cc][Rr][Ii][Pp][Tt]|[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt])))(?=[\"']|[\\s>]|$))|>|$))",
+					"end": "(?=</script(?:[\\s>]|$))",
+					"patterns": [
+						{
+							"begin": "\\G",
+							"end": "(>)",
+							"endCaptures": {
+								"1": {
+									"name": "punctuation.definition.tag.end.html"
+								}
+							},
+							"patterns": [
+								{
+									"include": "#attribute"
+								}
+							]
+						},
+						{
+							"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
+							"captures": {
+								"1": {
+									"name": "meta.embedded.block.html source.embedded",
+									"patterns": []
+								}
+							}
+						},
+						{
+							"begin": "(?<=>)(?!</script(?:[\\s>]|$))",
+							"end": "(?=</script(?:[\\s>]|$))",
+							"contentName": "meta.embedded.block.html source.embedded",
+							"patterns": []
+						}
+					]
 				},
 				{
 					"match": "(?<=>)(.+?)(?=</script(?:[\\s>]|$))",
@@ -3433,7 +3487,19 @@
 			},
 			"patterns": [
 				{
-					"include": "#body-raw-script-ml-shared-1"
+					"name": "meta.tag.html",
+					"begin": "\\G",
+					"end": "(>)",
+					"endCaptures": {
+						"1": {
+							"name": "punctuation.definition.tag.end.html"
+						}
+					},
+					"patterns": [
+						{
+							"include": "#attribute"
+						}
+					]
 				},
 				{
 					"match": "(?<=>)(.+?)(?=</style(?:[\\s>]|$))",
@@ -3450,7 +3516,7 @@
 				},
 				{
 					"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-					"while": "^(?!.*</style(?:[\\s>]|$))",
+					"end": "(?=</style(?:[\\s>]|$))",
 					"contentName": "meta.embedded.block.html source.css",
 					"patterns": [
 						{
@@ -3460,19 +3526,6 @@
 							"match": "(?!)"
 						}
 					]
-				},
-				{
-					"match": "^(\\s*)(\\S.*?)(?=</style(?:[\\s>]|$))",
-					"captures": {
-						"2": {
-							"name": "meta.embedded.block.html source.css",
-							"patterns": [
-								{
-									"include": "source.css"
-								}
-							]
-						}
-					}
 				}
 			]
 		},
@@ -3636,6 +3689,15 @@
 				},
 				{
 					"include": "#markup-template-nest"
+				},
+				{
+					"include": "#body-raw-script-type-other-inline"
+				},
+				{
+					"include": "#body-raw-script-type-other-inline-ml"
+				},
+				{
+					"include": "#body-raw-script-type-other"
 				},
 				{
 					"include": "#body-raw-script-inline"
@@ -6039,21 +6101,6 @@
 			"patterns": [
 				{
 					"include": "#attribute-shared-8"
-				}
-			]
-		},
-		"body-raw-script-ml-shared-1": {
-			"name": "meta.tag.html",
-			"begin": "\\G",
-			"end": "(>)",
-			"endCaptures": {
-				"1": {
-					"name": "punctuation.definition.tag.end.html"
-				}
-			},
-			"patterns": [
-				{
-					"include": "#attribute"
 				}
 			]
 		},
