@@ -516,7 +516,7 @@
 		"@vue/language-server": "workspace:*",
 		"@vue/typescript-plugin": "workspace:*",
 		"laplacenoma": "latest",
-		"monogram": "github:johnsoncodehk/monogram#9a29a0b66114bc15993b4e8b2459a84db37682d2",
+		"monogram": "github:johnsoncodehk/monogram#f8de9a6c89dec39fbfb72edf671f2e7cbae15b30",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"typescript": "latest",
