@@ -96,11 +96,17 @@ export function* generateInterpolation(
 
 /** The parts of the source `segments` of an expression at `start` out of the ranges of `omit`. */
 function* omitRanges(
-	segments: Iterable<[string, string, number, VueCodeInformation]>,
+	segments: Iterable<Code>,
 	start: number,
 	omit: readonly (readonly [start: number, end: number])[],
 ): Generator<Code> {
-	for (const [text, source, offset, data] of segments) {
+	for (const segment of segments) {
+		// text-less segments (such as the ends of a boundary) have nothing to cut
+		if (typeof segment === 'string' || !segment[0].length) {
+			yield segment;
+			continue;
+		}
+		const [text, source, offset, data] = segment;
 		const end = offset + text.length;
 		let kept = offset;
 		for (const [omitStart, omitEnd] of omit) {
@@ -125,6 +131,11 @@ function* omitRanges(
  * neighbouring token's end and this chunk's start claim the same source offset.
  * Downgrading the boundary character to verification-only keeps content-sensitive
  * features (rename / navigation) from firing on the neighbouring chunk.
+ *
+ * Completion is mapped separately as one range over the whole chunk: TypeScript's
+ * replacement spans can start at the boundary character (e.g. the `.` replaced
+ * by `?.foo`, or `.fo` replaced by `['foo-bar']`), and Volar only maps a span back
+ * when both of its ends fall inside a single completion-enabled mapping.
  */
 function* generateNonIdentifierCode(
 	code: string,
@@ -132,7 +143,7 @@ function* generateNonIdentifierCode(
 	offset: number,
 	data: VueCodeInformation,
 	shouldCut = true,
-): Generator<[string, string, number, VueCodeInformation]> {
+): Generator<Code> {
 	if (!code.length) {
 		return;
 	}
@@ -140,9 +151,18 @@ function* generateNonIdentifierCode(
 		yield [code, source, offset, data];
 		return;
 	}
+	const completionRange = data.completion
+		? yield* Boundary.start(source, offset, offset + code.length, {
+			completion: data.completion,
+			__combineRange: true,
+		})
+		: undefined;
 	yield [code.slice(0, 1), source, offset, { verification: data.verification }];
 	if (code.length > 1) {
-		yield [code.slice(1), source, offset + 1, data];
+		yield [code.slice(1), source, offset + 1, { ...data, completion: false }];
+	}
+	if (completionRange) {
+		yield completionRange.end();
 	}
 }
 
