@@ -1,9 +1,10 @@
 import * as kit from '@volar/kit';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import * as ts from 'typescript';
-import { describe, expect, it } from 'vitest';
 import type { URI } from 'vscode-uri';
-import { createVueLanguageServicePlugins } from '../..';
+import { createVueLanguageServicePlugins } from '../../index.js';
 
 const resolvedVueOptions = getDefaultCompilerOptions();
 const vueLanguagePlugin = createVueLanguagePlugin<URI>(
@@ -32,7 +33,7 @@ export function defineFormatTest(options: {
 				{ insertSpaces: false, tabSize: 4 },
 			);
 
-			expect(formatted.replace(/\r\n/g, '\n')).toBe((options.output ?? options.input).replace(/\r\n/g, '\n'));
+			assert.strictEqual(formatted.replace(/\r\n/g, '\n'), (options.output ?? options.input).replace(/\r\n/g, '\n'));
 		});
 	});
 }
