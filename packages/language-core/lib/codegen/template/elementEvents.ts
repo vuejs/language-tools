@@ -291,7 +291,7 @@ export function* generateModelEventExpression(
 
 export function isCompoundExpression(ts: typeof import('typescript'), ast: ts.SourceFile) {
 	if (ast.statements.length === 0) {
-		return false;
+		return true;
 	}
 	if (ast.statements.length === 1 && ast.text[ast.endOfFileToken.pos - 1] !== ';') {
 		const statement = ast.statements[0]!;
