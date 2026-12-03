@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="953.6" height="1340" viewBox="0 0 953.6 1340" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>sfc/custom-block-langs-open-tag-multi-line.vue</title>
+<rect width="953.6" height="1340" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">sfc/custom-block-langs-open-tag-multi-line.vue</text>
+<g transform="translate(0 28)">
+<rect width="468.8" height="1312" fill="#1F1F1F"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;html&quot;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">hello {{ </tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#CCCCCC">}}</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;vue&quot;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">hello {{ </tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#CCCCCC">}}</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
+<text x="62.8" y="290" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;md&quot;</tspan></text>
+<text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
+<text x="62.8" y="310" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
+<text x="62.8" y="330" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6" font-weight="bold"># Title</tspan></text>
+<text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
+<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
+<text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
+<text x="62.8" y="390" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
+<text x="62.8" y="410" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;json&quot;</tspan></text>
+<text x="47.2" y="430" text-anchor="end" fill="#6E7681">21</text>
+<text x="62.8" y="430" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="450" text-anchor="end" fill="#6E7681">22</text>
+<text x="62.8" y="450" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ </tspan><tspan fill="#9CDCFE">&quot;a&quot;</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#B5CEA8">1 </tspan><tspan fill="#CCCCCC">}</tspan></text>
+<text x="47.2" y="470" text-anchor="end" fill="#6E7681">23</text>
+<text x="62.8" y="470" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="490" text-anchor="end" fill="#6E7681">24</text>
+<text x="62.8" y="490" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
+<text x="62.8" y="510" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
+<text x="62.8" y="530" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;jsonc&quot;</tspan></text>
+<text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
+<text x="62.8" y="550" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
+<text x="62.8" y="570" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ </tspan><tspan fill="#9CDCFE">&quot;a&quot;</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#B5CEA8">1 </tspan><tspan fill="#CCCCCC">} </tspan><tspan fill="#6A9955">// c</tspan></text>
+<text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>
+<text x="62.8" y="590" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>
+<text x="62.8" y="610" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="630" text-anchor="end" fill="#6E7681">31</text>
+<text x="62.8" y="630" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="650" text-anchor="end" fill="#6E7681">32</text>
+<text x="62.8" y="650" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;json5&quot;</tspan></text>
+<text x="47.2" y="670" text-anchor="end" fill="#6E7681">33</text>
+<text x="62.8" y="670" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="690" text-anchor="end" fill="#6E7681">34</text>
+<text x="62.8" y="690" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">{ a: 1 }</tspan></text>
+<text x="47.2" y="710" text-anchor="end" fill="#6E7681">35</text>
+<text x="62.8" y="710" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="730" text-anchor="end" fill="#6E7681">36</text>
+<text x="62.8" y="730" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="750" text-anchor="end" fill="#6E7681">37</text>
+<text x="62.8" y="750" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="770" text-anchor="end" fill="#6E7681">38</text>
+<text x="62.8" y="770" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;yaml&quot;</tspan></text>
+<text x="47.2" y="790" text-anchor="end" fill="#6E7681">39</text>
+<text x="62.8" y="790" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="810" text-anchor="end" fill="#6E7681">40</text>
+<text x="62.8" y="810" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">a: 1</tspan></text>
+<text x="47.2" y="830" text-anchor="end" fill="#6E7681">41</text>
+<text x="62.8" y="830" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="850" text-anchor="end" fill="#6E7681">42</text>
+<text x="62.8" y="850" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="870" text-anchor="end" fill="#6E7681">43</text>
+<text x="62.8" y="870" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="890" text-anchor="end" fill="#6E7681">44</text>
+<text x="62.8" y="890" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;toml&quot;</tspan></text>
+<text x="47.2" y="910" text-anchor="end" fill="#6E7681">45</text>
+<text x="62.8" y="910" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="930" text-anchor="end" fill="#6E7681">46</text>
+<text x="62.8" y="930" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">a = 1</tspan></text>
+<text x="47.2" y="950" text-anchor="end" fill="#6E7681">47</text>
+<text x="62.8" y="950" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="970" text-anchor="end" fill="#6E7681">48</text>
+<text x="62.8" y="970" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="990" text-anchor="end" fill="#6E7681">49</text>
+<text x="62.8" y="990" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="1010" text-anchor="end" fill="#6E7681">50</text>
+<text x="62.8" y="1010" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;gql&quot;</tspan></text>
+<text x="47.2" y="1030" text-anchor="end" fill="#6E7681">51</text>
+<text x="62.8" y="1030" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="1050" text-anchor="end" fill="#6E7681">52</text>
+<text x="62.8" y="1050" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">query { a }</tspan></text>
+<text x="47.2" y="1070" text-anchor="end" fill="#6E7681">53</text>
+<text x="62.8" y="1070" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="1090" text-anchor="end" fill="#6E7681">54</text>
+<text x="62.8" y="1090" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="1110" text-anchor="end" fill="#6E7681">55</text>
+<text x="62.8" y="1110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
+<text x="47.2" y="1130" text-anchor="end" fill="#6E7681">56</text>
+<text x="62.8" y="1130" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;graphql&quot;</tspan></text>
+<text x="47.2" y="1150" text-anchor="end" fill="#6E7681">57</text>
+<text x="62.8" y="1150" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="1170" text-anchor="end" fill="#6E7681">58</text>
+<text x="62.8" y="1170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">query { a }</tspan></text>
+<text x="47.2" y="1190" text-anchor="end" fill="#6E7681">59</text>
+<text x="62.8" y="1190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="1210" text-anchor="end" fill="#6E7681">60</text>
+<text x="62.8" y="1210" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="1230" text-anchor="end" fill="#6E7681">61</text>
+<text x="62.8" y="1230" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="1250" text-anchor="end" fill="#6E7681">62</text>
+<text x="62.8" y="1250" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">0</tspan><tspan fill="#CCCCCC">;</tspan></text>
+<text x="47.2" y="1270" text-anchor="end" fill="#6E7681">63</text>
+<text x="62.8" y="1270" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="1290" text-anchor="end" fill="#6E7681">64</text>
+<text x="62.8" y="1290" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(484.8 28)">
+<rect width="468.8" height="1312" fill="#FFFFFF"/>
+<text x="452.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;html&quot;</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">hello {{ </tspan><tspan fill="#001080">a </tspan><tspan fill="#3B3B3B">}}</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;vue&quot;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">hello {{ </tspan><tspan fill="#001080">a </tspan><tspan fill="#3B3B3B">}}</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
+<text x="62.8" y="290" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;md&quot;</tspan></text>
+<text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
+<text x="62.8" y="310" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
+<text x="62.8" y="330" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000" font-weight="bold"># Title</tspan></text>
+<text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
+<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
+<text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
+<text x="62.8" y="390" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
+<text x="62.8" y="410" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;json&quot;</tspan></text>
+<text x="47.2" y="430" text-anchor="end" fill="#6E7681">21</text>
+<text x="62.8" y="430" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="450" text-anchor="end" fill="#6E7681">22</text>
+<text x="62.8" y="450" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ </tspan><tspan fill="#0451A5">&quot;a&quot;</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#098658">1 </tspan><tspan fill="#3B3B3B">}</tspan></text>
+<text x="47.2" y="470" text-anchor="end" fill="#6E7681">23</text>
+<text x="62.8" y="470" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="490" text-anchor="end" fill="#6E7681">24</text>
+<text x="62.8" y="490" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="510" text-anchor="end" fill="#6E7681">25</text>
+<text x="62.8" y="510" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="530" text-anchor="end" fill="#6E7681">26</text>
+<text x="62.8" y="530" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;jsonc&quot;</tspan></text>
+<text x="47.2" y="550" text-anchor="end" fill="#6E7681">27</text>
+<text x="62.8" y="550" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="570" text-anchor="end" fill="#6E7681">28</text>
+<text x="62.8" y="570" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ </tspan><tspan fill="#0451A5">&quot;a&quot;</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#098658">1 </tspan><tspan fill="#3B3B3B">} </tspan><tspan fill="#008000">// c</tspan></text>
+<text x="47.2" y="590" text-anchor="end" fill="#6E7681">29</text>
+<text x="62.8" y="590" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="610" text-anchor="end" fill="#6E7681">30</text>
+<text x="62.8" y="610" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="630" text-anchor="end" fill="#6E7681">31</text>
+<text x="62.8" y="630" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="650" text-anchor="end" fill="#6E7681">32</text>
+<text x="62.8" y="650" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;json5&quot;</tspan></text>
+<text x="47.2" y="670" text-anchor="end" fill="#6E7681">33</text>
+<text x="62.8" y="670" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="690" text-anchor="end" fill="#6E7681">34</text>
+<text x="62.8" y="690" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">{ a: 1 }</tspan></text>
+<text x="47.2" y="710" text-anchor="end" fill="#6E7681">35</text>
+<text x="62.8" y="710" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="730" text-anchor="end" fill="#6E7681">36</text>
+<text x="62.8" y="730" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="750" text-anchor="end" fill="#6E7681">37</text>
+<text x="62.8" y="750" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="770" text-anchor="end" fill="#6E7681">38</text>
+<text x="62.8" y="770" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;yaml&quot;</tspan></text>
+<text x="47.2" y="790" text-anchor="end" fill="#6E7681">39</text>
+<text x="62.8" y="790" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="810" text-anchor="end" fill="#6E7681">40</text>
+<text x="62.8" y="810" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">a: 1</tspan></text>
+<text x="47.2" y="830" text-anchor="end" fill="#6E7681">41</text>
+<text x="62.8" y="830" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="850" text-anchor="end" fill="#6E7681">42</text>
+<text x="62.8" y="850" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="870" text-anchor="end" fill="#6E7681">43</text>
+<text x="62.8" y="870" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="890" text-anchor="end" fill="#6E7681">44</text>
+<text x="62.8" y="890" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;toml&quot;</tspan></text>
+<text x="47.2" y="910" text-anchor="end" fill="#6E7681">45</text>
+<text x="62.8" y="910" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="930" text-anchor="end" fill="#6E7681">46</text>
+<text x="62.8" y="930" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">a = 1</tspan></text>
+<text x="47.2" y="950" text-anchor="end" fill="#6E7681">47</text>
+<text x="62.8" y="950" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="970" text-anchor="end" fill="#6E7681">48</text>
+<text x="62.8" y="970" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="990" text-anchor="end" fill="#6E7681">49</text>
+<text x="62.8" y="990" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="1010" text-anchor="end" fill="#6E7681">50</text>
+<text x="62.8" y="1010" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;gql&quot;</tspan></text>
+<text x="47.2" y="1030" text-anchor="end" fill="#6E7681">51</text>
+<text x="62.8" y="1030" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="1050" text-anchor="end" fill="#6E7681">52</text>
+<text x="62.8" y="1050" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">query { a }</tspan></text>
+<text x="47.2" y="1070" text-anchor="end" fill="#6E7681">53</text>
+<text x="62.8" y="1070" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="1090" text-anchor="end" fill="#6E7681">54</text>
+<text x="62.8" y="1090" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="1110" text-anchor="end" fill="#6E7681">55</text>
+<text x="62.8" y="1110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
+<text x="47.2" y="1130" text-anchor="end" fill="#6E7681">56</text>
+<text x="62.8" y="1130" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;graphql&quot;</tspan></text>
+<text x="47.2" y="1150" text-anchor="end" fill="#6E7681">57</text>
+<text x="62.8" y="1150" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="1170" text-anchor="end" fill="#6E7681">58</text>
+<text x="62.8" y="1170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">query { a }</tspan></text>
+<text x="47.2" y="1190" text-anchor="end" fill="#6E7681">59</text>
+<text x="62.8" y="1190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="47.2" y="1210" text-anchor="end" fill="#6E7681">60</text>
+<text x="62.8" y="1210" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="1230" text-anchor="end" fill="#6E7681">61</text>
+<text x="62.8" y="1230" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="1250" text-anchor="end" fill="#6E7681">62</text>
+<text x="62.8" y="1250" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">0</tspan><tspan fill="#3B3B3B">;</tspan></text>
+<text x="47.2" y="1270" text-anchor="end" fill="#6E7681">63</text>
+<text x="62.8" y="1270" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="47.2" y="1290" text-anchor="end" fill="#6E7681">64</text>
+<text x="62.8" y="1290" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>

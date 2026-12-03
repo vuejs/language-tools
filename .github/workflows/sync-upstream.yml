@@ -1,0 +1,36 @@
+name: Sync upstream
+
+# Refreshes everything this repository takes from other repositories: see scripts/sync-upstream.ts.
+# An update the tests pass with is committed directly; one they fail with goes to a pull request.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-upstream:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/sync-upstream.ts --commit --push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

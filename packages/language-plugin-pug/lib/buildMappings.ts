@@ -1,9 +1,14 @@
 import type { Mapping } from '@volar/source-map';
 import type { Segment } from 'muggle-string';
 
-export function buildMappings<T>(chunks: Segment<T>[]) {
+/** The data of a segment copied from the pug code: it spans `sourceLength` there, or the length of its text. */
+export interface PugSegmentData {
+	sourceLength?: number;
+}
+
+export function buildMappings(chunks: Segment<any>[]) {
 	let length = 0;
-	const mappings: Mapping<T>[] = [];
+	const mappings: Mapping<undefined>[] = [];
 	for (const segment of chunks) {
 		if (typeof segment === 'string') {
 			length += segment.length;
@@ -12,8 +17,9 @@ export function buildMappings<T>(chunks: Segment<T>[]) {
 			mappings.push({
 				sourceOffsets: [segment[2]],
 				generatedOffsets: [length],
-				lengths: [segment[0].length],
-				data: segment[3]!,
+				lengths: [(segment[3] as PugSegmentData | undefined)?.sourceLength ?? segment[0].length],
+				generatedLengths: [segment[0].length],
+				data: undefined,
 			});
 			length += segment[0].length;
 		}
