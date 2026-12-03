@@ -30,6 +30,8 @@ export interface DefineProps extends CallExpressionRange {
 	name?: string;
 	destructured?: Map<string, ts.Expression | undefined>;
 	destructuredRest?: string;
+	/** The default values of the destructure, by the text of the prop name as written (`a`, `'foo-bar'`). */
+	destructuredDefaults?: { key: string; value: TextRange }[];
 	statement: TextRange;
 }
 
@@ -80,11 +82,18 @@ export function parseScriptSetupRanges(
 
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
+	const importsAfterSection: TextRange[] = [];
 
 	ts.forEachChild(sourceFile, node => {
+		if (foundNonImportExportNode) {
+			// an import is one wherever it stands, and has to reach module scope with those of the section
+			if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+				importsAfterSection.push(getStartEnd(ts, node, sourceFile));
+			}
+			return;
+		}
 		if (
-			foundNonImportExportNode
-			|| ts.isImportDeclaration(node)
+			ts.isImportDeclaration(node)
 			|| ts.isExportDeclaration(node)
 			|| ts.isEmptyStatement(node)
 			// fix https://github.com/vuejs/language-tools/issues/1223
@@ -100,14 +109,28 @@ export function parseScriptSetupRanges(
 			return;
 		}
 
-		const commentRanges = ts.getLeadingCommentRanges(text, node.pos);
-		if (commentRanges?.length) {
-			const commentRange = commentRanges.sort((a, b) => a.pos - b.pos)[0]!;
-			importSectionEndOffset = commentRange.pos;
-		}
-		else {
-			importSectionEndOffset = getStartEnd(ts, node, sourceFile).start;
-		}
+		const commentRanges = (ts.getLeadingCommentRanges(text, node.pos) ?? []).sort((a, b) => a.pos - b.pos);
+		// A JSDoc `@import` is an import, so its comment ends the import section, unless the comment documents the
+		// statement too: one comment has one place.
+		// `jsDoc` is internal to TypeScript: it holds every JSDoc comment before the node, where the public API gives the
+		// last one only
+		const jsDocs = (node as { jsDoc?: ts.JSDoc[] }).jsDoc ?? [];
+		const importJsDocOffsets = jsDocs
+			.filter(jsDoc => jsDoc.tags?.some(tag => ts.isJSDocImportTag(tag)))
+			.map(jsDoc => jsDoc.pos);
+		const documents = !!jsDocs.at(-1)?.tags?.some(tag => !ts.isJSDocImportTag(tag));
+		let bodyCommentIndex = 0;
+		commentRanges.forEach((range, index) => {
+			if (
+				importJsDocOffsets.includes(range.pos)
+				&& !(documents && index === commentRanges.length - 1)
+			) {
+				bodyCommentIndex = index + 1;
+			}
+		});
+		importSectionEndOffset = commentRanges[bodyCommentIndex]?.pos
+			?? commentRanges[bodyCommentIndex - 1]?.end
+			?? getStartEnd(ts, node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
 	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));
@@ -116,6 +139,7 @@ export function parseScriptSetupRanges(
 		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
 		leadingCommentEndOffset,
 		importSectionEndOffset,
+		importsAfterSection,
 		defineModel,
 		defineProps,
 		withDefaults,
@@ -249,6 +273,16 @@ export function parseScriptSetupRanges(
 						}
 						else {
 							defineProps.destructured.set(name, initializer);
+						}
+					}
+					defineProps.destructuredDefaults = [];
+					for (const element of parent.name.elements) {
+						const key: ts.Node | undefined = element.propertyName ?? element.name;
+						if (key && !element.dotDotDotToken && element.initializer && !ts.isComputedPropertyName(key)) {
+							defineProps.destructuredDefaults.push({
+								key: _getNodeText(key),
+								value: _getStartEnd(element.initializer),
+							});
 						}
 					}
 				}

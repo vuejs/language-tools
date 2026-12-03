@@ -1,17 +1,19 @@
-import type * as ts from 'typescript';
 import type { Code, IRBlock, VueCodeInformation, VueCompilerOptions } from '../../types';
 import { getNodeText, getStartEnd } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { endOfLine, getRefBrandArgument, getTypeScriptAST, identifierRE, newLine } from '../utils';
+import { endOfLine, getRefBrandArgument, getTypeScriptAST, identifierRE, isTsLang } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { forEachDeclarations, shouldIdentifierSkipped } from './bindingReferences';
 import type { TemplateCodegenContext } from './context';
 
+/**
+ * The code of the expression `code` at `start` of `block`. The ranges of `omit` (offsets in `code`, sorted and
+ * disjoint) generate no code; the references inside them are skipped.
+ */
 export function* generateInterpolation(
 	options: IdentifierOptions & {
 		typescript: typeof import('typescript');
-		reassertBindings?: Set<string>;
 	},
 	ctx: TemplateCodegenContext,
 	block: IRBlock,
@@ -21,93 +23,18 @@ export function* generateInterpolation(
 	prefix: string = '',
 	suffix: string = '',
 	inNarrowing: boolean = false,
+	omit: readonly (readonly [start: number, end: number])[] = [],
 ): Generator<Code> {
 	if (prefix) {
 		yield prefix;
 	}
 
-	// Assertion narrowing does not flow into functions for imports and `let`/`var`
-	// bindings (TS limitation), so each function body re-asserts the ones it reads.
-	// Parameter defaults run before the body, so each one that reads such a binding
-	// re-asserts it in an immediately invoked arrow, whose flow stays in the function.
-	// Bodies are buffered until their end, when those reads are known.
-	const bodies = options.reassertBindings?.size && !identifierRE.test(code)
-		? collectFunctionBodies(options.typescript, getTypeScriptAST(options.typescript, block, prefix + code + suffix))
-			.map(body => ({ ...body, start: body.start - prefix.length, end: body.end - prefix.length }))
-		: [];
-	// Exits precede enters at the same offset; the stable sort keeps the inner exit and the outer enter first.
-	const marks = [
-		...bodies.map(body => ({ offset: body.end, body, enter: false })).reverse(),
-		...bodies.map(body => ({ offset: body.start, body, enter: true })),
-	].sort((a, b) => a.offset - b.offset);
-	const frames: { body: typeof bodies[number]; codes: Code[]; reasserts: Set<string> }[] = [];
-	let markIndex = 0;
-
-	function* write(codes: Iterable<Code>): Generator<Code> {
-		if (frames.length) {
-			frames[frames.length - 1]!.codes.push(...codes);
-		}
-		else {
-			yield* codes;
-		}
-	}
-
 	function* generateCodeUntil(from: number, end: number): Generator<Code> {
-		while (markIndex < marks.length && marks[markIndex]!.offset <= end) {
-			const { offset, body, enter } = marks[markIndex++]!;
-			yield* write(generateNonIdentifierCode(code.slice(from, offset), block.name, start + from, features, from > 0));
-			from = offset;
-			if (enter) {
-				frames.push({ body, codes: [], reasserts: new Set() });
-			}
-			else {
-				yield* write(generateFunctionBody(frames.pop()!));
-			}
-		}
-		yield* write(generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0));
-	}
-
-	function* generateFunctionBody({ body, codes, reasserts }: typeof frames[number]): Generator<Code> {
-		if (!reasserts.size) {
-			yield* codes;
-			return;
-		}
-		if (body.kind === 'block') {
-			yield newLine;
-			yield* generateReasserts(reasserts);
-			yield* codes;
-			return;
-		}
-		// Diagnostics reported on the generated call, or on the `return` keyword (where TS reports
-		// return type mismatches), map back to the original expression.
-		const verification = { verification: features.verification };
-		if (body.kind === 'parameter') {
-			const boundary = yield* Boundary.start(block.name, start + body.start, start + body.end, verification);
-			yield `(() => {${newLine}`;
-			yield* generateReasserts(reasserts);
-			yield `return (`;
-			yield* codes;
-			yield `)${endOfLine}})()`;
-			yield boundary.end();
-		}
-		else {
-			yield `{${newLine}`;
-			yield* generateReasserts(reasserts);
-			const boundary = yield* Boundary.start(block.name, start + body.start, start + body.end, verification);
-			yield `return`;
-			yield boundary.end();
-			yield ` (`;
-			yield* codes;
-			yield `)${endOfLine}}`;
-		}
-	}
-
-	function* generateReasserts(reasserts: Set<string>): Generator<Code> {
-		for (const name of reasserts) {
-			yield `${names.withDotValue}(${name}, ${
-				getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)
-			})${endOfLine}`;
-		}
+		yield* omitRanges(
+			generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0),
+			start,
+			omit,
+		);
 	}
 
 	let prevEnd = 0;
@@ -122,22 +49,17 @@ export function* generateInterpolation(
 			inNarrowing,
 		)
 	) {
+		if (omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd)) {
+			yield* generateCodeUntil(prevEnd, offset);
+			prevEnd = offset + name.length;
+			continue;
+		}
 		if (isShorthand) {
 			yield* generateCodeUntil(prevEnd, offset + name.length);
-			yield* write([`: `]);
+			yield `: `;
 		}
 		else {
 			yield* generateCodeUntil(prevEnd, offset);
-		}
-
-		if (
-			frames.length
-			&& options.reassertBindings!.has(name)
-			&& !options.setupConsts.has(name)
-			&& !options.setupRefs.has(name)
-			&& !shouldIdentifierSkipped(ctx, name)
-		) {
-			frames[frames.length - 1]!.reasserts.add(name);
 		}
 
 		const codes: Code[] = [[
@@ -149,7 +71,7 @@ export function* generateInterpolation(
 				: features,
 		]];
 
-		yield* write(generateIdentifier(
+		yield* generateIdentifier(
 			options,
 			ctx,
 			codes,
@@ -160,7 +82,7 @@ export function* generateInterpolation(
 			isNarrowing,
 			inTypeQuery,
 			isNewOperand,
-		));
+		);
 
 		prevEnd = offset + name.length;
 	}
@@ -172,93 +94,28 @@ export function* generateInterpolation(
 	}
 }
 
-// Function scopes in pre-order: the expressions a parameter list evaluates, then the body.
-// A block body spans from after its directive prologue to its closing brace.
-function collectFunctionBodies(ts: typeof import('typescript'), ast: ts.SourceFile) {
-	const bodies: { start: number; end: number; kind: 'block' | 'expression' | 'parameter' }[] = [];
-	const visitBinding = (name: ts.BindingName) => {
-		if (ts.isIdentifier(name)) {
-			return;
-		}
-		for (const element of name.elements) {
-			if (ts.isOmittedExpression(element)) {
+/** The parts of the source `segments` of an expression at `start` out of the ranges of `omit`. */
+function* omitRanges(
+	segments: Iterable<[string, string, number, VueCodeInformation]>,
+	start: number,
+	omit: readonly (readonly [start: number, end: number])[],
+): Generator<Code> {
+	for (const [text, source, offset, data] of segments) {
+		const end = offset + text.length;
+		let kept = offset;
+		for (const [omitStart, omitEnd] of omit) {
+			if (start + omitEnd <= kept || start + omitStart >= end) {
 				continue;
 			}
-			if (element.propertyName && ts.isComputedPropertyName(element.propertyName)) {
-				pushParameterExpression(element.propertyName.expression);
+			if (kept < start + omitStart) {
+				yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
 			}
-			visitBinding(element.name);
-			if (element.initializer) {
-				pushParameterExpression(element.initializer);
-			}
+			kept = start + omitEnd;
 		}
-	};
-	const pushParameterExpression = (node: ts.Expression) => {
-		bodies.push({ ...getStartEnd(ts, node, ast), kind: 'parameter' });
-		visit(node);
-	};
-	const visit = (node: ts.Node) => {
-		if (
-			(ts.isArrowFunction(node)
-				|| ts.isFunctionExpression(node)
-				|| ts.isFunctionDeclaration(node)
-				|| ts.isMethodDeclaration(node)
-				|| ts.isGetAccessorDeclaration(node)
-				|| ts.isSetAccessorDeclaration(node)
-				|| ts.isConstructorDeclaration(node)
-				|| ts.isClassStaticBlockDeclaration(node))
-			&& node.body
-		) {
-			if (!ts.isClassStaticBlockDeclaration(node)) {
-				for (const modifier of node.modifiers ?? []) {
-					visit(modifier);
-				}
-				if (node.name) {
-					visit(node.name);
-				}
-				for (const typeParameter of node.typeParameters ?? []) {
-					visit(typeParameter);
-				}
-				for (const parameter of node.parameters) {
-					for (const modifier of parameter.modifiers ?? []) {
-						visit(modifier);
-					}
-					visitBinding(parameter.name);
-					if (parameter.type) {
-						visit(parameter.type);
-					}
-					if (parameter.initializer) {
-						pushParameterExpression(parameter.initializer);
-					}
-				}
-				if (node.type) {
-					visit(node.type);
-				}
-			}
-			const { start, end } = getStartEnd(ts, node.body, ast);
-			if (ts.isBlock(node.body)) {
-				const statements = node.body.statements;
-				const prologue = statements.findIndex(statement =>
-					!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)
-				);
-				if (prologue !== -1) {
-					bodies.push({
-						start: prologue ? statements[prologue - 1]!.end : start + 1,
-						end: end - 1,
-						kind: 'block',
-					});
-				}
-			}
-			else {
-				bodies.push({ start, end, kind: 'expression' });
-			}
-			visit(node.body);
-			return;
+		if (kept < end) {
+			yield [text.slice(kept - offset), source, kept, data];
 		}
-		ts.forEachChild(node, visit);
-	};
-	ts.forEachChild(ast, visit);
-	return bodies;
+	}
 }
 
 /**
@@ -275,7 +132,7 @@ function* generateNonIdentifierCode(
 	offset: number,
 	data: VueCodeInformation,
 	shouldCut = true,
-): Generator<Code> {
+): Generator<[string, string, number, VueCodeInformation]> {
 	if (!code.length) {
 		return;
 	}
@@ -303,8 +160,9 @@ interface IdentifierOptions {
 // - local-scope / global names → direct reference (the interpolation path
 //   filters these earlier; the v-bind shorthand path relies on this branch)
 // - template refs → direct `.value`
-// - dotValue bindings (narrowed at least once anywhere) → `.value` at
-//   every position; narrowing then works on the `.value` reference chain
+// - dotValue bindings (narrowed at least once anywhere) → `.value` of the wrapper
+//   that shadows the binding in the template function, at every position;
+//   narrowing then works on the `.value` reference chain
 // - other bindings → `__VLS_unwrap` (plain reads keep the original type)
 // - otherwise → `__VLS_ctx.<name>`
 export function* generateIdentifier(
@@ -338,7 +196,41 @@ export function* generateIdentifier(
 		// First pass records narrowing accesses here; the second pass emits from dotValueBindings.
 		ctx.accessVariable(source, name, start, inTypeQuery || isNarrowing);
 		if (inTypeQuery || options.dotValueBindings.has(name)) {
-			yield* codes;
+			// The template reads a wrapper that shadows the binding. A type query outside
+			// the template function links the source to the binding without reading it;
+			// the tuple keeps a `const` enum from being the type of an expression (TS2475).
+			// Navigation goes through the link, to the binding itself. The rest stays on the read:
+			// only there are the variables of the template in scope, and only there does the
+			// binding have the type the template gives it.
+			const reference: Code[] = [];
+			const read: Code[] = [];
+			const combineToken = Symbol();
+			for (const code of codes) {
+				if (typeof code === 'string') {
+					reference.push(code);
+					read.push(code);
+					continue;
+				}
+				const { navigation, __shorthandExpression, ...readFeatures } = code[3];
+				const referenceFeatures: VueCodeInformation = { verification: code[3].verification };
+				if (navigation) {
+					referenceFeatures.navigation = navigation;
+				}
+				if (__shorthandExpression) {
+					referenceFeatures.__shorthandExpression = __shorthandExpression;
+				}
+				if (code[3].__combineToken) {
+					referenceFeatures.__combineToken = combineToken;
+				}
+				reference.push([code[0], code[1], code[2], ctx.resolveCodeFeatures(referenceFeatures)]);
+				read.push([code[0], code[1], code[2], readFeatures]);
+			}
+			ctx.bindingReferences.push(
+				...isTsLang(options.scriptLang)
+					? [`void ({} as unknown as [typeof `, ...reference, `])${endOfLine}`]
+					: [`void /** @type {[typeof `, ...reference, `]} */ (/** @type {unknown} */ ({}))${endOfLine}`],
+			);
+			yield* read;
 			yield `.`;
 			const boundary = yield* Boundary.start(
 				source,

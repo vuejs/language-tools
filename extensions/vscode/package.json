@@ -182,7 +182,7 @@
 			},
 			{
 				"scopeName": "vue.directives",
-				"path": "./syntaxes/vue-directives.json",
+				"path": "./syntaxes/vue.directives.tmLanguage.json",
 				"injectTo": [
 					"text.html.vue",
 					"text.html.markdown",
@@ -192,11 +192,39 @@
 			},
 			{
 				"scopeName": "vue.interpolations",
-				"path": "./syntaxes/vue-interpolations.json",
+				"path": "./syntaxes/vue.interpolations.tmLanguage.json",
 				"injectTo": [
 					"text.html.vue",
 					"text.html.markdown",
 					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.v-pre.pug",
+				"path": "./syntaxes/vue.v-pre.pug.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.html.markdown",
+					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.v-pre.html",
+				"path": "./syntaxes/vue.v-pre.html.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.html.markdown",
+					"text.html.derivative",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.pug.raw-text",
+				"path": "./syntaxes/vue-pug-raw-text.json",
+				"injectTo": [
+					"text.html.vue",
 					"text.pug"
 				]
 			},
@@ -496,10 +524,12 @@
 		"@vue/language-server": "workspace:*",
 		"@vue/typescript-plugin": "workspace:*",
 		"laplacenoma": "latest",
+		"monogram": "github:johnsoncodehk/monogram#4184f5c78d47a03a87943ae7ea845b82e0557c19",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"typescript": "latest",
 		"vscode-ext-gen": "latest",
-		"vscode-tmlanguage-snapshot": "latest"
+		"vscode-oniguruma": "latest",
+		"vscode-textmate": "latest"
 	}
 }
