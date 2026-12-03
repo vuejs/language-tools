@@ -42,7 +42,8 @@ export function generateArtifacts(): Record<string, unknown> {
 		[`languages/${name}-language-configuration.json`]: generateLanguageConfig(grammar),
 	};
 	for (const injection of generateInjections(grammar).files) {
-		artifacts[`syntaxes/${injectionFiles[injection.scopeName] ?? `${injection.scopeName}.tmLanguage.json`}`] = injection;
+		artifacts[`syntaxes/${injectionFiles[injection.scopeName] ?? `${injection.scopeName}.tmLanguage.json`}`] =
+			injection;
 	}
 	return artifacts;
 }
