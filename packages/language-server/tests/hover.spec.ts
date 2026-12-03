@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('global at leading code is not cut', async () => {
 	const content = `<template>
@@ -30,8 +31,8 @@ const foo = 1;
 
 	await server.close(document.uri);
 
-	expect(res.success).toBe(true);
-	expect(res.body?.displayString).toBe('var Math: Math');
+	assert.strictEqual(res.success, true);
+	assert.strictEqual(res.body?.displayString, 'var Math: Math');
 });
 
 test('setup refs are unwrapped in template', async () => {
@@ -70,48 +71,52 @@ let plain = 1;
 		return res.body?.displayString;
 	};
 
-	expect(await hover('count.value', 0)).toBe('const count: Ref<number, number>');
-	expect(await hover('count }}')).toBe('(property) count: number');
-	expect(await hover('message }}')).toBe('(property) message: string');
-	expect(await hover('double }}')).toBe('(property) double: number');
-	expect(await hover('message.length')).toBe('(property) message: string');
-	expect(await hover('plain }}')).toBe('let plain: number');
+	assert.strictEqual(await hover('count.value', 0), 'const count: Ref<number, number>');
+	assert.strictEqual(await hover('count }}'), '(property) count: number');
+	assert.strictEqual(await hover('message }}'), '(property) message: string');
+	assert.strictEqual(await hover('double }}'), '(property) double: number');
+	assert.strictEqual(await hover('message.length'), '(property) message: string');
+	assert.strictEqual(await hover('plain }}'), 'let plain: number');
 
 	await server.close(document.uri);
 });
 
-test.each([
-	'ref(1)',
-	'computed(() => 1)',
-	'computed({ get: () => 1, set: (_value: string) => {} })',
-])('setup binding documentation with %s', async initializer => {
-	const content = `<script setup lang="ts">
+for (
+	const initializer of [
+		'ref(1)',
+		'computed(() => 1)',
+		'computed({ get: () => 1, set: (_value: string) => {} })',
+	]
+) {
+	test(`setup binding documentation with ${initializer}`, async () => {
+		const content = `<script setup lang="ts">
 import { computed, ref } from 'vue';
 /** Number of selected rows. */
 const count = ${initializer};
 </script>
 <template>{{ count }}</template>`;
 
-	const server = await getLanguageServer();
-	const document = await server.open(
-		URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`).toString(),
-		'vue',
-		content,
-	);
+		const server = await getLanguageServer();
+		const document = await server.open(
+			URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`).toString(),
+			'vue',
+			content,
+		);
 
-	const res = await server.tsserver.message({
-		seq: server.nextSeq(),
-		command: 'quickinfo',
-		arguments: {
-			file: URI.parse(document.uri).fsPath,
-			position: content.lastIndexOf('count') + 2,
-		},
+		const res = await server.tsserver.message({
+			seq: server.nextSeq(),
+			command: 'quickinfo',
+			arguments: {
+				file: URI.parse(document.uri).fsPath,
+				position: content.lastIndexOf('count') + 2,
+			},
+		});
+
+		await server.close(document.uri);
+
+		assert.strictEqual(res.success, true);
+		assert.strictEqual(res.body?.documentation, 'Number of selected rows.');
+		assert.strictEqual(res.body?.displayString, '(property) count: number');
+		assert.ok(!res.body?.displayString.includes('const count'));
 	});
-
-	await server.close(document.uri);
-
-	expect(res.success).toBe(true);
-	expect(res.body?.documentation).toBe('Number of selected rows.');
-	expect(res.body?.displayString).toBe('(property) count: number');
-	expect(res.body?.displayString).not.toContain('const count');
-});
+}

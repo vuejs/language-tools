@@ -1,7 +1,8 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Default slot', async () => {
 	await prepareDocument(
@@ -19,7 +20,7 @@ test('Default slot', async () => {
 		</template>
 	`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -29,43 +30,42 @@ test('Default slot', async () => {
 			</template>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "refs": [
-		    {
-		      "end": {
-		        "line": 3,
-		        "offset": 10,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
-		      "isDefinition": true,
-		      "isWriteAccess": false,
-		      "lineText": "				<slot></slot>",
-		      "start": {
-		        "line": 3,
-		        "offset": 6,
-		      },
-		    },
-		    {
-		      "end": {
-		        "line": 9,
-		        "offset": 14,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/foo.vue",
-		      "isDefinition": false,
-		      "isWriteAccess": false,
-		      "lineText": "			<Fixture>",
-		      "start": {
-		        "line": 7,
-		        "offset": 4,
-		      },
-		    },
-		  ],
-		  "symbolDisplayString": "",
-		  "symbolName": "",
-		  "symbolStartOffset": 0,
-		}
-	`);
+			refs: [
+				{
+					end: {
+						line: 3,
+						offset: 10,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+					isDefinition: true,
+					isWriteAccess: false,
+					lineText: '\t\t\t\t<slot></slot>',
+					start: {
+						line: 3,
+						offset: 6,
+					},
+				},
+				{
+					end: {
+						line: 9,
+						offset: 14,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
+					isDefinition: false,
+					isWriteAccess: false,
+					lineText: '\t\t\t<Fixture>',
+					start: {
+						line: 7,
+						offset: 4,
+					},
+				},
+			],
+			symbolDisplayString: '',
+			symbolName: '',
+			symbolStartOffset: 0,
+		},
+	);
 });
 
 test('Named slot', async () => {
@@ -82,7 +82,7 @@ test('Named slot', async () => {
 		</template>
 	`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -92,47 +92,46 @@ test('Named slot', async () => {
 		</template>
 	`,
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "refs": [
-		    {
-		      "end": {
-		        "line": 3,
-		        "offset": 19,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
-		      "isDefinition": true,
-		      "isWriteAccess": false,
-		      "lineText": "			<slot name="foo"></slot>",
-		      "start": {
-		        "line": 3,
-		        "offset": 16,
-		      },
-		    },
-		    {
-		      "end": {
-		        "line": 7,
-		        "offset": 17,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/foo.vue",
-		      "isDefinition": false,
-		      "isWriteAccess": false,
-		      "lineText": "			<Fixture #foo></Fixture>",
-		      "start": {
-		        "line": 7,
-		        "offset": 14,
-		      },
-		    },
-		  ],
-		  "symbolDisplayString": "",
-		  "symbolName": "",
-		  "symbolStartOffset": 0,
-		}
-	`);
+			refs: [
+				{
+					end: {
+						line: 3,
+						offset: 19,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+					isDefinition: true,
+					isWriteAccess: false,
+					lineText: '\t\t\t<slot name="foo"></slot>',
+					start: {
+						line: 3,
+						offset: 16,
+					},
+				},
+				{
+					end: {
+						line: 7,
+						offset: 17,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
+					isDefinition: false,
+					isWriteAccess: false,
+					lineText: '\t\t\t<Fixture #foo></Fixture>',
+					start: {
+						line: 7,
+						offset: 14,
+					},
+				},
+			],
+			symbolDisplayString: '',
+			symbolName: '',
+			symbolStartOffset: 0,
+		},
+	);
 });
 
 test('v-bind shorthand', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -146,51 +145,50 @@ test('v-bind shorthand', async () => {
 			</template>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "refs": [
-		    {
-		      "contextEnd": {
-		        "line": 3,
-		        "offset": 18,
-		      },
-		      "contextStart": {
-		        "line": 3,
-		        "offset": 4,
-		      },
-		      "end": {
-		        "line": 3,
-		        "offset": 13,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
-		      "isDefinition": true,
-		      "isWriteAccess": true,
-		      "lineText": "			const foo = 1;",
-		      "start": {
-		        "line": 3,
-		        "offset": 10,
-		      },
-		    },
-		    {
-		      "end": {
-		        "line": 7,
-		        "offset": 14,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
-		      "isDefinition": false,
-		      "isWriteAccess": false,
-		      "lineText": "				<Foo :foo></Foo>",
-		      "start": {
-		        "line": 7,
-		        "offset": 11,
-		      },
-		    },
-		  ],
-		  "symbolDisplayString": "const foo: 1",
-		  "symbolName": "foo",
-		  "symbolStartOffset": 10,
-		}
-	`);
+			refs: [
+				{
+					contextEnd: {
+						line: 3,
+						offset: 18,
+					},
+					contextStart: {
+						line: 3,
+						offset: 4,
+					},
+					end: {
+						line: 3,
+						offset: 13,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+					isDefinition: true,
+					isWriteAccess: true,
+					lineText: '\t\t\tconst foo = 1;',
+					start: {
+						line: 3,
+						offset: 10,
+					},
+				},
+				{
+					end: {
+						line: 7,
+						offset: 14,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+					isDefinition: false,
+					isWriteAccess: false,
+					lineText: '\t\t\t\t<Foo :foo></Foo>',
+					start: {
+						line: 7,
+						offset: 11,
+					},
+				},
+			],
+			symbolDisplayString: 'const foo: 1',
+			symbolName: 'foo',
+			symbolStartOffset: 10,
+		},
+	);
 });
 
 test('Narrowed setup binding', async () => {
@@ -211,19 +209,18 @@ div { color: v-bind(maybe); }
 </style>
 `,
 	);
-	expect(
+	assert.deepStrictEqual(
 		refs.map(({ file, start, lineText }: any) =>
 			`${file.split('/').pop()} ${start.line}:${start.offset} ${lineText.trim()}`
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  "fixture.vue 2:7 const maybe = Math.random() ? 'a' : undefined;",
-		  "fixture.vue 11:21 div { color: v-bind(maybe); }",
-		  "fixture.vue 6:13 <div v-if="maybe">{{ maybe.toUpperCase() }}</div>",
-		  "fixture.vue 6:23 <div v-if="maybe">{{ maybe.toUpperCase() }}</div>",
-		  "fixture.vue 7:24 <button @click="() => maybe" />",
-		]
-	`);
+			"fixture.vue 2:7 const maybe = Math.random() ? 'a' : undefined;",
+			'fixture.vue 11:21 div { color: v-bind(maybe); }',
+			'fixture.vue 6:13 <div v-if="maybe">{{ maybe.toUpperCase() }}</div>',
+			'fixture.vue 6:23 <div v-if="maybe">{{ maybe.toUpperCase() }}</div>',
+			'fixture.vue 7:24 <button @click="() => maybe" />',
+		],
+	);
 });
 
 test('Declared event prop', async () => {
@@ -242,7 +239,7 @@ test('Declared event prop', async () => {
 		</template>
 	`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -252,65 +249,64 @@ test('Declared event prop', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "refs": [
-		    {
-		      "contextEnd": {
-		        "line": 3,
-		        "offset": 39,
-		      },
-		      "contextStart": {
-		        "line": 3,
-		        "offset": 18,
-		      },
-		      "end": {
-		        "line": 3,
-		        "offset": 26,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/fixture.vue",
-		      "isDefinition": true,
-		      "isWriteAccess": false,
-		      "lineText": "			defineProps<{ onFooBar?: () => void }>();",
-		      "start": {
-		        "line": 3,
-		        "offset": 18,
-		      },
-		    },
-		    {
-		      "end": {
-		        "line": 8,
-		        "offset": 21,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/eventPropsParent.vue",
-		      "isDefinition": false,
-		      "isWriteAccess": true,
-		      "lineText": "			<Fixture @foo-bar="onFoo" />",
-		      "start": {
-		        "line": 8,
-		        "offset": 14,
-		      },
-		    },
-		    {
-		      "end": {
-		        "line": 9,
-		        "offset": 20,
-		      },
-		      "file": "\${testWorkspacePath}/tsconfigProject/eventPropsParent.vue",
-		      "isDefinition": false,
-		      "isWriteAccess": true,
-		      "lineText": "			<Fixture @fooBar="onFoo" />",
-		      "start": {
-		        "line": 9,
-		        "offset": 14,
-		      },
-		    },
-		  ],
-		  "symbolDisplayString": "(property) onFooBar?: (() => void) | undefined",
-		  "symbolName": "onFooBar",
-		  "symbolStartOffset": 18,
-		}
-	`);
+			refs: [
+				{
+					contextEnd: {
+						line: 3,
+						offset: 39,
+					},
+					contextStart: {
+						line: 3,
+						offset: 18,
+					},
+					end: {
+						line: 3,
+						offset: 26,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+					isDefinition: true,
+					isWriteAccess: false,
+					lineText: '\t\t\tdefineProps<{ onFooBar?: () => void }>();',
+					start: {
+						line: 3,
+						offset: 18,
+					},
+				},
+				{
+					end: {
+						line: 8,
+						offset: 21,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/eventPropsParent.vue',
+					isDefinition: false,
+					isWriteAccess: true,
+					lineText: '\t\t\t<Fixture @foo-bar="onFoo" />',
+					start: {
+						line: 8,
+						offset: 14,
+					},
+				},
+				{
+					end: {
+						line: 9,
+						offset: 20,
+					},
+					file: '${testWorkspacePath}/tsconfigProject/eventPropsParent.vue',
+					isDefinition: false,
+					isWriteAccess: true,
+					lineText: '\t\t\t<Fixture @fooBar="onFoo" />',
+					start: {
+						line: 9,
+						offset: 14,
+					},
+				},
+			],
+			symbolDisplayString: '(property) onFooBar?: (() => void) | undefined',
+			symbolName: 'onFooBar',
+			symbolStartOffset: 18,
+		},
+	);
 });
 
 test('Directive of the directives option', async () => {
@@ -325,17 +321,21 @@ export default {
 	<div v-my-dir v-focus></div>
 </template>
 `;
-	expect(await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('{ myDir,', '{ |myDir,')))
-		.toEqual([
+	assert.deepStrictEqual(
+		await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('{ myDir,', '{ |myDir,')),
+		[
 			'2:7 const myDir = { mounted() {} };',
 			'4:16 directives: { myDir, Focus: { mounted() {} } },',
 			'9:7 <div v-my-dir v-focus></div>',
-		]);
-	expect(await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('Focus:', '|Focus:')))
-		.toEqual([
+		],
+	);
+	assert.deepStrictEqual(
+		await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('Focus:', '|Focus:')),
+		[
 			'4:23 directives: { myDir, Focus: { mounted() {} } },',
 			'9:16 <div v-my-dir v-focus></div>',
-		]);
+		],
+	);
 });
 
 test('Directive of a setup binding', async () => {
@@ -351,10 +351,14 @@ const vMyDir = { mounted() {} };
 		'2:7 const vMyDir = { mounted() {} };',
 		'6:7 <div v-my-dir></div>',
 	];
-	expect(await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('const vMyDir', 'const |vMyDir')))
-		.toEqual(expected);
-	expect(await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('<div v-my-dir', '<div |v-my-dir')))
-		.toEqual(expected);
+	assert.deepStrictEqual(
+		await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('const vMyDir', 'const |vMyDir')),
+		expected,
+	);
+	assert.deepStrictEqual(
+		await requestReferenceLines('tsconfigProject/fixture.vue', content.replace('<div v-my-dir', '<div |v-my-dir')),
+		expected,
+	);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -369,7 +373,7 @@ afterEach(async () => {
 
 async function requestReferences(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();
@@ -384,7 +388,7 @@ async function requestReferences(fileName: string, languageId: string, content: 
 			includeDeclaration: false,
 		},
 	});
-	expect(res.success).toBe(true);
+	assert.strictEqual(res.success, true);
 
 	for (const ref of res!.body.refs) {
 		ref.file = '${testWorkspacePath}' + ref.file.slice(testWorkspacePath.length);

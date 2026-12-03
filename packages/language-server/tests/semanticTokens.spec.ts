@@ -1,7 +1,8 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 const openedDocuments: TextDocument[] = [];
 
@@ -33,7 +34,7 @@ defineProps({
 
 	const tokensAfter = (await server.vueserver.sendSemanticTokensRequest(document.uri))!.data;
 
-	expect(tokensAfter).toEqual(tokensBefore);
+	assert.deepStrictEqual(tokensAfter, tokensBefore);
 });
 
 async function prepareDocument(uriOrFileName: string | URI, languageId: string, content: string) {

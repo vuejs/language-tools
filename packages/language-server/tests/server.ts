@@ -2,14 +2,17 @@ import { launchServer } from '@typescript/server-harness';
 import { ConfigurationRequest, PublishDiagnosticsNotification, type TextDocument } from '@volar/language-server';
 import type { LanguageServerHandle } from '@volar/test-utils';
 import { startLanguageServer } from '@volar/test-utils';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { URI } from 'vscode-uri';
+
+const require = createRequire(import.meta.url);
 
 let serverHandle: LanguageServerHandle | undefined;
 let tsserver: import('@typescript/server-harness').Server;
 let seq = 1;
 
-export const testWorkspacePath = path.resolve(__dirname, '../../../test-workspace');
+export const testWorkspacePath = path.resolve(import.meta.dirname, '../../../test-workspace');
 
 export async function getLanguageServer(): Promise<{
 	vueserver: LanguageServerHandle;
@@ -28,11 +31,13 @@ export async function getLanguageServer(): Promise<{
 				'--globalPlugins',
 				'@vue/typescript-plugin',
 				'--pluginProbeLocations',
-				path.join(__dirname, '..'),
+				path.join(import.meta.dirname, '..'),
 				'--suppressDiagnosticEvents',
 				// '--logVerbosity', 'verbose',
 				// '--logFile', path.join(__dirname, 'tsserver.log'),
 			],
+			// not the runner's own flags (`--test ...`), which a forked child inherits by default
+			[],
 		);
 
 		tsserver.on('exit', code => console.log(code ? `Exited with code ${code}` : `Terminated`));

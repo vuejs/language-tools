@@ -1,11 +1,12 @@
 import { AutoInsertRequest, type TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('top-level ref in template interpolation', async () => {
-	expect(
-		await req(
+	assert.ok(
+		!(await req(
 			`
 <script setup lang="ts">
 import { ref } from 'vue';
@@ -17,14 +18,14 @@ const userArr = ref<string[]>([]);
 </template>
 `,
 			'r',
-		),
-	).toBeFalsy();
+		)),
+	);
 });
 
 // Top-level `let` ref (generated as `__VLS_unwrap(x, ...)[0]`) is unwrapped too -> no `.value`.
 test('top-level let ref in template', async () => {
-	expect(
-		await req(
+	assert.ok(
+		!(await req(
 			`
 <script setup lang="ts">
 import { ref } from 'vue';
@@ -36,13 +37,13 @@ let counter = ref(0);
 </template>
 `,
 			'r',
-		),
-	).toBeFalsy();
+		)),
+	);
 });
 
 // v-for local that is a Ref: the template does NOT unwrap it -> `.value` is correct.
 test('v-for local that is a Ref in template', async () => {
-	expect(
+	assert.strictEqual(
 		await req(
 			`
 <script setup lang="ts">
@@ -56,12 +57,13 @@ const list = [ref(1), ref(2)];
 `,
 			'm',
 		),
-	).toBe('${1:.value}');
+		'${1:.value}',
+	);
 });
 
 // Nested ref in a plain object: only top-level refs are unwrapped -> `.value` is correct.
 test('nested ref property in template', async () => {
-	expect(
+	assert.strictEqual(
 		await req(
 			`
 <script setup lang="ts">
@@ -75,12 +77,13 @@ const obj = { count: ref(1) };
 `,
 			't',
 		),
-	).toBe('${1:.value}');
+		'${1:.value}',
+	);
 });
 
 // Script setup still works.
 test('script setup', async () => {
-	expect(
+	assert.strictEqual(
 		await req(
 			`
 <script setup lang="ts">
@@ -91,7 +94,8 @@ console.log(fo| );
 `,
 			'o',
 		),
-	).toBe('${1:.value}');
+		'${1:.value}',
+	);
 });
 
 const openedDocuments: TextDocument[] = [];
