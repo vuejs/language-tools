@@ -162,7 +162,20 @@ export default defineGrammar({
 		Comment,
 		Doctype,
 	},
-	rules: { Value, DynamicArg, Arg, Shorthand, DirHead, Directive, Control, Attr, PlainAttr: htmlRules.Attr, Node, Element, Document },
+	rules: {
+		Value,
+		DynamicArg,
+		Arg,
+		Shorthand,
+		DirHead,
+		Directive,
+		Control,
+		Attr,
+		PlainAttr: htmlRules.Attr,
+		Node,
+		Element,
+		Document,
+	},
 	entry: Document,
 	// The scopes are declared without the language suffix: the generator appends `markup.language` (`html.vue`). A
 	// name that already ends in a language segment (`keyword.control.loop.vue`) is written complete and kept as written.
