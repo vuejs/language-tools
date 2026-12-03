@@ -31,7 +31,7 @@
 <text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
 <text x="62.8" y="250" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">[b</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
 <text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
-<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
+<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">a:b</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
 <text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
 <text x="62.8" y="290" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">a@b</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
 <text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
@@ -155,9 +155,9 @@
 <text x="47.2" y="1490" text-anchor="end" fill="#6E7681">74</text>
 <text x="62.8" y="1490" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(#</tspan><tspan fill="#9CDCFE">#a</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
 <text x="47.2" y="1510" text-anchor="end" fill="#6E7681">75</text>
-<text x="62.8" y="1510" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(#</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">[b]</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
+<text x="62.8" y="1510" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(#</tspan><tspan fill="#9CDCFE">a.[b]</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
 <text x="47.2" y="1530" text-anchor="end" fill="#6E7681">76</text>
-<text x="62.8" y="1530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(#</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">a:b</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
+<text x="62.8" y="1530" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(#</tspan><tspan fill="#9CDCFE">a.a:b</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">x</tspan><tspan fill="#CCCCCC">&quot;) y</tspan></text>
 <text x="47.2" y="1550" text-anchor="end" fill="#6E7681">77</text>
 <text x="62.8" y="1550" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">a:1</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;x&quot;</tspan><tspan fill="#CCCCCC">) y</tspan></text>
 <text x="47.2" y="1570" text-anchor="end" fill="#6E7681">78</text>
@@ -219,7 +219,7 @@
 <text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
 <text x="62.8" y="250" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">a</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">[b</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
 <text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
-<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">a</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">b</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
+<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">a:b</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
 <text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
 <text x="62.8" y="290" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">a@b</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
 <text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
@@ -343,9 +343,9 @@
 <text x="47.2" y="1490" text-anchor="end" fill="#6E7681">74</text>
 <text x="62.8" y="1490" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(#</tspan><tspan fill="#E50000">#a</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
 <text x="47.2" y="1510" text-anchor="end" fill="#6E7681">75</text>
-<text x="62.8" y="1510" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(#</tspan><tspan fill="#E50000">a</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">[b]</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
+<text x="62.8" y="1510" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(#</tspan><tspan fill="#E50000">a.[b]</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
 <text x="47.2" y="1530" text-anchor="end" fill="#6E7681">76</text>
-<text x="62.8" y="1530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(#</tspan><tspan fill="#E50000">a</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">a:b</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
+<text x="62.8" y="1530" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(#</tspan><tspan fill="#E50000">a.a:b</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">x</tspan><tspan fill="#3B3B3B">&quot;) y</tspan></text>
 <text x="47.2" y="1550" text-anchor="end" fill="#6E7681">77</text>
 <text x="62.8" y="1550" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#E50000">a:1</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#A31515">&quot;x&quot;</tspan><tspan fill="#3B3B3B">) y</tspan></text>
 <text x="47.2" y="1570" text-anchor="end" fill="#6E7681">78</text>

@@ -68,6 +68,10 @@ const Generic = token(seq(
 	noneOf(space, '/', '>', '=', '"', "'", '<', range('a', 'z'), range('A', 'Z'), '_', ':', '.', '@', '#', '['),
 	star(noneOf(space, '/', '>', '=', '"', "'", '<', '.', '[')),
 ));
+// A modifier: after a `.` inside a name, the text up to the next `.` or the name's end, whatever it holds (Vue's
+// InDirModifier state: `:a.[b.c]` has the modifiers `[b` and `c]`). It is read only there (`elements.tagTokens`,
+// `inner`): a `.` at a name's start is the prop shorthand, and what follows it an argument.
+const Modifier = token(plus(noneOf(space, '/', '>', '=', '"', "'", '<', '.')));
 // `{{ expr }}`: Vue ends an interpolation at the first `}}` without reading the expression.
 const Interpolation = token(seq('{{', star(anyChar(), { greedy: false }), '}}'), { scope: 'expression.embedded.vue' });
 
@@ -84,15 +88,18 @@ const Arg = rule(() => [
 	],
 ]);
 const Shorthand = rule(() => [':', '@', '.']);
+// Vue's slot directive has no modifiers: what follows a `.` of its name is part of its argument (`#item.name` is the
+// slot `item.name`), so the head holds it.
+const SlotRest = rule(() => [['.', many(adjacent, alt('.', Modifier))]]);
 const DirHead = rule(() => [
+	['v-slot', opt(adjacent, ':', opt(adjacent, Arg)), opt(adjacent, SlotRest)],
 	[DirName, opt(adjacent, ':', opt(adjacent, Arg))],
 	[Shorthand, opt(adjacent, Arg)],
-	['#', opt(adjacent, Arg)],
+	['#', opt(adjacent, Arg), opt(adjacent, SlotRest)],
 ]);
 // Modifiers: a `.` touching the head, then a run of touching pieces in which each `.` begins one, empty when
 // another `.` or the name's end follows (`.trim`, `.once`).
-const Modifiers = () =>
-	opt(adjacent, '.', many(adjacent, alt('.', AttrPart, DirName, Generic, DynArg, BracketName, ':', '@', '#')));
+const Modifiers = () => opt(adjacent, '.', many(adjacent, alt('.', Modifier)));
 // A directive: its head, modifiers, a value.
 const Directive = rule(() => [[DirHead, Modifiers(), opt(Value)]], { scope: 'meta.attribute.directive.vue' });
 // `v-if` / `v-else-if` / `v-else` / `v-for`: a directive the hand-written grammar scopes as control flow.
@@ -111,10 +118,14 @@ const Control = rule(
 const Attr = rule(() => [
 	Control,
 	Directive,
-	[AttrPart, many(adjacent, alt(AttrPart, DirName, Generic, DynArg, BracketName, ':', '.', '@', '#')), opt(Value)],
+	[
+		AttrPart,
+		many(adjacent, alt(AttrPart, DirName, Generic, DynArg, BracketName, Modifier, ':', '.', '@', '#')),
+		opt(Value),
+	],
 	[
 		alt(Generic, DynArg),
-		many(adjacent, alt(AttrPart, DirName, Generic, DynArg, BracketName, ':', '.', '@', '#')),
+		many(adjacent, alt(AttrPart, DirName, Generic, DynArg, BracketName, Modifier, ':', '.', '@', '#')),
 		opt(Value),
 	],
 ]);
@@ -153,6 +164,7 @@ export default defineGrammar({
 		DynArg,
 		BracketName,
 		Generic,
+		Modifier,
 		Interpolation,
 		AttrName,
 		AttrValue,
@@ -168,6 +180,7 @@ export default defineGrammar({
 		DynamicArg,
 		Arg,
 		Shorthand,
+		SlotRest,
 		DirHead,
 		Directive,
 		Control,
@@ -199,7 +212,10 @@ export default defineGrammar({
 		{ literal: ':', within: [Arg, DynamicArg], scope: 'punctuation.attribute-shorthand.bind' },
 		{ literal: '.', within: [Directive, Control], scope: 'punctuation.attribute-shorthand.bind' },
 		{ token: DirName, within: [DirHead, Arg, DynamicArg], scope: 'entity.other.attribute-name' },
-		{ token: AttrPart, within: [Arg, DynamicArg, Directive, Control], scope: 'entity.other.attribute-name' },
+		{ token: AttrPart, within: [Arg, DynamicArg], scope: 'entity.other.attribute-name' },
+		{ token: Modifier, within: [Directive, Control], scope: 'entity.other.attribute-name' },
+		{ literal: 'v-slot', within: DirHead, scope: 'entity.other.attribute-name' },
+		{ literal: '.', within: SlotRest, scope: 'entity.other.attribute-name' },
 		// a comment between the blocks is Vue's (one in the template is HTML's)
 		{ token: Comment, within: Document, scope: 'comment.block.vue' },
 	],
@@ -216,7 +232,7 @@ export default defineGrammar({
 	// - no optional end tags (the root's list counts the open elements).
 	elements: {
 		...htmlElements,
-		tagTokens: [{ token: 'UnquotedValue', after: '=' }],
+		tagTokens: [{ token: 'UnquotedValue', after: '=' }, { token: 'Modifier', after: '.', inner: true }],
 		textTokens: [{ token: 'Comment' }, { token: 'Doctype' }, { token: 'Interpolation' }],
 		voidTags: { ...htmlElements.voidTags!, ignoreCase: false },
 		rawText: [{ tags: ['script', 'style'], token: 'RawText' }],
