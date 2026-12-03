@@ -80,7 +80,17 @@ The mdx injection has no fixtures: see "Not reachable".
 | `script/generic-multi-line.vue`, `script/generic-next-line-quoted.vue` | `generic` over several lines, its value on the next line, in either quote, without quotes, a default `=` before the line end | new |
 | `sfc/custom-block-langs.vue` | a custom block in a `lang` the test has no grammar for | new |
 | `sfc/custom-block-lang-html-directives.vue` | directives and `{{ }}` in `<docs lang="html">` | new |
+| `sfc/custom-block-open-tag-multi-line.vue` | a custom block whose open tag spans lines: the `>` on its own line, after the last attribute, followed by text; a self-closing tag with `/>` on a later line | new |
+| `sfc/custom-block-close-tag-after-content.vue` | a custom block closed on the line of its last text: one line, and over several lines, with a one-line and a multi-line open tag | new |
+| `sfc/custom-block-lang-open-tag-multi-line.vue` | a custom block (`json`) whose open tag spans lines, `lang` on the name's line, on a later line, before and after other attributes, with `/>`, the text on the `>` line | new |
+| `sfc/custom-block-langs-open-tag-multi-line.vue`, `sfc/custom-block-langs-open-tag-multi-line-content-on-gt-line.vue` | every `lang` a custom block has a grammar for (html, vue, md, json, jsonc, json5, yaml, toml, gql, graphql) on a multi-line open tag: text on the next lines, and on the `>` line closed on that line or the next | new |
+| `sfc/custom-block-langs-close-tag-after-content.vue` | the same `lang`s with a one-line open tag: the block on one line, and the close tag right after text on the last line | new |
+| `template/script-in-template-type-open-tag-multi-line.vue`, `template/script-in-template-type-close-next-line.vue` | `<script type="text/x-template">` (and `text/html`) in the template with a multi-line open tag, or its `>` of the close tag on the next line | new |
+| `template/script-in-template-open-tag-multi-line-one-line-body.vue` | a `type="module"` script in the template with a multi-line open tag and the body on one line | new |
+| `template/directive-argument-pieces.vue`, `template-pug/directive-argument-pieces.vue` | an argument with a `v-` or `[…]` piece after `:`, `@`, `#` or `.` (`:a:v-b`, `:a[b]`, `:a.b:v-c`, `v-if:a[b]`) | new |
 | `sfc/entities.vue` | character references outside and inside the template | new |
+| `template/doctype.vue`, `template/doctype-public-identifier.vue`, `template/doctype-multi-line.vue`, `sfc/doctype.vue`, `template/script-in-template-type-doctype.vue` | `<!DOCTYPE html>` in the template (first, after an element, in each letter case, with a public identifier and a system literal in quotes, over lines, nested), between the blocks, and in an x-template script | new |
+| `template/entities.vue`, `template/entities-legacy-names.vue`, `template/entities-attribute-value.vue` | character references in text and in attribute values: known and misspelt names, numeric forms, the legacy names without `;` (`&amp`, `&noti;`, `&ampx`) and, in a value, a legacy name before `=`, a letter or a digit | new |
 | `sfc/root-comment-options.vue` | root comments that set compiler options (`<!-- @strictTemplates true -->`) | new |
 | `sfc/lang-unquoted-*.vue` | `lang=ts`, `lang=scss`, `lang=less`, `lang=stylus`, `lang=pug` without quotes select the dialect, one file per block | new |
 | `style/single-line-langs.vue`, `style/single-line-attrs.vue`, `style/single-line-attrs-close-next-line.vue`, `style/open-tag-multi-line-langs.vue`, `style/lang-sass-open-tag-multi-line.vue` | the one-line and multi-line open tag for every style `lang`, with attributes, the close tag on the next line | new |
@@ -98,9 +108,12 @@ The mdx injection has no fixtures: see "Not reachable".
 | `template-pug/attributes-multi-line.vue`, `attribute-value-next-line.vue`, `attribute-value-single-quoted.vue`, `attribute-value-unquoted.vue`, `directive-name-forms.vue` | the attribute forms of `template/` in pug | new |
 | `template-pug/style-attribute-multi-line.vue`, `style-attribute-value-next-line*.vue`, `style-attribute-unquoted.vue` | the `style` value forms in pug | new |
 | `template-pug/close-tag-after-code.vue` | `</template>` right after pug on the last line, multi-line open tag | new |
+| `template/v-pre.vue`, `template-pug/v-pre.vue` | an element with `v-pre`: its other attributes, its children and their directives, a nested element of the same name, a void element, and the elements after it | new |
+| `template/v-pre-open-tag-multi-line.vue`, `host-html/v-pre-open-tag-multi-line.html`, `template-pug/v-pre-attributes-multi-line.vue` | `v-pre` on a later line of the open tag than the tag name: attributes before and after it, a void and a self-closed element, a nested element of the same name; in pug, the attribute list over lines | new |
+| `template/v-pre-void-and-self-closed.vue` | `v-pre` on a self-closed and on a void element, void and self-closed elements inside a `v-pre` element, a close tag with a space before `>` | new |
 | `host-html/directives.html` | Vue directives (`v-if`, `:prop`, `@event`, `v-for`, `v-model.lazy`, `v-slot`, `#[dyn]`, `.prop`) in a plain `.html` file | new |
 | `host-html/interpolation.html` | `{{ }}` in an `.html` file: one line, two per line, several lines, inside a directive's string | new |
-| `host-html/v-pre.html` | `{{ }}` and directives under `v-pre` | new |
+| `host-html/v-pre.html` | `{{ }}` and directives under `v-pre`, a nested element of the same name, and an element after it | new |
 | `host-html/open-tag-multi-line.html` | directives on their own lines of an open tag, `<template v-slot:…>` on one line | new |
 | `host-html/style-attribute.html` | `style` and `:style` in each quote form | new |
 | `host-html/template-element.html` | a `<template id>` element in HTML with directives and `{{ }}` | new |
