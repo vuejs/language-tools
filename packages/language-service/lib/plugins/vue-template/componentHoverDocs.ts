@@ -4,9 +4,13 @@ import type { ComponentMeta, PropertyMeta } from 'vue-component-meta';
 const UPDATE_EVENT_PREFIX = 'update:';
 const UPDATE_PROP_PREFIX = 'onUpdate:';
 
-// The tags without which the table cannot be shown. A client declares the HTML tags its Markdown renderer
-// allows in `general.markdown.allowedTags`; one that declares none renders no HTML.
-const TABLE_TAGS = ['table', 'tr', 'th', 'td'];
+// Every tag the table writes. A client declares the HTML tags its Markdown renderer allows in
+// `general.markdown.allowedTags`; one that declares none renders no HTML.
+const TABLE_TAGS = ['table', 'tr', 'th', 'td', 'code', 'em', 'del'];
+
+// A type or default longer than this is cut: the hover is at most about 750px wide and scrolls after a few
+// hundred pixels, and component-meta prints a type in full, however large the union.
+const MAX_CODE_LENGTH = 200;
 
 export function supportsHtmlTable(capabilities: LanguageServiceEnvironment['clientCapabilities']) {
 	const allowedTags = capabilities?.general?.markdown?.allowedTags;
@@ -39,88 +43,108 @@ function getLists(meta: ComponentMeta) {
 	return { props, modelProps, events: meta.events, slots: meta.slots, exposed: meta.exposed };
 }
 
+interface Member {
+	name: string;
+	type: string;
+	description?: string;
+	tags: { name: string; text?: string }[];
+	required?: boolean;
+	default?: string;
+}
+
 export function formatTable(meta: ComponentMeta) {
-	const { props, modelProps, events, slots, exposed } = getLists(meta);
-	const tableContents: string[] = [];
-
-	if (props.length) {
-		let table = `<tr><th align="left">Prop</th><th align="left">Description</th><th align="left">Default</th></tr>\n`;
-		for (const p of props) {
-			table += `<tr>
-											<td>${printName(p, modelProps.has(p))}</td>
-											<td>${printDescription(p)}</td>
-											<td>${p.default ? printCode(p.default) : ''}</td>
-										</tr>\n`;
-		}
-		tableContents.push(table);
-	}
-
-	if (events.length) {
-		let table = `<tr><th align="left">Event</th><th align="left">Description</th><th></th></tr>\n`;
-		for (const e of events) {
-			table += `<tr>
-											<td>${printName(e)}</td>
-											<td colspan="2">${printDescription(e)}</td>
-										</tr>\n`;
-		}
-		tableContents.push(table);
-	}
-
-	if (slots.length) {
-		let table = `<tr><th align="left">Slot</th><th align="left">Description</th><th></th></tr>\n`;
-		for (const s of slots) {
-			table += `<tr>
-											<td>${printName(s)}</td>
-											<td colspan="2">${printDescription(s)}</td>
-										</tr>\n`;
-		}
-		tableContents.push(table);
-	}
-
-	if (exposed.length) {
-		let table = `<tr><th align="left">Exposed</th><th align="left">Description</th><th></th></tr>\n`;
-		for (const e of exposed) {
-			table += `<tr>
-											<td>${printName(e)}</td>
-											<td colspan="2">${printDescription(e)}</td>
-										</tr>\n`;
-		}
-		tableContents.push(table);
-	}
-
+	const lists = getLists(meta);
+	const modelNames = new Set([...lists.modelProps].map(p => p.name));
+	// a model is listed once, as its prop: its update event and update listener prop say nothing more
+	const props = lists.props
+		.filter(p => !(p.name.startsWith(UPDATE_PROP_PREFIX) && modelNames.has(p.name.slice(UPDATE_PROP_PREFIX.length))))
+		// stable: otherwise in declaration order
+		.sort((a, b) => Number(!!b.required) - Number(!!a.required));
+	const events = lists.events.filter(e =>
+		!(e.name.startsWith(UPDATE_EVENT_PREFIX) && modelNames.has(e.name.slice(UPDATE_EVENT_PREFIX.length))
+			&& !e.description)
+	);
+	const groups: [singular: string, plural: string, title: string, rows: string[]][] = [
+		['prop', 'props', 'Props', props.map(p => printMember(p, modelNames.has(p.name)))],
+		['event', 'events', 'Events', events.map(e => printMember(e))],
+		['slot', 'slots', 'Slots', lists.slots.map(s => printMember(s))],
+		['exposed', 'exposed', 'Exposed', lists.exposed.map(e => printMember(e))],
+	];
+	const nonEmpty = groups.filter(([, , , rows]) => rows.length);
+	const counts = nonEmpty
+		.map(([singular, plural, , rows]) => `${rows.length} ${rows.length === 1 ? singular : plural}`)
+		.join(' · ');
+	const tables = nonEmpty.map(([, , title, rows]) =>
+		[`<tr><th align="left" colspan="2">${title}</th></tr>`, ...rows].join('\n')
+	);
+	// rows start at column 0: after a description, an indented line would be a code block
 	// 2px height per <tr>
-	const tableGap = `<tr></tr>`.repeat(4);
-	return `<table>\n${tableContents.join(`\n${tableGap}\n`)}\n</table>`;
+	return `${counts}\n\n<table>\n${tables.join(`\n${'<tr></tr>'.repeat(4)}\n`)}\n</table>`;
 
-	function printName(meta: { name: string; tags: { name: string }[]; required?: boolean }, model?: boolean) {
-		let name = escapeText(meta.name);
-		if (meta.tags.some(tag => tag.name === 'deprecated')) {
+	function printMember(member: Member, model = false) {
+		let row = `<tr><td>${printName(member, model)}</td><td>${printCode(member.type)}${
+			member.default ? ` = ${printCode(member.default)}` : ''
+		}</td></tr>`;
+		const deprecated = member.tags.find(tag => tag.name === 'deprecated');
+		const text = [
+			deprecated && (deprecated.text ? `*Deprecated:* ${deprecated.text}` : '*Deprecated*'),
+			member.description,
+		].filter(Boolean).join('\n\n');
+		if (text) {
+			// under the type, as Markdown: a blank line ends the HTML block, another one ends the Markdown
+			// see: https://github.github.com/gfm/#example-118
+			row += `\n<tr><td></td><td>\n\n${closeCodeBlock(text)}\n\n</td></tr>`;
+		}
+		return row;
+	}
+
+	function printName(member: Member, model: boolean) {
+		let name = escapeText(member.name);
+		if (member.tags.some(tag => tag.name === 'deprecated')) {
 			name = `<del>${name}</del>`;
 		}
-		if (meta.required) {
-			name += ' <sup><em>required</em></sup>';
+		if (member.required) {
+			name += ' <em>required</em>';
 		}
 		if (model) {
-			name += ' <sup><em>model</em></sup>';
+			name += ' <em>model</em>';
 		}
 		return name;
 	}
 
-	function printDescription(meta: { description?: string; type: string }) {
-		let desc = printCode(meta.type);
-		if (meta.description) {
-			// blank line for terminate HTML to support markdown
-			// see: https://github.github.com/gfm/#example-118
-			// line break so that a fenced code block ending the description is closed
-			desc = `\n\n${meta.description}\n<br>${desc}`;
-		}
-		return desc;
-	}
-
 	function printCode(text: string) {
 		// on one line: a blank line would end the HTML block
-		return `<code>${escapeText(text.replace(/\s+/g, ' '))}</code>`;
+		text = text.replace(/\s+/g, ' ');
+		if (text.length > MAX_CODE_LENGTH) {
+			text = text.slice(0, MAX_CODE_LENGTH - 1).replace(/[\uD800-\uDBFF]$/, '') + '…';
+		}
+		return `<code>${escapeText(text)}</code>`;
 	}
+}
+
+/**
+ * A fenced code block left open runs to the end of the document and would take the rest of the table.
+ */
+function closeCodeBlock(text: string) {
+	let fence: string | undefined;
+	for (const line of text.split(/\r?\n/)) {
+		const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+		if (!match) {
+			continue;
+		}
+		const marker = match[1]!;
+		const rest = match[2]!;
+		if (!fence) {
+			// a backtick in the info string makes it no fence
+			if (marker[0] === '~' || !rest.includes('`')) {
+				fence = marker;
+			}
+		}
+		else if (marker[0] === fence[0] && marker.length >= fence.length && !rest.trim()) {
+			fence = undefined;
+		}
+	}
+	return fence ? `${text}\n${fence}` : text;
 }
 
 /**
