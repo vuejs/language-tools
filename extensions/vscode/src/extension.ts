@@ -154,7 +154,6 @@ export = defineExtension(() => {
 		await vscode.commands.executeCommand('typescript.restartTsServer');
 		await client?.stop();
 		client?.outputChannel.clear();
-		await client?.start();
 	});
 
 	onDeactivate(async () => {
@@ -261,7 +260,6 @@ function resolveTsdkPath() {
 function prepareWorkspace() {
 	if (
 		isWorkspacePrepared.value
-		|| !vscode.workspace.isTrusted
 		|| !vscode.extensions.getExtension('vscode.typescript-language-features')
 	) {
 		return;
@@ -306,7 +304,7 @@ function patchTypeScriptExtension() {
 	const vueExtension = vscode.extensions.getExtension(`${publisher}.${name}`)!;
 	const tsPluginName = 'vue-typescript-plugin-pack';
 
-	vueExtension.packageJSON.contributes.typescriptServerPlugins = [
+	vueExtension.packageJSON.contributes.typescriptServerPluginsDisabled = [
 		{
 			name: tsPluginName,
 			enableForWorkspaceTypeScriptVersions: true,
