@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1218.8" height="180" viewBox="0 0 1218.8 180" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>host-pug/directives.pug</title>
+<rect width="1218.8" height="180" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">host-pug/directives.pug</text>
+<g transform="translate(0 28)">
+<rect width="601.4" height="152" fill="#1F1F1F"/>
+<text x="585.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">div</tspan><tspan fill="#D7BA7D">#app</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#569CD6">p</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">seen</tspan><tspan fill="#CCCCCC">&quot;, :</tspan><tspan fill="#9CDCFE">title</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">msg</tspan><tspan fill="#CCCCCC">&quot;, @</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#DCDCAA">go</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">$event</tspan><tspan fill="#CCCCCC">)&quot;) {{ </tspan><tspan fill="#9CDCFE">message </tspan><tspan fill="#CCCCCC">}}</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#569CD6">li</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#C586C0">v-for</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">t </tspan><tspan fill="#569CD6">in </tspan><tspan fill="#9CDCFE">todos</tspan><tspan fill="#CCCCCC">&quot;, :</tspan><tspan fill="#9CDCFE">key</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">t</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">id</tspan><tspan fill="#CCCCCC">&quot;) {{ </tspan><tspan fill="#9CDCFE">t</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">text </tspan><tspan fill="#CCCCCC">}}</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#569CD6">my-comp</tspan><tspan fill="#CCCCCC">(#</tspan><tspan fill="#9CDCFE">default</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#CCCCCC">}&quot;, </tspan><tspan fill="#9CDCFE">v-bind</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">prop</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">c</tspan><tspan fill="#CCCCCC">&quot;)</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#569CD6">input</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">v-model</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">lazy</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">name</tspan><tspan fill="#CCCCCC">&quot;, </tspan><tspan fill="#9CDCFE">style</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#CE9178">red</tspan><tspan fill="#CCCCCC">&quot;)</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(617.4 28)">
+<rect width="601.4" height="152" fill="#FFFFFF"/>
+<text x="585.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">div#app</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">p</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">seen</tspan><tspan fill="#3B3B3B">&quot;, :</tspan><tspan fill="#E50000">title</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">msg</tspan><tspan fill="#3B3B3B">&quot;, @</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#795E26">go</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#001080">$event</tspan><tspan fill="#3B3B3B">)&quot;) {{ </tspan><tspan fill="#001080">message </tspan><tspan fill="#3B3B3B">}}</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">li</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#AF00DB">v-for</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">t </tspan><tspan fill="#0000FF">in </tspan><tspan fill="#001080">todos</tspan><tspan fill="#3B3B3B">&quot;, :</tspan><tspan fill="#E50000">key</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">t</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#001080">id</tspan><tspan fill="#3B3B3B">&quot;) {{ </tspan><tspan fill="#001080">t</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#001080">text </tspan><tspan fill="#3B3B3B">}}</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">my-comp</tspan><tspan fill="#3B3B3B">(#</tspan><tspan fill="#E50000">default</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">a </tspan><tspan fill="#3B3B3B">}&quot;, </tspan><tspan fill="#E50000">v-bind</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">b</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">prop</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">c</tspan><tspan fill="#3B3B3B">&quot;)</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">input</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#E50000">v-model</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">lazy</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">name</tspan><tspan fill="#3B3B3B">&quot;, </tspan><tspan fill="#E50000">style</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#E50000">color</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#0451A5">red</tspan><tspan fill="#3B3B3B">&quot;)</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>

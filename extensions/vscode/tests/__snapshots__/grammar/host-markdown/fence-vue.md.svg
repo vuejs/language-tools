@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1577.6" height="460" viewBox="0 0 1577.6 460" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>host-markdown/fence-vue.md</title>
+<rect width="1577.6" height="460" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">host-markdown/fence-vue.md</text>
+<g transform="translate(0 28)">
+<rect width="780.8" height="432" fill="#1F1F1F"/>
+<text x="764.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6" font-weight="bold"># Title</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">```vue</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">ok</tspan><tspan fill="#CCCCCC">&quot; :</tspan><tspan fill="#9CDCFE">class</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">a: b </tspan><tspan fill="#CCCCCC">}&quot; @</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#DCDCAA">go</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">$event</tspan><tspan fill="#CCCCCC">)&quot; #</tspan><tspan fill="#9CDCFE">slot</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">x </tspan><tspan fill="#CCCCCC">}&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">msg </tspan><tspan fill="#D4D4D4">+ </tspan><tspan fill="#B5CEA8">1 </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">input </tspan><tspan fill="#9CDCFE">v-model</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">trim</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">name</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">v-on</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">keyup</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">enter</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">send</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#6A9955">&lt;!-- comment --&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">script </tspan><tspan fill="#9CDCFE">setup lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;ts&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">a</tspan><tspan fill="#D4D4D4">: </tspan><tspan fill="#4EC9B0">number </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">script</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
+<text x="62.8" y="290" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">style </tspan><tspan fill="#9CDCFE">scoped</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
+<text x="62.8" y="310" fill="#CCCCCC" xml:space="preserve"><tspan fill="#D7BA7D">.a </tspan><tspan fill="#CCCCCC">{ </tspan><tspan fill="#9CDCFE">color</tspan><tspan fill="#CCCCCC">: v-bind(c); }</tspan></text>
+<text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
+<text x="62.8" y="330" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">style</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
+<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">```</tspan></text>
+<text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
+<text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
+<text x="62.8" y="390" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">After {{ </tspan><tspan fill="#9CDCFE">outside </tspan><tspan fill="#CCCCCC">}} text.</tspan></text>
+<text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
+<text x="62.8" y="410" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(796.8 28)">
+<rect width="780.8" height="432" fill="#FFFFFF"/>
+<text x="764.8" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000" font-weight="bold"># Title</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">```vue</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">ok</tspan><tspan fill="#3B3B3B">&quot; :</tspan><tspan fill="#E50000">class</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">a: b </tspan><tspan fill="#3B3B3B">}&quot; @</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#795E26">go</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#001080">$event</tspan><tspan fill="#3B3B3B">)&quot; #</tspan><tspan fill="#E50000">slot</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">x </tspan><tspan fill="#3B3B3B">}&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">msg </tspan><tspan fill="#000000">+ </tspan><tspan fill="#098658">1 </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/div&gt;</tspan></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;input </tspan><tspan fill="#E50000">v-model</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">trim</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">name</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">v-on</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">keyup</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">enter</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">send</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#008000">&lt;!-- comment --&gt;</tspan></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;script </tspan><tspan fill="#E50000">setup lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;ts&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">a</tspan><tspan fill="#000000">: </tspan><tspan fill="#267F99">number </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan></text>
+<text x="47.2" y="250" text-anchor="end" fill="#6E7681">12</text>
+<text x="62.8" y="250" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/script&gt;</tspan></text>
+<text x="47.2" y="270" text-anchor="end" fill="#6E7681">13</text>
+<text x="62.8" y="270" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="290" text-anchor="end" fill="#6E7681">14</text>
+<text x="62.8" y="290" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;style </tspan><tspan fill="#E50000">scoped</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="310" text-anchor="end" fill="#6E7681">15</text>
+<text x="62.8" y="310" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">.a </tspan><tspan fill="#3B3B3B">{ </tspan><tspan fill="#E50000">color</tspan><tspan fill="#3B3B3B">: v-bind(c); }</tspan></text>
+<text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
+<text x="62.8" y="330" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/style&gt;</tspan></text>
+<text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
+<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">```</tspan></text>
+<text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
+<text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
+<text x="62.8" y="390" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">After {{ </tspan><tspan fill="#001080">outside </tspan><tspan fill="#3B3B3B">}} text.</tspan></text>
+<text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
+<text x="62.8" y="410" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>
