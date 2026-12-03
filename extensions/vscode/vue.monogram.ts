@@ -71,9 +71,11 @@ const Interpolation = token(seq('{{', star(anyChar(), { greedy: false }), '}}'),
 
 const Value = rule(() => [['=', alt(AttrValue, UnquotedValue)]]);
 // A directive's argument: a run of pieces up to a `.` (`update:show`, `:a` in `::a`, `v-if` in `:v-if`), or a
-// closed `[…]` and what touches it up to a `.`, which Vue reads as dynamic (`:[k]x` is one directive).
+// closed `[…]` and what touches it up to a `.`, which Vue reads as dynamic (`:[k]x` is one directive). An argument
+// that begins otherwise is static, a closed `[…]` inside it included (`:a[b.c]d` is the static argument `a[b.c]d`).
+const DynamicArg = rule(() => [[DynArg, many(adjacent, alt(AttrPart, DirName, Generic, DynArg, ':', '@', '#'))]]);
 const Arg = rule(() => [
-	[DynArg, many(adjacent, alt(AttrPart, DirName, Generic, DynArg, ':', '@', '#'))],
+	DynamicArg,
 	[
 		alt(AttrPart, DirName, Generic, ':', '@', '#'),
 		many(adjacent, alt(AttrPart, DirName, Generic, DynArg, ':', '@', '#')),
@@ -152,7 +154,7 @@ export default defineGrammar({
 		BlockText,
 		Comment,
 	},
-	rules: { Value, Arg, Shorthand, DirHead, Directive, Control, Attr, Node, Element, Document },
+	rules: { Value, DynamicArg, Arg, Shorthand, DirHead, Directive, Control, Attr, Node, Element, Document },
 	entry: Document,
 	// The scopes are declared without the language suffix: the generator appends `markup.language` (`html.vue`). A
 	// name that already ends in a language segment (`keyword.control.loop.vue`) is written complete and kept as written.
@@ -172,10 +174,10 @@ export default defineGrammar({
 		{ literal: '#', within: DirHead, scope: 'punctuation.attribute-shorthand.slot' },
 		{ literal: ':', within: [DirHead, Control], scope: 'punctuation.separator.key-value' },
 		// a `:` inside an argument (`update:show`) and a modifier's `.` keep the scope the hand-written grammar gave them
-		{ literal: ':', within: Arg, scope: 'punctuation.attribute-shorthand.bind' },
+		{ literal: ':', within: [Arg, DynamicArg], scope: 'punctuation.attribute-shorthand.bind' },
 		{ literal: '.', within: [Directive, Control], scope: 'punctuation.attribute-shorthand.bind' },
-		{ token: DirName, within: [DirHead, Arg], scope: 'entity.other.attribute-name' },
-		{ token: AttrPart, within: [Arg, Directive, Control], scope: 'entity.other.attribute-name' },
+		{ token: DirName, within: [DirHead, Arg, DynamicArg], scope: 'entity.other.attribute-name' },
+		{ token: AttrPart, within: [Arg, DynamicArg, Directive, Control], scope: 'entity.other.attribute-name' },
 		// a comment between the blocks is Vue's (one in the template is HTML's)
 		{ token: Comment, within: Document, scope: 'comment.block.vue' },
 	],
@@ -265,7 +267,8 @@ export default defineGrammar({
 			},
 		},
 		// Inside the template, <script> / <style> are HTML's raw-text elements, whatever their `lang` (Vue reads `lang` on a
-		// top-level block only): a <script> is HTML's (JS, or by its `type` a data block in no language), a <style> CSS.
+		// top-level block only): a <script> is HTML's (by its `type`: JS, the template's own markup for a client-side
+		// template type such as `text/x-template`, otherwise a data block in no language), a <style> CSS.
 		scriptEmbed,
 		{ token: RawText, tag: ['style'], language: 'source.css' },
 		// Attribute values: `on*` handlers are JS in a string, as VS Code's HTML draws them; `style` is a CSS declaration
@@ -276,6 +279,7 @@ export default defineGrammar({
 			token: AttrValue,
 			when: { sibling: AttrPart, text: 'style' },
 			language: 'source.css.embedded.html.vue',
+			valueScope: 'source.css.embedded.html.vue',
 			valuePatterns: styleValuePatterns,
 			scope: 'meta.attribute.style.vue',
 		},
@@ -304,7 +308,7 @@ export default defineGrammar({
 		{ token: UnquotedValue, within: Directive, ...expr },
 		{ token: AttrValue, within: Control, ...expr },
 		{ token: UnquotedValue, within: Control, ...expr },
-		{ token: DynArg, within: Arg, ...expr },
+		{ token: DynArg, within: DynamicArg, ...expr },
 		{ token: Interpolation, ...expr },
 		// A root comment `<!-- @strictTemplates true -->` is a compiler option to language-tools (vueCompilerOptions.ts reads
 		// `@`, a name and a JSON value from a root comment's text); to Vue it is a comment, so the parser reads a comment.
