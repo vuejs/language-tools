@@ -101,6 +101,8 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template/nested-template-close-multi-line.vue` | a nested `</template` whose `>` is on the next line | new |
 | `template/close-tag-slash.vue` | a stray end tag with a `/` before `>` inside the template | new |
 | `template/attribute-name-forms.vue`, `template/directive-name-forms.vue` | attribute names that start with a symbol or `[`, and the directive name / argument / modifier splits Vue makes | new |
+| `template/slot-name-forms.vue`, `host-html/slot-name-forms.html` | a slot's name holds every character up to the `=`: `v-slot:a.b` and `#a.b` name the slot `a.b`, a slot has no modifiers | new |
+| `template/directive-modifier-bracket.vue` | a `[` after the first `.` of a directive name is a modifier's character, not a dynamic argument (`:a.[b.c]` has the modifiers `[b` and `c]`) | new |
 | `template/attribute-value-quote-forms.vue`, `attribute-value-multi-line.vue`, `attribute-value-next-line-unindented.vue` | values in single quotes, without quotes, over several lines, on the next line (also at column 0) | new |
 | `template/attribute-on-handler.vue` | `onclick` and other `on*` attributes in each quote form and over lines | new |
 | `template/style-attribute-multi-line.vue`, `style-attribute-value-next-line.vue`, `style-attribute-value-next-line-unindented.vue`, `style-attribute-unquoted.vue` | a `style` value over lines (the last declaration without `;` closes at the quote), on the next line, without quotes | new |

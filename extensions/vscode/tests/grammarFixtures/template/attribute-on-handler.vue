@@ -13,4 +13,6 @@
 'go()'></button>
   <button onclick='a;
     b'></button>
+  <button onclick="a;
+    b"></button>
 </template>
