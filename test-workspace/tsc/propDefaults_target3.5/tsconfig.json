@@ -1,0 +1,10 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"include": ["**/*"],
+	"compilerOptions": {
+		"checkJs": true
+	},
+	"vueCompilerOptions": {
+		"target": 3.5
+	}
+}

@@ -38,10 +38,12 @@ export function create(
 					}
 
 					const { ir } = info.root;
-					const script = ir.scriptSetup ?? ir.script;
-					if (!script) {
+					// The IR fills in an empty `scriptSetup` for an SFC without script.
+					const descriptor = info.root.vueSfc?.descriptor;
+					if (!descriptor?.scriptSetup && !descriptor?.script) {
 						return;
 					}
+					const script = (ir.scriptSetup ?? ir.script)!;
 
 					const tagNameCasing = await getTagNameCasing(context, info.script.id);
 					const baseName = path.basename(importUri);
@@ -84,7 +86,7 @@ export function create(
 					});
 
 					if (ir.script) {
-						const edit = createAddComponentToOptionEdit(ts, ir, ir.script.ast, newName);
+						const edit = createAddComponentToOptionEdit(ir, ir.script.ast, newName);
 						if (edit) {
 							const scriptDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, 'script_raw')
 								.toString();
