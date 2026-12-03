@@ -356,7 +356,8 @@ export default defineGrammar({
 				// interpolation lives in text content: the embedded-HTML-fragment scope, markdown, pug
 				selector: [
 					{ scope: 'text.html.derivative', excludes: ['comment.block'] },
-					{ scope: 'text.html.markdown', excludes: ['comment.block'] },
+					// not in markdown's code: a fenced block of another language, an indented block
+					{ scope: 'text.html.markdown', excludes: ['comment.block', 'markup.fenced_code', 'markup.raw'] },
 					{ scope: 'text.pug', excludes: ['comment', 'string.comment'] },
 				],
 			},
