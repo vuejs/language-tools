@@ -37,7 +37,9 @@ export function* generateTypedVar(
 	}
 }
 
-// `type name = T;` in TS; `/** @typedef {T} name */;` in JS.
+// `type name = T;` in TS; `var name = /** @type {T} */ ({});` in JS, where every
+// top-level `@typedef` is an export of the module and would leak into the emitted
+// declarations. Refer to the alias through `typeAliasRef`.
 export function* generateTypeAlias(
 	name: string,
 	lang: string,
@@ -49,17 +51,23 @@ export function* generateTypeAlias(
 		yield endOfLine;
 	}
 	else {
-		yield `/** @typedef {`;
-		yield* type();
-		yield `} ${name} */${endOfLine}`;
+		yield* generateTypedVar('var', name, lang, type);
 	}
 }
 
-// The phantom argument that carries the component library's `Ref` brand into
-// `__VLS_unwrap` / `__VLS_withDotValue`; the helper declarations cannot
-// resolve the library import themselves.
+export function typeAliasRef(name: string, lang: string): string {
+	return isTsLang(lang) ? name : `typeof ${name}`;
+}
+
+// The component library's `Ref` brand, which `__VLS_WithDotValue` takes as a type
+// argument and `__VLS_unwrap` as a phantom argument; the helper declarations
+// cannot resolve the library import themselves.
+export function getRefBrandType(vueCompilerOptions: VueCompilerOptions): string {
+	return `import('${vueCompilerOptions.lib}').Ref<unknown>`;
+}
+
 export function getRefBrandArgument(vueCompilerOptions: VueCompilerOptions, lang: string): string {
-	return asType(`import('${vueCompilerOptions.lib}').Ref<unknown>`, lang);
+	return asType(getRefBrandType(vueCompilerOptions), lang);
 }
 
 const cacheMaps = new WeakMap<IRBlock, [content: string, Map<string, [ts.SourceFile, usages: number]>]>();

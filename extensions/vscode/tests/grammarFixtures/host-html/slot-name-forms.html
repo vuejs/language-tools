@@ -1,0 +1,13 @@
+<div id="app">
+	<my-comp v-slot:[a.b]="p"></my-comp>
+	<my-comp v-slot:[a]b="p"></my-comp>
+	<my-comp v-slot::a="p"></my-comp>
+	<my-comp v-slot:@a="p"></my-comp>
+	<my-comp v-slot:a.b="p"></my-comp>
+	<my-comp v-slot:a:b.c.d="p"></my-comp>
+	<my-comp v-slot:a#b="p"></my-comp>
+	<my-comp v-slot="p"></my-comp>
+	<my-comp #a.b="p"></my-comp>
+	<my-comp #[a].b="p"></my-comp>
+	<my-comp #a.[b.c]="p"></my-comp>
+</div>

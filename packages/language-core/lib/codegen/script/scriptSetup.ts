@@ -13,6 +13,7 @@ import {
 	identifierRE,
 	isTsLang,
 	newLine,
+	typeAliasRef,
 } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
@@ -31,6 +32,11 @@ export function* generateScriptSetupImports(
 		Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset),
 		codeFeatures.all,
 	);
+	// Vue accepts an import anywhere at the top level of the block, and every import has to be at module scope.
+	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+		yield* generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all);
+		yield newLine;
+	}
 }
 
 export function* generateGeneric(
@@ -59,7 +65,9 @@ export function* generateGeneric(
 	}
 	yield `(${newLine}`
 		+ `	${names.props}: NonNullable<Awaited<typeof ${names.setup}>>['props'],${newLine}`
-		+ `	${names.ctx}?: ${ctx.localTypes.PrettifyLocal}<Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>>,${newLine}`
+		+ `	${names.ctx}?: ${
+			ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>`)
+		},${newLine}`
 		+ `	${names.exposed}?: NonNullable<Awaited<typeof ${names.setup}>>['expose'],${newLine}`
 		+ `	${names.setup} = (async () => {${newLine}`;
 
@@ -67,10 +75,10 @@ export function* generateGeneric(
 
 	const propTypes: string[] = [];
 	const emitTypes: string[] = [];
-	const { vueCompilerOptions } = options;
+	const { vueCompilerOptions, scriptLang } = options;
 
 	if (ctx.generatedTypes.has(names.PublicProps)) {
-		propTypes.push(names.PublicProps);
+		propTypes.push(typeAliasRef(names.PublicProps, scriptLang));
 	}
 	if (scriptSetupRanges.defineProps?.arg) {
 		yield `const ${names.propsOption} = `;
@@ -88,13 +96,14 @@ export function* generateGeneric(
 		);
 	}
 	if (scriptSetupRanges.defineEmits || scriptSetupRanges.defineModel.length) {
-		propTypes.push(names.EmitProps);
+		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
 	}
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
+		const inheritedAttrs = typeAliasRef(names.InheritedAttrs, scriptLang);
 		propTypes.push(
 			propTypes.length
-				? `Omit<${names.InheritedAttrs}, keyof (${propTypes.join(` & `)})>`
-				: names.InheritedAttrs,
+				? `Omit<${inheritedAttrs}, keyof (${propTypes.join(` & `)})>`
+				: inheritedAttrs,
 		);
 	}
 	if (scriptSetupRanges.defineEmits) {
@@ -104,7 +113,9 @@ export function* generateGeneric(
 		emitTypes.push(`typeof ${names.modelEmit}`);
 	}
 
-	yield `return {} as {${newLine}`;
+	// a type alias, not a type literal in the assertion: with the literal, a setup binding whose type depends on the
+	// component itself makes the component's type circular (TS 5.9 when the component is checked first, tsgo always)
+	yield `type ${names.SetupResult} = {${newLine}`;
 	yield `	props: `;
 	yield vueCompilerOptions.target >= 3.4
 		? `import('${vueCompilerOptions.lib}').PublicProps`
@@ -114,7 +125,7 @@ export function* generateGeneric(
 			+ ` & import('${vueCompilerOptions.lib}').ComponentCustomProps`
 		: `globalThis.JSX.IntrinsicAttributes`;
 	if (propTypes.length) {
-		yield ` & ${ctx.localTypes.PrettifyLocal}<${propTypes.join(` & `)}>`;
+		yield ` & ${ctx.localTypes.PrettifyLocal(propTypes.join(` & `))}`;
 	}
 	yield ` & (typeof globalThis extends { __VLS_PROPS_FALLBACK: infer P } ? P : {})${endOfLine}`;
 	yield `	expose: (exposed: `;
@@ -125,19 +136,20 @@ export function* generateGeneric(
 		options.vueCompilerOptions.inferComponentDollarRefs
 		&& options.templateAndStyleTypes.has(names.TemplateRefs)
 	) {
-		yield ` & { $refs: ${names.TemplateRefs}; }`;
+		yield ` & { $refs: ${typeAliasRef(names.TemplateRefs, scriptLang)}; }`;
 	}
 	if (
 		options.vueCompilerOptions.inferComponentDollarEl
 		&& options.templateAndStyleTypes.has(names.RootEl)
 	) {
-		yield ` & { $el: ${names.RootEl}; }`;
+		yield ` & { $el: ${typeAliasRef(names.RootEl, scriptLang)}; }`;
 	}
 	yield `) => void${endOfLine}`;
 	yield `	attrs: any${endOfLine}`;
-	yield `	slots: ${hasSlotsType(options) ? names.Slots : `{}`}${endOfLine}`;
+	yield `	slots: ${hasSlotsType(options) ? typeAliasRef(names.Slots, scriptLang) : `{}`}${endOfLine}`;
 	yield `	emit: ${emitTypes.length ? emitTypes.join(` & `) : `{}`}${endOfLine}`;
 	yield `}${endOfLine}`;
+	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
 	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: NonNullable<Awaited<typeof ${names.setup}>> }))${endOfLine}`;
 }
@@ -152,22 +164,27 @@ export function* generateSetupFunction(
 ): Generator<Code> {
 	const transforms: CodeTransform[] = [];
 
+	// generated with the imports
+	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+		transforms.push(replace(start, end, function*() {}));
+	}
+	const runtimeDefineProps = scriptSetupRanges.defineProps?.typeArg ? undefined : scriptSetupRanges.defineProps;
+	if (runtimeDefineProps && scriptSetupRanges.defineModel.some(({ defaultPropsArg }) => defaultPropsArg)) {
+		// the parameter of `default` may have the name of the props, which `typeof` in its own annotation would refer to
+		transforms.push(insert(runtimeDefineProps.statement.end, function*() {
+			yield newLine;
+			yield* generateTypeAlias(names.RuntimeProps, options.scriptLang, function*() {
+				const { name } = runtimeDefineProps;
+				// a destructure has no name of the props, which are then generated as `names.props`
+				yield `typeof ${name && identifierRE.test(name) ? name : names.props}`;
+			});
+		}));
+	}
 	for (const { defaultPropsArg } of scriptSetupRanges.defineModel) {
 		if (defaultPropsArg) {
-			transforms.push({
-				range: [defaultPropsArg.end, defaultPropsArg.end],
-				*generate() {
-					yield `: `;
-					if (scriptSetupRanges.defineProps?.typeArg) {
-						yield names.Props;
-					}
-					else {
-						// FIXME: (props: typeof props) => ... would cause TS2502
-						yield `typeof `;
-						yield scriptSetupRanges.defineProps?.name ?? names.props;
-					}
-				},
-			});
+			transforms.push(insert(defaultPropsArg.end, function*() {
+				yield `: ${getDefaultPropsArgType(options, scriptSetupRanges)}`;
+			}));
 		}
 	}
 	if (scriptSetupRanges.defineProps) {
@@ -243,7 +260,7 @@ export function* generateSetupFunction(
 	}
 	for (const { callExp, exp, arg } of scriptSetupRanges.useCssModule) {
 		const type = options.templateAndStyleTypes.has(names.StyleModules)
-			? names.StyleModules
+			? typeAliasRef(names.StyleModules, options.scriptLang)
 			: `{}`;
 		if (arg) {
 			transforms.push(
@@ -314,7 +331,7 @@ export function* generateSetupFunction(
 				}
 				yield `/** @type {Readonly<import('${options.vueCompilerOptions.lib}').ShallowRef<`;
 				if (arg) {
-					yield names.TemplateRefs;
+					yield typeAliasRef(names.TemplateRefs, options.scriptLang);
 					yield `[`;
 					yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.withoutSemantic);
 					yield `]`;
@@ -328,7 +345,7 @@ export function* generateSetupFunction(
 				if (isTsLang(options.scriptLang)) {
 					yield ` as Readonly<import('${options.vueCompilerOptions.lib}').ShallowRef<`;
 					if (arg) {
-						yield names.TemplateRefs;
+						yield typeAliasRef(names.TemplateRefs, options.scriptLang);
 						yield `[`;
 						yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.withoutSemantic);
 						yield `]`;
@@ -370,7 +387,10 @@ export function* generateSetupFunction(
 			yield* generateComponent(options, ctx, scriptSetup, scriptSetupRanges);
 			yield endOfLine;
 			yield* output;
-			yield asType(`${ctx.localTypes.WithSlots}<typeof ${names.base}, ${names.Slots}>`, options.scriptLang);
+			yield asType(
+				ctx.localTypes.WithSlots(`typeof ${names.base}`, typeAliasRef(names.Slots, options.scriptLang)),
+				options.scriptLang,
+			);
 			yield endOfLine;
 		}
 		else {
@@ -490,32 +510,68 @@ function* generatePublicProps(
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
-	if (scriptSetupRanges.defineProps?.typeArg && scriptSetupRanges.withDefaults?.arg) {
+	const { defineProps, withDefaults, defineModel } = scriptSetupRanges;
+	const defaults: string[] = [];
+	if (defineProps?.typeArg && withDefaults?.arg) {
 		yield `const ${names.defaults} = `;
 		yield* generateSfcBlockSection(
 			scriptSetup,
-			scriptSetupRanges.withDefaults.arg.start,
-			scriptSetupRanges.withDefaults.arg.end,
+			withDefaults.arg.start,
+			withDefaults.arg.end,
 			codeFeatures.navigation,
 		);
 		yield endOfLine;
 		yield `void ${names.defaults}${endOfLine}`;
+		defaults.push(`typeof ${names.defaults}`);
+	}
+	// Vue applies the defaults of a destructure from 3.5, unless `withDefaults` is used
+	else if (
+		options.vueCompilerOptions.target >= 3.5
+		&& !withDefaults
+		&& defineProps?.destructuredDefaults?.length
+	) {
+		yield `const ${names.defaults} = {${newLine}`;
+		for (const { key, value } of defineProps.destructuredDefaults) {
+			// a destructure default is the value, which the `default` option of a prop gives through a factory
+			yield `${key}: () => (${getRangeText(scriptSetup, value)}),${newLine}`;
+		}
+		yield `}${endOfLine}`;
+		yield `void ${names.defaults}${endOfLine}`;
+		defaults.push(`typeof ${names.defaults}`);
+	}
+	if (defineModel.some(model => model.defaultValue)) {
+		defaults.push(`typeof ${names.defaultModels}`);
+	}
+	if (defaults.length) {
+		const props: string[] = [];
+		if (defineProps) {
+			props.push(
+				defineProps.typeArg
+					? names.Props
+					: `typeof ${defineProps.name && identifierRE.test(defineProps.name) ? defineProps.name : names.props}`,
+			);
+		}
+		if (defineModel.length) {
+			props.push(typeAliasRef(names.ModelProps, options.scriptLang));
+		}
+		ctx.propDefaults = { props, defaults };
 	}
 
 	const propTypes: string[] = [];
 	if (options.vueCompilerOptions.jsxSlots && hasSlotsType(options)) {
-		propTypes.push(`${ctx.localTypes.PropsChildren}<${names.Slots}>`);
+		propTypes.push(ctx.localTypes.PropsChildren(typeAliasRef(names.Slots, options.scriptLang)));
 	}
 	if (scriptSetupRanges.defineProps?.typeArg) {
 		propTypes.push(names.Props);
 	}
 	if (scriptSetupRanges.defineModel.length) {
-		propTypes.push(names.ModelProps);
+		propTypes.push(typeAliasRef(names.ModelProps, options.scriptLang));
 	}
 	const target = options.vueCompilerOptions.target;
 	const used = !!scriptSetup.generic
 		|| target < 3.6
-		|| (target >= 3.5 && !scriptSetupRanges.defineProps?.arg);
+		|| (target >= 3.5 && !scriptSetupRanges.defineProps?.arg)
+		|| !!scriptSetupRanges.defineModel.length;
 	if (propTypes.length && used) {
 		yield* generateTypeAlias(names.PublicProps, options.scriptLang, function*() {
 			yield propTypes.join(` & `);
@@ -529,6 +585,16 @@ function hasSlotsType(options: ScriptCodegenOptions): boolean {
 		options.scriptSetupRanges?.defineSlots
 		|| options.templateAndStyleTypes.has(names.Slots)
 	);
+}
+
+function getDefaultPropsArgType(options: ScriptCodegenOptions, scriptSetupRanges: ScriptSetupRanges) {
+	if (scriptSetupRanges.defineProps?.typeArg) {
+		return names.Props;
+	}
+	if (scriptSetupRanges.defineProps) {
+		return typeAliasRef(names.RuntimeProps, options.scriptLang);
+	}
+	return `typeof ${names.props}`;
 }
 
 function* generateModels(
@@ -567,9 +633,15 @@ function* generateModels(
 		}
 
 		if (defineModel.defaultValue) {
-			defaultCodes.push(
-				`'${propName}': ${getRangeText(scriptSetup, defineModel.defaultValue)},${newLine}`,
-			);
+			let defaultCode = getRangeText(scriptSetup, defineModel.defaultValue);
+			if (defineModel.defaultPropsArg) {
+				// this copy of the default needs the annotation that the default itself is given
+				const offset = defineModel.defaultPropsArg.end - defineModel.defaultValue.start;
+				defaultCode = defaultCode.slice(0, offset)
+					+ `: ${getDefaultPropsArgType(options, scriptSetupRanges)}`
+					+ defaultCode.slice(offset);
+			}
+			defaultCodes.push(`'${propName}': ${defaultCode},${newLine}`);
 		}
 
 		propCodes.push(generateModelProp(options, scriptSetup, defineModel, propName, modelType));
@@ -601,7 +673,7 @@ function* generateModels(
 
 	// avoid `defineModel<...>()` to prevent JS AST issues
 	yield* generateTypedVar('let', names.modelEmit, options.scriptLang, function*() {
-		yield `${names.ShortEmits}<${names.ModelEmit}>`;
+		yield `${names.ShortEmits}<${typeAliasRef(names.ModelEmit, options.scriptLang)}>`;
 	});
 }
 

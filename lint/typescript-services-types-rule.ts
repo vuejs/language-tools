@@ -4,6 +4,8 @@ import type * as ts from 'typescript';
 /*
  * services types list: https://github.com/microsoft/TypeScript/blob/38d95c8001300f525fd601dd0ce6d0ff5f12baee/src/services/types.ts
  * commit: 96acaa52902feb1320e1d8ec8936b8669cca447d (2025-09-25)
+ * Since 5f647a841a6a4dec9d8594854c320d5808134809 (2026-08-20, TypeScript 7 repository layout) the file no longer exists on
+ * main; the JS services API lives on the release-6.0 branch, where this is still its latest commit (see scripts/upstream.json).
  */
 const SERVICES_TYPES: Record<string, string[]> = {
 	Node: [

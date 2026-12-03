@@ -20,9 +20,13 @@ export interface ScriptCodegenOptions {
 	scriptSetupRanges: ScriptSetupRanges | undefined;
 	templateAndStyleTypes: Set<string>;
 	templateAndStyleCodes: Code[];
+	/** Type queries that link template and style reads of shadowed bindings back to the setup bindings. */
+	templateAndStyleBindingReferences: Code[];
 	setupBindings: Set<string>;
 	localComponents: Set<string>;
 	localDirectives: Set<string>;
+	// The keys searched for each template directive that the `directives` option resolves only by its type.
+	templateUnlistedDirectives: Map<string, string[]>;
 	dotValueBindings: Set<string>;
 }
 
