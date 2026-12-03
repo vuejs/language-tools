@@ -11,8 +11,9 @@
 // Emits the artifacts the extension references in `package.json` (paths relative to the
 // extension root):
 //   - syntaxes/vue.tmLanguage.json                 (scopeName text.html.vue)
-//   - syntaxes/vue.directives.tmLanguage.json      (injection, scopeName vue.directives)
-//   - syntaxes/vue.interpolations.tmLanguage.json  (injection, scopeName vue.interpolations)
+//   - syntaxes/vue-directives.json                 (injection, scopeName vue.directives)
+//   - syntaxes/vue-interpolations.json             (injection, scopeName vue.interpolations)
+//   - syntaxes/vue.inert-*.tmLanguage.json         (injections for `v-pre`)
 //   - languages/vue-language-configuration.json    (editor behavior: indent / folding / brackets)
 import { generateLanguageConfig } from 'monogram/language-configuration';
 import { generateInjections, generateTmLanguage } from 'monogram/textmate';
@@ -25,16 +26,23 @@ import grammar from '../vue.monogram.ts';
 // truth for the output filenames, mirroring Monogram's CLI (`grammar.name`).
 const { name } = grammar;
 
+// The two injection grammars that existed before generation keep their file names: other projects load them
+// from this repository by path.
+const injectionFiles: Record<string, string> = {
+	'vue.directives': 'vue-directives.json',
+	'vue.interpolations': 'vue-interpolations.json',
+};
+
 // Path (relative to the extension root) → generated grammar/config object. The injection
 // grammars are derived from the rules and `manifest.injections` of vue.monogram.ts; their
-// scopeNames (`vue.directives` / `vue.interpolations`) map straight to their filenames.
+// scopeNames name their files, except the two in `injectionFiles`.
 export function generateArtifacts(): Record<string, unknown> {
 	const artifacts: Record<string, unknown> = {
 		[`syntaxes/${name}.tmLanguage.json`]: generateTmLanguage(grammar),
 		[`languages/${name}-language-configuration.json`]: generateLanguageConfig(grammar),
 	};
 	for (const injection of generateInjections(grammar).files) {
-		artifacts[`syntaxes/${injection.scopeName}.tmLanguage.json`] = injection;
+		artifacts[`syntaxes/${injectionFiles[injection.scopeName] ?? `${injection.scopeName}.tmLanguage.json`}`] = injection;
 	}
 	return artifacts;
 }
