@@ -195,9 +195,6 @@ export function* generateComponent(
 		failedPropExps,
 	)];
 	const propsStr = toString(propCodes);
-	const inferencePropCodes: Code[] = propCodes.map(code =>
-		typeof code === 'string' ? code : [code[0], code[1], code[2], {}]
-	);
 
 	// The instance type comes from a real construct call with a copy of the props: only a call resolves the
 	// overloads of the component and infers its type parameters from the props, including intersections of
@@ -302,8 +299,10 @@ export function* generateComponent(
 	if (shouldInheritAttrs) {
 		if (options.vueCompilerOptions.checkRequiredFallthroughAttributes) {
 			const restsVar = ctx.getInternalVariable();
+			// only the keys of the copy are read; like the copy above, it is not mapped to the template and its
+			// own diagnostics are ignored: it has no contextual type, so function expressions report implicit `any`
 			yield `var ${restsVar} = ${names.omit}(${getPropsVar()}, {${newLine}`;
-			yield* inferencePropCodes;
+			yield ignoreEachLine(options, propsStr);
 			yield `})${endOfLine}`;
 			ctx.inheritedAttrVars.add(restsVar);
 		}
