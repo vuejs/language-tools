@@ -208,7 +208,7 @@ describe('formatTable', () => {
 		for (const tag of tags) {
 			expect(vscodeAllowedTags, tag).toContain(tag);
 			const allowedTags = vscodeAllowedTags.filter(t => t !== tag);
-			expect(supportsHtmlTable({ general: { markdown: { allowedTags } } }), tag).toBe(false);
+			expect(supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags } } }), tag).toBe(false);
 		}
 	});
 });
