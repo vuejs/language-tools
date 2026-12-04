@@ -21,7 +21,7 @@ test(`vue-tsc`, () => {
 		) + '\n',
 	);
 
-	assert.deepStrictEqual(runTsc('tsc').sort(), [
+	assert.deepStrictEqual(runTsc('tsc').output.sort(), [
 		'test-workspace/tsc/_failed_#3632/both.vue(3,1): error TS1109: Expression expected.',
 		'test-workspace/tsc/_failed_#3632/both.vue(7,1): error TS1109: Expression expected.',
 		'test-workspace/tsc/_failed_#3632/script.vue(3,1): error TS1109: Expression expected.',

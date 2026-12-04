@@ -10,8 +10,11 @@ export function runTsc(projectName: string) {
 	const originalArgv = process.argv;
 	const originalExit = process.exit;
 	// tsc ends with process.exit(): make it an exception, caught below, so that the test runner survives it
+	const exit = new Error('process.exit');
+	let exitCode: string | number | null | undefined;
 	process.exit = (code => {
-		throw new Error(`process.exit unexpectedly called with "${code}"`);
+		exitCode = code;
+		throw exit;
 	}) as typeof process.exit;
 	process.stdout.write = output => {
 		consoleOutput.push(String(output).trim());
@@ -32,9 +35,16 @@ export function runTsc(projectName: string) {
 		);
 		run(tscPath);
 	}
-	catch {}
-	process.stdout.write = originalConsoleLog;
-	process.argv = originalArgv;
-	process.exit = originalExit;
-	return consoleOutput;
+	catch (err) {
+		// anything but tsc's own exit is a crash: it must fail the test, not look like a clean run
+		if (err !== exit) {
+			throw err;
+		}
+	}
+	finally {
+		process.stdout.write = originalConsoleLog;
+		process.argv = originalArgv;
+		process.exit = originalExit;
+	}
+	return { output: consoleOutput, exitCode };
 }
