@@ -9,7 +9,7 @@ export function runTsc(projectName: string) {
 	const originalConsoleLog = process.stdout.write;
 	const originalArgv = process.argv;
 	const originalExit = process.exit;
-	// tsc ends with process.exit(); vitest turned that into an exception, which is caught below
+	// tsc ends with process.exit(): make it an exception, caught below, so that the test runner survives it
 	process.exit = (code => {
 		throw new Error(`process.exit unexpectedly called with "${code}"`);
 	}) as typeof process.exit;
@@ -18,7 +18,8 @@ export function runTsc(projectName: string) {
 		return true;
 	};
 	process.argv = [
-		...originalArgv,
+		// node and the script only: the test runner leaves its own arguments in process.argv
+		...originalArgv.slice(0, 2),
 		'--build',
 		path.resolve(import.meta.dirname, `../../../test-workspace/${projectName}`),
 		'--pretty',
