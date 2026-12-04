@@ -17,10 +17,7 @@ export function run(tscPath?: string) {
 			{
 				extraSupportedExtensions: [...runExtensions],
 				extraExtensionsToRemove: [],
-				getLanguagePluginsVersion: (ts, options) => {
-					const vueOptions = getVueOptions(ts, options, ts.sys.getCurrentDirectory());
-					return `${version}:${hashVueOptions(vueOptions, options)}`;
-				},
+				getLanguagePluginsVersion,
 			},
 			(ts, options) => {
 				const vueOptions = getVueOptions(ts, options.options, (options.host ?? ts.sys).getCurrentDirectory());
@@ -67,19 +64,22 @@ function getVueOptions(
 }
 
 /**
- * Leaves out the absolute paths in the options, so that build info stays valid in another checkout.
+ * Identifies vue-tsc and the resolved `vueCompilerOptions` of a project, for build info to be discarded when
+ * either changes. Absolute paths are left out, so that build info stays valid in another checkout.
  */
-function hashVueOptions(vueOptions: core.VueCompilerOptions, options: ts.CompilerOptions) {
+export function getLanguagePluginsVersion(ts: typeof import('typescript'), options: ts.CompilerOptions) {
+	const currentDirectory = ts.sys.getCurrentDirectory();
+	const vueOptions = getVueOptions(ts, options, currentDirectory);
 	const { configFilePath } = options;
-	const rootDir = typeof configFilePath === 'string' ? path.dirname(configFilePath) : process.cwd();
+	const rootDir = typeof configFilePath === 'string' ? path.dirname(configFilePath) : currentDirectory;
 	const json = JSON.stringify({
 		...vueOptions,
 		typesRoot: path.isAbsolute(vueOptions.typesRoot)
-			? path.relative(rootDir, vueOptions.typesRoot)
+			? path.relative(rootDir, vueOptions.typesRoot).replace(windowsPathRE, '/')
 			: vueOptions.typesRoot,
 		plugins: vueOptions.plugins.map(plugin => (plugin as any).__moduleConfig),
 	});
-	return createHash('sha256').update(json).digest('hex').slice(0, 16);
+	return `${version}:${createHash('sha256').update(json).digest('hex').slice(0, 16)}`;
 }
 
 function resolveTscPath(tscPath = require.resolve('typescript/lib/tsc')) {
