@@ -115,7 +115,11 @@ const Control = rule(
 	},
 );
 // An attribute: a directive, or a plain attribute's name of touching pieces (`xlink:href`, `[k]`, `a.b`, `(e)`).
+// HTML's attribute (one name token, a value) first: the only one a tag of an inert element (`v-pre`) holds; its name token
+// is lexed nowhere else.
+const PlainAttr = htmlRules.Attr;
 const Attr = rule(() => [
+	PlainAttr,
 	Control,
 	Directive,
 	[
@@ -185,7 +189,7 @@ export default defineGrammar({
 		Directive,
 		Control,
 		Attr,
-		PlainAttr: htmlRules.Attr,
+		PlainAttr,
 		Node,
 		Element,
 		Document,
