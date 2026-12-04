@@ -1977,6 +1977,38 @@ test('Setup binding access positions', async () => {
 	`);
 });
 
+test('#6186', async () => {
+	const res1 = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const foo = 1;
+		</script>
+
+		<template>
+			{{ foo +|foo }}
+		</template>
+		`,
+	);
+	expect(res1.locs.map((l: any) => l.file)).toEqual(['${testWorkspacePath}/tsconfigProject/fixture.vue']);
+
+	const res2 = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const foo = 1;
+		</script>
+
+		<template>
+			{{ |foo }}
+		</template>
+		`,
+	);
+	expect(res2.locs.map((l: any) => l.file)).toEqual(['${testWorkspacePath}/tsconfigProject/fixture.vue']);
+});
+
 afterEach(async () => {
 	const server = await getLanguageServer();
 	for (const document of openedDocuments) {

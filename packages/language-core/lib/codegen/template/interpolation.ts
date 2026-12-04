@@ -30,11 +30,9 @@ export function* generateInterpolation(
 	}
 
 	function* generateCodeUntil(from: number, end: number): Generator<Code> {
-		yield* omitRanges(
-			generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0),
-			start,
-			omit,
-		);
+		if (from < end) {
+			yield* omitRanges(code.slice(from, end), block.name, start + from, features, start, omit);
+		}
 	}
 
 	let prevEnd = 0;
@@ -94,75 +92,28 @@ export function* generateInterpolation(
 	}
 }
 
-/** The parts of the source `segments` of an expression at `start` out of the ranges of `omit`. */
+/** The parts of the source `text` at `offset` out of the ranges of `omit`, which are offsets from `start`. */
 function* omitRanges(
-	segments: Iterable<Code>,
-	start: number,
-	omit: readonly (readonly [start: number, end: number])[],
-): Generator<Code> {
-	for (const segment of segments) {
-		// text-less segments (such as the ends of a boundary) have nothing to cut
-		if (typeof segment === 'string' || !segment[0].length) {
-			yield segment;
-			continue;
-		}
-		const [text, source, offset, data] = segment;
-		const end = offset + text.length;
-		let kept = offset;
-		for (const [omitStart, omitEnd] of omit) {
-			if (start + omitEnd <= kept || start + omitStart >= end) {
-				continue;
-			}
-			if (kept < start + omitStart) {
-				yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
-			}
-			kept = start + omitEnd;
-		}
-		if (kept < end) {
-			yield [text.slice(kept - offset), source, kept, data];
-		}
-	}
-}
-
-/**
- * Yield a code chunk, cutting the boundary character off as verification-only.
- *
- * Adjacent mappings share the boundary offset (closed interval), so both the
- * neighbouring token's end and this chunk's start claim the same source offset.
- * Downgrading the boundary character to verification-only keeps content-sensitive
- * features (rename / navigation) from firing on the neighbouring chunk.
- *
- * Completion is mapped separately as one range over the whole chunk: TypeScript's
- * replacement spans can start at the boundary character (e.g. the `.` replaced
- * by `?.foo`, or `.fo` replaced by `['foo-bar']`), and Volar only maps a span back
- * when both of its ends fall inside a single completion-enabled mapping.
- */
-function* generateNonIdentifierCode(
-	code: string,
+	text: string,
 	source: string,
 	offset: number,
 	data: VueCodeInformation,
-	shouldCut = true,
+	start: number,
+	omit: readonly (readonly [start: number, end: number])[],
 ): Generator<Code> {
-	if (!code.length) {
-		return;
+	const end = offset + text.length;
+	let kept = offset;
+	for (const [omitStart, omitEnd] of omit) {
+		if (start + omitEnd <= kept || start + omitStart >= end) {
+			continue;
+		}
+		if (kept < start + omitStart) {
+			yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
+		}
+		kept = start + omitEnd;
 	}
-	if (!shouldCut) {
-		yield [code, source, offset, data];
-		return;
-	}
-	const completionRange = data.completion
-		? yield* Boundary.start(source, offset, offset + code.length, {
-			completion: data.completion,
-			__combineRange: true,
-		})
-		: undefined;
-	yield [code.slice(0, 1), source, offset, { verification: data.verification }];
-	if (code.length > 1) {
-		yield [code.slice(1), source, offset + 1, { ...data, completion: false }];
-	}
-	if (completionRange) {
-		yield completionRange.end();
+	if (kept < end) {
+		yield [text.slice(kept - offset), source, kept, data];
 	}
 }
 
