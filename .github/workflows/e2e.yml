@@ -42,7 +42,7 @@ jobs:
           curl -fsSL "https://update.code.visualstudio.com/$VSCODE_VERSION/linux-x64/stable" \
             | tar -xz -C "$RUNNER_TEMP/vscode" --strip-components=1
           du -sh "$RUNNER_TEMP/vscode"
-          for profile in trusted restricted; do
+          for profile in trusted restricted typescript-first; do
             mkdir -p "$RUNNER_TEMP/$profile/User"
             echo '{ "security.workspace.trust.startupPrompt": "never" }' > "$RUNNER_TEMP/$profile/User/settings.json"
           done
@@ -63,3 +63,12 @@ jobs:
           xvfb-run -a "$RUNNER_TEMP/vscode/code" $VSCODE_ARGS
           --user-data-dir="$RUNNER_TEMP/restricted" --extensions-dir="$RUNNER_TEMP/restricted/extensions"
           --extensionDevelopmentPath="$PWD" --extensionTestsPath="$PWD/e2e/restricted.js" "$PWD/e2e/workspace"
+
+      - name: TypeScript extension active first
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        working-directory: extensions/vscode
+        run: >-
+          xvfb-run -a "$RUNNER_TEMP/vscode/code" $VSCODE_ARGS --disable-workspace-trust
+          --user-data-dir="$RUNNER_TEMP/typescript-first" --extensions-dir="$RUNNER_TEMP/typescript-first/extensions"
+          --extensionDevelopmentPath="$PWD" --extensionTestsPath="$PWD/e2e/typescript-first.js" "$PWD/e2e/workspace"
