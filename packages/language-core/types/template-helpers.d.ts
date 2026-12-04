@@ -12,6 +12,8 @@ declare global {
 	>;
 	type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
 	type __VLS_PickNotAny<A, B> = __VLS_IsAny<A> extends true ? B : A;
+	// the members of a component type that can be constructed
+	type __VLS_Constructable<T> = T extends new(...args: any) => any ? T : never;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
 	type __VLS_WithComponent<
 		N0 extends string,
