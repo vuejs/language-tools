@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type * as vscode from 'vscode';
+import { dedent } from '../../../tests/dedent.ts';
 import { type FormatableTextDocument, restrictFormattingEditsToRange } from '../src/rangeFormatting.ts';
 
 describe('provideDocumentRangeFormattingEdits', () => {
@@ -40,14 +41,16 @@ describe('provideDocumentRangeFormattingEdits', () => {
 		const result = restrictFormattingEditsToRange(document, selection, edits, createTextEdit);
 		assert.strictEqual(
 			applyEdits(document, result),
-			`<template>
-  <div
-  >1</div>
-  <div>
-    <div>2</div>
-  </div>
-</template>
-`,
+			dedent`
+				<template>
+				  <div
+				  >1</div>
+				  <div>
+				    <div>2</div>
+				  </div>
+				</template>
+
+			`,
 		);
 	});
 

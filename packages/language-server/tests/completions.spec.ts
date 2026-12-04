@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { afterEach, test } from 'node:test';
 import type * as ts from 'typescript';
 import { URI } from 'vscode-uri';
+import { dedent } from '../../../tests/dedent.ts';
 import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Vue tags', async () => {
@@ -1142,9 +1143,11 @@ test.skip('Component auto import', async () => {
 		{
 			additionalTextEdits: [
 				{
-					newText: `
-import ComponentForAutoImport from './ComponentForAutoImport.vue';
-`,
+					newText: dedent`
+
+						import ComponentForAutoImport from './ComponentForAutoImport.vue';
+
+					`,
 					range: {
 						end: {
 							character: 28,
@@ -1163,8 +1166,10 @@ import ComponentForAutoImport from './ComponentForAutoImport.vue';
 				';',
 				'(',
 			],
-			detail: `Add import from "./ComponentForAutoImport.vue"
-(property) default: DefineComponent<{}, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, ToResolvedProps<{}, {}>, ... 8 more ..., any>`,
+			detail: dedent`
+				Add import from "./ComponentForAutoImport.vue"
+				(property) default: DefineComponent<{}, {}, {}, {}, {}, ComponentOptionsMixin, ComponentOptionsMixin, {}, string, PublicProps, ToResolvedProps<{}, {}>, ... 8 more ..., any>
+			`,
 			documentation: {
 				kind: 'markdown',
 				value: '',

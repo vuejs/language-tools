@@ -2,6 +2,7 @@ import { DocumentDropRequest, type TextDocument } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
+import { dedent } from '../../../tests/dedent.ts';
 import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Add dropped component to existing components option', async () => {
@@ -27,8 +28,10 @@ test('Add dropped component to existing components option', async () => {
 				changes: {
 					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
 						{
-							newText: `
-import Empty from './empty.vue'`,
+							newText: dedent`
+
+								import Empty from './empty.vue'
+							`,
 							range: {
 								end: {
 									character: 31,
@@ -84,8 +87,10 @@ test('Add components option for dropped component', async () => {
 				changes: {
 					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
 						{
-							newText: `
-import Empty from './empty.vue'`,
+							newText: dedent`
+
+								import Empty from './empty.vue'
+							`,
 							range: {
 								end: {
 									character: 41,
@@ -98,8 +103,10 @@ import Empty from './empty.vue'`,
 							},
 						},
 						{
-							newText: `,
-				components: { Empty }`,
+							newText: dedent`
+								,
+												components: { Empty }
+							`,
 							range: {
 								end: {
 									character: 19,
@@ -145,8 +152,10 @@ test('Add components option for dropped component with script setup', async () =
 				changes: {
 					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
 						{
-							newText: `
-import Empty from './empty.vue'`,
+							newText: dedent`
+
+								import Empty from './empty.vue'
+							`,
 							range: {
 								end: {
 									character: 29,
@@ -159,8 +168,10 @@ import Empty from './empty.vue'`,
 							},
 						},
 						{
-							newText: `,
-				components: { Empty }`,
+							newText: dedent`
+								,
+												components: { Empty }
+							`,
 							range: {
 								end: {
 									character: 23,

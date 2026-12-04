@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, test } from 'node:test';
+import { dedent } from '../../../tests/dedent.ts';
 import {
 	type ComponentMetaChecker,
 	createChecker,
@@ -201,11 +202,13 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 					},
 					{
 						name: 'example',
-						text: `\`\`\`vue
-<template>
-  <component foo="straight" />
-</template>
-\`\`\``,
+						text: dedent`
+							\`\`\`vue
+							<template>
+							  <component foo="straight" />
+							</template>
+							\`\`\`
+						`,
 					},
 				],
 				type: 'string',
@@ -1676,9 +1679,11 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			const propObjectDefault = meta.props.find(prop => prop.name === 'objectDefault');
 			assert.deepStrictEqual(markFunctions(propObjectDefault), {
 				declarations: [],
-				default: `{
-    foo: 'bar',
-}`,
+				default: dedent`
+					{
+					    foo: 'bar',
+					}
+				`,
 				description: 'Default function Object',
 				getDeclarations: '[Function]',
 				getTypeObject: '[Function]',
