@@ -27,6 +27,9 @@
 				"node",
 				"server.js"
 			],
+			"extensions": [
+				".vue"
+			],
 			"dynamicConfig": true
 		}
 	},
