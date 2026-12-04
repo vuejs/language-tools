@@ -186,6 +186,7 @@ function launch(serverPath: string, tsdk: string) {
 		{
 			middleware: {
 				...middleware,
+				provideCompletionItem: () => undefined, // SABOTAGE
 				async resolveCodeAction(item, token, next) {
 					if (item.kind?.value === 'refactor.move.newFile.dumb' && config.codeActions.askNewComponentName) {
 						const inputName = await vscode.window.showInputBox({ value: (item as any).data.original.data.newName });
