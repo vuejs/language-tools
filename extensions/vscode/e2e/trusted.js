@@ -9,10 +9,11 @@ const serverTimeout = 60_000;
 // (VS Code gives the diagnostics that tsserver reports for a .vue file the source `ts-plugin`)
 const tsDiagnostics = ['ts-plugin 2322@2'];
 const vueDiagnostics = ['vue 23@6'];
-// positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template
+// positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template, `color` in the style
 const scriptCount = new vscode.Position(1, 7);
 const templateTag = new vscode.Position(5, 3);
 const templateCount = new vscode.Position(5, 10);
+const styleProperty = new vscode.Position(9, 6);
 
 exports.run = async () => {
 	assert.ok(vscode.workspace.isTrusted, 'expected a trusted workspace (launch with --disable-workspace-trust)');
@@ -43,8 +44,8 @@ exports.run = async () => {
 		['tsserver answers a definition from the template', async () => {
 			await waitForResult(doc, 'vscode.executeDefinitionProvider', templateCount, serverTimeout);
 		}],
-		['Vue language server answers a hover on a tag', async () => {
-			await waitForResult(doc, 'vscode.executeHoverProvider', templateTag, serverTimeout);
+		['Vue language server answers a hover in the style', async () => {
+			await waitForResult(doc, 'vscode.executeHoverProvider', styleProperty, serverTimeout);
 		}],
 		['Vue language server answers a completion in the template', async () => {
 			// VS Code's word-based suggestions answer here too, with the words of the document:

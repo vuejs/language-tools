@@ -5,3 +5,7 @@ const count: number = 'one';
 <template>
 	<div>{{ count }}</div></span>
 </template>
+
+<style>
+.a { color: red; }
+</style>
