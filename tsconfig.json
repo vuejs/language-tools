@@ -19,5 +19,7 @@
 		"tests",
 		"tsslint.config.ts",
 		"lint/*.ts"
-	]
+	],
+	// deliberate violations of the lint rules, run by tests/lint.spec.ts
+	"exclude": ["tests/lint/fixtures"]
 }

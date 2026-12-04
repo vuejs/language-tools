@@ -104,7 +104,8 @@ for (const [typeName, properties] of Object.entries(SERVICES_TYPES)) {
 	tsServicesTypes.set(typeName, new Set(properties));
 }
 
-const TYPESCRIPT_PACKAGE_PATH = '/node_modules/typescript/';
+// `typescript` is overridden with typescript-native-bridge, which resolves to its own package directory
+const TYPESCRIPT_PACKAGE_PATHS = ['/node_modules/typescript/', '/node_modules/typescript-native-bridge/'];
 
 export default defineRule(({ typescript: ts, file, program, report }) => {
 	const typeChecker = program.getTypeChecker();
@@ -129,7 +130,8 @@ export default defineRule(({ typescript: ts, file, program, report }) => {
 	}
 
 	function isTypescriptSourceFile(sourceFile: ts.SourceFile) {
-		return sourceFile.fileName.replace(/\\/g, '/').includes(TYPESCRIPT_PACKAGE_PATH);
+		const fileName = sourceFile.fileName.replace(/\\/g, '/');
+		return TYPESCRIPT_PACKAGE_PATHS.some(packagePath => fileName.includes(packagePath));
 	}
 
 	function isTypescriptSymbol(symbol: ts.Symbol, typeName: string) {

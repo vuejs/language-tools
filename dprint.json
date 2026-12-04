@@ -12,7 +12,8 @@
 		"**/*-lock.json",
 		"packages/language-service/data",
 		"extensions/vscode/tests/embeddedGrammars",
-		"extensions/vscode/tests/themes"
+		"extensions/vscode/tests/themes",
+		"tests/lint/fixtures"
 	],
 	"plugins": [
 		"https://plugins.dprint.dev/typescript-0.95.7.wasm",

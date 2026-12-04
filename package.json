@@ -16,9 +16,7 @@
 		"@lerna-lite/cli": "latest",
 		"@lerna-lite/version": "latest",
 		"@tsslint/cli": "latest",
-		"@tsslint/compat-eslint": "latest",
 		"@tsslint/config": "latest",
-		"@typescript-eslint/eslint-plugin": "latest",
 		"dprint": "latest",
 		"typescript": "latest"
 	}
