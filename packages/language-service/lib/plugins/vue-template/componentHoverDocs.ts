@@ -103,11 +103,13 @@ export function formatTable(meta: ComponentMeta) {
 		if (member.tags.some(tag => tag.name === 'deprecated')) {
 			name = `<del>${name}</del>`;
 		}
+		// a no-break space: the name column is as narrow as the table allows, and a mark wrapped under the name
+		// takes a line of the hover's height
 		if (member.required) {
-			name += ' <em>required</em>';
+			name += '&nbsp;<em>required</em>';
 		}
 		if (model) {
-			name += ' <em>model</em>';
+			name += '&nbsp;<em>model</em>';
 		}
 		return name;
 	}

@@ -144,8 +144,8 @@ describe('formatTable', () => {
 			props: [prop('modelValue', { type: 'number' }), prop('onUpdate:checked'), prop('checked')],
 			events: [event('update:modelValue'), event('update:title', 'Fired with the new title.')],
 		}));
-		expect(table).toContain('<td>modelValue <em>model</em></td>');
-		expect(table).toContain('<td>checked <em>model</em></td>');
+		expect(table).toContain('<td>modelValue&nbsp;<em>model</em></td>');
+		expect(table).toContain('<td>checked&nbsp;<em>model</em></td>');
 		expect(table).not.toContain('onUpdate:checked');
 		expect(table).not.toContain('update:modelValue');
 		// an update event that says something of its own stays
