@@ -2,7 +2,14 @@ import { camelize } from '@vue/shared';
 import { posix as path } from 'path-browserify';
 import picomatch from 'picomatch';
 import type * as ts from 'typescript';
-import type { RawPlugin, RawVueCompilerOptions, VueCompilerOptions, VueLanguagePlugin } from './types';
+import type {
+	RawPlugin,
+	RawVueCompilerOptions,
+	VModelPropRule,
+	VModelPropRules,
+	VueCompilerOptions,
+	VueLanguagePlugin,
+} from './types';
 import { hyphenateTag } from './utils/shared';
 
 interface ParseConfigHost extends Omit<ts.ParseConfigHost, 'readDirectory'> {}
@@ -193,14 +200,28 @@ export class CompilerOptionsResolver {
 				...defaults.fallthroughComponentNames,
 				...this.options.fallthroughComponentNames ?? [],
 			].map(hyphenateTag),
-			// https://github.com/vuejs/core/blob/master/packages/compiler-dom/src/transforms/vModel.ts#L49-L51
-			// https://vuejs.org/guide/essentials/forms.html#form-input-bindings
+			// a later entry of the same normalized tag wins, so the project overrides the defaults
+			// and an SFC root comment overrides the project
+			vModelPropName: Object.fromEntries(
+				Object.entries({
+					...defaults.vModelPropName,
+					...this.options.vModelPropName,
+				}).flatMap(([tag, prop]): [string, string | false][] =>
+					// other values, such as the prop-keyed shape of `experimentalModelPropName`, are dropped, as in v4
+					prop === false || typeof prop === 'string' ? [[hyphenateTag(tag), prop && camelize(prop)]] : []
+				),
+			),
+			// kept as it always resolved, for those who read it; the rules below come from what the project set
 			experimentalModelPropName: Object.fromEntries(
 				Object.entries(
 					this.options.experimentalModelPropName ?? defaults.experimentalModelPropName,
 				).map(([k, v]) => [camelize(k), v]),
 			),
 		};
+		resolvedOptions.vModelPropRules = resolveVModelPropRules(
+			resolvedOptions.vModelPropName,
+			this.options.experimentalModelPropName,
+		);
 		// Compiling a glob costs far more than testing it, and codegen tests every prop against these
 		resolvedOptions.isDataAttribute = picomatch(resolvedOptions.dataAttributes);
 		resolvedOptions.isHtmlAttribute = picomatch(resolvedOptions.htmlAttributes);
@@ -226,6 +247,39 @@ export class CompilerOptionsResolver {
 		const [majorVersion, minorVersion] = version.split('.');
 		return Number(majorVersion + '.' + minorVersion);
 	}
+}
+
+// `vModelPropName` wins per tag, as its rules come first; `experimentalModelPropName`, when set, replaces the
+// native rules as it always has
+function resolveVModelPropRules(
+	vModelPropName: VueCompilerOptions['vModelPropName'],
+	legacy: VueCompilerOptions['experimentalModelPropName'] | undefined,
+): VModelPropRules {
+	const rules: VModelPropRule[] = Object.entries(vModelPropName).map(([tag, prop]) => ({
+		tag,
+		prop: prop || undefined,
+	}));
+	if (legacy) {
+		const unconditional: VModelPropRule[] = [];
+		for (const propName in legacy) {
+			const prop = camelize(propName) || undefined;
+			const tags = legacy[propName]!;
+			for (const tag in tags) {
+				const value = tags[tag];
+				if (value === true) {
+					unconditional.push({ tag, prop, legacy: {} });
+				}
+				else if (typeof value === 'object') {
+					// rules with attribute conditions are tried before those without any
+					for (const attributes of Array.isArray(value) ? value : [value]) {
+						rules.push({ tag, prop, legacy: { attributes } });
+					}
+				}
+			}
+		}
+		rules.push(...unconditional);
+	}
+	return { rules, nativeRules: !legacy };
 }
 
 function resolvePlugins(list: RawPlugin[], rootDir: string): VueLanguagePlugin[] {
@@ -317,6 +371,7 @@ export function getDefaultCompilerOptions(
 			useTemplateRef: ['useTemplateRef', 'templateRef'],
 		},
 		plugins: [],
+		vModelPropName: {},
 		experimentalModelPropName: {
 			'': {
 				input: true,
@@ -327,5 +382,6 @@ export function getDefaultCompilerOptions(
 				select: true,
 			},
 		},
+		vModelPropRules: { rules: [], nativeRules: true },
 	};
 }

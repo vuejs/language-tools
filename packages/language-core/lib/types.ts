@@ -11,7 +11,7 @@ export { VueEmbeddedCode };
 
 export type RawVueCompilerOptions =
 	& Partial<
-		Omit<VueCompilerOptions, 'target' | 'plugins' | 'isDataAttribute' | 'isHtmlAttribute'>
+		Omit<VueCompilerOptions, 'target' | 'plugins' | 'isDataAttribute' | 'isHtmlAttribute' | 'vModelPropRules'>
 	>
 	& {
 		strictTemplates?: boolean;
@@ -82,12 +82,51 @@ export interface VueCompilerOptions {
 		useTemplateRef: string[];
 	};
 	plugins: VueLanguagePlugin[];
-
-	// experimental
+	/**
+	 * Prop that an argument-less `v-model` binds, keyed by tag, or `false` to bind none. Entries override
+	 * the built-in rules of native elements, which follow `@vue/compiler-dom`; other tags bind `modelValue`.
+	 */
+	vModelPropName: Record<string, string | false>;
+	/**
+	 * @deprecated Use `vModelPropName`; removed in v4. Prop that an argument-less `v-model` binds, keyed by prop
+	 * name, then by tag; a tag maps to `true` or to the attribute values it must carry. The `''` prop name binds
+	 * no prop. Setting it replaces the built-in rules of native elements; unset, it resolves to its old default.
+	 */
 	experimentalModelPropName: Record<
 		string,
 		Record<string, boolean | Record<string, string> | Record<string, string>[]>
 	>;
+	/**
+	 * What an argument-less `v-model` binds, resolved from `vModelPropName` and `experimentalModelPropName`;
+	 * codegen reads only this.
+	 */
+	vModelPropRules: VModelPropRules;
+}
+
+export interface VModelPropRules {
+	/** Tried in order; the first that matches decides. */
+	rules: VModelPropRule[];
+	/**
+	 * Whether elements no rule matches follow `@vue/compiler-dom`'s `transformModel`; off when
+	 * `experimentalModelPropName` is set, which replaces them.
+	 */
+	nativeRules: boolean;
+}
+
+export interface VModelPropRule {
+	tag: string;
+	/** The prop bound, or `undefined` for none: the expression is only checked on its own. */
+	prop: string | undefined;
+	/**
+	 * Set by `experimentalModelPropName`: the rule matches a tag spelled `tag` or its hyphenated form, on
+	 * elements and components alike, only when the element carries one of these sets of static attribute
+	 * values (no conditions when absent), and its `update:modelValue` event is checked as for `modelValue`.
+	 * Without it, the rule matches its tag in any casing, does not apply a native tag to a component, and a
+	 * component bound to another prop is checked for writing that prop back.
+	 */
+	legacy?: {
+		attributes?: Record<string, string>;
+	};
 }
 
 export const validVersions = [2, 2.1, 2.2] as const;
