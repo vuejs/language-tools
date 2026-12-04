@@ -29,12 +29,10 @@ export function* generateInterpolation(
 		yield prefix;
 	}
 
-	function* generateCodeUntil(from: number, end: number, cutEnd = false): Generator<Code> {
-		yield* omitRanges(
-			generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0, cutEnd),
-			start,
-			omit,
-		);
+	function* generateCodeUntil(from: number, end: number): Generator<Code> {
+		if (from < end) {
+			yield* omitRanges(code.slice(from, end), block.name, start + from, features, start, omit);
+		}
 	}
 
 	let prevEnd = 0;
@@ -50,7 +48,7 @@ export function* generateInterpolation(
 		)
 	) {
 		if (omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd)) {
-			yield* generateCodeUntil(prevEnd, offset, true);
+			yield* generateCodeUntil(prevEnd, offset);
 			prevEnd = offset + name.length;
 			continue;
 		}
@@ -59,7 +57,7 @@ export function* generateInterpolation(
 			yield `: `;
 		}
 		else {
-			yield* generateCodeUntil(prevEnd, offset, true);
+			yield* generateCodeUntil(prevEnd, offset);
 		}
 
 		const codes: Code[] = [[
@@ -94,87 +92,28 @@ export function* generateInterpolation(
 	}
 }
 
-/** The parts of the source `segments` of an expression at `start` out of the ranges of `omit`. */
+/** The parts of the source `text` at `offset` out of the ranges of `omit`, which are offsets from `start`. */
 function* omitRanges(
-	segments: Iterable<Code>,
-	start: number,
-	omit: readonly (readonly [start: number, end: number])[],
-): Generator<Code> {
-	for (const segment of segments) {
-		// text-less segments (such as the ends of a boundary) have nothing to cut
-		if (typeof segment === 'string' || !segment[0].length) {
-			yield segment;
-			continue;
-		}
-		const [text, source, offset, data] = segment;
-		const end = offset + text.length;
-		let kept = offset;
-		for (const [omitStart, omitEnd] of omit) {
-			if (start + omitEnd <= kept || start + omitStart >= end) {
-				continue;
-			}
-			if (kept < start + omitStart) {
-				yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
-			}
-			kept = start + omitEnd;
-		}
-		if (kept < end) {
-			yield [text.slice(kept - offset), source, kept, data];
-		}
-	}
-}
-
-/**
- * Yield a code chunk, cutting boundary characters off as verification-only.
- *
- * Adjacent mappings share the boundary offset (closed interval), so both the
- * neighbouring token's end and this chunk's start (or vice versa) claim the same
- * source offset. Downgrading the boundary character to verification-only keeps
- * content-sensitive features (rename / navigation) from firing on the
- * neighbouring chunk.
- *
- * Completion is mapped separately as one range over the whole chunk: TypeScript's
- * replacement spans can start at the boundary character (e.g. the `.` replaced
- * by `?.foo`, or `.fo` replaced by `['foo-bar']`), and Volar only maps a span back
- * when both of its ends fall inside a single completion-enabled mapping.
- */
-function* generateNonIdentifierCode(
-	code: string,
+	text: string,
 	source: string,
 	offset: number,
 	data: VueCodeInformation,
-	cutStart = true,
-	cutEnd = false,
+	start: number,
+	omit: readonly (readonly [start: number, end: number])[],
 ): Generator<Code> {
-	if (!code.length) {
-		return;
-	}
-	if (!cutStart && !cutEnd) {
-		yield [code, source, offset, data];
-		return;
-	}
-	const completionRange = data.completion
-		? yield* Boundary.start(source, offset, offset + code.length, {
-			completion: data.completion,
-			__combineRange: true,
-		})
-		: undefined;
-	const lead = cutStart ? 1 : 0;
-	const trail = cutEnd ? 1 : 0;
-	if (code.length <= lead + trail) {
-		yield [code, source, offset, { verification: data.verification }];
-	}
-	else {
-		if (lead) {
-			yield [code.slice(0, 1), source, offset, { verification: data.verification }];
+	const end = offset + text.length;
+	let kept = offset;
+	for (const [omitStart, omitEnd] of omit) {
+		if (start + omitEnd <= kept || start + omitStart >= end) {
+			continue;
 		}
-		yield [code.slice(lead, code.length - trail), source, offset + lead, { ...data, completion: false }];
-		if (trail) {
-			yield [code.slice(code.length - 1), source, offset + code.length - 1, { verification: data.verification }];
+		if (kept < start + omitStart) {
+			yield [text.slice(kept - offset, start + omitStart - offset), source, kept, data];
 		}
+		kept = start + omitEnd;
 	}
-	if (completionRange) {
-		yield completionRange.end();
+	if (kept < end) {
+		yield [text.slice(kept - offset), source, kept, data];
 	}
 }
 
