@@ -211,11 +211,16 @@ export class CompilerOptionsResolver {
 					prop === false || typeof prop === 'string' ? [[hyphenateTag(tag), prop && camelize(prop)]] : []
 				),
 			),
-			experimentalModelPropName: this.options.experimentalModelPropName ?? defaults.experimentalModelPropName,
+			// kept as it always resolved, for those who read it; the rules below come from what the project set
+			experimentalModelPropName: Object.fromEntries(
+				Object.entries(
+					this.options.experimentalModelPropName ?? defaults.experimentalModelPropName,
+				).map(([k, v]) => [camelize(k), v]),
+			),
 		};
 		resolvedOptions.vModelPropRules = resolveVModelPropRules(
 			resolvedOptions.vModelPropName,
-			resolvedOptions.experimentalModelPropName,
+			this.options.experimentalModelPropName,
 		);
 		// Compiling a glob costs far more than testing it, and codegen tests every prop against these
 		resolvedOptions.isDataAttribute = picomatch(resolvedOptions.dataAttributes);
@@ -248,7 +253,7 @@ export class CompilerOptionsResolver {
 // native rules as it always has
 function resolveVModelPropRules(
 	vModelPropName: VueCompilerOptions['vModelPropName'],
-	legacy: VueCompilerOptions['experimentalModelPropName'],
+	legacy: VueCompilerOptions['experimentalModelPropName'] | undefined,
 ): VModelPropRules {
 	const rules: VModelPropRule[] = Object.entries(vModelPropName).map(([tag, prop]) => ({
 		tag,
@@ -367,6 +372,16 @@ export function getDefaultCompilerOptions(
 		},
 		plugins: [],
 		vModelPropName: {},
+		experimentalModelPropName: {
+			'': {
+				input: true,
+			},
+			value: {
+				input: { type: 'text' },
+				textarea: true,
+				select: true,
+			},
+		},
 		vModelPropRules: { rules: [], nativeRules: true },
 	};
 }

@@ -90,9 +90,9 @@ export interface VueCompilerOptions {
 	/**
 	 * @deprecated Use `vModelPropName`; removed in v4. Prop that an argument-less `v-model` binds, keyed by prop
 	 * name, then by tag; a tag maps to `true` or to the attribute values it must carry. The `''` prop name binds
-	 * no prop. Setting it replaces the built-in rules of native elements.
+	 * no prop. Setting it replaces the built-in rules of native elements; unset, it resolves to its old default.
 	 */
-	experimentalModelPropName?: Record<
+	experimentalModelPropName: Record<
 		string,
 		Record<string, boolean | Record<string, string> | Record<string, string>[]>
 	>;
