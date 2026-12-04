@@ -4,9 +4,19 @@ import type { LanguageServerHandle } from '@volar/test-utils';
 import { startLanguageServer } from '@volar/test-utils';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
+import { after } from 'node:test';
 import { URI } from 'vscode-uri';
 
 const require = createRequire(import.meta.url);
+
+// the servers are shared by every file of the run: stop them at its end, or the runner never exits
+after(async () => {
+	if (serverHandle) {
+		serverHandle.connection.dispose();
+		serverHandle.process.kill();
+		await tsserver.kill();
+	}
+});
 
 let serverHandle: LanguageServerHandle | undefined;
 let tsserver: import('@typescript/server-harness').Server;
