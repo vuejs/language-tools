@@ -113,9 +113,10 @@ export function* generateElementProps(
 			}
 
 			const staticArg = prop.arg && CompilerDOM.isStaticExp(prop.arg) ? prop.arg : undefined;
+			// the compiler prefixes the name of a static argument with `.` or `^`; a dynamic one is read from the source
 			if (
 				prop.name === 'bind'
-				&& (!isDom || staticArg)
+				&& staticArg
 				&& prop.modifiers.some(m => m.content === 'prop' || m.content === 'attr')
 			) {
 				propName = propName.slice(1);
