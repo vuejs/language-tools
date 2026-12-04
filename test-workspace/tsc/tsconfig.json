@@ -626,6 +626,12 @@
 			"path": "./_failed_fragment_props/tsconfig.json"
 		},
 		{
+			"path": "./_failed_noPropertyAccessFromIndexSignature/tsconfig.json"
+		},
+		{
+			"path": "./_failed_noPropertyAccessFromIndexSignature_nonStrict/tsconfig.json"
+		},
+		{
 			"path": "./_failed_templateNarrowing/tsconfig.json"
 		},
 		{

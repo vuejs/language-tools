@@ -5,4 +5,5 @@ defineSlots<Record<string, () => unknown>>();
 <template>
 	<slot name="header" />
 	<math />
+	<math></math>
 </template>

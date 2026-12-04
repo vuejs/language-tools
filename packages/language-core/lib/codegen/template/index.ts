@@ -11,7 +11,6 @@ import { generateTemplateChild } from './templateChild';
 
 export interface TemplateCodegenOptions {
 	typescript: typeof ts;
-	compilerOptions: ts.CompilerOptions;
 	vueCompilerOptions: VueCompilerOptions;
 	template: IRTemplate;
 	isVapor: boolean;
