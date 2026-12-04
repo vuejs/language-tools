@@ -29,9 +29,9 @@ export function* generateInterpolation(
 		yield prefix;
 	}
 
-	function* generateCodeUntil(from: number, end: number): Generator<Code> {
+	function* generateCodeUntil(from: number, end: number, cutEnd = false): Generator<Code> {
 		yield* omitRanges(
-			generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0),
+			generateNonIdentifierCode(code.slice(from, end), block.name, start + from, features, from > 0, cutEnd),
 			start,
 			omit,
 		);
@@ -50,7 +50,7 @@ export function* generateInterpolation(
 		)
 	) {
 		if (omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd)) {
-			yield* generateCodeUntil(prevEnd, offset);
+			yield* generateCodeUntil(prevEnd, offset, true);
 			prevEnd = offset + name.length;
 			continue;
 		}
@@ -59,7 +59,7 @@ export function* generateInterpolation(
 			yield `: `;
 		}
 		else {
-			yield* generateCodeUntil(prevEnd, offset);
+			yield* generateCodeUntil(prevEnd, offset, true);
 		}
 
 		const codes: Code[] = [[
@@ -125,12 +125,13 @@ function* omitRanges(
 }
 
 /**
- * Yield a code chunk, cutting the boundary character off as verification-only.
+ * Yield a code chunk, cutting boundary characters off as verification-only.
  *
  * Adjacent mappings share the boundary offset (closed interval), so both the
- * neighbouring token's end and this chunk's start claim the same source offset.
- * Downgrading the boundary character to verification-only keeps content-sensitive
- * features (rename / navigation) from firing on the neighbouring chunk.
+ * neighbouring token's end and this chunk's start (or vice versa) claim the same
+ * source offset. Downgrading the boundary character to verification-only keeps
+ * content-sensitive features (rename / navigation) from firing on the
+ * neighbouring chunk.
  *
  * Completion is mapped separately as one range over the whole chunk: TypeScript's
  * replacement spans can start at the boundary character (e.g. the `.` replaced
@@ -142,12 +143,13 @@ function* generateNonIdentifierCode(
 	source: string,
 	offset: number,
 	data: VueCodeInformation,
-	shouldCut = true,
+	cutStart = true,
+	cutEnd = false,
 ): Generator<Code> {
 	if (!code.length) {
 		return;
 	}
-	if (!shouldCut) {
+	if (!cutStart && !cutEnd) {
 		yield [code, source, offset, data];
 		return;
 	}
@@ -157,9 +159,19 @@ function* generateNonIdentifierCode(
 			__combineRange: true,
 		})
 		: undefined;
-	yield [code.slice(0, 1), source, offset, { verification: data.verification }];
-	if (code.length > 1) {
-		yield [code.slice(1), source, offset + 1, { ...data, completion: false }];
+	const lead = cutStart ? 1 : 0;
+	const trail = cutEnd ? 1 : 0;
+	if (code.length <= lead + trail) {
+		yield [code, source, offset, { verification: data.verification }];
+	}
+	else {
+		if (lead) {
+			yield [code.slice(0, 1), source, offset, { verification: data.verification }];
+		}
+		yield [code.slice(lead, code.length - trail), source, offset + lead, { ...data, completion: false }];
+		if (trail) {
+			yield [code.slice(code.length - 1), source, offset + code.length - 1, { verification: data.verification }];
+		}
 	}
 	if (completionRange) {
 		yield completionRange.end();
