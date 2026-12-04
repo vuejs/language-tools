@@ -59,6 +59,7 @@ const raw = {
 	IsFunction: '',
 	ModelWriteBack: '',
 	NormalizeEmits: '',
+	OptionAssets: '',
 	OverloadUnion: '',
 	OverloadUnionInner: '',
 	PickNotAny: '',

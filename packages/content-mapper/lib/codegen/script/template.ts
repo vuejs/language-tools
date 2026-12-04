@@ -45,9 +45,12 @@ export function* generateTemplate(
 	options: ScriptCodegenOptions,
 	selfType?: string,
 ): Generator<TsCode> {
+	// The options that the syntax tree of `<script>` does not show are read from the type of the component, which every
+	// default export that may set them gives as `selfType`.
+	const unlistedFrom = options.unlistedOptions ? selfType : undefined;
 	yield* generateTemplateCtx(options, selfType);
-	yield* generateTemplateComponents(options);
-	yield* generateTemplateDirectives(options);
+	yield* generateTemplateComponents(options, unlistedFrom);
+	yield* generateTemplateDirectives(options, unlistedFrom);
 	yield* generateTemplateScope(options);
 
 	yield `void ${names.ctx}, ${names.components}, ${names.intrinsics}, ${names.directives}${endOfLine}`;
@@ -176,6 +179,7 @@ function* generateTemplateCtx(
 
 function* generateTemplateComponents(
 	{ vueCompilerOptions, script, scriptRanges, localComponents, scriptLang }: ScriptCodegenOptions,
+	unlistedFrom: string | undefined,
 ): Generator<TsCode> {
 	const types: string[] = [];
 
@@ -194,6 +198,9 @@ function* generateTemplateComponents(
 		);
 		yield endOfLine;
 		types.push(`typeof ${names.componentsOption}`);
+	}
+	else if (unlistedFrom) {
+		types.push(`${names.OptionAssets}<typeof ${unlistedFrom}, 'components'>`);
 	}
 
 	yield* generateTypeAlias(names.LocalComponents, scriptLang, function*() {
@@ -215,12 +222,14 @@ function* generateTemplateComponents(
 function* generateTemplateDirectives(
 	{ vueCompilerOptions, script, scriptRanges, localDirectives, unlistedOptionDirectives, scriptLang }:
 		ScriptCodegenOptions,
+	unlistedFrom: string | undefined,
 ): Generator<TsCode> {
 	const types: string[] = [];
 
 	if (localDirectives.size) {
 		types.push(generateExposedType(vueCompilerOptions.lib, localDirectives));
 	}
+	let optionType: string | undefined;
 	if (script && scriptRanges?.exportDefault?.options?.directives) {
 		const { directives } = scriptRanges.exportDefault.options;
 		yield `const ${names.directivesOption} = `;
@@ -232,19 +241,23 @@ function* generateTemplateDirectives(
 			true,
 		);
 		yield endOfLine;
-		// The template reads the directives that resolve to a listed key of the option by that key; only those whose key
-		// the syntax of the option does not show are resolved by its type, from the keys that the template searches.
-		// Interim: those resolve to the right type but link no declaration, because the type has to rename the keys of
-		// the option to the names of the directives, and TypeScript links no declaration to the properties of a
-		// key-remapping mapped type. The right fix is in TypeScript, linking such a property to the declaration of the
-		// key it maps from; then these resolve through `[K in keyof T as <name of K>]` over the option and the spread
-		// link test in lsp.spec.ts passes.
-		if (unlistedOptionDirectives.size) {
-			const searched = [...unlistedOptionDirectives].map(([name, keys]) =>
-				`'${name}': [${keys.map(key => `'${key}'`).join(', ')}]`
-			);
-			types.push(`${names.ResolveAssets}<typeof ${names.directivesOption}, { ${searched.join(', ')} }>`);
-		}
+		optionType = `typeof ${names.directivesOption}`;
+	}
+	else if (unlistedFrom) {
+		optionType = `${names.OptionAssets}<typeof ${unlistedFrom}, 'directives'>`;
+	}
+	// The template reads the directives that resolve to a listed key of the option by that key; only those whose key
+	// the syntax of the option does not show are resolved by its type, from the keys that the template searches.
+	// Interim: those resolve to the right type but link no declaration, because the type has to rename the keys of
+	// the option to the names of the directives, and TypeScript links no declaration to the properties of a
+	// key-remapping mapped type. The right fix is in TypeScript, linking such a property to the declaration of the
+	// key it maps from; then these resolve through `[K in keyof T as <name of K>]` over the option and the spread
+	// link test in lsp.spec.ts passes.
+	if (optionType && unlistedOptionDirectives.size) {
+		const searched = [...unlistedOptionDirectives].map(([name, keys]) =>
+			`'${name}': [${keys.map(key => `'${key}'`).join(', ')}]`
+		);
+		types.push(`${names.ResolveAssets}<${optionType}, { ${searched.join(', ')} }>`);
 	}
 
 	yield* generateTypeAlias(names.LocalDirectives, scriptLang, function*() {

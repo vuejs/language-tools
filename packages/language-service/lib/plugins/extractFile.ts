@@ -296,7 +296,10 @@ export function createAddComponentToOptionEdit(root: VueVirtualCode, ast: ts.Sou
 		return;
 	}
 	if (componentOptions.components) {
-		return addObjectProperty(ast, componentOptions.components.node, componentName);
+		// an option that is not an object literal, such as a variable, is left as it is
+		return root.ts.isObjectLiteralExpression(componentOptions.components.node)
+			? addObjectProperty(ast, componentOptions.components.node, componentName)
+			: undefined;
 	}
 	return addObjectProperty(ast, componentOptions.args.node, `components: { ${componentName} }`);
 }

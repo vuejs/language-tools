@@ -48,6 +48,8 @@ export interface ScriptCodegenOptions {
 	localDirectives: Set<string>;
 	/** The keys searched for each template directive that the `directives` option resolves only by its type. */
 	unlistedOptionDirectives: Map<string, string[]>;
+	/** Whether the default export may register components and directives that the syntax tree of `<script>` does not show. */
+	unlistedOptions: boolean;
 	dotValueBindings: Set<string>;
 	/** Setup bindings that template and style expressions reference. */
 	scopeBindings: Set<string>;

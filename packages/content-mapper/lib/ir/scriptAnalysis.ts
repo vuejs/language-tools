@@ -201,6 +201,20 @@ export function createScriptAnalysis(
 		return hints;
 	});
 
+	/**
+	 * Whether the default export of `<script>` may register components and directives that its syntax tree does not
+	 * show: the script is external (`<script src>`), its default export is not an object literal or a call on one, or
+	 * that object spreads other options. The template reads the options that the syntax tree does not show from the
+	 * type of the component.
+	 */
+	const getUnlistedOptions = computed(() => {
+		if (typeof ir.script?.src === 'object') {
+			return true;
+		}
+		const exportDefault = getScriptRanges()?.exportDefault;
+		return !!exportDefault && (!exportDefault.options || exportDefault.options.hasSpread);
+	});
+
 	const getLocalComponents = computedSet(() => {
 		const bindings = getSetupBindings();
 		if (!bindings.size) {
@@ -230,19 +244,20 @@ export function createScriptAnalysis(
 	 * How the template directives that are not setup bindings resolve in the `directives` option, by the name that the
 	 * template refers to them by (`vMyDir` for `v-my-dir`). `keys` holds the directives that resolve to a key the option
 	 * lists, like `myDir` or `MyDir` for `v-my-dir`. When the option has entries whose keys its syntax does not show (a
-	 * spread, a computed key, or an initializer that is not an object literal), `unlisted` holds the keys searched for
-	 * each other directive, for the type of the option to resolve.
+	 * spread, a computed key, or an initializer that is not an object literal), or when the syntax tree does not show
+	 * the option at all although the default export may set it (`getUnlistedOptions`), `unlisted` holds the keys
+	 * searched for each other directive, for the type of the option to resolve.
 	 */
 	const getOptionDirectives = computed(() => {
 		const keys = new Map<string, string>();
 		const unlisted = new Map<string, string[]>();
 		const option = getScriptRanges()?.exportDefault?.options?.directives;
-		if (!option) {
+		if (!option && !getUnlistedOptions()) {
 			return { keys, unlisted };
 		}
 		const listed = new Set<string>();
-		let listsAll = ts.isObjectLiteralExpression(option.node);
-		if (ts.isObjectLiteralExpression(option.node)) {
+		let listsAll = !!option && ts.isObjectLiteralExpression(option.node);
+		if (option && ts.isObjectLiteralExpression(option.node)) {
 			for (const property of option.node.properties) {
 				const name = ts.isSpreadAssignment(property) ? undefined : property.name;
 				if (name && (ts.isIdentifier(name) || ts.isStringLiteral(name))) {
@@ -296,6 +311,7 @@ export function createScriptAnalysis(
 		getScriptSetupBindingNames,
 		getInheritAttrs,
 		getComponentName,
+		getUnlistedOptions,
 		getLocalComponents,
 		getLocalDirectives,
 		getOptionDirectives,
