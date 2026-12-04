@@ -66,7 +66,9 @@ function defineDtsEmitTests(
 		);
 		return [vueLanguagePlugin];
 	});
-	const program = createProgram(options);
+	// built by the first test that needs it: the runner loads every spec file before it runs any test
+	let program_: ts.Program | undefined;
+	const getProgram = () => program_ ??= createProgram(options);
 
 	for (const intputFile of options.rootNames) {
 		if (intputFile.endsWith('.d.ts')) {
@@ -79,8 +81,8 @@ function defineDtsEmitTests(
 			: intputFile + '.d.ts';
 		test(`Input: ${shortenPath(intputFile)}, Output: ${shortenPath(expectedOutputFile)}`, t => {
 			let outputText: string | undefined;
-			const sourceFile = program.getSourceFile(intputFile);
-			program.emit(
+			const sourceFile = getProgram().getSourceFile(intputFile);
+			getProgram().emit(
 				sourceFile,
 				(outputFile, text) => {
 					assert.strictEqual(outputFile.replace(windowsPathRE, '/'), expectedOutputFile.replace(windowsPathRE, '/'));
@@ -101,8 +103,8 @@ function defineDtsEmitTests(
 	test(`Self-contained d.ts emit: ${shortenPath(workspace)}`, () => {
 		const emitted = new Map<string, string>();
 		for (const inputFile of options.rootNames) {
-			const sourceFile = program.getSourceFile(inputFile);
-			program.emit(
+			const sourceFile = getProgram().getSourceFile(inputFile);
+			getProgram().emit(
 				sourceFile,
 				(outputFile, text) => emitted.set(normalizePath(outputFile), text),
 				undefined,
