@@ -22,7 +22,7 @@
 		"vscode": "^1.88.0"
 	},
 	"activationEvents": [
-		"onLanguage"
+		"onLanguage:vue"
 	],
 	"main": "./main.js",
 	"browser": "./web.js",
