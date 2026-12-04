@@ -1467,6 +1467,22 @@ test('#6259 (ref binding)', async () => {
 	`);
 });
 
+// The `.` is the last character of the expression: no chunk after it starts at the cursor.
+test('#6370', async () => {
+	const completions = await requestCompletionListToTsServer(
+		'fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const user = { name: 'user1', age: 24 };
+		</script>
+
+		<template><div v-if="user.|"></div></template>
+	`,
+	);
+	expect(completions.map(item => item.name)).toEqual(['age', 'name']);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {
