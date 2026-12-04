@@ -40,7 +40,7 @@ const botName = 'github-actions[bot]';
 
 // node reads `--test-update-snapshots` only before the file names, so it cannot be appended to `npm run test:grammar`
 const updateGrammarSnapshots = 'node --test --test-isolation=none --test-update-snapshots'
-	+ ' --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts';
+	+ ' --import ./scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts';
 
 const sources: Source[] = [
 	{
