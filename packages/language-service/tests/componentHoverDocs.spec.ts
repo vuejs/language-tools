@@ -11,13 +11,15 @@ function component(fields: Partial<Record<'props' | 'events' | 'slots' | 'expose
 	return { props: [], events: [], slots: [], exposed: [], ...fields } as unknown as ComponentMeta;
 }
 
+// sent by vscode-languageclient 9 when `markdown.supportHtml` is set, as the VS Code extension does
+const vscodeAllowedTags =
+	'ul li p code blockquote ol h1 h2 h3 h4 h5 h6 hr em pre table thead tbody tr th td div del a strong br img span'
+		.split(' ');
+
 describe('supportsHtmlTable', () => {
 	test('a client that allows the table tags gets the table', () => {
-		// sent by vscode-languageclient 9 when `markdown.supportHtml` is set, as the VS Code extension does
-		const allowedTags =
-			'ul li p code blockquote ol h1 h2 h3 h4 h5 h6 hr em pre table thead tbody tr th td div del a strong br img span'
-				.split(' ');
-		expect(supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags } } })).toBe(true);
+		expect(supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags: vscodeAllowedTags } } }))
+			.toBe(true);
 	});
 
 	test('a client that declares no HTML tags does not', () => {
@@ -132,4 +134,81 @@ test('formatTable keeps the characters of types, defaults and names that HTML or
 	expect(table).toContain('<td>data-&#60;x&#62;</td>');
 	expect(table).toContain('<code>&#96;on${Capitalize&#60;string&#62;}&#96; | &#95;&#95;a&#95;&#95;</code>');
 	expect(table).toContain('<code>() =&#62; { return 1 &#38; 2; }</code>');
+});
+
+describe('formatTable', () => {
+	const event = (name: string, description = '') => ({ name, description, tags: [], type: '[value: number]' });
+
+	test('lists a model once, as its prop', () => {
+		const table = formatTable(component({
+			props: [prop('modelValue', { type: 'number' }), prop('onUpdate:checked'), prop('checked')],
+			events: [event('update:modelValue'), event('update:title', 'Fired with the new title.')],
+		}));
+		expect(table).toContain('<td>modelValue&nbsp;<em>model</em></td>');
+		expect(table).toContain('<td>checked&nbsp;<em>model</em></td>');
+		expect(table).not.toContain('onUpdate:checked');
+		expect(table).not.toContain('update:modelValue');
+		// an update event that says something of its own stays
+		expect(table).toContain('<td>update:title</td>');
+	});
+
+	test('keeps a description in its own row, as a Markdown block', () => {
+		const table = formatTable(component({
+			props: [prop('items', { description: '- one\n- two' }), prop('after')],
+		}));
+		// a blank line ends the HTML block before the description and the Markdown after it; rows start at
+		// column 0, where an indented line after a description would be a code block
+		expect(table).toContain('<tr><td></td><td>\n\n- one\n- two\n\n</td></tr>\n<tr><td>after</td>');
+	});
+
+	test('closes a code block that a description leaves open', () => {
+		const table = formatTable(component({
+			props: [prop('run', { description: 'Runs it:\n```ts\nrun()' }), prop('after')],
+		}));
+		expect(table).toContain('```ts\nrun()\n```\n\n</td></tr>');
+	});
+
+	test('lists the required props first, the others in declaration order', () => {
+		const table = formatTable(component({
+			props: [prop('a'), prop('b', { required: true }), prop('c'), prop('d', { required: true })],
+		}));
+		const names = [...table.matchAll(/<tr><td>(\w)/g)].map(match => match[1]);
+		expect(names).toEqual(['b', 'd', 'a', 'c']);
+	});
+
+	test('cuts a long type', () => {
+		const union = Array.from({ length: 100 }, (_, i) => `"option-${i}"`).join(' | ');
+		const table = formatTable(component({ props: [prop('variant', { type: union })] }));
+		const code = table.match(/<code>(.*?)<\/code>/)![1]!;
+		expect(code.length).toBe(200);
+		expect(code.endsWith('…')).toBe(true);
+	});
+
+	test('starts with the count of each group it lists', () => {
+		const table = formatTable(component({
+			props: [prop('a'), prop('b')],
+			slots: [{ name: 'default', description: '', tags: [], type: '{}' }],
+		}));
+		expect(table.split('\n')[0]).toBe('2 props · 1 slot');
+	});
+
+	test('writes only the tags it requires of the client', () => {
+		const table = formatTable(component({
+			props: [
+				prop('title', { required: true, description: 'The title.' }),
+				prop('modelValue', { default: '""' }),
+				prop('color', { tags: [{ name: 'deprecated', text: 'Use `variant`.' }] }),
+			],
+			events: [event('update:modelValue'), event('close')],
+			slots: [{ name: 'default', description: '', tags: [], type: '{}' }],
+			exposed: [{ name: 'focus', description: '', tags: [], type: '() => void' }],
+		}));
+		const tags = new Set([...table.matchAll(/<\/?([a-z]+)/g)].map(match => match[1]!));
+		expect(tags.size).toBeGreaterThan(0);
+		for (const tag of tags) {
+			expect(vscodeAllowedTags, tag).toContain(tag);
+			const allowedTags = vscodeAllowedTags.filter(t => t !== tag);
+			expect(supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags } } }), tag).toBe(false);
+		}
+	});
 });
