@@ -1,0 +1,6 @@
+{
+	"name": "lint-fixtures",
+	"devDependencies": {
+		"some-dev-dependency": "*"
+	}
+}

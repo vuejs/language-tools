@@ -1,0 +1,13 @@
+{
+	"extends": "../../../tsconfig.base.json",
+	"compilerOptions": {
+		"composite": false,
+		"noUnusedLocals": false,
+		"noUnusedParameters": false,
+		"allowUnreachableCode": true,
+		"allowUnusedLabels": true,
+		"allowImportingTsExtensions": true,
+		"lib": ["ES2023", "DOM"]
+	},
+	"include": ["*.ts"]
+}
