@@ -64,6 +64,17 @@ test('a project carries the contentMappers inherited through extends', async () 
 	]);
 });
 
+test('an entry without extensions takes those of its package manifest', async () => {
+	const project = await resolver.getProject(fileName('tsconfigContentMappers/manifest/a.ts'));
+	expect(project?.contentMappers).toEqual([
+		{ package: '@vue/content-mapper', extensions: ['.vue'] },
+	]);
+	const relative = await resolver.getProject(fileName('tsconfigContentMappers/manifest/relative/a.ts'));
+	expect(relative?.contentMappers).toEqual([
+		{ package: './mapper', extensions: ['.relative'] },
+	]);
+});
+
 test('an inferred project has no config file and no content mappers', async () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vue-inferred-'));
 	try {
