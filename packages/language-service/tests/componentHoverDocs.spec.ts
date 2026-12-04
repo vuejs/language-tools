@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import type { ComponentMeta, PropertyMeta } from 'vue-component-meta';
-import { formatJSDoc, formatTable, supportsHtmlTable } from '../lib/plugins/vue-template/componentHoverDocs';
+import { formatJSDoc, formatTable, supportsHtmlTable } from '../lib/plugins/vue-template/componentHoverDocs.js';
 
 function prop(name: string, fields: Partial<PropertyMeta> = {}) {
 	return { name, description: '', type: 'string', global: false, required: false, tags: [], ...fields };
@@ -18,14 +19,16 @@ const vscodeAllowedTags =
 
 describe('supportsHtmlTable', () => {
 	test('a client that allows the table tags gets the table', () => {
-		expect(supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags: vscodeAllowedTags } } }))
-			.toBe(true);
+		assert.strictEqual(
+			supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags: vscodeAllowedTags } } }),
+			true,
+		);
 	});
 
 	test('a client that declares no HTML tags does not', () => {
-		expect(supportsHtmlTable({ general: { markdown: { parser: 'marked' } } })).toBe(false);
-		expect(supportsHtmlTable({})).toBe(false);
-		expect(supportsHtmlTable(undefined)).toBe(false);
+		assert.strictEqual(supportsHtmlTable({ general: { markdown: { parser: 'marked' } } }), false);
+		assert.strictEqual(supportsHtmlTable({}), false);
+		assert.strictEqual(supportsHtmlTable(undefined), false);
 	});
 });
 
@@ -64,7 +67,8 @@ test('formatJSDoc', () => {
 		exposed: [{ name: 'focus', description: '', tags: [], type: '() => void' }],
 	});
 
-	expect(formatJSDoc(meta)).toBe(
+	assert.strictEqual(
+		formatJSDoc(meta),
 		`\
 \`\`\`\`ts
 interface Props {
@@ -118,7 +122,7 @@ test('formatTable closes a code block that ends a description', () => {
 		props: [prop('run', { description: 'Runs it:\n```ts\nrun()\n```' })],
 	}));
 	// a closing fence followed by `<br>` on its line does not close the block, which then takes the rest of the table
-	expect(table.split('\n')).toContain('```');
+	assert.ok(table.split('\n').includes('```'));
 });
 
 test('formatTable keeps the characters of types, defaults and names that HTML or Markdown would take', () => {
@@ -129,11 +133,11 @@ test('formatTable keeps the characters of types, defaults and names that HTML or
 			prop('fn', { type: 'string', default: '() => {\n\n\treturn 1 & 2;\n}' }),
 		],
 	}));
-	expect(table).toContain('<code>Record&#60;string, number&#62;</code>');
-	expect(table).toContain('<code>new Map&#60;string, number&#62;()</code>');
-	expect(table).toContain('<td>data-&#60;x&#62;</td>');
-	expect(table).toContain('<code>&#96;on${Capitalize&#60;string&#62;}&#96; | &#95;&#95;a&#95;&#95;</code>');
-	expect(table).toContain('<code>() =&#62; { return 1 &#38; 2; }</code>');
+	assert.ok(table.includes('<code>Record&#60;string, number&#62;</code>'));
+	assert.ok(table.includes('<code>new Map&#60;string, number&#62;()</code>'));
+	assert.ok(table.includes('<td>data-&#60;x&#62;</td>'));
+	assert.ok(table.includes('<code>&#96;on${Capitalize&#60;string&#62;}&#96; | &#95;&#95;a&#95;&#95;</code>'));
+	assert.ok(table.includes('<code>() =&#62; { return 1 &#38; 2; }</code>'));
 });
 
 describe('formatTable', () => {
@@ -144,12 +148,12 @@ describe('formatTable', () => {
 			props: [prop('modelValue', { type: 'number' }), prop('onUpdate:checked'), prop('checked')],
 			events: [event('update:modelValue'), event('update:title', 'Fired with the new title.')],
 		}));
-		expect(table).toContain('<td>modelValue&nbsp;<em>model</em></td>');
-		expect(table).toContain('<td>checked&nbsp;<em>model</em></td>');
-		expect(table).not.toContain('onUpdate:checked');
-		expect(table).not.toContain('update:modelValue');
+		assert.ok(table.includes('<td>modelValue&nbsp;<em>model</em></td>'));
+		assert.ok(table.includes('<td>checked&nbsp;<em>model</em></td>'));
+		assert.ok(!table.includes('onUpdate:checked'));
+		assert.ok(!table.includes('update:modelValue'));
 		// an update event that says something of its own stays
-		expect(table).toContain('<td>update:title</td>');
+		assert.ok(table.includes('<td>update:title</td>'));
 	});
 
 	test('keeps a description in its own row, as a Markdown block', () => {
@@ -158,14 +162,14 @@ describe('formatTable', () => {
 		}));
 		// a blank line ends the HTML block before the description and the Markdown after it; rows start at
 		// column 0, where an indented line after a description would be a code block
-		expect(table).toContain('<tr><td></td><td>\n\n- one\n- two\n\n</td></tr>\n<tr><td>after</td>');
+		assert.ok(table.includes('<tr><td></td><td>\n\n- one\n- two\n\n</td></tr>\n<tr><td>after</td>'));
 	});
 
 	test('closes a code block that a description leaves open', () => {
 		const table = formatTable(component({
 			props: [prop('run', { description: 'Runs it:\n```ts\nrun()' }), prop('after')],
 		}));
-		expect(table).toContain('```ts\nrun()\n```\n\n</td></tr>');
+		assert.ok(table.includes('```ts\nrun()\n```\n\n</td></tr>'));
 	});
 
 	test('lists the required props first, the others in declaration order', () => {
@@ -173,15 +177,15 @@ describe('formatTable', () => {
 			props: [prop('a'), prop('b', { required: true }), prop('c'), prop('d', { required: true })],
 		}));
 		const names = [...table.matchAll(/<tr><td>(\w)/g)].map(match => match[1]);
-		expect(names).toEqual(['b', 'd', 'a', 'c']);
+		assert.deepStrictEqual(names, ['b', 'd', 'a', 'c']);
 	});
 
 	test('cuts a long type', () => {
 		const union = Array.from({ length: 100 }, (_, i) => `"option-${i}"`).join(' | ');
 		const table = formatTable(component({ props: [prop('variant', { type: union })] }));
 		const code = table.match(/<code>(.*?)<\/code>/)![1]!;
-		expect(code.length).toBe(200);
-		expect(code.endsWith('…')).toBe(true);
+		assert.strictEqual(code.length, 200);
+		assert.strictEqual(code.endsWith('…'), true);
 	});
 
 	test('starts with the count of each group it lists', () => {
@@ -189,7 +193,7 @@ describe('formatTable', () => {
 			props: [prop('a'), prop('b')],
 			slots: [{ name: 'default', description: '', tags: [], type: '{}' }],
 		}));
-		expect(table.split('\n')[0]).toBe('2 props · 1 slot');
+		assert.strictEqual(table.split('\n')[0], '2 props · 1 slot');
 	});
 
 	test('writes only the tags it requires of the client', () => {
@@ -204,11 +208,11 @@ describe('formatTable', () => {
 			exposed: [{ name: 'focus', description: '', tags: [], type: '() => void' }],
 		}));
 		const tags = new Set([...table.matchAll(/<\/?([a-z]+)/g)].map(match => match[1]!));
-		expect(tags.size).toBeGreaterThan(0);
+		assert.ok(tags.size > 0);
 		for (const tag of tags) {
-			expect(vscodeAllowedTags, tag).toContain(tag);
+			assert.ok(vscodeAllowedTags.includes(tag), tag);
 			const allowedTags = vscodeAllowedTags.filter(t => t !== tag);
-			expect(supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags } } }), tag).toBe(false);
+			assert.strictEqual(supportsHtmlTable({ general: { markdown: { parser: 'marked', allowedTags } } }), false, tag);
 		}
 	});
 });

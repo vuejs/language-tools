@@ -1492,7 +1492,7 @@ test('#6370', async () => {
 		<template><div v-if="user.|"></div></template>
 	`,
 	);
-	expect(completions.map(item => item.name)).toEqual(['age', 'name']);
+	assert.deepStrictEqual(completions.map(item => item.name), ['age', 'name']);
 });
 
 const openedDocuments: TextDocument[] = [];
