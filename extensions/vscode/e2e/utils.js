@@ -53,6 +53,32 @@ async function waitForDiagnostics(doc, source, expected, timeoutMs) {
 }
 
 /**
+ * Sends the request of a `vscode.execute…Provider` command at `position` until it has a non-empty answer,
+ * failing after `timeoutMs`. A provider answers nothing while its server is still loading the project.
+ * `accept` picks the entries that count, where VS Code's own providers answer the same request.
+ */
+async function waitForResult(doc, command, position, timeoutMs, accept = () => true) {
+	const start = Date.now();
+	while (true) {
+		const result = await vscode.commands.executeCommand(command, doc.uri, position);
+		const entries = result?.items ?? result ?? [];
+		const count = entries.filter(accept).length;
+		if (count) {
+			console.log(`    ${count} from ${command} after ${Date.now() - start} ms`);
+			return;
+		}
+		if (Date.now() - start > timeoutMs) {
+			const labels = entries.map(entry => entry.label?.label ?? entry.label).filter(Boolean).slice(0, 30);
+			throw new Error(
+				`Timed out after ${timeoutMs} ms waiting for an answer from ${command}`
+					+ ` (${entries.length} entries not counted${labels.length ? ': ' + labels.join(', ') : ''})`,
+			);
+		}
+		await sleep(200);
+	}
+}
+
+/**
  * Runs `[name, fn]` pairs in order and rejects if any failed, which makes VS Code exit with code 1.
  * Every wait inside a test is bounded, so no per-test timeout is needed here.
  */
@@ -74,4 +100,13 @@ async function runTests(tests) {
 	}
 }
 
-module.exports = { extensionId, openDocument, waitFor, sleep, getDiagnostics, waitForDiagnostics, runTests };
+module.exports = {
+	extensionId,
+	openDocument,
+	waitFor,
+	sleep,
+	getDiagnostics,
+	waitForDiagnostics,
+	waitForResult,
+	runTests,
+};
