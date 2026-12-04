@@ -104,7 +104,7 @@ export function* generateElementProps(
 
 			if (
 				propName === undefined
-				|| options.vueCompilerOptions.isDataAttribute(propName)
+				|| (!isComponent && options.vueCompilerOptions.isDataAttribute(propName))
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
 					failedPropExps?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
@@ -186,7 +186,7 @@ export function* generateElementProps(
 			}
 		}
 		else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
-			if (options.vueCompilerOptions.isDataAttribute(prop.name)) {
+			if (!isComponent && options.vueCompilerOptions.isDataAttribute(prop.name)) {
 				continue;
 			}
 
@@ -267,7 +267,8 @@ export function* generateElementProps(
 	function shouldSpreadProp(name: string) {
 		// Spreading fallthrough attributes still checks their values against declared props.
 		return name === 'style' || name === 'class'
-			|| (isComponent && options.vueCompilerOptions.isHtmlAttribute(name));
+			|| (isComponent
+				&& (options.vueCompilerOptions.isHtmlAttribute(name) || options.vueCompilerOptions.isDataAttribute(name)));
 	}
 }
 
