@@ -13,6 +13,13 @@ export function tokensOf(typescript: typeof ts, file: ts.SourceFile, node: ts.No
 	return tokens.join(' ');
 }
 
+export function skipParentheses(typescript: typeof ts, node: ts.Expression): ts.Expression {
+	while (typescript.isParenthesizedExpression(node)) {
+		node = node.expression;
+	}
+	return node;
+}
+
 export function unionParts(type: ts.Type): readonly ts.Type[] {
 	return type.isUnion() ? type.types : [type];
 }

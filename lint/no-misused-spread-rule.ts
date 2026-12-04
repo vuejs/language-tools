@@ -6,7 +6,9 @@ import { constrainedTypeAt, isArrayOrTuple, unionParts } from './utils.ts';
 // promise, function, iterable, class or class instance into an object copies the wrong things.
 export default defineRule(({ typescript: ts, file, program, report }) => {
 	const checker = program.getTypeChecker();
-	const skip = ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Never | ts.TypeFlags.Primitive;
+	const skip = ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Never | ts.TypeFlags.StringLike
+		| ts.TypeFlags.NumberLike | ts.TypeFlags.BigIntLike | ts.TypeFlags.BooleanLike | ts.TypeFlags.EnumLike
+		| ts.TypeFlags.ESSymbolLike | ts.TypeFlags.Null | ts.TypeFlags.Undefined | ts.TypeFlags.Void;
 	const isClassSymbol = (symbol: ts.Symbol | undefined) => !!symbol && !!(symbol.flags & ts.SymbolFlags.Class);
 	const objectSpreadProblem = (type: ts.Type): string | undefined => {
 		if (type.flags & skip) {

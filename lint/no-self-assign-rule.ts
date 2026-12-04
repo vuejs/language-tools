@@ -1,8 +1,9 @@
 import { defineRule } from '@tsslint/config';
 import type * as ts from 'typescript';
+import { skipParentheses } from './utils.ts';
 
 export default defineRule(({ typescript: ts, file, report }) => {
-	const unwrap = (node: ts.Expression) => ts.skipOuterExpressions(node, ts.OuterExpressionKinds.Parentheses);
+	const unwrap = (node: ts.Expression) => skipParentheses(ts, node);
 	// `a.b` and `a['b']` name the same property; `a[b]` is only the same as another `a[b]`
 	const propertyKey = (node: ts.PropertyAccessExpression | ts.ElementAccessExpression) => {
 		if (ts.isPropertyAccessExpression(node)) {
@@ -50,7 +51,12 @@ export default defineRule(({ typescript: ts, file, report }) => {
 		}
 		else if (ts.isObjectLiteralExpression(left) && ts.isObjectLiteralExpression(right)) {
 			// a spread on the right may override what an earlier property assigned
-			const lastSpread = right.properties.findLastIndex(p => ts.isSpreadAssignment(p));
+			let lastSpread = -1;
+			right.properties.forEach((p, i) => {
+				if (ts.isSpreadAssignment(p)) {
+					lastSpread = i;
+				}
+			});
 			for (const l of left.properties) {
 				const lName = l.name && ts.isIdentifier(l.name) ? l.name.text : undefined;
 				for (const r of right.properties.slice(lastSpread + 1)) {
