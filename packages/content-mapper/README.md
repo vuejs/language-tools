@@ -27,11 +27,15 @@ Then add it to `tsconfig.json`:
 	"contentMappers": [
 		{
 			"package": "@vue/content-mapper",
+			// optional from TypeScript 7.1 RC
 			"extensions": [".vue"]
 		}
 	]
 }
 ```
+
+From TypeScript 7.1 RC, an entry without `extensions` takes `[".vue"]` from the mapper's
+`package.json`. Listing `extensions` replaces that default, and earlier 7.1 builds require it.
 
 Run TypeScript with external plugins enabled:
 
