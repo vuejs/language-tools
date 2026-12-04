@@ -301,7 +301,7 @@ export function* generateComponent(
 			const restsVar = ctx.getInternalVariable();
 			// only the keys of the copy are read; like the copy above, it is not mapped to the template and its
 			// own diagnostics are ignored: it has no contextual type, so function expressions report implicit `any`
-			yield `var ${restsVar} = ${names.omit}(${getPropsVar()}, {${newLine}`;
+			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {${newLine}`;
 			yield ignoreEachLine(options, propsStr);
 			yield `})${endOfLine}`;
 			ctx.inheritedAttrVars.add(restsVar);
