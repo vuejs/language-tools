@@ -12,6 +12,7 @@ const raw = {
 	dollars: '',
 	emit: '',
 	exposed: '',
+	internal: '',
 	intrinsics: '',
 	modelEmit: '',
 	props: '',

@@ -6,11 +6,13 @@ import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { asType, endOfLine, generateSfcBlockSection, generateSfcBlockSectionEnd, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
+import { ignoreEachLine } from '../utils/ignore';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
 import { generateTemplate } from './template';
 
 export interface ScriptCodegenOptions {
+	typescript: typeof import('typescript');
 	vueCompilerOptions: VueCompilerOptions;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;
@@ -87,14 +89,15 @@ function* generateWorker(
 		const { exportDefault } = scriptRanges;
 		if (exportDefault) {
 			yield* generateScriptWithExportDefault(
+				options,
 				ctx,
 				script,
 				scriptRanges,
 				exportDefault,
-				vueCompilerOptions,
-				selfType = names.self,
+				names.self,
 				exportExpression,
 			);
+			selfType = getTemplateSelf(exportDefault, names.self);
 		}
 		else {
 			yield* generateSfcBlockSectionEnd(script, 0, script.content.length, codeFeatures.all);
@@ -173,14 +176,14 @@ function* generateWorker(
 		const { exportDefault } = scriptRanges;
 		if (exportDefault) {
 			yield* generateScriptWithExportDefault(
+				options,
 				ctx,
 				script,
 				scriptRanges,
 				exportDefault,
-				vueCompilerOptions,
 				names.export,
 				exportExpression,
-				generateTemplate(options, names.export),
+				generateTemplate(options, getTemplateSelf(exportDefault, names.export)),
 			);
 		}
 		else {
@@ -195,12 +198,19 @@ function* generateWorker(
 	yield* ctx.localTypes.generate();
 }
 
+// The component whose instance the template reads. The template renders with the internal instance, but since
+// Vue 3.5 the instance type of a component with an `expose` option keeps only the exposed keys, which is what
+// a parent reads; such a component is read through a copy of its options without `expose`.
+function getTemplateSelf(exportDefault: NonNullable<ScriptRanges['exportDefault']>, self: string) {
+	return exportDefault.options?.expose ? names.internal : self;
+}
+
 function* generateScriptWithExportDefault(
+	{ typescript: ts, vueCompilerOptions }: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	script: IRScript,
 	scriptRanges: ScriptRanges,
 	exportDefault: NonNullable<ScriptRanges['exportDefault']>,
-	vueCompilerOptions: VueCompilerOptions,
 	varName: string,
 	exportExpression: string,
 	templateGenerator?: Generator<Code>,
@@ -249,6 +259,25 @@ function* generateScriptWithExportDefault(
 		yield* generateSfcBlockSection(script, expression.start, expression.end, codeFeatures.all);
 	}
 	yield endOfLine;
+	if (componentOptions?.expose) {
+		// the copy is read only for its type: like the other copies, it is not mapped and its own diagnostics,
+		// which are those of the options above, are ignored
+		const { args, expose } = componentOptions;
+		const { content } = script;
+		const ignoreLineBreaks = (code: string) => code.replace(/\r?\n/g, `${newLine}// @ts-ignore${newLine}`);
+		yield `// @ts-ignore${newLine}`;
+		yield `const ${names.internal} = ${wrapLeft && wrapRight ? wrapLeft : ``}`;
+		yield ignoreLineBreaks(content.slice(expression.start, args.start + 1));
+		yield newLine;
+		yield ignoreEachLine(
+			ts,
+			script,
+			content.slice(args.start + 1, expose.start) + `undefined` + content.slice(expose.end, args.end - 1),
+		);
+		yield `${newLine}// @ts-ignore${newLine}`;
+		yield ignoreLineBreaks(content.slice(args.end - 1, expression.end));
+		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
+	}
 	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
 }
 
