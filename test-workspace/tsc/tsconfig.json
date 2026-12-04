@@ -833,7 +833,13 @@
 			"path": "./v-if/tsconfig.json"
 		},
 		{
+			"path": "./vModelPropName/tsconfig.json"
+		},
+		{
 			"path": "./vModelPropNameDefaults/tsconfig.json"
+		},
+		{
+			"path": "./vModelPropNameWithLegacy/tsconfig.json"
 		},
 		{
 			"path": "./withDefaults/tsconfig.json"

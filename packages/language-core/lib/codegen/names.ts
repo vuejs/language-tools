@@ -70,6 +70,7 @@ const raw = {
 	HandlerParameters: '',
 	IsAny: '',
 	IsFunction: '',
+	ModelWriteBack: '',
 	NativeElementProps: '',
 	NormalizeEmits: '',
 	OverloadUnion: '',

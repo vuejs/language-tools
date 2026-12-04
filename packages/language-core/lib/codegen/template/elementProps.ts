@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize } from '@vue/shared';
+import { camelize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import type { Code, VueCodeInformation, VueCompilerOptions } from '../../types';
 import { hyphenateAttr, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
@@ -99,7 +99,7 @@ export function* generateElementProps(
 					: prop.arg.loc.source;
 			}
 			else {
-				propName = getModelPropName(node, options.vueCompilerOptions);
+				propName = getModelPropName(node, options.vueCompilerOptions).prop;
 			}
 
 			if (
@@ -361,46 +361,79 @@ function getPropsCodeFeatures(checkUnknownProps: boolean): VueCodeInformation {
 	};
 }
 
-function getModelPropName(node: CompilerDOM.ElementNode, vueCompilerOptions: VueCompilerOptions) {
-	for (const modelName in vueCompilerOptions.experimentalModelPropName) {
-		const tags = vueCompilerOptions.experimentalModelPropName[modelName];
-		for (const tag in tags) {
-			if (node.tag === tag || node.tag === hyphenateTag(tag)) {
-				const val = tags[tag];
-				if (typeof val === 'object') {
-					const arr = Array.isArray(val) ? val : [val];
-					for (const attrs of arr) {
-						let failed = false;
-						for (const attr in attrs) {
-							const attrNode = node.props.find(
-								prop => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === attr,
-							) as CompilerDOM.AttributeNode | undefined;
-							if (!attrNode || attrNode.value?.content !== attrs[attr]) {
-								failed = true;
-								break;
-							}
-						}
-						if (!failed) {
-							// all match
-							return modelName || undefined;
-						}
-					}
-				}
+/**
+ * The prop that an argument-less `v-model` binds, or `undefined` for none, in which case its expression is
+ * only checked on its own; `writeBack` when a component bound to another prop is checked for writing that
+ * prop back instead of for an `update:modelValue` event.
+ */
+export function getModelPropName(
+	node: CompilerDOM.ElementNode,
+	vueCompilerOptions: VueCompilerOptions,
+): { prop: string | undefined; writeBack: boolean } {
+	const { rules, nativeRules } = vueCompilerOptions.vModelPropRules;
+	const isElement = node.tagType === CompilerDOM.ElementTypes.ELEMENT;
+	const tag = hyphenateTag(node.tag);
+	for (const rule of rules) {
+		if (rule.legacy) {
+			if (
+				(node.tag === rule.tag || node.tag === hyphenateTag(rule.tag))
+				&& matchesAttributes(node, rule.legacy.attributes)
+			) {
+				return { prop: rule.prop, writeBack: false };
 			}
 		}
-	}
-
-	for (const modelName in vueCompilerOptions.experimentalModelPropName) {
-		const tags = vueCompilerOptions.experimentalModelPropName[modelName];
-		for (const tag in tags) {
-			if (node.tag === tag || node.tag === hyphenateTag(tag)) {
-				const attrs = tags[tag];
-				if (attrs === true) {
-					return modelName || undefined;
-				}
-			}
+		else if (
+			tag === rule.tag
+			// an entry of a native tag does not apply to a component of the same name, e.g. `<Input>`
+			&& (isElement || node.tagType === CompilerDOM.ElementTypes.COMPONENT && !isNativeTag(tag))
+		) {
+			return { prop: rule.prop, writeBack: rule.prop !== undefined && rule.prop !== 'modelValue' };
 		}
 	}
+	if (isElement && nativeRules) {
+		return { prop: getNativeModelPropName(node), writeBack: false };
+	}
+	return { prop: 'modelValue', writeBack: false };
+}
 
+function matchesAttributes(node: CompilerDOM.ElementNode, attributes: Record<string, string> | undefined) {
+	for (const attr in attributes) {
+		const attrNode = node.props.find(
+			prop => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === attr,
+		) as CompilerDOM.AttributeNode | undefined;
+		if (!attrNode || attrNode.value?.content !== attributes[attr]) {
+			return false;
+		}
+	}
+	return true;
+}
+
+// Follows the runtime directive that `transformModel` of `@vue/compiler-dom` picks:
+// https://github.com/vuejs/core/blob/v3.5.40/packages/compiler-dom/src/transforms/vModel.ts#L48-L100
+// `vModelText` writes `el.value`; the value of `vModelCheckbox` may be an array, a `Set` or a
+// `true-value`, `vModelRadio` compares with `:value`, and `vModelDynamic` picks one of them at runtime,
+// so those bind no prop.
+// Unlike v4, an `<input>` binds `value` only with `type="text"`, as in v3 so far: `value` of an `<input>` is
+// `any`, so binding it checks nothing, and makes a static `value` attribute, which Vue accepts beside `v-model`
+// on an `<input>` without a type or of another text-like type, a duplicate key.
+function getNativeModelPropName(node: CompilerDOM.ElementNode): string | undefined {
+	switch (node.tag) {
+		case 'textarea':
+		case 'select':
+			return 'value';
+		case 'input':
+			return node.props.some(prop =>
+					prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
+					&& prop.name === 'type'
+					&& prop.value?.content === 'text'
+				)
+				? 'value'
+				: undefined;
+	}
+	// `@vue/compiler-dom` rejects `v-model` on other elements
 	return 'modelValue';
+}
+
+function isNativeTag(tag: string) {
+	return isHTMLTag(tag) || isSVGTag(tag) || isMathMLTag(tag);
 }
