@@ -126,7 +126,7 @@ function* generateTypePropsOption(
 	hasEmitsOption: boolean,
 ): Generator<Code> {
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
-		yield asType(getInheritedAttrsType(options, hasEmitsOption), options.scriptLang);
+		yield asType(getInheritedAttrsType(options, ctx, hasEmitsOption), options.scriptLang);
 	}
 	if (ctx.generatedTypes.has(names.PublicProps)) {
 		yield asType(typeAliasRef(names.PublicProps, options.scriptLang), options.scriptLang);
@@ -142,7 +142,7 @@ function* generateRuntimePropsOption(
 	hasTypeProps: boolean,
 ): Generator<Code> {
 	if (!hasTypeProps && options.templateAndStyleTypes.has(names.InheritedAttrs)) {
-		const attrsType = getInheritedAttrsType(options, hasEmitsOption);
+		const attrsType = getInheritedAttrsType(options, ctx, hasEmitsOption);
 		const propsType = ctx.localTypes.TypePropsToOption(
 			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
 		);
@@ -173,9 +173,15 @@ function* generateRuntimePropsOption(
 	}
 }
 
-function getInheritedAttrsType(options: ScriptCodegenOptions, hasEmitsOption: boolean) {
+// A declared prop or emit is not an attribute. Merged into the props option next to the declared props, an
+// optional attribute of the same name would otherwise widen the declared prop into a union of both types.
+function getInheritedAttrsType(options: ScriptCodegenOptions, ctx: ScriptCodegenContext, hasEmitsOption: boolean) {
 	const inheritedAttrs = typeAliasRef(names.InheritedAttrs, options.scriptLang);
-	return hasEmitsOption
-		? `Omit<${inheritedAttrs}, keyof ${typeAliasRef(names.EmitProps, options.scriptLang)}>`
+	const declared = [
+		...hasEmitsOption ? [names.EmitProps] : [],
+		...ctx.generatedTypes.has(names.PublicProps) ? [names.PublicProps] : [],
+	].map(name => `keyof ${typeAliasRef(name, options.scriptLang)}`);
+	return declared.length
+		? `Omit<${inheritedAttrs}, ${declared.join(` | `)}>`
 		: inheritedAttrs;
 }

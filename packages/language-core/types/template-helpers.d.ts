@@ -189,7 +189,9 @@ declare global {
 		slot: S,
 	): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)
 		: (S extends null | undefined ? never : S & ((props: S) => any));
-	function __VLS_omit<T, K>(target: T, props: K): Omit<T, keyof K>;
+	// The attributes a component falls through to `T` with props `K` already set: a fallthrough attribute
+	// overrides the prop of the same name, so those props stay accepted, as optional.
+	function __VLS_withSetProps<T, K>(target: T, props: K): Omit<T, keyof K> & Partial<Pick<T, keyof K & keyof T>>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
 	// What the template reads of a setup binding: a ref unwraps to its value.
 	// `Ref` is passed by the caller: this file cannot import vue. The false
