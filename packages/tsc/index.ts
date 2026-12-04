@@ -1,9 +1,12 @@
 import { runTsc } from '@volar/typescript/lib/quickstart/runTsc';
 import * as core from '@vue/language-core';
+import { createHash } from 'node:crypto';
 import * as path from 'node:path';
+import type * as ts from 'typescript';
 
 const windowsPathRE = /\\/g;
 const retryToken = new Error('[Vue] Extensions changed');
+const { version } = require('./package.json');
 
 export function run(tscPath?: string) {
 	const runExtensions = new Set(['.vue']);
@@ -11,13 +14,13 @@ export function run(tscPath?: string) {
 	const main = () =>
 		runTsc(
 			resolveTscPath(tscPath),
-			[...runExtensions],
+			{
+				extraSupportedExtensions: [...runExtensions],
+				extraExtensionsToRemove: [],
+				getLanguagePluginsVersion,
+			},
 			(ts, options) => {
-				const { configFilePath } = options.options;
-				const vueOptions = typeof configFilePath === 'string'
-					? core.createParsedCommandLine(ts, ts.sys, configFilePath.replace(windowsPathRE, '/')).vueOptions
-					: core.createParsedCommandLineByJson(ts, ts.sys, (options.host ?? ts.sys).getCurrentDirectory(), {})
-						.vueOptions;
+				const vueOptions = getVueOptions(ts, options.options, (options.host ?? ts.sys).getCurrentDirectory());
 				const allExtensions = core.getAllExtensions(vueOptions);
 				if (allExtensions.every(ext => runExtensions.has(ext))) {
 					const vueLanguagePlugin = core.createVueLanguagePlugin<string>(
@@ -47,6 +50,36 @@ export function run(tscPath?: string) {
 			}
 		}
 	}
+}
+
+function getVueOptions(
+	ts: typeof import('typescript'),
+	options: ts.CompilerOptions,
+	currentDirectory: string,
+) {
+	const { configFilePath } = options;
+	return typeof configFilePath === 'string'
+		? core.createParsedCommandLine(ts, ts.sys, configFilePath.replace(windowsPathRE, '/')).vueOptions
+		: core.createParsedCommandLineByJson(ts, ts.sys, currentDirectory, {}).vueOptions;
+}
+
+/**
+ * Identifies vue-tsc and the resolved `vueCompilerOptions` of a project, for build info to be discarded when
+ * either changes. Absolute paths are left out, so that build info stays valid in another checkout.
+ */
+export function getLanguagePluginsVersion(ts: typeof import('typescript'), options: ts.CompilerOptions) {
+	const currentDirectory = ts.sys.getCurrentDirectory();
+	const vueOptions = getVueOptions(ts, options, currentDirectory);
+	const { configFilePath } = options;
+	const rootDir = typeof configFilePath === 'string' ? path.dirname(configFilePath) : currentDirectory;
+	const json = JSON.stringify({
+		...vueOptions,
+		typesRoot: path.isAbsolute(vueOptions.typesRoot)
+			? path.relative(rootDir, vueOptions.typesRoot).replace(windowsPathRE, '/')
+			: vueOptions.typesRoot,
+		plugins: vueOptions.plugins.map(plugin => (plugin as any).__moduleConfig),
+	});
+	return `${version}:${createHash('sha256').update(json).digest('hex').slice(0, 16)}`;
 }
 
 function resolveTscPath(tscPath = require.resolve('typescript/lib/tsc')) {
