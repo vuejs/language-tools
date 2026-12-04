@@ -61,13 +61,18 @@ async function waitForResult(doc, command, position, timeoutMs, accept = () => t
 	const start = Date.now();
 	while (true) {
 		const result = await vscode.commands.executeCommand(command, doc.uri, position);
-		const count = (result?.items ?? result ?? []).filter(accept).length;
+		const entries = result?.items ?? result ?? [];
+		const count = entries.filter(accept).length;
 		if (count) {
 			console.log(`    ${count} from ${command} after ${Date.now() - start} ms`);
 			return;
 		}
 		if (Date.now() - start > timeoutMs) {
-			throw new Error(`Timed out after ${timeoutMs} ms waiting for an answer from ${command}`);
+			const labels = entries.map(entry => entry.label?.label ?? entry.label).filter(Boolean).slice(0, 30);
+			throw new Error(
+				`Timed out after ${timeoutMs} ms waiting for an answer from ${command}`
+					+ ` (${entries.length} entries not counted${labels.length ? ': ' + labels.join(', ') : ''})`,
+			);
 		}
 		await sleep(200);
 	}
