@@ -47,7 +47,15 @@ exports.run = async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', templateTag, serverTimeout);
 		}],
 		['Vue language server answers a completion in the template', async () => {
-			await waitForResult(doc, 'vscode.executeCompletionItemProvider', templateTag, serverTimeout);
+			// VS Code's word-based suggestions answer here too, with the words of the document:
+			// `button` is a tag that smoke.vue does not contain
+			await waitForResult(
+				doc,
+				'vscode.executeCompletionItemProvider',
+				templateTag,
+				serverTimeout,
+				item => (item.label.label ?? item.label) === 'button',
+			);
 		}],
 		['vue.action.restartServer restarts the Vue language server', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);

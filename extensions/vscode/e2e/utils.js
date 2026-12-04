@@ -55,12 +55,13 @@ async function waitForDiagnostics(doc, source, expected, timeoutMs) {
 /**
  * Sends the request of a `vscode.execute…Provider` command at `position` until it has a non-empty answer,
  * failing after `timeoutMs`. A provider answers nothing while its server is still loading the project.
+ * `accept` picks the entries that count, where VS Code's own providers answer the same request.
  */
-async function waitForResult(doc, command, position, timeoutMs) {
+async function waitForResult(doc, command, position, timeoutMs, accept = () => true) {
 	const start = Date.now();
 	while (true) {
 		const result = await vscode.commands.executeCommand(command, doc.uri, position);
-		const count = (result?.items ?? result ?? []).length;
+		const count = (result?.items ?? result ?? []).filter(accept).length;
 		if (count) {
 			console.log(`    ${count} from ${command} after ${Date.now() - start} ms`);
 			return;
