@@ -22,3 +22,11 @@ allowBuilds:
 
 overrides:
   typescript: npm:typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
+  '@volar/language-core': 2.4.32-alpha.0
+  '@volar/language-service': 2.4.32-alpha.0
+  '@volar/language-server': 2.4.32-alpha.0
+  '@volar/source-map': 2.4.32-alpha.0
+  '@volar/typescript': 2.4.32-alpha.0
+  '@volar/vscode': 2.4.32-alpha.0
+  '@volar/kit': 2.4.32-alpha.0
+  '@volar/test-utils': 2.4.32-alpha.0
