@@ -707,6 +707,9 @@
 			"path": "./events/tsconfig.json"
 		},
 		{
+			"path": "./experimentalModelPropName/tsconfig.json"
+		},
+		{
 			"path": "./fallthroughAttributes/tsconfig.json"
 		},
 		{
@@ -828,6 +831,9 @@
 		},
 		{
 			"path": "./v-if/tsconfig.json"
+		},
+		{
+			"path": "./vModelPropNameDefaults/tsconfig.json"
 		},
 		{
 			"path": "./withDefaults/tsconfig.json"
