@@ -12,4 +12,9 @@
 	<LocalChild />
 	<!-- @vue-expect-error -->
 	<Unregistered />
+	<input v-focus="'ok'" />
+	<!-- @vue-expect-error -->
+	<input v-focus="foo" />
+	<!-- @vue-expect-error -->
+	<input v-unregistered />
 </template>

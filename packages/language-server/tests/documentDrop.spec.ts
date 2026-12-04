@@ -47,6 +47,18 @@ test('adds a dropped component to the Options API components without reprinting 
 	);
 });
 
+test('leaves Options API components that are not an object literal to the code that declares them', async () => {
+	const { document, edit } = await drop(
+		'pages/deep/OptionsComponentsVariableTarget.vue',
+		'components/deep/drop-item.vue',
+	);
+	const text = applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]);
+	expect(text).toContain(`import dropItem from '@/components/deep/drop-item.vue';`);
+	expect(text).toContain(`export default defineComponent({
+	components,
+});`);
+});
+
 test('imports a dropped component into an empty script setup', async () => {
 	const { document, edit } = await drop('pages/deep/EmptySetupTarget.vue', 'components/deep/DropComponent.vue');
 	expect(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri])).toBe(

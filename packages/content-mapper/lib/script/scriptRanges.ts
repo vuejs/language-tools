@@ -17,8 +17,9 @@ export function parseScriptRanges(
 				isObjectLiteral: boolean;
 				expression: TextRange;
 				args: TextRange<ts.ObjectLiteralExpression>;
-				components: TextRange<ts.ObjectLiteralExpression> | undefined;
+				components: TextRange<ts.Expression> | undefined;
 				directives: TextRange<ts.Expression> | undefined;
+				hasSpread: boolean;
 				name: TextRange<ts.StringLiteral> | undefined;
 				inheritAttrs: string | undefined;
 			};
@@ -67,14 +68,14 @@ export function parseOptionsFromExtression(
 	}
 
 	if (obj) {
-		let componentsOptionNode: ts.ObjectLiteralExpression | undefined;
+		let componentsOptionNode: ts.Expression | undefined;
 		let directivesOptionNode: ts.Expression | undefined;
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
 		obj.forEachChild(node => {
 			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
 				const name = _getNodeText(node.name);
-				if (name === 'components' && ts.isObjectLiteralExpression(node.initializer)) {
+				if (name === 'components') {
 					componentsOptionNode = node.initializer;
 				}
 				else if (name === 'directives') {
@@ -87,10 +88,14 @@ export function parseOptionsFromExtression(
 					inheritAttrsOption = _getNodeText(node.initializer);
 				}
 			}
-			else if (
-				ts.isShorthandPropertyAssignment(node) && ts.isIdentifier(node.name) && _getNodeText(node.name) === 'directives'
-			) {
-				directivesOptionNode = node.name;
+			else if (ts.isShorthandPropertyAssignment(node) && ts.isIdentifier(node.name)) {
+				const name = _getNodeText(node.name);
+				if (name === 'components') {
+					componentsOptionNode = node.name;
+				}
+				else if (name === 'directives') {
+					directivesOptionNode = node.name;
+				}
 			}
 		});
 		return {
@@ -101,6 +106,8 @@ export function parseOptionsFromExtression(
 			components: componentsOptionNode ? _getStartEnd(componentsOptionNode) : undefined,
 			componentsNode: componentsOptionNode,
 			directives: directivesOptionNode ? _getStartEnd(directivesOptionNode) : undefined,
+			// a spread may register options that the syntax tree does not show
+			hasSpread: obj.properties.some(property => ts.isSpreadAssignment(property)),
 			name: nameOptionNode ? _getStartEnd(nameOptionNode) : undefined,
 			nameNode: nameOptionNode,
 			inheritAttrs: inheritAttrsOption,

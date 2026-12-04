@@ -164,6 +164,12 @@ declare global {
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
+	// the entries that the `K` option of the component `T` registers by name, without the index signature by which
+	// Vue's option types allow any name
+	type __VLS_OptionAssets<T, K extends string> = T extends { [P in K]?: infer A } ? {
+			[N in keyof NonNullable<A> as {} extends Record<N, unknown> ? never : N]: NonNullable<A>[N];
+		}
+		: {};
 	// the entries of `T` by the names of `Searched`, each the entry of the first key in its list that `T` has
 	type __VLS_ResolveAssets<T, Searched extends Record<string, string[]>> = {
 		[N in keyof Searched as [__VLS_FirstKey<T, Searched[N]>] extends [never] ? never : N]: T[
