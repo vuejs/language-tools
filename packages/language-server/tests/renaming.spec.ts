@@ -1969,7 +1969,7 @@ test('#6186', async () => {
 		</template>
 		`,
 	);
-	expect(res1.locs.map((l: any) => l.file)).toEqual(['${testWorkspacePath}/tsconfigProject/fixture.vue']);
+	assert.deepStrictEqual(res1.locs.map((l: any) => l.file), ['${testWorkspacePath}/tsconfigProject/fixture.vue']);
 
 	const res2 = await requestRenameToTsServer(
 		'tsconfigProject/fixture.vue',
@@ -1984,7 +1984,7 @@ test('#6186', async () => {
 		</template>
 		`,
 	);
-	expect(res2.locs.map((l: any) => l.file)).toEqual(['${testWorkspacePath}/tsconfigProject/fixture.vue']);
+	assert.deepStrictEqual(res2.locs.map((l: any) => l.file), ['${testWorkspacePath}/tsconfigProject/fixture.vue']);
 });
 
 afterEach(async () => {
