@@ -27,7 +27,7 @@ export function preprocessLanguageService(
 	const getProxyMethod = (target: ts.LanguageService, p: string | symbol) => {
 		switch (p) {
 			case 'getQuickInfoAtPosition':
-				return getQuickInfoAtPosition(target[p]);
+				return () => undefined; // SABOTAGE
 			case 'getCompletionsAtPosition':
 				return getCompletionsAtPosition(target[p]);
 			case 'getSuggestionDiagnostics':
@@ -454,7 +454,7 @@ export function postprocessLanguageService<T>(
 			case 'getCodeFixesAtPosition':
 				return getCodeFixesAtPosition(target[p]);
 			case 'getDefinitionAndBoundSpan':
-				return getDefinitionAndBoundSpan(target[p]);
+				return () => undefined; // SABOTAGE
 		}
 	};
 
