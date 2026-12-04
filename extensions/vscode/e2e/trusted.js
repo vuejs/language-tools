@@ -1,12 +1,16 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
-const { extensionId, getDiagnostics, openDocument, runTests, waitFor, waitForDiagnostics } = require('./utils');
+const { extensionId, getDiagnostics, openDocument, runTests, waitFor, waitForDiagnostics, waitForResult } = require('./utils');
 
 const serverTimeout = 60_000;
 // smoke.vue has one type error in its script and one compiler error in its template
 // (VS Code gives the diagnostics that tsserver reports for a .vue file the source `ts-plugin`)
 const tsDiagnostics = ['ts-plugin 2322@2'];
 const vueDiagnostics = ['vue 23@6'];
+// positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template
+const scriptCount = new vscode.Position(1, 7);
+const templateTag = new vscode.Position(5, 3);
+const templateCount = new vscode.Position(5, 10);
 
 exports.run = async () => {
 	assert.ok(vscode.workspace.isTrusted, 'expected a trusted workspace (launch with --disable-workspace-trust)');
@@ -25,6 +29,23 @@ exports.run = async () => {
 		}],
 		['Vue language server reports a template compiler error', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);
+		}],
+		// Requests, unlike the diagnostics above, are sent by the editor and answered by a server.
+		// Only "an answer comes back" is checked: what the answer says is tested without an editor.
+		['tsserver answers a hover in the script', async () => {
+			await waitForResult(doc, 'vscode.executeHoverProvider', scriptCount, serverTimeout);
+		}],
+		['tsserver answers a hover in the template', async () => {
+			await waitForResult(doc, 'vscode.executeHoverProvider', templateCount, serverTimeout);
+		}],
+		['tsserver answers a definition from the template', async () => {
+			await waitForResult(doc, 'vscode.executeDefinitionProvider', templateCount, serverTimeout);
+		}],
+		['Vue language server answers a hover on a tag', async () => {
+			await waitForResult(doc, 'vscode.executeHoverProvider', templateTag, serverTimeout);
+		}],
+		['Vue language server answers a completion in the template', async () => {
+			await waitForResult(doc, 'vscode.executeCompletionItemProvider', templateTag, serverTimeout);
 		}],
 		['vue.action.restartServer restarts the Vue language server', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);
