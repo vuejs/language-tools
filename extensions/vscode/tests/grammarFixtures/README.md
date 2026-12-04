@@ -4,8 +4,9 @@ Each `.vue` file here is tokenised with the Vue TextMate grammars and drawn (Dar
 `../__snapshots__/grammar/<same path>.svg`. The picture is the snapshot; to see every token's scope stack, run the
 test with `GRAMMAR_SCOPES=1`: it writes `<same path>.scopes.txt` next to each picture (git-ignored, not compared).
 Run it with `npm run test:grammar`; to rewrite the snapshots, run the test with `--test-update-snapshots` before the file name:
-`node --test --test-update-snapshots --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts`. The test walks this
-directory, so a new fixture is a new file, nothing else.
+`node --test --test-isolation=none --test-update-snapshots --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts`. The test walks this
+directory, so a new fixture is a new file; the update command above records its picture (a fixture without
+one fails).
 
 `host-html/`, `host-markdown/` and `host-pug/` hold files of another language: the host files the extension's injection
 grammars reach (`.html`, `.md`, `.pug`). They are tokenised with the grammar VS Code opens that language with (the map
