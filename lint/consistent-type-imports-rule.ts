@@ -32,6 +32,7 @@ export default defineRule(({ typescript: ts, file, program, report }) => {
 	if (!bindings.size) {
 		return;
 	}
+	const importedNames = new Set([...bindings.values()].map(b => b.name.text));
 	const isTypePosition = (id: ts.Identifier) => {
 		let node: ts.Node = id;
 		while (
@@ -57,7 +58,8 @@ export default defineRule(({ typescript: ts, file, program, report }) => {
 		if (ts.isImportDeclaration(node)) {
 			return;
 		}
-		if (ts.isIdentifier(node)) {
+		// the name filter keeps checker queries to the identifiers that can refer to an import
+		if (ts.isIdentifier(node) && importedNames.has(node.text)) {
 			const symbol = ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
 				? checker.getShorthandAssignmentValueSymbol(node.parent)
 				: ts.isExportSpecifier(node.parent) && (node.parent.propertyName ?? node.parent.name) === node
