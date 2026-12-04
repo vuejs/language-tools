@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 
 // Every rule in lint/ is run on its fixture tests/lint/fixtures/<rule>.ts. The lines it reports must be
@@ -24,13 +25,14 @@ for (const name of rules) {
 	test(`lint rule ${name}`, async () => {
 		const fixture = path.join(fixturesDir, name + '.ts');
 		assert.ok(fs.existsSync(fixture), `lint/${name}-rule.ts has no fixture ${path.relative(process.cwd(), fixture)}`);
-		const file = program.getSourceFile(fixture)!;
+		// TypeScript keys source files by forward-slash paths, also on Windows
+		const file = program.getSourceFile(fixture.replace(/\\/g, '/'))!;
 		const lines = file.text.split('\n');
 		const expected = lines.flatMap((line, i) => line.includes('// BAD') ? [i + 1] : []);
 		assert.ok(expected.length, 'the fixture has no line marked // BAD');
 		assert.ok(lines.some(line => line.includes('// ok')), 'the fixture has no line marked // ok');
 
-		const rule: Rule = (await import(path.join(lintDir, name + '-rule.ts'))).default;
+		const rule: Rule = (await import(pathToFileURL(path.join(lintDir, name + '-rule.ts')).href)).default;
 		const reported = new Set<number>();
 		const reporter = new Proxy({}, { get: () => () => reporter });
 		rule({
