@@ -19,6 +19,8 @@ for (const [name, entries] of [['a', corpusA()], ['b', corpusB(process.argv[3]!)
 		const total = parser.parseTotal(wrapped, parser.cstBuilder);
 		if (!total.errors.length) totalNoErr++;
 	}
-	console.log(`corpus (${name}): ${entries.length} templates; strict accept ${strict}; lexer throw ${lexFail}; parseTotal without repairs ${totalNoErr}`);
+	console.log(
+		`corpus (${name}): ${entries.length} templates; strict accept ${strict}; lexer throw ${lexFail}; parseTotal without repairs ${totalNoErr}`,
+	);
 	console.log('  rejected sample:', rejected.slice(0, 40).join(', '));
 }
