@@ -1,6 +1,8 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
-const { extensionId, getDiagnostics, openDocument, runTests, waitFor, waitForDiagnostics, waitForResult } = require('./utils');
+const { extensionId, getDiagnostics, openDocument, runTests, waitFor, waitForDiagnostics, waitForResult } = require(
+	'./utils',
+);
 
 const serverTimeout = 60_000;
 // smoke.vue has one type error in its script and one compiler error in its template
