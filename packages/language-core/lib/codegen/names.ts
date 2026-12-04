@@ -58,6 +58,7 @@ const raw = {
 	vFor: '',
 	vSlot: '',
 
+	Constructable: '',
 	ConstructorOverloads: '',
 	EmitsToProps: '',
 	EventArgs: '',

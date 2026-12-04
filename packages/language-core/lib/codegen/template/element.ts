@@ -207,14 +207,13 @@ export function* generateComponent(
 	// - diagnostics of the copy itself: its expressions have the parameter types of the constructor as contextual
 	//   type (`any` for `DefineComponent`), so function expressions report implicit `any`, and typing it like
 	//   `$props` instead would report every props error a second time. The copy is not mapped to the template.
-	// A native tag name can appear in `is` but is not part of the component constructor.
-	const componentConstructor = node.tag === 'component' && isExpression
-		? `(typeof ${componentVar} === 'string' ? ${asType('never', options.scriptLang)} : ${componentVar})`
-		: componentVar;
+	// Only the constructable members of the component are constructed: one that is not (a tag name, a functional
+	// component, a plain object) would fail the call for the whole union, and its `any` would reach the instance.
+	// `asFunctionalComponent` types the other members from the component itself.
 	yield `// @ts-ignore${newLine}`;
 	yield `const ${functionalVar} = ${
 		options.vueCompilerOptions.checkUnknownProps ? names.asFunctionalComponent0 : names.asFunctionalComponent1
-	}(${componentVar}, new ${componentConstructor}({${newLine}`;
+	}(${componentVar}, new (${asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)})({${newLine}`;
 	yield ignoreEachLine(options, propsStr);
 	yield `}))${endOfLine}`;
 
