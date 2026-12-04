@@ -1897,7 +1897,7 @@ defineProps<DepProps>();
 	});
 });
 
-// vitest's snapshots printed every function as `[Function]`: compare the same way
+// the snapshots these assertions replace printed every function as `[Function]`: compare the same way
 function markFunctions(value: unknown): unknown {
 	if (typeof value === 'function') {
 		return '[Function]';
