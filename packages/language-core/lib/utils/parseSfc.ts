@@ -14,6 +14,7 @@ import { normalizeAttributeValue } from './shared';
 declare module '@vue/compiler-sfc' {
 	interface SFCDescriptor {
 		comments: string[];
+		vapor?: boolean;
 	}
 }
 
@@ -51,12 +52,19 @@ export function parse(source: string): SFCParseResult {
 		else if (node.type !== CompilerDOM.NodeTypes.ELEMENT) {
 			return;
 		}
+		const block = createBlock(node, source);
+		if (isIgnoredEmptyBlock(block)) {
+			descriptor.vapor ||= !!block.attrs.vapor;
+			return;
+		}
 		switch (node.tag) {
 			case 'template':
-				descriptor.template = createBlock(node, source) as SFCTemplateBlock;
+				descriptor.template = block as SFCTemplateBlock;
+				descriptor.vapor ||= !!block.attrs.vapor;
 				break;
 			case 'script':
-				const scriptBlock = createBlock(node, source) as SFCScriptBlock;
+				const scriptBlock = block as SFCScriptBlock;
+				descriptor.vapor ||= !!scriptBlock.attrs.vapor;
 				const isSetup = !!scriptBlock.setup;
 				if (isSetup && !descriptor.scriptSetup) {
 					descriptor.scriptSetup = scriptBlock;
@@ -68,11 +76,10 @@ export function parse(source: string): SFCParseResult {
 				}
 				break;
 			case 'style':
-				const styleBlock = createBlock(node, source) as SFCStyleBlock;
-				descriptor.styles.push(styleBlock);
+				descriptor.styles.push(block as SFCStyleBlock);
 				break;
 			default:
-				descriptor.customBlocks.push(createBlock(node, source));
+				descriptor.customBlocks.push(block);
 				break;
 		}
 	});
@@ -81,6 +88,14 @@ export function parse(source: string): SFCParseResult {
 		descriptor,
 		errors,
 	};
+}
+
+/**
+ * `@vue/compiler-sfc` drops a block other than `<template>` that holds only whitespace and has no `src`
+ * (`ignoreEmpty`, on by default), so the compiled component does not have it.
+ */
+export function isIgnoredEmptyBlock(block: SFCBlock) {
+	return block.type !== 'template' && !block.content.trim() && !('src' in block.attrs);
 }
 
 function createBlock(node: ElementNode, source: string) {

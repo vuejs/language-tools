@@ -144,6 +144,7 @@ export type VueLanguagePlugin<T extends Record<string, any> = {}> = (
 export interface IR {
 	content: string;
 	comments: string[];
+	vapor: boolean;
 	template: IRTemplate | undefined;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;

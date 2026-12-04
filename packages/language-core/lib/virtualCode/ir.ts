@@ -34,6 +34,7 @@ export function useIR(
 	const getComments = computedArray(() => {
 		return getParseSfcResult()?.descriptor.comments ?? [];
 	});
+	const getVapor = computed(() => !!getParseSfcResult()?.descriptor.vapor);
 	const getTemplate = useNullableSfcBlock(
 		'template',
 		'html',
@@ -194,6 +195,9 @@ export function useIR(
 		},
 		get comments() {
 			return getComments();
+		},
+		get vapor() {
+			return getVapor();
 		},
 		get template() {
 			return getTemplate();

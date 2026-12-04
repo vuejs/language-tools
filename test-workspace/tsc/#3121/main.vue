@@ -8,4 +8,6 @@
   </Foo>
 </template>
 
-<script setup></script>
+<script setup>
+// Not empty: `@vue/compiler-sfc` drops an empty block.
+</script>

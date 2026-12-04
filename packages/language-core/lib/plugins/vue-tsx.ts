@@ -77,9 +77,7 @@ function useCodegen(
 		return vueCompilerOptions;
 	});
 
-	const getIsVapor = computed(() =>
-		getResolvedOptions().vapor || !!(ir.scriptSetup?.attrs.vapor || ir.template?.attrs.vapor)
-	);
+	const getIsVapor = computed(() => getResolvedOptions().vapor || ir.vapor);
 
 	const getScriptRanges = computed(() =>
 		ir.script && validLangs.has(ir.script.lang)

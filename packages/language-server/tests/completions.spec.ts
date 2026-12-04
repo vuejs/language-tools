@@ -872,6 +872,24 @@ test('<script setup>', async () => {
 	);
 });
 
+test('completion while typing into a new <script setup>', async () => {
+	await requestCompletionItemToTsServer(
+		'fixture.vue',
+		'vue',
+		`
+		<template>{{ message }}</template>
+
+		<script lang="ts">
+		const message = 'Hello';
+		</script>
+		<script setup lang="ts">
+		mes|
+		</script>
+	`,
+		'message',
+	);
+});
+
 test('Slot name', async () => {
 	const completion = await requestCompletionItemToTsServer(
 		'fixture.vue',

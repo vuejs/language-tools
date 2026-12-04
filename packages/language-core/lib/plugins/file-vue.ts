@@ -1,5 +1,5 @@
 import type { VueLanguagePlugin } from '../types';
-import { parse } from '../utils/parseSfc';
+import { isIgnoredEmptyBlock, parse } from '../utils/parseSfc';
 
 const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 	return {
@@ -59,6 +59,11 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 			const newContent = hitBlock.content = hitBlock.content.slice(0, change.start - hitBlock.loc.start.offset)
 				+ change.newText
 				+ hitBlock.content.slice(change.end - hitBlock.loc.start.offset);
+
+			// the edit leaves the block empty, which `parse` drops
+			if (isIgnoredEmptyBlock(hitBlock)) {
+				return;
+			}
 
 			// #3449
 			const endTagRE = new RegExp(`</\\s*${hitBlock.type}\\s*>`);
