@@ -872,7 +872,7 @@ test('<script setup>', async () => {
 	);
 });
 
-test('completion inside an empty <script setup>', async () => {
+test('completion while typing into a new <script setup>', async () => {
 	await requestCompletionItemToTsServer(
 		'fixture.vue',
 		'vue',
@@ -883,7 +883,7 @@ test('completion inside an empty <script setup>', async () => {
 		const message = 'Hello';
 		</script>
 		<script setup lang="ts">
-		|
+		mes|
 		</script>
 	`,
 		'message',

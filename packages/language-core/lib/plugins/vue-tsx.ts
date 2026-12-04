@@ -77,9 +77,7 @@ function useCodegen(
 		return vueCompilerOptions;
 	});
 
-	const getIsVapor = computed(() =>
-		getResolvedOptions().vapor || !!(ir.scriptSetup?.attrs.vapor || ir.template?.attrs.vapor)
-	);
+	const getIsVapor = computed(() => getResolvedOptions().vapor || ir.vapor);
 
 	const getScriptRanges = computed(() =>
 		ir.script && validLangs.has(ir.script.lang)
@@ -96,13 +94,7 @@ function useCodegen(
 	const getBindingFlags = computed(() => {
 		const flags = new Map<string, BindingFlag>(getScriptSetupRanges()?.bindings);
 		const scriptRanges = getScriptRanges();
-		const { script, scriptSetup } = ir;
-		// compiler-sfc drops whitespace-only inline setup blocks.
-		const isEmptyInlineSetup = script && scriptSetup
-			&& 'setup' in scriptSetup.attrs && !('vapor' in scriptSetup.attrs)
-			&& !('src' in script.attrs) && !('src' in scriptSetup.attrs)
-			&& validLangs.has(scriptSetup.lang) && !scriptSetup.content.trim();
-		if (scriptSetup && scriptRanges && !isEmptyInlineSetup) {
+		if (ir.scriptSetup && scriptRanges) {
 			for (const [name, flag] of scriptRanges.bindings) {
 				if (!flags.has(name)) {
 					flags.set(name, flag);
