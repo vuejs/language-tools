@@ -22,6 +22,7 @@ export function parseScriptRanges(
 				directives: TextRange | undefined;
 				name: TextRange<ts.StringLiteral> | undefined;
 				inheritAttrs: string | undefined;
+				expose: TextRange | undefined;
 			};
 		}
 		| undefined;
@@ -72,6 +73,7 @@ export function parseOptionsFromExtression(
 		let directivesOptionNode: ts.Expression | undefined;
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
+		let exposeOptionNode: ts.Expression | undefined;
 		ts.forEachChild(obj, node => {
 			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
 				const name = _getNodeText(node.name);
@@ -86,6 +88,9 @@ export function parseOptionsFromExtression(
 				}
 				else if (name === 'inheritAttrs') {
 					inheritAttrsOption = _getNodeText(node.initializer);
+				}
+				else if (name === 'expose') {
+					exposeOptionNode = node.initializer;
 				}
 			}
 			else if (ts.isShorthandPropertyAssignment(node) && _getNodeText(node.name) === 'directives') {
@@ -103,6 +108,7 @@ export function parseOptionsFromExtression(
 			name: nameOptionNode ? _getStartEnd(nameOptionNode) : undefined,
 			nameNode: nameOptionNode,
 			inheritAttrs: inheritAttrsOption,
+			expose: exposeOptionNode ? _getStartEnd(exposeOptionNode) : undefined,
 		};
 	}
 

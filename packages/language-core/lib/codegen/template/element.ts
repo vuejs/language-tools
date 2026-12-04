@@ -1,21 +1,15 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { toString } from 'muggle-string';
-import type * as ts from 'typescript';
-import type { Code, TextRange } from '../../types';
-import {
-	getElementTagOffsets,
-	getStartEnd,
-	getWrittenTagOffsets,
-	hyphenateTag,
-	normalizeAttributeValue,
-} from '../../utils/shared';
+import type { Code } from '../../types';
+import { getElementTagOffsets, getWrittenTagOffsets, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
-import { asType, endOfLine, generateTypedVar, getTypeScriptAST, identifierRE, newLine, typeAliasRef } from '../utils';
+import { asType, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
+import { ignoreEachLine } from '../utils/ignore';
 import { generateStringLiteralKey } from '../utils/stringLiteralKey';
 import type { TemplateCodegenContext } from './context';
 import { generateElementDirectives } from './elementDirectives';
@@ -214,7 +208,7 @@ export function* generateComponent(
 	yield `const ${functionalVar} = ${
 		options.vueCompilerOptions.checkUnknownProps ? names.asFunctionalComponent0 : names.asFunctionalComponent1
 	}(${componentVar}, new (${asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)})({${newLine}`;
-	yield ignoreEachLine(options, propsStr);
+	yield ignoreEachLine(options.typescript, options.template, propsStr);
 	yield `}))${endOfLine}`;
 
 	yield `const `;
@@ -305,7 +299,7 @@ export function* generateComponent(
 			// only the keys of the copy are read; like the copy above, it is not mapped to the template and its
 			// own diagnostics are ignored: it has no contextual type, so function expressions report implicit `any`
 			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {${newLine}`;
-			yield ignoreEachLine(options, propsStr);
+			yield ignoreEachLine(options.typescript, options.template, propsStr);
 			yield `})${endOfLine}`;
 			ctx.inheritedAttrVars.add(restsVar);
 		}
@@ -534,72 +528,4 @@ function hasVBindAttrs(
 			&& prop.exp?.loc.source === '$attrs'
 		)
 	);
-}
-
-/**
- * Puts a `@ts-ignore` before each line of the code: a directive covers one line, and the lines cannot be
- * joined, as their breaks end `//` comments and statements.
- */
-function ignoreEachLine(options: TemplateCodegenOptions, code: string) {
-	return prepareForDirectives(options, code).replace(/(?<=^|\n)(?=[^\r\n])/g, `// @ts-ignore${newLine}`);
-}
-
-const commentRE = /\/\/.*|\/\*[^]*?\*\//g;
-
-/**
- * Rewrites what keeps a directive before each line from covering the code:
- * - a template literal or a string that spans lines, as a line that starts inside one cannot get a directive.
- *   It is written again from its value on one line, which keeps its type;
- * - a block comment that spans lines, for the same reason. It is written on one line, and a line break follows
- *   it, as such a comment ends a statement like a line break does;
- * - `@ts-expect-error` in a comment, which becomes `@ts-ignore`: the code may not have the expected error
- *   when it is checked against other types, and an expectation that is not met is an error itself.
- */
-function prepareForDirectives(options: TemplateCodegenOptions, text: string) {
-	if (!/`|\\\r?\n|\/\*|@ts-expect-error/.test(text)) {
-		return text;
-	}
-
-	const { typescript: ts } = options;
-	const prefix = `({`;
-	const suffix = `})`;
-	const ast = getTypeScriptAST(ts, options.template, `${prefix}${text}${suffix}`);
-	// the tokens that can contain what looks like a comment
-	const tokens: TextRange<ts.LiteralLikeNode>[] = [];
-	const visit = (node: ts.Node) => {
-		if (
-			node.kind === ts.SyntaxKind.StringLiteral
-			|| node.kind === ts.SyntaxKind.RegularExpressionLiteral
-			|| node.kind >= ts.SyntaxKind.FirstTemplateToken && node.kind <= ts.SyntaxKind.LastTemplateToken
-		) {
-			tokens.push(getStartEnd(ts, node as ts.LiteralLikeNode, ast));
-		}
-		else {
-			ts.forEachChild(node, visit);
-		}
-	};
-	visit(ast);
-
-	const rewriteComments = (code: string) =>
-		code.replace(
-			commentRE,
-			comment =>
-				(comment.includes(newLine) ? comment.replace(/\r?\n/g, ' ') + newLine : comment)
-					.replace(/@ts-expect-error/g, '@ts-ignore'),
-		);
-	let result = '';
-	let offset = 0;
-	for (const { node, start, end } of tokens.sort((a, b) => a.start - b.start)) {
-		let token = ast.text.slice(start, end);
-		if (token.includes(newLine) && !node.isUnterminated) {
-			const value = JSON.stringify(node.text);
-			token = node.kind === ts.SyntaxKind.StringLiteral
-				? value
-				// between the delimiters of the token: a backtick or `}`, and a backtick or `${`
-				: token[0] + value.slice(1, -1).replace(/[`$]/g, '\\$&') + (token.endsWith('`') ? '`' : '${');
-		}
-		result += rewriteComments(ast.text.slice(offset, start)) + token;
-		offset = end;
-	}
-	return (result + rewriteComments(ast.text.slice(offset))).slice(prefix.length, -suffix.length);
 }
