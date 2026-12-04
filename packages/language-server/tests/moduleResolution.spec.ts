@@ -1,9 +1,10 @@
 import type { TextDocument } from '@volar/language-server';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('#5818 clears missing module error after renaming to an existing filename', async () => {
 	const server = await getLanguageServer();
@@ -21,21 +22,21 @@ import Comp from './module-rename-comp-renamed.vue'
 	const document = await openDocument(server, mainPath, mainContent);
 
 	const diagnosticsBefore = await getSemanticDiagnostics(server, document.uri);
-	expect(diagnosticsBefore.some(diagnostic => diagnostic.code === 2307)).toBe(true);
+	assert.strictEqual(diagnosticsBefore.some(diagnostic => diagnostic.code === 2307), true);
 
 	fs.renameSync(oldComponentPath, newComponentPath);
 	createdFiles.push(newComponentPath);
 
-	await expect.poll(
-		async () => {
-			const diagnosticsAfter = await getSemanticDiagnostics(server, document.uri);
-			return diagnosticsAfter.some(diagnostic => diagnostic.code === 2307);
-		},
-		{
-			interval: 100,
-			timeout: 5000,
-		},
-	).toBe(false);
+	// what `expect.poll(..., { interval: 100, timeout: 5000 }).toBe(false)` did
+	let stillUnresolved = true;
+	for (const deadline = Date.now() + 5000; stillUnresolved && Date.now() < deadline;) {
+		const diagnosticsAfter = await getSemanticDiagnostics(server, document.uri);
+		stillUnresolved = diagnosticsAfter.some(diagnostic => diagnostic.code === 2307);
+		if (stillUnresolved) {
+			await new Promise(resolve => setTimeout(resolve, 100));
+		}
+	}
+	assert.strictEqual(stillUnresolved, false);
 });
 
 test('resolves module names with the owning project in a multi-project session', async () => {
@@ -59,9 +60,10 @@ test('resolves module names with the owning project in a multi-project session',
 		command: '_vue:resolveModuleName',
 		arguments: [secondProjectFile, '@2/fixture'],
 	});
-	expect(res.success).toBe(true);
+	assert.strictEqual(res.success, true);
 	// to lower case for fixing windows path
-	expect(res.body?.replace(/\\/g, '/').toLowerCase()).toBe(
+	assert.strictEqual(
+		res.body?.replace(/\\/g, '/').toLowerCase(),
 		path.join(testWorkspacePath, 'tsconfigProject2', 'fixture.ts').replace(/\\/g, '/').toLowerCase(),
 	);
 });
@@ -106,6 +108,6 @@ async function getSemanticDiagnostics(server: Awaited<ReturnType<typeof getLangu
 			file: URI.parse(uri).fsPath,
 		},
 	});
-	expect(res.success).toBe(true);
+	assert.strictEqual(res.success, true);
 	return res.body as any[];
 }

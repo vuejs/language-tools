@@ -1,10 +1,11 @@
 import { createUriMap, type LanguageServiceContext } from '@volar/language-service';
 import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import * as ts from 'typescript';
-import { describe, expect, it } from 'vitest';
 import { URI } from 'vscode-uri';
-import { getAttrNameCasing, getTagNameCasing } from '../lib/nameCasing';
-import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing';
+import { getAttrNameCasing, getTagNameCasing } from '../lib/nameCasing.js';
+import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing.js';
 
 const vueLanguagePlugin = createVueLanguagePlugin<URI>(
 	ts,
@@ -32,10 +33,10 @@ describe('nameCasing detection', () => {
 		const uri = URI.parse('file:///tagCasing.vue');
 
 		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><MyComp /></template>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(1 satisfies TagNameCasing.Pascal);
+		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
 
 		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><my-comp /></template>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(0 satisfies TagNameCasing.Kebab);
+		assert.strictEqual(await getTagNameCasing(context, uri), 0 satisfies TagNameCasing.Kebab);
 	});
 
 	it('attr casing follows template edits', async () => {
@@ -43,10 +44,10 @@ describe('nameCasing detection', () => {
 		const uri = URI.parse('file:///attrCasing.vue');
 
 		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><MyComp :fooBar="1" /></template>`), 'vue');
-		expect(await getAttrNameCasing(context, uri)).toBe(1 satisfies AttrNameCasing.Camel);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 
 		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><MyComp :foo-bar="1" /></template>`), 'vue');
-		expect(await getAttrNameCasing(context, uri)).toBe(0 satisfies AttrNameCasing.Kebab);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 0 satisfies AttrNameCasing.Kebab);
 	});
 
 	it('detection recovers after the first query saw no template block', async () => {
@@ -54,8 +55,8 @@ describe('nameCasing detection', () => {
 		const uri = URI.parse('file:///noTemplate.vue');
 
 		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<script setup lang="ts">const a = 1;</script>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(1 satisfies TagNameCasing.Pascal);
-		expect(await getAttrNameCasing(context, uri)).toBe(1 satisfies AttrNameCasing.Camel);
+		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 
 		language.scripts.set(
 			uri,
@@ -64,11 +65,11 @@ describe('nameCasing detection', () => {
 			),
 			'vue',
 		);
-		expect(await getTagNameCasing(context, uri)).toBe(0 satisfies TagNameCasing.Kebab);
-		expect(await getAttrNameCasing(context, uri)).toBe(0 satisfies AttrNameCasing.Kebab);
+		assert.strictEqual(await getTagNameCasing(context, uri), 0 satisfies TagNameCasing.Kebab);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 0 satisfies AttrNameCasing.Kebab);
 
 		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<script setup lang="ts">const a = 1;</script>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(1 satisfies TagNameCasing.Pascal);
-		expect(await getAttrNameCasing(context, uri)).toBe(1 satisfies AttrNameCasing.Camel);
+		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 	});
 });

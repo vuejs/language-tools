@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as ts from 'typescript';
-import { expect, test } from 'vitest';
-import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index';
+import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index.js';
 
 test('mappings within a hyphenated directive name cover the whole name', () => {
 	const language = createLanguage<string>(
@@ -30,8 +31,8 @@ import { vOnClickOutside } from '@vueuse/components';
 		.filter(ranges => ranges.length && ranges.every(([rangeStart, rangeEnd]) => rangeStart >= start && rangeEnd <= end))
 		.map(ranges => [Math.min(...ranges.map(range => range[0])), Math.max(...ranges.map(range => range[1]))]);
 
-	expect(spans.length).toBeGreaterThan(1);
+	assert.ok(spans.length > 1);
 	for (const span of spans) {
-		expect(span).toEqual([start, end]);
+		assert.deepStrictEqual(span, [start, end]);
 	}
 });

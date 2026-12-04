@@ -1,4 +1,4 @@
-import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment';
+import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
 import {
 	createLanguage,
 	createLanguageService,
@@ -7,10 +7,11 @@ import {
 	type LanguageServicePlugin,
 } from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import * as ts from 'typescript';
-import { describe, expect, it } from 'vitest';
 import { URI } from 'vscode-uri';
-import { createVueLanguageServicePlugins } from '../..';
+import { createVueLanguageServicePlugins } from '../../index.js';
 
 // TODO: migrate to @volar/kit
 export function createAutoInserter(
@@ -85,7 +86,7 @@ export function defineAutoInsertTest(options: {
 				options.languageId,
 				options.cursor,
 			);
-			expect(snippet).toBe(options.output);
+			assert.strictEqual(snippet, options.output);
 		});
 	});
 }

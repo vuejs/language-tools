@@ -1,8 +1,9 @@
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
-import * as oniguruma from 'vscode-oniguruma';
-import * as textmate from 'vscode-textmate';
+// UMD modules: Node finds no named exports in them, only the default one
+import oniguruma from 'vscode-oniguruma';
+import textmate from 'vscode-textmate';
 
 export interface GrammarSvgOptions {
 	/** Grammars to load besides `contributes.grammars` (their scope name is read from the file). */

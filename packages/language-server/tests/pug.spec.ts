@@ -1,7 +1,8 @@
 import { DocumentHighlightRequest } from '@volar/language-server';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 // The `div` that Pug adds to `.foo` is not in the template: no code may map to the char before it.
 test('Implicit div of pug class literal maps nowhere', async () => {
@@ -25,13 +26,13 @@ const count = 1;
 			command: 'definition',
 			arguments: { file: uri.fsPath, position: offset },
 		});
-		expect(definition.body ?? []).toEqual([]);
+		assert.deepStrictEqual(definition.body ?? [], []);
 
 		const highlights = await server.vueserver.connection.sendRequest(DocumentHighlightRequest.type, {
 			textDocument: { uri: document.uri },
 			position: document.positionAt(offset),
 		});
-		expect(highlights ?? []).toEqual([]);
+		assert.deepStrictEqual(highlights ?? [], []);
 	}
 	finally {
 		await server.close(document.uri);

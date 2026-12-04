@@ -1,29 +1,30 @@
 import { proxyCreateProgram } from '@volar/typescript';
 import * as core from '@vue/language-core';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { test } from 'node:test';
 import * as ts from 'typescript';
-import { expect, test } from 'vitest';
 
 const normalizePath = (filename: string) => filename.replace(/\\/g, '/');
 const normalizeNewline = (text: string) => text.replace(/\r\n/g, '\n');
 const windowsPathRE = /\\/g;
 
 defineDtsEmitTests(
-	path.resolve(__dirname, '../../../test-workspace/component-meta'),
+	path.resolve(import.meta.dirname, '../../../test-workspace/component-meta'),
 );
 defineDtsEmitTests(
-	path.resolve(__dirname, '../../../test-workspace/dts/jsx-slots'),
+	path.resolve(import.meta.dirname, '../../../test-workspace/dts/jsx-slots'),
 	true,
 );
 defineDtsEmitTests(
-	path.resolve(__dirname, '../../../test-workspace/dts/js-script-setup'),
+	path.resolve(import.meta.dirname, '../../../test-workspace/dts/js-script-setup'),
 	true,
 	emitted => {
 		// the codegen of a JS component declares only what its `lang="ts"` twin declares; the declaration emit of
 		// JavaScript orders the statements in its own way
 		const lines = (file: string) => emitted.get(file)?.split('\n').sort();
-		expect(lines('runtime-props.vue.d.ts')).toEqual(lines('runtime-props-ts.vue.d.ts'));
+		assert.deepStrictEqual(lines('runtime-props.vue.d.ts'), lines('runtime-props-ts.vue.d.ts'));
 	},
 );
 
@@ -65,7 +66,9 @@ function defineDtsEmitTests(
 		);
 		return [vueLanguagePlugin];
 	});
-	const program = createProgram(options);
+	// built by the first test that needs it: the runner loads every spec file before it runs any test
+	let program_: ts.Program | undefined;
+	const getProgram = () => program_ ??= createProgram(options);
 
 	for (const intputFile of options.rootNames) {
 		if (intputFile.endsWith('.d.ts')) {
@@ -76,19 +79,22 @@ function defineDtsEmitTests(
 			: intputFile.endsWith('.tsx')
 			? intputFile.slice(0, -'.tsx'.length) + '.d.ts'
 			: intputFile + '.d.ts';
-		test(`Input: ${shortenPath(intputFile)}, Output: ${shortenPath(expectedOutputFile)}`, () => {
+		test(`Input: ${shortenPath(intputFile)}, Output: ${shortenPath(expectedOutputFile)}`, t => {
 			let outputText: string | undefined;
-			const sourceFile = program.getSourceFile(intputFile);
-			program.emit(
+			const sourceFile = getProgram().getSourceFile(intputFile);
+			getProgram().emit(
 				sourceFile,
 				(outputFile, text) => {
-					expect(outputFile.replace(windowsPathRE, '/')).toBe(expectedOutputFile.replace(windowsPathRE, '/'));
+					assert.strictEqual(outputFile.replace(windowsPathRE, '/'), expectedOutputFile.replace(windowsPathRE, '/'));
 					outputText = text;
 				},
 				undefined,
 				true,
 			);
-			expect(outputText ? normalizeNewline(outputText) : undefined).toMatchSnapshot();
+			// recorded in dts.spec.ts.snapshot (`--test-update-snapshots` rewrites it), as raw text to keep it reviewable
+			t.assert.snapshot(outputText ? normalizeNewline(outputText) : undefined, {
+				serializers: [value => value === undefined ? 'undefined' : value],
+			});
 		});
 	}
 
@@ -97,19 +103,19 @@ function defineDtsEmitTests(
 	test(`Self-contained d.ts emit: ${shortenPath(workspace)}`, () => {
 		const emitted = new Map<string, string>();
 		for (const inputFile of options.rootNames) {
-			const sourceFile = program.getSourceFile(inputFile);
-			program.emit(
+			const sourceFile = getProgram().getSourceFile(inputFile);
+			getProgram().emit(
 				sourceFile,
 				(outputFile, text) => emitted.set(normalizePath(outputFile), text),
 				undefined,
 				true,
 			);
 		}
-		expect(emitted.size).toBeGreaterThan(0);
+		assert.ok(emitted.size > 0);
 		for (const [file, text] of emitted) {
-			expect(text).not.toContain('/// <reference');
+			assert.ok(!text.includes('/// <reference'));
 			const exportedInternals = text.split('\n').filter(line => /^export\b(?!\s+default\b).*\b__VLS_/.test(line));
-			expect(exportedInternals, shortenPath(file)).toEqual([]);
+			assert.deepStrictEqual(exportedInternals, [], shortenPath(file));
 		}
 		assertEmitted?.(new Map([...emitted].map(([file, text]) => [path.basename(file), normalizeNewline(text)])));
 
@@ -139,7 +145,7 @@ function defineDtsEmitTests(
 				message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
 			}))
 			.filter(({ message }) => /Cannot find (name|namespace) '__VLS_/.test(message));
-		expect(danglingReferences).toEqual([]);
+		assert.deepStrictEqual(danglingReferences, []);
 	});
 }
 

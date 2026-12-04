@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(import.meta.dirname, '..');
 const upstream: { adapted: { repo: string; path: string; adaptedIn: string; commit: string }[] } = JSON.parse(
 	fs.readFileSync(path.resolve(root, 'scripts/upstream.json'), 'utf8'),
 );
@@ -11,6 +12,6 @@ const upstream: { adapted: { repo: string; path: string; adaptedIn: string; comm
 // When this fails: port what applies from that commit, then note it in the adapted file's header.
 for (const { repo, path: upstreamPath, adaptedIn, commit } of upstream.adapted) {
 	test(`${adaptedIn} is based on the latest ${repo}/${upstreamPath}`, () => {
-		expect(fs.readFileSync(path.resolve(root, adaptedIn), 'utf8')).toContain(commit);
+		assert.ok(fs.readFileSync(path.resolve(root, adaptedIn), 'utf8').includes(commit));
 	});
 }

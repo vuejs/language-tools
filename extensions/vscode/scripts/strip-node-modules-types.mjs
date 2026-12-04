@@ -2,8 +2,8 @@
 // (ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING). Monogram is a github dependency authored in
 // TypeScript, so register an in-thread load hook that strips those files ourselves — only `.ts`
 // under node_modules; everything else falls through to Node's default loader. Used by
-// `gen:grammar` via `node --import`. (Strip-only, like Node's own loader: Monogram uses erasable
-// syntax, since it runs under bare `node` in its own repo.)
+// `gen:grammar` and the test scripts via `node --import`. (Strip-only, like Node's own loader:
+// Monogram uses erasable syntax, since it runs under bare `node` in its own repo.)
 import { readFileSync } from 'node:fs';
 import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';

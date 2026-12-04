@@ -1,7 +1,9 @@
 import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions, type Language } from '@vue/language-core';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import * as ts from 'typescript';
-import { describe, expect, test } from 'vitest';
-import plugin from '../src/reactivityAnalysisPlugin';
+// the built file: its source ends in `export =`, which Node's type stripping does not take
+import plugin from '../out/reactivityAnalysisPlugin.js';
 
 const source = `<script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue';
@@ -21,11 +23,11 @@ describe('getReactivityAnalysis', () => {
 		const { analyze, projects } = createSession(['/a/App.vue', '/b/App.vue']);
 
 		const a = analyze('/a/App.vue', countOffset);
-		expect(a?.dependentRanges.length).toBeGreaterThan(0);
+		assert.ok(a?.dependentRanges.length > 0);
 
 		// Same source in another project, so the same signal is expected
-		expect(analyze('/b/App.vue', countOffset)).toEqual(a);
-		expect(projects.get('/a/App.vue')!.requestedFileNames).not.toContain('/b/App.vue');
+		assert.deepStrictEqual(analyze('/b/App.vue', countOffset), a);
+		assert.ok(!projects.get('/a/App.vue')!.requestedFileNames.includes('/b/App.vue'));
 	});
 });
 

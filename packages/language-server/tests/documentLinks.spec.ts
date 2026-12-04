@@ -1,10 +1,11 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Document links', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestDocumentLinks(
 			'fixture.vue',
 			'vue',
@@ -32,75 +33,74 @@ test('Document links', async () => {
 			</style>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  {
-		    "range": {
-		      "end": {
-		        "character": 42,
-		        "line": 3,
-		      },
-		      "start": {
-		        "character": 32,
-		        "line": 3,
-		      },
-		    },
-		    "target": "file://\${testWorkspacePath}/fixture.vue#L12%2C15-L12%2C25",
-		  },
-		  {
-		    "range": {
-		      "end": {
-		        "character": 41,
-		        "line": 4,
-		      },
-		      "start": {
-		        "character": 32,
-		        "line": 4,
-		      },
-		    },
-		    "target": "file://\${testWorkspacePath}/fixture.vue#L13%2C15-L13%2C24",
-		  },
-		  {
-		    "range": {
-		      "end": {
-		        "character": 41,
-		        "line": 4,
-		      },
-		      "start": {
-		        "character": 32,
-		        "line": 4,
-		      },
-		    },
-		    "target": "file://\${testWorkspacePath}/fixture.vue#L14%2C16-L14%2C25",
-		  },
-		  {
-		    "range": {
-		      "end": {
-		        "character": 39,
-		        "line": 5,
-		      },
-		      "start": {
-		        "character": 32,
-		        "line": 5,
-		      },
-		    },
-		    "target": "file://\${testWorkspacePath}/fixture.vue#L15%2C38-L15%2C45",
-		  },
-		  {
-		    "range": {
-		      "end": {
-		        "character": 23,
-		        "line": 10,
-		      },
-		      "start": {
-		        "character": 16,
-		        "line": 10,
-		      },
-		    },
-		    "target": "file://\${testWorkspacePath}/fixture.vue#L19%2C4-L19%2C12",
-		  },
-		]
-	`);
+			{
+				range: {
+					end: {
+						character: 42,
+						line: 3,
+					},
+					start: {
+						character: 32,
+						line: 3,
+					},
+				},
+				target: 'file://${testWorkspacePath}/fixture.vue#L12%2C15-L12%2C25',
+			},
+			{
+				range: {
+					end: {
+						character: 41,
+						line: 4,
+					},
+					start: {
+						character: 32,
+						line: 4,
+					},
+				},
+				target: 'file://${testWorkspacePath}/fixture.vue#L13%2C15-L13%2C24',
+			},
+			{
+				range: {
+					end: {
+						character: 41,
+						line: 4,
+					},
+					start: {
+						character: 32,
+						line: 4,
+					},
+				},
+				target: 'file://${testWorkspacePath}/fixture.vue#L14%2C16-L14%2C25',
+			},
+			{
+				range: {
+					end: {
+						character: 39,
+						line: 5,
+					},
+					start: {
+						character: 32,
+						line: 5,
+					},
+				},
+				target: 'file://${testWorkspacePath}/fixture.vue#L15%2C38-L15%2C45',
+			},
+			{
+				range: {
+					end: {
+						character: 23,
+						line: 10,
+					},
+					start: {
+						character: 16,
+						line: 10,
+					},
+				},
+				target: 'file://${testWorkspacePath}/fixture.vue#L19%2C4-L19%2C12',
+			},
+		],
+	);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -118,8 +118,8 @@ async function requestDocumentLinks(fileName: string, languageId: string, conten
 	let document = await prepareDocument(fileName, languageId, content);
 
 	const documentLinks = await server.vueserver.sendDocumentLinkRequest(document.uri);
-	expect(documentLinks).toBeDefined();
-	expect(documentLinks!.length).greaterThan(0);
+	assert.notStrictEqual(documentLinks, undefined);
+	assert.ok(documentLinks!.length > 0);
 
 	for (const documentLink of documentLinks!) {
 		documentLink.target = 'file://${testWorkspacePath}'

@@ -1,10 +1,12 @@
 import { DocumentDropRequest, type TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { dedent } from '../../../tests/dedent.ts';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Add dropped component to existing components option', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestDocumentDrop(
 			'tsconfigProject/fixture.vue',
 			`
@@ -21,49 +23,50 @@ test('Add dropped component to existing components option', async () => {
 			`,
 			'tsconfigProject/empty.vue',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "additionalEdit": {
-		    "changes": {
-		      "file://\${testWorkspacePath}/tsconfigProject/fixture.vue": [
-		        {
-		          "newText": "
-		import Empty from './empty.vue'",
-		          "range": {
-		            "end": {
-		              "character": 31,
-		              "line": 3,
-		            },
-		            "start": {
-		              "character": 31,
-		              "line": 3,
-		            },
-		          },
-		        },
-		        {
-		          "newText": ", Empty",
-		          "range": {
-		            "end": {
-		              "character": 21,
-		              "line": 6,
-		            },
-		            "start": {
-		              "character": 21,
-		              "line": 6,
-		            },
-		          },
-		        },
-		      ],
-		    },
-		  },
-		  "insertText": "<Empty$0 />",
-		  "insertTextFormat": 2,
-		}
-	`);
+			additionalEdit: {
+				changes: {
+					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
+						{
+							newText: dedent`
+
+								import Empty from './empty.vue'
+							`,
+							range: {
+								end: {
+									character: 31,
+									line: 3,
+								},
+								start: {
+									character: 31,
+									line: 3,
+								},
+							},
+						},
+						{
+							newText: ', Empty',
+							range: {
+								end: {
+									character: 21,
+									line: 6,
+								},
+								start: {
+									character: 21,
+									line: 6,
+								},
+							},
+						},
+					],
+				},
+			},
+			insertText: '<Empty$0 />',
+			insertTextFormat: 2,
+		},
+	);
 });
 
 test('Add components option for dropped component', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestDocumentDrop(
 			'tsconfigProject/fixture.vue',
 			`
@@ -79,50 +82,53 @@ test('Add components option for dropped component', async () => {
 			`,
 			'tsconfigProject/empty.vue',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "additionalEdit": {
-		    "changes": {
-		      "file://\${testWorkspacePath}/tsconfigProject/fixture.vue": [
-		        {
-		          "newText": "
-		import Empty from './empty.vue'",
-		          "range": {
-		            "end": {
-		              "character": 41,
-		              "line": 4,
-		            },
-		            "start": {
-		              "character": 41,
-		              "line": 4,
-		            },
-		          },
-		        },
-		        {
-		          "newText": ",
-						components: { Empty }",
-		          "range": {
-		            "end": {
-		              "character": 19,
-		              "line": 7,
-		            },
-		            "start": {
-		              "character": 19,
-		              "line": 7,
-		            },
-		          },
-		        },
-		      ],
-		    },
-		  },
-		  "insertText": "<Empty$0 />",
-		  "insertTextFormat": 2,
-		}
-	`);
+			additionalEdit: {
+				changes: {
+					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
+						{
+							newText: dedent`
+
+								import Empty from './empty.vue'
+							`,
+							range: {
+								end: {
+									character: 41,
+									line: 4,
+								},
+								start: {
+									character: 41,
+									line: 4,
+								},
+							},
+						},
+						{
+							newText: dedent`
+								,
+												components: { Empty }
+							`,
+							range: {
+								end: {
+									character: 19,
+									line: 7,
+								},
+								start: {
+									character: 19,
+									line: 7,
+								},
+							},
+						},
+					],
+				},
+			},
+			insertText: '<Empty$0 />',
+			insertTextFormat: 2,
+		},
+	);
 });
 
 test('Add components option for dropped component with script setup', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestDocumentDrop(
 			'tsconfigProject/fixture.vue',
 			`
@@ -141,46 +147,49 @@ test('Add components option for dropped component with script setup', async () =
 			`,
 			'tsconfigProject/empty.vue',
 		),
-	).toMatchInlineSnapshot(`
 		{
-		  "additionalEdit": {
-		    "changes": {
-		      "file://\${testWorkspacePath}/tsconfigProject/fixture.vue": [
-		        {
-		          "newText": "
-		import Empty from './empty.vue'",
-		          "range": {
-		            "end": {
-		              "character": 29,
-		              "line": 8,
-		            },
-		            "start": {
-		              "character": 29,
-		              "line": 8,
-		            },
-		          },
-		        },
-		        {
-		          "newText": ",
-						components: { Empty }",
-		          "range": {
-		            "end": {
-		              "character": 23,
-		              "line": 3,
-		            },
-		            "start": {
-		              "character": 23,
-		              "line": 3,
-		            },
-		          },
-		        },
-		      ],
-		    },
-		  },
-		  "insertText": "<Empty$0 />",
-		  "insertTextFormat": 2,
-		}
-	`);
+			additionalEdit: {
+				changes: {
+					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
+						{
+							newText: dedent`
+
+								import Empty from './empty.vue'
+							`,
+							range: {
+								end: {
+									character: 29,
+									line: 8,
+								},
+								start: {
+									character: 29,
+									line: 8,
+								},
+							},
+						},
+						{
+							newText: dedent`
+								,
+												components: { Empty }
+							`,
+							range: {
+								end: {
+									character: 23,
+									line: 3,
+								},
+								start: {
+									character: 23,
+									line: 3,
+								},
+							},
+						},
+					],
+				},
+			},
+			insertText: '<Empty$0 />',
+			insertTextFormat: 2,
+		},
+	);
 });
 
 test('Add dropped component to components option without reprinting it', async () => {
@@ -209,13 +218,11 @@ export default defineComponent({
 	) {
 		text = text.slice(0, document.offsetAt(range.start)) + newText + text.slice(document.offsetAt(range.end));
 	}
-	expect(text).toContain(
-		`	components: {
+	assert.ok(text.includes(`	components: {
 		// shown on every page
 		Foo,
 		Empty,
-	},`,
-	);
+	},`));
 });
 
 test('Skip dropped component in SFC without script', async () => {
@@ -231,7 +238,7 @@ test('Skip dropped component in SFC without script', async () => {
 			value: URI.file(`${testWorkspacePath}/tsconfigProject/empty.vue`).toString(),
 		}],
 	});
-	expect(edit).toBeNull();
+	assert.strictEqual(edit, null);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -246,7 +253,7 @@ afterEach(async () => {
 
 async function requestDocumentDrop(fileName: string, content: string, droppedFileName: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();
@@ -260,7 +267,7 @@ async function requestDocumentDrop(fileName: string, content: string, droppedFil
 			value: URI.file(`${testWorkspacePath}/${droppedFileName}`).toString(),
 		}],
 	});
-	expect(edit?.additionalEdit?.changes).toBeDefined();
+	assert.notStrictEqual(edit?.additionalEdit?.changes, undefined);
 
 	for (const [uri, edits] of Object.entries(edit!.additionalEdit!.changes!)) {
 		delete edit!.additionalEdit!.changes![uri];

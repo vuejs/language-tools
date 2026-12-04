@@ -1,48 +1,47 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('TS to vue', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture1.ts', 'typescript', `import C|omponent from './empty.vue';`),
-	).toMatchInlineSnapshot(`
 		[
-		  {
-		    "end": {
-		      "line": 1,
-		      "offset": 1,
-		    },
-		    "file": "\${testWorkspacePath}/tsconfigProject/empty.vue",
-		    "start": {
-		      "line": 1,
-		      "offset": 1,
-		    },
-		  },
-		]
-	`);
-	expect(
+			{
+				end: {
+					line: 1,
+					offset: 1,
+				},
+				file: '${testWorkspacePath}/tsconfigProject/empty.vue',
+				start: {
+					line: 1,
+					offset: 1,
+				},
+			},
+		],
+	);
+	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture2.ts', 'typescript', `import Component from '|./empty.vue';`),
-	).toMatchInlineSnapshot(`
 		[
-		  {
-		    "end": {
-		      "line": 1,
-		      "offset": 1,
-		    },
-		    "file": "\${testWorkspacePath}/tsconfigProject/empty.vue",
-		    "start": {
-		      "line": 1,
-		      "offset": 1,
-		    },
-		  },
-		]
-	`);
+			{
+				end: {
+					line: 1,
+					offset: 1,
+				},
+				file: '${testWorkspacePath}/tsconfigProject/empty.vue',
+				start: {
+					line: 1,
+					offset: 1,
+				},
+			},
+		],
+	);
 });
 
 test('Alias path', async () => {
 	await prepareDocument('tsconfigProject/foo.ts', 'typescript', `export const foo = 'foo';`);
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -52,29 +51,28 @@ test('Alias path', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  {
-		    "contextEnd": {
-		      "line": 1,
-		      "offset": 26,
-		    },
-		    "contextStart": {
-		      "line": 1,
-		      "offset": 1,
-		    },
-		    "end": {
-		      "line": 1,
-		      "offset": 17,
-		    },
-		    "file": "\${testWorkspacePath}/tsconfigProject/foo.ts",
-		    "start": {
-		      "line": 1,
-		      "offset": 14,
-		    },
-		  },
-		]
-	`);
+			{
+				contextEnd: {
+					line: 1,
+					offset: 26,
+				},
+				contextStart: {
+					line: 1,
+					offset: 1,
+				},
+				end: {
+					line: 1,
+					offset: 17,
+				},
+				file: '${testWorkspacePath}/tsconfigProject/foo.ts',
+				start: {
+					line: 1,
+					offset: 14,
+				},
+			},
+		],
+	);
 });
 
 test('#2600', async () => {
@@ -91,7 +89,7 @@ test('#2600', async () => {
 		</script>
 	`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -101,21 +99,20 @@ test('#2600', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  {
-		    "end": {
-		      "line": 8,
-		      "offset": 3,
-		    },
-		    "file": "\${testWorkspacePath}/tsconfigProject/foo.vue",
-		    "start": {
-		      "line": 7,
-		      "offset": 3,
-		    },
-		  },
-		]
-	`);
+			{
+				end: {
+					line: 8,
+					offset: 3,
+				},
+				file: '${testWorkspacePath}/tsconfigProject/foo.vue',
+				start: {
+					line: 7,
+					offset: 3,
+				},
+			},
+		],
+	);
 });
 
 test('#6252', async () => {
@@ -125,7 +122,7 @@ test('#6252', async () => {
 		`import Foo from './empty.vue'; export { Foo };`,
 	);
 
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -138,21 +135,20 @@ test('#6252', async () => {
 			</template>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  {
-		    "end": {
-		      "line": 1,
-		      "offset": 1,
-		    },
-		    "file": "\${testWorkspacePath}/tsconfigProject/empty.vue",
-		    "start": {
-		      "line": 1,
-		      "offset": 1,
-		    },
-		  },
-		]
-	`);
+			{
+				end: {
+					line: 1,
+					offset: 1,
+				},
+				file: '${testWorkspacePath}/tsconfigProject/empty.vue',
+				start: {
+					line: 1,
+					offset: 1,
+				},
+			},
+		],
+	);
 });
 
 test('Narrowed setup binding', async () => {
@@ -194,7 +190,7 @@ div { color: v-bind(|maybe); }
 		]
 	) {
 		const definitions = await requestDefinition('tsconfigProject/fixture.vue', 'vue', content);
-		expect(definitions.map(({ file, start, end }: any) => ({ end, file, start }))).toEqual(declaration);
+		assert.deepStrictEqual(definitions.map(({ file, start, end }: any) => ({ end, file, start })), declaration);
 	}
 });
 
@@ -223,8 +219,8 @@ export default {
 	const positions = async (content: string) =>
 		(await requestDefinition('tsconfigProject/fixture.vue', 'vue', content))
 			.map(({ start }: any) => `${start.line}:${start.offset}`);
-	expect(await positions(content.replace('<div v-my-dir', '<div |v-my-dir'))).toEqual(['4:16']);
-	expect(await positions(content.replace('v-focus', '|v-focus'))).toEqual(['4:23']);
+	assert.deepStrictEqual(await positions(content.replace('<div v-my-dir', '<div |v-my-dir')), ['4:16']);
+	assert.deepStrictEqual(await positions(content.replace('v-focus', '|v-focus')), ['4:23']);
 });
 
 test('Directive of a setup binding', async () => {
@@ -236,15 +232,16 @@ const vMyDir = { mounted() {} };
 	<div |v-my-dir></div>
 </template>
 `;
-	expect(
+	assert.deepStrictEqual(
 		(await requestDefinition('tsconfigProject/fixture.vue', 'vue', content))
 			.map(({ start }: any) => `${start.line}:${start.offset}`),
-	).toEqual(['2:7']);
+		['2:7'],
+	);
 });
 
 async function requestDefinition(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();
@@ -258,7 +255,7 @@ async function requestDefinition(fileName: string, languageId: string, content: 
 			position: offset,
 		},
 	});
-	expect(res.success).toBe(true);
+	assert.strictEqual(res.success, true);
 
 	for (const ref of res.body) {
 		ref.file = '${testWorkspacePath}' + ref.file.slice(testWorkspacePath.length);

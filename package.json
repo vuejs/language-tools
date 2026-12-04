@@ -5,8 +5,8 @@
 		"build": "tsc -b",
 		"watch": "tsc -b -w",
 		"watch:ext": "node extensions/vscode/scripts/write-plugins.ts --dev && npm run watch",
-		"test": "npm run build && vitest run",
-		"test:grammar": "vitest run extensions/vscode/tests/grammar.spec.ts extensions/vscode/tests/vue-highlight.spec.ts",
+		"test": "npm run build && node --test --test-isolation=none --test-concurrency=1 --import ./extensions/vscode/scripts/strip-node-modules-types.mjs \"packages/*/tests/**/*.spec.ts\" \"extensions/*/tests/**/*.spec.ts\" \"tests/**/*.spec.ts\"",
+		"test:grammar": "node --test --test-isolation=none --test-concurrency=1 --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts extensions/vscode/tests/vue-highlight.spec.ts",
 		"gen:grammar": "node --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/scripts/generate-grammar.ts && dprint fmt \"extensions/vscode/syntaxes/vue*.tmLanguage.json\" \"extensions/vscode/languages/vue-language-configuration.json\"",
 		"format": "dprint fmt",
 		"lint": "tsslint --project {tsconfig.json,packages/*/tsconfig.json,extensions/*/tsconfig.json}",
@@ -20,7 +20,6 @@
 		"@tsslint/config": "latest",
 		"@typescript-eslint/eslint-plugin": "latest",
 		"dprint": "latest",
-		"typescript": "latest",
-		"vitest": "latest"
+		"typescript": "latest"
 	}
 }
