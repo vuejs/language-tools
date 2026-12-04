@@ -23,7 +23,7 @@
 		}
 	},
 	"dependencies": {
-		"@volar/typescript": "2.4.30",
+		"@volar/typescript": "2.4.32",
 		"@vue/language-core": "workspace:*",
 		"path-browserify": "^1.0.1"
 	},
