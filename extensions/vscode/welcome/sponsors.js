@@ -247,8 +247,7 @@ async function startBubbles() {
 		bubble.addEventListener('pointerleave', () => set(1));
 	}
 	// Start with every bubble that can still be on its way (the slowest one sets how far back to look),
-	// then let each next one go when its time comes. After the page was hidden, the missed ones are
-	// put where they are by now.
+	// then let each next one go when its time comes.
 	let next;
 	const restart = () => {
 		layer.replaceChildren();
@@ -259,16 +258,29 @@ async function startBubbles() {
 		next = Math.floor(Date.now() / every) - Math.ceil((farthest / 16 + 2) * 1000 / every);
 		catchUp();
 	};
+	// A bubble is removed when its animation ends, and that is only noticed while the page is being drawn.
+	// So bubbles are let go only while it is: `drawn` is when the last frame was. When frames come back
+	// after a pause, everything starts over from what the time says, instead of making up for each
+	// bubble that was missed.
+	let drawn = performance.now();
 	const catchUp = () => {
-		if (!document.hidden) {
+		if (!document.hidden && performance.now() - drawn < 1500) {
 			for (const now = Math.floor(Date.now() / every); next <= now; next++) {
 				release(next);
 			}
 		}
 	};
+	const frame = () => {
+		const paused = performance.now() - drawn;
+		drawn = performance.now();
+		if (paused > 3000) {
+			restart();
+		}
+		requestAnimationFrame(frame);
+	};
 	restart();
+	requestAnimationFrame(frame);
 	setInterval(catchUp, 100);
-	document.addEventListener('visibilitychange', catchUp);
 	// A change of view or of the window's size moves everything the paths were computed from.
 	let settle;
 	addEventListener('relayout', restart);
