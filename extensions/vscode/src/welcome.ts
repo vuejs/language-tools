@@ -7,7 +7,6 @@ const popVersion = '3.3.0';
 // of the page and not a site loaded into it. Rewritten with each minor version, like `popVersion`.
 const releaseNotes = {
 	version: '3.4',
-	count: 'This version has 15 features and more than 120 fixes.',
 	url: 'https://github.com/vuejs/language-tools/releases/tag/v3.4.0',
 	// TODO before release: the pictures are in a draft gist; move them next to the published notes.
 	pictures: 'https://gist.githubusercontent.com/johnsoncodehk/24632dd3edba785649165fb73c809dcc/raw/',
@@ -415,15 +414,7 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		<div class="told">
 			${releaseNotes.told.map(item => '<div><h3>' + item.title + '</h3><p>' + item.text + '</p></div>').join('')}
 		</div>
-		<div class="action notes">
-			<div>
-				<h3>That is the short version</h3>
-				<p>${releaseNotes.count} Every one is in the release notes.</p>
-			</div>
-			<div class="buttons">
-				<a class="button" href="${releaseNotes.url}" target="_blank">Read the full release notes</a>
-			</div>
-		</div>
+		<a class="onward" href="${releaseNotes.url}" target="_blank">Read the full release notes</a>
 		<p class="note left aside">New here? <a href="https://www.youtube.com/watch?v=RcPcO4_Ct_U" target="_blank">Watch the
 				video tour</a> of the extension.</p>
 	</section>`;
@@ -1514,18 +1505,33 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 			color: var(--fg);
 		}
 
-		/* The way to the full release notes is what the news leads up to. */
-		.action.notes {
-			padding: 2rem 2.25rem;
+		/* The way to the full release notes: one plain line, large enough to be the next thing to do. */
+		.onward {
+			display: block;
+			padding: 1.4rem 0;
+			border-top: 1px solid var(--line);
+			border-bottom: 1px solid var(--line);
+			font-size: 1.5rem;
+			font-weight: 650;
+			letter-spacing: -0.015em;
+			color: var(--fg);
+			transition: color 0.2s ease, padding 0.2s ease;
 		}
 
-		.action.notes h3 {
-			font-size: 1.7rem;
+		.onward::after {
+			content: "\\2192";
+			float: right;
+			color: var(--green);
+			transition: translate 0.2s ease;
 		}
 
-		.action.notes .button {
-			padding: 1rem 2rem;
-			font-size: 1.15rem;
+		.onward:hover {
+			color: var(--green);
+			text-decoration: none;
+		}
+
+		.onward:hover::after {
+			translate: 6px 0;
 		}
 
 		.aside {
