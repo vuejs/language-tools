@@ -39,8 +39,8 @@ const releaseNotes = {
 			text: 'Tell the type checker which prop <code>v-model</code> binds for a tag. Made for custom elements.',
 		},
 		{
-			title: 'Vapor mode directives',
-			text: 'Custom directives in Vapor components are type-checked in the shape Vue 3.6 calls them.',
+			title: '<code>.prop</code> bindings are checked',
+			text: 'A <code>.prop</code> binding on a native element is checked against the DOM type of that property.',
 		},
 		{
 			title: 'Incremental builds you can trust',
