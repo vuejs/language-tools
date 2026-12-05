@@ -6,6 +6,7 @@ import { afterEach, describe, it } from 'node:test';
 import * as ts from 'typescript';
 import { CompilerOptionsResolver } from '../lib/compilerOptions.js';
 import { createPlugins } from '../lib/plugins.js';
+import type { VueCompilerOptions } from '../lib/types.js';
 
 const PLUGIN_NAME = '@fixture/vue-language-plugin-pug';
 
@@ -50,6 +51,13 @@ function writeNamedPluginPackage(rootDir: string, specifier: string, factoryName
 			? `module.exports = [\n${factories}\n];`
 			: `${factories}\nmodule.exports = ${factoryNames[0]};`,
 	);
+}
+
+function getStrictOptions(
+	{ strictVModel, checkUnknownProps, checkUnknownEvents, checkUnknownDirectives, checkUnknownComponents }:
+		VueCompilerOptions,
+) {
+	return { strictVModel, checkUnknownProps, checkUnknownEvents, checkUnknownDirectives, checkUnknownComponents };
 }
 
 describe('CompilerOptionsResolver', () => {
@@ -157,5 +165,77 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ strictTemplates: true }, tmpDir);
 
 		assert.deepStrictEqual(resolver.build().plugins, []);
+	});
+
+	it('lets a config turn off the strictTemplates of the config it extends', () => {
+		const resolver = new CompilerOptionsResolver(ts, () => undefined);
+		resolver.addConfig({ strictTemplates: true }, '/base');
+		resolver.addConfig({ strictTemplates: false }, '/app');
+
+		assert.deepStrictEqual(getStrictOptions(resolver.build()), {
+			strictVModel: false,
+			checkUnknownProps: false,
+			checkUnknownEvents: false,
+			checkUnknownDirectives: false,
+			checkUnknownComponents: false,
+		});
+	});
+
+	it('lets a config turn on the strictTemplates that the config it extends turns off', () => {
+		const resolver = new CompilerOptionsResolver(ts, () => undefined);
+		resolver.addConfig({ strictTemplates: false }, '/base');
+		resolver.addConfig({ strictTemplates: true }, '/app');
+
+		assert.deepStrictEqual(getStrictOptions(resolver.build()), {
+			strictVModel: true,
+			checkUnknownProps: true,
+			checkUnknownEvents: true,
+			checkUnknownDirectives: true,
+			checkUnknownComponents: true,
+		});
+	});
+
+	it('keeps the options set explicitly over strictTemplates, whichever config sets them', () => {
+		const expected = {
+			strictVModel: true,
+			checkUnknownProps: false,
+			checkUnknownEvents: true,
+			checkUnknownDirectives: true,
+			checkUnknownComponents: true,
+		};
+
+		const setBefore = new CompilerOptionsResolver(ts, () => undefined);
+		setBefore.addConfig({ checkUnknownProps: false, strictTemplates: true }, '/app');
+		assert.deepStrictEqual(getStrictOptions(setBefore.build()), expected);
+
+		const setAfter = new CompilerOptionsResolver(ts, () => undefined);
+		setAfter.addConfig({ strictTemplates: true, checkUnknownProps: false }, '/app');
+		assert.deepStrictEqual(getStrictOptions(setAfter.build()), expected);
+
+		const setInBase = new CompilerOptionsResolver(ts, () => undefined);
+		setInBase.addConfig({ checkUnknownProps: false }, '/base');
+		setInBase.addConfig({ strictTemplates: true }, '/app');
+		assert.deepStrictEqual(getStrictOptions(setInBase.build()), expected);
+
+		const setInApp = new CompilerOptionsResolver(ts, () => undefined);
+		setInApp.addConfig({ strictTemplates: true }, '/base');
+		setInApp.addConfig({ checkUnknownProps: false }, '/app');
+		assert.deepStrictEqual(getStrictOptions(setInApp.build()), expected);
+	});
+
+	it('applies the strictTemplates of an SFC over the options of its project', () => {
+		const project = new CompilerOptionsResolver(ts, () => undefined);
+		project.addConfig({ strictTemplates: true }, '/app');
+
+		const sfc = new CompilerOptionsResolver(ts, () => undefined);
+		sfc.addConfig({ strictTemplates: false }, '/app');
+
+		assert.deepStrictEqual(getStrictOptions(sfc.build(project.build())), {
+			strictVModel: false,
+			checkUnknownProps: false,
+			checkUnknownEvents: false,
+			checkUnknownDirectives: false,
+			checkUnknownComponents: false,
+		});
 	});
 });
