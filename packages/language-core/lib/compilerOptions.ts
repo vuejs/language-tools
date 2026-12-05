@@ -122,6 +122,7 @@ export function createParsedCommandLine(
 export class CompilerOptionsResolver {
 	options: Omit<RawVueCompilerOptions, 'target' | 'strictTemplates' | 'typesRoot' | 'plugins'> = {};
 	target: number | undefined;
+	strictTemplates: boolean | undefined;
 	typesRoot: string | undefined;
 	plugins: VueLanguagePlugin[] = [];
 
@@ -142,12 +143,9 @@ export class CompilerOptionsResolver {
 					}
 					break;
 				case 'strictTemplates':
-					const strict = !!options.strictTemplates;
-					this.options.strictVModel ??= strict;
-					this.options.checkUnknownProps ??= strict;
-					this.options.checkUnknownEvents ??= strict;
-					this.options.checkUnknownDirectives ??= strict;
-					this.options.checkUnknownComponents ??= strict;
+					// A later config overrides it like any other option; the options it implies are filled in
+					// by `build()`, so that one set explicitly in any config wins over it
+					this.strictTemplates = !!options.strictTemplates;
 					break;
 				case 'typesRoot':
 					if (options[key] !== undefined) {
@@ -184,8 +182,16 @@ export class CompilerOptionsResolver {
 			this.typesRoot,
 		),
 	): VueCompilerOptions {
+		const strict = this.strictTemplates;
 		const resolvedOptions: VueCompilerOptions = {
 			...defaults,
+			...(strict !== undefined && {
+				strictVModel: strict,
+				checkUnknownProps: strict,
+				checkUnknownEvents: strict,
+				checkUnknownDirectives: strict,
+				checkUnknownComponents: strict,
+			}),
 			...this.options,
 			plugins: this.plugins,
 			macros: {
