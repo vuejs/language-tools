@@ -45,15 +45,7 @@ export function createParsedCommandLineByJson(
 	);
 	const resolver = new CompilerOptionsResolver(ts, host.readFile);
 
-	for (const configFile of getExtendedConfigFiles(extendedConfigCache)) {
-		try {
-			const obj = ts.convertToObject(configFile, []);
-			const rawOptions: RawVueCompilerOptions = obj?.vueCompilerOptions ?? {};
-			resolver.addConfig(rawOptions, path.dirname(configFile.fileName));
-		}
-		catch {}
-	}
-
+	addExtendedConfigs(ts, proxyHost, resolver, JSON.stringify(json), rootDir, configFileName, extendedConfigCache);
 	resolver.addConfig(json?.vueCompilerOptions ?? {}, rootDir);
 
 	return {
@@ -88,14 +80,21 @@ export function createParsedCommandLine(
 		);
 		const resolver = new CompilerOptionsResolver(ts, host.readFile);
 
-		for (const configFile of [...getExtendedConfigFiles(extendedConfigCache), config]) {
-			try {
-				const obj = ts.convertToObject(configFile, []);
-				const rawOptions: RawVueCompilerOptions = obj?.vueCompilerOptions ?? {};
-				resolver.addConfig(rawOptions, path.dirname(configFile.fileName));
-			}
-			catch {}
+		addExtendedConfigs(
+			ts,
+			proxyHost,
+			resolver,
+			config.text,
+			path.dirname(configFileName),
+			configFileName,
+			extendedConfigCache,
+		);
+		try {
+			const obj = ts.convertToObject(config, []);
+			const rawOptions: RawVueCompilerOptions = obj?.vueCompilerOptions ?? {};
+			resolver.addConfig(rawOptions, path.dirname(configFileName));
 		}
+		catch {}
 
 		return {
 			...parsed,
@@ -111,13 +110,81 @@ export function createParsedCommandLine(
 	};
 }
 
+const ROOT_CONFIG_NAME = '__vue_compiler_options_root__.json';
+
 /**
- * TypeScript caches an extended config once it has parsed the configs that one extends, so the cache lists them
- * in the order they apply in: for `extends: ["./a.json", "./b.json"]`, the configs `a.json` extends, `a.json`,
- * the configs `b.json` extends, then `b.json`.
+ * Adds the `vueCompilerOptions` of the configs the root config extends, merged as TypeScript merges
+ * `compilerOptions`: each config applies the configs it extends, in order, then itself. A base shared by two
+ * entries of an `extends` array therefore applies again with the later entry, which a flat list cannot express.
+ *
+ * TypeScript resolves an `extends` entry to a path and exposes the result only for the configs in its cache
+ * (`extendedConfigPath`), not for the config it was asked to parse. So the root config is parsed once more as the
+ * single `extends` of a wrapper, served from memory next to where it is, which puts it in the cache as well.
+ * The cache is only looked up by path; the order it was filled in does not matter.
  */
-function getExtendedConfigFiles(extendedConfigCache: Map<string, ts.ExtendedConfigCacheEntry>) {
-	return [...extendedConfigCache.values()].map(entry => entry.extendedResult);
+function addExtendedConfigs(
+	ts: typeof import('typescript'),
+	host: ts.ParseConfigHost,
+	resolver: CompilerOptionsResolver,
+	rootConfigText: string,
+	basePath: string,
+	configFileName: string | undefined,
+	extendedConfigCache: Map<string, ts.ExtendedConfigCacheEntry>,
+) {
+	ts.parseJsonSourceFileConfigFileContent(
+		ts.readJsonConfigFile(configFileName ?? basePath, () => JSON.stringify({ extends: `./${ROOT_CONFIG_NAME}` })),
+		{
+			...host,
+			readFile: fileName => path.basename(fileName) === ROOT_CONFIG_NAME ? rootConfigText : host.readFile(fileName),
+		},
+		basePath,
+		{},
+		configFileName,
+		undefined,
+		undefined,
+		extendedConfigCache,
+	);
+
+	const getKey = (fileName: string) => host.useCaseSensitiveFileNames ? fileName : fileName.toLowerCase();
+	const entries = new Map<string, ts.ExtendedConfigCacheEntry>();
+	let root: ts.ExtendedConfigCacheEntry | undefined;
+	for (const entry of extendedConfigCache.values()) {
+		const { fileName } = entry.extendedResult;
+		if (path.basename(fileName) === ROOT_CONFIG_NAME) {
+			root = entry;
+		}
+		else {
+			entries.set(getKey(fileName), entry);
+		}
+	}
+	if (!root) {
+		throw new Error('[Vue] The root config was not parsed.');
+	}
+
+	// TypeScript reports a circular `extends` and stops there
+	const applying = new Set<ts.ExtendedConfigCacheEntry>();
+	addConfigs(root.extendedConfig?.extendedConfigPath);
+
+	function addConfigs(extendedConfigPath: string | string[] = []) {
+		for (const fileName of typeof extendedConfigPath === 'string' ? [extendedConfigPath] : extendedConfigPath) {
+			const entry = entries.get(getKey(fileName));
+			if (!entry) {
+				throw new Error(`[Vue] The extended config was not parsed: ${fileName}`);
+			}
+			// A config with syntax errors has no `extendedConfig`: TypeScript takes nothing from it either
+			if (!entry.extendedConfig || applying.has(entry)) {
+				continue;
+			}
+			applying.add(entry);
+			addConfigs(entry.extendedConfig.extendedConfigPath);
+			try {
+				const rawOptions: RawVueCompilerOptions = entry.extendedConfig.raw?.vueCompilerOptions ?? {};
+				resolver.addConfig(rawOptions, path.dirname(entry.extendedResult.fileName));
+			}
+			catch {}
+			applying.delete(entry);
+		}
+	}
 }
 
 export class CompilerOptionsResolver {

@@ -231,4 +231,55 @@ describe('createParsedCommandLine', () => {
 		assert.deepStrictEqual(vueOptions.dataAttributes, ['b']);
 		assert.deepStrictEqual(vueOptions.htmlAttributes, ['a-base']);
 	});
+
+	// TypeScript merges the resolved options of each entry, so a base shared by two entries applies again with
+	// the later one. `jsx` shows what TypeScript does with `compilerOptions` for the same configs.
+	const sharedBase = {
+		'base.json': {
+			compilerOptions: { jsx: 'preserve' },
+			vueCompilerOptions: { dataAttributes: ['base'], htmlAttributes: ['base'] },
+		},
+		'a.json': {
+			extends: './base.json',
+			compilerOptions: { jsx: 'react' },
+			vueCompilerOptions: { dataAttributes: ['a'] },
+		},
+		'b.json': { extends: './base.json', vueCompilerOptions: { htmlAttributes: ['b'] } },
+	};
+
+	it('applies a base shared by two entries of an extends array again with the later entry', () => {
+		const rootDir = writeConfigs({
+			...sharedBase,
+			'tsconfig.json': { extends: ['./a.json', './b.json'] },
+		});
+
+		const { options, vueOptions } = createParsedCommandLine(ts, ts.sys, `${rootDir}/tsconfig.json`);
+		assert.strictEqual(options.jsx, ts.JsxEmit.Preserve);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['base']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['b']);
+	});
+
+	it('applies a base shared by two entries of an extends array again for a JSON config', () => {
+		const rootDir = writeConfigs(sharedBase);
+
+		const { options, vueOptions } = createParsedCommandLineByJson(ts, ts.sys, rootDir, {
+			extends: ['./a.json', './b.json'],
+		});
+		assert.strictEqual(options.jsx, ts.JsxEmit.Preserve);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['base']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['b']);
+	});
+
+	it('applies the configs a later entry of an extends array extends over an earlier entry', () => {
+		const rootDir = writeConfigs({
+			'a.json': { vueCompilerOptions: { dataAttributes: ['a'], htmlAttributes: ['a'] } },
+			'b-base.json': { vueCompilerOptions: { dataAttributes: ['b-base'], htmlAttributes: ['b-base'] } },
+			'b.json': { extends: './b-base.json', vueCompilerOptions: { htmlAttributes: ['b'] } },
+			'tsconfig.json': { extends: ['./a.json', './b.json'] },
+		});
+
+		const { vueOptions } = createParsedCommandLine(ts, ts.sys, `${rootDir}/tsconfig.json`);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['b-base']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['b']);
+	});
 });
