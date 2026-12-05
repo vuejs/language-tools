@@ -2442,12 +2442,22 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				const rise = bubble.animate(frames, { duration, easing: 'linear' });
 				rise.currentTime = age;
 				const attached = seconds(leaves) * 1000 + 300;
+				// The drop of liquid it leaves in. It keeps the bubble's pace, also when the bubble is held under the
+				// pointer, and is gone once the two have parted.
+				let liquid;
 				if (age < attached) {
 					const drop = document.createElement('i');
 					drop.style.width = drop.style.height = coat + 'px';
 					goo.append(drop);
-					drop.animate(drops, { duration, easing: 'linear' }).currentTime = age;
-					setTimeout(() => drop.remove(), attached - age);
+					const flow = liquid = drop.animate(drops, { duration, easing: 'linear' });
+					flow.currentTime = age;
+					const parted = setInterval(() => {
+						if (flow.currentTime >= attached || !bubble.isConnected) {
+							clearInterval(parted);
+							drop.remove();
+							liquid = undefined;
+						}
+					}, 100);
 				}
 				if (age < 300) {
 					// The button swells as it lets one go.
@@ -2461,6 +2471,9 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				const glide = () => {
 					const rate = rise.playbackRate + (wanted - rise.playbackRate) * 0.12;
 					rise.playbackRate = Math.abs(wanted - rate) < 0.01 ? wanted : rate;
+					if (liquid) {
+						liquid.playbackRate = rise.playbackRate;
+					}
 					gliding = rise.playbackRate !== wanted && bubble.isConnected;
 					if (gliding) {
 						requestAnimationFrame(glide);
