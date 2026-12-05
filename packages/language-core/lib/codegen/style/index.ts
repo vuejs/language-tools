@@ -16,6 +16,8 @@ export interface StyleCodegenOptions {
 	setupConsts: Set<string>;
 	setupBindings: Set<string>;
 	dotValueBindings: Set<string>;
+	propsAssignName?: string;
+	slotsAssignName?: string;
 }
 
 export { generate as generateStyle };
@@ -48,6 +50,12 @@ function* generateWorker(
 	ctx: TemplateCodegenContext,
 ) {
 	const scope = ctx.scope();
+	if (options.slotsAssignName) {
+		scope.declare(options.slotsAssignName);
+	}
+	if (options.propsAssignName) {
+		scope.declare(options.propsAssignName);
+	}
 	yield* generateStyleScopedClasses(options, ctx);
 	yield* generateCssVars(options, ctx);
 	yield* scope.end();
