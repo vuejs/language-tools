@@ -113,7 +113,9 @@ async function startBubbles() {
 		const waves = 5 + random() * 9;
 		const phase = random() * 6.3;
 		const reach = 140 + random() * 160;
-		const height = y0 + size;
+		// How far it rises while it is still forming on the button's edge; see `settled` below.
+		const hold = 47;
+		const height = y0 + size + hold;
 		// It shoots out of the button several times faster than it will drift, and slows down as it leaves.
 		const speed = lane ? 20 : 26 + random() * 26;
 		const launch = 190;
@@ -172,7 +174,6 @@ async function startBubbles() {
 			const t = risen / height;
 			const branch = 1 - Math.exp(-risen / reach);
 			const x = x0 + (x1 - x0) * branch + Math.sin(t * waves + phase) * sway * branch;
-			const y = y0 - risen;
 			const offset = seconds(risen) * 1000 / duration;
 			// How a bubble forms: it swells on the surface, quickly at first and then more slowly, and is
 			// full size while it still hangs on. Then it comes free all at once, pulled long by the liquid it
@@ -180,12 +181,18 @@ async function startBubbles() {
 			const swell = 1 - Math.pow(1 - Math.min(1, risen / leaves * 4.5), 3);
 			const free = Math.max(0, seconds(risen) - seconds(leaves / 4.5));
 			const swing = 0.17 * Math.exp(-free / 0.5) * Math.sin(free / 0.42 * 2 * Math.PI);
+			// It comes out of the edge, not out of a point: while it swells its lower edge stays where it
+			// started, in the button's surface, so it grows upward like a bulge. Only when it is nearly full
+			// does it start to lift off.
+			const formed = 0.12 + 0.88 * swell;
+			const settled = hold * (1 - Math.exp(-risen / hold));
+			const y = y0 - size / 2 * formed - (risen - settled);
 			const wide = 1 - swing * 0.8;
 			const tall = 1 + swing;
 			// The coat keeps its size while it is still attached, then thins away.
 			// The face's own size at this height, so the liquid can close in on its edge.
 			// The bubble's own size at this height.
-			const grown = (0.12 + 0.88 * swell) * (1 - (beside ? 0.25 : 0.6) * t);
+			const grown = formed * (1 - (beside ? 0.25 : 0.6) * t);
 			// How far the liquid has drawn back from the face: not at all while the drop is still attached,
 			// completely by the time it has left.
 			const open = Math.min(1, Math.max(0, (risen - 45) / (leaves - 45)));
