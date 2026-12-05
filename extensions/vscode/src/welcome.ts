@@ -372,7 +372,7 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	</section>`;
 
 	const onward = /* HTML */ `
-	<section>
+	<section id="learn">
 		<h2>${firstRun ? 'Where to go from here' : 'Learn, and meet people'}</h2>
 		<div class="doors">
 			<div class="door learn">
@@ -388,7 +388,7 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					<a href="https://vuejs.org/api/" target="_blank">API reference</a>
 				</div>
 			</div>
-			<div class="door people">
+			<div class="door people" id="community">
 				<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" /></svg>
 				<h3>You are not learning alone</h3>
 				<p>Ask anything on Discord and talk to people live. Beginners' questions are welcome, and it is the
@@ -628,6 +628,9 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	<title>${displayName}</title>
 	<script>
 		const vscode = acquireVsCodeApi();
+		function go(id) {
+			document.getElementById(id).scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+		}
 		function send(command, value) {
 			vscode.postMessage({ command, value, url: value });
 		}
@@ -783,26 +786,69 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 			text-align: center;
 		}
 
-		.whatsnew {
-			margin-left: 0.6rem;
-			padding: 0.15rem 0.7rem;
-			border-radius: 999px;
-			border: 1px solid color-mix(in srgb, var(--green) 55%, var(--line));
-			font-size: 0.82rem;
-			font-weight: 500;
-			color: var(--green);
+		/* The menu stays at the top; the bubbles pass behind it. */
+		#menu {
+			position: fixed;
+			inset: 0 0 auto;
+			z-index: 5;
+			display: flex;
+			align-items: center;
+			gap: 0.25rem;
+			padding: 0.6rem max(1.25rem, calc((100% - 980px) / 2));
+			font-size: 0.9rem;
+			border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+			background: color-mix(in srgb, var(--bg) 72%, transparent);
+			backdrop-filter: blur(14px) saturate(1.4);
+			pointer-events: auto;
+			overflow-x: auto;
+			white-space: nowrap;
 		}
 
-		.whatsnew:hover {
+		#menu + main {
+			margin-top: 3.4rem;
+		}
+
+		#menu a {
+			padding: 0.35rem 0.8rem;
+			border-radius: 999px;
+			color: var(--dim);
+			font-weight: 550;
+			transition: color 0.15s ease, background 0.15s ease;
+		}
+
+		#menu a:hover {
+			color: var(--fg);
+			background: color-mix(in srgb, var(--fg) 8%, transparent);
+			text-decoration: none;
+		}
+
+		#menu a.on {
+			color: var(--green);
 			background: color-mix(in srgb, var(--green) 14%, transparent);
 		}
 
-		.brand {
+		#menu .home {
 			display: inline-flex;
 			align-items: center;
-			gap: 0.6rem;
-			font-weight: 600;
+			gap: 0.5rem;
+			margin-right: auto;
+			padding-left: 0;
+			color: var(--fg);
+			font-weight: 650;
+		}
+
+		#menu .home:hover {
+			background: none;
+		}
+
+		#menu small {
 			color: var(--dim);
+			font-weight: 500;
+		}
+
+		section[id],
+		#community {
+			scroll-margin-top: 4.5rem;
 		}
 
 		h1 {
@@ -2121,9 +2167,8 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 
 <body>
 	<div id="bubbles" aria-hidden="true"></div>
-	<main>
-		<header>
-			<div class="brand"><svg role="img" aria-label="Vue logo" width="34" height="34" version="1.1" viewBox="0 0 261.76 226.69"
+	<nav id="menu">
+		<a class="home" href="#" onclick="event.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' })"><svg role="img" aria-label="Vue logo" width="22" height="22" version="1.1" viewBox="0 0 261.76 226.69"
 			xmlns="http://www.w3.org/2000/svg">
 			<g transform="matrix(1.3333 0 0 -1.3333 -76.311 313.34)">
 				<g transform="translate(178.06 235.01)">
@@ -2133,12 +2178,19 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					<path d="m0 0-22.669-39.264-22.669 39.264h-36.227l58.896-102.01 58.896 102.01z" fill="#34495e" />
 				</g>
 			</g>
-		</svg> ${escapeHtml(displayName)} ${version}${
-		firstRun
-			? ' <a class="whatsnew" href="#" onclick="event.preventDefault(); send(\'news\')">What is new in '
-				+ releaseNotes.version + '</a>'
-			: ''
-	}</div>
+		</svg> ${escapeHtml(displayName)} <small>${version}</small></a>
+		<a href="#" class="${firstRun ? 'on' : ''}" onclick="event.preventDefault(); ${
+		firstRun ? "scrollTo({ top: 0, behavior: 'smooth' })" : "send('newcomer')"
+	}">Get started</a>
+		<a href="#" class="${firstRun ? '' : 'on'}" onclick="event.preventDefault(); ${
+		firstRun ? "send('news')" : "scrollTo({ top: 0, behavior: 'smooth' })"
+	}">What is new</a>
+		<a href="#" onclick="event.preventDefault(); go('learn')">Learn</a>
+		<a href="#" onclick="event.preventDefault(); go('community')">Community</a>
+		<a href="#" onclick="event.preventDefault(); go('sponsors')">Sponsors</a>
+	</nav>
+	<main>
+		<header>
 			${header}
 			<div class="status ${status.ok ? '' : 'warn'}"><i></i>${status.text}</div>
 		</header>
@@ -2168,11 +2220,6 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				Show this page on update
 			</label>
 			<nav>
-				${
-		firstRun
-			? '<a href="#" onclick="event.preventDefault(); send(\'news\')">What is new in ' + releaseNotes.version + '</a>'
-			: '<a href="#" onclick="event.preventDefault(); send(\'newcomer\')">New to Vue? Start here</a>'
-	}
 				<a href="https://vuejs.org/" target="_blank">vuejs.org</a>
 				<a href="https://github.com/vuejs/language-tools" target="_blank">GitHub</a>
 				<a href="https://github.com/vuejs/language-tools/releases" target="_blank">Releases</a>
