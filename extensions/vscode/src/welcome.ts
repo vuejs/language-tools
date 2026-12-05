@@ -2425,11 +2425,16 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					const offset = seconds(risen) * 1000 / duration;
 					const out = Math.min(1, risen / 150);
 					// The coat keeps its size while it is still attached, then thins away.
-					const thin = Math.min(0.2 + risen / 40, 1, Math.max(0, (leaves - risen) / (leaves - 70)));
+					// The face's own size at this height, so the liquid can close in on its edge.
+					const face = (0.45 + 0.55 * out) * (1 - (beside ? 0.25 : 0.6) * t);
+					// The coat swells out of the button, keeps its size while it is still attached, and from there
+					// shrinks without a pause until it is exactly as large as the face, where it ends.
+					const closing = Math.min(1, Math.max(0, (risen - 70) / (leaves - 70)));
+					const thin = Math.min(0.2 + risen / 40, 1) * (1 - closing) + face * size / coat * closing;
 					frames.push({
 						offset,
-						transform: 'translate(' + x + 'px,' + y + 'px) scale(' + (0.45 + 0.55 * out) * (1 - (beside ? 0.25 : 0.6) * t) + ')',
-						opacity: Math.max(0, Math.min(1, (risen - 30) / 80))
+						transform: 'translate(' + x + 'px,' + y + 'px) scale(' + face + ')',
+						opacity: Math.max(0, Math.min(1, (risen - 30) / 40))
 							* (beside ? 1 - 0.35 * t : Math.max(0.22, 1 - risen / 420)),
 					});
 					drops.push({
