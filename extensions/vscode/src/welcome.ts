@@ -146,6 +146,9 @@ export async function execute(context: vscode.ExtensionContext, firstRun = false
 					openSample();
 				}
 				break;
+			case 'news':
+				current.webview.html = getWelcomeHtml(context, false, workspace);
+				break;
 			case 'newcomer':
 				current.webview.html = getWelcomeHtml(context, true, workspace);
 				break;
@@ -778,6 +781,20 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		header {
 			padding: 3.5rem 0 2.5rem;
 			text-align: center;
+		}
+
+		.whatsnew {
+			margin-left: 0.6rem;
+			padding: 0.15rem 0.7rem;
+			border-radius: 999px;
+			border: 1px solid color-mix(in srgb, var(--green) 55%, var(--line));
+			font-size: 0.82rem;
+			font-weight: 500;
+			color: var(--green);
+		}
+
+		.whatsnew:hover {
+			background: color-mix(in srgb, var(--green) 14%, transparent);
 		}
 
 		.brand {
@@ -2116,7 +2133,12 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					<path d="m0 0-22.669-39.264-22.669 39.264h-36.227l58.896-102.01 58.896 102.01z" fill="#34495e" />
 				</g>
 			</g>
-		</svg> ${escapeHtml(displayName)} ${version}</div>
+		</svg> ${escapeHtml(displayName)} ${version}${
+		firstRun
+			? ' <a class="whatsnew" href="#" onclick="event.preventDefault(); send(\'news\')">What is new in '
+				+ releaseNotes.version + '</a>'
+			: ''
+	}</div>
 			${header}
 			<div class="status ${status.ok ? '' : 'warn'}"><i></i>${status.text}</div>
 		</header>
@@ -2146,6 +2168,11 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				Show this page on update
 			</label>
 			<nav>
+				${
+		firstRun
+			? '<a href="#" onclick="event.preventDefault(); send(\'news\')">What is new in ' + releaseNotes.version + '</a>'
+			: '<a href="#" onclick="event.preventDefault(); send(\'newcomer\')">New to Vue? Start here</a>'
+	}
 				<a href="https://vuejs.org/" target="_blank">vuejs.org</a>
 				<a href="https://github.com/vuejs/language-tools" target="_blank">GitHub</a>
 				<a href="https://github.com/vuejs/language-tools/releases" target="_blank">Releases</a>
