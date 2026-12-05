@@ -119,7 +119,7 @@ async function startBubbles() {
 		const launch = 190;
 		// Before that it takes most of a second to swell out of the button's surface.
 		const seconds = risen =>
-			0.9 * (1 - Math.exp(-risen / 22)) + risen / speed - 0.82 * launch / speed * (1 - Math.exp(-risen / launch));
+			0.9 * (1 - Math.exp(-risen / 15)) + risen / speed - 0.9 * launch / speed * (1 - Math.exp(-risen / launch));
 		const duration = seconds(height) * 1000;
 		if (age >= duration) {
 			// It left so long ago that it is already gone.
@@ -158,25 +158,40 @@ async function startBubbles() {
 		const drops = [];
 		const skins = [];
 		const labels = [];
+		// More frames near the button, where the path bends, and one every few pixels while the bubble
+		// forms and comes free, where its shape changes quickly.
+		const heights = [];
 		for (let i = 0; i <= 60; i++) {
-			// More frames near the button, where the path bends.
-			const t = Math.pow(i / 60, 2);
-			const risen = height * t;
+			heights.push(height * Math.pow(i / 60, 2));
+		}
+		for (let risen = 3; risen < Math.min(height, 300); risen += 3) {
+			heights.push(risen);
+		}
+		heights.sort((a, b) => a - b);
+		for (const risen of heights) {
+			const t = risen / height;
 			const branch = 1 - Math.exp(-risen / reach);
 			const x = x0 + (x1 - x0) * branch + Math.sin(t * waves + phase) * sway * branch;
 			const y = y0 - risen;
 			const offset = seconds(risen) * 1000 / duration;
-			const out = Math.min(1, risen / 150);
+			// How a bubble forms: it swells on the surface, quickly at first and then more slowly, and is
+			// full size while it still hangs on. Then it comes free all at once, pulled long by the liquid it
+			// leaves, and its shape swings between tall and wide a few times before it is round.
+			const swell = 1 - Math.pow(1 - Math.min(1, risen / leaves * 4.5), 3);
+			const free = Math.max(0, seconds(risen) - seconds(leaves / 4.5));
+			const swing = 0.17 * Math.exp(-free / 0.5) * Math.sin(free / 0.42 * 2 * Math.PI);
+			const wide = 1 - swing * 0.8;
+			const tall = 1 + swing;
 			// The coat keeps its size while it is still attached, then thins away.
 			// The face's own size at this height, so the liquid can close in on its edge.
 			// The bubble's own size at this height.
-			const grown = (0.45 + 0.55 * out) * (1 - (beside ? 0.25 : 0.6) * t);
+			const grown = (0.12 + 0.88 * swell) * (1 - (beside ? 0.25 : 0.6) * t);
 			// How far the liquid has drawn back from the face: not at all while the drop is still attached,
 			// completely by the time it has left.
 			const open = Math.min(1, Math.max(0, (risen - 45) / (leaves - 45)));
 			frames.push({
 				offset,
-				transform: 'translate(' + x + 'px,' + y + 'px) scale(' + grown + ')',
+				transform: 'translate(' + x + 'px,' + y + 'px) scale(' + grown * wide + ',' + grown * tall + ')',
 				opacity: Math.min(1, risen / 10) * (beside ? 1 - 0.35 * t : Math.max(0.22, 1 - risen / 420)),
 			});
 			// The drop in the liquid layer is the bubble's own size, a little more: one body with it. It is
@@ -184,7 +199,8 @@ async function startBubbles() {
 			drops.push({
 				offset,
 				transform: 'translate(' + (x - inside.left - scrollX + (size - coat) / 2) + 'px,'
-					+ (y - inside.top - scrollY + (size - coat) / 2) + 'px) scale(' + grown * size / coat * 1.1 + ')',
+					+ (y - inside.top - scrollY + (size - coat) / 2) + 'px) scale(' + grown * wide * size / coat * 1.1 + ','
+					+ grown * tall * size / coat * 1.1 + ')',
 			});
 			skins.push({ offset, '--open': open * 80 + '%' });
 			labels.push({ offset, opacity: open });
