@@ -2347,28 +2347,26 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					pill.animate([{ scale: '1' }, { scale: '1.02 1.07' }, { scale: '1' }], { duration: 700, easing: 'ease-out' });
 				}
 				rise.onfinish = () => bubble.remove();
-				if (sponsor.tier === 'top') {
-					// Under the pointer a top sponsor slows down and stays; it moves on when the pointer leaves.
-					let wanted = 1;
-					let gliding = false;
-					const glide = () => {
-						const rate = rise.playbackRate + (wanted - rise.playbackRate) * 0.12;
-						rise.playbackRate = Math.abs(wanted - rate) < 0.01 ? wanted : rate;
-						gliding = rise.playbackRate !== wanted && bubble.isConnected;
-						if (gliding) {
-							requestAnimationFrame(glide);
-						}
-					};
-					const set = rate => {
-						wanted = rate;
-						if (!gliding) {
-							gliding = true;
-							requestAnimationFrame(glide);
-						}
-					};
-					bubble.addEventListener('pointerenter', () => set(0));
-					bubble.addEventListener('pointerleave', () => set(1));
-				}
+				// Under the pointer a bubble slows down and stays; it moves on when the pointer leaves.
+				let wanted = 1;
+				let gliding = false;
+				const glide = () => {
+					const rate = rise.playbackRate + (wanted - rise.playbackRate) * 0.12;
+					rise.playbackRate = Math.abs(wanted - rate) < 0.01 ? wanted : rate;
+					gliding = rise.playbackRate !== wanted && bubble.isConnected;
+					if (gliding) {
+						requestAnimationFrame(glide);
+					}
+				};
+				const set = rate => {
+					wanted = rate;
+					if (!gliding) {
+						gliding = true;
+						requestAnimationFrame(glide);
+					}
+				};
+				bubble.addEventListener('pointerenter', () => set(0));
+				bubble.addEventListener('pointerleave', () => set(1));
 			}
 			// Start with every bubble that can still be on its way (the slowest one sets how far back to look),
 			// then let each next one go when its time comes. After the page was hidden, the missed ones are
