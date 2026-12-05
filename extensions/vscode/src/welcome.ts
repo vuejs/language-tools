@@ -7,6 +7,7 @@ const popVersion = '3.3.0';
 // of the page and not a site loaded into it. Rewritten with each minor version, like `popVersion`.
 const releaseNotes = {
 	version: '3.4',
+	count: 'This version has 15 features and more than 120 fixes.',
 	url: 'https://github.com/vuejs/language-tools/releases/tag/v3.4.0',
 	// TODO before release: the pictures are in a draft gist; move them next to the published notes.
 	pictures: 'https://gist.githubusercontent.com/johnsoncodehk/24632dd3edba785649165fb73c809dcc/raw/',
@@ -414,9 +415,17 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		<div class="told">
 			${releaseNotes.told.map(item => '<div><h3>' + item.title + '</h3><p>' + item.text + '</p></div>').join('')}
 		</div>
-		<div class="buttons"><a class="button" href="${releaseNotes.url}" target="_blank">Read the full release notes</a>
-			<a class="button ghost" href="https://www.youtube.com/watch?v=RcPcO4_Ct_U" target="_blank">New here? Watch the
-				video tour</a></div>
+		<div class="action notes">
+			<div>
+				<h3>That is the short version</h3>
+				<p>${releaseNotes.count} Every one is in the release notes.</p>
+			</div>
+			<div class="buttons">
+				<a class="button" href="${releaseNotes.url}" target="_blank">Read the full release notes</a>
+			</div>
+		</div>
+		<p class="note left aside">New here? <a href="https://www.youtube.com/watch?v=RcPcO4_Ct_U" target="_blank">Watch the
+				video tour</a> of the extension.</p>
 	</section>`;
 
 	const example = /* HTML */ `
@@ -1503,6 +1512,25 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 
 		.door.learn .apps a {
 			color: var(--fg);
+		}
+
+		/* The way to the full release notes is what the news leads up to. */
+		.action.notes {
+			padding: 2rem 2.25rem;
+		}
+
+		.action.notes h3 {
+			font-size: 1.7rem;
+		}
+
+		.action.notes .button {
+			padding: 1rem 2rem;
+			font-size: 1.15rem;
+		}
+
+		.aside {
+			margin-top: 1rem;
+			font-size: 0.95rem;
 		}
 
 		/* What is new: the first item is as wide as the page, the others share a row. */
