@@ -3,7 +3,9 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { config } from './config';
 
-const popVersion = '3.4.0';
+// The minor version whose news the page shows. It is a number so that versions can be compared: the page
+// opens by itself after an upgrade to this version, not after a downgrade to it.
+const popVersion = 3.4;
 
 // What the page shows after an update: the highlights of this version, written here so that they are part
 // of the page and not a site loaded into it. Rewritten with each minor version, like `popVersion`.
@@ -96,11 +98,13 @@ type Workspace =
 let panel: vscode.WebviewPanel | undefined;
 
 export function activate(context: vscode.ExtensionContext) {
-	const lastShown = context.globalState.get<string>('vue.welcome');
+	// Versions before 3.4 stored a string such as "3.3.0"; it reads as 3.3.
+	const stored = context.globalState.get<string | number>('vue.welcome');
+	const lastShown = stored === undefined ? undefined : parseFloat(String(stored));
 	if (
 		config.welcome.show
 		&& context.globalState.get<boolean>('vue.showUpdates', true)
-		&& lastShown !== popVersion
+		&& !(lastShown! >= popVersion)
 	) {
 		context.globalState.update('vue.welcome', popVersion);
 		execute(context, lastShown === undefined);
