@@ -10,8 +10,7 @@ const popVersion = '3.4.0';
 const releaseNotes = {
 	version: '3.4',
 	url: 'https://github.com/vuejs/language-tools/releases/tag/v3.4.0',
-	// TODO before release: the pictures are in a draft gist; move them next to the published notes.
-	pictures: 'https://gist.githubusercontent.com/johnsoncodehk/24632dd3edba785649165fb73c809dcc/raw/',
+	// The pictures are files in `welcome/`.
 	shown: [
 		{
 			picture: 'grammar.png',
@@ -235,6 +234,9 @@ async function exists(uri: vscode.Uri) {
 function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, workspace: Workspace) {
 	// The page's style and scripts are files of their own, in `welcome/`; they are put into the page as text.
 	const asset = (name: string) => fs.readFileSync(path.join(context.extensionPath, 'welcome', name), 'utf8');
+	// Pictures go in as data, so the page needs neither the network nor access to local files for them.
+	const picture = (name: string) =>
+		'data:image/png;base64,' + fs.readFileSync(path.join(context.extensionPath, 'welcome', name)).toString('base64');
 	const { version, displayName } = context.extension.packageJSON;
 
 	const workspaceStatus = workspace.state === 'ready'
@@ -410,7 +412,7 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		<div class="shown">
 			${
 		releaseNotes.shown.map(item =>
-			'<figure><img src="' + releaseNotes.pictures + item.picture + '" alt="" loading="lazy"><figcaption><h3>'
+			'<figure><img src="' + picture(item.picture) + '" alt=""><figcaption><h3>'
 			+ item.title + '</h3><p>' + item.text + '</p></figcaption></figure>'
 		).join('')
 	}
