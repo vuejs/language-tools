@@ -123,10 +123,10 @@ async function startBubbles() {
 		const lift = 1.75 * r;
 		// From there to where it is above the top of the page.
 		const height = top - lift + r;
-		// Once free it shoots off several times faster than it will drift, and slows down as it leaves.
+		// Once free it leaves with a small kick, about twice as fast as it will drift, and soon slows to that.
 		const speed = lane ? 20 : 26 + random() * 26;
-		const launch = 190;
-		const flight = risen => risen / speed - 0.9 * launch / speed * (1 - Math.exp(-risen / launch));
+		const launch = 90;
+		const flight = risen => risen / speed - 0.55 * launch / speed * (1 - Math.exp(-risen / launch));
 		const duration = (snap + flight(height)) * 1000;
 		if (age >= duration) {
 			// It left so long ago that it is already gone.
@@ -193,7 +193,10 @@ async function startBubbles() {
 		for (const [second, risen] of moments) {
 			const offset = Math.min(1, second * 1000 / duration);
 			const t = risen / height;
-			const branch = 1 - Math.exp(-risen / reach);
+			// Freed, it first goes on straight up and only then bends toward its place, never steeper
+			// sideways than it rises.
+			const far = Math.max(reach, Math.abs(x1 - x0) * 0.9);
+			const branch = 1 - Math.exp(-Math.pow(risen / far, 1.5));
 			const x = x0 + (x1 - x0) * branch + Math.sin(t * waves + phase) * sway * branch;
 			// While it hangs on: `held` runs from 0 to 1. It starts slowly against the surface, balloons, and
 			// slows again as the neck holds it back.
