@@ -1996,6 +1996,24 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 			will-change: transform;
 		}
 
+		@property --open {
+			syntax: "<percentage>";
+			inherits: false;
+			initial-value: 0%;
+		}
+
+		/* The liquid over a face. It has the button's color and a soft light on it, and opens from the middle. */
+		.bubble s {
+			position: absolute;
+			inset: -1px;
+			border-radius: 50%;
+			background:
+				radial-gradient(circle at 32% 26%, color-mix(in srgb, #fff 42%, var(--green)), transparent 46%),
+				var(--green);
+			mask: radial-gradient(circle, transparent calc(var(--open) - 9%), #000 var(--open));
+			pointer-events: none;
+		}
+
 		.bubble img {
 			position: absolute;
 			inset: 0;
@@ -2403,8 +2421,13 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				face.src = sponsor.src;
 				face.alt = '';
 				bubble.append(face);
+				// The same liquid as the button, lying over the face: the bubble leaves as a drop of it, and the
+				// liquid then draws back from the middle to the edge and lets the face through.
+				const skin = document.createElement('s');
+				bubble.append(skin);
+				let label;
 				if (sponsor.tier === 'top') {
-					const label = document.createElement('b');
+					label = document.createElement('b');
 					label.textContent = sponsor.name;
 					bubble.append(label);
 				}
@@ -2415,6 +2438,8 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				const inside = goo.getBoundingClientRect();
 				const frames = [];
 				const drops = [];
+				const skins = [];
+				const labels = [];
 				for (let i = 0; i <= 60; i++) {
 					// More frames near the button, where the path bends.
 					const t = Math.pow(i / 60, 2);
@@ -2426,26 +2451,35 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					const out = Math.min(1, risen / 150);
 					// The coat keeps its size while it is still attached, then thins away.
 					// The face's own size at this height, so the liquid can close in on its edge.
-					const face = (0.45 + 0.55 * out) * (1 - (beside ? 0.25 : 0.6) * t);
-					// The coat swells out of the button, keeps its size while it is still attached, and from there
-					// shrinks without a pause until it is exactly as large as the face, where it ends.
-					const closing = Math.min(1, Math.max(0, (risen - 70) / (leaves - 70)));
-					const thin = Math.min(0.2 + risen / 40, 1) * (1 - closing) + face * size / coat * closing;
+					// The bubble's own size at this height.
+					const grown = (0.45 + 0.55 * out) * (1 - (beside ? 0.25 : 0.6) * t);
+					// How far the liquid has drawn back from the face: not at all while the drop is still attached,
+					// completely by the time it has left.
+					const open = Math.min(1, Math.max(0, (risen - 45) / (leaves - 45)));
 					frames.push({
 						offset,
-						transform: 'translate(' + x + 'px,' + y + 'px) scale(' + face + ')',
-						opacity: Math.max(0, Math.min(1, (risen - 30) / 40))
-							* (beside ? 1 - 0.35 * t : Math.max(0.22, 1 - risen / 420)),
+						transform: 'translate(' + x + 'px,' + y + 'px) scale(' + grown + ')',
+						opacity: Math.min(1, risen / 10) * (beside ? 1 - 0.35 * t : Math.max(0.22, 1 - risen / 420)),
 					});
+					// The drop in the liquid layer is the bubble's own size, a little more: one body with it. It is
+					// what joins the bubble to the button while they are close.
 					drops.push({
 						offset,
 						transform: 'translate(' + (x - inside.left - scrollX + (size - coat) / 2) + 'px,'
-							+ (y - inside.top - scrollY + (size - coat) / 2) + 'px) scale(' + thin + ')',
+							+ (y - inside.top - scrollY + (size - coat) / 2) + 'px) scale(' + grown * size / coat * 1.1 + ')',
 					});
+					skins.push({ offset, '--open': open * 80 + '%' });
+					labels.push({ offset, opacity: open });
 				}
 				// It starts as far along as its age says, so a page opened late shows it where everyone else sees it.
 				const rise = bubble.animate(frames, { duration, easing: 'linear' });
 				rise.currentTime = age;
+				// Everything that travels with it keeps its pace, also when it is held under the pointer.
+				const along = [skin.animate(skins, { duration, easing: 'linear' })];
+				if (label) {
+					along.push(label.animate(labels, { duration, easing: 'linear' }));
+				}
+				along.forEach(part => part.currentTime = age);
 				const attached = seconds(leaves) * 1000 + 300;
 				// The drop of liquid it leaves in. It keeps the bubble's pace, also when the bubble is held under the
 				// pointer, and is gone once the two have parted.
@@ -2476,8 +2510,8 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				const glide = () => {
 					const rate = rise.playbackRate + (wanted - rise.playbackRate) * 0.12;
 					rise.playbackRate = Math.abs(wanted - rate) < 0.01 ? wanted : rate;
-					if (liquid) {
-						liquid.playbackRate = rise.playbackRate;
+					for (const part of liquid ? [liquid, ...along] : along) {
+						part.playbackRate = rise.playbackRate;
 					}
 					gliding = rise.playbackRate !== wanted && bubble.isConnected;
 					if (gliding) {
