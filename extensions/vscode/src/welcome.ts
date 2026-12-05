@@ -3,9 +3,9 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { config } from './config';
 
-// The minor version whose news the page shows. It is a number so that versions can be compared: the page
-// opens by itself after an upgrade to this version, not after a downgrade to it.
-const popVersion = 3.4;
+// The minor version whose news the page shows, as "major.minor". The page opens by itself after an upgrade to
+// this version, not after a downgrade to it.
+const popVersion = '3.4';
 
 // What the page shows after an update: the highlights of this version, written here so that they are part
 // of the page and not a site loaded into it. Rewritten with each minor version, like `popVersion`.
@@ -98,17 +98,27 @@ type Workspace =
 let panel: vscode.WebviewPanel | undefined;
 
 export function activate(context: vscode.ExtensionContext) {
-	// Versions before 3.4 stored a string such as "3.3.0"; it reads as 3.3.
-	const stored = context.globalState.get<string | number>('vue.welcome');
-	const lastShown = stored === undefined ? undefined : parseFloat(String(stored));
+	// Versions before 3.4 stored "3.3.0"; only the major and the minor part are read.
+	const lastShown = context.globalState.get<string | number>('vue.welcome');
 	if (
 		config.welcome.show
 		&& context.globalState.get<boolean>('vue.showUpdates', true)
-		&& !(lastShown! >= popVersion)
+		&& !reaches(lastShown, popVersion)
 	) {
 		context.globalState.update('vue.welcome', popVersion);
 		execute(context, lastShown === undefined);
 	}
+}
+
+/**
+ * Whether `version` is `wanted` or later, by major and minor as whole numbers: 3.10 is later than 3.4.
+ * A version that cannot be read reaches nothing.
+ */
+function reaches(version: string | number | undefined, wanted: string) {
+	const [major, minor] = String(version).split('.').map(Number);
+	const [wantedMajor, wantedMinor] = wanted.split('.').map(Number);
+	return Number.isInteger(major) && Number.isInteger(minor)
+		&& (major !== wantedMajor ? major! > wantedMajor! : minor! >= wantedMinor!);
 }
 
 /**
