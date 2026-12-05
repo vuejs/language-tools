@@ -4,7 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import * as ts from 'typescript';
-import { CompilerOptionsResolver } from '../lib/compilerOptions.js';
+import {
+	CompilerOptionsResolver,
+	createParsedCommandLine,
+	createParsedCommandLineByJson,
+} from '../lib/compilerOptions.js';
 import { createPlugins } from '../lib/plugins.js';
 import type { VueCompilerOptions } from '../lib/types.js';
 
@@ -237,5 +241,125 @@ describe('CompilerOptionsResolver', () => {
 			checkUnknownDirectives: false,
 			checkUnknownComponents: false,
 		});
+	});
+});
+
+describe('createParsedCommandLine', () => {
+	let tmpDir = '';
+
+	afterEach(() => {
+		if (tmpDir) {
+			fs.rmSync(tmpDir, { recursive: true, force: true });
+			tmpDir = '';
+		}
+	});
+
+	function writeConfigs(configs: Record<string, object>) {
+		tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vue-config-extends-'));
+		for (const [fileName, config] of Object.entries(configs)) {
+			fs.writeFileSync(path.join(tmpDir, fileName), JSON.stringify(config));
+		}
+		return tmpDir.replace(/\\/g, '/');
+	}
+
+	it('applies a later entry of an extends array over an earlier one', () => {
+		const rootDir = writeConfigs({
+			'a.json': { vueCompilerOptions: { dataAttributes: ['a'], htmlAttributes: ['a'] } },
+			'b.json': { vueCompilerOptions: { dataAttributes: ['b'] } },
+			'tsconfig.json': { extends: ['./a.json', './b.json'] },
+		});
+
+		const { vueOptions } = createParsedCommandLine(ts, ts.sys, `${rootDir}/tsconfig.json`);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['b']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['a']);
+	});
+
+	it('applies an entry of an extends array over the configs an earlier entry extends', () => {
+		const rootDir = writeConfigs({
+			'a-base.json': { vueCompilerOptions: { dataAttributes: ['a-base'] } },
+			'a.json': { extends: './a-base.json' },
+			'b.json': { vueCompilerOptions: { dataAttributes: ['b'] } },
+			'tsconfig.json': { extends: ['./a.json', './b.json'] },
+		});
+
+		const { vueOptions } = createParsedCommandLine(ts, ts.sys, `${rootDir}/tsconfig.json`);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['b']);
+	});
+
+	it('applies a config over the configs it extends', () => {
+		const rootDir = writeConfigs({
+			'base.json': { vueCompilerOptions: { dataAttributes: ['base'], htmlAttributes: ['base'] } },
+			'a.json': { extends: './base.json', vueCompilerOptions: { dataAttributes: ['a'] } },
+			'tsconfig.json': { extends: './a.json', vueCompilerOptions: { htmlAttributes: ['app'] } },
+		});
+
+		const { vueOptions } = createParsedCommandLine(ts, ts.sys, `${rootDir}/tsconfig.json`);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['a']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['app']);
+	});
+
+	it('applies the entries of an extends array in order for a JSON config', () => {
+		const rootDir = writeConfigs({
+			'a-base.json': { vueCompilerOptions: { dataAttributes: ['a-base'], htmlAttributes: ['a-base'] } },
+			'a.json': { extends: './a-base.json' },
+			'b.json': { vueCompilerOptions: { dataAttributes: ['b'] } },
+		});
+
+		const { vueOptions } = createParsedCommandLineByJson(ts, ts.sys, rootDir, {
+			extends: ['./a.json', './b.json'],
+		});
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['b']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['a-base']);
+	});
+
+	// TypeScript merges the resolved options of each entry, so a base shared by two entries applies again with
+	// the later one. `jsx` shows what TypeScript does with `compilerOptions` for the same configs.
+	const sharedBase = {
+		'base.json': {
+			compilerOptions: { jsx: 'preserve' },
+			vueCompilerOptions: { dataAttributes: ['base'], htmlAttributes: ['base'] },
+		},
+		'a.json': {
+			extends: './base.json',
+			compilerOptions: { jsx: 'react' },
+			vueCompilerOptions: { dataAttributes: ['a'] },
+		},
+		'b.json': { extends: './base.json', vueCompilerOptions: { htmlAttributes: ['b'] } },
+	};
+
+	it('applies a base shared by two entries of an extends array again with the later entry', () => {
+		const rootDir = writeConfigs({
+			...sharedBase,
+			'tsconfig.json': { extends: ['./a.json', './b.json'] },
+		});
+
+		const { options, vueOptions } = createParsedCommandLine(ts, ts.sys, `${rootDir}/tsconfig.json`);
+		assert.strictEqual(options.jsx, ts.JsxEmit.Preserve);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['base']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['b']);
+	});
+
+	it('applies a base shared by two entries of an extends array again for a JSON config', () => {
+		const rootDir = writeConfigs(sharedBase);
+
+		const { options, vueOptions } = createParsedCommandLineByJson(ts, ts.sys, rootDir, {
+			extends: ['./a.json', './b.json'],
+		});
+		assert.strictEqual(options.jsx, ts.JsxEmit.Preserve);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['base']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['b']);
+	});
+
+	it('applies the configs a later entry of an extends array extends over an earlier entry', () => {
+		const rootDir = writeConfigs({
+			'a.json': { vueCompilerOptions: { dataAttributes: ['a'], htmlAttributes: ['a'] } },
+			'b-base.json': { vueCompilerOptions: { dataAttributes: ['b-base'], htmlAttributes: ['b-base'] } },
+			'b.json': { extends: './b-base.json', vueCompilerOptions: { htmlAttributes: ['b'] } },
+			'tsconfig.json': { extends: ['./a.json', './b.json'] },
+		});
+
+		const { vueOptions } = createParsedCommandLine(ts, ts.sys, `${rootDir}/tsconfig.json`);
+		assert.deepStrictEqual(vueOptions.dataAttributes, ['b-base']);
+		assert.deepStrictEqual(vueOptions.htmlAttributes, ['b']);
 	});
 });
