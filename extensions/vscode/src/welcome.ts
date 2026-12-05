@@ -146,12 +146,6 @@ export async function execute(context: vscode.ExtensionContext, firstRun = false
 					openSample();
 				}
 				break;
-			case 'news':
-				current.webview.html = getWelcomeHtml(context, false, workspace);
-				break;
-			case 'newcomer':
-				current.webview.html = getWelcomeHtml(context, true, workspace);
-				break;
 			case 'sample':
 				openSample();
 				break;
@@ -239,7 +233,7 @@ async function exists(uri: vscode.Uri) {
 function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, workspace: Workspace) {
 	const { version, displayName } = context.extension.packageJSON;
 
-	const status = workspace.state === 'ready'
+	const workspaceStatus = workspace.state === 'ready'
 		? { ok: true, text: `Vue ${workspace.version} found in this project. Everything is working.` }
 		: workspace.state === 'notInstalled'
 		? { ok: false, text: 'This is a Vue project, but its packages are not installed yet.' }
@@ -373,11 +367,11 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 
 	const onward = /* HTML */ `
 	<section id="learn">
-		<h2>${firstRun ? 'Where to go from here' : 'Learn, and meet people'}</h2>
+		<h2>Where to go from here</h2>
 		<div class="doors">
 			<div class="door learn">
 				<h3>Learn Vue step by step</h3>
-				<p>The official tutorial runs in your browser${firstRun ? ', like the example at the top' : ''}. Nothing to
+				<p>The official tutorial runs in your browser. Nothing to
 					install.</p>
 				<a class="button" href="https://vuejs.org/tutorial/" target="_blank">Open the tutorial</a>
 				<div class="apps">
@@ -607,16 +601,24 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	<script src="${vueRuntime.url}" integrity="${vueRuntime.integrity}" crossorigin="anonymous"
 		onload="startPlayground()" onerror="playgroundUnavailable()"></script>`;
 
-	const header = firstRun
-		? /* HTML */ `
+	const status = /* HTML */ `<div class="status ${
+		workspaceStatus.ok ? '' : 'warn'
+	}"><i></i>${workspaceStatus.text}</div>`;
+	const startHeader = /* HTML */ `
+		<header>
 			<h1>Hello, <span id="greet">world</span>.</h1>
 			<input id="who" placeholder="Type your name" autocomplete="off" spellcheck="false" maxlength="24"
 				aria-label="Your name">
-			<p class="lead">Welcome to Vue. Type your name, and watch the code below.</p>`
-		: /* HTML */ `
+			<p class="lead">Welcome to Vue. Type your name, and watch the code below.</p>
+			${status}
+		</header>`;
+	const newsHeader = /* HTML */ `
+		<header>
 			<h1>Vue, <span>updated</span>.</h1>
-			<p class="lead">Here is what changed. <a href="#" onclick="event.preventDefault(); send('newcomer')">New to
-					Vue? Start here.</a></p>`;
+			<p class="lead">Here is what changed. <a href="#" onclick="event.preventDefault(); show('start')">New to
+					Vue? Start here.</a></p>
+			${status}
+		</header>`;
 
 	return /* HTML */ `
 <!DOCTYPE html>
@@ -628,6 +630,26 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	<title>${displayName}</title>
 	<script>
 		const vscode = acquireVsCodeApi();
+		// Changes the view in place: nothing is loaded again. Without a view, or with the one already shown, it
+		// goes back to the top.
+		function show(view) {
+			if (!view || document.body.dataset.view === view) {
+				scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+				return;
+			}
+			const swap = () => {
+				document.body.dataset.view = view;
+				scrollTo(0, 0);
+				// The page has another height now, so the bubbles are put where they belong on it.
+				dispatchEvent(new Event('relayout'));
+			};
+			if (document.startViewTransition && !calm) {
+				document.startViewTransition(swap);
+			}
+			else {
+				swap();
+			}
+		}
 		function go(id) {
 			document.getElementById(id).scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
 		}
@@ -786,64 +808,74 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 			text-align: center;
 		}
 
-		/* The menu stays at the top; the bubbles pass behind it. */
+		/* The menu floats over the page; the bubbles pass behind it. */
 		#menu {
 			position: fixed;
-			inset: 0 0 auto;
+			top: 0.9rem;
+			left: 50%;
 			z-index: 5;
 			display: flex;
 			align-items: center;
-			gap: 0.25rem;
-			padding: 0.6rem max(1.25rem, calc((100% - 980px) / 2));
-			font-size: 0.9rem;
-			border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
-			background: color-mix(in srgb, var(--bg) 72%, transparent);
-			backdrop-filter: blur(14px) saturate(1.4);
+			gap: 0.15rem;
+			max-width: calc(100vw - 1.5rem);
+			padding: 0.3rem;
+			translate: -50% 0;
+			border-radius: 999px;
+			border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+			background: color-mix(in srgb, var(--panel) 62%, transparent);
+			backdrop-filter: blur(18px) saturate(1.6);
+			box-shadow: 0 12px 40px -12px #000a, inset 0 1px 0 color-mix(in srgb, var(--fg) 10%, transparent);
+			font-size: 0.86rem;
 			pointer-events: auto;
 			overflow-x: auto;
 			white-space: nowrap;
-		}
-
-		#menu + main {
-			margin-top: 3.4rem;
+			scrollbar-width: none;
 		}
 
 		#menu a {
-			padding: 0.35rem 0.8rem;
+			padding: 0.38rem 0.85rem;
 			border-radius: 999px;
 			color: var(--dim);
 			font-weight: 550;
-			transition: color 0.15s ease, background 0.15s ease;
+			transition: color 0.2s ease, background 0.2s ease;
 		}
 
 		#menu a:hover {
 			color: var(--fg);
-			background: color-mix(in srgb, var(--fg) 8%, transparent);
 			text-decoration: none;
 		}
 
-		#menu a.on {
-			color: var(--green);
-			background: color-mix(in srgb, var(--green) 14%, transparent);
+		body[data-view="start"] #menu [data-show="start"],
+		body[data-view="news"] #menu [data-show="news"] {
+			color: #06140d;
+			background: linear-gradient(120deg, var(--green), var(--blue));
 		}
 
 		#menu .home {
 			display: inline-flex;
-			align-items: center;
-			gap: 0.5rem;
-			margin-right: auto;
-			padding-left: 0;
-			color: var(--fg);
-			font-weight: 650;
+			padding: 0.3rem 0.5rem 0.3rem 0.7rem;
 		}
 
-		#menu .home:hover {
-			background: none;
+		#menu i {
+			width: 1px;
+			height: 1.1rem;
+			margin: 0 0.35rem;
+			background: color-mix(in srgb, var(--fg) 16%, transparent);
 		}
 
-		#menu small {
-			color: var(--dim);
-			font-weight: 500;
+		#menu + main {
+			padding-top: 2.6rem;
+		}
+
+		/* One page, two views: the other one is not there until it is asked for. */
+		body[data-view="start"] .view[data-view="news"],
+		body[data-view="news"] .view[data-view="start"] {
+			display: none;
+		}
+
+		::view-transition-old(root),
+		::view-transition-new(root) {
+			animation-duration: 0.28s;
 		}
 
 		section[id],
@@ -2165,10 +2197,12 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	</style>
 </head>
 
-<body>
+<body data-view="${firstRun ? 'start' : 'news'}">
 	<div id="bubbles" aria-hidden="true"></div>
 	<nav id="menu">
-		<a class="home" href="#" onclick="event.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' })"><svg role="img" aria-label="Vue logo" width="22" height="22" version="1.1" viewBox="0 0 261.76 226.69"
+		<a class="home" href="#" title="${
+		escapeHtml(displayName)
+	} ${version}" onclick="event.preventDefault(); show()"><svg role="img" aria-label="Vue logo" width="22" height="22" version="1.1" viewBox="0 0 261.76 226.69"
 			xmlns="http://www.w3.org/2000/svg">
 			<g transform="matrix(1.3333 0 0 -1.3333 -76.311 313.34)">
 				<g transform="translate(178.06 235.01)">
@@ -2178,24 +2212,24 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					<path d="m0 0-22.669-39.264-22.669 39.264h-36.227l58.896-102.01 58.896 102.01z" fill="#34495e" />
 				</g>
 			</g>
-		</svg> ${escapeHtml(displayName)} <small>${version}</small></a>
-		<a href="#" class="${firstRun ? 'on' : ''}" onclick="event.preventDefault(); ${
-		firstRun ? "scrollTo({ top: 0, behavior: 'smooth' })" : "send('newcomer')"
-	}">Get started</a>
-		<a href="#" class="${firstRun ? '' : 'on'}" onclick="event.preventDefault(); ${
-		firstRun ? "send('news')" : "scrollTo({ top: 0, behavior: 'smooth' })"
-	}">What is new</a>
+		</svg></a>
+		<a href="#" data-show="start" onclick="event.preventDefault(); show('start')">Get started</a>
+		<a href="#" data-show="news" onclick="event.preventDefault(); show('news')">What is new</a>
+		<i></i>
 		<a href="#" onclick="event.preventDefault(); go('learn')">Learn</a>
 		<a href="#" onclick="event.preventDefault(); go('community')">Community</a>
 		<a href="#" onclick="event.preventDefault(); go('sponsors')">Sponsors</a>
 	</nav>
 	<main>
-		<header>
-			${header}
-			<div class="status ${status.ok ? '' : 'warn'}"><i></i>${status.text}</div>
-		</header>
-
-		${firstRun ? start + onward : news + onward}
+		<div class="view" data-view="start">
+			${startHeader}
+			${start}
+		</div>
+		<div class="view" data-view="news">
+			${newsHeader}
+			${news}
+		</div>
+		${onward}
 
 		<section id="sponsors">
 			<svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -2445,8 +2479,16 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 			// Start with every bubble that can still be on its way (the slowest one sets how far back to look),
 			// then let each next one go when its time comes. After the page was hidden, the missed ones are
 			// put where they are by now.
-			const farthest = button.getBoundingClientRect().top + scrollY + 200;
-			let next = Math.floor(Date.now() / every) - Math.ceil((farthest / 16 + 2) * 1000 / every);
+			let next;
+			const restart = () => {
+				layer.replaceChildren();
+				for (const drop of goo.querySelectorAll('i:not(#pill)')) {
+					drop.remove();
+				}
+				const farthest = button.getBoundingClientRect().top + scrollY + 200;
+				next = Math.floor(Date.now() / every) - Math.ceil((farthest / 16 + 2) * 1000 / every);
+				catchUp();
+			};
 			const catchUp = () => {
 				if (!document.hidden) {
 					for (const now = Math.floor(Date.now() / every); next <= now; next++) {
@@ -2454,14 +2496,21 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 					}
 				}
 			};
-			catchUp();
+			restart();
 			setInterval(catchUp, 100);
 			document.addEventListener('visibilitychange', catchUp);
+			// A change of view or of the window's size moves everything the paths were computed from.
+			let settle;
+			addEventListener('relayout', restart);
+			addEventListener('resize', () => {
+				clearTimeout(settle);
+				settle = setTimeout(restart, 250);
+			});
 		}
 		startBubbles();
 
 	</script>
-	${firstRun ? example : ''}
+	${example}
 </body>
 
 </html>`;
