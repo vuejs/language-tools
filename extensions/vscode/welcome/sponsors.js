@@ -121,6 +121,8 @@ async function startBubbles() {
 		const small = Math.min(0.8, 0.75 * from.height / (2.2 * r));
 		const sunk = -(1.1 * r * small + 3);
 		const lift = 1.75 * r;
+		// How far sideways it goes for each pixel it comes out: none in the middle of the button, about 35° at its ends.
+		const lean = (across - 0.5) * 1.4;
 		// From there to where it is above the top of the page.
 		const height = top - lift + r;
 		// Once free it leaves with a small kick, about twice as fast as it will drift, and soon slows to that.
@@ -197,13 +199,16 @@ async function startBubbles() {
 			// sideways than it rises.
 			const far = Math.max(reach, Math.abs(x1 - x0) * 0.9);
 			const branch = 1 - Math.exp(-Math.pow(risen / far, 1.5));
-			const x = x0 + (x1 - x0) * branch + Math.sin(t * waves + phase) * sway * branch;
 			// While it hangs on: `held` runs from 0 to 1. It starts slowly against the surface, balloons, and
 			// slows again as the neck holds it back.
 			const held = Math.min(1, second / snap);
 			const free = Math.max(0, second - snap);
 			const centre = sunk + (lift - sunk) * (0.65 * ease(held) + 0.35 * held * held);
 			const y = top - centre - r - risen;
+			// It does not come straight up: it leans the way it is going, more the nearer the end of the button
+			// it comes out of, so together they spread like a fan. Freed, it keeps that lean for a moment.
+			const from0 = x0 + lean * (Math.max(0, centre) + 60 * (1 - Math.exp(-risen / 60)));
+			const x = from0 + (x1 - from0) * branch + Math.sin(t * waves + phase) * sway * branch;
 			const formed = small + (1 - small) * (1 - Math.pow(1 - Math.min(1, held / 0.85), 2));
 			// Its shape: a wide dome while it pushes through, pulled long by the neck, and when the neck
 			// breaks it swings between wide and tall a few times before it is round.
