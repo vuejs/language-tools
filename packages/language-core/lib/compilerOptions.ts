@@ -25,15 +25,9 @@ export function createParsedCommandLineByJson(
 	json: any,
 	configFileName?: string,
 ): ParsedCommandLine {
-	const extendedPaths = new Set<string>();
+	const extendedConfigCache = new Map<string, ts.ExtendedConfigCacheEntry>();
 	const proxyHost = {
 		...host,
-		readFile(fileName: string) {
-			if (!fileName.endsWith('/package.json')) {
-				extendedPaths.add(fileName);
-			}
-			return host.readFile(fileName);
-		},
 		readDirectory() {
 			return [];
 		},
@@ -45,12 +39,14 @@ export function createParsedCommandLineByJson(
 		rootDir,
 		{},
 		configFileName,
+		undefined,
+		undefined,
+		extendedConfigCache,
 	);
 	const resolver = new CompilerOptionsResolver(ts, host.readFile);
 
-	for (const extendPath of [...extendedPaths].reverse()) {
+	for (const configFile of getExtendedConfigFiles(extendedConfigCache)) {
 		try {
-			const configFile = ts.readJsonConfigFile(extendPath, host.readFile);
 			const obj = ts.convertToObject(configFile, []);
 			const rawOptions: RawVueCompilerOptions = obj?.vueCompilerOptions ?? {};
 			resolver.addConfig(rawOptions, path.dirname(configFile.fileName));
@@ -72,32 +68,28 @@ export function createParsedCommandLine(
 	configFileName: string,
 ): ParsedCommandLine {
 	try {
-		const extendedPaths = new Set<string>();
+		const extendedConfigCache = new Map<string, ts.ExtendedConfigCacheEntry>();
 		const proxyHost = {
 			...host,
-			readFile(fileName: string) {
-				if (!fileName.endsWith('/package.json')) {
-					extendedPaths.add(fileName);
-				}
-				return host.readFile(fileName);
-			},
 			readDirectory() {
 				return [];
 			},
 		};
-		const config = ts.readJsonConfigFile(configFileName, proxyHost.readFile);
+		const config = ts.readJsonConfigFile(configFileName, host.readFile);
 		const parsed = ts.parseJsonSourceFileConfigFileContent(
 			config,
 			proxyHost,
 			path.dirname(configFileName),
 			{},
 			configFileName,
+			undefined,
+			undefined,
+			extendedConfigCache,
 		);
 		const resolver = new CompilerOptionsResolver(ts, host.readFile);
 
-		for (const extendPath of [...extendedPaths].reverse()) {
+		for (const configFile of [...getExtendedConfigFiles(extendedConfigCache), config]) {
 			try {
-				const configFile = ts.readJsonConfigFile(extendPath, host.readFile);
 				const obj = ts.convertToObject(configFile, []);
 				const rawOptions: RawVueCompilerOptions = obj?.vueCompilerOptions ?? {};
 				resolver.addConfig(rawOptions, path.dirname(configFile.fileName));
@@ -117,6 +109,15 @@ export function createParsedCommandLine(
 		errors: [],
 		vueOptions: getDefaultCompilerOptions(),
 	};
+}
+
+/**
+ * TypeScript caches an extended config once it has parsed the configs that one extends, so the cache lists them
+ * in the order they apply in: for `extends: ["./a.json", "./b.json"]`, the configs `a.json` extends, `a.json`,
+ * the configs `b.json` extends, then `b.json`.
+ */
+function getExtendedConfigFiles(extendedConfigCache: Map<string, ts.ExtendedConfigCacheEntry>) {
+	return [...extendedConfigCache.values()].map(entry => entry.extendedResult);
 }
 
 export class CompilerOptionsResolver {
