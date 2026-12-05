@@ -13,8 +13,6 @@
 		"lint:fix": "npm run lint -- --fix"
 	},
 	"devDependencies": {
-		"@lerna-lite/cli": "latest",
-		"@lerna-lite/version": "latest",
 		"@tsslint/cli": "latest",
 		"@tsslint/config": "latest",
 		"dprint": "latest",
