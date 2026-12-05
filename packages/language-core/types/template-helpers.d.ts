@@ -170,20 +170,24 @@ declare global {
 	): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
 		: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
 		: [];
-	function __VLS_asFunctionalComponent0<T, K>(
-		t: T,
-		instance: K,
-	): T extends new(...args: any) => any ? __VLS_FunctionalComponent<K>
+	// A component that mixes constructable members with tag names (`:is="cond ? Comp : 'span'"`) is one functional
+	// component taking the props of any member: distributing would type it as a union of function types instead,
+	// and a call of such a union intersects the parameters, so the props of the component would be required on the
+	// tag name branch as well. The instance is still the one of the constructable members.
+	type __VLS_AsFunctionalComponent<T, K, P> = __VLS_IsAny<T> extends true ? __VLS_AsFunctionalComponentOf<T, K, P>
+		: [Extract<T, string>] extends [never] ? __VLS_AsFunctionalComponentOf<T, K, P>
+		: [__VLS_Constructable<T>] extends [never] ? __VLS_AsFunctionalComponentOf<T, K, P>
+		: __VLS_FunctionalComponent<K | { $props: {} }, P>;
+	// Distributes over the members of `T`.
+	type __VLS_AsFunctionalComponentOf<T, K, P> = T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, P>
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
-		: __VLS_FunctionalComponent<{}>;
+		: __VLS_FunctionalComponent<{}, P>;
+	function __VLS_asFunctionalComponent0<T, K>(t: T, instance: K): __VLS_AsFunctionalComponent<T, K, {}>;
 	function __VLS_asFunctionalComponent1<T, K>(
 		t: T,
 		instance: K,
-	): T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, Record<string, unknown>>
-		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
-		: T extends (...args: any) => any ? T
-		: __VLS_FunctionalComponent<{}, Record<string, unknown>>;
+	): __VLS_AsFunctionalComponent<T, K, Record<string, unknown>>;
 	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
 	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any>(
 		t: T,
