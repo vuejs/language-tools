@@ -1296,11 +1296,11 @@ body {
 /* The liquid over a face. It has the button's color and a soft light on it, and opens from the middle. */
 .bubble s {
 	position: absolute;
-	inset: -1px;
+	inset: -2px;
 	border-radius: 50%;
 	background:
-		radial-gradient(circle at 32% 26%, color-mix(in srgb, #fff 42%, var(--green)), transparent 46%),
-		var(--green);
+		radial-gradient(circle at 32% 26%, color-mix(in srgb, #fff 42%, var(--liquid)), transparent 46%),
+		var(--liquid);
 	mask: radial-gradient(circle, transparent calc(var(--open) - 9%), #000 var(--open));
 	pointer-events: none;
 }
@@ -1332,8 +1332,22 @@ body {
 	height: calc(100% - 4px);
 }
 
-.bubble.top {
-	box-shadow: 0 0 60px 4px color-mix(in srgb, var(--green) 65%, transparent), 0 0 120px 20px color-mix(in srgb, var(--blue) 40%, transparent);
+/* The halo is painted, not a shadow: a wide blurred shadow is cut off in a rectangle on a dense screen while
+   the bubble is stretched. */
+.bubble.top::after {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: -140px;
+	border-radius: 50%;
+	background: radial-gradient(
+		closest-side,
+		color-mix(in srgb, var(--green) 55%, transparent) calc(100% - 140px),
+		color-mix(in srgb, var(--green) 24%, var(--blue) 14%) calc(100% - 112px),
+		color-mix(in srgb, var(--blue) 12%, transparent) calc(100% - 70px),
+		transparent
+	);
+	pointer-events: none;
 }
 
 .bubble.top::before {
@@ -1439,13 +1453,24 @@ main :is(h1, h2, h3, p, a, code, kbd, button, input, textarea, label, nav, #play
 	pointer-events: none;
 }
 
-#goo i {
+#goo i,
+#goo u {
 	position: absolute;
 	top: 0;
 	left: 0;
 	border-radius: 999px;
-	background: var(--green);
+	background: var(--liquid, var(--green));
 	will-change: transform;
+}
+
+/* A neck between the button and a drop: a strip that reaches up from the point its transform puts it at. */
+#goo u {
+	top: -20px;
+	left: -10px;
+	width: 20px;
+	height: 20px;
+	border-radius: 0;
+	transform-origin: 50% 100%;
 }
 
 #pill {
