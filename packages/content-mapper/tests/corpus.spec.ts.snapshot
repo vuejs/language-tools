@@ -55,6 +55,8 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/#6345/main.vue(8,24): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
   "test-workspace/tsc/#6345/main.vue(9,22): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
   "test-workspace/tsc/#6364/main.vue(11,3): error TS2559: Type '{ value: string; label: string; }' has no properties in common with type 'HTMLAttributes & ReservedProps'.",
+  "test-workspace/tsc/#6375/main.vue(8,47): error TS2345: Argument of type 'number | SubmitEvent' is not assignable to parameter of type 'never'.\\n  Type 'number' is not assignable to type 'never'.",
+  "test-workspace/tsc/#6375/main.vue(9,23): error TS2322: Type '(v: number) => number' is not assignable to type '((value: number) => void) & ((payload: SubmitEvent) => void)'.\\n  Type '(v: number) => number' is not assignable to type '(payload: SubmitEvent) => void'.\\n    Types of parameters 'v' and 'payload' are incompatible.\\n      Type 'SubmitEvent' is not assignable to type 'number'.",
   "test-workspace/tsc/#6377/main.vue(10,10): error TS2353: Object literal may only specify known properties, and 'srcObject' does not exist in type 'VideoHTMLAttributes & ReservedProps'.",
   "test-workspace/tsc/#6377/main.vue(11,10): error TS2353: Object literal may only specify known properties, and ''property]'' does not exist in type 'VideoHTMLAttributes & ReservedProps'.",
   "test-workspace/tsc/#6377/main.vue(12,10): error TS2353: Object literal may only specify known properties, and ''attribute]'' does not exist in type 'VideoHTMLAttributes & ReservedProps'.",
