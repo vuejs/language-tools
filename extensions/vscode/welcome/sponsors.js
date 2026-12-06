@@ -240,11 +240,20 @@ async function startBubbles() {
 		// inside. Once the drop is free, what is left of the neck stays where it broke.
 		const root = 8;
 		let neck;
-		// Only what has passed the button's outline shows: it comes up through the edge as a dome, whole
-		// from the start, and is not a dot that grows. `edges` cuts the bubble off at the outline under it
-		// and `shores` the drop of liquid, each until it is free.
-		const edges = [];
-		const shores = [];
+		// What is still inside the button has to fit in it. Along the upper edge there is room for all of
+		// it. At a round end there is not, so there it comes out through a narrower opening and swells once
+		// it is clear. `fits` asks whether a drop of this radius here stays inside the button everywhere it
+		// has not yet passed the outline.
+		const fits = (x, y, radius, [wayX, wayY, clear]) => {
+			for (let i = 0; i < 48; i++) {
+				const dx = radius * Math.cos(i * Math.PI / 24);
+				const dy = radius * Math.sin(i * Math.PI / 24);
+				if (dx * wayX + dy * wayY < -clear && outline(x + dx, y + dy)[2] > 12) {
+					return false;
+				}
+			}
+			return true;
+		};
 		// Where it is at a moment: its left and top, and the outline under its centre.
 		const where = (second, risen) => {
 			const held = Math.min(1, second / snap);
@@ -252,8 +261,28 @@ async function startBubbles() {
 			const x = outX - r + aside(up) + Math.sin(risen / height * waves + phase) * sway * branch(up);
 			return [x, outY - r - up, outline(x + r, outY - up)];
 		};
+		// How much of its size it has at each moment: all of it by the time it is nearly free, as far as it
+		// fits. It never shrinks on its way, and it does not swell all at once when the room comes: its
+		// whole size takes half a second at least.
+		const growth = moments.map(([second, risen]) => {
+			const [x, y, under] = where(second, risen);
+			let part = small + (1 - small) * ease(second / snap / 0.9);
+			if (second < snap && !fits(x + r, y + r, 1.1 * r * part, under)) {
+				for (let low = 0, high = part, n = 0; n < 10; n++) {
+					part = (low + high) / 2;
+					[low, high] = fits(x + r, y + r, 1.1 * r * part, under) ? [part, high] : [low, part];
+				}
+			}
+			return part;
+		});
+		for (let i = growth.length - 1; i > 0; i--) {
+			growth[i - 1] = Math.min(growth[i - 1], growth[i]);
+		}
+		for (let i = 1; i < growth.length; i++) {
+			growth[i] = Math.min(growth[i], growth[i - 1] + (moments[i][0] - moments[i - 1][0]) / 0.5);
+		}
 		let parting = 0;
-		for (const [second, risen] of moments) {
+		for (const [i, [second, risen]] of moments.entries()) {
 			const offset = Math.min(1, second * 1000 / duration);
 			const t = risen / height;
 			// While it hangs on: `held` runs from 0 to 1. It starts slowly against the surface, balloons, and
@@ -262,7 +291,7 @@ async function startBubbles() {
 			const free = Math.max(0, second - snap);
 			const [x, y, under] = where(second, risen);
 			const clear = under[2];
-			const formed = small + (1 - small) * ease(held / 0.9);
+			const formed = growth[i];
 			if (!free) {
 				neck = {
 					spin: Math.atan2(under[0], -under[1]),
@@ -288,7 +317,7 @@ async function startBubbles() {
 			// a second of coming free.
 			const open = ease((free - 0.12) / 0.75);
 			// The face and the light on it show only as far as it is out of the button.
-			const out = Math.min(1, Math.max(0, clear / (r * formed) + 0.6));
+			const out = Math.min(1, Math.max(0, clear / (r * formed) + 0.2));
 			frames.push({
 				offset,
 				transform: 'translate(' + x + 'px,' + y + 'px)' + shape + grown + ')',
@@ -304,23 +333,6 @@ async function startBubbles() {
 				transform: 'translate(' + (dropX + (size - coat) / 2) + 'px,' + (dropY + (size - coat) / 2) + 'px)' + shape
 					+ grown * size / coat * rim + ')',
 			});
-			if (!free) {
-				// The outline under it, as each of the two sees it from its own middle, in its own pixels.
-				const edge = (box, scale) => {
-					const [wayX, wayY] = under;
-					const x = box / 2 - wayX * clear / scale / long;
-					const y = box / 2 - wayY * clear / scale / long;
-					const far = 3000;
-					return 'polygon(' + [
-						[x - wayY * far, y + wayX * far],
-						[x + wayY * far, y - wayX * far],
-						[x + (wayY + wayX) * far, y + (wayY - wayX) * far],
-						[x + (wayX - wayY) * far, y + (wayY + wayX) * far],
-					].map(point => point[0] + 'px ' + point[1] + 'px').join(',') + ')';
-				};
-				edges.push({ offset: held, clipPath: edge(size, grown) });
-				shores.push({ offset: held, clipPath: edge(coat, grown * size / coat * rim) });
-			}
 			// The neck. `body` is how far the drop's own body reaches down it, `gap` the open stretch
 			// between the button and the drop. It thins as it is pulled long. It breaks nearer the drop: the
 			// end left on the drop is drawn into it, the stump left on the button sinks back, wider and lower,
@@ -358,7 +370,6 @@ async function startBubbles() {
 		if (label) {
 			along.push(label.animate(labels, { duration, easing: 'linear' }));
 		}
-		along.push(bubble.animate(edges, { duration: snap * 1000, easing: 'linear' }));
 		along.forEach(part => part.currentTime = age);
 		const attached = (snap + 0.7) * 1000;
 		// The drop of liquid it leaves in, and the two ends of its neck. They keep the bubble's pace, also when
@@ -373,7 +384,6 @@ async function startBubbles() {
 				return part;
 			});
 			parts[0].style.width = parts[0].style.height = coat + 'px';
-			liquid.push(parts[0].animate(shores, { duration: snap * 1000, easing: 'linear' }));
 			liquid.forEach(part => part.currentTime = age);
 			const flow = liquid[0];
 			const parted = setInterval(() => {

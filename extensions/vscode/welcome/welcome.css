@@ -1332,8 +1332,22 @@ body {
 	height: calc(100% - 4px);
 }
 
-.bubble.top {
-	box-shadow: 0 0 60px 4px color-mix(in srgb, var(--green) 65%, transparent), 0 0 120px 20px color-mix(in srgb, var(--blue) 40%, transparent);
+/* The halo is painted, not a shadow: a wide blurred shadow is cut off in a rectangle on a dense screen while
+   the bubble is stretched. */
+.bubble.top::after {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: -140px;
+	border-radius: 50%;
+	background: radial-gradient(
+		closest-side,
+		color-mix(in srgb, var(--green) 55%, transparent) calc(100% - 140px),
+		color-mix(in srgb, var(--green) 24%, var(--blue) 14%) calc(100% - 112px),
+		color-mix(in srgb, var(--blue) 12%, transparent) calc(100% - 70px),
+		transparent
+	);
+	pointer-events: none;
 }
 
 .bubble.top::before {
