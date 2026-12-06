@@ -31,7 +31,7 @@
 		}
 	},
 	"peerDependencies": {
-		"typescript": ">=7.1.0-beta"
+		"typescript": ">=7.1.0-beta || >=7.1.1-0 || >=7.2.0-0"
 	},
 	"peerDependenciesMeta": {
 		"typescript": {
