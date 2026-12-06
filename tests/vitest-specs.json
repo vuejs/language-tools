@@ -1,1 +1,3 @@
-[]
+[
+	"packages/content-mapper/tests/builtinPlugins.spec.ts"
+]
