@@ -222,7 +222,7 @@ export function* generateIdentifier<Code extends TsCode>(
 			);
 			yield `${names.unwrap}(`;
 			yield* codes;
-			yield `, ${getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)})`;
+			yield `, ${getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)})[0]`;
 			yield boundary.end();
 			if (isNewOperand) {
 				yield `)`;

@@ -98,8 +98,6 @@ const openBugs = [
 	['fallthroughAttributes/main.vue', '#6432: a declared prop keeps its type over a fallthrough attribute'],
 	['#6236/', '#6236: a `defineModel` default factory with a model type or a bare parameter stays valid'],
 	['#6332/', '#6340: the type of the CSS modules is declared outside the template function'],
-	['#6336/', '#6336: generic constraints of setup bindings read in `v-bind` are resolved'],
-	['#6341/', '#6342: a generic function passed to a prop does not fix the type parameters of the component'],
 	['#6364/', '#6419: a setup binding that has its own `value` property'],
 	['#6377/', '#6379: native `.prop` bindings are checked against the DOM types'],
 	['noPropertyAccessFromIndexSignature/#6388/', '#6389: no TS4111 for slot names and tags'],
