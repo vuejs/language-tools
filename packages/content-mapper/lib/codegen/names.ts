@@ -61,6 +61,7 @@ const raw = {
 	IsFunction: '',
 	IsUnion: '',
 	ModelWriteBack: '',
+	NativeElementProps: '',
 	NormalizeEmits: '',
 	OneSignature: '',
 	OptionAssets: '',

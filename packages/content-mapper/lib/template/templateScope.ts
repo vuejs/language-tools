@@ -742,7 +742,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					}
 					continue;
 				}
-				if (prop.name === 'bind' && prop.modifiers.some(m => m.content === 'prop' || m.content === 'attr')) {
+				// the compiler prefixes the name of a static argument with `.` or `^`; a dynamic one is read from the source
+				if (
+					prop.name === 'bind'
+					&& prop.arg
+					&& CompilerDOM.isStaticExp(prop.arg)
+					&& prop.modifiers.some(m => m.content === 'prop' || m.content === 'attr')
+				) {
 					propName = propName.slice(1);
 				}
 				if (prop.arg) {

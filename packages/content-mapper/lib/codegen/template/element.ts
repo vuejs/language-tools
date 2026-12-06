@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize, capitalize } from '@vue/shared';
+import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { getComponentIsBinding } from '../../template/elements';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
@@ -327,6 +327,10 @@ export function* generateElement(
 	const startTagOffset = tagOffset ?? node.loc.start.offset;
 	const startTagEndOffset = tagOffset === undefined ? startTagOffset : startTagOffset + node.tag.length;
 	const failedPropExps: FailedPropExpressions[] = [];
+	// `.prop` bindings set DOM properties, not attributes: they are checked against the type of the element
+	const domProps = isHTMLTag(node.tag) || isSVGTag(node.tag) || isMathMLTag(node.tag)
+		? node.props.filter(isDomPropBinding)
+		: [];
 
 	yield `${names.asFunctionalElement0}(${names.intrinsics}`;
 	if (tagOffset === undefined) {
@@ -364,13 +368,25 @@ export function* generateElement(
 		options,
 		ctx,
 		node,
-		node.props,
+		domProps.length ? node.props.filter(prop => !domProps.includes(prop)) : node.props,
 		failedPropExps,
 		`typeof ${names.intrinsics}['${node.tag}']`,
 	);
 	yield `}`;
 	yield boundary.end();
 	yield `)${endOfLine}`;
+
+	if (domProps.length) {
+		const element = node.ns === CompilerDOM.Namespaces.SVG
+			? 'SVGElement'
+			: node.ns === CompilerDOM.Namespaces.MATH_ML
+			? 'MathMLElement'
+			: 'HTMLElement';
+		const type = `${names.NativeElementProps}<'${node.tag}', ${element}TagNameMap, ${element}>`;
+		yield `${names.asFunctionalElement0}(${asType(type, options.scriptLang)})({${newLine}`;
+		yield* generateElementProps(options, ctx, node, domProps, failedPropExps, undefined, true);
+		yield `})${endOfLine}`;
+	}
 
 	yield* generateFailedExpressions(options, ctx, failedPropExps);
 	yield* generateElementDirectives(options, ctx, node);
@@ -385,6 +401,14 @@ export function* generateElement(
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);
 	}
+}
+
+function isDomPropBinding(prop: CompilerDOM.ElementNode['props'][number]) {
+	return prop.type === CompilerDOM.NodeTypes.DIRECTIVE
+		&& prop.name === 'bind'
+		&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+		&& prop.modifiers.some(modifier => modifier.content === 'prop')
+		&& !prop.modifiers.some(modifier => modifier.content === 'attr');
 }
 
 export function* generateFragment(

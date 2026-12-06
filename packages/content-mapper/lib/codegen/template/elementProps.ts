@@ -32,6 +32,8 @@ export function* generateElementProps(
 	failedPropExps?: FailedPropExpressions[],
 	// type of the object the props are passed to, if any
 	attrsType?: string,
+	// the DOM properties of a native element (`.prop` bindings), not its attributes
+	isDom = false,
 ): Generator<TsCode> {
 	const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
 
@@ -112,15 +114,23 @@ export function* generateElementProps(
 				continue;
 			}
 
+			const staticArg = prop.arg && CompilerDOM.isStaticExp(prop.arg) ? prop.arg : undefined;
+			// the compiler prefixes the name of a static argument with `.` or `^`; a dynamic one is read from the source
 			if (
 				prop.name === 'bind'
+				&& staticArg
 				&& prop.modifiers.some(m => m.content === 'prop' || m.content === 'attr')
 			) {
 				propName = propName.slice(1);
 			}
 
-			const shouldSpread = shouldSpreadProp(propName);
-			const shouldCamelize = getShouldCamelize(options, node, prop, propName);
+			const shouldSpread = !isDom && shouldSpreadProp(propName);
+			// a DOM property written in kebab-case with `.camel` is named by the source, camelized
+			const shouldCamelizeDomProp = isDom
+				&& !!staticArg
+				&& staticArg.loc.source !== propName
+				&& camelize(staticArg.loc.source) === propName;
+			const shouldCamelize = shouldCamelizeDomProp || getShouldCamelize(options, node, prop, propName);
 			const features = getPropsCodeFeatures();
 
 			if (shouldSpread) {
@@ -140,7 +150,7 @@ export function* generateElementProps(
 				yield* generateObjectProperty(
 					options,
 					ctx,
-					propName,
+					shouldCamelizeDomProp && staticArg ? staticArg.loc.source : propName,
 					prop.arg.loc.start.offset,
 					isShorthandName ? { ...features, kind: SpanMapKind.Atom } : features,
 					shouldCamelize,

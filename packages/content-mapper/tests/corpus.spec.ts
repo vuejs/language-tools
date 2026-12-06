@@ -97,7 +97,6 @@ const openBugs = [
 	['#6236/', '#6236: a `defineModel` default factory with a model type or a bare parameter stays valid'],
 	['#6332/', '#6340: the type of the CSS modules is declared outside the template function'],
 	['#6364/', '#6419: a setup binding that has its own `value` property'],
-	['#6377/', '#6379: native `.prop` bindings are checked against the DOM types'],
 	['noPropertyAccessFromIndexSignature/#6388/', '#6389: no TS4111 for slot names and tags'],
 	['script-setup-scope/empty.vue', '#6433: empty SFC blocks are dropped as @vue/compiler-sfc does'],
 ] as const;
