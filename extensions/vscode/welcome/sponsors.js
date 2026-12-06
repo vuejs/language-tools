@@ -103,24 +103,20 @@ async function startBubbles() {
 		const inMargin = Math.max(0, margin - size) * random() + Math.min(0, margin - size) / 2;
 		const place = lane ? Math.max(0, margin - size) / 2 : inMargin;
 		const x1 = !beside ? across * (width - size) : across < 0.5 ? place : width - size - place;
-		// It comes out of the button's outline, at the point that faces where it is going: bubbles bound for
-		// the left leave from the left end, so the branches do not cross. The outline is the straight upper
-		// edge and the upper part of each round end; `turn` is the way the outline faces at that point.
+		// It comes out of the button's upper edge, at the point that faces where it is going: bubbles bound
+		// for the left leave from the left end, so the branches do not cross.
 		const r = size / 2;
 		const round = from.height / 2;
 		const flat = from.width - 2 * round;
-		const ends = 0.7;
-		const walked = across * (flat + 2 * round * ends) - round * ends;
-		const turn = (walked - Math.min(flat, Math.max(0, walked))) / round;
-		const outX = from.left + scrollX + round + walked - turn * round + round * Math.sin(turn);
-		const outY = from.top + scrollY + round * (1 - Math.cos(turn));
+		const outX = from.left + scrollX + from.width * (0.1 + 0.8 * across);
+		const outY = from.top + scrollY;
 		// Like the branches of a tree: a bubble leaves the button sideways toward its own place, reaches it
 		// within a few hundred pixels of height, and from there goes straight up, swaying a little.
 		const sway = 8 + random() * 22;
 		const waves = 5 + random() * 9;
 		const phase = random() * 6.3;
 		const reach = 140 + random() * 160;
-		// How it forms, in seconds and in heights of its centre above the button's outline. It starts small
+		// How it forms, in seconds and in distances of its centre from the button's outline. It starts small
 		// enough to lie inside the button, and is pushed out through the outline while it grows, so what
 		// shows is a dome that rises, never a dot that grows. It hangs on by a neck until `snap`.
 		const snap = 0.86;
@@ -129,24 +125,36 @@ async function startBubbles() {
 		const lift = 1.5 * r + 14;
 		// A larger one swings more slowly when it comes free.
 		const swing = 0.3 * Math.sqrt(r / 32);
-		// Its whole way is one branch. It comes out of the button already pointing along it, in a straight
-		// line until it is free, `spin` away from upright, and from there bends upright with no corner
-		// between the two: `bend` is the height that takes. A branch never leaves flatter than `steepest`.
-		const steepest = 1.2;
+		// Its whole way is one branch, given by how far `up` it is above the button's upper edge: steepest
+		// sideways where it leaves, upright once it is a few times `reach` higher. Below the edge, where it
+		// is still inside the button, the branch goes on straight.
 		const aim = x1 + r - outX;
-		const spin = Math.atan(Math.max(-steepest, Math.min(steepest, aim / (reach + 0.8 * lift))));
-		const centreX = out => outX + Math.sin(spin) * out;
-		const centreY = out => outY - Math.cos(spin) * out;
-		const bend = spin ? (aim - Math.sin(spin) * lift) / Math.tan(spin) : reach;
+		const branch = up => up < 0 ? up / reach : 1 - Math.exp(-up / reach);
+		// Where the button's outline is from a point: the way straight out of it there, and how far outside
+		// it the point is.
+		const outline = (x, y) => {
+			const axis = x - from.left - scrollX - round;
+			const dx = axis - Math.min(flat, Math.max(0, axis));
+			const dy = y - outY - round;
+			const far = Math.hypot(dx, dy);
+			return far ? [dx / far, dy / far, far - round] : [0, -1, -round];
+		};
+		// It is free when its centre is `lift` away from the button, which at an end of the button is sooner
+		// than above it. `top` is how far up that is.
+		let top = lift;
+		for (let low = 0, high = lift, n = 0; n < 12; n++) {
+			top = (low + high) / 2;
+			[low, high] = outline(outX + aim * branch(top), outY - top)[2] < lift ? [top, high] : [low, top];
+		}
 		// From there to where it is above the top of the page.
-		const height = centreY(lift) + r;
+		const height = outY - top + r;
 		// Once free it leaves with a small kick, about twice as fast as it will drift, and soon slows to that.
 		const speed = lane ? 20 : 26 + random() * 26;
 		const launch = 90;
 		const flight = risen => risen / speed - 0.55 * launch / speed * (1 - Math.exp(-risen / launch));
 		// How much of its way out it is still moving at the end of, so that it comes free a little faster
 		// than the neck let it go, never slower.
-		const carry = Math.min(0.5, Math.max(0.1, speed / 0.45 * snap / (lift - sunk) / 2.3));
+		const carry = Math.min(0.5, Math.max(0.1, speed / 0.45 * snap / (top - sunk) / 2.3));
 		const duration = (snap + flight(height)) * 1000;
 		if (age >= duration) {
 			// It left so long ago that it is already gone.
@@ -215,49 +223,67 @@ async function startBubbles() {
 			}
 		}
 		const ease = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
-		// The neck starts a little inside the button.
+		// The neck stands on the button under the drop and goes along the surface with it, starting a little
+		// inside. Once the drop is free, what is left of the neck stays where it broke.
 		const root = 8;
-		const rootX = centreX(-root) - inside.left - scrollX;
-		const rootY = centreY(-root) - inside.top - scrollY;
+		let neck;
 		// What is still inside the button has to fit in it. Along the middle there is room for all of it. At
 		// an end there is not, so there it comes out through a narrower opening and swells once it is clear.
-		// `beyond` is how far a point lies outside the button; `fits` asks whether a drop of this radius, this
-		// far out, stays inside the button everywhere it has not yet passed the outline.
-		const beyond = (x, y) => {
-			const along = x - from.left - scrollX - round;
-			return Math.hypot(along - Math.min(flat, Math.max(0, along)), y - from.top - scrollY - round) - round;
-		};
-		const fits = (centre, radius) => {
+		// `fits` asks whether a drop of this radius here stays inside the button everywhere it has not yet
+		// passed the outline.
+		const fits = (x, y, radius, [wayX, wayY, clear]) => {
 			for (let i = 0; i < 48; i++) {
-				const x = centreX(centre) + radius * Math.cos(i * Math.PI / 24);
-				const y = centreY(centre) + radius * Math.sin(i * Math.PI / 24);
-				if ((x - outX) * Math.sin(turn) < (y - outY) * Math.cos(turn) && beyond(x, y) > 3) {
+				const dx = radius * Math.cos(i * Math.PI / 24);
+				const dy = radius * Math.sin(i * Math.PI / 24);
+				if (dx * wayX + dy * wayY < -clear && outline(x + dx, y + dy)[2] > 3) {
 					return false;
 				}
 			}
 			return true;
 		};
+		// Where it is at a moment: its left and top, and the outline under its centre.
+		const where = (second, risen) => {
+			const held = Math.min(1, second / snap);
+			const up = sunk + (top - sunk) * ((1 - carry) * ease(held) + carry * held * held) + risen;
+			const x = outX - r + aim * branch(up)
+				+ Math.sin(risen / height * waves + phase) * sway * Math.max(0, branch(up));
+			return [x, outY - r - up, outline(x + r, outY - up)];
+		};
+		// How much of its size it has at each moment. It never has to shrink again on its way: if there is
+		// less room further on, it waits with growing until it is past that.
+		const sizes = moments.map(([second, risen]) => {
+			const [x, y, under] = where(second, risen);
+			let formed = small + (1 - small) * (1 - Math.pow(1 - Math.min(1, second / snap / 0.85), 2));
+			if (second < snap && !fits(x + r, y + r, 1.1 * r * formed, under)) {
+				for (let low = 0, high = formed, n = 0; n < 10; n++) {
+					formed = (low + high) / 2;
+					[low, high] = fits(x + r, y + r, 1.1 * r * formed, under) ? [formed, high] : [low, formed];
+				}
+			}
+			return formed;
+		});
+		for (let i = sizes.length - 1; i > 0; i--) {
+			sizes[i - 1] = Math.min(sizes[i - 1], sizes[i]);
+		}
 		let parting = 0;
-		for (const [second, risen] of moments) {
+		for (const [i, [second, risen]] of moments.entries()) {
 			const offset = Math.min(1, second * 1000 / duration);
 			const t = risen / height;
 			// While it hangs on: `held` runs from 0 to 1. It starts slowly against the surface, balloons, and
 			// slows again as the neck holds it back.
 			const held = Math.min(1, second / snap);
 			const free = Math.max(0, second - snap);
-			const centre = sunk + (lift - sunk) * ((1 - carry) * ease(held) + carry * held * held);
-			// Freed, it goes on the way it was pointing and bends upright as it nears its place.
-			const start = centreX(centre) - r;
-			const branch = 1 - Math.exp(-risen / bend);
-			const x = start + (x1 - start) * branch + Math.sin(t * waves + phase) * sway * branch;
-			const y = centreY(centre) - r - risen;
-			let formed = small + (1 - small) * (1 - Math.pow(1 - Math.min(1, held / 0.85), 2));
-			if (held < 1 && !fits(centre, 1.1 * r * formed)) {
-				for (let low = 0, high = formed, n = 0; n < 10; n++) {
-					formed = (low + high) / 2;
-					[low, high] = fits(centre, 1.1 * r * formed) ? [formed, high] : [low, formed];
-				}
+			const [x, y, under] = where(second, risen);
+			const clear = under[2];
+			const formed = sizes[i];
+			if (!free) {
+				neck = {
+					spin: Math.atan2(under[0], -under[1]),
+					x: x + r - under[0] * (clear + root) - inside.left - scrollX,
+					y: y + r - under[1] * (clear + root) - inside.top - scrollY,
+				};
 			}
+			const spin = neck.spin;
 			// Its shape: a wide dome while it pushes through, pulled long by the neck, and when the neck
 			// breaks it swings between wide and long a few times before it is round. All of that along the
 			// line of the neck, which is `spin` away from upright; the face itself is never turned.
@@ -275,7 +301,7 @@ async function startBubbles() {
 			// a second of coming free.
 			const open = ease((free - 0.12) / 0.75);
 			// The face and the light on it show only as far as it is out of the button.
-			const out = Math.min(1, Math.max(0, centre / (r * formed) + 0.6));
+			const out = Math.min(1, Math.max(0, clear / (r * formed) + 0.6));
 			frames.push({
 				offset,
 				transform: 'translate(' + x + 'px,' + y + 'px)' + shape + grown + ')',
@@ -296,7 +322,7 @@ async function startBubbles() {
 			// end left on the drop is drawn into it, the stump left on the button sinks back, wider and lower,
 			// and the surface comes up once more there before it lies still.
 			const body = r * grown * long * rim;
-			const gap = Math.max(0, centre - body);
+			const gap = Math.max(0, clear - body);
 			parting = free ? parting : gap;
 			const thick = (10 + 0.35 * r) * ease((held - 0.45) / 0.2)
 				- (0.35 * r - 3) * Math.pow(Math.max(0, held - 0.65) / 0.35, 1.5);
@@ -309,7 +335,7 @@ async function startBubbles() {
 			const tail = free ? body * (1 - 0.2 * drawn) + 0.45 * parting * Math.pow(1 - drawn, 2) : body + 0.45 * gap;
 			stumps.push({
 				offset,
-				transform: 'translate(' + rootX + 'px,' + rootY + 'px) rotate(' + spin + 'rad) scale('
+				transform: 'translate(' + neck.x + 'px,' + neck.y + 'px) rotate(' + spin + 'rad) scale('
 					+ (again < 1 ? thick + 17 * sunken : 0) / 20 + ',' + stump / 20 + ')',
 			});
 			tails.push({
