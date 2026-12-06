@@ -2,6 +2,8 @@ import type { Mapping, VirtualCode } from '@volar/language-core';
 import { computed } from 'alien-signals';
 import { toString } from 'muggle-string';
 import type * as ts from 'typescript';
+import { codeFeatures } from '../codegen/codeFeatures';
+import { serviceScriptRE } from '../plugins/vue-tsx';
 import type { Code, IR, IRBlock, VueCodeInformation, VueLanguagePluginReturn } from '../types';
 import { buildMappings } from '../utils/buildMappings';
 
@@ -130,16 +132,31 @@ export function useEmbeddedCodes(
 		return computed(() => {
 			const content: Code[] = [];
 			const code = new VueEmbeddedCode(id, lang, content);
+			const failures: string[] = [];
 			for (const plugin of plugins) {
 				if (!plugin.resolveEmbeddedCode) {
 					continue;
 				}
+				// A plugin that throws contributes nothing, and the file keeps the code of the other plugins.
+				const { parentCodeId } = code;
+				const contentBefore = code.content.slice();
 				try {
 					plugin.resolveEmbeddedCode(fileName, ir, code);
 				}
 				catch (e) {
 					console.error(e);
+					code.content = contentBefore;
+					code.parentCodeId = parentCodeId;
+					failures.push(
+						`[Vue] Failed to generate code${plugin.name ? ` in plugin ${plugin.name}` : ''}: ${
+							e instanceof Error ? e.message : String(e)
+						}`,
+					);
 				}
+			}
+			// The failure is an error on the file, so that type-checking does not pass over code that was never generated.
+			if (failures.length && serviceScriptRE.test(id)) {
+				code.content.push(...generateFailures(failures, lang === 'js' || lang === 'jsx'));
 			}
 			const newText = toString(code.content);
 			const changeRanges = new Map<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
@@ -232,6 +249,20 @@ function fullDiffTextChangeRange(oldText: string, newText: string): ts.TextChang
 				newLength,
 			};
 		}
+	}
+}
+
+// Each failure is a statement TypeScript reports with its message (TS1360) on the `satisfies` keyword or tag,
+// which is mapped to the start of the file.
+function* generateFailures(failures: string[], isJs: boolean): Generator<Code> {
+	for (const failure of failures) {
+		const features = { ...codeFeatures.verification, __combineToken: Symbol() };
+		const message = JSON.stringify(failure);
+		yield isJs ? `\n/** @` : `\n(${message} `;
+		yield [``, undefined, 0, features];
+		yield `satisfies`;
+		yield [``, undefined, 0, features];
+		yield isJs ? ` {never} */ (${message});\n` : ` never);\n`;
 	}
 }
 
