@@ -138,11 +138,17 @@ export function useEmbeddedCodes(
 				if (!plugin.resolveEmbeddedCode) {
 					continue;
 				}
+				// A plugin that throws contributes nothing: what it wrote before throwing is taken back,
+				// so that a part of its output cannot change how the rest of the file is checked.
+				const { parentCodeId } = code;
+				const contentBefore = code.content.slice();
 				try {
 					plugin.resolveEmbeddedCode(fileName, ir, code);
 				}
 				catch (e) {
 					console.error(e);
+					code.content = contentBefore;
+					code.parentCodeId = parentCodeId;
 					failure ??= e instanceof Error ? e.message : String(e);
 				}
 			}
