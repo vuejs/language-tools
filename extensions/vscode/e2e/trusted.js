@@ -6,8 +6,8 @@ const { extensionId, getDiagnostics, openDocument, runTests, waitFor, waitForDia
 
 const serverTimeout = 60_000;
 // smoke.vue has one type error in its script and one compiler error in its template
-// (VS Code gives the diagnostics that tsserver reports for a .vue file the source `ts-plugin`)
-const tsDiagnostics = ['ts-plugin 2322@2'];
+// (the script error comes from TypeScript 7 in Native Preview, which reads the .vue file through this extension's content mapper)
+const tsDiagnostics = ['ts 2322@2'];
 const vueDiagnostics = ['vue 23@6'];
 // positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template, `color` in the style
 const scriptCount = new vscode.Position(1, 7);
@@ -27,8 +27,8 @@ exports.run = async () => {
 	);
 
 	await runTests([
-		['TypeScript extension reports a script error of a .vue file', async () => {
-			await waitForDiagnostics(doc, 'ts-plugin', tsDiagnostics, serverTimeout);
+		['TypeScript (Native Preview) reports a script error of a .vue file through the content mapper', async () => {
+			await waitForDiagnostics(doc, 'ts', tsDiagnostics, serverTimeout);
 		}],
 		['Vue language server reports a template compiler error', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);

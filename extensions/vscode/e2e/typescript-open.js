@@ -1,13 +1,14 @@
 const vscode = require('vscode');
 const { extensionId, openDocument, waitFor, waitForDiagnostics } = require('./utils');
 
-const typescriptExtensionId = 'vscode.typescript-language-features';
+const typescriptExtensionId = 'TypeScriptTeam.native-preview';
 const serverTimeout = 60_000;
 
 /**
- * VS Code was started with other.ts open, which activates the TypeScript extension at startup.
- * This extension can patch the TypeScript extension only before that, so it has to activate first;
- * otherwise no server starts until the user restarts the extension host.
+ * VS Code was started with other.ts open, which activates TypeScript (Native Preview) at startup and starts its
+ * server for that file. This extension registers its content mappers with Native Preview when it activates, so
+ * here the registration can come after Native Preview's server is already running; .vue files must still be
+ * type-checked through the content mapper, and the Vue language server must still connect to Native Preview.
  */
 exports.run = async () => {
 	await waitFor(
@@ -24,7 +25,7 @@ exports.run = async () => {
 
 	console.log('  both servers report although a TypeScript file was open at startup');
 	const doc = await openDocument('smoke.vue');
-	await waitForDiagnostics(doc, 'ts-plugin', ['ts-plugin 2322@2'], serverTimeout);
+	await waitForDiagnostics(doc, 'ts', ['ts 2322@2'], serverTimeout);
 	await waitForDiagnostics(doc, 'vue', ['vue 23@6'], serverTimeout);
 	console.log('  ok');
 };
