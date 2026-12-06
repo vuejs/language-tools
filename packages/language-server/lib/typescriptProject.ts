@@ -40,7 +40,8 @@ const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', 
 /** An entry of the TS 7.1 tsconfig option `contentMappers`, whose API leaves the raw config untyped. */
 export interface ContentMapperEntry {
 	package: string;
-	extensions: string[];
+	/** Optional from TypeScript 7.1 RC, which then takes them from the package's manifest. */
+	extensions?: string[];
 	options?: Record<string, unknown>;
 }
 

@@ -53,6 +53,7 @@ export function startServer() {
 	let inferredContentMappers: ContentMapperEntry[] | undefined;
 	const watchedExtensions = new Set<string>();
 	const watchedPluginFiles = new Set<string>();
+	const reportedEntriesWithoutExtensions = new Set<string>();
 	/** The files of the `plugins` of each project's language service, which it is created again for when they change. */
 	const projectPluginFiles = new WeakMap<LanguageService, Set<string>>();
 	let initialized = false;
@@ -80,6 +81,22 @@ export function startServer() {
 		if (initialized && added.length) {
 			void server.fileWatcher.watchFiles(added);
 		}
+	}
+
+	/** Tells the user, once per config file and entry, that the entry gets no Vue language features in this server. */
+	function reportEntryWithoutExtensions(configFileName: string | undefined, packageName: string) {
+		const key = `${configFileName}\0${packageName}`;
+		if (reportedEntriesWithoutExtensions.has(key)) {
+			return;
+		}
+		reportedEntriesWithoutExtensions.add(key);
+		// a client may fail to answer it, and an unhandled rejection would end the server
+		connection.window.showWarningMessage<MessageActionItem>(
+			`Vue: the content mapper entry "${packageName}" in ${configFileName ?? 'the initialization options'} has no `
+				+ '"extensions". TypeScript maps the files its package declares, but cannot tell the Vue language server '
+				+ 'which they are, so the Vue language server provides no features for them. '
+				+ 'Add "extensions": [".vue"] (or the extensions you use) to the entry.',
+		).catch(() => {});
 	}
 
 	/** A failed acquisition is reported once and not cached, so the next request asks the client again. */
@@ -483,8 +500,15 @@ export function startServer() {
 			const pluginFiles: string[] = [];
 			// Whichever Content Mapper an entry names, its files that the client syncs to this server, which it
 			// selects by Vue language ids, are Vue files.
-			const vuePlugins = (contentMappers ?? []).map(entry =>
-				routeByExtensions(
+			const vuePlugins = (contentMappers ?? []).flatMap(entry => {
+				// From TypeScript 7.1 RC, an entry without `extensions` takes them from its package's manifest, but the
+				// TypeScript API does not give the list it resolved, and resolving it here again would be a second
+				// implementation of TypeScript's rule that can disagree with it. Such an entry serves no file here.
+				if (!entry.extensions) {
+					reportEntryWithoutExtensions(configFileName, entry.package);
+					return [];
+				}
+				return [routeByExtensions(
 					createVueLanguagePlugin(
 						parser,
 						resolveVueCompilerOptions(
@@ -496,8 +520,8 @@ export function startServer() {
 						asFileName,
 					),
 					entry.extensions,
-				)
-			);
+				)];
+			});
 			const normalizedPluginFiles = new Set(pluginFiles.map(fileName => fileName.replace(/\\/g, '/')));
 			watchPluginFiles(normalizedPluginFiles);
 			const language = createLanguage<URI>(

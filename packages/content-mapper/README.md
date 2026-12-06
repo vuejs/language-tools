@@ -27,11 +27,18 @@ Then add it to `tsconfig.json`:
 	"contentMappers": [
 		{
 			"package": "@vue/content-mapper",
+			// optional for tsc from TypeScript 7.1 RC; the Vue language server needs it
 			"extensions": [".vue"]
 		}
 	]
 }
 ```
+
+From TypeScript 7.1 RC, `tsc` maps the files of an entry without `extensions` by `[".vue"]`, which
+the mapper's `package.json` declares. Listing `extensions` replaces that default, and TypeScript 7.1
+beta requires it. The Vue language server, which gives the editor features of the Vue extension,
+still needs `extensions`: TypeScript does not tell it which extensions it resolved, so it provides
+no features for the files of an entry without them, and says so in a warning.
 
 Run TypeScript with external plugins enabled:
 
