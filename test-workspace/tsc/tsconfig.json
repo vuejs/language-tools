@@ -647,6 +647,9 @@
 			"path": "./_failed_#5823/tsconfig.json"
 		},
 		{
+			"path": "./_failed_#6456/tsconfig.json"
+		},
+		{
 			"path": "./_failed_cssModuleDuplicate/tsconfig.json"
 		},
 		{

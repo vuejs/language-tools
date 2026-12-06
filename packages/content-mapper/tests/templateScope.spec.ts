@@ -52,6 +52,9 @@ function findMapperEntry(fileName: string): [configFile: string | undefined, ent
 	return [undefined, undefined];
 }
 
+// its plugin makes the code generation throw, which failed-codegen.spec.ts checks
+const failedCodegen = path.join(workspace, 'tsc/_failed_#6456/main.vue');
+
 function findVueFiles(dir: string): string[] {
 	return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
 		const fullPath = path.join(dir, entry.name);
@@ -102,7 +105,7 @@ function getEntries(templateScope: TemplateScope) {
 }
 
 test('the code generation reads the scope of every expression and block scope that the template scope walks', () => {
-	const files = findVueFiles(workspace);
+	const files = findVueFiles(workspace).filter(fileName => fileName !== failedCodegen);
 	const unread: string[] = [];
 	let expressions = 0;
 

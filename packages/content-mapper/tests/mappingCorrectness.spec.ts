@@ -51,6 +51,9 @@ function findMapperEntry(fileName: string): [configFile: string | undefined, ent
 	return [undefined, undefined];
 }
 
+// its plugin makes the code generation throw, which failed-codegen.spec.ts checks
+const failedCodegen = path.join(workspace, 'tsc/_failed_#6456/main.vue');
+
 function findVueFiles(dir: string): string[] {
 	return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
 		const fullPath = path.join(dir, entry.name);
@@ -63,7 +66,7 @@ function findVueFiles(dir: string): string[] {
 
 // Snapshots only show that the mappings did not change; these checks show that they are right.
 test('every mapping of the workspace maps its chars to the right source chars', () => {
-	const files = findVueFiles(workspace);
+	const files = findVueFiles(workspace).filter(fileName => fileName !== failedCodegen);
 	const wrong: string[] = [];
 	let checked = 0;
 
