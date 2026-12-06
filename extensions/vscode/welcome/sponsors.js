@@ -105,13 +105,13 @@ async function startBubbles() {
 		const x1 = !beside ? across * (width - size) : across < 0.5 ? place : width - size - place;
 		// It comes out of the button's outline, at the point that faces where it is going: bubbles bound for
 		// the left leave from the left end, so the branches do not cross. The outline is the straight upper
-		// edge and the upper part of each round end; `turn` is the way the outline faces at that point, away
-		// from upright.
+		// edge and most of each round end; `turn` is the way the outline faces at that point, away from
+		// upright. About half of them leave from the two ends, where the outline already faces outward.
 		const r = size / 2;
 		const round = from.height / 2;
 		const flat = from.width - 2 * round;
-		const ends = 0.9;
-		const walked = across * (flat + 2 * round * ends) - round * ends;
+		const ends = 1.2;
+		const walked = (1 - Math.cos(Math.PI * across)) / 2 * (flat + 2 * round * ends) - round * ends;
 		const turn = (walked - Math.min(flat, Math.max(0, walked))) / round;
 		const outX = from.left + scrollX + round + walked - turn * round + round * Math.sin(turn);
 		const outY = from.top + scrollY + round * (1 - Math.cos(turn));
@@ -131,12 +131,18 @@ async function startBubbles() {
 		// A larger one swings more slowly when it comes free.
 		const swing = 0.3 * Math.sqrt(r / 32);
 		// Its whole way is one line, given by how far `up` it is above the point it comes out of. It comes
-		// out the way the outline faces there, and stays on that line until about half of it is out. From
-		// there it turns into its branch: steepest sideways at first, upright once it is a few times `reach`
-		// higher. `branch` is how much of the turn it has made.
+		// out the way the outline faces there and keeps that line until it is half out. From there it turns
+		// into its branch, gently: a branch is never much flatter than the way it came out, so one that left
+		// upward spreads less than one that left from an end. `branch` is how much of the way across it has
+		// gone, and `lead` how much of that the way it came out gives it for each pixel up.
 		const aim = x1 + r - outX;
-		const branch = up => up < 0 ? 0 : 1 - Math.exp(-up * up / (up + r) / reach);
-		const aside = up => aim * branch(up) + Math.tan(turn) * up * (1 - branch(up));
+		const bend = Math.max(reach, Math.abs(aim) / (Math.abs(Math.tan(turn)) + 0.9));
+		const lead = Math.max(0, Math.tan(turn) / aim);
+		const branch = up => {
+			const past = Math.max(0, up - lift / 2);
+			return 1 - Math.exp(-lead * Math.max(0, up) - past * past / (past + lift) / bend);
+		};
+		const aside = up => up < 0 ? Math.tan(turn) * up : aim * branch(up);
 		// Where the button's outline is from a point: the way straight out of it there, and how far outside
 		// it the point is.
 		const outline = (x, y) => {
