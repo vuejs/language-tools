@@ -90,7 +90,14 @@ export function createScriptAnalysis(
 				names.add(name);
 			}
 		}
-		const { defineProps } = getScriptSetupRanges() ?? {};
+		// The objects of `defineProps` and `defineSlots` are no refs: the template and the styles read them as they are.
+		const { defineProps, defineSlots } = getScriptSetupRanges() ?? {};
+		if (defineProps?.name) {
+			names.add(defineProps.name);
+		}
+		if (defineSlots?.name) {
+			names.add(defineSlots.name);
+		}
 		if (defineProps?.destructured) {
 			for (const name of defineProps.destructured.keys()) {
 				names.add(name);
@@ -153,8 +160,6 @@ export function createScriptAnalysis(
 			setupRefs: getSetupRefs(),
 			localDirectives: getLocalDirectives(),
 			hasDefineSlots: !!scriptSetupRanges?.defineSlots,
-			propsAssignName: scriptSetupRanges?.defineProps?.name,
-			slotsAssignName: scriptSetupRanges?.defineSlots?.name,
 		});
 	});
 

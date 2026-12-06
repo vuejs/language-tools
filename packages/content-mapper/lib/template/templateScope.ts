@@ -115,8 +115,6 @@ export interface TemplateScopeOptions {
 	/** The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`. */
 	localDirectives: Set<string>;
 	hasDefineSlots: boolean;
-	propsAssignName: string | undefined;
-	slotsAssignName: string | undefined;
 }
 
 export const directiveCommentRE = /^<!--\s*@vue-(?<name>[-\w]+)\b(?<content>[\s\S]*)-->$/;
@@ -177,12 +175,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	if (ir.template) {
 		const template = ir.template;
 		const scope = openScope(new BlockScope());
-		if (options.slotsAssignName) {
-			scope.declare(options.slotsAssignName);
-		}
-		if (options.propsAssignName) {
-			scope.declare(options.propsAssignName);
-		}
 		if (vueCompilerOptions.inferTemplateDollarSlots) {
 			dollarVars.add('$slots');
 		}
