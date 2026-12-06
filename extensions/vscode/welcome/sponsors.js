@@ -103,13 +103,18 @@ async function startBubbles() {
 		const inMargin = Math.max(0, margin - size) * random() + Math.min(0, margin - size) / 2;
 		const place = lane ? Math.max(0, margin - size) / 2 : inMargin;
 		const x1 = !beside ? across * (width - size) : across < 0.5 ? place : width - size - place;
-		// It comes out of the button's upper edge, at the point that faces where it is going: bubbles bound
-		// for the left leave from the left end, so the branches do not cross.
+		// It comes out of the button's outline, at the point that faces where it is going: bubbles bound for
+		// the left leave from the left end, so the branches do not cross. The outline is the straight upper
+		// edge and the upper part of each round end; `turn` is the way the outline faces at that point, away
+		// from upright.
 		const r = size / 2;
 		const round = from.height / 2;
 		const flat = from.width - 2 * round;
-		const outX = from.left + scrollX + from.width * (0.1 + 0.8 * across);
-		const outY = from.top + scrollY;
+		const ends = 0.9;
+		const walked = across * (flat + 2 * round * ends) - round * ends;
+		const turn = (walked - Math.min(flat, Math.max(0, walked))) / round;
+		const outX = from.left + scrollX + round + walked - turn * round + round * Math.sin(turn);
+		const outY = from.top + scrollY + round * (1 - Math.cos(turn));
 		// Like the branches of a tree: a bubble leaves the button sideways toward its own place, reaches it
 		// within a few hundred pixels of height, and from there goes straight up, swaying a little.
 		const sway = 8 + random() * 22;
@@ -121,22 +126,23 @@ async function startBubbles() {
 		// shows is a dome that rises, never a dot that grows. It hangs on by a neck until `snap`.
 		const snap = 1.1;
 		const small = Math.min(0.8, 0.75 * from.height / (2.2 * r));
-		const sunk = -(1.1 * r * small + 3);
+		const sunk = -(1.1 * r * small + 3) * Math.cos(turn);
 		const lift = 1.5 * r + 14;
 		// A larger one swings more slowly when it comes free.
 		const swing = 0.3 * Math.sqrt(r / 32);
-		// Its whole way is one branch, given by how far `up` it is above the button's upper edge: steepest
-		// sideways where it leaves, upright once it is a few times `reach` higher. While it is still inside
-		// the button it comes straight up, so each one comes out of the edge at its own point, and it turns
-		// into its branch within the first few pixels above the edge.
+		// Its whole way is one line, given by how far `up` it is above the point it comes out of. It comes
+		// out the way the outline faces there, and stays on that line until about half of it is out. From
+		// there it turns into its branch: steepest sideways at first, upright once it is a few times `reach`
+		// higher. `branch` is how much of the turn it has made.
 		const aim = x1 + r - outX;
-		const branch = up => up < 0 ? 0 : 1 - Math.exp(-up * up / (up + 10) / reach);
+		const branch = up => up < 0 ? 0 : 1 - Math.exp(-up * up / (up + r) / reach);
+		const aside = up => aim * branch(up) + Math.tan(turn) * up * (1 - branch(up));
 		// Where the button's outline is from a point: the way straight out of it there, and how far outside
 		// it the point is.
 		const outline = (x, y) => {
 			const axis = x - from.left - scrollX - round;
 			const dx = axis - Math.min(flat, Math.max(0, axis));
-			const dy = y - outY - round;
+			const dy = y - from.top - scrollY - round;
 			const far = Math.hypot(dx, dy);
 			return far ? [dx / far, dy / far, far - round] : [0, -1, -round];
 		};
@@ -145,7 +151,7 @@ async function startBubbles() {
 		let top = lift;
 		for (let low = 0, high = lift, n = 0; n < 12; n++) {
 			top = (low + high) / 2;
-			[low, high] = outline(outX + aim * branch(top), outY - top)[2] < lift ? [top, high] : [low, top];
+			[low, high] = outline(outX + aside(top), outY - top)[2] < lift ? [top, high] : [low, top];
 		}
 		// From there to where it is above the top of the page.
 		const height = outY - top + r;
@@ -237,8 +243,7 @@ async function startBubbles() {
 		const where = (second, risen) => {
 			const held = Math.min(1, second / snap);
 			const up = sunk + (top - sunk) * ((1 - carry) * ease(held) + carry * held * held) + risen;
-			const x = outX - r + aim * branch(up)
-				+ Math.sin(risen / height * waves + phase) * sway * Math.max(0, branch(up));
+			const x = outX - r + aside(up) + Math.sin(risen / height * waves + phase) * sway * branch(up);
 			return [x, outY - r - up, outline(x + r, outY - up)];
 		};
 		let parting = 0;
