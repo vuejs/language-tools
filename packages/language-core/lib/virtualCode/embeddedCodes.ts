@@ -2,6 +2,9 @@ import type { Mapping, VirtualCode } from '@volar/language-core';
 import { computed } from 'alien-signals';
 import { toString } from 'muggle-string';
 import type * as ts from 'typescript';
+import { codeFeatures } from '../codegen/codeFeatures';
+import { endOfLine, isTsLang, newLine } from '../codegen/utils';
+import { serviceScriptRE } from '../plugins/vue-tsx';
 import type { Code, IR, IRBlock, VueCodeInformation, VueLanguagePluginReturn } from '../types';
 import { buildMappings } from '../utils/buildMappings';
 
@@ -130,6 +133,7 @@ export function useEmbeddedCodes(
 		return computed(() => {
 			const content: Code[] = [];
 			const code = new VueEmbeddedCode(id, lang, content);
+			let failure: string | undefined;
 			for (const plugin of plugins) {
 				if (!plugin.resolveEmbeddedCode) {
 					continue;
@@ -139,7 +143,11 @@ export function useEmbeddedCodes(
 				}
 				catch (e) {
 					console.error(e);
+					failure ??= e instanceof Error ? e.message : String(e);
 				}
+			}
+			if (failure !== undefined && serviceScriptRE.test(id)) {
+				code.content.push(...generateFailureMarker(lang, failure));
 			}
 			const newText = toString(code.content);
 			const changeRanges = new Map<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
@@ -209,6 +217,27 @@ export function useEmbeddedCodes(
 
 		return newMappings;
 	}
+}
+
+// A plugin that throws leaves the script code empty, which TypeScript then checks as an empty
+// file: nothing reports the failure, neither in the editor nor in `vue-tsc` (#6456). The virtual
+// code is the only channel back to the user, so the message becomes a type error of the file.
+// The mappings bracket the expression and cover its `satisfies` keyword, the two ranges that
+// TypeScript reports the error on, and share a token so that either of them maps to the file.
+function* generateFailureMarker(lang: string, message: string): Generator<Code> {
+	// A JavaScript file reports no type error of its own, and `satisfies` would only report that
+	// it is TypeScript syntax.
+	if (!isTsLang(lang)) {
+		return;
+	}
+	const features: VueCodeInformation = { ...codeFeatures.verification, __combineToken: Symbol() };
+	yield newLine;
+	yield ['', undefined, 0, features];
+	yield `${JSON.stringify(`[Vue] Failed to generate the virtual code: ${message}`)} `;
+	yield ['satisfies', undefined, 0, features];
+	yield ` never`;
+	yield ['', undefined, 0, features];
+	yield endOfLine;
 }
 
 function fullDiffTextChangeRange(oldText: string, newText: string): ts.TextChangeRange | undefined {
