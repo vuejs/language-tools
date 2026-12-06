@@ -6,3 +6,4 @@ vue.monogram.ts
 tsconfig.json
 tsconfig.tsbuildinfo
 rolldown.config.ts
+e2e

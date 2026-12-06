@@ -642,6 +642,24 @@ test('<script setup>', async () => {
 	);
 });
 
+test('completion while typing into a new <script setup>', async () => {
+	await requestCompletionItemToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>{{ message }}</template>
+
+		<script lang="ts">
+		const message = 'Hello';
+		</script>
+		<script setup lang="ts">
+		mes|
+		</script>
+	`,
+		'message',
+	);
+});
+
 test('Template expression completion is limited to the template scope', async () => {
 	const labels = (await requestCompletionListToTsServer(
 		'tsconfigProject/fixture.vue',
@@ -1330,6 +1348,105 @@ test('#6110', async () => {
 	`,
 		'Comp',
 	);
+});
+
+test('#6259', async () => {
+	const item = await requestCompletionItemToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const obj = { 'foo-bar': 1 };
+		</script>
+
+		<template>{{ obj.| }}</template>
+	`,
+		'foo-bar',
+	);
+	expect(item.textEdit).toEqual({
+		newText: "['foo-bar']",
+		range: { start: { line: 5, character: 18 }, end: { line: 5, character: 19 } },
+	});
+});
+
+// Open v4 bug: with a part of the member typed, the list has no `foo-bar` (it has it for `obj.|`).
+test.fails('#6259 (partially typed member)', async () => {
+	const item = await requestCompletionItemToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const obj = { 'foo-bar': 1 };
+		</script>
+
+		<template>{{ obj.fo| }}</template>
+	`,
+		'foo-bar',
+	);
+	expect(item.textEdit).toEqual({
+		newText: "['foo-bar']",
+		range: { start: { line: 5, character: 18 }, end: { line: 5, character: 21 } },
+	});
+});
+
+test('#6259 (ref binding)', async () => {
+	const item = await requestCompletionItemToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		import { ref } from 'vue';
+		const error = ref<Error>();
+		</script>
+
+		<template>{{ error.| ?? 'Unknown Error' }}</template>
+	`,
+		'message',
+	);
+	expect(item.textEdit).toEqual({
+		newText: '?.message',
+		range: { start: { line: 6, character: 20 }, end: { line: 6, character: 21 } },
+	});
+});
+
+// The `.` is the last character of the expression: no chunk after it starts at the cursor.
+// Open v4 bug: the list is empty when the `.` ends the expression of a directive (it is not for `{{ user.| }}`).
+test.fails('#6370', async () => {
+	const completions = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		const user = { name: 'user1', age: 24 };
+		</script>
+
+		<template><div v-if="user.|"></div></template>
+	`,
+	);
+	expect(completions.map(item => item.label)).toEqual(['age', 'name']);
+});
+
+// #6225: resolve can arrive after the completions of another file
+test('Auto import items resolve against their own document', async () => {
+	const older = await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">\nconst oldValue = 1;\n</script>\n\n<template>\n\t<C| />\n</template>\n`,
+	);
+	// the newer file has another layout
+	await requestCompletionListToVueServer(
+		'tsconfigProject/fixture2.vue',
+		'vue',
+		`<template>\n\t<C| />\n</template>\n\n<script setup lang="ts">\n\nconst newValue = 2;\n</script>\n`,
+	);
+	const server = await getLanguageServer();
+	const item = older.items.find(item => item.label === 'Comp');
+	expect(item).toBeDefined();
+	const resolved = await server.vueserver.sendCompletionResolveRequest(item!);
+	expect(resolved.additionalTextEdits).toEqual([{
+		range: { start: { line: 0, character: 24 }, end: { line: 0, character: 24 } },
+		newText: `\nimport { Comp } from './comp';\n`,
+	}]);
 });
 
 const openedDocuments: TextDocument[] = [];

@@ -14,18 +14,17 @@ import { create as createHtmlService } from 'volar-service-html';
 import { create as createPugService } from 'volar-service-pug';
 import * as html from 'vscode-html-languageservice';
 import { URI, Utils } from 'vscode-uri';
-import type { PropMeta, TypeId, TypeNode } from 'vue-component-meta';
 import { loadModelModifiersData, loadTemplateData } from '../htmlData';
 import { format } from '../htmlFormatter';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { formatJSDoc, formatTable, supportsHtmlTable } from './template/componentHoverDocs';
 
 const EVENT_PROP_REGEX = /^on[A-Z]/;
 
 // String constants
 const AUTO_IMPORT_PLACEHOLDER = 'AutoImportsPlaceholder';
-const UPDATE_EVENT_PREFIX = 'update:';
 const UPDATE_PROP_PREFIX = 'onUpdate:';
 
 // Directive prefixes
@@ -43,6 +42,7 @@ interface AutoImportData {
 	__vue__autoImport: {
 		fileName: string;
 		component: import('../requests').AutoImportComponent;
+		embeddedDocumentUri: string;
 	};
 }
 
@@ -150,8 +150,6 @@ export function create(
 				defaultTags.set(tag.name, tag);
 			}
 
-			let lastCompletionDocument: TextDocument | undefined;
-
 			return {
 				...baseServiceInstance,
 
@@ -232,10 +230,12 @@ export function create(
 										? hyphenateTag(component.name)
 										: component.name,
 								},
-								data: { __vue__autoImport: { fileName, component } } satisfies AutoImportData,
+								data: {
+									// Resolve can arrive after completions for another file and an LSP round-trip.
+									__vue__autoImport: { fileName, component, embeddedDocumentUri: document.uri },
+								} satisfies AutoImportData,
 							}));
 						htmlCompletion.items.splice(placeholderIndex, 1, ...items);
-						lastCompletionDocument = document;
 					}
 
 					function resolveComponentItemKinds(htmlCompletion: CompletionList) {
@@ -283,7 +283,7 @@ export function create(
 					const data = item.data as AutoImportData | undefined;
 
 					if (data?.__vue__autoImport) {
-						const embeddedUri = URI.parse(lastCompletionDocument!.uri);
+						const embeddedUri = URI.parse(data.__vue__autoImport.embeddedDocumentUri);
 						const decoded = context.decodeEmbeddedDocumentUri(embeddedUri);
 						if (!decoded) {
 							return item;
@@ -364,75 +364,9 @@ export function create(
 
 						if (offset >= tagStart && offset <= tagEnd) {
 							const meta = await tsserver.getComponentMeta(info.root.fileName, element.loc.start.offset);
-							const props = meta?.props.filter(p => !p.global);
-							const modelProps = new Set<PropMeta>();
-							let tableContents: string[] = [];
-
-							for (const event of meta?.events ?? []) {
-								if (event.name.startsWith(UPDATE_EVENT_PREFIX)) {
-									const modelName = event.name.slice(UPDATE_EVENT_PREFIX.length);
-									const modelProp = props?.find(p => p.name === modelName);
-									if (modelProp) {
-										modelProps.add(modelProp);
-									}
-								}
+							if (!meta) {
+								continue;
 							}
-							for (const prop of props ?? []) {
-								if (prop.name.startsWith(UPDATE_PROP_PREFIX)) {
-									const modelName = prop.name.slice(UPDATE_PROP_PREFIX.length);
-									const modelProp = props?.find(p => p.name === modelName);
-									if (modelProp) {
-										modelProps.add(modelProp);
-									}
-								}
-							}
-
-							if (meta && props?.length) {
-								let table =
-									`<tr><th align="left">Prop</th><th align="left">Description</th><th align="left">Default</th></tr>\n`;
-								for (const p of props) {
-									table += `<tr>
-											<td>${printName(p, modelProps.has(p))}</td>
-											<td>${printDescription(p, meta.types)}</td>
-											<td>${p.default ? `<code>${p.default}</code>` : ''}</td>
-										</tr>\n`;
-								}
-								tableContents.push(table);
-							}
-
-							if (meta?.events?.length) {
-								let table = `<tr><th align="left">Event</th><th align="left">Description</th><th></th></tr>\n`;
-								for (const e of meta.events) {
-									table += `<tr>
-											<td>${printName(e)}</td>
-											<td colspan="2">${printDescription(e, meta.types)}</td>
-										</tr>\n`;
-								}
-								tableContents.push(table);
-							}
-
-							if (meta?.slots?.length) {
-								let table = `<tr><th align="left">Slot</th><th align="left">Description</th><th></th></tr>\n`;
-								for (const s of meta.slots) {
-									table += `<tr>
-											<td>${printName(s)}</td>
-											<td colspan="2">${printDescription(s, meta.types)}</td>
-										</tr>\n`;
-								}
-								tableContents.push(table);
-							}
-
-							if (meta?.exposed.length) {
-								let table = `<tr><th align="left">Exposed</th><th align="left">Description</th><th></th></tr>\n`;
-								for (const e of meta.exposed) {
-									table += `<tr>
-											<td>${printName(e)}</td>
-											<td colspan="2">${printDescription(e, meta.types)}</td>
-										</tr>\n`;
-								}
-								tableContents.push(table);
-							}
-
 							htmlHover ??= {
 								range: {
 									start: document.positionAt(tagStart),
@@ -440,43 +374,14 @@ export function create(
 								},
 								contents: '',
 							};
-
-							// 2px height per <tr>
-							const tableGap = `<tr></tr>`.repeat(4);
 							htmlHover.contents = {
 								kind: 'markdown',
-								value: tableContents
-									? `<table>\n${tableContents.join(`\n${tableGap}\n`)}\n</table>`
-									: `No type information available.`,
+								value: supportsHtmlTable(context.env.clientCapabilities) ? formatTable(meta) : formatJSDoc(meta),
 							};
 						}
 					}
 
 					return htmlHover;
-
-					function printName(meta: { name: string; tags: { name: string }[]; required?: boolean }, model?: boolean) {
-						let name = meta.name;
-						if (meta.tags.some(tag => tag.name === 'deprecated')) {
-							name = `<del>${name}</del>`;
-						}
-						if (meta.required) {
-							name += ' <sup><em>required</em></sup>';
-						}
-						if (model) {
-							name += ' <sup><em>model</em></sup>';
-						}
-						return name;
-					}
-
-					function printDescription(member: { description?: string; type: TypeId }, types: TypeNode[]) {
-						let desc = `<code>${types[member.type]?.text}</code>`;
-						if (member.description) {
-							// blank line for terminate HTML to support markdown
-							// see: https://github.github.com/gfm/#example-118
-							desc = `\n\n${member.description}<br>${desc}`;
-						}
-						return desc;
-					}
 
 					function hasContents(contents: html.MarkupContent | html.MarkedString | html.MarkedString[]) {
 						if (typeof contents === 'string') {

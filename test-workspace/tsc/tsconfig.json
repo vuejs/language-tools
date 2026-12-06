@@ -422,6 +422,9 @@
 			"path": "./#5067/tsconfig.json"
 		},
 		{
+			"path": "./#5069/tsconfig.json"
+		},
+		{
 			"path": "./#5097/tsconfig.json"
 		},
 		{
@@ -527,6 +530,9 @@
 			"path": "./#6094/tsconfig.json"
 		},
 		{
+			"path": "./#6100/tsconfig.json"
+		},
+		{
 			"path": "./#6180/tsconfig.json"
 		},
 		{
@@ -534,6 +540,9 @@
 		},
 		{
 			"path": "./#6232/tsconfig.json"
+		},
+		{
+			"path": "./#6236/tsconfig.json"
 		},
 		{
 			"path": "./#6237/tsconfig.json"
@@ -578,7 +587,13 @@
 			"path": "./#6318/tsconfig.json"
 		},
 		{
+			"path": "./#6319/tsconfig.json"
+		},
+		{
 			"path": "./#6322/tsconfig.json"
+		},
+		{
+			"path": "./#6324/tsconfig.json"
 		},
 		{
 			"path": "./#6328/tsconfig.json"
@@ -587,7 +602,31 @@
 			"path": "./#6345/tsconfig.json"
 		},
 		{
+			"path": "./#6332/tsconfig.json"
+		},
+		{
+			"path": "./#6336/tsconfig.json"
+		},
+		{
+			"path": "./#6341/tsconfig.json"
+		},
+		{
 			"path": "./#6346/tsconfig.json"
+		},
+		{
+			"path": "./#6353/tsconfig.json"
+		},
+		{
+			"path": "./#6361/tsconfig.json"
+		},
+		{
+			"path": "./#6364/tsconfig.json"
+		},
+		{
+			"path": "./#6375/tsconfig.json"
+		},
+		{
+			"path": "./#6377/tsconfig.json"
 		},
 		{
 			"path": "./_failed_#3632/tsconfig.json"
@@ -621,6 +660,12 @@
 		},
 		{
 			"path": "./_failed_fragment_props/tsconfig.json"
+		},
+		{
+			"path": "./_failed_noPropertyAccessFromIndexSignature/tsconfig.json"
+		},
+		{
+			"path": "./_failed_noPropertyAccessFromIndexSignature_nonStrict/tsconfig.json"
 		},
 		{
 			"path": "./_failed_templateNarrowing/tsconfig.json"

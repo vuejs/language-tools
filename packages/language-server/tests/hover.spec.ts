@@ -60,12 +60,13 @@ const count = ${initializer};
 	expect(hover?.contents?.value).toContain('Number of selected rows.');
 });
 
+// The client of these tests declares no HTML tags for Markdown, so the hover is the JSDoc form (#6066).
 test('rich hover of a component tag shows its meta from the TypeScript language server', async () => {
 	const value = await getRichHover('Parent.vue', 'Child');
 
 	expect(value).toContain('label');
 	expect(value).toContain('The label');
-	expect(value).toContain(`<code>'hello'</code>`);
+	expect(value).toContain(`@default 'hello'`);
 	expect(value).toContain('change');
 });
 
@@ -73,7 +74,7 @@ test('rich hover of a global component declared with typeof import()', async () 
 	const value = await getRichHover('ParentGlobal.vue', 'GlobalChild');
 
 	expect(value).toContain('The label');
-	expect(value).toContain(`<code>'hello'</code>`);
+	expect(value).toContain(`@default 'hello'`);
 	expect(value).toContain('change');
 });
 
@@ -81,7 +82,7 @@ test('rich hover of a namespaced component', async () => {
 	const value = await getRichHover('ParentNamespace.vue', 'Foo.Bar');
 
 	expect(value).toContain('The label');
-	expect(value).toContain(`<code>'hello'</code>`);
+	expect(value).toContain(`@default 'hello'`);
 	expect(value).toContain('change');
 });
 
@@ -89,7 +90,7 @@ test('rich hover of a component that is not exported', async () => {
 	const value = await getRichHover('ParentLocal.vue', 'Local');
 
 	expect(value).toContain('The local label');
-	expect(value).toContain(`<code>'local'</code>`);
+	expect(value).toContain(`@default 'local'`);
 	expect(value).toContain('change');
 });
 

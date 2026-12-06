@@ -7,6 +7,7 @@ import {
 	extensionContext,
 	nextTick,
 	onDeactivate,
+	shallowRef,
 	useActiveTextEditor,
 	useCommand,
 	useVisibleTextEditors,
@@ -21,7 +22,13 @@ import { restrictFormattingEditsToRange } from './rangeFormatting';
 import * as reactivityVisualization from './reactivityVisualization';
 import * as welcome from './welcome';
 
-let serverPath = resolveServerPath();
+let serverPath: string | undefined;
+const isWorkspacePrepared = shallowRef(false);
+
+prepareWorkspace();
+if (!isWorkspacePrepared.value) {
+	vscode.workspace.onDidGrantWorkspaceTrust(prepareWorkspace);
+}
 
 /** Resolves with the first TypeScript SDK; `latestTypeScriptSdk` follows later TypeScript language server restarts. */
 let typescriptSdk: Promise<TypeScriptSDK> = Promise.reject(new Error('TypeScript (Native Preview) is not installed.'));
@@ -94,7 +101,10 @@ export = defineExtension(() => {
 	const volarLabs = createLabsInfo();
 	const activeTextEditor = useActiveTextEditor();
 	const visibleTextEditors = useVisibleTextEditors();
-	const { stop } = watch(activeTextEditor, () => {
+	const { stop } = watch([activeTextEditor, isWorkspacePrepared], () => {
+		if (!isWorkspacePrepared.value) {
+			return;
+		}
 		if (
 			!visibleTextEditors.value.some(
 				editor => vscode.languages.match(getIncludeLanguages(), editor.document),
@@ -303,6 +313,14 @@ function registerTypeScriptContentMapper(context: vscode.ExtensionContext) {
 			{ dispose: () => registration?.dispose() },
 		);
 	}, error => logger.logger.value?.error(String(error)));
+}
+
+function prepareWorkspace() {
+	if (isWorkspacePrepared.value || !vscode.workspace.isTrusted) {
+		return;
+	}
+	serverPath = resolveServerPath();
+	isWorkspacePrepared.value = true;
 }
 
 function resolveServerPath() {

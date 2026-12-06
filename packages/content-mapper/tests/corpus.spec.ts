@@ -76,7 +76,8 @@ test('content mapper full corpus', () => {
 					+ result.stdout + result.stderr,
 			);
 		}
-		expect(normalizeDiagnostics(result.stdout + result.stderr)).toMatchSnapshot();
+		corpusDiagnostics = normalizeDiagnostics(result.stdout + result.stderr);
+		expect(corpusDiagnostics).toMatchSnapshot();
 	}
 	finally {
 		for (const sidecar of createdSidecars.reverse()) {
@@ -85,6 +86,30 @@ test('content mapper full corpus', () => {
 		fs.rmSync(emitDirectory, { recursive: true, force: true });
 	}
 });
+
+// Fixtures of fixes that @vue/language-core 3 has and the content mapper does not have yet: the snapshot above records
+// what the content mapper reports for them today, and each of these fails until its fixture is checked without a
+// diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
+const openBugs = [
+	['#5069/', '#6434: the template of a component with an `expose` option is checked against its internal instance'],
+	['#6100/', '#6432: overrides of the props that a fallthrough root sets are accepted'],
+	['fallthroughAttributes/main.vue', '#6432: a declared prop keeps its type over a fallthrough attribute'],
+	['#6236/', '#6236: a `defineModel` default factory with a model type or a bare parameter stays valid'],
+	['#6332/', '#6340: the type of the CSS modules is declared outside the template function'],
+	['#6336/', '#6336: generic constraints of setup bindings read in `v-bind` are resolved'],
+	['#6341/', '#6342: a generic function passed to a prop does not fix the type parameters of the component'],
+	['#6364/', '#6419: a setup binding that has its own `value` property'],
+	['#6377/', '#6379: native `.prop` bindings are checked against the DOM types'],
+	['noPropertyAccessFromIndexSignature/#6388/', '#6389: no TS4111 for slot names and tags'],
+	['script-setup-scope/empty.vue', '#6433: empty SFC blocks are dropped as @vue/compiler-sfc does'],
+] as const;
+let corpusDiagnostics: string[] | undefined;
+
+for (const [fixture, fix] of openBugs) {
+	test.fails(`open bug: ${fixture} (${fix})`, () => {
+		expect(corpusDiagnostics!.filter(diagnostic => diagnostic.startsWith(`test-workspace/tsc/${fixture}`))).toEqual([]);
+	});
+}
 
 function normalizeDiagnostics(output: string) {
 	const repositoryPrefix = repositoryRoot.replaceAll('\\', '/') + '/';

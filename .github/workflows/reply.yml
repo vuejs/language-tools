@@ -2,7 +2,7 @@
 # closes it when asked. Run it from the Actions tab, or with the comment in a
 # file:
 #
-#   gh workflow run reply.yml -f number=1234 -f close=true -f body="$(cat reply.md)"
+#   gh workflow run reply.yml -f number=1234 -f close=true -f reason="not planned" -f body="$(cat reply.md)"
 #
 # The comment ends with the login of who ran the workflow and a link to the run,
 # so that it stays clear who decided what it says. Whoever can run the workflows
@@ -25,6 +25,14 @@ on:
         description: Close it after the comment
         type: boolean
         default: false
+      reason:
+        description: Why it is closed (issues only)
+        type: choice
+        options:
+          - completed
+          - not planned
+          - duplicate
+        default: completed
 
 permissions: {}
 
@@ -41,6 +49,7 @@ jobs:
           NUMBER: ${{ inputs.number }}
           BODY: ${{ inputs.body }}
           CLOSE: ${{ inputs.close }}
+          REASON: ${{ inputs.reason }}
           ACTOR: ${{ github.triggering_actor }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -56,5 +65,10 @@ jobs:
           # a pull request is an issue for both calls
           gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="$BODY"$'\n\n'"$footer" --jq .html_url
           if [[ "$CLOSE" == true ]]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUMBER" -f state=closed --jq '"closed: " + .html_url'
+            # only an issue has a reason
+            if [[ "$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER" --jq 'has("pull_request")')" == true ]]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUMBER" -f state=closed --jq '"closed: " + .html_url'
+            else
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUMBER" -f state=closed -f state_reason="${REASON// /_}" --jq '"closed as " + .state_reason + ": " + .html_url'
+            fi
           fi

@@ -4,7 +4,15 @@ import * as path from 'node:path';
 import { expect, test } from 'vitest';
 import { repositoryRoot, runTsc } from './utils';
 
-defineDtsEmitTests('component-meta', ['**/*.tsx']);
+let componentMetaEmitted: Map<string, string> | undefined;
+defineDtsEmitTests('component-meta', ['**/*.tsx'], emitted => componentMetaEmitted = emitted);
+// Open v4 bug (#6351): the declaration names the element type of a template ref through a global of the generated
+// code, which a consumer of the declaration does not have.
+test.fails('content mapper declaration emit: the element type of a template ref is inlined', () => {
+	const text = componentMetaEmitted!.get('template-refs/component.d.vue.ts');
+	expect(text).toContain('container: HTMLDivElement;');
+	expect(text).not.toContain('__VLS_Elements');
+});
 defineDtsEmitTests('dts/jsx-slots');
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
 	// the codegen of a JS component declares only what its `lang="ts"` twin declares

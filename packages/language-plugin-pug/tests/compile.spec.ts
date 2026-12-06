@@ -161,6 +161,61 @@ function toString(pieces: CompileResult['pieces'], pug: string) {
 	);
 }
 
+// Open v4 bug (owner: muggle-pug): a mixin is compiled where it is defined and a call compiles to nothing, so the
+// body is not checked in the scope of its call (#6369).
+describe('mixins', () => {
+	it.fails('expands a mixin where it is called', () => {
+		const { ast, errors } = compile(
+			'mixin row\n  span {{ item }}\n\ndiv\n  template(v-for="item in items")\n    +row\n',
+		);
+		expect(errors).toEqual([]);
+		// the definition itself is not emitted, only the expansion inside the loop
+		expect(shape(ast)).toBe('<div><template v-for="item in items"><span>{{item}}</span></template></div>');
+	});
+
+	it.fails('expands a mixin once per call', () => {
+		expect(shape(compile('mixin row\n  span a\n\ndiv\n  +row\n  +row\n').ast))
+			.toBe('<div><span>a</span><span>a</span></div>');
+	});
+
+	it('emits the definition of a mixin that is never called', () => {
+		expect(shape(compile('mixin row\n  span {{ item }}\n').ast)).toBe('<span>{{item}}</span>');
+	});
+
+	it.fails('places the block of a call where the mixin uses `block`', () => {
+		const { ast, errors } = compile('mixin card\n  section\n    block\n\ndiv\n  +card\n    span {{ item }}\n');
+		expect(errors).toEqual([]);
+		expect(shape(ast)).toBe('<div><section><span>{{item}}</span></section></div>');
+	});
+
+	it.fails('does not expand a recursive mixin forever', () => {
+		const { ast, errors } = compile('mixin tree\n  li\n    +tree\n\nul\n  +tree\n');
+		expect(errors).toEqual([]);
+		expect(shape(ast)).toBe('<ul><li></li></ul>');
+	});
+});
+
+/** The elements, directives, interpolations and texts of a node, without white space. */
+function shape(node: any): string {
+	switch (node.type) {
+		case CompilerDOM.NodeTypes.ELEMENT: {
+			const directives = node.props
+				.filter((prop: any) => prop.type === CompilerDOM.NodeTypes.DIRECTIVE)
+				.map((prop: any) => ` ${prop.rawName}="${prop.exp?.loc.source ?? ''}"`)
+				.join('');
+			return `<${node.tag}${directives}>${node.children.map(shape).join('')}</${node.tag}>`;
+		}
+		case CompilerDOM.NodeTypes.INTERPOLATION:
+			return `{{${node.content.loc.source.trim()}}}`;
+		case CompilerDOM.NodeTypes.TEXT:
+			return node.content.trim();
+		case CompilerDOM.NodeTypes.FOR:
+			return `[v-for="${node.source.loc.source}"]${node.children.map(shape).join('')}`;
+		default:
+			return (node.children ?? node.branches).map(shape).join('');
+	}
+}
+
 function errorLoc(error: CompilerDOM.CompilerError) {
 	return [error.code, error.loc?.start.offset, error.loc?.end.offset];
 }
