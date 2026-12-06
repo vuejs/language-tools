@@ -1330,11 +1330,6 @@ declare const __VLS_template: () => {
     __VLS_TemplateRefs: {
         input: HTMLInputElement;
     };
-    __VLS_StyleModules: {
-        $style: Record<string, string> & __VLS_PrettifyGlobal<{} & {
-            root: string;
-        }>;
-    };
 };
 declare var __VLS_Slots: ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_base: import("vue").DefineComponent<{

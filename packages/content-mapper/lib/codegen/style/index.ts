@@ -10,7 +10,7 @@ import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenW
 import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context';
 import { generateInterpolation } from '../template/interpolation';
 import type { TsCode } from '../tsCode';
-import { asType, endOfLine, isTsLang, typeAliasRef } from '../writers';
+import { asType, endOfLine, generateTypeAlias, isTsLang, typeAliasRef } from '../writers';
 import { generateStyleModuleImports, generateStyleModulesType, type StyleModuleImport } from './modules';
 import { generateStyleScopedClasses } from './scopedClassNames';
 import { generateStyleScopedClassReferences } from './scopedClassReferences';
@@ -76,15 +76,24 @@ export function createStylePlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 	});
 
 	return {
-		templateTypes: () => {
-			const code = getStyleModulesType();
-			return code ? [{ name: StyleModules, code }] : [];
-		},
 		templateBody: () => getGeneratedStyle()?.codes ?? [],
 		// links its reads of the bindings that the template function shadows, from outside of it
 		setupBody: () => getGeneratedStyle()?.bindingReferences ?? [],
 		templateContext: () => hasStyleModules() ? [[typeAliasRef(StyleModules, getScriptLang(ir))]] : [],
-		declarations: () => [...generateStyleModuleImports(ir, moduleImports)],
+		declarations: () => {
+			const code = getStyleModulesType();
+			return [
+				...generateStyleModuleImports(ir, moduleImports),
+				// at module scope, not in the template function: the type reads nothing of the template, and `__VLS_ctx`
+				// reading it through the template's return type makes the template's type depend on itself whenever that
+				// type depends on `$style` (a slot name)
+				...code
+					? [[...generateTypeAlias(StyleModules, getScriptLang(ir), function*() {
+						yield* code;
+					})]]
+					: [],
+			];
+		},
 		elementEnd: getElementEnd,
 		rewrite({ scriptSetup }) {
 			const scriptSetupRanges = analysis.getScriptSetupRanges();
