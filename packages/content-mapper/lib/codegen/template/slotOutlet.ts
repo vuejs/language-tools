@@ -5,7 +5,7 @@ import { getWrittenTagOffsets } from '../../template/elementTag';
 import { names } from '../names';
 import { Boundary, type TsCode } from '../tsCode';
 import { endOfLine, newLine } from '../writers';
-import type { TemplateCodegenContext } from './context';
+import type { TemplateCode, TemplateCodegenContext } from './context';
 import { generateElementProps, generatePropExp } from './elementProps';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
@@ -27,7 +27,7 @@ export function* generateSlotOutlet(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.SlotOutletNode,
-): Generator<TsCode> {
+): Generator<TemplateCode> {
 	const { declaredSlots } = options.slots;
 	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
 	const startTagEndOffset = startTagOffset + node.tag.length;

@@ -128,7 +128,7 @@ export interface TypeScriptProjectResolver {
 		start: number,
 		end: number,
 	): Promise<ExtractPropsInfo[] | undefined>;
-	/** Whether the identifier at `offset` in the source text of the Vue file `fileName` is a `Ref`. */
+	/** Whether the value that the name ending at `offset` in the source text of the Vue file `fileName` reads is a `Ref`. */
 	isRefAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
 	/** Whether TypeScript renames the code at `offset` in the source text of the Vue file `fileName`. */
 	isRenamedAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
@@ -368,10 +368,10 @@ export async function connectTypeScriptProjectResolver(
 			);
 		},
 		isRefAtOffset(fileName, offset) {
-			return withSourceFile(fileName, async (project, sourceFile) => {
-				const [position] = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Completion);
-				return position !== undefined && await isRefAtOffset(ts, project.checker, sourceFile, position);
-			});
+			return withSourceFile(
+				fileName,
+				(project, sourceFile) => isRefAtOffset(ts, project.checker, sourceFile, offset),
+			);
 		},
 		isRenamedAtOffset(fileName, offset) {
 			return withSourceFile(

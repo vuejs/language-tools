@@ -428,13 +428,14 @@ export async function collectExtractProps(
 	return [...result.values()];
 }
 
-/** Whether the value that the identifier at `offset`, a position of the text TypeScript checks, reads is a `Ref`. */
+/** Whether the value that the name ending at `offset` of a Vue file's source text reads is a `Ref`. */
 export async function isRefAtOffset(ts: TypeScript, checker: Checker, sourceFile: SourceFile, offset: number) {
-	const identifier = findIdentifier(ts, sourceFile, offset);
+	const [position] = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Completion);
+	const identifier = position !== undefined ? findIdentifier(ts, sourceFile, position) : undefined;
 	if (!identifier) {
 		return false;
 	}
-	const type = await getTypeOfRead(ts, checker, sourceFile, identifier);
+	const type = await getTypeOfRead(ts, checker, sourceFile, identifier, offset);
 	for (const prop of await type?.getProperties() ?? []) {
 		for (const declaration of prop.declarations) {
 			const node = await declaration.resolve();
@@ -704,20 +705,24 @@ async function getSymbolOfTypeNode(ts: TypeScript, checker: Checker, node: TypeN
 }
 
 /**
- * The type of the value that `identifier` reads. Completion maps an identifier of the template to the edges of a member
- * access of the scope that the template reads it from, around a stand-in name; the value read is the member of that
- * scope named by the source, a setup binding unwrapped, not the binding.
+ * The type of the value that `identifier` reads, where `offset` of the source text is the end of the name the template
+ * reads. Completion maps the end of an identifier of the template to the end of a member access of the scope that the
+ * template reads it from, around a stand-in name, and only the end: the value read is the member of that scope named by
+ * the source, a setup binding unwrapped, not the binding.
  */
-async function getTypeOfRead(ts: TypeScript, checker: Checker, sourceFile: SourceFile, identifier: Node) {
+async function getTypeOfRead(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	identifier: Node,
+	offset: number,
+) {
 	const { parent } = identifier;
 	if (
 		sourceFile.spanMap && ts.isIdentifier(identifier) && ts.isPropertyAccessExpression(parent)
 		&& parent.name === identifier
 	) {
-		const [start, end] = [identifier.getStart(sourceFile), identifier.end].map(position =>
-			sourceFile.spanMap!.virtualToOriginalPositionForFeature(position, ts.SpanMapFeature.Completion).position
-		);
-		const name = sourceFile.originalText.slice(start, end);
+		const name = getIdentifierEndingAt(ts, sourceFile.originalText, offset);
 		if (name !== identifier.text) {
 			const member = (await (await checker.getTypeAtLocation(parent.expression)).getProperties())
 				.find(member => member.name === name);
@@ -725,6 +730,23 @@ async function getTypeOfRead(ts: TypeScript, checker: Checker, sourceFile: Sourc
 		}
 	}
 	return await checker.getTypeAtLocation(identifier);
+}
+
+/** The identifier of `text` that ends at `end`, by the scanner's rules; empty when none does. */
+function getIdentifierEndingAt(ts: TypeScript, text: string, end: number) {
+	let start = end;
+	while (start > 0) {
+		// A low surrogate ends a character of two code units.
+		const size = start > 1 && (text.charCodeAt(start - 1) & 0xFC00) === 0xDC00 ? 2 : 1;
+		if (!ts.isIdentifierPart(text.codePointAt(start - size)!)) {
+			break;
+		}
+		start -= size;
+	}
+	while (start < end && !ts.isIdentifierStart(text.codePointAt(start)!)) {
+		start += text.codePointAt(start)! > 0xFFFF ? 2 : 1;
+	}
+	return text.slice(start, end);
 }
 
 function findIdentifier(ts: TypeScript, sourceFile: SourceFile, offset: number) {

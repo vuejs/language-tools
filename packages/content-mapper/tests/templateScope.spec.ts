@@ -174,9 +174,10 @@ test('the code generation reads the locals and the members of a template express
 
 	const text = getText(root);
 	assert.ok(text.includes(`(value + item);`));
+	// a member claims its end before the code of its block and its start after it, with one access each
 	assert.strictEqual(
 		text.split('__VLS_scope.constructor').length,
-		original.split('__VLS_scope.constructor').length - 1,
+		original.split('__VLS_scope.constructor').length - 2,
 	);
 });
 

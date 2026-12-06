@@ -5,7 +5,7 @@ import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import { names } from '../names';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
 import { endOfLine, isTsLang, newLine } from '../writers';
-import type { TemplateCodegenContext } from './context';
+import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
 import { generateObjectProperty } from './objectProperty';
@@ -17,7 +17,7 @@ export function* generateVSlot(
 	node: CompilerDOM.ElementNode,
 	slotDir: CompilerDOM.DirectiveNode | undefined,
 	ctxVar: string,
-): Generator<TsCode> {
+): Generator<TemplateCode> {
 	const slotVar = ctx.getInternalVariable();
 	if (slotDir) {
 		yield `{${newLine}`;
@@ -64,6 +64,9 @@ export function* generateVSlot(
 	yield `: ${slotVar} } = ${names.nonNull}(${ctxVar}.slots)${endOfLine}`;
 
 	ctx.enterBlockScope(node);
+	// before the parameters, whose defaults reference members of the block scope
+	const memberEnds = new CodeSlot();
+	yield memberEnds;
 	if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		const slotAst = getTypeScriptAST(options.typescript, options.template, `(${slotDir.exp.content}) => {}`);
 		yield* generateSlotParameters(options, ctx, slotAst, slotDir.exp, slotVar);
@@ -72,7 +75,9 @@ export function* generateVSlot(
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);
 	}
-	yield* ctx.exitBlockScope();
+	const { ends, starts } = ctx.exitBlockScope();
+	ctx.fillCodeSlot(memberEnds, ends);
+	yield* starts;
 
 	if (slotDir) {
 		let isStatic = true;

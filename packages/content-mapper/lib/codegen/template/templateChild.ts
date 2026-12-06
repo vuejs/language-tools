@@ -1,9 +1,8 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { scriptFeatures } from '../../mappings/features';
 import { parseInterpolationNode } from '../../template/templateExpressions';
-import type { TsCode } from '../tsCode';
 import { endOfLine } from '../writers';
-import type { TemplateCodegenContext } from './context';
+import type { TemplateCode, TemplateCodegenContext } from './context';
 import { generateComponent, generateElement, generateFragment } from './element';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
@@ -18,7 +17,7 @@ export function* generateTemplateChild(
 	node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode,
 	enterNode = true,
 	treatTemplateAsFragment = false,
-): Generator<TsCode> {
+): Generator<TemplateCode> {
 	if (enterNode && !ctx.enter(node)) {
 		return;
 	}

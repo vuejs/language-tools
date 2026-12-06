@@ -15,6 +15,16 @@ import { asType, endOfLine, isTsLang, newLine, typeAliasRef } from '../writers';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
+/**
+ * A place in the code of the template for code that is known once the code after the place is generated, like the
+ * code of the members of a block scope that goes before the code of the block. It is a handle that renders nothing:
+ * the code generation gives its code to the context, which renders it in the place once all code is generated.
+ */
+export class CodeSlot {}
+
+/** Code of the template as its nodes generate it: code, or a slot for code that is generated later. */
+export type TemplateCode = TsCode | CodeSlot;
+
 export function createTemplateCodegenContext(
 	scriptLang: string,
 	templateScope: TemplateScope,
@@ -268,16 +278,20 @@ export function createTemplateCodegenContext(
 	}
 
 	/**
-	 * A block scope gathers the template identifiers within it as members of
-	 * `__VLS_scope`; completion is mapped only on those members.
+	 * A block scope gathers the template identifiers within it as members of `__VLS_scope`; completion is mapped only
+	 * on those members, at the edges of each identifier. The code of the block maps up to both edges too, and the host
+	 * asks the first code that maps an offset: `ends`, the code of the ends of the identifiers, goes before the code of
+	 * the block, so that the completion at the end of a name is the one of the scope, and `starts` after it, so that
+	 * the completion at the start of a name is the one of the code before the name. A block whose code does not reach
+	 * its end, like an inline handler that returns, has both before its code.
 	 */
-	function* exitBlockScope(): Generator<TsCode> {
+	function exitBlockScope(): { ends: TsCode[]; starts: TsCode[] } {
 		const scope = blockScopes.pop()!;
 		const completionMembers = scope.members
 			.map(member => [member, memberFeatures.get(member.block)?.get(member.offset)] as const)
 			.filter(([, features]) => features && features.features & completionFeatures);
 		if (!completionMembers.length) {
-			return;
+			return { ends: [], starts: [] };
 		}
 		generatedTypes.add(names.Scope);
 		// Only referenced locals are listed: a type query reads the variable,
@@ -286,21 +300,59 @@ export function createTemplateCodegenContext(
 		if (scope.locals.length) {
 			type += ` & { ${scope.locals.map(name => `${name}: typeof ${name}`).join(`; `)} }`;
 		}
-		yield `{${newLine}`;
-		yield `const ${names.scope} = ${asType(type, scriptLang)}${endOfLine}`;
-		yield `[`;
-		for (const [{ block, offset, sourceName }, features] of completionMembers) {
-			// The completion of a member lists the members of the scope whatever its name, so the edges of each
-			// identifier map around `constructor`, which resolves on any object without being listed, instead of a
-			// name the scope may not have.
-			yield `${names.scope}.`;
-			yield mapped(``, block, offset, features!);
-			yield `constructor`;
-			yield mapped(``, block, offset + sourceName.length, features!);
-			yield `,`;
+		const ends: TsCode[] = [];
+		const starts: TsCode[] = [];
+		for (const codes of [ends, starts]) {
+			codes.push(
+				`{${newLine}`,
+				`const ${names.scope} = ${asType(type, scriptLang)}${endOfLine}`,
+				`[`,
+			);
+			for (const [{ block, offset, sourceName }, features] of completionMembers) {
+				// The completion of a member lists the members of the scope whatever its name, so the edge of each
+				// identifier maps beside `constructor`, which resolves on any object without being listed, instead of
+				// a name the scope may not have.
+				codes.push(
+					`${names.scope}.`,
+					...codes === starts
+						? [mapped(``, block, offset, features!), `constructor`]
+						: [`constructor`, mapped(``, block, offset + sourceName.length, features!)],
+					`,`,
+				);
+			}
+			codes.push(`]${endOfLine}`, `}${newLine}`);
 		}
-		yield `]${endOfLine}`;
-		yield `}${newLine}`;
+		return { ends, starts };
+	}
+
+	// code slots -----------------------------------------------------------------
+
+	const codeSlots = new Map<CodeSlot, readonly TsCode[]>();
+
+	/** Gives `slot`, which the code before `codes` yielded, its code. */
+	function fillCodeSlot(slot: CodeSlot, codes: readonly TsCode[]) {
+		if (codeSlots.has(slot)) {
+			throw new Error(`A code slot of the template is filled twice.`);
+		}
+		codeSlots.set(slot, codes);
+	}
+
+	/** `codes` with the code of each slot in its place, once all code of the template is generated. */
+	function renderCodeSlots(codes: readonly TemplateCode[]): TsCode[] {
+		const rendered: TsCode[] = [];
+		for (const code of codes) {
+			if (code instanceof CodeSlot) {
+				const slotCodes = codeSlots.get(code);
+				if (!slotCodes) {
+					throw new Error(`A code slot of the template has no code.`);
+				}
+				rendered.push(...slotCodes);
+			}
+			else {
+				rendered.push(code);
+			}
+		}
+		return rendered;
 	}
 
 	// context accesses -----------------------------------------------------------
@@ -392,6 +444,8 @@ export function createTemplateCodegenContext(
 		enterBlockScope,
 		exitBlockScope,
 		setMemberFeatures,
+		fillCodeSlot,
+		renderCodeSlots,
 		bindingReferences,
 		conditions,
 		addCondition,

@@ -4,9 +4,9 @@ import { scriptFeatures } from '../../mappings/features';
 import type { TemplateReference } from '../../template/templateScope';
 import { codeToString } from '../../types';
 import { getTypeScriptAST } from '../../typescript/typescriptAST';
-import type { TsCode, TsPiece } from '../tsCode';
+import type { TsPiece } from '../tsCode';
 import { newLine } from '../writers';
-import type { TemplateCodegenContext } from './context';
+import type { TemplateCode, TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
 import { generateTemplateChild } from './templateChild';
@@ -15,7 +15,7 @@ export function* generateVIf(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.IfNode,
-): Generator<TsCode> {
+): Generator<TemplateCode> {
 	const originalBlockConditionsLength = ctx.conditions.length;
 
 	for (let i = 0; i < node.branches.length; i++) {

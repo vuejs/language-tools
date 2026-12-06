@@ -44,6 +44,7 @@ const raw = {
 	tryAsConstant: '',
 	unwrap: '',
 	vFor: '',
+	vForItem: '',
 	vSlot: '',
 	withSetProps: '',
 

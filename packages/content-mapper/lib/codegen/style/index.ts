@@ -112,18 +112,11 @@ export function createStylePlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 
 function generateStyle(options: StyleCodegenOptions) {
 	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, undefined);
-	const codes: TsCode[] = [...generateWorker(options, ctx)];
-	return { ...ctx, codes };
-}
-
-function* generateWorker(
-	options: StyleCodegenOptions,
-	ctx: TemplateCodegenContext,
-) {
 	ctx.enterBlockScope(options.styles);
-	yield* generateStyleScopedClasses(options, ctx);
-	yield* generateCssVars(options, ctx);
-	yield* ctx.exitBlockScope();
+	const blockCodes: TsCode[] = [...generateStyleScopedClasses(options, ctx), ...generateCssVars(options, ctx)];
+	const { ends, starts } = ctx.exitBlockScope();
+	const codes: TsCode[] = [...ends, ...blockCodes, ...starts];
+	return { ...ctx, codes };
 }
 
 function* generateCssVars(

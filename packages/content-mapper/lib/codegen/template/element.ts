@@ -10,7 +10,7 @@ import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '
 import { asType, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../writers';
 import { generateCamelized } from '../writers/camelized';
 import { generateStringLiteralKey } from '../writers/stringLiteralKey';
-import type { TemplateCodegenContext } from './context';
+import type { TemplateCode, TemplateCodegenContext } from './context';
 import { generateElementDirectives } from './elementDirectives';
 import { generateElementEvents } from './elementEvents';
 import { type FailedPropExpressions, generateElementProps } from './elementProps';
@@ -37,7 +37,7 @@ export function* generateComponent(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
-): Generator<TsCode> {
+): Generator<TemplateCode> {
 	let { tag, props } = node;
 	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
 	let isExpression = false;
@@ -320,7 +320,7 @@ export function* generateElement(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
-): Generator<TsCode> {
+): Generator<TemplateCode> {
 	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
 	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
 	// reported at the tag maps to the point where the element starts
@@ -415,7 +415,7 @@ export function* generateFragment(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
-): Generator<TsCode> {
+): Generator<TemplateCode> {
 	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
 	const failedPropExps: FailedPropExpressions[] = [];
 

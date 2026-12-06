@@ -241,7 +241,10 @@ export function* generateEventExpression(
 			yield `void $event${endOfLine}`;
 
 			yield* ctx.generateConditionGuards();
-			yield* ctx.exitBlockScope();
+			// the code of a single expression returns
+			const { ends, starts } = ctx.exitBlockScope();
+			yield* ends;
+			yield* starts;
 
 			if (isSingleExpression(options.typescript, ast)) {
 				yield `return (`;
