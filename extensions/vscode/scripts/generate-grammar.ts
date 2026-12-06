@@ -5,7 +5,7 @@
 // (html.ts) come from the pinned dependency. Bumping the pin + re-running this keeps us in sync
 // with Monogram — the `monogram` source in scripts/sync-upstream.ts does both daily.
 //
-// Run via `npm run gen:grammar`, which uses `node --import scripts/strip-node-modules-types.mjs`
+// Run via `npm run gen:grammar`, which uses `node --import ./scripts/strip-node-modules-types.mjs`
 // so Node strips Monogram's `.ts` sources from node_modules (which it refuses to do by default).
 //
 // Emits the artifacts the extension references in `package.json` (paths relative to the

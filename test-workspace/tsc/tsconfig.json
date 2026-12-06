@@ -860,6 +860,9 @@
 			"path": "./vModelPropName/tsconfig.json"
 		},
 		{
+			"path": "./vModelPropNameDefaults/tsconfig.json"
+		},
+		{
 			"path": "./withDefaults/tsconfig.json"
 		},
 		{

@@ -32,7 +32,7 @@ const { status } = spawnSync(process.execPath, [
 	'--test-isolation=none',
 	'--test-concurrency=1',
 	'--import',
-	'./extensions/vscode/scripts/strip-node-modules-types.mjs',
+	'./scripts/strip-node-modules-types.mjs',
 	...onNode,
 ], { cwd: root, stdio: 'inherit' });
 process.exit(status ?? 1);

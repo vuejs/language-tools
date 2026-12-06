@@ -1,11 +1,21 @@
 # Publishes every public package to npm, and the VS Code extension for stable
-# releases. Run it from the Actions tab on the branch to release:
+# releases. There are two ways in.
+#
+# A version commit pushed to master: the merge of a pull request titled
+# `vX.Y.Z`, whose versions auto-version.yml bumped when it was opened and which
+# carries the changelog. If the title of the pushed commit starts with `vX.Y.Z`,
+# X.Y.Z is the version in lerna.json, and there is no `vX.Y.Z` tag yet, the
+# commit is tagged and published with dist-tag latest, as a `from-package` run
+# would. Any other push that touches lerna.json publishes nothing.
+#
+# Or run it from the Actions tab on the branch to release:
 #
 # - master: `version` patch, minor, major or X.Y.Z, `dist-tag` latest.
 # - any branch, master included: `version` prerelease or X.Y.Z-alpha.N,
 #   `dist-tag` alpha.
 #
-# lerna-lite bumps every package, regenerates the extension metadata, syncs
+# lerna-lite, run with `pnpm dlx` and not a dependency of the repository, bumps
+# every package, regenerates the extension metadata, syncs
 # pnpm-lock.yaml, then commits, tags `vX.Y.Z` and pushes to the selected
 # branch; a failed push stops before anything is published. The recorded
 # version is what the next `prerelease` bump starts from. `pnpm publish`
@@ -39,6 +49,9 @@
 name: release
 
 on:
+  push:
+    branches: [master]
+    paths: [lerna.json]
   workflow_dispatch:
     inputs:
       version:
@@ -69,8 +82,8 @@ jobs:
     steps:
       - name: Validate inputs
         env:
-          VERSION: ${{ inputs.version }}
-          DIST_TAG: ${{ inputs.dist-tag }}
+          VERSION: ${{ inputs.version || 'from-package' }}
+          DIST_TAG: ${{ inputs.dist-tag || 'latest' }}
         run: |
           if [[ "$GITHUB_REF" != refs/heads/* ]]; then
             echo "::error::Run this workflow on a branch, not $GITHUB_REF"
@@ -96,24 +109,60 @@ jobs:
           persist-credentials: false
           submodules: true
 
+      # On a push, decide whether this is a version commit whose release is not out yet,
+      # and tag it if so. `release=false` skips every step after this one.
+      - name: Tag the pushed version
+        id: pushed
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' lerna.json)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::lerna.json version '$version' is not a stable version; nothing is released"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          title="$(git log -1 --format=%s)"
+          if [[ ! "$title" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)([^0-9.-]|$) || "${BASH_REMATCH[1]}" != "$version" ]]; then
+            echo "::notice::The commit title '$title' does not start with v$version; nothing is released"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/v$version" > /dev/null; then
+            echo "::notice::v$version is already tagged; nothing is released"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git tag "v$version"
+          git push origin "refs/tags/v$version"
+          git config --unset http.https://github.com/.extraheader
+
       - uses: pnpm/action-setup@v6
+        if: steps.pushed.outputs.release != 'false'
 
       - uses: actions/setup-node@v6
+        if: steps.pushed.outputs.release != 'false'
         with:
           node-version: 24
 
       - run: pnpm install --frozen-lockfile
+        if: steps.pushed.outputs.release != 'false'
 
       - name: Check the workspace dependencies outside this release
+        if: steps.pushed.outputs.release != 'false'
         run: node .github/scripts/check-workspace-deps.mjs
 
       - run: pnpm run build
+        if: steps.pushed.outputs.release != 'false'
 
       - name: Publish
         id: publish
+        if: steps.pushed.outputs.release != 'false'
         env:
-          VERSION: ${{ inputs.version }}
-          DIST_TAG: ${{ inputs.dist-tag }}
+          VERSION: ${{ inputs.version || 'from-package' }}
+          DIST_TAG: ${{ inputs.dist-tag || 'latest' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$VERSION" == from-package ]]; then
@@ -130,7 +179,7 @@ jobs:
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git config http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-            pnpm exec lerna version "$VERSION" \
+            pnpm dlx --package @lerna-lite/cli --package @lerna-lite/version lerna version "$VERSION" \
               --exact \
               --force-publish \
               --sync-workspace-lock \
@@ -184,7 +233,7 @@ jobs:
 
   publish-vscode-marketplace:
     needs: release
-    if: inputs.dist-tag == 'latest'
+    if: (inputs.dist-tag || 'latest') == 'latest' && needs.release.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -213,7 +262,7 @@ jobs:
 
   publish-open-vsx:
     needs: release
-    if: inputs.dist-tag == 'latest'
+    if: (inputs.dist-tag || 'latest') == 'latest' && needs.release.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
