@@ -170,20 +170,28 @@ declare global {
 	): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
 		: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
 		: [];
-	function __VLS_asFunctionalComponent0<T, K>(
-		t: T,
-		instance: K,
-	): T extends new(...args: any) => any ? __VLS_FunctionalComponent<K>
+	// A component with several members (`:is="cond ? Comp : 'span'"`, `cond ? Comp : Functional`) is one functional
+	// component taking the props of any member: a union of function types would intersect the parameters on call,
+	// so the props of one member would be required on the branch of another. A component of one member keeps its
+	// own signature, with its type parameters.
+	type __VLS_AsFunctionalComponent<T, K, P> = true extends __VLS_IsUnion<T>
+		? __VLS_OneSignature<__VLS_AsFunctionalComponentOf<T, K, P>>
+		: __VLS_AsFunctionalComponentOf<T, K, P>;
+	type __VLS_OneSignature<F> = (
+		props: F extends (props: infer Props, ...args: any) => any ? Props : never,
+		ctx?: any,
+	) => F extends (...args: any) => infer R ? R : never;
+	type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
+	// Distributes over the members of `T`.
+	type __VLS_AsFunctionalComponentOf<T, K, P> = T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, P>
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
-		: __VLS_FunctionalComponent<{}>;
+		: __VLS_FunctionalComponent<{}, P>;
+	function __VLS_asFunctionalComponent0<T, K>(t: T, instance: K): __VLS_AsFunctionalComponent<T, K, {}>;
 	function __VLS_asFunctionalComponent1<T, K>(
 		t: T,
 		instance: K,
-	): T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, Record<string, unknown>>
-		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
-		: T extends (...args: any) => any ? T
-		: __VLS_FunctionalComponent<{}, Record<string, unknown>>;
+	): __VLS_AsFunctionalComponent<T, K, Record<string, unknown>>;
 	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
 	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any>(
 		t: T,
