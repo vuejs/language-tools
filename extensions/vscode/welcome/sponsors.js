@@ -220,6 +220,24 @@ async function startBubbles() {
 		const root = 8;
 		const rootX = outX - Math.sin(turn) * root - inside.left - scrollX;
 		const rootY = outY + Math.cos(turn) * root - inside.top - scrollY;
+		// What is still inside the button has to fit in it. Along the middle there is room for all of it. At
+		// an end there is not, so there it comes out through a narrower opening and swells once it is clear.
+		// `beyond` is how far a point lies outside the button; `fits` asks whether a drop of this radius, this
+		// far out, stays inside the button everywhere it has not yet passed the outline.
+		const beyond = (x, y) => {
+			const along = x - from.left - scrollX - round;
+			return Math.hypot(along - Math.min(flat, Math.max(0, along)), y - from.top - scrollY - round) - round;
+		};
+		const fits = (centre, radius) => {
+			for (let i = 0; i < 48; i++) {
+				const x = centreX(centre) + radius * Math.cos(i * Math.PI / 24);
+				const y = centreY(centre) + radius * Math.sin(i * Math.PI / 24);
+				if ((x - outX) * Math.sin(turn) < (y - outY) * Math.cos(turn) && beyond(x, y) > 3) {
+					return false;
+				}
+			}
+			return true;
+		};
 		let parting = 0;
 		for (const [second, risen] of moments) {
 			const offset = Math.min(1, second * 1000 / duration);
@@ -236,7 +254,13 @@ async function startBubbles() {
 			const branch = 1 - Math.exp(-Math.pow(risen / far, 1.5));
 			const x = start + (x1 - start) * branch + Math.sin(t * waves + phase) * sway * branch;
 			const y = centreY(centre) - r - risen;
-			const formed = small + (1 - small) * (1 - Math.pow(1 - Math.min(1, held / 0.85), 2));
+			let formed = small + (1 - small) * (1 - Math.pow(1 - Math.min(1, held / 0.85), 2));
+			if (centre < 1.1 * r * formed && !fits(centre, 1.1 * r * formed)) {
+				for (let low = 0, high = formed, n = 0; n < 10; n++) {
+					formed = (low + high) / 2;
+					[low, high] = fits(centre, 1.1 * r * formed) ? [formed, high] : [low, formed];
+				}
+			}
 			// Its shape: a wide dome while it pushes through, pulled long by the neck, and when the neck
 			// breaks it swings between wide and long a few times before it is round. All of that along the
 			// line of the neck, which is `spin` away from upright; the face itself is never turned.
