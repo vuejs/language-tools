@@ -114,9 +114,6 @@ async function startBubbles() {
 		const turn = (walked - Math.min(flat, Math.max(0, walked))) / round;
 		const outX = from.left + scrollX + round + walked - turn * round + round * Math.sin(turn);
 		const outY = from.top + scrollY + round * (1 - Math.cos(turn));
-		// It does not come straight out: it leans the way it is going, more the nearer the end, so together
-		// they spread like a fan. `lean` is how far it goes along the outline for each pixel it comes out.
-		const lean = Math.tan(0.56 * (2 * (walked - turn * round) / flat - 1) * (1 - Math.abs(turn) / ends));
 		// Like the branches of a tree: a bubble leaves the button sideways toward its own place, reaches it
 		// within a few hundred pixels of height, and from there goes straight up, swaying a little.
 		const sway = 8 + random() * 22;
@@ -132,13 +129,15 @@ async function startBubbles() {
 		const lift = 1.5 * r + 14;
 		// A larger one swings more slowly when it comes free.
 		const swing = 0.3 * Math.sqrt(r / 32);
-		// Where its centre is when it is `out` pixels out: straight out while it is still inside, bending
-		// into its lean as it comes clear. In the outline's own directions, then in the page's.
-		const aside = out => lean * Math.pow(Math.max(0, out), 2) / (Math.max(0, out) + 0.6 * r);
-		const centreX = out => outX + Math.sin(turn) * out + Math.cos(turn) * aside(out);
-		const centreY = out => outY - Math.cos(turn) * out + Math.sin(turn) * aside(out);
-		// The way it is moving when it comes free: sideways for each pixel up.
-		const drift = (centreX(lift) - centreX(lift - 1)) / (centreY(lift - 1) - centreY(lift));
+		// Its whole way is one branch. It comes out of the button already pointing along it, in a straight
+		// line until it is free, `spin` away from upright, and from there bends upright with no corner
+		// between the two: `bend` is the height that takes. A branch never leaves flatter than `steepest`.
+		const steepest = 1.2;
+		const aim = x1 + r - outX;
+		const spin = Math.atan(Math.max(-steepest, Math.min(steepest, aim / (reach + 0.8 * lift))));
+		const centreX = out => outX + Math.sin(spin) * out;
+		const centreY = out => outY - Math.cos(spin) * out;
+		const bend = spin ? (aim - Math.sin(spin) * lift) / Math.tan(spin) : reach;
 		// From there to where it is above the top of the page.
 		const height = centreY(lift) + r;
 		// Once free it leaves with a small kick, about twice as fast as it will drift, and soon slows to that.
@@ -218,8 +217,8 @@ async function startBubbles() {
 		const ease = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
 		// The neck starts a little inside the button.
 		const root = 8;
-		const rootX = outX - Math.sin(turn) * root - inside.left - scrollX;
-		const rootY = outY + Math.cos(turn) * root - inside.top - scrollY;
+		const rootX = centreX(-root) - inside.left - scrollX;
+		const rootY = centreY(-root) - inside.top - scrollY;
 		// What is still inside the button has to fit in it. Along the middle there is room for all of it. At
 		// an end there is not, so there it comes out through a narrower opening and swells once it is clear.
 		// `beyond` is how far a point lies outside the button; `fits` asks whether a drop of this radius, this
@@ -247,15 +246,13 @@ async function startBubbles() {
 			const held = Math.min(1, second / snap);
 			const free = Math.max(0, second - snap);
 			const centre = sunk + (lift - sunk) * ((1 - carry) * ease(held) + carry * held * held);
-			// Freed, it goes on the way it was moving for a moment, and only then bends toward its place,
-			// never steeper sideways than it rises.
-			const start = centreX(centre) - r + drift * 60 * (1 - Math.exp(-risen / 60));
-			const far = Math.max(reach, Math.abs(x1 - start) * 0.9);
-			const branch = 1 - Math.exp(-Math.pow(risen / far, 1.5));
+			// Freed, it goes on the way it was pointing and bends upright as it nears its place.
+			const start = centreX(centre) - r;
+			const branch = 1 - Math.exp(-risen / bend);
 			const x = start + (x1 - start) * branch + Math.sin(t * waves + phase) * sway * branch;
 			const y = centreY(centre) - r - risen;
 			let formed = small + (1 - small) * (1 - Math.pow(1 - Math.min(1, held / 0.85), 2));
-			if (centre < 1.1 * r * formed && !fits(centre, 1.1 * r * formed)) {
+			if (held < 1 && !fits(centre, 1.1 * r * formed)) {
 				for (let low = 0, high = formed, n = 0; n < 10; n++) {
 					formed = (low + high) / 2;
 					[low, high] = fits(centre, 1.1 * r * formed) ? [formed, high] : [low, formed];
@@ -271,7 +268,6 @@ async function startBubbles() {
 				: 0.13 * Math.exp(-free / swing) * Math.cos(free / swing * 5.5);
 			const wide = 1 - stretch * 0.75;
 			const long = 1 + stretch;
-			const spin = turn + Math.atan2(aside(centre), Math.max(centre + root, r / 2));
 			const shape = ' rotate(' + spin + 'rad) scale(' + wide + ',' + long + ') rotate(' + -spin + 'rad) scale(';
 			// The bubble's own size at this height.
 			const grown = formed * (1 - (beside ? 0.25 : 0.6) * t);
@@ -300,7 +296,7 @@ async function startBubbles() {
 			// end left on the drop is drawn into it, the stump left on the button sinks back, wider and lower,
 			// and the surface comes up once more there before it lies still.
 			const body = r * grown * long * rim;
-			const gap = Math.max(0, Math.hypot(centre + root, aside(centre)) - root - body);
+			const gap = Math.max(0, centre - body);
 			parting = free ? parting : gap;
 			const thick = (10 + 0.35 * r) * ease((held - 0.45) / 0.2)
 				- (0.35 * r - 3) * Math.pow(Math.max(0, held - 0.65) / 0.35, 1.5);
