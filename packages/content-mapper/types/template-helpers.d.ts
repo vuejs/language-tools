@@ -249,6 +249,10 @@ declare global {
 	// prop of the same name, so those props stay accepted, as optional.
 	function __VLS_withSetProps<T, K>(target: T, props: K): Omit<T, keyof K> & Partial<Pick<T, keyof K & keyof T>>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
+	// The `default` of a `defineModel`: a factory takes the props, which are read in a function, as `defineModel` may
+	// come before `defineProps`.
+	function __VLS_asDefaultFactory<P, R>(factory: (props: P) => R, props: () => P): (props?: any) => R;
+	function __VLS_asDefaultFactory<T>(value: T, props: unknown): T;
 	// What the template reads of a setup binding: a ref unwraps to its value.
 	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
 	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly

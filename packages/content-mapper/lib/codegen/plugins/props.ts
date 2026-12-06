@@ -1,17 +1,9 @@
-import { getScriptLang } from '../../ir/scriptAnalysis';
 import { navigationFeatures } from '../../mappings/features';
+import { names } from '../names';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
 import { addDefineWithTypeTransforms } from '../script/scriptSetup';
 import type { TsCode } from '../tsCode';
-import {
-	endOfLine,
-	generateSfcBlockSection,
-	generateTypeAlias,
-	identifierRE,
-	isTsLang,
-	newLine,
-	typeAliasRef,
-} from '../writers';
+import { endOfLine, generateSfcBlockSection, identifierRE, newLine } from '../writers';
 
 /**
  * The props that `defineProps` declares: its type argument, or else its runtime argument, what it returns, which the
@@ -21,7 +13,6 @@ import {
 export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
 	const Props = name('Props');
 	const props = name('props');
-	const RuntimeProps = name('RuntimeProps');
 	const defaults = name('defaults');
 	const getRanges = () => analysis.getScriptSetupRanges();
 	const getDefaults = (): 'withDefaults' | 'destructure' | undefined => {
@@ -41,38 +32,27 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			if (!scriptSetup || !ranges) {
 				return;
 			}
-			const scriptLang = getScriptLang(ir);
-			const runtimeDefineProps = ranges.defineProps?.typeArg ? undefined : ranges.defineProps;
-			if (runtimeDefineProps && ranges.defineModel.some(({ defaultPropsArg }) => defaultPropsArg)) {
-				// the parameter of `default` may have the name of the props, which `typeof` in its own annotation would
-				// refer to
-				scriptSetup.insertBefore(runtimeDefineProps.statement.end, [
-					newLine,
-					...generateTypeAlias(RuntimeProps, scriptLang, function*() {
-						yield `typeof ${runtimeDefineProps.name ?? props}`;
-					}),
-				]);
-			}
-			const defaultPropsType = ranges.defineProps?.typeArg
-				? Props
-				: runtimeDefineProps
-				? typeAliasRef(RuntimeProps, scriptLang)
-				: `typeof ${props}`;
-			for (const { defaultPropsArg } of ranges.defineModel) {
-				if (!defaultPropsArg) {
-					continue;
-				}
-				if (isTsLang(scriptLang)) {
-					scriptSetup.insertAfter(defaultPropsArg.end, `: ${defaultPropsType}`);
-				}
-				else {
-					scriptSetup.insertBefore(defaultPropsArg.start, `/** @type {${defaultPropsType}} */ `);
-				}
-			}
 			if (ranges.defineProps) {
 				const { name, statement, callExp, typeArg } = ranges.defineProps;
 				const _callExp = ranges.withDefaults?.callExp ?? callExp;
 				addDefineWithTypeTransforms(scriptSetup, statement, _callExp, typeArg, name, props, Props);
+				// the props const, which a destructure does not name
+				const propsName = name && identifierRE.test(name) ? name : props;
+				// the parameter of a `default` is inferred from the props, not annotated: `props => ...` has no place for a
+				// type, and the type of a model checks the default against `(props: Data) => T`; the props are read in a
+				// function, as `defineModel` may come before `defineProps`
+				for (const { defaultValue, defaultMethod } of ranges.defineModel) {
+					if (defaultValue) {
+						// the leading parenthesis keeps the helper name off the mapped start of `props => ...`
+						scriptSetup.insertBefore(defaultValue.start, `(${names.asDefaultFactory}(`);
+						scriptSetup.insertAfter(defaultValue.end, `, () => ${propsName}))`);
+					}
+					else if (defaultMethod) {
+						scriptSetup.insertBefore(defaultMethod.start, `default: ${names.asDefaultFactory}(`);
+						scriptSetup.replace(defaultMethod.name.start, defaultMethod.name.end, `function`);
+						scriptSetup.insertAfter(defaultMethod.end, `, () => ${propsName})`);
+					}
+				}
 			}
 		},
 		setupBody: () => {

@@ -31,6 +31,7 @@ const raw = {
 	StyleScopedClasses: '',
 
 	// #region template helpers
+	asDefaultFactory: '',
 	asFunctionalComponent0: '',
 	asFunctionalDirective: '',
 	asFunctionalElement0: '',
