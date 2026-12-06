@@ -33,11 +33,11 @@ importers:
         specifier: 1.88.0
         version: 1.88.0
       '@volar/typescript':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@volar/vscode':
-        specifier: 2.4.32
-        version: 2.4.32
+        specifier: 2.4.33
+        version: 2.4.33
       '@vue/language-core':
         specifier: workspace:*
         version: link:../../packages/language-core
@@ -75,8 +75,8 @@ importers:
   packages/component-meta:
     dependencies:
       '@volar/typescript':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/language-core':
         specifier: workspace:*
         version: link:../language-core
@@ -99,8 +99,8 @@ importers:
   packages/language-core:
     dependencies:
       '@volar/language-core':
-        specifier: 2.4.32
-        version: 2.4.32
+        specifier: 2.4.33
+        version: 2.4.33
       '@vue/compiler-dom':
         specifier: ^3.5.0
         version: 3.5.40
@@ -130,8 +130,8 @@ importers:
         specifier: ^4.0.3
         version: 4.0.3
       '@volar/typescript':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/compiler-sfc':
         specifier: ^3.5.0
         version: 3.5.40
@@ -142,8 +142,8 @@ importers:
   packages/language-plugin-pug:
     dependencies:
       '@volar/source-map':
-        specifier: 2.4.32
-        version: 2.4.32
+        specifier: 2.4.33
+        version: 2.4.33
       muggle-string:
         specifier: ^0.4.1
         version: 0.4.1
@@ -173,8 +173,8 @@ importers:
   packages/language-server:
     dependencies:
       '@volar/language-server':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/language-core':
         specifier: workspace:*
         version: link:../language-core
@@ -195,14 +195,14 @@ importers:
         specifier: latest
         version: 0.3.6
       '@volar/test-utils':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
 
   packages/language-service:
     dependencies:
       '@volar/language-service':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/language-core':
         specifier: workspace:*
         version: link:../language-core
@@ -214,25 +214,25 @@ importers:
         version: 1.0.1
       volar-service-css:
         specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
+        version: 0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
       volar-service-emmet:
         specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
+        version: 0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
       volar-service-html:
         specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
+        version: 0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
       volar-service-json:
         specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
+        version: 0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
       volar-service-pug:
         specifier: 0.0.71
         version: 0.0.71(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       volar-service-pug-beautify:
         specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
+        version: 0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
       volar-service-typescript:
         specifier: 0.0.71
-        version: 0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
+        version: 0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
       vscode-html-languageservice:
         specifier: ^5.6.2
         version: 5.6.2
@@ -247,11 +247,11 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3
       '@volar/kit':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@volar/typescript':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/compiler-dom':
         specifier: ^3.5.0
         version: 3.5.40
@@ -271,8 +271,8 @@ importers:
   packages/tsc:
     dependencies:
       '@volar/typescript':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/language-core':
         specifier: workspace:*
         version: link:../language-core
@@ -287,8 +287,8 @@ importers:
   packages/typescript-plugin:
     dependencies:
       '@volar/typescript':
-        specifier: 2.4.32
-        version: 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+        specifier: 2.4.33
+        version: 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/language-core':
         specifier: workspace:*
         version: link:../language-core
@@ -668,27 +668,27 @@ packages:
   '@typescript/server-harness@0.3.6':
     resolution: {integrity: sha512-y72UF/Xv7Y0rdidvogsBMl2kA2ZzNR0HNQI+mOm5AlTdWFJP290UyF9Se5RFipS+GrXa+DjbiPHmu90e/x6weg==}
 
-  '@volar/kit@2.4.32':
-    resolution: {integrity: sha512-Vb/8QZSLmEXo4yn07mfcKkMFznMjLrjhOp2miDccBccCSfCmIpdwWCET2daSGLEPVHzp0Mwlb3Y3jgRSM6eO8A==}
+  '@volar/kit@2.4.33':
+    resolution: {integrity: sha512-EN05iepWNNjOiLNh5S0qLowYFKLlKGcWaV3VgVW0+IcpvOcXWtwU23WHVckO2gsjAkDOF04Ld/hSuCiQ5knd1Q==}
     peerDependencies:
       typescript: <7
 
-  '@volar/language-core@2.4.32':
-    resolution: {integrity: sha512-Jsd5/I3vFwAEYCdlITJXPgWF5ZRDhRqGkgs27itCp9lE5ZBA4YaE+Q9w9gM8YUJhJUXR9jygXhhcWQ525fwuaw==}
+  '@volar/language-core@2.4.33':
+    resolution: {integrity: sha512-L9ca3VBXO/2kmch+W9DZScEPbtRgHMG1bI+ok9an6bRrV3faaLZMO6pv+H65VHkO2DGWXeRMu+06kl6TYrm7DA==}
 
   '@volar/language-hub@0.0.1':
     resolution: {integrity: sha512-2eOUnlMKTyjtlXIVd+6pfAtcuVugxCOgpNgcLWmlPuncQTG5C1E5mTDL/PUMw7aEnLySUOtMTIp8lT3vk/7w6Q==}
 
-  '@volar/language-server@2.4.32':
-    resolution: {integrity: sha512-pFmhlLq7H9dQo2nqsORAKUHyaUKB+AHIj+cXm+R6sppOU25NhzS7JFlJX/Tx9jWgU2cmi05kPmoBiY9x5MpVig==}
+  '@volar/language-server@2.4.33':
+    resolution: {integrity: sha512-36E1T3mi8BfTnUu/tZqz+cPzaqWKaeZ9miMJwgf3i8aBNGB+iY70AFrMLgJx0mddDHx1uW0429TYkeB/04Mw0w==}
     peerDependencies:
       typescript: <7
     peerDependenciesMeta:
       typescript:
         optional: true
 
-  '@volar/language-service@2.4.32':
-    resolution: {integrity: sha512-8rHrkFj+/WX0jE+hecqYafnso2WXO0DADnoi3+GrNb6vN10k7le4GDnLJSG1JYm8VZTEhnFJBlao2CTCyLj6MQ==}
+  '@volar/language-service@2.4.33':
+    resolution: {integrity: sha512-efPlcF4VtcrPtj7XhhnNSF0eXfdowo2Kw/vLMD9Hn71dQzaWi/hNsLQ9vChZyMV7dK74jnL2jU9vtD/vkDslBw==}
     peerDependencies:
       typescript: <7
     peerDependenciesMeta:
@@ -698,22 +698,22 @@ packages:
   '@volar/source-map@2.4.28':
     resolution: {integrity: sha512-yX2BDBqJkRXfKw8my8VarTyjv48QwxdJtvRgUpNE5erCsgEUdI2DsLbpa+rOQVAJYshY99szEcRDmyHbF10ggQ==}
 
-  '@volar/source-map@2.4.32':
-    resolution: {integrity: sha512-RtDBL6WaJZC2k2H1ivuaqlaya+7jJ3XYU7xM4gjlD6gy0CyjmSUyyjllBCrOD9KdRPxKyVE9yeL6m9dZLKPY+A==}
+  '@volar/source-map@2.4.33':
+    resolution: {integrity: sha512-wyixlrG2LrwZ3SdQSMn5MZV4++j5BjD7Q0gxaHW1I3XBjXfMN5Dvs7vQvaJJu5n6+xFi0ruGyZK5sprlcYzCsw==}
 
-  '@volar/test-utils@2.4.32':
-    resolution: {integrity: sha512-PrwK4CJHVo0g3iuagoxCNyy8qrw5EtzUwkJDmHimUE2L6NxjnJ/5CB/VaxglUOF4zRJ7iIr+qheyPBUvfQNJUQ==}
+  '@volar/test-utils@2.4.33':
+    resolution: {integrity: sha512-wxCt2fWUH5rMEryZ5WHBzruncFhXNMRS2aYKkUKFRMLzzJZolVIYfjWoKpLyQzvNM40Sy3xe5ztxS6gdoVNhPw==}
 
-  '@volar/typescript@2.4.32':
-    resolution: {integrity: sha512-8VpCMsGqLoI0Gr5YsrkKP0cmbq5pRQLtaGIxmMZammrMKvs/DPtvFWjhimkS7RpynhKMY1aV2fgLftA5nHBvqQ==}
+  '@volar/typescript@2.4.33':
+    resolution: {integrity: sha512-SIcmP2yg3JHT5E+D1CfXVbC1yZM0l+Hg+KJKPg11Otlh8rjVwZbB3jqCY38l9hA/HacFkdt/6txLGfnewC+dNw==}
     peerDependencies:
       typescript: <7
     peerDependenciesMeta:
       typescript:
         optional: true
 
-  '@volar/vscode@2.4.32':
-    resolution: {integrity: sha512-0XpMw6mYfay+vUcw1dTeA6jzzyyJSQgliDgRHW5WtcC0YOsuqgXxvYgvqvUPBi+XBjp4GGoq64HuxeY5QoJrfg==}
+  '@volar/vscode@2.4.33':
+    resolution: {integrity: sha512-obs+vn0EZUpOTrVhYAXD2p9wsScCV/SGW7ob8CkHdXGZvrxXVGoLr5UOoTAb3xiFJtv5gDI9/N42Nm1zQt/CwQ==}
 
   '@vscode/emmet-helper@2.11.0':
     resolution: {integrity: sha512-QLxjQR3imPZPQltfbWRnHU6JecWTF1QSWhx3GAKQpslx7y3Dp6sIIXhKjiUJ/BR9FX8PVthjr9PD6pNwOJfAzw==}
@@ -1284,9 +1284,9 @@ snapshots:
       '@tsslint/config': 3.1.4
       '@tsslint/core': 3.1.4
       '@tsslint/types': 3.1.4
-      '@volar/language-core': 2.4.32
+      '@volar/language-core': 2.4.33
       '@volar/language-hub': 0.0.1
-      '@volar/typescript': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/typescript': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       minimatch: 10.2.5
       typescript: typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
     transitivePeerDependencies:
@@ -1343,26 +1343,26 @@ snapshots:
 
   '@typescript/server-harness@0.3.6': {}
 
-  '@volar/kit@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
+  '@volar/kit@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
     dependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
-      '@volar/typescript': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/typescript': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       typesafe-path: 0.2.2
       typescript: typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
       vscode-languageserver-textdocument: 1.0.12
       vscode-uri: 3.1.0
 
-  '@volar/language-core@2.4.32':
+  '@volar/language-core@2.4.33':
     dependencies:
-      '@volar/source-map': 2.4.32
+      '@volar/source-map': 2.4.33
 
   '@volar/language-hub@0.0.1': {}
 
-  '@volar/language-server@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
+  '@volar/language-server@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
     dependencies:
-      '@volar/language-core': 2.4.32
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
-      '@volar/typescript': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-core': 2.4.33
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/typescript': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       path-browserify: 1.0.1
       request-light: 0.7.0
       vscode-languageserver: 9.0.1
@@ -1372,9 +1372,9 @@ snapshots:
     optionalDependencies:
       typescript: typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
 
-  '@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
+  '@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
     dependencies:
-      '@volar/language-core': 2.4.32
+      '@volar/language-core': 2.4.33
       vscode-languageserver-protocol: 3.17.5
       vscode-languageserver-textdocument: 1.0.12
       vscode-uri: 3.1.0
@@ -1383,27 +1383,27 @@ snapshots:
 
   '@volar/source-map@2.4.28': {}
 
-  '@volar/source-map@2.4.32': {}
+  '@volar/source-map@2.4.33': {}
 
-  '@volar/test-utils@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
+  '@volar/test-utils@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
     dependencies:
-      '@volar/language-core': 2.4.32
-      '@volar/language-server': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-core': 2.4.33
+      '@volar/language-server': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       vscode-languageserver-textdocument: 1.0.12
       vscode-uri: 3.1.0
     transitivePeerDependencies:
       - typescript
 
-  '@volar/typescript@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
+  '@volar/typescript@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)':
     dependencies:
-      '@volar/language-core': 2.4.32
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-core': 2.4.33
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       path-browserify: 1.0.1
       vscode-uri: 3.1.0
     optionalDependencies:
       typescript: typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2
 
-  '@volar/vscode@2.4.32':
+  '@volar/vscode@2.4.33':
     dependencies:
       path-browserify: 1.0.1
       vscode-languageclient: 9.0.1
@@ -1766,55 +1766,55 @@ snapshots:
 
   undici-types@8.3.0: {}
 
-  volar-service-css@0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
+  volar-service-css@0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
     dependencies:
       vscode-css-languageservice: 6.3.10
       vscode-languageserver-textdocument: 1.0.12
       vscode-uri: 3.1.0
     optionalDependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
 
-  volar-service-emmet@0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
+  volar-service-emmet@0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
     dependencies:
       '@emmetio/css-parser': 0.4.1
       '@emmetio/html-matcher': 1.3.0
       '@vscode/emmet-helper': 2.11.0
       vscode-uri: 3.1.0
     optionalDependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
 
-  volar-service-html@0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
+  volar-service-html@0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
     dependencies:
       vscode-html-languageservice: 5.6.2
       vscode-languageserver-textdocument: 1.0.12
       vscode-uri: 3.1.0
     optionalDependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
 
-  volar-service-json@0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
+  volar-service-json@0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
     dependencies:
       vscode-json-languageservice: 5.7.2
       vscode-uri: 3.1.0
     optionalDependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
 
-  volar-service-pug-beautify@0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
+  volar-service-pug-beautify@0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
     dependencies:
       '@johnsoncodehk/pug-beautify': 0.2.2
     optionalDependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
 
   volar-service-pug@0.0.71(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2):
     dependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
       '@vue/language-plugin-pug': 3.2.9
-      volar-service-html: 0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
+      volar-service-html: 0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2))
       vscode-html-languageservice: 5.6.2
       vscode-languageserver-textdocument: 1.0.12
     transitivePeerDependencies:
       - typescript
 
-  volar-service-typescript@0.0.71(@volar/language-service@2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
+  volar-service-typescript@0.0.71(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)):
     dependencies:
       path-browserify: 1.0.1
       semver: 7.8.5
@@ -1823,7 +1823,7 @@ snapshots:
       vscode-nls: 5.2.0
       vscode-uri: 3.1.0
     optionalDependencies:
-      '@volar/language-service': 2.4.32(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
+      '@volar/language-service': 2.4.33(typescript-native-bridge@6.0.3-bridge.22.tsgo.7.0.2)
 
   vscode-css-languageservice@6.3.10:
     dependencies:
