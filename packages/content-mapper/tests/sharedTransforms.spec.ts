@@ -32,7 +32,7 @@ test('projects with different tsconfig files but the same effective options shar
 	server = await startLspServer(workspace, {
 		NODE_OPTIONS: `--require ${JSON.stringify(path.join(import.meta.dirname, 'fixtures/countTransforms.cjs'))}`,
 		VUE_CONTENT_MAPPER_TRANSFORM_LOG: log,
-	});
+	}, path.join(repositoryRoot, 'test-workspace'));
 	for (const project of projects) {
 		const main = new LspDocument(path.join(workspace, project, 'main.ts'));
 		main.open(server, 'typescript');

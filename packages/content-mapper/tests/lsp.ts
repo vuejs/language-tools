@@ -59,7 +59,12 @@ export interface LspServer {
 	close(): void;
 }
 
-export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}): Promise<LspServer> {
+/**
+ * `workspaceRoot` is the folder the client opens. TypeScript 7.1 RC loads a content mapper package only from inside it
+ * (or from a `node_modules` inside it), so a project of the test workspace opens the test workspace, where the mapper
+ * is installed.
+ */
+export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}, workspaceRoot = cwd): Promise<LspServer> {
 	const proc: ChildProcess = spawn(
 		process.execPath,
 		[tscPath, '--lsp', '--stdio'],
@@ -122,7 +127,7 @@ export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}): Promis
 
 	return server.request('initialize', {
 		processId: process.pid,
-		rootUri: pathToFileURL(cwd).href,
+		rootUri: pathToFileURL(workspaceRoot).href,
 		capabilities: {
 			textDocument: {
 				completion: { completionItem: { snippetSupport: true } },

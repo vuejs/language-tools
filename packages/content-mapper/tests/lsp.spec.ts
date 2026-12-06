@@ -67,7 +67,7 @@ const documents = [
 let server: LspServer;
 
 before(async () => {
-	server = await startLspServer(workspace);
+	server = await startLspServer(workspace, {}, path.join(repositoryRoot, 'test-workspace'));
 	for (const doc of documents) {
 		doc.open(server);
 	}

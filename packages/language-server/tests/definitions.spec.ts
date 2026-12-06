@@ -40,18 +40,14 @@ test('Alias path', async () => {
 	);
 });
 
-// Waits on TypeScript resolving the definition of a module specifier through `paths` when it leads to a file of a
-// content mapper (upstream ask TS-4): the program resolves it, and the definition of the same specifier as a relative
-// path or of the default import name leads to the file. Exit: these pass once TypeScript resolves it.
-test('TS to vue: module specifier through a path alias', { expectFailure: true }, async () => {
+test('TS to vue: module specifier through a path alias', async () => {
 	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture3.ts', 'typescript', `import Component from '|@/empty.vue';`),
 		['tsconfigProject/empty.vue:0:0-0:0'],
 	);
 });
 
-// Waits on TS-4, as above.
-test('#2600', { expectFailure: true }, async () => {
+test('#2600', async () => {
 	await prepareDocument(
 		'tsconfigProject/foo.vue',
 		'vue',

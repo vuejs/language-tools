@@ -44,7 +44,7 @@ async function check(server: LspServer, page: LspDocument, plain: LspDocument, e
 
 test('a tsconfig entry for .vue.md maps those files as VitePress and leaves plain .md alone', async () => {
 	const workspace = path.join(repositoryRoot, 'test-workspace/content-mapper-lsp');
-	const server = await startLspServer(workspace);
+	const server = await startLspServer(workspace, {}, path.join(repositoryRoot, 'test-workspace'));
 	servers.push(server);
 	await check(
 		server,
