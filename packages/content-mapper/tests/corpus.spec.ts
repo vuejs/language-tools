@@ -1,13 +1,14 @@
+import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { repositoryRoot, runTsc } from './utils.ts';
 
 const corpusRoot = path.join(repositoryRoot, 'test-workspace/tsc');
 
-test('content mapper full corpus', () => {
+test('content mapper full corpus', t => {
 	const sidecarName = `tsconfig.content-mapper-${process.pid}-${randomUUID()}.json`;
 	const projects = fs.readdirSync(corpusRoot, { withFileTypes: true })
 		.filter(entry =>
@@ -77,7 +78,8 @@ test('content mapper full corpus', () => {
 			);
 		}
 		corpusDiagnostics = normalizeDiagnostics(result.stdout + result.stderr);
-		expect(corpusDiagnostics).toMatchSnapshot();
+		// recorded in corpus.spec.ts.snapshot (`--test-update-snapshots` rewrites it)
+		t.assert.snapshot(corpusDiagnostics);
 	}
 	finally {
 		for (const sidecar of createdSidecars.reverse()) {
@@ -106,8 +108,11 @@ const openBugs = [
 let corpusDiagnostics: string[] | undefined;
 
 for (const [fixture, fix] of openBugs) {
-	test.fails(`open bug: ${fixture} (${fix})`, () => {
-		expect(corpusDiagnostics!.filter(diagnostic => diagnostic.startsWith(`test-workspace/tsc/${fixture}`))).toEqual([]);
+	test(`open bug: ${fixture} (${fix})`, { expectFailure: true }, () => {
+		assert.deepStrictEqual(
+			corpusDiagnostics!.filter(diagnostic => diagnostic.startsWith(`test-workspace/tsc/${fixture}`)),
+			[],
+		);
 	});
 }
 

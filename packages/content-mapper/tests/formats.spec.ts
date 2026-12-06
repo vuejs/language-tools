@@ -1,12 +1,13 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { petiteVueParser } from '../lib/formats/petiteVue.js';
 import { sfcParser } from '../lib/formats/sfc.js';
 import { vitePressParser } from '../lib/formats/vitepress.js';
 import type { VueFormatBlock } from '../lib/types.js';
 
 function tags(content: string, block: VueFormatBlock | undefined) {
-	expect(content.slice(block!.offset, block!.offset + block!.content.length)).toBe(block!.content);
+	assert.strictEqual(content.slice(block!.offset, block!.offset + block!.content.length), block!.content);
 	return [
 		content.slice(block!.element!.start, block!.offset),
 		block!.content,
@@ -20,37 +21,41 @@ test('reads the blocks of an SFC at the offsets of the file', () => {
 		+ `<template><div/></template>\n<style module="m" scoped>.a {}</style>\n<i18n>{}</i18n>\n`;
 	const sfc = sfcParser.parse('/a.vue', content)!;
 
-	expect(sfc.comments).toEqual([' @vue-ignore ']);
-	expect(tags(content, sfc.template)).toEqual(['<template>', '<div/>', '</template>']);
-	expect(tags(content, sfc.script)).toEqual(['<script lang="ts" src="./a.ts">', '', '</script>']);
-	expect(tags(content, sfc.scriptSetup)).toEqual([
+	assert.deepStrictEqual(sfc.comments, [' @vue-ignore ']);
+	assert.deepStrictEqual(tags(content, sfc.template), ['<template>', '<div/>', '</template>']);
+	assert.deepStrictEqual(tags(content, sfc.script), ['<script lang="ts" src="./a.ts">', '', '</script>']);
+	assert.deepStrictEqual(tags(content, sfc.scriptSetup), [
 		'<script setup lang="ts" generic="T">',
 		'const a = 1;',
 		'</script>',
 	]);
-	expect(tags(content, sfc.styles[0])).toEqual(['<style module="m" scoped>', '.a {}', '</style>']);
-	expect(tags(content, sfc.customBlocks[0])).toEqual(['<i18n>', '{}', '</i18n>']);
-	expect(sfc.script!.src).toEqual({ text: './a.ts', offset: content.indexOf('./a.ts') });
-	expect(sfc.scriptSetup!.generic).toEqual({ text: 'T', offset: content.indexOf('T">') });
-	expect(sfc.styles[0]).toMatchObject({ module: { text: 'm', offset: content.indexOf('m"') }, scoped: true });
-	expect(sfc.customBlocks[0]!.type).toBe('i18n');
-	expect(sfc.vapor).toBe(false);
+	assert.deepStrictEqual(tags(content, sfc.styles[0]), ['<style module="m" scoped>', '.a {}', '</style>']);
+	assert.deepStrictEqual(tags(content, sfc.customBlocks[0]), ['<i18n>', '{}', '</i18n>']);
+	assert.deepStrictEqual(sfc.script!.src, { text: './a.ts', offset: content.indexOf('./a.ts') });
+	assert.deepStrictEqual(sfc.scriptSetup!.generic, { text: 'T', offset: content.indexOf('T">') });
+	assert.partialDeepStrictEqual(sfc.styles[0], { module: { text: 'm', offset: content.indexOf('m"') }, scoped: true });
+	assert.strictEqual(sfc.customBlocks[0]!.type, 'i18n');
+	assert.strictEqual(sfc.vapor, false);
 });
 
-test.each([
-	['<script setup vapor></script>', true],
-	['<script vapor></script>', true],
-	['<template vapor></template>', true],
-	['<script vapor></script><script setup></script>', true],
-	['<script setup></script><script setup vapor></script>', false],
-	['<script vapor="false"></script>', true],
-	['<style vapor></style><i18n vapor></i18n>', false],
-])('reads whether the SFC %s is a Vapor component', (content, vapor) => {
-	expect(sfcParser.parse('/a.vue', content)!.vapor).toBe(vapor);
-});
+for (
+	const [content, vapor] of [
+		['<script setup vapor></script>', true],
+		['<script vapor></script>', true],
+		['<template vapor></template>', true],
+		['<script vapor></script><script setup></script>', true],
+		['<script setup></script><script setup vapor></script>', false],
+		['<script vapor="false"></script>', true],
+		['<style vapor></style><i18n vapor></i18n>', false],
+	] as const
+) {
+	test(`reads whether the SFC ${content} is a Vapor component`, () => {
+		assert.strictEqual(sfcParser.parse('/a.vue', content)!.vapor, vapor);
+	});
+}
 
 test('reads no Vapor component in a petite-vue page', () => {
-	expect(petiteVueParser.parse('/a.html', '<script vapor></script>')!.vapor).toBeUndefined();
+	assert.strictEqual(petiteVueParser.parse('/a.html', '<script vapor></script>')!.vapor, undefined);
 });
 
 test('updates the blocks that an edit changes and keeps the others', () => {
@@ -62,19 +67,19 @@ test('updates the blocks that an edit changes and keeps the others', () => {
 	const updated = sfcParser.update!(sfc, { start, end: start + 1, newText: '123' })!;
 	const newContent = content.slice(0, start) + '123' + content.slice(start + 1);
 
-	expect(updated).toEqual(sfcParser.parse('/a.vue', newContent));
-	expect(sfc).toEqual(snapshot);
-	expect(updated.template).toBe(sfc.template);
-	expect(updated.scriptSetup).not.toBe(sfc.scriptSetup);
-	expect(updated.styles[0]).not.toBe(sfc.styles[0]);
-	expect(sfcParser.update!(sfc, { start, end: start + 1, newText: '1' })).toBe(sfc);
+	assert.deepStrictEqual(updated, sfcParser.parse('/a.vue', newContent));
+	assert.deepStrictEqual(sfc, snapshot);
+	assert.strictEqual(updated.template, sfc.template);
+	assert.notStrictEqual(updated.scriptSetup, sfc.scriptSetup);
+	assert.notStrictEqual(updated.styles[0], sfc.styles[0]);
+	assert.strictEqual(sfcParser.update!(sfc, { start, end: start + 1, newText: '1' }), sfc);
 });
 
 test('leaves the errors in the content of the template of an SFC to the template compiler', () => {
 	const content = `<template><div></template>\n<style>`;
 	const errors = sfcParser.parse('/a.vue', content)!.errors;
 
-	expect(errors.map(error => [error.code, error.loc!.start.offset])).toEqual([
+	assert.deepStrictEqual(errors.map(error => [error.code, error.loc!.start.offset]), [
 		[CompilerDOM.ErrorCodes.X_MISSING_END_TAG, content.indexOf('<style>')],
 	]);
 });
@@ -84,8 +89,8 @@ test('parses an SFC again on the edit after a parse with errors, those in the te
 	const sfc = sfcParser.parse('/a.vue', content)!;
 	const start = content.indexOf('1;');
 
-	expect(sfc.errors).toEqual([]);
-	expect(sfcParser.update!(sfc, { start, end: start + 1, newText: '2' })).toBeUndefined();
+	assert.deepStrictEqual(sfc.errors, []);
+	assert.strictEqual(sfcParser.update!(sfc, { start, end: start + 1, newText: '2' }), undefined);
 });
 
 test('reads a VitePress file as a template over the file and its blocks at the offsets of the file', () => {
@@ -93,23 +98,27 @@ test('reads a VitePress file as a template over the file and its blocks at the o
 		`# {{ title }}\n\n<script setup lang="ts">\nconst title = 1;\n</script>\n\n<style scoped>a {}</style>\n`;
 	const sfc = vitePressParser.parse('/a.md', content)!;
 
-	expect(sfc.template).toMatchObject({ offset: 0 });
-	expect(sfc.template!.element).toBeUndefined();
-	expect(sfc.template!.content).toHaveLength(content.length);
-	expect(sfc.template!.content.slice(0, 13)).toBe('# {{ title }}');
-	expect(sfc.template!.content).not.toContain('const title');
-	expect(tags(content, sfc.scriptSetup)).toEqual(['<script setup lang="ts">', '\nconst title = 1;\n', '</script>']);
-	expect(tags(content, sfc.styles[0])).toEqual(['<style scoped>', 'a {}', '</style>']);
-	expect(sfc.styles[0]!.scoped).toBe(true);
+	assert.partialDeepStrictEqual(sfc.template, { offset: 0 });
+	assert.strictEqual(sfc.template!.element, undefined);
+	assert.strictEqual(sfc.template!.content.length, content.length);
+	assert.strictEqual(sfc.template!.content.slice(0, 13), '# {{ title }}');
+	assert.ok(!sfc.template!.content.includes('const title'));
+	assert.deepStrictEqual(tags(content, sfc.scriptSetup), [
+		'<script setup lang="ts">',
+		'\nconst title = 1;\n',
+		'</script>',
+	]);
+	assert.deepStrictEqual(tags(content, sfc.styles[0]), ['<style scoped>', 'a {}', '</style>']);
+	assert.strictEqual(sfc.styles[0]!.scoped, true);
 });
 
 test('reads a petite-vue page as a template over the file and its blocks at the offsets of the file', () => {
 	const content = `<div v-scope>{{ a }}</div>\n<script type="module">const a = 1;</script>\n<style></style>\n`;
 	const sfc = petiteVueParser.parse('/a.html', content)!;
 
-	expect(sfc.template).toMatchObject({ offset: 0 });
-	expect(sfc.template!.element).toBeUndefined();
-	expect(sfc.template!.content).toHaveLength(content.length);
-	expect(tags(content, sfc.scriptSetup)).toEqual(['<script type="module">', 'const a = 1;', '</script>']);
-	expect(tags(content, sfc.styles[0])).toEqual(['<style>', '', '</style>']);
+	assert.partialDeepStrictEqual(sfc.template, { offset: 0 });
+	assert.strictEqual(sfc.template!.element, undefined);
+	assert.strictEqual(sfc.template!.content.length, content.length);
+	assert.deepStrictEqual(tags(content, sfc.scriptSetup), ['<script type="module">', 'const a = 1;', '</script>']);
+	assert.deepStrictEqual(tags(content, sfc.styles[0]), ['<style>', '', '</style>']);
 });

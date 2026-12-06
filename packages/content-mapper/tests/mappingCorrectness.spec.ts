@@ -1,8 +1,9 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
+import { after, test } from 'node:test';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
-import { afterAll, expect, test } from 'vitest';
 import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
 import { scriptFeatures } from '../lib/mappings/features.js';
 import { readFileIfExists } from '../lib/options/readFileIfExists.js';
@@ -15,7 +16,7 @@ const require = createRequire(import.meta.url);
 const workspace = path.join(repositoryRoot, 'test-workspace');
 const { API: TypeScriptAPI }: { API: typeof API } = require('typescript/sync');
 const api = new TypeScriptAPI();
-afterAll(() => api.close());
+after(() => api.close());
 
 interface MapperEntry {
 	package: string;
@@ -124,7 +125,7 @@ test('every mapping of the workspace maps its chars to the right source chars', 
 		}
 	}
 
-	expect(files.length).toBeGreaterThan(400);
-	expect(checked).toBeGreaterThan(10000);
-	expect(wrong).toEqual([]);
+	assert.ok(files.length > 400);
+	assert.ok(checked > 10000);
+	assert.deepStrictEqual(wrong, []);
 });

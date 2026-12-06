@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { isFunctionLike } from '../lib/typescript/nodes.js';
 import { ts } from './typescript.ts';
 
@@ -21,7 +22,8 @@ type N = new() => void;`,
 		}
 		node.forEachChild(visit);
 	});
-	expect(kinds).toEqual(
+	assert.deepStrictEqual(
+		kinds,
 		new Set([
 			ts.SyntaxKind.FunctionDeclaration,
 			ts.SyntaxKind.Constructor,

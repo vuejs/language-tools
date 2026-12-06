@@ -1,6 +1,8 @@
 import type { ElementNode } from '@vue/compiler-dom';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { expect, test } from 'vitest';
 import { useServiceScript } from '../lib/codegen/index.js';
 import {
 	type CodegenPlugin,
@@ -41,7 +43,7 @@ function generateWith(content: string, ...plugins: CodegenPlugin[]) {
 	const result = generate('/Comp.vue', content, undefined, plugins);
 	for (const { virtualStart, virtualEnd, originalStart, originalEnd, kind } of result.mappings) {
 		if (kind === SpanMapKind.Verbatim) {
-			expect(result.text.slice(virtualStart, virtualEnd)).toBe(content.slice(originalStart, originalEnd));
+			assert.strictEqual(result.text.slice(virtualStart, virtualEnd), content.slice(originalStart, originalEnd));
 		}
 	}
 	return result;
@@ -49,7 +51,7 @@ function generateWith(content: string, ...plugins: CodegenPlugin[]) {
 
 function rangeOf(block: IRScript | IRScriptSetup, text: string) {
 	const start = block.content.indexOf(text);
-	expect(start).toBeGreaterThanOrEqual(0);
+	assert.ok(start >= 0);
 	return { start, end: start + text.length };
 }
 
@@ -59,7 +61,7 @@ function nodeAt(block: IRScript | IRScriptSetup, text: string) {
 	const find = (node: ts.Node): ts.Node | undefined =>
 		node.getStart(block.ast) === start && node.end === end ? node : node.forEachChild(find);
 	const node = block.ast.forEachChild(find);
-	expect(node).toBeDefined();
+	assert.notStrictEqual(node, undefined);
 	return node!;
 }
 
@@ -74,17 +76,19 @@ test('applies the rewrites of plugins, mapping the source ranges that they keep'
 			writer.insertAfter(call.end, ' as X');
 		}),
 	);
-	expect(text).toContain('const a = wrap(useFoo()) as X;');
+	assert.ok(text.includes('const a = wrap(useFoo()) as X;'));
 	const copied = text.indexOf('useFoo()');
-	expect(
+	assert.strictEqual(
 		mappings.some(({ virtualStart, originalStart }) =>
 			virtualStart === copied && originalStart === content.indexOf('useFoo()')
 		),
-	).toBe(true);
+		true,
+	);
 	const inserted = text.indexOf(' as X');
-	expect(
+	assert.strictEqual(
 		mappings.some(({ virtualStart, virtualEnd }) => virtualStart <= inserted && inserted < virtualEnd),
-	).toBe(false);
+		false,
+	);
 });
 
 test('rejects an edit of a plugin that is not valid for its block', () => {
@@ -105,15 +109,20 @@ test('rejects an edit of a plugin that is not valid for its block', () => {
 		writer => writer.insertBefore(0, { render() {} } as never),
 	];
 	for (const edit of edits) {
-		expect(() => generateWith(content, rewriteSetup(edit))).toThrow(`'test-plugin'`);
+		assert.throws(
+			() => generateWith(content, rewriteSetup(edit)),
+			(error: Error) => error.message.includes(`'test-plugin'`),
+		);
 	}
 	// the initializer that the parser gives for the missing expression, which has no char
 	const missing = (writer: VueCodegenWriter, block: IRScriptSetup) => {
 		const [statement] = block.ast.statements as readonly ts.Node[] as readonly ts.VariableStatement[];
 		writer.cut(statement!.declarationList.declarations[0]!.initializer!, { data: { features: 0 } });
 	};
-	expect(() => generateWith(`<script setup lang="ts">\nconst a = ;\n</script>\n`, rewriteSetup(missing)))
-		.toThrow(`'test-plugin'`);
+	assert.throws(
+		() => generateWith(`<script setup lang="ts">\nconst a = ;\n</script>\n`, rewriteSetup(missing)),
+		(error: Error) => error.message.includes(`'test-plugin'`),
+	);
 });
 
 test('exports what the plugins set, and rejects exports that are not valid', () => {
@@ -127,7 +136,7 @@ test('exports what the plugins set, and rejects exports that are not valid', () 
 			}),
 		})),
 	);
-	expect(text).toContain('/** Doc. */\nconst Foo = ');
+	assert.ok(text.includes('/** Doc. */\nconst Foo = '));
 	const invalid: ((file: VueCodegenFile) => unknown)[] = [
 		() => 1,
 		() => ({ exports: 1 }),
@@ -153,7 +162,10 @@ test('exports what the plugins set, and rejects exports that are not valid', () 
 		({ ir }) => ({ exports: () => ({ docComment: { block: ir.scriptSetup!, start: 0, end: 1000 } }) }),
 	];
 	for (const codegen of invalid) {
-		expect(() => generateWith(content, plugin(codegen as never))).toThrow(`'test-plugin'`);
+		assert.throws(
+			() => generateWith(content, plugin(codegen as never)),
+			(error: Error) => error.message.includes(`'test-plugin'`),
+		);
 	}
 });
 
@@ -170,9 +182,9 @@ test('inserts the pieces of a plugin, mapped to their ranges', () => {
 			]);
 		}),
 	);
-	expect(text).toContain('const a = wrap(useFoo) || useFoo();');
+	assert.ok(text.includes('const a = wrap(useFoo) || useFoo();'));
 	const copied = text.indexOf('wrap(') + 'wrap('.length;
-	expect(mappings).toContainEqual(expect.objectContaining({
+	assert.ok(hasMapping(mappings, {
 		virtualStart: copied,
 		virtualEnd: copied + 'useFoo'.length,
 		originalStart: content.indexOf('useFoo'),
@@ -193,11 +205,11 @@ test('moves the code that a plugin cuts to where it inserts the cut, with the ed
 			writer.replace(b.start, b.end, '');
 		}),
 	);
-	expect(text).toContain('/* moved */ const a = wrap.useFoo();');
-	expect(text).not.toContain('const b');
-	expect(text.indexOf(' = 1;')).toBeLessThan(text.indexOf('/* moved */'));
+	assert.ok(text.includes('/* moved */ const a = wrap.useFoo();'));
+	assert.ok(!text.includes('const b'));
+	assert.ok(text.indexOf(' = 1;') < text.indexOf('/* moved */'));
 	const moved = text.indexOf('/* moved */ ') + '/* moved */ '.length;
-	expect(mappings).toContainEqual(expect.objectContaining({
+	assert.ok(hasMapping(mappings, {
 		virtualStart: moved,
 		originalStart: content.indexOf('const a'),
 		kind: SpanMapKind.Verbatim,
@@ -206,14 +218,17 @@ test('moves the code that a plugin cuts to where it inserts the cut, with the ed
 
 test('throws for a node that a plugin cuts and places nowhere, as replace removes code', () => {
 	const content = `<script setup lang="ts">\nconst a = 1;\n</script>\n`;
-	expect(() =>
-		generateWith(
-			content,
-			rewriteSetup((writer, block) => {
-				writer.cut(nodeAt(block, 'a'), { data: { features: scriptFeatures } });
-			}),
-		)
-	).toThrow(`The codegen plugin 'test-plugin' cut a node that the generated code places nowhere`);
+	assert.throws(
+		() =>
+			generateWith(
+				content,
+				rewriteSetup((writer, block) => {
+					writer.cut(nodeAt(block, 'a'), { data: { features: scriptFeatures } });
+				}),
+			),
+		(error: Error) =>
+			error.message.includes(`The codegen plugin 'test-plugin' cut a node that the generated code places nowhere`),
+	);
 });
 
 /** A plugin that moves the type argument of `defineProp<T>('foo')` into the props, with the edits of `edit` in it. */
@@ -239,9 +254,9 @@ test('moves the code that a plugin cuts into a slot, with the edits in it', () =
 		moveTypeArgument((writer, block) => writer.insertBefore(rangeOf(block, 'string').start, 'Lowercase<'), undefined),
 		rewriteSetup((writer, block) => writer.insertAfter(rangeOf(block, 'string').end, '>')),
 	);
-	expect(text).toContain(`const foo = defineProp<any>('foo');`);
-	expect(text).toContain('{ foo: Lowercase<string> }');
-	expect(mappings).toContainEqual(expect.objectContaining({
+	assert.ok(text.includes(`const foo = defineProp<any>('foo');`));
+	assert.ok(text.includes('{ foo: Lowercase<string> }'));
+	assert.ok(hasMapping(mappings, {
 		virtualStart: text.indexOf('string>'),
 		originalStart: content.indexOf('string'),
 		kind: SpanMapKind.Verbatim,
@@ -252,7 +267,7 @@ test('moves the code that a plugin cuts into a slot, with the edits in it', () =
 			() => ({ props: () => [{ type: { render() {} } }] as never }),
 		]
 	) {
-		expect(() => generateWith(content, plugin(slot))).toThrow(`'test-plugin'`);
+		assert.throws(() => generateWith(content, plugin(slot)), (error: Error) => error.message.includes(`'test-plugin'`));
 	}
 });
 
@@ -305,10 +320,10 @@ test('places the code of each slot of a plugin once, so that a slice in it rende
 			const placed = shapes.get(slot)?.includes(index) ?? true;
 			const run = () => generate('/Comp.vue', content, vueCompilerOptions, [moving]);
 			if (placed) {
-				expect(run().text.split('/* moved */').length, `${slot}\n${content}`).toBe(2);
+				assert.strictEqual(run().text.split('/* moved */').length, 2, `${slot}\n${content}`);
 			}
 			else {
-				expect(run, `${slot}\n${content}`).toThrow(`'test-plugin'`);
+				assert.throws(run, (error: Error) => error.message.includes(`'test-plugin'`), `${slot}\n${content}`);
 			}
 		}
 	}
@@ -326,9 +341,9 @@ test('moves the code that a later plugin cuts around a cut of a plugin before it
 			writer.insertAfter(block.content.length, ['/* moved */ ', statement]);
 		}),
 	);
-	expect(text).toContain(`/* moved */ const foo = defineProp<any>('foo');`);
-	expect(text.indexOf('const b = 1;')).toBeLessThan(text.indexOf('/* moved */'));
-	expect(text).toContain('{ foo: string }');
+	assert.ok(text.includes(`/* moved */ const foo = defineProp<any>('foo');`));
+	assert.ok(text.indexOf('const b = 1;') < text.indexOf('/* moved */'));
+	assert.ok(text.includes('{ foo: string }'));
 });
 
 test('places the slices of a slot of a plugin in each rewrite of its snapshot', () => {
@@ -337,12 +352,12 @@ test('places the slices of a slot of a plugin in each rewrite of its snapshot', 
 	let rewrites = 0;
 	const getServiceScript = useServiceScript(loadTypeScript(), source, [moveTypeArgument(undefined, () => rewrites++)]);
 	const render = () => codeToString(resolveCodeOffsets(source.ir, getServiceScript().codes));
-	expect(render()).toContain('{ foo: string }');
+	assert.ok(render().includes('{ foo: string }'));
 	source.update(createSnapshot(script + `<template>{{ 2 }}</template>\n`));
 	const text = render();
-	expect(text).toContain('{ foo: string }');
-	expect(text).toContain('2');
-	expect(rewrites).toBe(1);
+	assert.ok(text.includes('{ foo: string }'));
+	assert.ok(text.includes('2'));
+	assert.strictEqual(rewrites, 1);
 });
 
 test('leaves the placeholder of a cut where its chars are cut from, and maps them with its features', () => {
@@ -355,8 +370,8 @@ test('leaves the placeholder of a cut where its chars are cut from, and maps the
 			writer.insertAfter(call.end, [' as Foo[', cut, ']']);
 		}),
 	);
-	expect(text).toContain(`const a = useFoo(any) as Foo['a'];`);
-	expect(mappings).toContainEqual(expect.objectContaining({
+	assert.ok(text.includes(`const a = useFoo(any) as Foo['a'];`));
+	assert.ok(hasMapping(mappings, {
 		virtualStart: text.indexOf(`'a'`),
 		originalStart: content.indexOf(`'a'`),
 		features: 0,
@@ -379,9 +394,9 @@ test('maps a range of a plugin without text as a copy', () => {
 			},
 		})),
 	);
-	expect(text).toContain('declare const x: typeof useFoo;');
+	assert.ok(text.includes('declare const x: typeof useFoo;'));
 	const copied = text.indexOf('declare const x: typeof ') + 'declare const x: typeof '.length;
-	expect(mappings).toContainEqual(expect.objectContaining({
+	assert.ok(hasMapping(mappings, {
 		virtualStart: copied,
 		virtualEnd: copied + 'useFoo'.length,
 		originalStart: content.indexOf('useFoo'),
@@ -391,7 +406,7 @@ test('maps a range of a plugin without text as a copy', () => {
 
 test('rejects a range of a plugin out of its block', () => {
 	const content = `<script setup lang="ts">\nconst a = useFoo();\n</script>\n`;
-	expect(() =>
+	assert.throws(() =>
 		generateWith(
 			content,
 			plugin(({ ir }) => ({
@@ -402,8 +417,7 @@ test('rejects a range of a plugin out of its block', () => {
 					];
 				},
 			})),
-		)
-	).toThrow(TypeError);
+		), TypeError);
 });
 
 test('maps a range of a plugin with its own text as a whole to the range', () => {
@@ -424,7 +438,7 @@ test('maps a range of a plugin with its own text as a whole to the range', () =>
 		})),
 	);
 	const generated = text.indexOf('declare const x: number[];') + 'declare const x: '.length;
-	expect(mappings).toContainEqual(expect.objectContaining({
+	assert.ok(hasMapping(mappings, {
 		virtualStart: generated,
 		virtualEnd: generated + 'number[]'.length,
 		originalStart: content.indexOf('useFoo'),
@@ -444,7 +458,9 @@ test('keeps an insert of a plugin after the start of a type argument that Vue mo
 			writer.insertAfter(start, '/* b */');
 		}),
 	);
-	expect(text).toContain('type __VLS_Props = { a: string };\nconst props = defineProps</* a *//* b */__VLS_Props>();');
+	assert.ok(
+		text.includes('type __VLS_Props = { a: string };\nconst props = defineProps</* a *//* b */__VLS_Props>();'),
+	);
 });
 
 test('moves an insert of a plugin before the start of a type argument with it', () => {
@@ -456,7 +472,7 @@ test('moves an insert of a plugin before the start of a type argument with it', 
 			writer.insertAfter(end, '>');
 		}),
 	);
-	expect(text).toContain('type __VLS_Props = Wrap<{ a: string }>;\nconst props = defineProps<__VLS_Props>();');
+	assert.ok(text.includes('type __VLS_Props = Wrap<{ a: string }>;\nconst props = defineProps<__VLS_Props>();'));
 });
 
 test('applies a rewrite of a plugin inside a range that Vue moves to the moved code', () => {
@@ -468,7 +484,7 @@ test('applies a rewrite of a plugin inside a range that Vue moves to the moved c
 			writer.insertBefore(start, 'number');
 		}),
 	);
-	expect(text).toContain('type __VLS_Props = { a: number };\nconst props = defineProps<__VLS_Props>();');
+	assert.ok(text.includes('type __VLS_Props = { a: number };\nconst props = defineProps<__VLS_Props>();'));
 });
 
 test('unites nested removals of two plugins and keeps the inserts of both, in either plugin order', () => {
@@ -481,8 +497,8 @@ test('unites nested removals of two plugins and keeps the inserts of both, in ei
 		}, name);
 	const first = replace('useFoo()', 'first()', 'first');
 	const second = replace('Foo', 'Second', 'second');
-	expect(generateWith(content, first, second).text).toContain('const a = first()Second;');
-	expect(generateWith(content, second, first).text).toContain('const a = first()Second;');
+	assert.ok(generateWith(content, first, second).text.includes('const a = first()Second;'));
+	assert.ok(generateWith(content, second, first).text.includes('const a = first()Second;'));
 });
 
 test('splits a removal of a plugin across the imports and the body of `<script setup>`', () => {
@@ -494,8 +510,8 @@ test('splits a removal of a plugin across the imports and the body of `<script s
 			writer.insertBefore(start, `'b'; let`);
 		}),
 	);
-	expect(text).toContain(`import { a } from 'b'; let\n`);
-	expect(text.indexOf(` b = a;\n`)).toBeGreaterThan(text.indexOf('await (async () => {'));
+	assert.ok(text.includes(`import { a } from 'b'; let\n`));
+	assert.ok(text.indexOf(` b = a;\n`) > text.indexOf('await (async () => {'));
 });
 
 test('maps a `<script setup>` whose code a plugin removes by one empty copy', () => {
@@ -504,13 +520,14 @@ test('maps a `<script setup>` whose code a plugin removes by one empty copy', ()
 		content,
 		rewriteSetup((writer, block) => writer.replace(0, block.content.length, '')),
 	);
-	expect(text).not.toContain('const a = 1;');
-	expect(
+	assert.ok(!text.includes('const a = 1;'));
+	assert.strictEqual(
 		mappings.filter(({ virtualStart, virtualEnd, originalStart, originalEnd, features }) =>
 			virtualStart === virtualEnd && originalStart === originalEnd && originalStart === content.indexOf('\n')
 			&& features === scriptFeatures
-		),
-	).toHaveLength(1);
+		).length,
+		1,
+	);
 });
 
 test('runs the codegen and each hook of the plugins once, in plugin order', () => {
@@ -525,7 +542,7 @@ test('runs the codegen and each hook of the plugins once, in plugin order', () =
 		}, name);
 	generateWith(`<script setup lang="ts">\nconst a = 1;\n</script>\n`, traced('first'), traced('second'));
 	for (const hook of ['codegen', 'rewrite', 'declarations']) {
-		expect(calls.filter(call => call.endsWith(`.${hook}`))).toEqual([`first.${hook}`, `second.${hook}`]);
+		assert.deepStrictEqual(calls.filter(call => call.endsWith(`.${hook}`)), [`first.${hook}`, `second.${hook}`]);
 	}
 });
 
@@ -539,8 +556,10 @@ test('propagates an exception of the codegen and of a hook', () => {
 		['declarations', () => ({ declarations: fail('declarations') })],
 	];
 	for (const [what, codegen] of codegens) {
-		expect(() => generateWith(`<script setup lang="ts">\nconst a = 1;\n</script>\n`, plugin(codegen)))
-			.toThrow(`${what} failed`);
+		assert.throws(
+			() => generateWith(`<script setup lang="ts">\nconst a = 1;\n</script>\n`, plugin(codegen)),
+			(error: Error) => error.message.includes(`${what} failed`),
+		);
 	}
 });
 
@@ -552,7 +571,7 @@ test('names the identifiers of the plugins apart from the generated code and eac
 			return {};
 		}, name);
 	generateWith(`<script setup lang="ts">\nconst a = 1;\n</script>\n`, naming('first'), naming('second'));
-	expect(names).toEqual([
+	assert.deepStrictEqual(names, [
 		['__VLS_Foo', '__VLS_ctx$1', '__VLS_Foo'],
 		['__VLS_Foo$1', '__VLS_ctx$2', '__VLS_Foo$1'],
 	]);
@@ -561,8 +580,10 @@ test('names the identifiers of the plugins apart from the generated code and eac
 		file => ({ declarations: () => [file.name('Late')] }),
 	];
 	for (const codegen of invalid) {
-		expect(() => generateWith(`<script setup lang="ts">\nconst a = 1;\n</script>\n`, plugin(codegen)))
-			.toThrow(`'test-plugin'`);
+		assert.throws(
+			() => generateWith(`<script setup lang="ts">\nconst a = 1;\n</script>\n`, plugin(codegen)),
+			(error: Error) => error.message.includes(`'test-plugin'`),
+		);
 	}
 });
 
@@ -578,10 +599,12 @@ test('declares a template type of a plugin at the end of the template, for setup
 			};
 		}),
 	);
-	expect(text).toContain('type __VLS_Foo = { foo: 1 };\n');
-	expect(text).toContain(`type __VLS_Foo = ReturnType<typeof __VLS_template>['__VLS_Foo'];`);
-	expect(() => generateWith(content, plugin(() => ({ templateTypes: () => [{ name: '__VLS_ctx', code: '{}' }] }))))
-		.toThrow(`'test-plugin'`);
+	assert.ok(text.includes('type __VLS_Foo = { foo: 1 };\n'));
+	assert.ok(text.includes(`type __VLS_Foo = ReturnType<typeof __VLS_template>['__VLS_Foo'];`));
+	assert.throws(
+		() => generateWith(content, plugin(() => ({ templateTypes: () => [{ name: '__VLS_ctx', code: '{}' }] }))),
+		(error: Error) => error.message.includes(`'test-plugin'`),
+	);
 });
 
 test('writes the code of a plugin after the props of an element of the template', () => {
@@ -592,9 +615,11 @@ test('writes the code of a plugin after the props of an element of the template'
 			elementEnd: () => new Map([[ir.template!.ast!.children[0] as never, ['/* div */']]]),
 		})),
 	);
-	expect(text).toContain(`id: "a",\n});\n/* div */`);
-	expect(() => generateWith(content, plugin(() => ({ elementEnd: () => new Map([[{} as never, ['/* div */']]]) }))))
-		.toThrow(`'test-plugin'`);
+	assert.ok(text.includes(`id: "a",\n});\n/* div */`));
+	assert.throws(
+		() => generateWith(content, plugin(() => ({ elementEnd: () => new Map([[{} as never, ['/* div */']]]) }))),
+		(error: Error) => error.message.includes(`'test-plugin'`),
+	);
 });
 
 test('declares in the template what a plugin reads of it, and nothing that none reads', () => {
@@ -609,29 +634,37 @@ test('declares in the template what a plugin reads of it, and nothing that none 
 				templateTypes: () => [{ name: Instance, code: file.template.instanceType(getFoo(file))! }],
 			};
 		});
-	expect(generateWith(content, reading(false)).text).toMatch(/\ntype __VLS_Instance = typeof (__VLS_\d+);\n/);
+	assert.match(generateWith(content, reading(false)).text, /\ntype __VLS_Instance = typeof (__VLS_\d+);\n/);
 	const hoisted = generateWith(content, reading(true)).text;
 	const [, hoistedVar, instanceVar] = hoisted.match(/\nvar (__VLS_\d+) = (__VLS_\d+)!;\n/)!;
-	expect(hoisted).toContain(`var ${instanceVar}!: Parameters<`);
-	expect(hoisted).toContain(`type __VLS_Instance = typeof ${hoistedVar};`);
-	expect(generateWith(content).text).not.toContain(`['expose']`);
+	assert.ok(hoisted.includes(`var ${instanceVar}!: Parameters<`));
+	assert.ok(hoisted.includes(`type __VLS_Instance = typeof ${hoistedVar};`));
+	assert.ok(!generateWith(content).text.includes(`['expose']`));
 	for (
 		const reads of [1, { instances: [] }, { instances: new Map([[{}, { hoisted: true }]]) }, { slotOutlets: 1 }, {
 			fallthroughAttrs: 'all',
 		}]
 	) {
-		expect(() => generateWith(content, plugin(() => ({ templateReads: () => reads as never }))))
-			.toThrow(`'test-plugin'`);
+		assert.throws(
+			() => generateWith(content, plugin(() => ({ templateReads: () => reads as never }))),
+			(error: Error) => error.message.includes(`'test-plugin'`),
+		);
 	}
 });
 
 test('makes the component generic over the type parameters of a plugin, after those of its attribute', () => {
 	const typeParameter = plugin(() => ({ generic: () => ['T extends string'] }));
 	const props = `const props = defineProps<{ a: T }>();`;
-	expect(generateWith(`<script setup lang="ts">\n${props}\n</script>\n`, typeParameter).text)
-		.toContain('(<T extends string,>(\n');
-	expect(generateWith(`<script setup lang="ts" generic="U">\n${props}\n</script>\n`, typeParameter).text)
-		.toContain('(<U,T extends string,>(\n');
+	assert.ok(
+		generateWith(`<script setup lang="ts">\n${props}\n</script>\n`, typeParameter).text.includes(
+			'(<T extends string,>(\n',
+		),
+	);
+	assert.ok(
+		generateWith(`<script setup lang="ts" generic="U">\n${props}\n</script>\n`, typeParameter).text.includes(
+			'(<U,T extends string,>(\n',
+		),
+	);
 });
 
 test('checks the slot outlets of the template against the slots that a plugin declares, as the slots of the component', () => {
@@ -640,13 +673,17 @@ test('checks the slot outlets of the template against the slots that a plugin de
 	const declaring = (name?: string) =>
 		plugin(() => ({ declaredSlots: () => 'mySlots', componentSlots: () => ['typeof mySlots'] }), name);
 	const { text } = generateWith(content, declaring());
-	expect(text).toContain('__VLS_asFunctionalSlot(mySlots.a)');
-	expect(text).toContain('__VLS_WithSlots<typeof __VLS_base, typeof mySlots>');
-	expect(text).not.toContain('__VLS_Slots');
-	expect(() => generateWith(content, declaring('first'), declaring('second')))
-		.toThrow(`The codegen plugins 'first' and 'second' both declared the slots.`);
-	expect(() => generateWith(content, plugin(() => ({ declaredSlots: () => 1 as never }))))
-		.toThrow(`'test-plugin'`);
+	assert.ok(text.includes('__VLS_asFunctionalSlot(mySlots.a)'));
+	assert.ok(text.includes('__VLS_WithSlots<typeof __VLS_base, typeof mySlots>'));
+	assert.ok(!text.includes('__VLS_Slots'));
+	assert.throws(
+		() => generateWith(content, declaring('first'), declaring('second')),
+		(error: Error) => error.message.includes(`The codegen plugins 'first' and 'second' both declared the slots.`),
+	);
+	assert.throws(
+		() => generateWith(content, plugin(() => ({ declaredSlots: () => 1 as never }))),
+		(error: Error) => error.message.includes(`'test-plugin'`),
+	);
 });
 
 test('names the imports of the CSS modules apart from the identifiers of the plugins', () => {
@@ -654,6 +691,15 @@ test('names the imports of the CSS modules apart from the identifiers of the plu
 	const { text } = generate('/Comp.vue', `<style module src="./a.module.css"></style>\n`, undefined, [
 		plugin(file => (names.push(file.name('style_0')), {})),
 	]);
-	expect(text).toContain(`import __VLS_style_0 from `);
-	expect(names).toEqual(['__VLS_style_0$1']);
+	assert.ok(text.includes(`import __VLS_style_0 from `));
+	assert.deepStrictEqual(names, ['__VLS_style_0$1']);
 });
+
+/** Whether one of the mappings has all of these properties: what `toContainEqual(expect.objectContaining(...))` asserted. */
+function hasMapping(mappings: readonly object[], expected: Record<string, unknown>) {
+	return mappings.some(mapping =>
+		Object.entries(expected).every(([key, value]) =>
+			isDeepStrictEqual((mapping as Record<string, unknown>)[key], value)
+		)
+	);
+}

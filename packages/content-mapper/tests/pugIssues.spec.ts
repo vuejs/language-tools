@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, test } from 'node:test';
 import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 const fixtureDir = path.join(repositoryRoot, 'test-workspace/content-mapper-pug');
@@ -36,7 +37,7 @@ function diagnosticsOf(issue: string) {
 /** The pug repros of the issues of language-tools, as lines of the case and columns. */
 describe('pug issues', () => {
 	test('every case has a test', () => {
-		expect([...cases.keys()]).toEqual([...expected.keys()]);
+		assert.deepStrictEqual([...cases.keys()], [...expected.keys()]);
 	});
 
 	const expected = new Map<string, string[]>([
@@ -60,7 +61,7 @@ describe('pug issues', () => {
 	]);
 	for (const [issue, codes] of expected) {
 		test(issue, () => {
-			expect(diagnosticsOf(issue)).toEqual(codes);
+			assert.deepStrictEqual(diagnosticsOf(issue), codes);
 		});
 	}
 });

@@ -10,7 +10,7 @@
 		"watch:volar": "npm run build:volar -- -w",
 		"watch:services": "npm run build:services -- -w",
 		"watch:ext": "npm run build:ext && npm run watch",
-		"test": "npm run build && node scripts/test-transition.ts && vitest run",
+		"test": "npm run build && node scripts/test-transition.ts",
 		"test:grammar": "node --test --test-isolation=none --test-concurrency=1 --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts extensions/vscode/tests/vue-highlight.spec.ts",
 		"gen:grammar": "node --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/scripts/generate-grammar.ts && dprint fmt \"extensions/vscode/syntaxes/vue*.tmLanguage.json\" \"extensions/vscode/languages/vue-language-configuration.json\"",
 		"format": "dprint fmt",

@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { createIRPipeline } from '../lib/ir/irPipeline.js';
 import { createVueSource } from '../lib/ir/vueSource.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
@@ -21,40 +22,40 @@ function createSource(content: string, vueCompilerOptions = getDefaultCompilerOp
 test('a source keeps its IR and analysis across updates', () => {
 	const source = createSource(before);
 	const { ir, analysis } = source;
-	expect([...analysis.getSetupBindings()]).toEqual(['before']);
+	assert.deepStrictEqual([...analysis.getSetupBindings()], ['before']);
 
 	source.update(createSnapshot(after));
-	expect(source.ir).toBe(ir);
-	expect(source.analysis).toBe(analysis);
-	expect(ir.scriptSetup?.content).toContain('after');
-	expect([...analysis.getSetupBindings()]).toEqual(['after']);
+	assert.strictEqual(source.ir, ir);
+	assert.strictEqual(source.analysis, analysis);
+	assert.ok(ir.scriptSetup?.content.includes('after'));
+	assert.deepStrictEqual([...analysis.getSetupBindings()], ['after']);
 });
 
 test('each source owns the analysis of its options', () => {
 	const vaporOptions = { ...getDefaultCompilerOptions(), vapor: true };
 	const plain = createSource(before);
 	const vapor = createSource(before, vaporOptions);
-	expect(vapor.analysis).not.toBe(plain.analysis);
-	expect(plain.analysis.getIsVapor()).toBe(false);
-	expect(vapor.analysis.getIsVapor()).toBe(true);
+	assert.notStrictEqual(vapor.analysis, plain.analysis);
+	assert.strictEqual(plain.analysis.getIsVapor(), false);
+	assert.strictEqual(vapor.analysis.getIsVapor(), true);
 });
 
 test('a source is in Vapor mode by the `vapor` of its format', () => {
-	expect(createSource('<script setup vapor></script>').analysis.getIsVapor()).toBe(true);
-	expect(createSource('<template vapor></template>').analysis.getIsVapor()).toBe(true);
-	expect(createSource(before).analysis.getIsVapor()).toBe(false);
+	assert.strictEqual(createSource('<script setup vapor></script>').analysis.getIsVapor(), true);
+	assert.strictEqual(createSource('<template vapor></template>').analysis.getIsVapor(), true);
+	assert.strictEqual(createSource(before).analysis.getIsVapor(), false);
 });
 
 test('the IR pipeline compiles each kind of block with its built-in compiler', () => {
 	const pipeline = createIRPipeline(ts, getDefaultCompilerOptions());
 
-	expect(pipeline.parse(fileName, before)?.result.scriptSetup?.content).toBe('const before = 1;');
-	expect(pipeline.compileTemplate('html', '<div></div>', {})?.result.ast.children).toHaveLength(1);
-	expect(pipeline.compileTemplate('pug', 'div', {})).toBeUndefined();
-	expect(pipeline.compileScript('ts', 'let a;')?.statements).toHaveLength(1);
-	expect(pipeline.compileScript('coffee', 'a = 1')).toBeUndefined();
+	assert.strictEqual(pipeline.parse(fileName, before)?.result.scriptSetup?.content, 'const before = 1;');
+	assert.strictEqual(pipeline.compileTemplate('html', '<div></div>', {})?.result.ast.children.length, 1);
+	assert.strictEqual(pipeline.compileTemplate('pug', 'div', {}), undefined);
+	assert.strictEqual(pipeline.compileScript('ts', 'let a;')?.statements.length, 1);
+	assert.strictEqual(pipeline.compileScript('coffee', 'a = 1'), undefined);
 	const style = '.a { color: v-bind(b); }';
-	expect(pipeline.compileStyle('scss', style)).toEqual({
+	assert.deepStrictEqual(pipeline.compileStyle('scss', style), {
 		bindings: [{ text: 'b', offset: style.indexOf('b)') }],
 		classNames: [{ text: '.a', offset: 0 }],
 	});

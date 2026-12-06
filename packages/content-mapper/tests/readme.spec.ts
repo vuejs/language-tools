@@ -1,7 +1,9 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
+import { dedent } from '../../../tests/dedent.ts';
 import { loadCodegenPlugins, type VueCodegenPlugin } from '../lib/codegen/plugin.js';
 import { generate, normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
@@ -21,7 +23,7 @@ const examples = new Map(
 
 function generateWith(example: string, fileName: string, content: string) {
 	const source = examples.get(example);
-	expect(source).toBeTypeOf('string');
+	assert.strictEqual(typeof source, 'string');
 	const module: { exports: { codegen?: VueCodegenPlugin } } = { exports: {} };
 	new Function('exports', 'require', source!)(module.exports, exampleRequire);
 	const { plugins } = loadCodegenPlugins(
@@ -75,30 +77,34 @@ test('route-plugin.js types the route of the page in its script and template', (
 		`<script setup lang="ts">\nimport { useRoute } from 'vue-router';\nconst route = useRoute();\n</script>\n`
 			+ `<template>{{ $route.path }}</template>\n`,
 	);
-	expect(text).toContain(`const route = useRoute<"/Page">();`);
-	expect(text).toContain(`type __VLS_Route = import('vue-router').RouteLocationNormalizedLoaded<"/Page">;`);
-	expect(text).toContain('{ $route: __VLS_Route }');
+	assert.ok(text.includes(`const route = useRoute<"/Page">();`));
+	assert.ok(text.includes(`type __VLS_Route = import('vue-router').RouteLocationNormalizedLoaded<"/Page">;`));
+	assert.ok(text.includes('{ $route: __VLS_Route }'));
 });
 
 test('define-prop.js moves the type argument of the macro into a prop, which the template reads', () => {
 	const content = `<script setup lang="ts">\ndefineProp<number>('count');\n</script>\n`
 		+ `<template>{{ count.toFixed() }}</template>\n`;
 	const { text, mappings } = generateWith('define-prop.js', '/Comp.vue', content);
-	expect(text).not.toContain('defineProp');
+	assert.ok(!text.includes('defineProp'));
 	const type = text.indexOf('{ "count": number }') + '{ "count": '.length;
-	expect(type).toBeGreaterThanOrEqual('{ "count": '.length);
-	expect(text.split('number').length).toBe(2);
-	expect(
+	assert.ok(type >= '{ "count": '.length);
+	assert.strictEqual(text.split('number').length, 2);
+	assert.strictEqual(
 		mappings.some(({ virtualStart, originalStart }) =>
 			virtualStart === type && originalStart === content.indexOf('number')
 		),
-	).toBe(true);
-	expect(check('define-prop.js', {
-		'Comp.vue': content.replace('count.toFixed()', 'count.toFixed() + count.length'),
-		'Parent.vue': `<script setup lang="ts">\nimport Comp from './Comp.vue';\n</script>\n`
-			+ `<template><Comp :count="1" /><Comp count="1" /></template>\n`,
-	})).toMatchInlineSnapshot(`
-		"<workspace>/Comp.vue(4,38): error TS2339: Property 'length' does not exist on type 'number'.
-		<workspace>/Parent.vue(4,36): error TS2322: Type 'string' is not assignable to type 'number'."
-	`);
+		true,
+	);
+	assert.strictEqual(
+		check('define-prop.js', {
+			'Comp.vue': content.replace('count.toFixed()', 'count.toFixed() + count.length'),
+			'Parent.vue': `<script setup lang="ts">\nimport Comp from './Comp.vue';\n</script>\n`
+				+ `<template><Comp :count="1" /><Comp count="1" /></template>\n`,
+		}),
+		dedent`
+			<workspace>/Comp.vue(4,38): error TS2339: Property 'length' does not exist on type 'number'.
+			<workspace>/Parent.vue(4,36): error TS2322: Type 'string' is not assignable to type 'number'.
+		`,
+	);
 });

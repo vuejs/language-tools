@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { scriptFeatures } from '../lib/mappings/features.js';
 import { generate } from './utils.ts';
 
@@ -9,10 +10,11 @@ test('maps no empty copy of the user code at the end of a block that ends with i
 	const content = `<script lang="ts">\nexport default {};</script>\n`;
 	const blockEnd = content.indexOf('</script>');
 	const { mappings } = generate('/Comp.vue', content);
-	expect(
+	assert.deepStrictEqual(
 		mappings.filter(({ virtualStart, virtualEnd, originalStart, originalEnd, features }) =>
 			virtualStart === virtualEnd && originalStart === originalEnd && originalStart === blockEnd
 			&& features === scriptFeatures
 		),
-	).toEqual([]);
+		[],
+	);
 });

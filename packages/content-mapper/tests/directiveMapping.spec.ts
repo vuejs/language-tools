@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { generate } from './utils.ts';
 
 test('mappings within a hyphenated directive name cover the whole name', () => {
@@ -19,8 +20,8 @@ import { vOnClickOutside } from '@vueuse/components';
 		.map(({ originalStart, originalEnd }): [number, number] => [originalStart, originalEnd])
 		.filter(([rangeStart, rangeEnd]) => rangeEnd > rangeStart && rangeStart >= start && rangeEnd <= end);
 
-	expect(spans.length).toBeGreaterThan(0);
+	assert.ok(spans.length > 0);
 	for (const span of spans) {
-		expect(span).toEqual([start, end]);
+		assert.deepStrictEqual(span, [start, end]);
 	}
 });

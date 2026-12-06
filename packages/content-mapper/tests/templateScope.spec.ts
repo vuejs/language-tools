@@ -1,9 +1,10 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
+import { after, test } from 'node:test';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
-import { afterAll, expect, test } from 'vitest';
 import type { VueSource } from '../lib/ir/vueSource.js';
 import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
 import { readFileIfExists } from '../lib/options/readFileIfExists.js';
@@ -15,7 +16,7 @@ const require = createRequire(import.meta.url);
 const workspace = path.join(repositoryRoot, 'test-workspace');
 const { API: TypeScriptAPI }: { API: typeof API } = require('typescript/sync');
 const api = new TypeScriptAPI();
-afterAll(() => api.close());
+after(() => api.close());
 
 interface MapperEntry {
 	package: string;
@@ -118,9 +119,9 @@ test('the code generation reads the scope of every expression and block scope th
 		}
 	}
 
-	expect(files.length).toBeGreaterThan(400);
-	expect(expressions).toBeGreaterThan(1500);
-	expect(unread).toEqual([]);
+	assert.ok(files.length > 400);
+	assert.ok(expressions > 1500);
+	assert.deepStrictEqual(unread, []);
 });
 
 const source = `
@@ -150,33 +151,38 @@ test('the code generation fails for an expression that the template scope does n
 		number,
 		TemplateExpression
 	>;
-	expect(expressions.delete(start)).toBe(true);
+	assert.strictEqual(expressions.delete(start), true);
 
-	expect(() => getText(root)).toThrow(
-		`The template scope has no expression \`value + item\` at offset ${start} of template.`,
+	assert.throws(
+		() => getText(root),
+		(error: Error) =>
+			error.message.includes(`The template scope has no expression \`value + item\` at offset ${start} of template.`),
 	);
 });
 
 test('the code generation reads the locals and the members of a template expression from the template scope', () => {
 	const original = getText(createSourceRoot('references'));
-	expect(original).toContain(`__VLS_unwrap(value, {} as import('vue').Ref<unknown>) + item`);
+	assert.ok(original.includes(`__VLS_unwrap(value, {} as import('vue').Ref<unknown>) + item`));
 
 	const root = createSourceRoot('changedReferences');
 	const start = source.indexOf('value + item') - root.ir.template!.offset;
 	const { references } = root.analysis.getTemplateScope().expressions.get(root.ir.template!)!.get(start)!;
 	const [value, item] = references;
-	expect([value!.name, value!.local, item!.name, item!.local]).toEqual(['value', false, 'item', true]);
+	assert.deepStrictEqual([value!.name, value!.local, item!.name, item!.local], ['value', false, 'item', true]);
 	value!.local = true;
 	item!.member = false;
 
 	const text = getText(root);
-	expect(text).toContain(`(value + item);`);
-	expect(text.split('__VLS_scope.constructor').length).toBe(original.split('__VLS_scope.constructor').length - 1);
+	assert.ok(text.includes(`(value + item);`));
+	assert.strictEqual(
+		text.split('__VLS_scope.constructor').length,
+		original.split('__VLS_scope.constructor').length - 1,
+	);
 });
 
 test('the code generation reads the block scopes of the template from the template scope', () => {
 	const original = getText(createSourceRoot('blockScopes'));
-	expect(original).toContain(`__VLS_Scope & { item: typeof item }`);
+	assert.ok(original.includes(`__VLS_Scope & { item: typeof item }`));
 
 	const root = createSourceRoot('changedBlockScopes');
 	const [, forNode] = [...root.analysis.getTemplateScope().blockScopes].find(([owner]) =>
@@ -184,5 +190,5 @@ test('the code generation reads the block scopes of the template from the templa
 	)!;
 	forNode.locals.push('extra');
 
-	expect(getText(root)).toContain(`__VLS_Scope & { item: typeof item; extra: typeof extra }`);
+	assert.ok(getText(root).includes(`__VLS_Scope & { item: typeof item; extra: typeof extra }`));
 });

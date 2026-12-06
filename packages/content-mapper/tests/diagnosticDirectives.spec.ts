@@ -1,5 +1,6 @@
+import assert from 'node:assert/strict';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode.js';
 import {
 	type DiagnosticDirectiveMapping,
@@ -25,7 +26,7 @@ test('reports an unused @vue-expect-error by the directive name the user wrote',
 		'false',
 	]);
 	const lines = normalizeCompilerOutput(result).replaceAll('\\', '/').split('\n');
-	expect(lines.filter(line => line.includes('2578'))).toEqual([
+	assert.deepStrictEqual(lines.filter(line => line.includes('2578')), [
 		"test-workspace/tsc/_failed_vueIgnoreScope/main.vue(45,2): error vue2578: Unused '@vue-expect-error' directive.",
 	]);
 });
@@ -39,7 +40,8 @@ test('leaves required props to fallthrough attributes but still checks the props
 		'--pretty',
 		'false',
 	]);
-	expect(normalizeCompilerOutput(result).replaceAll('\\', '/')).toBe(
+	assert.strictEqual(
+		normalizeCompilerOutput(result).replaceAll('\\', '/'),
 		"test-workspace/content-mapper-fallthrough/WrongTypeProp.vue(6,10): error TS2322: Type 'number' is not assignable to type 'string'.",
 	);
 });
@@ -58,7 +60,7 @@ test('ignores synthesized virtual regions without overlapping explicit directive
 		'789',
 	];
 
-	expect(buildDiagnosticDirectives(chunks, getUnmappedRanges(10, mappings))).toEqual([
+	assert.deepStrictEqual(buildDiagnosticDirectives(chunks, getUnmappedRanges(10, mappings)), [
 		[0, 0, 0, 2, DiagnosticDirectivePolicy.Ignore],
 		[0, 0, 4, 5, DiagnosticDirectivePolicy.Ignore],
 		expectation,
@@ -78,7 +80,7 @@ test('merges synthesized ignores with the ignores of mapped regions', () => {
 		mapped('', file, 0, { end: true }),
 	];
 
-	expect(buildDiagnosticDirectives(chunks, getUnmappedRanges(6, mappings))).toEqual([
+	assert.deepStrictEqual(buildDiagnosticDirectives(chunks, getUnmappedRanges(6, mappings)), [
 		[0, 0, 2, 6, DiagnosticDirectivePolicy.Ignore],
 	]);
 });

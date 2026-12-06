@@ -1,5 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { createIRPipeline } from '../lib/ir/irPipeline.js';
 import { createVueSource } from '../lib/ir/vueSource.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
@@ -39,15 +40,19 @@ const firstTag = (result: ReturnType<ReturnType<typeof createIRPipeline>['compil
 	(result?.result.ast.children[0] as { tag?: string } | undefined)?.tag;
 
 describe('createIRPipeline', () => {
-	it.each([
-		['a function', () => ({ version: 4 })],
-		['an array of functions', [() => ({ version: 4 })]],
-		['an object with a version', { version: 4, compileSFCTemplate: () => toHTML('legacy') }],
-	])('rejects a legacy export of %s', (_, module) => {
-		const pipeline = createIRPipeline(ts, withPlugins({ legacy: module }));
-		expect(pipeline.errors).toEqual([{ plugin: 'legacy', message: legacyMessage }]);
-		expect(pipeline.compileTemplate('pug', 'div', {})).toBeUndefined();
-	});
+	for (
+		const [_, module] of [
+			['a function', () => ({ version: 4 })],
+			['an array of functions', [() => ({ version: 4 })]],
+			['an object with a version', { version: 4, compileSFCTemplate: () => toHTML('legacy') }],
+		] as const
+	) {
+		it(`rejects a legacy export of ${_}`, () => {
+			const pipeline = createIRPipeline(ts, withPlugins({ legacy: module }));
+			assert.deepStrictEqual(pipeline.errors, [{ plugin: 'legacy', message: legacyMessage }]);
+			assert.strictEqual(pipeline.compileTemplate('pug', 'div', {}), undefined);
+		});
+	}
 
 	it('compiles a template language with the template compiler of a plugin', () => {
 		const pipeline = createIRPipeline(
@@ -62,8 +67,8 @@ describe('createIRPipeline', () => {
 				},
 			}),
 		);
-		expect(pipeline.errors).toEqual([]);
-		expect(firstTag(pipeline.compileTemplate('pug', 'div', {}))).toBe('div');
+		assert.deepStrictEqual(pipeline.errors, []);
+		assert.strictEqual(firstTag(pipeline.compileTemplate('pug', 'div', {})), 'div');
 	});
 
 	it('gives the AST of the HTML of a template language the offsets of the template', () => {
@@ -97,14 +102,14 @@ describe('createIRPipeline', () => {
 		})!.result.ast;
 		const [div, i] = ast.children as [CompilerDOM.ElementNode, CompilerDOM.ElementNode];
 		// an offset of several sources: the end of `<div>` and the start of `x`
-		expect([div.children[0]!.loc.start.offset, div.children[0]!.loc.end.offset]).toEqual([10, 11]);
+		assert.deepStrictEqual([div.children[0]!.loc.start.offset, div.children[0]!.loc.end.offset], [10, 11]);
 		// a location of which only the start has a source
-		expect([div.loc.start.offset, div.loc.end.offset]).toEqual([-1, -1]);
+		assert.deepStrictEqual([div.loc.start.offset, div.loc.end.offset], [-1, -1]);
 		// a location of no source
-		expect([i.loc.start.offset, i.loc.end.offset]).toEqual([-1, -1]);
+		assert.deepStrictEqual([i.loc.start.offset, i.loc.end.offset], [-1, -1]);
 		// an error at the offsets of the template
-		expect(ignored).toEqual([CompilerDOM.ErrorCodes.X_V_IF_NO_EXPRESSION]);
-		expect(errors).toEqual([[33, 37]]);
+		assert.deepStrictEqual(ignored, [CompilerDOM.ErrorCodes.X_V_IF_NO_EXPRESSION]);
+		assert.deepStrictEqual(errors, [[33, 37]]);
 	});
 
 	it('does not report an error that the template language ignores', () => {
@@ -122,7 +127,7 @@ describe('createIRPipeline', () => {
 			}),
 		);
 		pipeline.compileTemplate('lang', '', { onError: error => errors.push(error) });
-		expect(errors).toEqual([]);
+		assert.deepStrictEqual(errors, []);
 	});
 
 	it('rejects a template language or format that is built in', () => {
@@ -137,13 +142,14 @@ describe('createIRPipeline', () => {
 				},
 			}),
 		);
-		expect(pipeline.errors).toEqual([
+		assert.deepStrictEqual(pipeline.errors, [
 			{ plugin: 'html', message: `The format 'sfc' is built in and cannot be replaced.` },
 			{ plugin: 'html', message: `The template compiler 'html' is built in and cannot be replaced.` },
 		]);
-		expect(pipeline.compileTemplate('html', '<div/>', {})?.result.ast?.children[0]).toMatchObject({ tag: 'div' });
-		expect(pipeline.parse('/project/App.vue', '<template><div/></template>')?.result.template)
-			.toBeTruthy();
+		assert.partialDeepStrictEqual(pipeline.compileTemplate('html', '<div/>', {})?.result.ast?.children[0], {
+			tag: 'div',
+		});
+		assert.ok(pipeline.parse('/project/App.vue', '<template><div/></template>')?.result.template);
 	});
 
 	it('rejects a template language that an earlier plugin provides', () => {
@@ -154,10 +160,10 @@ describe('createIRPipeline', () => {
 				second: { ir: { templateCompilers: { pug: () => toHTML('second') } } },
 			}),
 		);
-		expect(pipeline.errors).toEqual([
+		assert.deepStrictEqual(pipeline.errors, [
 			{ plugin: 'second', message: `The template compiler 'pug' is already provided by 'first'.` },
 		]);
-		expect(firstTag(pipeline.compileTemplate('pug', 'div', {}))).toBe('first');
+		assert.strictEqual(firstTag(pipeline.compileTemplate('pug', 'div', {})), 'first');
 	});
 
 	it('parses with the format of a plugin that `format` selects', () => {
@@ -165,19 +171,19 @@ describe('createIRPipeline', () => {
 		const custom = { ir: { formats: { custom: { parse: () => parsed } } } };
 
 		const selected = createIRPipeline(ts, withPlugins({ custom }, { format: 'custom' }));
-		expect(selected.errors).toEqual([]);
-		expect(selected.parse('/project/App.vue', '')?.result).toBe(parsed);
+		assert.deepStrictEqual(selected.errors, []);
+		assert.strictEqual(selected.parse('/project/App.vue', '')?.result, parsed);
 
 		const notSelected = createIRPipeline(ts, withPlugins({ custom }));
-		expect(notSelected.parse('/project/App.vue', '')?.result).not.toBe(parsed);
+		assert.notStrictEqual(notSelected.parse('/project/App.vue', '')?.result, parsed);
 	});
 
 	it('reads no file for a format that nothing provides', () => {
 		const pipeline = createIRPipeline(ts, withPlugins({}, { format: 'custom' }));
-		expect(pipeline.errors).toEqual([
+		assert.deepStrictEqual(pipeline.errors, [
 			{ message: `No format 'custom' is built in or provided by a plugin; no file is read.` },
 		]);
-		expect(pipeline.parse('/project/App.vue', '<template><div/></template>')).toBeUndefined();
+		assert.strictEqual(pipeline.parse('/project/App.vue', '<template><div/></template>'), undefined);
 	});
 
 	it('throws on a block that a format gives no `lang`', () => {
@@ -192,7 +198,10 @@ describe('createIRPipeline', () => {
 		};
 		const options = withPlugins({ custom }, { format: 'custom' });
 		const source = createVueSource(ts, options, createIRPipeline(ts, options), '/project/App.vue', createSnapshot(''));
-		expect(() => source.ir.template!.lang).toThrow(`The format gave the block 'template' no \`lang\`.`);
+		assert.throws(
+			() => source.ir.template!.lang,
+			(error: Error) => error.message.includes(`The format gave the block 'template' no \`lang\`.`),
+		);
 	});
 
 	it('updates with the format of a plugin whatever the errors of its result', () => {
@@ -203,13 +212,13 @@ describe('createIRPipeline', () => {
 		};
 		const options = withPlugins({ custom }, { format: 'custom' });
 		const source = createVueSource(ts, options, createIRPipeline(ts, options), '/project/App.vue', createSnapshot('a'));
-		expect(source.ir.errors).toEqual([error]);
+		assert.deepStrictEqual(source.ir.errors, [error]);
 
 		source.update({
 			...createSnapshot('ab'),
 			getChangeRange: () => ({ span: { start: 1, length: 0 }, newLength: 1 }),
 		});
-		expect(source.ir.comments).toEqual(['updated']);
+		assert.deepStrictEqual(source.ir.comments, ['updated']);
 	});
 
 	it('applies the template compiler options of the plugins in order', () => {
@@ -226,6 +235,6 @@ describe('createIRPipeline', () => {
 			}),
 		);
 		pipeline.compileTemplate('html', '<div/>', {});
-		expect(order).toEqual(['a', 'b']);
+		assert.deepStrictEqual(order, ['a', 'b']);
 	});
 });

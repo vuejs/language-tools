@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterAll, expect, test } from 'vitest';
+import { after, test } from 'node:test';
 import { OptionDiagnosticCode } from '../lib/mapper/optionDiagnostics.js';
 import { closeProject, openProject } from '../lib/mapper/vueContentMapper.js';
 import type { MapperOptions } from '../lib/protocol.js';
@@ -11,7 +12,7 @@ const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vue-config-i
 linkTypeScript(root);
 let nextHandle = 0;
 
-afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
+after(() => fs.rmSync(root, { recursive: true, force: true }));
 
 function createProject(name: string, files: Record<string, string>) {
 	const dir = path.join(root, name);
@@ -45,9 +46,9 @@ test('projects with different tsconfig files but the same effective options shar
 	const openedA = open(a, { strictTemplates: true });
 	const openedB = open(b, { strictTemplates: true });
 
-	expect(openedA.configIdentity).toBe(openedB.configIdentity);
-	expect(openedA.watchedFiles).toEqual([path.join(path.dirname(a), 'node_modules/vue/package.json')]);
-	expect(openedB.watchedFiles).toEqual([path.join(path.dirname(b), 'node_modules/vue/package.json')]);
+	assert.strictEqual(openedA.configIdentity, openedB.configIdentity);
+	assert.deepStrictEqual(openedA.watchedFiles, [path.join(path.dirname(a), 'node_modules/vue/package.json')]);
+	assert.deepStrictEqual(openedB.watchedFiles, [path.join(path.dirname(b), 'node_modules/vue/package.json')]);
 });
 
 test('an effective option that differs gives another identity', () => {
@@ -59,15 +60,17 @@ test('an effective option that differs gives another identity', () => {
 		'tsconfig.json': '{}',
 		'node_modules/vue/package.json': vuePackage('3.4.0'),
 	});
-	expect(open(vue35).configIdentity).not.toBe(open(vue34).configIdentity);
+	assert.notStrictEqual(open(vue35).configIdentity, open(vue34).configIdentity);
 
 	// Equal entry options, but `typesRoot` resolves relative to each project.
 	const typesA = createProject('types-a', { 'tsconfig.json': '{}' });
 	const typesB = createProject('types-b', { 'tsconfig.json': '{}' });
-	expect(open(typesA, { target: 3.5, typesRoot: './types' }).configIdentity)
-		.not.toBe(open(typesB, { target: 3.5, typesRoot: './types' }).configIdentity);
+	assert.notStrictEqual(
+		open(typesA, { target: 3.5, typesRoot: './types' }).configIdentity,
+		open(typesB, { target: 3.5, typesRoot: './types' }).configIdentity,
+	);
 
-	expect(open(vue35, { strictTemplates: true }).configIdentity).not.toBe(open(vue35).configIdentity);
+	assert.notStrictEqual(open(vue35, { strictTemplates: true }).configIdentity, open(vue35).configIdentity);
 });
 
 test('a plugin file that differs gives another identity', () => {
@@ -75,12 +78,12 @@ test('a plugin file that differs gives another identity', () => {
 	const a = createProject('plugin-a', { 'tsconfig.json': '{}', 'plugin.cjs': plugin('same') });
 	const b = createProject('plugin-b', { 'tsconfig.json': '{}', 'plugin.cjs': plugin('same') });
 	const identity = open(a, options).configIdentity;
-	expect(open(b, options).configIdentity).toBe(identity);
+	assert.strictEqual(open(b, options).configIdentity, identity);
 
 	fs.writeFileSync(path.join(path.dirname(b), 'plugin.cjs'), plugin('changed'));
 	const opened = open(b, options);
-	expect(opened.configIdentity).not.toBe(identity);
-	expect(opened.watchedFiles).toEqual([path.join(path.dirname(b), 'plugin.cjs')]);
+	assert.notStrictEqual(opened.configIdentity, identity);
+	assert.deepStrictEqual(opened.watchedFiles, [path.join(path.dirname(b), 'plugin.cjs')]);
 });
 
 test('a plugin file that fails to load is still watched and fingerprinted', () => {
@@ -91,10 +94,10 @@ test('a plugin file that fails to load is still watched and fingerprinted', () =
 	});
 	const pluginFile = path.join(path.dirname(configFileName), 'plugin.cjs');
 	const broken = open(configFileName, options);
-	expect(broken.watchedFiles).toEqual([pluginFile]);
+	assert.deepStrictEqual(broken.watchedFiles, [pluginFile]);
 
 	fs.writeFileSync(pluginFile, `throw new Error('still broken');\n`);
-	expect(open(configFileName, options).configIdentity).not.toBe(broken.configIdentity);
+	assert.notStrictEqual(open(configFileName, options).configIdentity, broken.configIdentity);
 });
 
 test('a plugin package that differs in version gives another identity', () => {
@@ -107,13 +110,13 @@ test('a plugin package that differs in version gives another identity', () => {
 	});
 	const packageJson = path.join(path.dirname(configFileName), 'node_modules/vue-plugin/package.json');
 	const first = open(configFileName, options);
-	expect(first.watchedFiles).toContain(packageJson);
+	assert.ok(first.watchedFiles!.includes(packageJson));
 
 	fs.writeFileSync(packageJson, JSON.stringify({ ...JSON.parse(pluginPackage('1.0.0')), description: 'same' }));
-	expect(open(configFileName, options).configIdentity).toBe(first.configIdentity);
+	assert.strictEqual(open(configFileName, options).configIdentity, first.configIdentity);
 
 	fs.writeFileSync(packageJson, pluginPackage('1.0.1'));
-	expect(open(configFileName, options).configIdentity).not.toBe(first.configIdentity);
+	assert.notStrictEqual(open(configFileName, options).configIdentity, first.configIdentity);
 });
 
 test('plugins that fail to load are reported as option diagnostics', () => {
@@ -128,7 +131,7 @@ test('plugins that fail to load are reported as option diagnostics', () => {
 		format: 'custom',
 		plugins: ['./missing.cjs', { name: './legacy.cjs' }, './pug-a.cjs', './pug-b.cjs'],
 	});
-	expect(opened.optionDiagnostics).toEqual([
+	assert.deepStrictEqual(opened.optionDiagnostics, [
 		{
 			path: ['plugins', 0],
 			messageText: `Plugin './missing.cjs': Cannot find the plugin from '${
@@ -166,8 +169,8 @@ test('projects in different directories share an identity unless a codegen plugi
 	const withCodegen = { target: 3.5, plugins: ['./codegen.cjs'] };
 	const withoutCodegen = { target: 3.5, plugins: ['./ir.cjs'] };
 
-	expect(open(first, withCodegen).configIdentity).not.toBe(open(second, withCodegen).configIdentity);
-	expect(open(first, withoutCodegen).configIdentity).toBe(open(second, withoutCodegen).configIdentity);
+	assert.notStrictEqual(open(first, withCodegen).configIdentity, open(second, withCodegen).configIdentity);
+	assert.strictEqual(open(first, withoutCodegen).configIdentity, open(second, withoutCodegen).configIdentity);
 });
 
 test('codegen exports that are not codegen plugins are reported as option diagnostics', () => {
@@ -185,7 +188,7 @@ test('codegen exports that are not codegen plugins are reported as option diagno
 			{ name: './ok.cjs', declarations: [] },
 		],
 	});
-	expect(opened.optionDiagnostics).toEqual([
+	assert.deepStrictEqual(opened.optionDiagnostics, [
 		{
 			path: ['plugins', 0],
 			messageText: `Plugin './number.cjs': The \`codegen\` export must be a function.`,

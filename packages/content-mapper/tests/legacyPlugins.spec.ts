@@ -1,10 +1,11 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { before, describe, it } from 'node:test';
 import * as languageCore from '../index.js';
 import { createIRPipeline } from '../lib/ir/irPipeline.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
@@ -27,7 +28,7 @@ const fumiCommit = '4e2fcb01ab44f2935f558dddf62130e70a1316db';
 const cacheDir = path.join(os.tmpdir(), `vue-language-core-legacy-plugins-${fumiCommit.slice(0, 8)}`);
 const loaded: Record<'nmbl' | 'fumi', unknown> = { nmbl: undefined, fumi: undefined };
 
-beforeAll(async () => {
+before(async () => {
 	const fumiBundle = path.join(cacheDir, 'fumi-volar.cjs');
 	if (!fs.existsSync(fumiBundle)) {
 		fs.rmSync(cacheDir, { recursive: true, force: true });
@@ -76,7 +77,7 @@ beforeAll(async () => {
 	}
 	loaded.nmbl = require(path.join(cacheDir, 'node_modules/@nmbl-lang/vue-language-plugin'));
 	loaded.fumi = require(fumiBundle);
-}, 300_000);
+}, { timeout: 300_000 });
 
 function pipelineOf(name: string, module: unknown) {
 	return createIRPipeline(ts, {
@@ -85,25 +86,27 @@ function pipelineOf(name: string, module: unknown) {
 	});
 }
 
-describe.each(['nmbl', 'fumi'] as const)('the v3 plugin of %s', lang => {
-	it('is a function at the module root, and fails to load', () => {
-		expect(typeof loaded[lang]).toBe('function');
-		const pipeline = pipelineOf(lang, loaded[lang]);
-		expect(pipeline.errors).toEqual([{ plugin: lang, message: legacyPluginMessage }]);
-		expect(pipeline.compileTemplate(lang, 'div', {})).toBeUndefined();
-	});
-
-	it('returns, created as v3 did, an object with a version that fails to load', () => {
-		const vueCompilerOptions = getDefaultCompilerOptions();
-		const created = (loaded[lang] as (ctx: object) => object)({
-			modules: { typescript: ts, '@vue/compiler-dom': CompilerDOM, '@vue/language-core': languageCore },
-			compilerOptions: {},
-			vueCompilerOptions,
-			config: {},
+for (const lang of ['nmbl', 'fumi'] as const) {
+	describe(`the v3 plugin of ${lang}`, () => {
+		it('is a function at the module root, and fails to load', () => {
+			assert.strictEqual(typeof loaded[lang], 'function');
+			const pipeline = pipelineOf(lang, loaded[lang]);
+			assert.deepStrictEqual(pipeline.errors, [{ plugin: lang, message: legacyPluginMessage }]);
+			assert.strictEqual(pipeline.compileTemplate(lang, 'div', {}), undefined);
 		});
-		expect(created).toHaveProperty('version');
-		const pipeline = pipelineOf(lang, created);
-		expect(pipeline.errors).toEqual([{ plugin: lang, message: legacyPluginMessage }]);
-		expect(pipeline.compileTemplate(lang, 'div', {})).toBeUndefined();
+
+		it('returns, created as v3 did, an object with a version that fails to load', () => {
+			const vueCompilerOptions = getDefaultCompilerOptions();
+			const created = (loaded[lang] as (ctx: object) => object)({
+				modules: { typescript: ts, '@vue/compiler-dom': CompilerDOM, '@vue/language-core': languageCore },
+				compilerOptions: {},
+				vueCompilerOptions,
+				config: {},
+			});
+			assert.ok('version' in created);
+			const pipeline = pipelineOf(lang, created);
+			assert.deepStrictEqual(pipeline.errors, [{ plugin: lang, message: legacyPluginMessage }]);
+			assert.strictEqual(pipeline.compileTemplate(lang, 'div', {}), undefined);
+		});
 	});
-});
+}

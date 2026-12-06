@@ -1,13 +1,14 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterAll, expect, test } from 'vitest';
+import { after, test } from 'node:test';
 import { LspDocument, type LspServer, startLspServer } from './lsp.ts';
 import { repositoryRoot } from './utils.ts';
 
 const servers: LspServer[] = [];
 
-afterAll(() => {
+after(() => {
 	for (const server of servers) {
 		server.close();
 	}
@@ -21,24 +22,24 @@ async function check(server: LspServer, page: LspDocument, plain: LspDocument, e
 		textDocument: { uri: page.uri },
 		position: page.at('count.nope', 0, 1),
 	});
-	expect(definition.map(location => page.describe(location.range))).toEqual(['3:6 count']);
-	expect(definition.every(location => page.is(location.uri))).toBe(true);
+	assert.deepStrictEqual(definition.map(location => page.describe(location.range)), ['3:6 count']);
+	assert.strictEqual(definition.every(location => page.is(location.uri)), true);
 
 	const pageDiagnostics = await server.request('textDocument/diagnostic', { textDocument: { uri: page.uri } });
-	expect(
-		pageDiagnostics.items
-			.filter((item: any) => item.severity === 1)
-			.map((item: any) => `${page.describe(item.range)} TS${item.code}`),
-	).toEqual(expect.arrayContaining(errors));
+	const reported: string[] = pageDiagnostics.items
+		.filter((item: any) => item.severity === 1)
+		.map((item: any) => `${page.describe(item.range)} TS${item.code}`);
+	assert.ok(errors.every(error => reported.includes(error)));
 
 	const plainDiagnostics = await server.request('textDocument/diagnostic', { textDocument: { uri: plain.uri } });
-	expect(plainDiagnostics.items).toEqual([]);
-	expect(
+	assert.deepStrictEqual(plainDiagnostics.items, []);
+	assert.strictEqual(
 		await server.request('textDocument/definition', {
 			textDocument: { uri: plain.uri },
 			position: plain.at('count.nope', 0, 1),
 		}),
-	).toBeNull();
+		null,
+	);
 }
 
 test('a tsconfig entry for .vue.md maps those files as VitePress and leaves plain .md alone', async () => {

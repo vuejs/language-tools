@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { repositoryRoot, runTsc } from './utils.ts';
 
 test('content mapper --build', () => {
@@ -11,7 +12,7 @@ test('content mapper --build', () => {
 		'--pretty',
 		'false',
 	]);
-	expect(result.status, result.stdout + result.stderr).toBe(0);
+	assert.strictEqual(result.status, 0, result.stdout + result.stderr);
 });
 
 test('type checks ordinary script default exports through the content mapper', () => {
@@ -41,7 +42,7 @@ export default defineComponent({
 `,
 		);
 		const result = runTsc(['-p', path.join(workspace, 'tsconfig.json'), '--runExternalCode', '--pretty', 'false']);
-		expect(result.status, result.stdout + result.stderr).toBe(0);
+		assert.strictEqual(result.status, 0, result.stdout + result.stderr);
 	}
 	finally {
 		fs.rmSync(workspace, { recursive: true, force: true });

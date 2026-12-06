@@ -1,27 +1,30 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { repositoryRoot, runTsc } from './utils.ts';
 
 let componentMetaEmitted: Map<string, string> | undefined;
 defineDtsEmitTests('component-meta', ['**/*.tsx'], emitted => componentMetaEmitted = emitted);
 // Open v4 bug (#6351): the declaration names the element type of a template ref through a global of the generated
 // code, which a consumer of the declaration does not have.
-test.fails('content mapper declaration emit: the element type of a template ref is inlined', () => {
+test('content mapper declaration emit: the element type of a template ref is inlined', { expectFailure: true }, () => {
 	const text = componentMetaEmitted!.get('template-refs/component.d.vue.ts');
-	expect(text).toContain('container: HTMLDivElement;');
-	expect(text).not.toContain('__VLS_Elements');
+	assert.ok(text!.includes('container: HTMLDivElement;'));
+	assert.ok(!text!.includes('__VLS_Elements'));
 });
 defineDtsEmitTests('dts/jsx-slots');
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
 	// the codegen of a JS component declares only what its `lang="ts"` twin declares
-	expect(emitted.get('runtime-props.d.vue.ts')).toBe(emitted.get('runtime-props-ts.d.vue.ts'));
+	assert.strictEqual(emitted.get('runtime-props.d.vue.ts'), emitted.get('runtime-props-ts.d.vue.ts'));
 });
 defineDtsEmitTests('content-mapper-codegen/dts', [], emitted => {
 	// the doc comment that the codegen plugin copies onto the export of the component
-	expect(emitted.get('DocComment.d.vue.ts'))
-		.toMatch(/\/\*\* The doc comment of the component\. \*\/\n(declare const _default|export default)/);
+	assert.match(
+		emitted.get('DocComment.d.vue.ts')!,
+		/\/\*\* The doc comment of the component\. \*\/\n(declare const _default|export default)/,
+	);
 });
 
 function defineDtsEmitTests(
@@ -29,7 +32,7 @@ function defineDtsEmitTests(
 	exclude: string[] = [],
 	assertEmitted?: (emitted: Map<string, string>) => void,
 ) {
-	test(`content mapper declaration emit: ${workspace}`, () => {
+	test(`content mapper declaration emit: ${workspace}`, t => {
 		const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vue-content-mapper-dts-'));
 		const workspaceRoot = path.join(repositoryRoot, 'test-workspace', workspace);
 		const sidecar = path.join(workspaceRoot, 'tsconfig.dts.json');
@@ -58,19 +61,21 @@ function defineDtsEmitTests(
 				'--outDir',
 				outDir,
 			]);
-			expect(result.status, result.stdout + result.stderr).toBe(0);
+			assert.strictEqual(result.status, 0, result.stdout + result.stderr);
 
 			const outputs = readFilesRecursive(outDir)
 				.map(file => path.relative(outDir, file).replaceAll('\\', '/'))
 				.sort();
-			expect(outputs.length).toBeGreaterThan(0);
-			expect(outputs).toMatchSnapshot('declaration output files');
+			assert.ok(outputs.length > 0);
+			// recorded in dts.spec.ts.snapshot (`--test-update-snapshots` rewrites it): first the list of the output files,
+			// then the text of each file in the order of that list, as raw text to keep it reviewable
+			t.assert.snapshot(outputs);
 
 			const emitted = new Map<string, string>();
 			for (const file of outputs) {
 				const text = fs.readFileSync(path.join(outDir, file), 'utf8');
 				emitted.set(file, text);
-				expect(text).toMatchSnapshot(file);
+				t.assert.snapshot(text, { serializers: [value => value] });
 			}
 
 			assertSelfContained(emitted);
@@ -87,9 +92,9 @@ function defineDtsEmitTests(
 // recheck each output as plain .ts so no `__VLS_` name dangles.
 function assertSelfContained(emitted: Map<string, string>) {
 	for (const [file, text] of emitted) {
-		expect(text).not.toContain('/// <reference');
+		assert.ok(!text.includes('/// <reference'));
 		const exportedInternals = text.split('\n').filter(line => /^export\b(?!\s+default\b).*\b__VLS_/.test(line));
-		expect(exportedInternals, file).toEqual([]);
+		assert.deepStrictEqual(exportedInternals, [], file);
 	}
 
 	// inside the repository, so that `vue` resolves as it does for the emitted declarations
@@ -119,7 +124,7 @@ function assertSelfContained(emitted: Map<string, string>) {
 		const danglingReferences = (result.stdout + result.stderr)
 			.split('\n')
 			.filter(message => /Cannot find (name|namespace) '__VLS_/.test(message));
-		expect(danglingReferences).toEqual([]);
+		assert.deepStrictEqual(danglingReferences, []);
 	}
 	finally {
 		fs.rmSync(checkDir, { recursive: true, force: true });

@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import type { BindingFlag } from '../lib/script/scriptBindings.js';
 import { parseScriptRanges } from '../lib/script/scriptRanges.js';
@@ -17,7 +18,7 @@ it('binds imports the same way whatever they are imported from', () => {
 			parseScriptSetupRanges(ts, sourceFile, getDefaultCompilerOptions()),
 		]
 	) {
-		expect(Object.fromEntries(bindings)).toEqual({
+		assert.deepStrictEqual(Object.fromEntries(bindings), {
 			Foo: 1 satisfies BindingFlag.Variable,
 			Doc: 1 satisfies BindingFlag.Variable,
 			Page: 1 satisfies BindingFlag.Variable,

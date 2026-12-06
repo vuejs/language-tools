@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
 import { names } from '../lib/codegen/names.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import type { VueCompilerOptions } from '../lib/types.js';
@@ -10,15 +11,21 @@ function generateScript(fileName: string, format: VueCompilerOptions['format'], 
 	return generate(fileName, content, vueCompilerOptions).text;
 }
 
-it.each([
-	['/project/src/page.md', true],
-	['/project/src/page.vue.md', false],
-])('derives the self component name of %s from its last extension', (fileName, isSelf) => {
-	const generated = generateScript(fileName, 'vitepress', '<script setup lang="ts"></script>\n\n<Page />\n');
-	expect(generated).toContain(
-		`<'Page', ${names.LocalComponents}, ${names.GlobalComponents}, ${isSelf ? `typeof ${names.export}` : 'void'}`,
-	);
-});
+for (
+	const [fileName, isSelf] of [
+		['/project/src/page.md', true],
+		['/project/src/page.vue.md', false],
+	] as const
+) {
+	it(`derives the self component name of ${fileName} from its last extension`, () => {
+		const generated = generateScript(fileName, 'vitepress', '<script setup lang="ts"></script>\n\n<Page />\n');
+		assert.ok(
+			generated.includes(
+				`<'Page', ${names.LocalComponents}, ${names.GlobalComponents}, ${isSelf ? `typeof ${names.export}` : 'void'}`,
+			),
+		);
+	});
+}
 
 it('refers a tag to the setup binding of its name, whatever it is imported from', () => {
 	const generated = generateScript(
@@ -26,8 +33,8 @@ it('refers a tag to the setup binding of its name, whatever it is imported from'
 		'sfc',
 		`<script setup lang="ts">\nimport Foo from './Foo.tsx';\nimport { Bar } from './bar';\n</script>\n\n<template><Foo /><bar /></template>\n`,
 	);
-	expect(generated).toContain(`= ${names.unwrap}(Foo, `);
-	expect(generated).toContain(`= ${names.unwrap}(Bar, `);
-	expect(generated).not.toContain(`${names.WithComponent}<'Foo'`);
-	expect(generated).not.toContain(`${names.WithComponent}<'bar'`);
+	assert.ok(generated.includes(`= ${names.unwrap}(Foo, `));
+	assert.ok(generated.includes(`= ${names.unwrap}(Bar, `));
+	assert.ok(!generated.includes(`${names.WithComponent}<'Foo'`));
+	assert.ok(!generated.includes(`${names.WithComponent}<'bar'`));
 });

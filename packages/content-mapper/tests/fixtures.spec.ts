@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 const configFileNames = [
@@ -11,7 +11,7 @@ const configFileNames = [
 	'test-workspace/content-mapper-codegen/tsconfig.json',
 ];
 
-test('content mapper fixtures', () => {
+test('content mapper fixtures', t => {
 	for (const configFileName of configFileNames) {
 		const result = runTsc([
 			'-p',
@@ -20,6 +20,7 @@ test('content mapper fixtures', () => {
 			'--pretty',
 			'false',
 		]);
-		expect(normalizeCompilerOutput(result)).toMatchSnapshot(configFileName);
+		// recorded in fixtures.spec.ts.snapshot (`--test-update-snapshots` rewrites it), in the order of `configFileNames`
+		t.assert.snapshot(normalizeCompilerOutput(result));
 	}
 });

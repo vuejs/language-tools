@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import { generate as generateCode } from './utils.ts';
 
 function generate(source: string) {
@@ -86,13 +87,15 @@ describe('generated code starts on a new line after user text (#6346)', () => {
 		],
 	];
 
-	test.each(cases)('%s', (_, source, userTexts = []) => {
-		const { text } = generate(source);
-		expect(text).not.toMatch(joinedDeclarationRE);
-		for (const userText of userTexts) {
-			expect(restOfLine(text, userText)).toBe('');
-		}
-	});
+	for (const [name, source, userTexts = []] of cases) {
+		test(name, () => {
+			const { text } = generate(source);
+			assert.doesNotMatch(text, joinedDeclarationRE);
+			for (const userText of userTexts) {
+				assert.strictEqual(restOfLine(text, userText), '');
+			}
+		});
+	}
 });
 
 test('user text continuing on the same line is not separated', () => {
@@ -100,7 +103,7 @@ test('user text continuing on the same line is not separated', () => {
 	const { text } = generate(
 		`<script lang="ts">export default {}</script><script setup lang="ts">import { ref } from 'vue'ref('')\n</script>`,
 	);
-	expect(restOfLine(text, `'vue'`)).not.toBe('');
+	assert.notStrictEqual(restOfLine(text, `'vue'`), '');
 });
 
 test('the position after the added line break maps to the end of the block', () => {
@@ -108,9 +111,11 @@ test('the position after the added line break maps to the end of the block', () 
 	const source = `<script setup lang="ts">${statement}</script>`;
 	const { text, mappings } = generate(source);
 	const end = text.indexOf(statement) + statement.length;
-	expect(text[end]).toBe('\n');
+	assert.strictEqual(text[end], '\n');
 	// TypeScript replaces or removes a statement together with its line break.
-	expect(mappings.filter(({ virtualStart }) => virtualStart === end + 1)).toMatchObject([
-		{ virtualEnd: end + 1, originalStart: source.indexOf('</script>'), originalEnd: source.indexOf('</script>') },
-	]);
+	assert.deepStrictEqual(
+		mappings.filter(({ virtualStart }) => virtualStart === end + 1)
+			.map(({ virtualEnd, originalStart, originalEnd }) => ({ virtualEnd, originalStart, originalEnd })),
+		[{ virtualEnd: end + 1, originalStart: source.indexOf('</script>'), originalEnd: source.indexOf('</script>') }],
+	);
 });

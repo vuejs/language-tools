@@ -1,6 +1,7 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 /**
@@ -26,8 +27,8 @@ test('a template language of the `ir` API type-checks the same as HTML', () => {
 		});
 	};
 
-	expect(diagnosticsOf('Toy.vue')).toEqual(diagnosticsOf('Html.vue'));
-	expect(diagnosticsOf('Toy.vue').map(({ line, code, word }) => `${line} ${code} ${word}`)).toEqual([
+	assert.deepStrictEqual(diagnosticsOf('Toy.vue'), diagnosticsOf('Html.vue'));
+	assert.deepStrictEqual(diagnosticsOf('Toy.vue').map(({ line, code, word }) => `${line} ${code} ${word}`), [
 		'10 TS2339 missing',
 		'8 TS2345 Child',
 	]);

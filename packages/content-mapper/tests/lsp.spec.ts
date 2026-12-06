@@ -1,5 +1,6 @@
+import assert from 'node:assert/strict';
 import * as path from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { after, before, test } from 'node:test';
 import { LspDocument, type LspServer, startLspServer } from './lsp.ts';
 import { repositoryRoot } from './utils.ts';
 
@@ -61,14 +62,14 @@ const documents = [
 
 let server: LspServer;
 
-beforeAll(async () => {
+before(async () => {
 	server = await startLspServer(workspace);
 	for (const doc of documents) {
 		doc.open(server);
 	}
 });
 
-afterAll(() => server?.close());
+after(() => server?.close());
 
 /** Locations in workspace documents; those in another document than `doc` are prefixed with its name. */
 function describe(doc: LspDocument, uri: string, range: any) {
@@ -138,37 +139,40 @@ test('same-name v-bind shorthand links the template and the script variable', as
 	const variable = shorthand.at('const fooBar', 0, 6);
 	const kebab = shorthand.at(':foo-bar', 0, 1);
 
-	expect(await references(shorthand, variable)).toEqual([
+	assert.deepStrictEqual(await references(shorthand, variable), [
 		'1:8 foo-bar',
 		'2:8 fooBar',
 		'4:15 fooBar',
 		'8:6 fooBar',
 	]);
-	expect(await references(shorthand, kebab)).toContain('8:6 fooBar');
-	expect(await definition(shorthand, kebab)).toContain('8:6 fooBar');
-	expect(await definition(shorthand, shorthand.at(':fooBar', 0, 1))).toContain('8:6 fooBar');
+	assert.ok((await references(shorthand, kebab)).includes('8:6 fooBar'));
+	assert.ok((await definition(shorthand, kebab)).includes('8:6 fooBar'));
+	assert.ok((await definition(shorthand, shorthand.at(':fooBar', 0, 1))).includes('8:6 fooBar'));
 });
 
 test('object shorthand in interpolations links the template and the script variable', async () => {
 	const variable = shorthand.at('const foo ', 0, 6);
 
-	expect(await references(shorthand, variable)).toEqual(['3:6 foo', '9:6 foo']);
-	expect(await highlights(shorthand, variable)).toEqual(['3:6 foo', '9:6 foo']);
-	expect(await definition(shorthand, shorthand.at('{ foo }', 0, 2))).toContain('9:6 foo');
+	assert.deepStrictEqual(await references(shorthand, variable), ['3:6 foo', '9:6 foo']);
+	assert.deepStrictEqual(await highlights(shorthand, variable), ['3:6 foo', '9:6 foo']);
+	assert.ok((await definition(shorthand, shorthand.at('{ foo }', 0, 2))).includes('9:6 foo'));
 });
 
 test('tag names highlight like any other reference to the component or element', async () => {
 	const component = ['1:7 TypeProps', '7:15 TypeProps', '7:3 TypeProps', '9:2 TypeProps'];
-	expect(await highlights(tagHighlights, tagHighlights.at('import TypeProps', 0, 7))).toEqual(component);
-	expect(await highlights(tagHighlights, tagHighlights.at('<TypeProps />', 0, 1))).toEqual(component);
-	expect(await highlights(tagHighlights, tagHighlights.at('</TypeProps>', 0, 2))).toEqual(component);
-	expect(await highlights(tagHighlights, tagHighlights.at('<div>', 0, 1))).toEqual([
+	assert.deepStrictEqual(await highlights(tagHighlights, tagHighlights.at('import TypeProps', 0, 7)), component);
+	assert.deepStrictEqual(await highlights(tagHighlights, tagHighlights.at('<TypeProps />', 0, 1)), component);
+	assert.deepStrictEqual(await highlights(tagHighlights, tagHighlights.at('</TypeProps>', 0, 2)), component);
+	assert.deepStrictEqual(await highlights(tagHighlights, tagHighlights.at('<div>', 0, 1)), [
 		'10:2 div',
 		'10:21 div',
 		'6:2 div',
 		'8:3 div',
 	]);
-	expect(await highlights(tagHighlights, tagHighlights.at('const msg', 0, 6))).toEqual(['10:14 msg', '2:6 msg']);
+	assert.deepStrictEqual(await highlights(tagHighlights, tagHighlights.at('const msg', 0, 6)), [
+		'10:14 msg',
+		'2:6 msg',
+	]);
 });
 
 test('semantic tokens come from script and interpolation identifiers only, not template names', async () => {
@@ -190,7 +194,7 @@ test('semantic tokens come from script and interpolation identifiers only, not t
 	}
 	// Native tag names, attribute and prop names, directive modifiers, slot names and the `:is`
 	// shorthand get none, though TypeScript would type their generated code as properties, methods or classes.
-	expect(tokens).toEqual([
+	assert.deepStrictEqual(tokens, [
 		'2:6 vFocus variable.declaration.readonly',
 		'2:17 mounted method.declaration',
 		'3:6 msg variable.declaration.readonly',
@@ -205,26 +209,29 @@ test('semantic tokens come from script and interpolation identifiers only, not t
 
 test('rename expands object shorthands of const bindings in interpolations', async () => {
 	const binding = constShorthand.at('function format', 0, 9);
-	expect(await rename(constShorthand, binding)).toEqual(['1:6 format -> format: NEW', '5:9 format -> NEW']);
-	expect(await definition(constShorthand, constShorthand.at('{ format }', 0, 2))).toEqual(['5:9 format']);
+	assert.deepStrictEqual(await rename(constShorthand, binding), ['1:6 format -> format: NEW', '5:9 format -> NEW']);
+	assert.deepStrictEqual(await definition(constShorthand, constShorthand.at('{ format }', 0, 2)), ['5:9 format']);
 });
 
 // Waits on TypeScript expanding a shorthand of the source on rename through span maps (upstream ask TS-1): a
 // shorthand maps to a generated `key: value`, whose spans take no rename edit, so TypeScript drops them and returns
 // the other locations only. Exit: these pass once span maps can mark a same-name shorthand and TypeScript expands it.
-test.fails('rename expands object shorthands in interpolations', async () => {
-	expect(await rename(shorthand, shorthand.at('const foo ', 0, 6))).toEqual(['3:6 foo -> foo: NEW', '9:6 foo -> NEW']);
+test('rename expands object shorthands in interpolations', { expectFailure: true }, async () => {
+	assert.deepStrictEqual(await rename(shorthand, shorthand.at('const foo ', 0, 6)), [
+		'3:6 foo -> foo: NEW',
+		'9:6 foo -> NEW',
+	]);
 });
 
 // Waits on TS-1, as above.
-test.fails('rename expands same-name shorthands', async () => {
-	expect(await rename(shorthand, shorthand.at('{ fooBar: number', 0, 2))).toEqual([
+test('rename expands same-name shorthands', { expectFailure: true }, async () => {
+	assert.deepStrictEqual(await rename(shorthand, shorthand.at('{ fooBar: number', 0, 2)), [
 		'1:8 foo-bar -> NEW="fooBar"',
 		'10:31 fooBar -> NEW',
 		'2:8 fooBar -> NEW="fooBar"',
 		'4:15 fooBar -> NEW: fooBar',
 	]);
-	expect(await rename(shorthand, shorthand.at('const fooBar', 0, 6))).toEqual([
+	assert.deepStrictEqual(await rename(shorthand, shorthand.at('const fooBar', 0, 6)), [
 		'1:8 foo-bar -> foo-bar="NEW"',
 		'2:8 fooBar -> fooBar="NEW"',
 		'4:15 fooBar -> fooBar: NEW',
@@ -235,8 +242,8 @@ test.fails('rename expands same-name shorthands', async () => {
 test('renaming a default import does not insert text at the top of the imported SFC', async () => {
 	const position = tagHighlights.at('import TypeProps', 0, 7);
 	// the synthetic `export default` of TypeProps.vue maps to its top, and references reach it
-	expect(await references(tagHighlights, position)).toContain('TypeProps:0:0 ');
-	expect(await rename(tagHighlights, position)).toEqual([
+	assert.ok((await references(tagHighlights, position)).includes('TypeProps:0:0 '));
+	assert.deepStrictEqual(await rename(tagHighlights, position), [
 		'1:7 TypeProps -> NEW',
 		'7:15 TypeProps -> NEW',
 		'7:3 TypeProps -> NEW',
@@ -246,26 +253,27 @@ test('renaming a default import does not insert text at the top of the imported 
 
 test('CSS module classes rename from either side', async () => {
 	const expected = ['1:21 foo -> NEW', '5:1 foo -> NEW'];
-	expect(await rename(cssModule, cssModule.at('$style.foo', 0, 7))).toEqual(expected);
-	expect(await rename(cssModule, cssModule.at('.foo', 0, 1))).toEqual(expected);
-	expect(await definition(cssModule, cssModule.at('$style.foo', 0, 7))).toEqual(['5:1 foo']);
+	assert.deepStrictEqual(await rename(cssModule, cssModule.at('$style.foo', 0, 7)), expected);
+	assert.deepStrictEqual(await rename(cssModule, cssModule.at('.foo', 0, 1)), expected);
+	assert.deepStrictEqual(await definition(cssModule, cssModule.at('$style.foo', 0, 7)), ['5:1 foo']);
 });
 
-test.each([
-	['scoped', 'class="scoped-name', 7, '.scoped-name', ['1:13 scoped-name', '5:1 scoped-name']],
-	['CSS module', `$style['module-name`, 8, '.module-name', ['1:42 module-name', '9:1 module-name']],
-])(
-	'%s class names that are not identifiers link the template and the style block',
-	async (_, use, offset, rule, [template, style]) => {
+for (
+	const [_, use, offset, rule, [template, style]] of [
+		['scoped', 'class="scoped-name', 7, '.scoped-name', ['1:13 scoped-name', '5:1 scoped-name']],
+		['CSS module', `$style['module-name`, 8, '.module-name', ['1:42 module-name', '9:1 module-name']],
+	] as const
+) {
+	test(`${_} class names that are not identifiers link the template and the style block`, async () => {
 		const fromTemplate = styleClassNames.at(use, 0, offset);
 		const fromStyle = styleClassNames.at(rule, 0, 1);
 		const renamed = [`${template} -> NEW`, `${style} -> NEW`];
-		expect(await rename(styleClassNames, fromTemplate)).toEqual(renamed);
-		expect(await rename(styleClassNames, fromStyle)).toEqual(renamed);
-		expect(await references(styleClassNames, fromStyle)).toEqual([template, style]);
-		expect(await definition(styleClassNames, fromTemplate)).toEqual([style]);
-	},
-);
+		assert.deepStrictEqual(await rename(styleClassNames, fromTemplate), renamed);
+		assert.deepStrictEqual(await rename(styleClassNames, fromStyle), renamed);
+		assert.deepStrictEqual(await references(styleClassNames, fromStyle), [template, style]);
+		assert.deepStrictEqual(await definition(styleClassNames, fromTemplate), [style]);
+	});
+}
 
 test('<style module src> imports the src, which types $style', async () => {
 	const definitionFiles = async (position: ReturnType<LspDocument['at']>) => {
@@ -279,36 +287,38 @@ test('<style module src> imports the src, which types $style', async () => {
 			return `${decodeURIComponent(uri).split('/').pop()} ${start.line}:${start.character}`;
 		});
 	};
-	expect(await definitionFiles(cssModuleSrc.at('./CssModuleSrc.module.css', 0, 2))).toEqual([
+	assert.deepStrictEqual(await definitionFiles(cssModuleSrc.at('./CssModuleSrc.module.css', 0, 2)), [
 		'CssModuleSrc.module.d.css.ts 0:0',
 	]);
-	expect(await definitionFiles(cssModuleSrc.at('$style.a', 0, 7))).toEqual(['CssModuleSrc.module.d.css.ts 1:1']);
+	assert.deepStrictEqual(await definitionFiles(cssModuleSrc.at('$style.a', 0, 7)), [
+		'CssModuleSrc.module.d.css.ts 1:1',
+	]);
 });
 
 test('runtime props link the declaration and the parent usages like type-based props', async () => {
-	expect(await references(typeProps, typeProps.at('aaaBbb'))).toEqual([
+	assert.deepStrictEqual(await references(typeProps, typeProps.at('aaaBbb')), [
 		'1:14 aaaBbb',
 		'PropsParent:3:13 aaa-bbb',
 		'PropsParent:4:13 aaaBbb',
 	]);
-	expect(await references(runtimeProps, runtimeProps.at('aaaBbb'))).toEqual([
+	assert.deepStrictEqual(await references(runtimeProps, runtimeProps.at('aaaBbb')), [
 		'1:14 aaaBbb',
 		'PropsParent:1:16 aaa-bbb',
 		'PropsParent:2:16 aaaBbb',
 	]);
-	expect(await references(propsParent, propsParent.at(':aaaBbb', 0, 1))).toEqual([
+	assert.deepStrictEqual(await references(propsParent, propsParent.at(':aaaBbb', 0, 1)), [
 		'1:16 aaa-bbb',
 		'2:16 aaaBbb',
 		'RuntimeProps:1:14 aaaBbb',
 	]);
-	expect(await definition(propsParent, propsParent.at(':aaa-bbb', 0, 1))).toEqual(['RuntimeProps:1:14 aaaBbb']);
-	expect(await definition(propsParent, propsParent.at(':aaaBbb', 0, 1))).toEqual(['RuntimeProps:1:14 aaaBbb']);
+	assert.deepStrictEqual(await definition(propsParent, propsParent.at(':aaa-bbb', 0, 1)), ['RuntimeProps:1:14 aaaBbb']);
+	assert.deepStrictEqual(await definition(propsParent, propsParent.at(':aaaBbb', 0, 1)), ['RuntimeProps:1:14 aaaBbb']);
 	// The kebab-case usage is an atom (renaming it would need a case conversion), so it is left out.
-	expect(await rename(typeProps, typeProps.at('aaaBbb'))).toEqual([
+	assert.deepStrictEqual(await rename(typeProps, typeProps.at('aaaBbb')), [
 		'1:14 aaaBbb -> NEW',
 		'PropsParent:4:13 aaaBbb -> NEW',
 	]);
-	expect(await rename(runtimeProps, runtimeProps.at('aaaBbb'))).toEqual([
+	assert.deepStrictEqual(await rename(runtimeProps, runtimeProps.at('aaaBbb')), [
 		'1:14 aaaBbb -> NEW',
 		'PropsParent:2:16 aaaBbb -> NEW',
 	]);
@@ -316,13 +326,13 @@ test('runtime props link the declaration and the parent usages like type-based p
 
 test('event props link the declaration and the parent listeners', async () => {
 	const usages = ['1:14 onFooBar', 'EventPropsParent:1:14 foo-bar', 'EventPropsParent:2:14 fooBar'];
-	expect(await references(eventProps, eventProps.at('onFooBar'))).toEqual(usages);
-	expect(await references(eventPropsParent, eventPropsParent.at('@foo-bar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await references(eventProps, eventProps.at('onFooBar')), usages);
+	assert.deepStrictEqual(await references(eventPropsParent, eventPropsParent.at('@foo-bar', 0, 1)), [
 		'1:14 foo-bar',
 		'2:14 fooBar',
 		'EventProps:1:14 onFooBar',
 	]);
-	expect(await definition(eventPropsParent, eventPropsParent.at('@fooBar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await definition(eventPropsParent, eventPropsParent.at('@fooBar', 0, 1)), [
 		'EventProps:1:14 onFooBar',
 	]);
 });
@@ -334,126 +344,140 @@ test('event props link the declaration and the parent listeners', async () => {
 // properties of a 1:1 key-remapping mapped type to their source keys (upstream ask TS-2). A marker in the emitted
 // declarations would link them now but no longer matches the type that `defineComponent` gives. Exit: this passes
 // once Vue-1 and TS-2 are in.
-test.fails('type-based defineEmits link the declaration and the parent listeners', async () => {
-	expect(await references(typeEmits, typeEmits.at('fooBar'))).toEqual([
+test('type-based defineEmits link the declaration and the parent listeners', { expectFailure: true }, async () => {
+	assert.deepStrictEqual(await references(typeEmits, typeEmits.at('fooBar')), [
 		'1:14 fooBar',
 		'EmitsParent:1:13 foo-bar',
 		'EmitsParent:2:13 fooBar',
 	]);
-	expect(await references(emitsParent, emitsParent.at('@foo-bar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await references(emitsParent, emitsParent.at('@foo-bar', 0, 1)), [
 		'1:13 foo-bar',
 		'2:13 fooBar',
 		'TypeEmits:1:14 fooBar',
 	]);
-	expect(await definition(emitsParent, emitsParent.at('@foo-bar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await definition(emitsParent, emitsParent.at('@foo-bar', 0, 1)), [
 		'TypeEmits:1:14 fooBar',
 	]);
-	expect(await definition(emitsParent, emitsParent.at('@fooBar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await definition(emitsParent, emitsParent.at('@fooBar', 0, 1)), [
 		'TypeEmits:1:14 fooBar',
 	]);
 });
 
 test('defineModel names link to the parent v-model arguments', async () => {
 	const usages = ['1:16 fooBar', '2:16 foo-bar', 'Model:1:36 fooBar'];
-	expect(await references(modelParent, modelParent.at(':fooBar', 0, 1))).toEqual(usages);
-	expect(await references(model, model.at("'fooBar'", 0, 1))).toEqual([
+	assert.deepStrictEqual(await references(modelParent, modelParent.at(':fooBar', 0, 1)), usages);
+	assert.deepStrictEqual(await references(model, model.at("'fooBar'", 0, 1)), [
 		'1:36 fooBar',
 		'ModelParent:1:16 fooBar',
 		'ModelParent:2:16 foo-bar',
 	]);
-	expect(await definition(modelParent, modelParent.at(':fooBar', 0, 1))).toEqual(["Model:1:35 'fooBar'"]);
-	expect(await definition(modelParent, modelParent.at(':foo-bar', 0, 1))).toEqual(["Model:1:35 'fooBar'"]);
-	expect(await rename(modelParent, modelParent.at(':fooBar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await definition(modelParent, modelParent.at(':fooBar', 0, 1)), ["Model:1:35 'fooBar'"]);
+	assert.deepStrictEqual(await definition(modelParent, modelParent.at(':foo-bar', 0, 1)), ["Model:1:35 'fooBar'"]);
+	assert.deepStrictEqual(await rename(modelParent, modelParent.at(':fooBar', 0, 1)), [
 		'1:16 fooBar -> NEW',
 		'Model:1:36 fooBar -> NEW',
 	]);
 	// The default model prop is synthesized as `modelValue` with no source token to map back to.
-	expect(await definition(modelParent, modelParent.at('v-model=', 0, 2))).toEqual([]);
+	assert.deepStrictEqual(await definition(modelParent, modelParent.at('v-model=', 0, 2)), []);
 });
 
 test('kebab-case defineModel names link to the parent v-model arguments', async () => {
 	const usages = ['1:21 foo-bar', '2:21 fooBar', "ModelKebab:1:35 'foo-bar'"];
-	expect(await references(modelKebabParent, modelKebabParent.at(':fooBar', 0, 1))).toEqual(usages);
-	expect(await references(modelKebab, modelKebab.at("'foo-bar'", 0, 1))).toEqual([
+	assert.deepStrictEqual(await references(modelKebabParent, modelKebabParent.at(':fooBar', 0, 1)), usages);
+	assert.deepStrictEqual(await references(modelKebab, modelKebab.at("'foo-bar'", 0, 1)), [
 		"1:35 'foo-bar'",
 		'ModelKebabParent:1:21 foo-bar',
 		'ModelKebabParent:2:21 fooBar',
 	]);
-	expect(await definition(modelKebabParent, modelKebabParent.at(':foo-bar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await definition(modelKebabParent, modelKebabParent.at(':foo-bar', 0, 1)), [
 		"ModelKebab:1:35 'foo-bar'",
 	]);
-	expect(await definition(modelKebabParent, modelKebabParent.at(':fooBar', 0, 1))).toEqual([
+	assert.deepStrictEqual(await definition(modelKebabParent, modelKebabParent.at(':fooBar', 0, 1)), [
 		"ModelKebab:1:35 'foo-bar'",
 	]);
 });
 
 test('local directives link the setup binding and the template usages', async () => {
 	const usages = ['1:6 v-my-dir', '5:6 vMyDir'];
-	expect(await references(localDirective, localDirective.at('vMyDir'))).toEqual(usages);
-	expect(await references(localDirective, localDirective.at('v-my-dir'))).toEqual(usages);
-	expect(await definition(localDirective, localDirective.at('v-my-dir'))).toEqual(['5:6 vMyDir']);
+	assert.deepStrictEqual(await references(localDirective, localDirective.at('vMyDir')), usages);
+	assert.deepStrictEqual(await references(localDirective, localDirective.at('v-my-dir')), usages);
+	assert.deepStrictEqual(await definition(localDirective, localDirective.at('v-my-dir')), ['5:6 vMyDir']);
 });
 
 test('directives of the directives option link their keys and the template usages', async () => {
-	expect(await references(optionsDirective, optionsDirective.at('v-my-dir'))).toEqual(['1:6 v-my-dir', '7:15 myDir']);
-	expect(await references(optionsDirective, optionsDirective.at('{ myDir', 0, 2))).toEqual([
+	assert.deepStrictEqual(await references(optionsDirective, optionsDirective.at('v-my-dir')), [
+		'1:6 v-my-dir',
+		'7:15 myDir',
+	]);
+	assert.deepStrictEqual(await references(optionsDirective, optionsDirective.at('{ myDir', 0, 2)), [
 		'1:6 v-my-dir',
 		'5:6 myDir',
 		'7:15 myDir',
 	]);
-	expect(await references(optionsDirective, optionsDirective.at('Focus:'))).toEqual(['1:15 v-focus', '7:22 Focus']);
-	expect(await definition(optionsDirective, optionsDirective.at('v-my-dir'))).toEqual(['7:15 myDir']);
-	expect(await definition(optionsDirective, optionsDirective.at('v-focus'))).toEqual(['7:22 Focus']);
+	assert.deepStrictEqual(await references(optionsDirective, optionsDirective.at('Focus:')), [
+		'1:15 v-focus',
+		'7:22 Focus',
+	]);
+	assert.deepStrictEqual(await definition(optionsDirective, optionsDirective.at('v-my-dir')), ['7:15 myDir']);
+	assert.deepStrictEqual(await definition(optionsDirective, optionsDirective.at('v-focus')), ['7:22 Focus']);
 });
 
 test('directives of the directives option link their quoted keys and the template usages', async () => {
-	expect(await references(optionsDirectiveKeys, optionsDirectiveKeys.at('v-kebab-dir'))).toEqual([
+	assert.deepStrictEqual(await references(optionsDirectiveKeys, optionsDirectiveKeys.at('v-kebab-dir')), [
 		'1:6 v-kebab-dir',
 		'7:16 kebab-dir',
 	]);
-	expect(await definition(optionsDirectiveKeys, optionsDirectiveKeys.at('v-kebab-dir'))).toEqual(["7:15 'kebab-dir'"]);
+	assert.deepStrictEqual(await definition(optionsDirectiveKeys, optionsDirectiveKeys.at('v-kebab-dir')), [
+		"7:15 'kebab-dir'",
+	]);
 });
 
 // Waits on TypeScript linking the properties of a key-remapping mapped type to the declarations they map from: the
 // syntax of the option does not show the keys of a spread, so only the type of the option resolves them, under the
 // names of the template, and the checker links such properties to no declaration.
-test.fails('directives that a spread of the directives option registers link their keys and the template usages', async () => {
-	expect(await definition(optionsDirectiveKeys, optionsDirectiveKeys.at('v-spread-dir'))).toEqual(['5:17 spreadDir']);
+test('directives that a spread of the directives option registers link their keys and the template usages', {
+	expectFailure: true,
+}, async () => {
+	assert.deepStrictEqual(await definition(optionsDirectiveKeys, optionsDirectiveKeys.at('v-spread-dir')), [
+		'5:17 spreadDir',
+	]);
 });
 
 test('an unnamed macro call at the start of its statement links like any call', async () => {
 	const call = unnamedProps.at('defineProps');
-	expect(await references(unnamedProps, call)).toEqual(['1:0 defineProps']);
-	expect(await highlights(unnamedProps, call)).toEqual(['1:0 defineProps']);
+	assert.deepStrictEqual(await references(unnamedProps, call), ['1:0 defineProps']);
+	assert.deepStrictEqual(await highlights(unnamedProps, call), ['1:0 defineProps']);
 });
 
 test('completions in a wholly empty block import into the block', async () => {
-	expect(await refImportEdits(emptySetup, emptySetup.at('></script>', 0, 1))).toEqual(['0:24']);
-	expect(await refImportEdits(emptyScript, emptyScript.at('></script>', 0, 1))).toEqual(['0:18']);
+	assert.deepStrictEqual(await refImportEdits(emptySetup, emptySetup.at('></script>', 0, 1)), ['0:24']);
+	assert.deepStrictEqual(await refImportEdits(emptyScript, emptyScript.at('></script>', 0, 1)), ['0:18']);
 });
 
 // Waits on TS 7.1 placing an import at the top of a content-mapped file on a zero-width verbatim segment at the
 // insertion point: it advances to the first verbatim segment that ends after the point, which skips the zero-width
 // copy of the empty block and finds the first mapped char of the template, for an empty `<script>` too. Without a
 // verbatim template segment it keeps the point, which maps into the block. v3 imports into the block in both cases.
-test.fails('completions in a wholly empty block of a component with a template import into the block', async () => {
-	expect(await refImportEdits(emptySetupTemplate, emptySetupTemplate.at('></script>', 0, 1))).toEqual(['0:24']);
+test('completions in a wholly empty block of a component with a template import into the block', {
+	expectFailure: true,
+}, async () => {
+	assert.deepStrictEqual(await refImportEdits(emptySetupTemplate, emptySetupTemplate.at('></script>', 0, 1)), ['0:24']);
 });
 
 test('narrowed bindings retain script definitions and rename links', async () => {
 	const variable = templateNarrowing.at('const maybe', 0, 6);
 	const usage = templateNarrowing.at('maybe.toUpperCase');
-	expect(await definition(templateNarrowing, usage)).toEqual(['3:6 maybe']);
+	assert.deepStrictEqual(await definition(templateNarrowing, usage), ['3:6 maybe']);
 	const style = templateNarrowing.at('v-bind(maybe)', 0, 7);
-	expect(await definition(templateNarrowing, style)).toEqual(['3:6 maybe']);
-	expect(await references(templateNarrowing, variable)).toEqual([
+	assert.deepStrictEqual(await definition(templateNarrowing, style), ['3:6 maybe']);
+	assert.deepStrictEqual(await references(templateNarrowing, variable), [
 		'11:20 maybe',
 		'3:6 maybe',
 		'7:12 maybe',
 		'7:22 maybe',
 	]);
 	const edits = ['11:20 maybe -> NEW', '3:6 maybe -> NEW', '7:12 maybe -> NEW', '7:22 maybe -> NEW'];
-	expect(await rename(templateNarrowing, variable)).toEqual(edits);
-	expect(await rename(templateNarrowing, usage)).toEqual(edits);
-	expect(await rename(templateNarrowing, style)).toEqual(edits);
+	assert.deepStrictEqual(await rename(templateNarrowing, variable), edits);
+	assert.deepStrictEqual(await rename(templateNarrowing, usage), edits);
+	assert.deepStrictEqual(await rename(templateNarrowing, style), edits);
 });

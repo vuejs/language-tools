@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, it } from 'node:test';
 import { createIRPipeline } from '../lib/ir/irPipeline.js';
 import { createVueSource } from '../lib/ir/vueSource.js';
 import { CompilerOptionsResolver, getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
@@ -74,13 +75,16 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: [PLUGIN_NAME] }, clientDir);
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.plugins).toHaveLength(1);
-		expect(vueCompilerOptions.plugins[0]!.file).toBe(
+		assert.strictEqual(vueCompilerOptions.plugins.length, 1);
+		assert.strictEqual(
+			vueCompilerOptions.plugins[0]!.file,
 			fs.realpathSync(path.join(clientDir, 'node_modules', PLUGIN_NAME, 'index.js')),
 		);
 
-		expect(createIRPipeline(ts, vueCompilerOptions).compileTemplate('pug', '', {})?.result.ast.children[0])
-			.toMatchObject({ tag: 'client' });
+		assert.partialDeepStrictEqual(
+			createIRPipeline(ts, vueCompilerOptions).compileTemplate('pug', '', {})?.result.ast.children[0],
+			{ tag: 'client' },
+		);
 	});
 
 	it('drops every plugin inherited from the extended configs', () => {
@@ -95,8 +99,8 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: ['@fixture/app'] }, appDir);
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.plugins.map(plugin => plugin.name)).toEqual(['@fixture/app']);
-		expect(templateLangs(vueCompilerOptions)).toEqual(['app']);
+		assert.deepStrictEqual(vueCompilerOptions.plugins.map(plugin => plugin.name), ['@fixture/app']);
+		assert.deepStrictEqual(templateLangs(vueCompilerOptions), ['app']);
 	});
 
 	it('keeps the inherited plugins when a config does not declare them', () => {
@@ -110,9 +114,9 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ jsxSlots: true }, appDir);
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.plugins.map(plugin => plugin.name)).toEqual(['@fixture/base']);
-		expect(templateLangs(vueCompilerOptions)).toEqual(['base']);
-		expect(vueCompilerOptions.jsxSlots).toBe(true);
+		assert.deepStrictEqual(vueCompilerOptions.plugins.map(plugin => plugin.name), ['@fixture/base']);
+		assert.deepStrictEqual(templateLangs(vueCompilerOptions), ['base']);
+		assert.strictEqual(vueCompilerOptions.jsxSlots, true);
 	});
 
 	it('clears the inherited plugins with an empty array', () => {
@@ -125,7 +129,7 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: ['@fixture/base'] }, baseDir);
 		resolver.addConfig({ plugins: [] }, appDir);
 
-		expect(resolver.build().plugins).toEqual([]);
+		assert.deepStrictEqual(resolver.build().plugins, []);
 	});
 
 	it('keeps every template compiler provided by a single module', () => {
@@ -136,8 +140,8 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: ['@fixture/multi'] }, tmpDir);
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.plugins.map(plugin => plugin.name)).toEqual(['@fixture/multi']);
-		expect(templateLangs(vueCompilerOptions)).toEqual(['first', 'second']);
+		assert.deepStrictEqual(vueCompilerOptions.plugins.map(plugin => plugin.name), ['@fixture/multi']);
+		assert.deepStrictEqual(templateLangs(vueCompilerOptions), ['first', 'second']);
 	});
 
 	it('passes the entry without its name to the `ir` export as its config', () => {
@@ -153,10 +157,10 @@ describe('CompilerOptionsResolver', () => {
 		resolver.addConfig({ plugins: [{ name: '@fixture/config', foo: 1 }] }, tmpDir);
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.plugins.map(({ name, config }) => ({ name, config }))).toEqual([
+		assert.deepStrictEqual(vueCompilerOptions.plugins.map(({ name, config }) => ({ name, config })), [
 			{ name: '@fixture/config', config: { foo: 1 } },
 		]);
-		expect(templateLangs(vueCompilerOptions)).toEqual([JSON.stringify({ foo: 1 })]);
+		assert.deepStrictEqual(templateLangs(vueCompilerOptions), [JSON.stringify({ foo: 1 })]);
 	});
 
 	it('has no plugins when no config declares them', () => {
@@ -165,7 +169,7 @@ describe('CompilerOptionsResolver', () => {
 		const resolver = new CompilerOptionsResolver(() => undefined);
 		resolver.addConfig({ jsxSlots: true }, tmpDir);
 
-		expect(resolver.build().plugins).toEqual([]);
+		assert.deepStrictEqual(resolver.build().plugins, []);
 	});
 
 	it('adds the macro calls of the plugins to the macros of the options, creating each `ir` export once, and gives a file comment no plugins', () => {
@@ -183,10 +187,10 @@ describe('CompilerOptionsResolver', () => {
 		];
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.macros.defineProps).toEqual(['myProps', '$defineProps']);
-		expect(vueCompilerOptions.macros.defineEmits).toEqual(['defineEmits', '$defineEmits']);
-		expect(createIRPipeline(ts, vueCompilerOptions).errors).toEqual([]);
-		expect(created).toBe(1);
+		assert.deepStrictEqual(vueCompilerOptions.macros.defineProps, ['myProps', '$defineProps']);
+		assert.deepStrictEqual(vueCompilerOptions.macros.defineEmits, ['defineEmits', '$defineEmits']);
+		assert.deepStrictEqual(createIRPipeline(ts, vueCompilerOptions).errors, []);
+		assert.strictEqual(created, 1);
 
 		const source = createVueSource(
 			ts,
@@ -195,7 +199,7 @@ describe('CompilerOptionsResolver', () => {
 			'/project/App.vue',
 			createSnapshot(`<script setup lang="ts">\nconst props = $defineProps<{ a: string }>();\n</script>\n`),
 		);
-		expect(source.analysis.getScriptSetupRanges()?.defineProps?.name).toBe('props');
+		assert.strictEqual(source.analysis.getScriptSetupRanges()?.defineProps?.name, 'props');
 
 		const commented = createVueSource(
 			ts,
@@ -208,12 +212,12 @@ describe('CompilerOptionsResolver', () => {
 			),
 		);
 		const commentOptions = commented.analysis.getResolvedOptions();
-		expect(commentOptions).not.toBe(vueCompilerOptions);
-		expect(commentOptions.plugins).toEqual([]);
-		expect(commentOptions.macros.defineProps).toEqual(['myProps', '$defineProps']);
-		expect(commentOptions.macros.defineEmits).toEqual(['myEmits']);
-		expect(commented.analysis.getScriptSetupRanges()?.defineProps?.name).toBe('props');
-		expect(created).toBe(1);
+		assert.notStrictEqual(commentOptions, vueCompilerOptions);
+		assert.deepStrictEqual(commentOptions.plugins, []);
+		assert.deepStrictEqual(commentOptions.macros.defineProps, ['myProps', '$defineProps']);
+		assert.deepStrictEqual(commentOptions.macros.defineEmits, ['myEmits']);
+		assert.strictEqual(commented.analysis.getScriptSetupRanges()?.defineProps?.name, 'props');
+		assert.strictEqual(created, 1);
 	});
 
 	it('reports the macro calls of a plugin that name no macro or are not a list of names', () => {
@@ -226,8 +230,8 @@ describe('CompilerOptionsResolver', () => {
 		}];
 
 		const vueCompilerOptions = resolver.build();
-		expect(vueCompilerOptions.macros).toEqual(new CompilerOptionsResolver(() => undefined).build().macros);
-		expect(createIRPipeline(ts, vueCompilerOptions).errors).toEqual([
+		assert.deepStrictEqual(vueCompilerOptions.macros, new CompilerOptionsResolver(() => undefined).build().macros);
+		assert.deepStrictEqual(createIRPipeline(ts, vueCompilerOptions).errors, [
 			{ plugin: 'bad', message: `'defineFoo' is not a macro.` },
 			{ plugin: 'bad', message: `The calls of the macro 'defineProps' are not a list of names.` },
 			{ plugin: 'bad', message: `The calls of the macro 'defineEmits' are not a list of names.` },

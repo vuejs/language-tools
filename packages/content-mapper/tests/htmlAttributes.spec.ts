@@ -1,4 +1,5 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { CompilerOptionsResolver } from '../lib/options/compilerOptions.js';
 import { generate } from './utils.ts';
 
@@ -13,8 +14,8 @@ import Child from './Child.vue'
 </template>`,
 	);
 
-	expect(text).toContain(`...{ 'aria-label': "close" }`);
-	expect(text).toContain(`role: "button",`);
+	assert.ok(text.includes(`...{ 'aria-label': "close" }`));
+	assert.ok(text.includes(`role: "button",`));
 });
 
 test('still emits htmlAttributes on native elements', () => {
@@ -25,7 +26,7 @@ test('still emits htmlAttributes on native elements', () => {
 </template>`,
 	);
 
-	expect(text).toContain(`'aria-label': "native",`);
+	assert.ok(text.includes(`'aria-label': "native",`));
 });
 
 test('honors extra htmlAttributes patterns such as role on components', () => {
@@ -43,7 +44,7 @@ import Child from './Child.vue'
 		resolver.build(),
 	);
 
-	expect(text).toContain(`...{ 'aria-label': "close" }`);
-	expect(text).toContain(`...{ role: "button" }`);
-	expect(text).toContain(`dataX: "1"`);
+	assert.ok(text.includes(`...{ 'aria-label': "close" }`));
+	assert.ok(text.includes(`...{ role: "button" }`));
+	assert.ok(text.includes(`dataX: "1"`));
 });
