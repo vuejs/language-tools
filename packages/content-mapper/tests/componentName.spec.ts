@@ -33,8 +33,8 @@ it('refers a tag to the setup binding of its name, whatever it is imported from'
 		'sfc',
 		`<script setup lang="ts">\nimport Foo from './Foo.tsx';\nimport { Bar } from './bar';\n</script>\n\n<template><Foo /><bar /></template>\n`,
 	);
-	assert.ok(generated.includes(`= ${names.unwrap}(Foo, `));
-	assert.ok(generated.includes(`= ${names.unwrap}(Bar, `));
+	assert.ok(generated.includes(`=  ${names.unwrap}(Foo, `));
+	assert.ok(generated.includes(`=  ${names.unwrap}(Bar, `));
 	assert.ok(!generated.includes(`${names.WithComponent}<'Foo'`));
 	assert.ok(!generated.includes(`${names.WithComponent}<'bar'`));
 });

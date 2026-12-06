@@ -1391,8 +1391,7 @@ test('#6259', async () => {
 	});
 });
 
-// Open v4 bug: with a part of the member typed, the list has no `foo-bar` (it has it for `obj.|`).
-test('#6259 (partially typed member)', { expectFailure: true }, async () => {
+test('#6259 (partially typed member)', async () => {
 	const item = await requestCompletionItemToTsServer(
 		'tsconfigProject/fixture.vue',
 		'vue',
@@ -1432,8 +1431,7 @@ test('#6259 (ref binding)', async () => {
 });
 
 // The `.` is the last character of the expression: no chunk after it starts at the cursor.
-// Open v4 bug: the list is empty when the `.` ends the expression of a directive (it is not for `{{ user.| }}`).
-test('#6370', { expectFailure: true }, async () => {
+test('#6370', async () => {
 	const completions = await requestCompletionListToTsServer(
 		'tsconfigProject/fixture.vue',
 		'vue',
@@ -1445,7 +1443,8 @@ test('#6370', { expectFailure: true }, async () => {
 		<template><div v-if="user.|"></div></template>
 	`,
 	);
-	assert.deepStrictEqual(completions.map(item => item.label), ['age', 'name']);
+	// the items are in the order of the host, which is not the one an editor lists them in
+	assert.deepStrictEqual(completions.map(item => item.label).sort(), ['age', 'name']);
 });
 
 // #6225: resolve can arrive after the completions of another file

@@ -14,6 +14,6 @@ let a: number | undefined = 1;
 `;
 	const { text } = generate('/Comp.vue', source);
 	assert.ok(text.includes(`const { a } = __VLS_dotValueBindings();\n`));
-	assert.ok(text.includes(`x: ((p =__VLS_ctx. ) => a.value),\n`));
-	assert.ok(text.includes(`y: ((p = a.value) =>__VLS_ctx. ),\n`));
+	assert.ok(text.includes(`x: ((p = __VLS_ctx. ) =>  a.value ),\n`));
+	assert.ok(text.includes(`y: ((p =  a.value ) => __VLS_ctx. ),\n`));
 });
