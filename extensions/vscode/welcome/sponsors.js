@@ -126,10 +126,11 @@ async function startBubbles() {
 		// A larger one swings more slowly when it comes free.
 		const swing = 0.3 * Math.sqrt(r / 32);
 		// Its whole way is one branch, given by how far `up` it is above the button's upper edge: steepest
-		// sideways where it leaves, upright once it is a few times `reach` higher. Below the edge, where it
-		// is still inside the button, the branch goes on straight.
+		// sideways where it leaves, upright once it is a few times `reach` higher. While it is still inside
+		// the button it comes straight up, so each one comes out of the edge at its own point, and it turns
+		// into its branch within the first few pixels above the edge.
 		const aim = x1 + r - outX;
-		const branch = up => up < 0 ? up / reach : 1 - Math.exp(-up / reach);
+		const branch = up => up < 0 ? 0 : 1 - Math.exp(-up * up / (up + 10) / reach);
 		// Where the button's outline is from a point: the way straight out of it there, and how far outside
 		// it the point is.
 		const outline = (x, y) => {
