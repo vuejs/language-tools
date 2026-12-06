@@ -6,11 +6,12 @@ import * as ts from 'typescript';
 import type { URI } from 'vscode-uri';
 import { createVueLanguageServicePlugins } from '../../index.js';
 
-const resolvedVueOptions = getDefaultCompilerOptions();
+const vueCompilerOptions = getDefaultCompilerOptions();
+vueCompilerOptions.environment = 'languageservice';
 const vueLanguagePlugin = createVueLanguagePlugin<URI>(
 	ts,
 	{},
-	resolvedVueOptions,
+	vueCompilerOptions,
 	() => '',
 );
 const vueServicePLugins = createVueLanguageServicePlugins(ts);
