@@ -94,7 +94,7 @@ cd extensions/vscode && npx @vscode/vsce package --no-dependencies
 Version 4 type-checks `.vue` files through TypeScript 7.1 content mappers, served by the TypeScript (Native Preview) extension.
 
 1. Install [TypeScript (Native Preview)](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview)
-2. Install TypeScript 7.1 in your project: `npm i -D typescript@beta`
+2. Install TypeScript 7.1 in your project: `npm i -D typescript@rc`
 3. Point Native Preview at it in `.vscode/settings.json`, because its bundled TypeScript (7.0) has no content mappers:
 
 ```json

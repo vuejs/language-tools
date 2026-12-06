@@ -17,7 +17,7 @@ through a TypeScript API process that the mapper starts.
 Install the mapper beside TypeScript 7.1 (`typescript@latest` is still 7.0, which has no content mappers):
 
 ```sh
-npm i -D typescript@beta @vue/content-mapper
+npm i -D typescript@rc @vue/content-mapper
 ```
 
 Then add it to `tsconfig.json`:
@@ -50,6 +50,26 @@ The TypeScript language server (`tsc --lsp --stdio`) has no `--runExternalCode` 
 enable the mapper with `initializationOptions: { runExternalCode: true }` in its `initialize` request.
 In VS Code, the TypeScript (Native Preview) extension does this through its `js/ts.contentMappers.enabled`
 setting.
+
+### Packages that ship `.vue` files with declarations
+
+A component library may publish its compiled `.vue` files with a declaration file beside each
+(`Table.vue.d.ts` or `Table.d.vue.ts`), and export types that exist only in those declarations.
+Which of the two files an import resolves to is TypeScript's decision: a file of a mapped extension
+goes to the mapper, unless the entry's `include` leaves it out; then, from TypeScript 7.1 RC, the
+import resolves to the declaration file. So give the entry an `include` that covers your own
+sources and not `node_modules`:
+
+```jsonc
+{
+	"contentMappers": [
+		{ "package": "@vue/content-mapper", "extensions": [".vue"], "include": ["src/**/*"] }
+	]
+}
+```
+
+Without it, the library's `.vue` files are mapped from their compiled source, and a type that only
+the declaration exports is reported as missing (`TS2305: Module ... has no exported member`).
 
 An entry's `format` option decides how its files are parsed, whatever their extension: `"sfc"`
 (the default) for single-file components, or `"vitepress"` for VitePress markdown — frontmatter,
