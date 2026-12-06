@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { runTsc } from './utils.ts';
+
+test(`a file whose virtual code failed to generate fails the run`, () => {
+	const { output, exitCode } = runTsc('tsc/_failed_#6456');
+
+	assert.notStrictEqual(exitCode, 0);
+	assert.strictEqual(
+		output.some(line => line.includes(`main.vue(1,1)`) && line.includes(`does not write the tag 'component'`)),
+		true,
+		output.join('\n'),
+	);
+});
+
+test(`a plugin that throws after writing part of its code leaves none of it`, () => {
+	// the plugin writes `// @ts-nocheck` and throws: left in place, that would hide the failure and the file's errors
+	const { output, exitCode } = runTsc('tscCodegenError');
+
+	assert.deepStrictEqual(
+		{ output: output.filter(line => line.includes('error TS')), exitCode },
+		{
+			output: [
+				`test-workspace/tscCodegenError/failing.vue(1,1): error TS1360: Type '"[Vue] Failed to generate the virtual code: plugin failed for this file"' does not satisfy the expected type 'never'.`,
+				`test-workspace/tscCodegenError/failing.vue(2,7): error TS2322: Type 'string' is not assignable to type 'number'.`,
+			],
+			exitCode: 1,
+		},
+	);
+});
