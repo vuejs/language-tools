@@ -1,4 +1,4 @@
-import { scriptFeatures } from '../../mappings/features';
+import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
 import type { IRScriptSetup, TextRange } from '../../types';
 import { names } from '../names';
@@ -93,7 +93,7 @@ export function createScriptSetupCopies(
 	addTransforms(options, blockRewrite, scriptSetupRanges);
 	// The body is not at module scope, where every import has to be.
 	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(range =>
-		blockRewrite.cut(range.node, { data: { features: scriptFeatures } })
+		blockRewrite.cut(range.node, { data: { features: scriptBlockFeatures } })
 	);
 	return {
 		*generateImports() {
@@ -366,7 +366,7 @@ interface SliceWriter<Slice> {
 
 /** The user's code at `range`, which `placeholder` takes the place of; it maps as script code where it is placed. */
 function cutScriptCode<Slice>(writer: SliceWriter<Slice>, range: TextRange, placeholder: string) {
-	return writer.cut(range.node, { data: { features: scriptFeatures }, placeholder });
+	return writer.cut(range.node, { data: { features: scriptBlockFeatures }, placeholder });
 }
 
 /**

@@ -31,6 +31,7 @@ const emptySetup = new LspDocument(path.join(workspace, 'EmptySetup.vue'));
 const emptyScript = new LspDocument(path.join(workspace, 'EmptyScript.vue'));
 const emptySetupTemplate = new LspDocument(path.join(workspace, 'EmptySetupTemplate.vue'));
 const templateNarrowing = new LspDocument(path.join(workspace, 'TemplateNarrowing.vue'));
+const folding = new LspDocument(path.join(workspace, 'Folding.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -58,6 +59,7 @@ const documents = [
 	emptySetup,
 	emptyScript,
 	emptySetupTemplate,
+	folding,
 ];
 
 let server: LspServer;
@@ -462,6 +464,20 @@ test('completions in a wholly empty block of a component with a template import 
 	expectFailure: true,
 }, async () => {
 	assert.deepStrictEqual(await refImportEdits(emptySetupTemplate, emptySetupTemplate.at('></script>', 0, 1)), ['0:24']);
+});
+
+test('the code of the script blocks folds', async () => {
+	const ranges: { startLine: number; endLine: number }[] = await server.request('textDocument/foldingRange', {
+		textDocument: { uri: folding.uri },
+	}) ?? [];
+	// the default export, its option and method, and the function and the if block of the setup
+	assert.deepStrictEqual(ranges.map(range => `${range.startLine}-${range.endLine}`).sort(), [
+		'1-7',
+		'11-15',
+		'12-14',
+		'2-6',
+		'3-5',
+	]);
 });
 
 test('narrowed bindings retain script definitions and rename links', async () => {

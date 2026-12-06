@@ -8,7 +8,7 @@ import {
 	type RewriteWriter,
 } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { scriptFeatures } from '../../mappings/features';
+import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
 import type { IRBlock, IRScript, IRScriptSetup } from '../../types';
 import { getStartEnd } from '../../typescript/nodes';
 import type { TsCode, TsCodeData } from '../tsCode';
@@ -78,7 +78,11 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 		...createWriter(rewrite),
 		writer: rank => createWriter(rewrite.writer(rank)),
 		render: (start, end, terminate = true, lineEnd = true) => [
-			...collect(block, terminate, sink => rewrite.render(start, end, sink, { data: { features: scriptFeatures } })),
+			...collect(
+				block,
+				terminate,
+				sink => rewrite.render(start, end, sink, { data: { features: scriptBlockFeatures } }),
+			),
 			...lineEnd ? generateLineEnd(block, start, end) : [],
 		],
 		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),

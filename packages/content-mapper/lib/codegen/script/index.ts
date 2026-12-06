@@ -1,5 +1,5 @@
 import * as path from 'path-browserify';
-import { navigationFeatures, scriptFeatures } from '../../mappings/features';
+import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
 import { SpanMapFeature } from '../../protocol';
 import type { ScriptRanges } from '../../script/scriptRanges';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
@@ -381,7 +381,7 @@ function* generateScriptWithExportDefault(
 
 	// the head is the code up to the end of the default export, with the exported expression cut out of it
 	const exported = blockRewrite.cut(expression.node, {
-		data: { features: scriptFeatures },
+		data: { features: scriptBlockFeatures },
 		placeholder: exportExpression,
 	});
 
