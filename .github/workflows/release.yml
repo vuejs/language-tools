@@ -254,6 +254,8 @@ jobs:
 
       - run: pnpm run build:volar
 
+      - run: pnpm run build:services
+
       - name: Publish to VSCode Marketplace
         working-directory: extensions/vscode
         env:
@@ -282,6 +284,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm run build:volar
+
+      - run: pnpm run build:services
 
       - name: Publish to Open VSX
         working-directory: extensions/vscode
