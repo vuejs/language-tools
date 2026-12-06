@@ -1,8 +1,9 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
-const { extensionId, getDiagnostics, openDocument, runTests, waitFor, waitForDiagnostics, waitForResult } = require(
-	'./utils',
-);
+const { extensionId, getDiagnostics, openDocument, runTests, sleep, waitFor, waitForDiagnostics, waitForResult } =
+	require(
+		'./utils',
+	);
 
 const serverTimeout = 60_000;
 // smoke.vue has one type error in its script and one compiler error in its template. TypeScript 7 in Native Preview
@@ -74,5 +75,75 @@ exports.run = async () => {
 				listener.dispose();
 			}
 		}],
+		// The Vue language server asks for `typescript.format`; whether the user meant the deprecated
+		// `typescript.format.*` or the unified `js/ts.format.*` is decided in this extension's language
+		// client, so only an editor can show it. Each step's result differs from the previous one, so
+		// waiting for it cannot pass on an answer computed from the previous settings.
+		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', {
+			// v4 formats no script block: the Vue language server's script formatting waits on the syntactic API of
+			// TypeScript 7.1 (`vue-typescript-syntactic` in @vue/language-service), and nothing in it reads `typescript.format`.
+			// The middleware of master (`createConfigurationMiddleware` from `volar-service-typescript/vscode`,
+			// volarjs/services#137) is not installed: v4 does not use volar-service-typescript, and the services submodule
+			// does not contain #137.
+			expectFailure: 'v4 formats no script block yet (waits on the TypeScript 7.1 syntactic API)',
+		}, async () => {
+			const formatDoc = await openDocument('format.vue');
+			const user = vscode.workspace.getConfiguration();
+			const set = (section, value) => user.update(section, value, vscode.ConfigurationTarget.Global);
+			// format.vue has `const a  =  1;` and `const b = 2`: the extra spaces show that the server answered
+			const kept = '<script setup lang="ts">\nconst a = 1;\nconst b = 2\n</script>\n';
+			const inserted = '<script setup lang="ts">\nconst a = 1;\nconst b = 2;\n</script>\n';
+			const removed = '<script setup lang="ts">\nconst a = 1\nconst b = 2\n</script>\n';
+			try {
+				console.log('    neither set');
+				await waitForFormat(formatDoc, kept);
+				console.log('    typescript.format.semicolons: insert');
+				await set('typescript.format.semicolons', 'insert');
+				await waitForFormat(formatDoc, inserted);
+				console.log('    typescript.format.semicolons: insert, js/ts.format.semicolons: remove');
+				await set('js/ts.format.semicolons', 'remove');
+				await waitForFormat(formatDoc, removed);
+				console.log('    js/ts.format.semicolons: insert');
+				await set('typescript.format.semicolons', undefined);
+				await set('js/ts.format.semicolons', 'insert');
+				await waitForFormat(formatDoc, inserted);
+			}
+			finally {
+				await set('typescript.format.semicolons', undefined);
+				await set('js/ts.format.semicolons', undefined);
+			}
+		}],
 	]);
 };
+
+/**
+ * Asks the Vue language server to format `doc` until the formatted text is `expected`, failing after
+ * `serverTimeout`. The server answers with the previous settings until it has handled the change.
+ * The request goes to the Vue language client directly, not through `vscode.executeFormatDocumentProvider`,
+ * so that no other formatting provider for `.vue` files can answer it.
+ */
+async function waitForFormat(doc, expected) {
+	const [client] = vscode.extensions.getExtension(extensionId).exports.volarLabs.languageClients;
+	const start = Date.now();
+	while (true) {
+		const edits = await client.sendRequest('textDocument/formatting', {
+			textDocument: { uri: doc.uri.toString() },
+			options: { insertSpaces: false, tabSize: 4 },
+		}) ?? [];
+		const offsetAt = ({ line, character }) => doc.offsetAt(new vscode.Position(line, character));
+		let text = doc.getText();
+		for (const edit of [...edits].sort((a, b) => offsetAt(b.range.start) - offsetAt(a.range.start))) {
+			text = text.slice(0, offsetAt(edit.range.start)) + edit.newText + text.slice(offsetAt(edit.range.end));
+		}
+		if (text === expected) {
+			console.log(`    formatted as expected after ${Date.now() - start} ms`);
+			return;
+		}
+		if (Date.now() - start > serverTimeout) {
+			throw new Error(
+				`Timed out after ${serverTimeout} ms: formatted ${JSON.stringify(text)}, expected ${JSON.stringify(expected)}`,
+			);
+		}
+		await sleep(200);
+	}
+}
