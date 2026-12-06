@@ -250,8 +250,11 @@ mapper for a project without one. A relative path in `config` resolves from it. 
 TS 7.1 AST API that parsed the scripts (`ts`), `fileName`, the IR, its analysis (resolved options,
 with SFC comment options, and script ranges), `name` and `template`. Walk ASTs with
 `node.forEachChild`. A `codegen` export that is not a function is reported as an option diagnostic at
-the `plugins` entry. An exception of `codegen` or of a hook, and a hook that is not a function or not
-one of `VueCodegenFilePlugin`, fail the transform of the file.
+the `plugins` entry. A plugin whose `codegen` or hook throws for a file, or gives what is not valid
+for it (e.g. a hook that is not a function or not one of `VueCodegenFilePlugin`), contributes nothing
+to the file, and the failure is reported as a type error at the start of the file. Another failure of
+the code generation of a file is reported there too, with no other code. A JavaScript file reports
+no type error, so there the failure fails the transform of the file.
 
 `codegen` and its hooks must be pure functions of `file` and `ctx`: no file system, no environment,
 no cache shared across projects. The mapper hashes the plugin's entry file, its package's

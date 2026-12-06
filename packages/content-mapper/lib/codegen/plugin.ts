@@ -22,7 +22,8 @@ import { identifierRE } from './writers';
 /**
  * A codegen plugin: the `codegen` export of a `plugins` entry's module. It runs for each snapshot of each file, with the
  * context of its entry, and gives the plugin of the file. It must be a pure function of `file` and `ctx`: no file
- * system, no environment, no cache shared across projects. An exception of it or of what it gives propagates.
+ * system, no environment, no cache shared across projects. A plugin that throws for a file, or gives what is not valid
+ * for it, contributes nothing to the file, and the failure is reported as an error of the file.
  */
 export type VueCodegenPlugin = (file: VueCodegenFile, ctx: VueCodegenContext) => VueCodegenFilePlugin;
 

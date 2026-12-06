@@ -445,7 +445,7 @@ const count: number = 'wrong';
 		}
 	});
 
-	test('propagates an exception thrown by the codegen instead of returning an empty service script', () => {
+	test('reports an exception thrown by the codegen at the start of the file, with no other code', () => {
 		const projectHandle = 'codegen-exception-project';
 		openProject({
 			configFileName: '',
@@ -455,19 +455,19 @@ const count: number = 'wrong';
 			options: { optionsWrapper: null },
 		});
 		try {
-			assert.throws(() =>
-				transformVue({
-					projectHandle,
-					fileName: path.resolve(import.meta.dirname, 'CodegenException.vue'),
-					content: `<script lang="ts">export default {};</script>\n`,
-				}), TypeError);
+			const result = transformVue({
+				projectHandle,
+				fileName: path.resolve(import.meta.dirname, 'CodegenException.vue'),
+				content: `<script lang="ts">export default {};</script>\n`,
+			});
+			assert.match(result.text, /^\n"\[Vue\] Failed to generate the virtual code: [^"]+" satisfies never;\n$/);
 		}
 		finally {
 			closeProject(projectHandle);
 		}
 	});
 
-	test('propagates an exception thrown by a hook of a codegen plugin', () => {
+	test('a codegen plugin whose hook throws contributes nothing, and the failure is reported at the start of the file', () => {
 		const workspace = createWorkspace();
 		const configFileName = path.join(workspace, 'tsconfig.json');
 		fs.writeFileSync(configFileName, JSON.stringify({ compilerOptions: { strict: true } }));
@@ -482,12 +482,23 @@ const count: number = 'wrong';
 				compilerOptions: {},
 				options: { plugins: ['vue-test-plugin'] },
 			});
-			assert.throws(() =>
-				transformVue({
+			// again after a change that the sections of the code that threw do not read
+			for (
+				const content of [
+					`<script setup lang="ts">const msg = '';</script>\n`,
+					`<script setup lang="ts">const msg = '';</script>\n\n`,
+				]
+			) {
+				const result = transformVue({
 					projectHandle: 'hook-exception-project',
 					fileName: path.join(workspace, 'App.vue'),
-					content: `<script setup lang="ts">const msg = '';</script>\n`,
-				}), (error: Error) => error.message.includes('declarations failed'));
+					content,
+				});
+				assert.ok(result.text.includes(`const msg = '';`));
+				assert.ok(
+					result.text.endsWith(`\n"[Vue] Failed to generate the virtual code: declarations failed" satisfies never;\n`),
+				);
+			}
 		}
 		finally {
 			closeProject('hook-exception-project');

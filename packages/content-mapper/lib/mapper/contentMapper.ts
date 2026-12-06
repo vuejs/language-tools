@@ -1,7 +1,7 @@
 import { computed } from 'alien-signals';
 import { createHash } from 'node:crypto';
 import * as path from 'node:path';
-import { useServiceScript } from '../codegen';
+import { generateAfterFailure, useServiceScript } from '../codegen';
 import { type CodegenPlugin, loadCodegenPlugins } from '../codegen/plugin';
 import { createIRPipeline } from '../ir/irPipeline';
 import { createVueSource, type VueSource } from '../ir/vueSource';
@@ -106,18 +106,20 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 			getLength: () => params.content.length,
 			getChangeRange: () => undefined,
 		};
-		let file = configuration.files.get(params.fileName);
-		if (file) {
-			file.source.update(snapshot);
-		}
-		else {
-			const source = createVueSource(
+		const createSource = () =>
+			createVueSource(
 				configuration.ts,
 				configuration.vueOptions,
 				configuration.pipeline,
 				params.fileName,
 				snapshot,
 			);
+		let file = configuration.files.get(params.fileName);
+		if (file) {
+			file.source.update(snapshot);
+		}
+		else {
+			const source = createSource();
 			const getServiceScript = useServiceScript(configuration.ts, source, configuration.codegenPlugins);
 			file = {
 				source,
@@ -132,7 +134,21 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 			};
 			configuration.files.set(params.fileName, file);
 		}
-		return file.getResult();
+		try {
+			return file.getResult();
+		}
+		catch (error) {
+			// A computed section that throws throws for each computed that reads it, out of their getters, and then holds
+			// no value until its inputs change: the next transform of the file creates its sections again.
+			configuration.files.delete(params.fileName);
+			const { source, script } = generateAfterFailure(
+				configuration.ts,
+				createSource,
+				configuration.codegenPlugins,
+				error,
+			);
+			return toTransformResult(script, source.ir, source.ir.content, configuration.languageFeatures);
+		}
 	}
 
 	function getConfiguration(state: ProjectState) {

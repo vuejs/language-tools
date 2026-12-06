@@ -2,7 +2,7 @@ import { computed } from 'alien-signals';
 import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis';
 import type { VueSource } from '../ir/vueSource';
 import type { IR, TypeScript } from '../types';
-import { type FilePlugin, mergeSlots } from './filePlugin';
+import { attribute, type FilePlugin, getPluginOfError, mergeSlots } from './filePlugin';
 import { createPluginNames, names } from './names';
 import {
 	type CodegenPlugin,
@@ -49,7 +49,7 @@ export function generateServiceScript(
 	analysis: ScriptAnalysis,
 	plugins: readonly CodegenPlugin[] = [],
 ): ServiceScript {
-	return useCodegen(ts, fileName, ir, analysis, plugins)();
+	return useCodegen(ts, fileName, ir, analysis, [...builtinPlugins, ...plugins])();
 }
 
 /**
@@ -61,7 +61,67 @@ export function useServiceScript(
 	source: VueSource,
 	plugins: readonly CodegenPlugin[],
 ): () => ServiceScript {
-	return useCodegen(ts, source.fileName, source.ir, source.analysis, plugins);
+	return useCodegen(ts, source.fileName, source.ir, source.analysis, [...builtinPlugins, ...plugins]);
+}
+
+/**
+ * The code of a Vue file whose generation with `plugins` threw `error`, so that the failure reaches the user as an error
+ * of the file (#6456): without each plugin that throws, which contributes nothing, as what it gave before it threw
+ * cannot be told from what it would have given, and with a statement that reports each failure as a type error at the
+ * start of the file. A failure of no plugin, as a value thrown that is not an object, leaves no other code. A
+ * JavaScript file reports no type error, so its failure propagates. Each generation runs on a source that `createSource`
+ * gives, as a computed section that threw holds no value until its inputs change.
+ */
+export function generateAfterFailure(
+	ts: TypeScript,
+	createSource: () => VueSource,
+	plugins: readonly CodegenPlugin[],
+	error: unknown,
+): { source: VueSource; script: ServiceScript } {
+	const allPlugins = [...builtinPlugins, ...plugins];
+	const failed = new Set<CodegenPlugin>();
+	const messages: string[] = [];
+	while (true) {
+		const source = createSource();
+		const lang = getScriptLang(source.ir) as ServiceScript['lang'];
+		if (lang !== 'ts' && lang !== 'tsx') {
+			throw error;
+		}
+		messages.push(error instanceof Error ? error.message : String(error));
+		const plugin = getPluginOfError(error);
+		if (!plugin) {
+			return { source, script: { lang, codes: [...generateFailures(source.ir, messages)] } };
+		}
+		failed.add(plugin);
+		try {
+			const { codes } = useCodegen(
+				ts,
+				source.fileName,
+				source.ir,
+				source.analysis,
+				allPlugins.filter(plugin => !failed.has(plugin)),
+			)();
+			return { source, script: { lang, codes: [...codes, ...generateFailures(source.ir, messages)] } };
+		}
+		catch (next) {
+			error = next;
+		}
+	}
+}
+
+/** Statements that each report a failure of the code generation of `ir` as a type error at the start of the file. */
+function* generateFailures(ir: IR, messages: readonly string[]): Generator<TsPiece> {
+	for (const message of messages) {
+		yield `\n`;
+		yield {
+			source: ir,
+			start: 0,
+			end: 0,
+			data: { features: 0 },
+			text: `${JSON.stringify(`[Vue] Failed to generate the virtual code: ${message}`)} satisfies never`,
+		};
+		yield `;\n`;
+	}
 }
 
 function useCodegen(
@@ -114,7 +174,8 @@ function useCodegen(
 	const getFilePlugins = computed(() => {
 		const pluginNames = createPluginNames();
 		let naming = true;
-		const filePlugins = [...builtinPlugins, ...plugins].map(({ name, create }): FilePlugin => {
+		const filePlugins = plugins.map((codegenPlugin): FilePlugin => {
+			const { name, create } = codegenPlugin;
 			const nameOf = pluginNames(name);
 			const names = new Set<string>();
 			const file: VueCodegenFile = {
@@ -132,9 +193,11 @@ function useCodegen(
 					return pluginName;
 				},
 			};
-			const plugin = create(file, names);
-			const getEdits = computed(() => recordEdits(name, ir, plugin.rewrite?.bind(plugin)));
-			return { ...plugin, name, getEdits };
+			const plugin = attribute(codegenPlugin, () => create(file, names));
+			const getEdits = computed(() =>
+				attribute(codegenPlugin, () => recordEdits(name, ir, plugin.rewrite?.bind(plugin)))
+			);
+			return { ...plugin, name, plugin: codegenPlugin, getEdits };
 		});
 		naming = false;
 		return filePlugins;

@@ -7,11 +7,7 @@ function check(project: string) {
 	return { output: normalizeCompilerOutput(result).split('\n'), exitCode: result.status };
 }
 
-// The content mapper throws to TypeScript for a file whose code it fails to generate; TypeScript reports only that the
-// transform failed, without the reason, and stops using the mapper after five such files (#6456).
-const throwsToTypeScript = 'the content mapper throws to TypeScript for a failed code generation (#6456)';
-
-test(`a file whose virtual code failed to generate fails the run`, { expectFailure: throwsToTypeScript }, () => {
+test(`a file whose virtual code failed to generate fails the run`, () => {
 	const { output, exitCode } = check('tsc/_failed_#6456');
 
 	assert.notStrictEqual(exitCode, 0);
@@ -22,9 +18,7 @@ test(`a file whose virtual code failed to generate fails the run`, { expectFailu
 	);
 });
 
-test(`a plugin that throws after writing part of its code leaves none of it`, {
-	expectFailure: throwsToTypeScript,
-}, () => {
+test(`a plugin that throws after writing part of its code leaves none of it`, () => {
 	// the plugin writes `// @ts-nocheck` and throws: left in place, that would hide the failure and the file's errors
 	const { output, exitCode } = check('tscCodegenError');
 

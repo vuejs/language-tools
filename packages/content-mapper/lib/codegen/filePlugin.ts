@@ -1,7 +1,14 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { computed } from 'alien-signals';
 import type { IR } from '../types';
-import { getExportsOf, isSlice, type PluginEdits, type VueCodegenFilePlugin, type VueCodegenSlotCode } from './plugin';
+import {
+	type CodegenPlugin,
+	getExportsOf,
+	isSlice,
+	type PluginEdits,
+	type VueCodegenFilePlugin,
+	type VueCodegenSlotCode,
+} from './plugin';
 import type { ModuleSlots } from './script';
 import type { ComponentSlots } from './script/component';
 import type { ScriptSetupSlots } from './script/scriptSetup';
@@ -22,6 +29,8 @@ export type CodegenSlots =
 /** A codegen plugin of a file, by the name in its errors. */
 export interface FilePlugin extends VueCodegenFilePlugin<TsCode> {
 	readonly name: string;
+	/** The codegen plugin that gave it. */
+	readonly plugin: CodegenPlugin;
 	/** The edits of its `rewrite`, whose cuts the slices of its slots are. */
 	getEdits(): PluginEdits;
 }
@@ -41,9 +50,11 @@ function read<K extends SlotKey>(plugin: FilePlugin, key: K): ReturnType<NonNull
 		return;
 	}
 	const { cuts } = plugin.getEdits();
-	const code = slot.call(plugin);
-	checkSlices(plugin.name, cuts, code);
-	return code;
+	return attribute(plugin.plugin, () => {
+		const code = slot.call(plugin);
+		checkSlices(plugin.name, cuts, code);
+		return code;
+	});
 }
 
 function checkSlices(plugin: string, cuts: PluginEdits['cuts'], code: unknown) {
@@ -69,6 +80,28 @@ function checkSlices(plugin: string, cuts: PluginEdits['cuts'], code: unknown) {
 		checkSlices(plugin, cuts, (code as { type?: unknown }).type);
 		checkSlices(plugin, cuts, (code as { runtime?: unknown }).runtime);
 	}
+}
+
+/** The codegen plugin of each exception that the code of a plugin threw for a file, or that checking what it gave did. */
+const pluginsOfErrors = new WeakMap<object, CodegenPlugin>();
+
+/** What `run` gives, which runs the code of `plugin` or checks what it gave; an exception of it is of `plugin`. */
+export function attribute<T>(plugin: CodegenPlugin, run: () => T): T {
+	try {
+		return run();
+	}
+	catch (error) {
+		// the innermost plugin: a slot of one plugin can run the slots of others, through `file.template`
+		if (typeof error === 'object' && error !== null && !pluginsOfErrors.has(error)) {
+			pluginsOfErrors.set(error, plugin);
+		}
+		throw error;
+	}
+}
+
+/** The codegen plugin that threw `error`, or gave what is not valid, for a file; `undefined` for another exception. */
+export function getPluginOfError(error: unknown) {
+	return typeof error === 'object' && error !== null ? pluginsOfErrors.get(error) : undefined;
 }
 
 export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): MergedSlots {
@@ -159,7 +192,7 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 		exports: computed(() =>
 			getPlugins().flatMap(plugin => {
 				const exports = read(plugin, 'exports');
-				return exports === undefined ? [] : [getExportsOf(plugin.name, ir, exports)];
+				return exports === undefined ? [] : [attribute(plugin.plugin, () => getExportsOf(plugin.name, ir, exports))];
 			})
 		),
 	};

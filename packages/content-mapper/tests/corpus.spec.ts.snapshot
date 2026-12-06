@@ -29,7 +29,7 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/_failed_#5071/withScript.vue(1,19): error TS1005: ';' expected.",
   "test-workspace/tsc/_failed_#5071/withoutScript.vue(2,26): error TS1005: ';' expected.",
   "test-workspace/tsc/_failed_#5823/main.vue(6,13): error TS1109: Expression expected.",
-  "test-workspace/tsc/_failed_#6456/main.vue(1,1): error TS18069: The content mapper '@vue/content-mapper' failed to transform this file.\\n  The content mapper process failed while handling the transform request.",
+  "test-workspace/tsc/_failed_#6456/main.vue(1,1): error TS1360: Type '\\"[Vue] Failed to generate the virtual code: The template does not write the tag 'component' of the element at 1.7976931348623157e+308.\\"' does not satisfy the expected type 'never'.",
   "test-workspace/tsc/_failed_cssModuleDuplicate/bare.vue(1,8): error TS2300: Duplicate identifier '$style'.",
   "test-workspace/tsc/_failed_cssModuleDuplicate/bare.vue(5,8): error TS2300: Duplicate identifier '$style'.",
   "test-workspace/tsc/_failed_cssModuleDuplicate/bare.vue(5,8): error TS2717: Subsequent property declarations must have the same type.  Property '$style' must be of type 'Record<string, string> & { a: string; }', but here has type 'Record<string, string> & { b: string; }'.",
