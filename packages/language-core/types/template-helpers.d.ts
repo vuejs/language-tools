@@ -170,14 +170,18 @@ declare global {
 	): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
 		: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
 		: [];
-	// A component that mixes constructable members with tag names (`:is="cond ? Comp : 'span'"`) is one functional
-	// component taking the props of any member: distributing would type it as a union of function types instead,
-	// and a call of such a union intersects the parameters, so the props of the component would be required on the
-	// tag name branch as well. The instance is still the one of the constructable members.
-	type __VLS_AsFunctionalComponent<T, K, P> = __VLS_IsAny<T> extends true ? __VLS_AsFunctionalComponentOf<T, K, P>
-		: [Extract<T, string>] extends [never] ? __VLS_AsFunctionalComponentOf<T, K, P>
-		: [__VLS_Constructable<T>] extends [never] ? __VLS_AsFunctionalComponentOf<T, K, P>
-		: __VLS_FunctionalComponent<K | { $props: {} }, P>;
+	// A component with several members (`:is="cond ? Comp : 'span'"`, `cond ? Comp : Functional`) is one functional
+	// component taking the props of any member: a union of function types would intersect the parameters on call,
+	// so the props of one member would be required on the branch of another. A component of one member keeps its
+	// own signature, with its type parameters.
+	type __VLS_AsFunctionalComponent<T, K, P> = true extends __VLS_IsUnion<T>
+		? __VLS_OneSignature<__VLS_AsFunctionalComponentOf<T, K, P>>
+		: __VLS_AsFunctionalComponentOf<T, K, P>;
+	type __VLS_OneSignature<F> = (
+		props: F extends (props: infer Props, ...args: any) => any ? Props : never,
+		ctx?: any,
+	) => F extends (...args: any) => infer R ? R : never;
+	type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
 	// Distributes over the members of `T`.
 	type __VLS_AsFunctionalComponentOf<T, K, P> = T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, P>
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
