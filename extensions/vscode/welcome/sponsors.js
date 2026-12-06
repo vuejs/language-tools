@@ -52,10 +52,8 @@ async function startBubbles() {
 	const pool = [];
 	for (const sponsor of sponsors) {
 		sponsor.tier = sponsor.size > usual * 2.5 ? 'top' : sponsor.size > usual * 1.2 ? 'mid' : 'base';
-		// Larger sponsors are also released more often.
-		for (let i = Math.round(sponsor.size / sizes[0]); i > 0; i--) {
-			pool.push(sponsor);
-		}
+		// The amount shows in a bubble's size and style only: every sponsor is released equally often.
+		pool.push(sponsor);
 	}
 	// Everyone sees the same bubbles at the same moment, whenever they open or reload the page: nothing
 	// here is left to chance. Bubble number n leaves the button at n * every milliseconds of UTC time, and
