@@ -3,7 +3,7 @@ import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../m
 import { SpanMapFeature } from '../../protocol';
 import type { ScriptRanges } from '../../script/scriptRanges';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';
+import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
 import { getDefaultTypesRoot } from '../../typesRoot';
 import { names } from '../names';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
@@ -219,9 +219,14 @@ function* generateWorker(
 				scriptRanges,
 				exportDefault,
 				options,
-				selfType = names.self,
+				names.self,
 				exportExpression,
 			);
+			selfType = getTemplateSelf(exportDefault, names.self);
+			if (selfType !== names.self) {
+				// the template is the only reader of the component of `<script>` here
+				yield `void ${names.self}${endOfLine}`;
+			}
 		}
 		else {
 			yield* generateWholeScript(script, rewrites.script!);
@@ -316,7 +321,7 @@ function* generateWorker(
 				options,
 				names.export,
 				exportExpression,
-				generateTemplate(options, names.export),
+				generateTemplate(options, getTemplateSelf(exportDefault, names.export)),
 			);
 		}
 		else {
@@ -341,16 +346,24 @@ function* generateDeclarations({ slots }: ScriptCodegenOptions): Generator<TsCod
 	}
 }
 
+// The component whose instance the template reads. The template renders with the internal instance, but since
+// Vue 3.5 the instance type of a component with an `expose` option keeps only the exposed keys, which is what
+// a parent reads; such a component is read through a copy of its options without `expose`.
+function getTemplateSelf(exportDefault: NonNullable<ScriptRanges['exportDefault']>, self: string) {
+	return exportDefault.options?.expose ? names.internal : self;
+}
+
 function* generateScriptWithExportDefault(
 	script: IRScript,
 	blockRewrite: BlockRewrite,
 	scriptRanges: ScriptRanges,
 	exportDefault: NonNullable<ScriptRanges['exportDefault']>,
-	{ ir, vueCompilerOptions }: ScriptCodegenOptions,
+	options: ScriptCodegenOptions,
 	varName: string,
 	exportExpression: string,
 	templateGenerator?: Generator<TsCode>,
 ): Generator<TsCode> {
+	const { ir, vueCompilerOptions } = options;
 	const componentOptions = scriptRanges.exportDefault?.options;
 	const { expression, isObjectLiteral } = componentOptions ?? exportDefault;
 
@@ -385,9 +398,54 @@ function* generateScriptWithExportDefault(
 		yield* blockRewrite.renderSlice(exported);
 	}
 	yield endOfLine;
+	if (componentOptions?.expose) {
+		yield `const ${names.internal} = ${wrapLeft && wrapRight ? wrapLeft : ``}`;
+		yield* generateInternalOptions(options, script, expression, componentOptions.expose);
+		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
+	}
 	if (exportDefault.end < script.content.length) {
 		yield* blockRewrite.render(exportDefault.end, script.content.length);
 	}
+}
+
+/**
+ * The copy of the exported expression at `expression` without its `expose` option, which the template reads the
+ * instance of. It is another rewrite of the block, with the edits of the codegen plugins, as the component has them, and
+ * one more edit. Its diagnostics are those of the component and are not reported again; its members link to the block,
+ * as the template reaches the options only through it.
+ */
+function* generateInternalOptions(
+	options: ScriptCodegenOptions,
+	script: IRScript,
+	expression: TextRange,
+	expose: TextRange,
+): Generator<TsCode> {
+	const copy: ScriptRewrites = {
+		script: createBlockRewrite(script),
+		scriptSetup: options.scriptSetup && createBlockRewrite(options.scriptSetup),
+	};
+	options.rewriteScripts(copy);
+	copy.script!.replace(expose.start, expose.end, `expose: undefined`);
+	const ignore = yield* Boundary.start(script, 0, 0, synthesizedIgnore);
+	for (const piece of copy.script!.render(expression.start, expression.end, false, false) as TsPiece[]) {
+		yield navigationOnly(piece);
+	}
+	yield ignore.end();
+}
+
+/** `piece` with the navigation features of its mapping only. */
+function navigationOnly(piece: TsPiece): TsPiece {
+	if (typeof piece === 'string' || !piece.data) {
+		return piece;
+	}
+	const { data } = piece;
+	if ('features' in data) {
+		return { ...piece, data: { ...data, features: data.features & navigationFeatures } };
+	}
+	if ('start' in data && 'features' in data.start) {
+		return { ...piece, data: { start: { ...data.start, features: data.start.features & navigationFeatures } } };
+	}
+	return piece;
 }
 
 function* generateWholeScript(script: IRScript, blockRewrite: BlockRewrite): Generator<TsCode> {

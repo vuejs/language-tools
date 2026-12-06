@@ -22,6 +22,8 @@ export function parseScriptRanges(
 				hasSpread: boolean;
 				name: TextRange<ts.StringLiteral> | undefined;
 				inheritAttrs: string | undefined;
+				/** The `expose` property, which the syntax tree shows. */
+				expose: TextRange | undefined;
 			};
 		}
 		| undefined;
@@ -72,6 +74,7 @@ export function parseOptionsFromExtression(
 		let directivesOptionNode: ts.Expression | undefined;
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
+		let exposeProperty: ts.Node | undefined;
 		obj.forEachChild(node => {
 			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
 				const name = _getNodeText(node.name);
@@ -87,6 +90,9 @@ export function parseOptionsFromExtression(
 				else if (name === 'inheritAttrs') {
 					inheritAttrsOption = _getNodeText(node.initializer);
 				}
+				else if (name === 'expose') {
+					exposeProperty = node;
+				}
 			}
 			else if (ts.isShorthandPropertyAssignment(node) && ts.isIdentifier(node.name)) {
 				const name = _getNodeText(node.name);
@@ -95,6 +101,9 @@ export function parseOptionsFromExtression(
 				}
 				else if (name === 'directives') {
 					directivesOptionNode = node.name;
+				}
+				else if (name === 'expose') {
+					exposeProperty = node;
 				}
 			}
 		});
@@ -111,6 +120,7 @@ export function parseOptionsFromExtression(
 			name: nameOptionNode ? _getStartEnd(nameOptionNode) : undefined,
 			nameNode: nameOptionNode,
 			inheritAttrs: inheritAttrsOption,
+			expose: exposeProperty ? _getStartEnd(exposeProperty) : undefined,
 		};
 	}
 

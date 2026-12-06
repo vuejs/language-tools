@@ -93,7 +93,6 @@ test('content mapper full corpus', t => {
 // what the content mapper reports for them today, and each of these fails until its fixture is checked without a
 // diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
 const openBugs = [
-	['#5069/', '#6434: the template of a component with an `expose` option is checked against its internal instance'],
 	['#6364/', '#6419: a setup binding that has its own `value` property'],
 	['noPropertyAccessFromIndexSignature/#6388/', '#6389: no TS4111 for slot names and tags'],
 	['script-setup-scope/empty.vue', '#6433: empty SFC blocks are dropped as @vue/compiler-sfc does'],

@@ -9,6 +9,7 @@ const raw = {
 	dotValueBindings: '',
 	dollars: '',
 	exposed: '',
+	internal: '',
 	intrinsics: '',
 	propsOption: '',
 	scope: '',

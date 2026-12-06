@@ -32,6 +32,7 @@ const emptyScript = new LspDocument(path.join(workspace, 'EmptyScript.vue'));
 const emptySetupTemplate = new LspDocument(path.join(workspace, 'EmptySetupTemplate.vue'));
 const templateNarrowing = new LspDocument(path.join(workspace, 'TemplateNarrowing.vue'));
 const folding = new LspDocument(path.join(workspace, 'Folding.vue'));
+const expose = new LspDocument(path.join(workspace, 'Expose.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -60,6 +61,7 @@ const documents = [
 	emptyScript,
 	emptySetupTemplate,
 	folding,
+	expose,
 ];
 
 let server: LspServer;
@@ -496,4 +498,18 @@ test('narrowed bindings retain script definitions and rename links', async () =>
 	assert.deepStrictEqual(await rename(templateNarrowing, variable), edits);
 	assert.deepStrictEqual(await rename(templateNarrowing, usage), edits);
 	assert.deepStrictEqual(await rename(templateNarrowing, style), edits);
+});
+
+// The template of a component with an `expose` option reads a copy of the options without it (#6434), which links
+// the members to the block as the options of a component without the option do.
+test('the members of a component with an expose option link the template and the script', async () => {
+	for (const [usage, declaration] of [['1:7 shown', '13:11 shown'], ['1:19 hidden', '13:18 hidden']]) {
+		const name = usage!.split(' ')[1]!;
+		const inTemplate = expose.at(`{{ ${name}`, 0, 4);
+		assert.deepStrictEqual(await references(expose, inTemplate), [declaration, usage]);
+		assert.deepStrictEqual(await definition(expose, inTemplate), [declaration]);
+		assert.deepStrictEqual(await rename(expose, inTemplate), [`${declaration} -> NEW: ${name}`, `${usage} -> NEW`]);
+	}
+	assert.deepStrictEqual(await references(expose, expose.at('{ count:', 0, 2)), ['1:32 count', '9:16 count']);
+	assert.deepStrictEqual(await rename(expose, expose.at('{ count:', 0, 2)), ['1:32 count -> NEW', '9:16 count -> NEW']);
 });
