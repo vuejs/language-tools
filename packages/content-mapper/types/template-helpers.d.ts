@@ -18,6 +18,8 @@ declare global {
 	type __VLS_Elements = __VLS_SpreadMerge<SVGElementTagNameMap, HTMLElementTagNameMap>;
 	type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
 	type __VLS_PickNotAny<A, B> = __VLS_IsAny<A> extends true ? B : A;
+	// The members of a component that can be constructed: the instance of a union is the union of their instances.
+	type __VLS_Constructable<T> = T extends new(...args: any) => any ? T : never;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
 	type __VLS_WithComponent<
 		N0 extends string,
@@ -213,13 +215,24 @@ declare global {
 	): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
 		: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
 		: [];
+	// A component of several members (`:is="cond ? Comp : 'span'"`) is one function taking the props of any member:
+	// a call of a union of functions would intersect their parameters and require the props of every member. A
+	// component of one member keeps its own signature, with its type parameters.
 	function __VLS_asFunctionalComponent0<T, K>(
 		t: T,
 		instance: K,
-	): T extends new(...args: any) => any ? __VLS_FunctionalComponent<K>
+	): true extends __VLS_IsUnion<T> ? __VLS_OneSignature<__VLS_AsFunctionalComponent<T, K>>
+		: __VLS_AsFunctionalComponent<T, K>;
+	// Distributes over the members of `T`.
+	type __VLS_AsFunctionalComponent<T, K> = T extends new(...args: any) => any ? __VLS_FunctionalComponent<K>
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
 		: __VLS_FunctionalComponent<{}>;
+	type __VLS_OneSignature<F> = (
+		props: F extends (props: infer Props, ...args: any) => any ? Props : never,
+		ctx?: any,
+	) => F extends (...args: any) => infer R ? R : never;
+	type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
 	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
 	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any>(
 		t: T,

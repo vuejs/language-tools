@@ -7,7 +7,7 @@ import { codeToString } from '../../types';
 import { names } from '../names';
 import { generateExportDeclareEqual } from '../script';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../writers';
+import { asType, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../writers';
 import { generateCamelized } from '../writers/camelized';
 import { generateStringLiteralKey } from '../writers/stringLiteralKey';
 import type { TemplateCodegenContext } from './context';
@@ -211,7 +211,9 @@ export function* generateComponent(
 	//   type (`any` for `DefineComponent`), so function expressions report implicit `any`, and typing it like
 	//   `$props` instead would report every props error a second time. The copy is not mapped to the template.
 	yield `// @ts-ignore${newLine}`;
-	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, new ${componentVar}({${newLine}`;
+	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, new (${
+		asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)
+	})({${newLine}`;
 	// unmapped copy for inference only
 	yield propsStr;
 	yield `}))${endOfLine}`;
