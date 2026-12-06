@@ -7,7 +7,8 @@ import {
 import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins, type VueVirtualCode } from '../index.js';
 import { create as createTypeScriptSyntacticPlugin, type SyntacticApi } from '../lib/plugins/typescriptSyntactic.js';
@@ -15,8 +16,8 @@ import { createTestEnvironment } from './utils/environment.ts';
 
 // The TypeScript syntactic features of script blocks come from the verbatim code of each block.
 // Waits on the project-free syntactic API of TypeScript 7.1 `typescript/sync`, see `vue-typescript-syntactic`.
-test.fails('script blocks have TypeScript syntactic features', async () => {
-	expect(await getSyntacticFeatures()).toEqual({
+test('script blocks have TypeScript syntactic features', { expectFailure: true }, async () => {
+	assert.deepStrictEqual(await getSyntacticFeatures(), {
 		// the block, the JSDoc comment, the function and the JSX element
 		foldingRanges: ['0-5', '1-1', '2-4', '4-4'],
 		outline: [['script setup', ['add', ['sum']]]],
@@ -66,7 +67,7 @@ test('the syntactic API gets the parsed AST of each block and the options of the
 
 	const { ast } = (languageService.context.language.scripts.get(uri)!.generated!.root as VueVirtualCode).ir
 		.scriptSetup!;
-	expect(calls.map(call => call.map(arg => arg === ast ? 'ir.scriptSetup.ast' : arg))).toEqual([
+	assert.deepStrictEqual(calls.map(call => call.map(arg => arg === ast ? 'ir.scriptSetup.ast' : arg)), [
 		['getFoldingRanges', 'ir.scriptSetup.ast'],
 		['getDocumentSymbols', 'ir.scriptSetup.ast'],
 		['formatRange', '\nconst a = 1;\n', { tabSize: 4, insertSpaces: false, baseIndentSize: 4 }],

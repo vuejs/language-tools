@@ -1,7 +1,8 @@
 import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { createVueLanguagePlugin } from '../lib/languagePlugin.js';
 
 const fileName = '/project/src/Comp.vue';
@@ -12,24 +13,28 @@ function text(code: { snapshot: { getText(start: number, end: number): string; g
 	return code.snapshot.getText(0, code.snapshot.getLength());
 }
 
-test.each([
-	['the same plugin', 1],
-	['plugins of equal options', 2],
-])('virtual codes of the same id from %s are independent', (_, pluginCount) => {
-	const [first, second = first] = Array.from(
-		{ length: pluginCount },
-		() => createVueLanguagePlugin<string>(loadTypeScript(), getDefaultCompilerOptions(), id => id),
-	);
-	const a = first!.createVirtualCode!(fileName, 'vue', stringToSnapshot(before), {} as never)!;
-	const b = second!.createVirtualCode!(fileName, 'vue', stringToSnapshot(before), {} as never)!;
-	expect(a).not.toBe(b);
+for (
+	const [_, pluginCount] of [
+		['the same plugin', 1],
+		['plugins of equal options', 2],
+	] as const
+) {
+	test(`virtual codes of the same id from ${_} are independent`, () => {
+		const [first, second = first] = Array.from(
+			{ length: pluginCount },
+			() => createVueLanguagePlugin<string>(loadTypeScript(), getDefaultCompilerOptions(), id => id),
+		);
+		const a = first!.createVirtualCode!(fileName, 'vue', stringToSnapshot(before), {} as never)!;
+		const b = second!.createVirtualCode!(fileName, 'vue', stringToSnapshot(before), {} as never)!;
+		assert.notStrictEqual(a, b);
 
-	expect(first!.updateVirtualCode!(fileName, a, stringToSnapshot(after), {} as never)).toBe(a);
-	expect(text(a)).toBe(after);
-	expect(a.ir.template?.content).toContain('<span>');
-	expect(text(b)).toBe(before);
-	expect(b.ir.template?.content).toContain('<div>');
-});
+		assert.strictEqual(first!.updateVirtualCode!(fileName, a, stringToSnapshot(after), {} as never), a);
+		assert.strictEqual(text(a), after);
+		assert.ok(a.ir.template?.content.includes('<span>'));
+		assert.strictEqual(text(b), before);
+		assert.ok(b.ir.template?.content.includes('<div>'));
+	});
+}
 
 test('the embedded codes of the language service come from the built-in plugins alone', () => {
 	const userPlugin = {
@@ -46,8 +51,8 @@ test('the embedded codes of the language service come from the built-in plugins 
 	const code = plugin.createVirtualCode!(fileName, 'vue', stringToSnapshot(before), {} as never)!;
 
 	const [rootTags, ...others] = code.embeddedCodes;
-	expect(others).toEqual([]);
-	expect(rootTags!.embeddedCodes!.map(embeddedCode => [embeddedCode.id, text(embeddedCode)])).toEqual([
+	assert.deepStrictEqual(others, []);
+	assert.deepStrictEqual(rootTags!.embeddedCodes!.map(embeddedCode => [embeddedCode.id, text(embeddedCode)]), [
 		['scriptsetup_raw', ''],
 		['template', '<div>{{ before }}</div>'],
 	]);
@@ -58,18 +63,18 @@ test('the virtual code of the language service reads its source', () => {
 	const setupAfter = '<script setup lang="ts">const after = 1;</script>\n';
 	const plugin = createVueLanguagePlugin<string>(loadTypeScript(), getDefaultCompilerOptions(), id => id);
 	const code = plugin.createVirtualCode!(fileName, 'vue', stringToSnapshot(setupBefore), {} as never)!;
-	expect(code.ir).toBe(code.source.ir);
-	expect(code.scriptAnalysis).toBe(code.source.analysis);
+	assert.strictEqual(code.ir, code.source.ir);
+	assert.strictEqual(code.scriptAnalysis, code.source.analysis);
 
 	plugin.updateVirtualCode!(fileName, code, stringToSnapshot(setupAfter), {} as never);
-	expect(text(code.source)).toBe(setupAfter);
-	expect([...code.scriptAnalysis.getSetupBindings()]).toEqual(['after']);
+	assert.strictEqual(text(code.source), setupAfter);
+	assert.deepStrictEqual([...code.scriptAnalysis.getSetupBindings()], ['after']);
 });
 
 test('parses every file by the format option, whatever its extension', () => {
 	const vueCompilerOptions = getDefaultCompilerOptions();
 	vueCompilerOptions.format = 'petite-vue';
 	const plugin = createVueLanguagePlugin<string>(loadTypeScript(), vueCompilerOptions, id => id);
-	expect(plugin.getLanguageId('/project/src/page.vue.md')).toBe('html');
-	expect(plugin.getLanguageId('/project/src/comp.vue')).toBe('html');
+	assert.strictEqual(plugin.getLanguageId('/project/src/page.vue.md'), 'html');
+	assert.strictEqual(plugin.getLanguageId('/project/src/comp.vue'), 'html');
 });

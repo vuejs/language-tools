@@ -1,6 +1,8 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { getLanguageService } from 'volar-service-pug/lib/languageService.js';
-import * as html from 'vscode-html-languageservice';
+// a CommonJS module whose named exports Node cannot detect
+import html from 'vscode-html-languageservice';
 
 test('the pug service scans the HTML of a pug template in pug offsets', () => {
 	const pugCode = 'div#app\n  p.text hello\n';
@@ -12,5 +14,5 @@ test('the pug service scans the HTML of a pug template in pug offsets', () => {
 			startTags.push(pugCode.slice(scanner.getTokenOffset(), scanner.getTokenEnd()));
 		}
 	}
-	expect(startTags).toEqual(['div', 'p']);
+	assert.deepStrictEqual(startTags, ['div', 'p']);
 });

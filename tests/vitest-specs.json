@@ -1,10 +1,3 @@
 [
-	"packages/content-mapper/tests/**/*.spec.ts",
-	"packages/language-service/tests/codeMappings.spec.ts",
-	"packages/language-service/tests/embeddedCodes.spec.ts",
-	"packages/language-service/tests/languagePlugin.spec.ts",
-	"packages/language-service/tests/pugService.spec.ts",
-	"packages/language-service/tests/scriptBlocks.spec.ts",
-	"extensions/vscode/tests/bundle.spec.ts",
-	"extensions/vscode/tests/contentMappers.spec.ts"
+	"packages/content-mapper/tests/**/*.spec.ts"
 ]
