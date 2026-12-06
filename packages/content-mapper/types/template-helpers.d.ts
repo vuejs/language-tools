@@ -15,7 +15,6 @@ declare global {
 		vCloak: (el: HTMLElement) => void;
 		vMemo: (el: HTMLElement, binding: { value: any[] }) => void;
 	};
-	type __VLS_Elements = __VLS_SpreadMerge<SVGElementTagNameMap, HTMLElementTagNameMap>;
 	type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
 	type __VLS_PickNotAny<A, B> = __VLS_IsAny<A> extends true ? B : A;
 	// The members of a component that can be constructed: the instance of a union is the union of their instances.

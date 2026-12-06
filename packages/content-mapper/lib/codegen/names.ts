@@ -17,6 +17,7 @@ const raw = {
 	src: '',
 	template: '',
 
+	Elements: '',
 	EmitProps: '',
 	GlobalComponents: '',
 	LocalComponents: '',
@@ -47,7 +48,6 @@ const raw = {
 	AsFunctionalComponent: '',
 	Constructable: '',
 	ConstructorOverloads: '',
-	Elements: '',
 	EmitsToProps: '',
 	EventArgs: '',
 	ExtractComponentContext: '',

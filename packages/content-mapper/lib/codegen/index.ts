@@ -22,6 +22,7 @@ import { generateScript } from './script';
 import { createStylePlugin } from './style';
 import { generateTemplate } from './template';
 import type { TsPiece } from './tsCode';
+import { typeAliasRef } from './writers';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
 export interface ServiceScript {
@@ -96,7 +97,7 @@ function useCodegen(
 			const instance = getTemplateVars()?.componentInstanceVars.get(node);
 			return instance && `typeof ${instance.hoistedVar ?? instance.instanceVar}`;
 		},
-		elementType: tag => `${names.Elements}['${tag}']`,
+		elementType: tag => `${typeAliasRef(names.Elements, getScriptLang(ir))}['${tag}']`,
 		slotOutletTypes(node) {
 			const outlet = getTemplateVars()?.slotVars.get(node);
 			return outlet && {

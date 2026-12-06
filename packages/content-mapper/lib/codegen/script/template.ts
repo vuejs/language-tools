@@ -1,6 +1,8 @@
 import { navigationFeatures } from '../../mappings/features';
+import { codeToString } from '../../types';
 import { names } from '../names';
-import type { TsCode } from '../tsCode';
+import { isSlice } from '../plugin';
+import type { TsCode, TsPiece } from '../tsCode';
 import {
 	asType,
 	asTypeCode,
@@ -34,6 +36,8 @@ export interface TemplateFunctionSlots {
 	templateContext: (readonly TsCode[])[];
 	/** Code in the template function, before the code of the template. */
 	templateBody: TsCode[];
+	/** Tag → element type maps of native elements; the first replaces the DOM one in this file. */
+	elements: (readonly TsCode[])[];
 }
 
 export interface TemplateTypeDeclaration {
@@ -80,6 +84,7 @@ export function* generateTemplate(
 
 	yield* options.slots.templateBody;
 	yield* options.templateCodes;
+	yield* generateElementsType(options);
 	for (const { name, code } of options.slots.templateTypes) {
 		yield* generateTypeAlias(name, scriptLang, function*() {
 			yield* code;
@@ -131,6 +136,34 @@ export function* generateTemplate(
 		used.push(name);
 	}
 	yield `void [${used.join(`, `)}]${endOfLine}`;
+}
+
+/**
+ * The element types that the template types read by `names.Elements` (`template.elementType`). Declared in the
+ * template function, where a declaration cannot name it, so that the declaration emitter writes the element types
+ * themselves.
+ */
+function* generateElementsType({ slots, scriptLang }: ScriptCodegenOptions): Generator<TsCode> {
+	const [elements] = slots.elements;
+	// the DOM map only when they read it, so that the generated code declares nothing that no code reads; the code of a
+	// plugin is placed in any case, as the code of each slot is
+	const typeCodes = [...slots.templateTypes.map(({ code }) => code), ...slots.templateDollars];
+	if (
+		!elements
+		&& !typeCodes.some(code =>
+			codeToString(code.filter((code): code is TsPiece => !isSlice(code))).includes(names.Elements)
+		)
+	) {
+		return;
+	}
+	yield* generateTypeAlias(names.Elements, scriptLang, function*() {
+		if (elements) {
+			yield* elements;
+		}
+		else {
+			yield `${names.SpreadMerge}<SVGElementTagNameMap, HTMLElementTagNameMap>`;
+		}
+	});
 }
 
 function* generateTemplateCtx(

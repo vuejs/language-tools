@@ -7,9 +7,9 @@ import { repositoryRoot, runTsc } from './utils.ts';
 
 let componentMetaEmitted: Map<string, string> | undefined;
 defineDtsEmitTests('component-meta', ['**/*.tsx'], emitted => componentMetaEmitted = emitted);
-// Open v4 bug (#6351): the declaration names the element type of a template ref through a global of the generated
-// code, which a consumer of the declaration does not have.
-test('content mapper declaration emit: the element type of a template ref is inlined', { expectFailure: true }, () => {
+// #6351: the declaration names the element type of a template ref itself, not an alias of the generated code, which a
+// consumer of the declaration does not have
+test('content mapper declaration emit: the element type of a template ref is inlined', () => {
 	const text = componentMetaEmitted!.get('template-refs/component.d.vue.ts');
 	assert.ok(text!.includes('container: HTMLDivElement;'));
 	assert.ok(!text!.includes('__VLS_Elements'));

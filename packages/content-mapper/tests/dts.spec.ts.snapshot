@@ -1100,7 +1100,7 @@ declare const __VLS_template: () => {
         default?: (props: {}) => any;
     };
     __VLS_TemplateRefs: {
-        container: __VLS_Elements['div'];
+        container: HTMLDivElement;
     };
 };
 type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
@@ -1328,7 +1328,7 @@ declare const __VLS_template: () => {
         }) => any;
     };
     __VLS_TemplateRefs: {
-        input: __VLS_Elements['input'];
+        input: HTMLInputElement;
     };
     __VLS_StyleModules: {
         $style: Record<string, string> & __VLS_PrettifyGlobal<{} & {

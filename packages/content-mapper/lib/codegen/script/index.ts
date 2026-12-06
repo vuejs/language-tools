@@ -9,7 +9,7 @@ import { names } from '../names';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { asType, endOfLine, isTsLang, newLine } from '../writers';
+import { asType, endOfLine, newLine } from '../writers';
 import type { ComponentSlots } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import {
@@ -61,8 +61,6 @@ export interface ScriptCodegenOptions {
 export interface ModuleSlots {
 	/** Statements at module scope, after the user's code. */
 	declarations: (readonly TsCode[])[];
-	/** Tag → element type maps of native elements; the first replaces the DOM one in this file. */
-	elements: (readonly TsCode[])[];
 	/** The exports of the component that each plugin sets. */
 	exports: ComponentExports[];
 }
@@ -336,21 +334,7 @@ function* generateWorker(
 	yield* generateDeclarations(options);
 }
 
-function* generateDeclarations({ slots, scriptLang }: ScriptCodegenOptions): Generator<TsCode> {
-	const [elements] = slots.elements;
-	// the element types that the template reads by `names.Elements`, as a module type that shadows the global one
-	if (elements) {
-		if (isTsLang(scriptLang)) {
-			yield `type ${names.Elements} = `;
-			yield* elements;
-			yield endOfLine;
-		}
-		else {
-			yield `/** @typedef {`;
-			yield* elements;
-			yield `} ${names.Elements} */${newLine}`;
-		}
-	}
+function* generateDeclarations({ slots }: ScriptCodegenOptions): Generator<TsCode> {
 	for (const declaration of slots.declarations) {
 		yield* declaration;
 		yield newLine;
