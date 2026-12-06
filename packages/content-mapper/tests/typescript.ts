@@ -1,5 +1,8 @@
+import { createRequire } from 'node:module';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
-import type { TypeScript } from '../lib/types';
+import type { TypeScript } from '../lib/types.js';
+
+const require = createRequire(import.meta.url);
 
 const { API: TypeScriptAPI }: { API: typeof API } = require('typescript/sync');
 let api: API | undefined;

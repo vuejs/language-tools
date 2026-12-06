@@ -1,9 +1,9 @@
 import type { VirtualCode } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
+import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
-import { loadTypeScript } from '@vue/content-mapper/typescript';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import { expect, test } from 'vitest';
-import { createVueLanguagePlugin } from '../lib/languagePlugin';
+import { createVueLanguagePlugin } from '../lib/languagePlugin.js';
 
 const fileName = '/project/src/Comp.vue';
 

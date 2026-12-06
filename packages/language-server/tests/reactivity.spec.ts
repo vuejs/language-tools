@@ -1,8 +1,9 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import type { ReactivityAnalysisResult } from '../lib/reactivity';
-import { getLanguageServer, testWorkspacePath } from './server';
+import type { ReactivityAnalysisResult } from '../lib/reactivity/index.js';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 const script = `import { computed, ref } from 'vue';
 const count = ref(0);
@@ -12,11 +13,11 @@ const double = computed(() => count.value * 2);
 test('reactivity analysis of a Vue file maps the dependents back to the SFC', async () => {
 	const content = `<script setup lang="ts">\n${script}</script>\n\n<template>{{ double }}</template>\n`;
 	const document = await open('tsconfigProject/fixture.vue', 'vue', content);
-	expect(slice(content, await analyze(document.uri, content.indexOf('count = ref') + 1))).toEqual({
+	assert.deepStrictEqual(slice(content, await analyze(document.uri, content.indexOf('count = ref') + 1)), {
 		dependencyRanges: [],
 		dependentRanges: ['count.value * 2'],
 	});
-	expect(slice(content, await analyze(document.uri, content.indexOf('* 2')))).toEqual({
+	assert.deepStrictEqual(slice(content, await analyze(document.uri, content.indexOf('* 2'))), {
 		dependencyRanges: ['count'],
 		dependentRanges: [],
 	});
@@ -32,16 +33,16 @@ watchEffect(() => el.value);
 <template><div ref="el"></div></template>
 `;
 	const document = await open('tsconfigProject/fixture.vue', 'vue', content);
-	expect(slice(content, await analyze(document.uri, content.indexOf('el = use')))).toEqual({
+	assert.deepStrictEqual(slice(content, await analyze(document.uri, content.indexOf('el = use'))), {
 		dependencyRanges: [],
 		dependentRanges: ['el.value'],
 	});
-	expect(await analyze(document.uri, content.indexOf('ref="el"'))).toBeFalsy();
+	assert.ok(!(await analyze(document.uri, content.indexOf('ref="el"'))));
 });
 
 test('reactivity analysis of a script the client sends', async () => {
 	const { uri } = await open('tsconfigProject/composable.ts', 'typescript', script);
-	expect(slice(script, await analyze(uri, script.indexOf('count = ref') + 1, script))).toEqual({
+	assert.deepStrictEqual(slice(script, await analyze(uri, script.indexOf('count = ref') + 1, script)), {
 		dependencyRanges: [],
 		dependentRanges: ['count.value * 2'],
 	});
@@ -50,7 +51,7 @@ test('reactivity analysis of a script the client sends', async () => {
 test('reactivity analysis of a script the TypeScript language server has another text of', async () => {
 	const content = `// edited\n${script}`;
 	const { uri } = await open('tsconfigProject/composable.ts', 'typescript', script);
-	expect(await analyze(uri, content.indexOf('count = ref') + 1, content)).toBeFalsy();
+	assert.ok(!(await analyze(uri, content.indexOf('count = ref') + 1, content)));
 });
 
 test('interpolation ranges cover the template interpolations', async () => {
@@ -60,7 +61,7 @@ test('interpolation ranges cover the template interpolations', async () => {
 	const ranges: [number, number][] = await server.vueserver.connection.sendRequest('vue/interpolationRanges', {
 		textDocument: { uri: document.uri },
 	});
-	expect(ranges.map(([start, end]) => content.slice(start, end))).toEqual([' foo ', ' bar + 1 ']);
+	assert.deepStrictEqual(ranges.map(([start, end]) => content.slice(start, end)), [' foo ', ' bar + 1 ']);
 });
 
 test('interpolation ranges cover every template interpolation and style v-bind() expression', async () => {
@@ -82,7 +83,7 @@ test('interpolation ranges cover every template interpolation and style v-bind()
 	const ranges: [number, number][] = await server.vueserver.connection.sendRequest('vue/interpolationRanges', {
 		textDocument: { uri: document.uri },
 	});
-	expect(ranges.map(([start, end]) => content.slice(start, end))).toEqual([
+	assert.deepStrictEqual(ranges.map(([start, end]) => content.slice(start, end)), [
 		' () => foo ',
 		'\n\t\tbar\n\t',
 		' baz\n\t',

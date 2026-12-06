@@ -1,10 +1,10 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { describe, expect, it } from 'vitest';
-import { createIRPipeline } from '../lib/ir/irPipeline';
-import { createVueSource } from '../lib/ir/vueSource';
-import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
-import type { VueCompilerOptions, VueFormatResult } from '../lib/types';
-import { createSnapshot, ts } from './typescript';
+import { createIRPipeline } from '../lib/ir/irPipeline.js';
+import { createVueSource } from '../lib/ir/vueSource.js';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
+import type { VueCompilerOptions, VueFormatResult } from '../lib/types.js';
+import { createSnapshot, ts } from './typescript.ts';
 
 const legacyMessage =
 	'VueLanguagePlugin functions are no longer supported; export `{ ir: … }` (see the @vue/content-mapper README)';

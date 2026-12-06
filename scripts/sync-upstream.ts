@@ -38,6 +38,10 @@ const upstream: Upstream = JSON.parse(readFileSync(upstreamPath, 'utf8'));
 const syncBranch = 'ci/sync-upstream';
 const botName = 'github-actions[bot]';
 
+// node reads `--test-update-snapshots` only before the file names, so it cannot be appended to `npm run test:grammar`
+const updateGrammarSnapshots = 'node --test --test-isolation=none --test-update-snapshots'
+	+ ' --import ./extensions/vscode/scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts';
+
 const sources: Source[] = [
 	{
 		name: 'html data',
@@ -53,7 +57,7 @@ const sources: Source[] = [
 			}
 		},
 		// The grammar snapshots then show what the fetched grammar changes in the highlighting.
-		whenTestsFail: () => succeeds('npm run test:grammar -- -u'),
+		whenTestsFail: () => succeeds(updateGrammarSnapshots),
 	},
 	{
 		// The Vue grammars are generated from extensions/vscode/vue.monogram.ts by Monogram, pinned to a commit.
@@ -70,7 +74,7 @@ const sources: Source[] = [
 			run('npm run gen:grammar');
 		},
 		// The grammar snapshots then show what the new Monogram changes in the highlighting.
-		whenTestsFail: () => succeeds('npm run test:grammar -- -u'),
+		whenTestsFail: () => succeeds(updateGrammarSnapshots),
 	},
 	{
 		name: 'adapted files',

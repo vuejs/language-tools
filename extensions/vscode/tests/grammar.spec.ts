@@ -1,14 +1,15 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { generateArtifacts } from '../scripts/generate-grammar';
-import { createGrammarSvg } from './grammarSvg';
+import { describe, it } from 'node:test';
+import { generateArtifacts } from '../scripts/generate-grammar.ts';
+import { createGrammarSvg } from './grammarSvg.ts';
 
-const fixturesDir = path.resolve(__dirname, './grammarFixtures');
-const snapshotsDir = path.resolve(__dirname, './__snapshots__/grammar');
-const packageJsonPath = path.resolve(__dirname, '../package.json');
-const root = path.resolve(__dirname, '../../..');
+const fixturesDir = path.resolve(import.meta.dirname, './grammarFixtures');
+const snapshotsDir = path.resolve(import.meta.dirname, './__snapshots__/grammar');
+const packageJsonPath = path.resolve(import.meta.dirname, '../package.json');
+const root = path.resolve(import.meta.dirname, '../../..');
 
 // Every fixture is drawn the way VS Code draws it: with the grammars VS Code ships for the embedded languages
 // (without them a `<template>` body or a `<script>` body has no scopes of its own, and nothing to look at).
@@ -35,7 +36,7 @@ const fixtures = fs.readdirSync(fixturesDir, { recursive: true, encoding: 'utf8'
 describe('grammar', async () => {
 	const { render } = await createGrammarSvg(packageJsonPath, {
 		themes: ['dark_modern', 'light_modern'],
-		themesDir: path.resolve(__dirname, './themes'),
+		themesDir: path.resolve(import.meta.dirname, './themes'),
 		hostScopes,
 		extraGrammarPaths: upstream.fetched
 			.filter(({ file }) => file.endsWith('.tmLanguage.json'))
@@ -47,7 +48,13 @@ describe('grammar', async () => {
 			const { svg, scopes } = await render(path.resolve(fixturesDir, fixture), fixture);
 
 			// The snapshot is the picture: it changes only when a colour or a font style does.
-			await expect(svg).toMatchFileSnapshot(path.resolve(snapshotsDir, `${fixture}.svg`));
+			// `--test-update-snapshots` rewrites the recorded pictures
+			const snapshotFile = path.resolve(snapshotsDir, `${fixture}.svg`);
+			if (process.execArgv.includes('--test-update-snapshots')) {
+				fs.mkdirSync(path.dirname(snapshotFile), { recursive: true });
+				fs.writeFileSync(snapshotFile, svg);
+			}
+			assert.strictEqual(svg, fs.readFileSync(snapshotFile, 'utf8'));
 
 			// To see WHY a colour is what it is, run with GRAMMAR_SCOPES=1: every token's scope stack is
 			// written next to the picture (git-ignored, not compared).
@@ -65,20 +72,24 @@ describe('grammar', async () => {
 // pin without re-running `npm run gen:grammar` fails here. Structural compare ignores `dprint`
 // formatting (and the language config's `// …` JSONC comments, dropped by generation).
 describe('generated artifacts are in sync with source', () => {
-	const extensionRoot = path.resolve(__dirname, '..');
+	const extensionRoot = path.resolve(import.meta.dirname, '..');
 	const stripJsonComments = (text: string) => text.replace(/^\s*\/\/.*$/gm, '');
 
 	for (const [relPath, artifact] of Object.entries(generateArtifacts())) {
 		it(relPath, () => {
 			const committed = JSON.parse(stripJsonComments(fs.readFileSync(path.resolve(extensionRoot, relPath), 'utf8')));
-			expect(committed).toEqual(artifact);
+			assert.deepStrictEqual(committed, artifact);
 		});
 	}
 });
 
 it('component tags exclude exactly the native tags of the Vue compiler', () => {
 	const require = createRequire(import.meta.url);
-	const sharedPath = require.resolve('@vue/shared', { paths: [require.resolve('@vue/content-mapper')] });
+	// through the dependencies as declared: the extension depends on the language server, that on the content mapper
+	const contentMapperPath = require.resolve('@vue/content-mapper', {
+		paths: [require.resolve('@vue/language-server')],
+	});
+	const sharedPath = require.resolve('@vue/shared', { paths: [contentMapperPath] });
 	const sharedSource = fs.readFileSync(sharedPath.replace(/index\.js$/, 'dist/shared.cjs.js'), 'utf8');
 	const nativeTags = new Set(
 		['HTML_TAGS', 'SVG_TAGS', 'MATH_TAGS'].flatMap(name =>
@@ -88,12 +99,14 @@ it('component tags exclude exactly the native tags of the Vue compiler', () => {
 	// not a native tag, but the compiler resolves it as a slot outlet before checking for components
 	nativeTags.add('slot');
 
-	const grammar = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../syntaxes/vue.tmLanguage.json'), 'utf8'));
+	const grammar = JSON.parse(
+		fs.readFileSync(path.resolve(import.meta.dirname, '../syntaxes/vue.tmLanguage.json'), 'utf8'),
+	);
 	const rules = Object.values<any>(grammar.repository)
 		.filter(rule => JSON.stringify(rule.beginCaptures ?? {}).includes('support.class.component.vue'));
-	expect(rules.length).toBeGreaterThan(0);
+	assert.ok(rules.length > 0);
 	for (const rule of rules) {
 		const excluded: string[] = rule.begin.match(/\(\?!\(\?:([^)]+)\)/)[1].split('|');
-		expect(new Set(excluded)).toEqual(nativeTags);
+		assert.deepStrictEqual(new Set(excluded), nativeTags);
 	}
 });

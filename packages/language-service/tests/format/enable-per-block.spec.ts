@@ -1,4 +1,4 @@
-import { defineFormatTest } from '../utils/format';
+import { defineFormatTest } from '../utils/format.ts';
 
 const snippet = `
 <template>
@@ -72,7 +72,7 @@ body {
 };
 
 for (const [setting, { description, output, formatsTypeScript }] of Object.entries(units)) {
-	const title = '#' + __filename.split('.')[0];
+	const title = '#' + import.meta.filename.split('.')[0];
 	defineFormatTest({
 		title: title + ' (' + description + ')',
 		languageId: 'vue',

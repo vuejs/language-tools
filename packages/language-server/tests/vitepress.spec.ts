@@ -1,10 +1,11 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('.vue.md files are VitePress pages and plain .md files get no Vue language features', async () => {
-	expect(await completionLabels('content-mapper-vitepress/main.vue.md')).toContain('div');
-	expect(await completionLabels('content-mapper-vitepress/plain.md')).toEqual([]);
+	assert.ok((await completionLabels('content-mapper-vitepress/main.vue.md')).includes('div'));
+	assert.deepStrictEqual(await completionLabels('content-mapper-vitepress/plain.md'), []);
 });
 
 async function completionLabels(file: string) {

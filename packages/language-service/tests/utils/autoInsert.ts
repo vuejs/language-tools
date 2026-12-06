@@ -5,13 +5,14 @@ import {
 	type LanguagePlugin,
 	type LanguageServicePlugin,
 } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
+import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
-import { loadTypeScript } from '@vue/content-mapper/typescript';
-import { describe, expect, it } from 'vitest';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
-import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../..';
-import { createTestEnvironment } from './environment';
+import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../../index.js';
+import { createTestEnvironment } from './environment.ts';
 
 export function createAutoInserter(
 	languages: LanguagePlugin<URI>[],
@@ -89,7 +90,7 @@ export function defineAutoInsertTest(options: {
 				options.languageId,
 				options.cursor,
 			);
-			expect(snippet).toBe(options.output);
+			assert.strictEqual(snippet, options.output);
 		});
 	});
 }

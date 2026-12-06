@@ -1,17 +1,20 @@
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
-import { generateServiceScript } from '../lib/codegen';
-import type { CodegenPlugin } from '../lib/codegen/plugin';
-import { createIRPipeline } from '../lib/ir/irPipeline';
-import { createVueSource, type VueSource } from '../lib/ir/vueSource';
-import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets';
-import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
-import { buildMappings } from '../lib/result/tsCodeMappings';
-import { codeToString, type VueCompilerOptions } from '../lib/types';
-import { loadTypeScript } from '../lib/typescript/loadTypeScript';
+import { generateServiceScript } from '../lib/codegen/index.js';
+import type { CodegenPlugin } from '../lib/codegen/plugin.js';
+import { createIRPipeline } from '../lib/ir/irPipeline.js';
+import { createVueSource, type VueSource } from '../lib/ir/vueSource.js';
+import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets.js';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
+import { buildMappings } from '../lib/result/tsCodeMappings.js';
+import { codeToString, type VueCompilerOptions } from '../lib/types.js';
+import { loadTypeScript } from '../lib/typescript/loadTypeScript.js';
 
-export const repositoryRoot = path.resolve(__dirname, '../../..');
+const require = createRequire(import.meta.url);
+
+export const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
 
 /** The TS 7.1 installation of the test workspace, which every test runs. */
 export const typescriptPackageJsonPath = require.resolve('typescript/package.json', {

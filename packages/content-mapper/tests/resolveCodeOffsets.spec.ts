@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets';
-import type { CodePiece, IR, IRBlock, VueCodeMarker } from '../lib/types';
+import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets.js';
+import type { CodePiece, IR, IRBlock, VueCodeMarker } from '../lib/types.js';
 
 function block(name: string, offset: number, content = 'abcdefgh') {
 	return { name, offset, content } as IRBlock;

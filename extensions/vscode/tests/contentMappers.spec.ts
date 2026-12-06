@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { createInferredContentMapperContributions, inferredContentMappers } from '../src/contentMappers';
+import { createInferredContentMapperContributions, inferredContentMappers } from '../src/contentMappers.ts';
 
 const extensionPath = path.resolve('/extension');
 

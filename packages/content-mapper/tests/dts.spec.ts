@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { repositoryRoot, runTsc } from './utils';
+import { repositoryRoot, runTsc } from './utils.ts';
 
 let componentMetaEmitted: Map<string, string> | undefined;
 defineDtsEmitTests('component-meta', ['**/*.tsx'], emitted => componentMetaEmitted = emitted);

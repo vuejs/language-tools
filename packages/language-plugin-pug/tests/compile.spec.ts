@@ -1,8 +1,9 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { createIRPipeline, getDefaultCompilerOptions, type TypeScript } from '@vue/content-mapper';
 import { compile as compilePug, type CompileResult } from 'muggle-pug';
-import { describe, expect, it } from 'vitest';
-import * as pug from '../index';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import * as pug from '../index.js';
 
 function compile(source: string, options: CompilerDOM.CompilerOptions = {}) {
 	const pipeline = createIRPipeline({} as TypeScript, {
@@ -50,39 +51,39 @@ describe('pug template compiler', () => {
 			`  p(v-if="ok") x`,
 		].join('\n');
 		const { ast, errors } = compile(source);
-		expect(errors).toEqual([]);
+		assert.deepStrictEqual(errors, []);
 
 		const div = element(ast, 'div');
-		expect(div.loc.start.offset).toBe(0);
+		assert.strictEqual(div.loc.start.offset, 0);
 		const [attr, title, click] = div.props as [
 			CompilerDOM.AttributeNode,
 			CompilerDOM.DirectiveNode,
 			CompilerDOM.DirectiveNode,
 		];
-		expect(attr.loc.start.offset).toBe(source.indexOf('class'));
-		expect(attr.nameLoc.start.offset).toBe(source.indexOf('class'));
-		expect(attr.value!.loc.start.offset).toBe(source.indexOf('"a"'));
-		expect((title.arg as CompilerDOM.SimpleExpressionNode).loc.start.offset).toBe(source.indexOf('title'));
-		expect(title.exp!.loc.start.offset).toBe(source.indexOf('msg'));
-		expect(title.exp!.loc.end.offset).toBe(source.indexOf('msg') + 3);
-		expect(click.exp!.loc.start.offset).toBe(source.indexOf('go'));
+		assert.strictEqual(attr.loc.start.offset, source.indexOf('class'));
+		assert.strictEqual(attr.nameLoc.start.offset, source.indexOf('class'));
+		assert.strictEqual(attr.value!.loc.start.offset, source.indexOf('"a"'));
+		assert.strictEqual((title.arg as CompilerDOM.SimpleExpressionNode).loc.start.offset, source.indexOf('title'));
+		assert.strictEqual(title.exp!.loc.start.offset, source.indexOf('msg'));
+		assert.strictEqual(title.exp!.loc.end.offset, source.indexOf('msg') + 3);
+		assert.strictEqual(click.exp!.loc.start.offset, source.indexOf('go'));
 
 		const span = element(ast, 'span');
-		expect(span.loc.start.offset).toBe(source.indexOf('span'));
+		assert.strictEqual(span.loc.start.offset, source.indexOf('span'));
 		const interpolation = span.children[0] as CompilerDOM.InterpolationNode;
-		expect(interpolation.content.loc.start.offset).toBe(source.indexOf('count'));
+		assert.strictEqual(interpolation.content.loc.start.offset, source.indexOf('count'));
 
 		const p = element(ast, 'p');
-		expect(p.loc.start.offset).toBe(source.indexOf('p('));
+		assert.strictEqual(p.loc.start.offset, source.indexOf('p('));
 		const ifNode = ast.children[0]!.type === CompilerDOM.NodeTypes.ELEMENT
 			? (ast.children[0] as CompilerDOM.ElementNode).children.find(child => child.type === CompilerDOM.NodeTypes.IF)
 			: undefined;
-		expect((ifNode as CompilerDOM.IfNode).branches[0]!.condition!.loc.start.offset).toBe(source.indexOf('ok'));
+		assert.strictEqual((ifNode as CompilerDOM.IfNode).branches[0]!.condition!.loc.start.offset, source.indexOf('ok'));
 	});
 
 	it('gives errors at the offsets of the pug source', () => {
 		const source = `div\n  p(v-if)`;
-		expect(compile(source).errors.map(errorLoc)).toEqual([
+		assert.deepStrictEqual(compile(source).errors.map(errorLoc), [
 			[CompilerDOM.ErrorCodes.X_V_IF_NO_EXPRESSION, source.indexOf('v-if'), source.indexOf('v-if') + 4],
 		]);
 	});
@@ -91,7 +92,7 @@ describe('pug template compiler', () => {
 		// the compiler only warns of deprecations in compat mode
 		const warned = `div\n  em(v-if="a" v-for="n in b")`;
 		const { warnings } = compile(warned, { compatConfig: { MODE: 2 } });
-		expect(warnings.map(warning => [warning.loc?.start.offset, warning.loc?.end.offset])).toEqual([
+		assert.deepStrictEqual(warnings.map(warning => [warning.loc?.start.offset, warning.loc?.end.offset]), [
 			[warned.indexOf('em'), warned.length],
 		]);
 	});
@@ -101,26 +102,26 @@ describe('pug template compiler', () => {
 		const source = `div.foo(class="bar")`;
 		const htmlErrors: (number | string)[] = [];
 		CompilerDOM.parse(toString(compilePug(source).pieces, source), { onError: error => htmlErrors.push(error.code) });
-		expect(htmlErrors).toEqual([CompilerDOM.ErrorCodes.DUPLICATE_ATTRIBUTE]);
+		assert.deepStrictEqual(htmlErrors, [CompilerDOM.ErrorCodes.DUPLICATE_ATTRIBUTE]);
 
-		expect(compile(source).errors).toEqual([]);
+		assert.deepStrictEqual(compile(source).errors, []);
 	});
 
 	// #118 with CRLF line ends
 	it('keeps the name of a multiline attribute with CRLF line ends', () => {
 		const source = ['div(', `  :class="[ \\`, `    'a', \\`, `  ]"`, ') Foo'].join('\r\n');
 		const div = element(compile(source).ast, 'div');
-		expect(div.props.map(prop => prop.name)).toEqual(['bind']);
+		assert.deepStrictEqual(div.props.map(prop => prop.name), ['bind']);
 	});
 
 	// #13
 	it('does not report a v-else without a value', () => {
-		expect(compile(`div(v-if="a")\ndiv(v-else)`).errors).toEqual([]);
+		assert.deepStrictEqual(compile(`div(v-if="a")\ndiv(v-else)`).errors, []);
 	});
 
 	// #721
 	it('does not report a v-model of an element of a block expansion', () => {
-		expect(compile(`table: tr: td: input(v-model="name")`).errors).toEqual([]);
+		assert.deepStrictEqual(compile(`table: tr: td: input(v-model="name")`).errors, []);
 	});
 
 	// #1767: the value of a class literal is `.foo`, its `.` in place of the opening quote
@@ -130,29 +131,33 @@ describe('pug template compiler', () => {
 			const { loc } = ((child as CompilerDOM.ElementNode).props[0] as CompilerDOM.AttributeNode).value!;
 			return [loc.start.offset, loc.end.offset];
 		});
-		expect(ranges).toEqual([[0, 4], [8, 12]]);
+		assert.deepStrictEqual(ranges, [[0, 4], [8, 12]]);
 	});
 
 	it('gives an offset of several sources the greatest', () => {
 		// the generated `</div>` maps to the start of the element and to the end of its children
 		const source = `div\n  p x`;
 		const div = element(compile(source).ast, 'div');
-		expect(div.loc.end.offset).toBe(source.length);
+		assert.strictEqual(div.loc.end.offset, source.length);
 	});
 
-	it.each([
-		`div(class="a" :title="msg" @click="go")\n  span {{ count }}\n  p(v-if="ok") x`,
-		`div.foo(class="bar")`,
-		`div\n  p(v-if)`,
-		`div(disabled)`,
-		`div #[span x] y`,
-		`ul\n  li(v-for="item in items" :key="item") {{ item }}`,
-		`template(#default="{ a }")\n  | {{ a }}`,
-	])('gives the locations of %j', source => {
-		const { ast, errors, warnings } = compile(source);
-		expect({ locations: locations(ast), errors: errors.map(errorLoc), warnings: warnings.map(errorLoc) })
-			.toMatchSnapshot();
-	});
+	for (
+		const source of [
+			`div(class="a" :title="msg" @click="go")\n  span {{ count }}\n  p(v-if="ok") x`,
+			`div.foo(class="bar")`,
+			`div\n  p(v-if)`,
+			`div(disabled)`,
+			`div #[span x] y`,
+			`ul\n  li(v-for="item in items" :key="item") {{ item }}`,
+			`template(#default="{ a }")\n  | {{ a }}`,
+		]
+	) {
+		it(`gives the locations of ${JSON.stringify(source)}`, t => {
+			const { ast, errors, warnings } = compile(source);
+			// recorded in compile.spec.ts.snapshot (`--test-update-snapshots` rewrites it)
+			t.assert.snapshot({ locations: locations(ast), errors: errors.map(errorLoc), warnings: warnings.map(errorLoc) });
+		});
+	}
 });
 
 function toString(pieces: CompileResult['pieces'], pug: string) {
@@ -164,34 +169,36 @@ function toString(pieces: CompileResult['pieces'], pug: string) {
 // Open v4 bug (owner: muggle-pug): a mixin is compiled where it is defined and a call compiles to nothing, so the
 // body is not checked in the scope of its call (#6369).
 describe('mixins', () => {
-	it.fails('expands a mixin where it is called', () => {
+	it('expands a mixin where it is called', { expectFailure: true }, () => {
 		const { ast, errors } = compile(
 			'mixin row\n  span {{ item }}\n\ndiv\n  template(v-for="item in items")\n    +row\n',
 		);
-		expect(errors).toEqual([]);
+		assert.deepStrictEqual(errors, []);
 		// the definition itself is not emitted, only the expansion inside the loop
-		expect(shape(ast)).toBe('<div><template v-for="item in items"><span>{{item}}</span></template></div>');
+		assert.strictEqual(shape(ast), '<div><template v-for="item in items"><span>{{item}}</span></template></div>');
 	});
 
-	it.fails('expands a mixin once per call', () => {
-		expect(shape(compile('mixin row\n  span a\n\ndiv\n  +row\n  +row\n').ast))
-			.toBe('<div><span>a</span><span>a</span></div>');
+	it('expands a mixin once per call', { expectFailure: true }, () => {
+		assert.strictEqual(
+			shape(compile('mixin row\n  span a\n\ndiv\n  +row\n  +row\n').ast),
+			'<div><span>a</span><span>a</span></div>',
+		);
 	});
 
 	it('emits the definition of a mixin that is never called', () => {
-		expect(shape(compile('mixin row\n  span {{ item }}\n').ast)).toBe('<span>{{item}}</span>');
+		assert.strictEqual(shape(compile('mixin row\n  span {{ item }}\n').ast), '<span>{{item}}</span>');
 	});
 
-	it.fails('places the block of a call where the mixin uses `block`', () => {
+	it('places the block of a call where the mixin uses `block`', { expectFailure: true }, () => {
 		const { ast, errors } = compile('mixin card\n  section\n    block\n\ndiv\n  +card\n    span {{ item }}\n');
-		expect(errors).toEqual([]);
-		expect(shape(ast)).toBe('<div><section><span>{{item}}</span></section></div>');
+		assert.deepStrictEqual(errors, []);
+		assert.strictEqual(shape(ast), '<div><section><span>{{item}}</span></section></div>');
 	});
 
-	it.fails('does not expand a recursive mixin forever', () => {
+	it('does not expand a recursive mixin forever', { expectFailure: true }, () => {
 		const { ast, errors } = compile('mixin tree\n  li\n    +tree\n\nul\n  +tree\n');
-		expect(errors).toEqual([]);
-		expect(shape(ast)).toBe('<ul><li></li></ul>');
+		assert.deepStrictEqual(errors, []);
+		assert.strictEqual(shape(ast), '<ul><li></li></ul>');
 	});
 });
 

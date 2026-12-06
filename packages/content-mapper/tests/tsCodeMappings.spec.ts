@@ -1,10 +1,10 @@
 import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
-import { type CodeBoundary, mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode';
-import { completionFeatures, navigationFeatures } from '../lib/mappings/features';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy, SpanMapKind } from '../lib/protocol';
-import { buildDiagnosticDirectives, buildMappings } from '../lib/result/tsCodeMappings';
-import type { IR, IRBlock, VueCodeMarker } from '../lib/types';
+import { type CodeBoundary, mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode.js';
+import { completionFeatures, navigationFeatures } from '../lib/mappings/features.js';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy, SpanMapKind } from '../lib/protocol.js';
+import { buildDiagnosticDirectives, buildMappings } from '../lib/result/tsCodeMappings.js';
+import type { IR, IRBlock, VueCodeMarker } from '../lib/types.js';
 
 // long enough for the offsets of the pieces below: a mapped piece is a range of its source
 const content = ' '.repeat(200);

@@ -1,24 +1,25 @@
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { createVueLanguagePlugin, type VueVirtualCode } from '@vue/language-service';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { afterAll, beforeAll, expect, test } from 'vitest';
-import { type LspServer, startLspServer } from '../../content-mapper/tests/lsp';
-import { connectTypeScriptProjectResolver, type TypeScriptProjectResolver } from '../lib/typescriptProject';
-import { testWorkspacePath, typescriptPackageJsonPath } from './server';
+import { type LspServer, startLspServer } from '../../content-mapper/tests/lsp.ts';
+import { connectTypeScriptProjectResolver, type TypeScriptProjectResolver } from '../lib/typescriptProject.js';
+import { testWorkspacePath, typescriptPackageJsonPath } from './server.ts';
 
 let server: LspServer;
 let resolver: TypeScriptProjectResolver;
 
-beforeAll(async () => {
+before(async () => {
 	server = await startLspServer(testWorkspacePath);
 	const { pipe } = await server.request<{ pipe: string }>('custom/initializeAPISession', {});
 	resolver = await connectTypeScriptProjectResolver(pipe, typescriptPackageJsonPath);
 });
 
-afterAll(() => {
+after(() => {
 	resolver?.dispose();
 	server?.close();
 });
@@ -30,8 +31,8 @@ function fileName(file: string) {
 
 async function expectConfigFileName(file: string, expected: string) {
 	const configFileName = (await resolver.getProject(fileName(file)))?.configFileName;
-	expect(configFileName).toBeDefined();
-	expect(path.relative(configFileName!, path.join(testWorkspacePath, expected))).toBe('');
+	assert.notStrictEqual(configFileName, undefined);
+	assert.strictEqual(path.relative(configFileName!, path.join(testWorkspacePath, expected)), '');
 }
 
 test('a file imported from outside include belongs to the importing project', async () => {
@@ -58,7 +59,7 @@ test('an own contentMappers array replaces the inherited one', async () => {
 
 test('a project carries the contentMappers inherited through extends', async () => {
 	const project = await resolver.getProject(fileName('tsconfigContentMappers/fixture.vue.md'));
-	expect(project?.contentMappers).toEqual([
+	assert.deepStrictEqual(project?.contentMappers, [
 		{ package: '@vue/content-mapper', extensions: ['.vue'] },
 		{ package: '@vue/content-mapper', extensions: ['.vue.md'], options: { format: 'vitepress' } },
 	]);
@@ -70,7 +71,7 @@ test('an inferred project has no config file and no content mappers', async () =
 		const file = path.join(dir, 'a.ts');
 		fs.writeFileSync(file, 'export {};');
 		const project = await resolver.getProject(file.replace(/\\/g, '/'));
-		expect(project).toEqual({ configFileName: undefined, contentMappers: undefined });
+		assert.deepStrictEqual(project, { configFileName: undefined, contentMappers: undefined });
 	}
 	finally {
 		fs.rmSync(dir, { recursive: true, force: true });
@@ -92,18 +93,18 @@ test('after invalidate, a config change the TypeScript language server was told 
 				.map(entry => entry.extensions);
 		writeConfig('.a');
 		fs.writeFileSync(file, 'export {};');
-		expect(await getExtensions()).toEqual([['.a']]);
+		assert.deepStrictEqual(await getExtensions(), [['.a']]);
 
 		writeConfig('.b');
 		// the TypeScript language server does not watch files itself and the API cannot tell it about changes
 		resolver.invalidate();
-		expect(await getExtensions()).toEqual([['.a']]);
+		assert.deepStrictEqual(await getExtensions(), [['.a']]);
 
 		server.notify('workspace/didChangeWatchedFiles', { changes: [{ uri: pathToFileURL(tsconfig).href, type: 2 }] });
 		// a round trip on the same connection guarantees the notification was read before the API is asked
 		await server.request('vue/sync', {}).catch(() => {});
 		resolver.invalidate();
-		expect(await getExtensions()).toEqual([['.b']]);
+		assert.deepStrictEqual(await getExtensions(), [['.b']]);
 	}
 	finally {
 		fs.rmSync(dir, { recursive: true, force: true });
@@ -129,21 +130,21 @@ test('auto-import components are reused across edits to the requesting file unti
 		write('a.ts', 'export {};\n');
 		writeComponent('foo.ts', 'Foo');
 		const components = await resolver.getAutoImportComponents(toFileName('a.ts'));
-		expect(components?.map(component => component.name)).toEqual(['Foo']);
+		assert.deepStrictEqual(components?.map(component => component.name), ['Foo']);
 
 		writeComponent('bar.ts', 'Bar');
 		// a round trip on the same connection guarantees the notifications were read before the API is asked
 		await server.request('vue/sync', {}).catch(() => {});
 		resolver.fileChanged(toFileName('a.ts'));
-		expect(await resolver.getAutoImportComponents(toFileName('a.ts'))).toBe(components);
+		assert.strictEqual(await resolver.getAutoImportComponents(toFileName('a.ts')), components);
 		resolver.fileChanged(toFileName('bar.ts'));
-		expect(await getNames()).toEqual(['Bar', 'Foo']);
+		assert.deepStrictEqual(await getNames(), ['Bar', 'Foo']);
 
 		writeComponent('foo.ts', 'Baz');
 		await server.request('vue/sync', {}).catch(() => {});
-		expect(await getNames()).toEqual(['Bar', 'Foo']);
+		assert.deepStrictEqual(await getNames(), ['Bar', 'Foo']);
 		resolver.invalidate();
-		expect(await getNames()).toEqual(['Bar', 'Baz']);
+		assert.deepStrictEqual(await getNames(), ['Bar', 'Baz']);
 	}
 	finally {
 		fs.rmSync(dir, { recursive: true, force: true });
@@ -157,12 +158,12 @@ test('a change to a file that cannot export components keeps the auto-import com
 		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
 		fs.writeFileSync(path.join(dir, 'a.ts'), 'export {};\n');
 		const components = await resolver.getAutoImportComponents(toFileName('a.ts'));
-		expect(components).toBeDefined();
+		assert.notStrictEqual(components, undefined);
 
 		resolver.fileChanged(toFileName('notes.md'));
-		expect(await resolver.getAutoImportComponents(toFileName('a.ts'))).toBe(components);
+		assert.strictEqual(await resolver.getAutoImportComponents(toFileName('a.ts')), components);
 		resolver.fileChanged(toFileName('b.ts'));
-		expect(await resolver.getAutoImportComponents(toFileName('a.ts'))).not.toBe(components);
+		assert.notStrictEqual(await resolver.getAutoImportComponents(toFileName('a.ts')), components);
 	}
 	finally {
 		fs.rmSync(dir, { recursive: true, force: true });
@@ -170,27 +171,27 @@ test('a change to a file that cannot export components keeps the auto-import com
 });
 
 test('a .vue file no content mapper covers has no project', async () => {
-	expect(await resolver.getProject(fileName('fixture.vue'))).toBeUndefined();
+	assert.strictEqual(await resolver.getProject(fileName('fixture.vue')), undefined);
 });
 
 test('element names come from the intrinsic elements of Vue', async () => {
 	const elementNames = await resolver.getElementNames(...vueFile('tsconfigProject/empty.vue'));
-	expect(elementNames).toContain('div');
-	expect(elementNames).toContain('svg');
+	assert.ok(elementNames!.includes('div'));
+	assert.ok(elementNames!.includes('svg'));
 });
 
 test('a .vue file no content mapper covers has no element names', async () => {
-	expect(await resolver.getElementNames(...vueFile('fixture.vue'))).toBeUndefined();
+	assert.strictEqual(await resolver.getElementNames(...vueFile('fixture.vue')), undefined);
 });
 
 test('directive names come from the global directives of Vue', async () => {
 	const directives = await resolver.getComponentDirectives(...vueFile('tsconfigProject/empty.vue'));
-	expect(directives).toContain('vShow');
-	expect(directives).not.toContain('Transition');
+	assert.ok(directives!.includes('vShow'));
+	assert.ok(!directives!.includes('Transition'));
 });
 
 test('a .vue file no content mapper covers has no directive names', async () => {
-	expect(await resolver.getComponentDirectives(...vueFile('fixture.vue'))).toBeUndefined();
+	assert.strictEqual(await resolver.getComponentDirectives(...vueFile('fixture.vue')), undefined);
 });
 
 /** A workspace Vue file name and its virtual code, as the language server passes them. */

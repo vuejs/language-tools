@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
+import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 const fixtureDir = path.join(repositoryRoot, 'test-workspace/content-mapper-pug');
 const fileName = 'Issues.vue';

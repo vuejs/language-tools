@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
+import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 const configFileNames = [
 	'test-workspace/content-mapper/tsconfig.json',

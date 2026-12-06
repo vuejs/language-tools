@@ -1,29 +1,30 @@
 import type { Location, TextDocument } from '@volar/language-server';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { formatLocations, getLanguageServer, testWorkspacePath } from './server';
+import { formatLocations, getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('TS to vue: default import name', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture1.ts', 'typescript', `import C|omponent from './empty.vue';`),
-	).toEqual(['tsconfigProject/empty.vue:0:0-0:0']);
+		['tsconfigProject/empty.vue:0:0-0:0'],
+	);
 });
 
 test('TS to vue: module specifier', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture2.ts', 'typescript', `import Component from '|./empty.vue';`),
-	).toMatchInlineSnapshot(`
 		[
-		  "tsconfigProject/empty.vue:0:0-0:0",
-		]
-	`);
+			'tsconfigProject/empty.vue:0:0-0:0',
+		],
+	);
 });
 
 test('Alias path', async () => {
 	await prepareDocument('tsconfigProject/foo.ts', 'typescript', `export const foo = 'foo';`);
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -33,24 +34,24 @@ test('Alias path', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  "tsconfigProject/foo.ts:0:13-0:16",
-		]
-	`);
+			'tsconfigProject/foo.ts:0:13-0:16',
+		],
+	);
 });
 
 // Waits on TypeScript resolving the definition of a module specifier through `paths` when it leads to a file of a
 // content mapper (upstream ask TS-4): the program resolves it, and the definition of the same specifier as a relative
 // path or of the default import name leads to the file. Exit: these pass once TypeScript resolves it.
-test.fails('TS to vue: module specifier through a path alias', async () => {
-	expect(
+test('TS to vue: module specifier through a path alias', { expectFailure: true }, async () => {
+	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture3.ts', 'typescript', `import Component from '|@/empty.vue';`),
-	).toEqual(['tsconfigProject/empty.vue:0:0-0:0']);
+		['tsconfigProject/empty.vue:0:0-0:0'],
+	);
 });
 
 // Waits on TS-4, as above.
-test.fails('#2600', async () => {
+test('#2600', { expectFailure: true }, async () => {
 	await prepareDocument(
 		'tsconfigProject/foo.vue',
 		'vue',
@@ -64,7 +65,7 @@ test.fails('#2600', async () => {
 		</script>
 	`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -74,12 +75,13 @@ test.fails('#2600', async () => {
 			</script>
 		`,
 		),
-	).toEqual(['tsconfigProject/foo.vue:0:0-0:0']);
+		['tsconfigProject/foo.vue:0:0-0:0'],
+	);
 });
 
 test('Vue to vue: module specifier', async () => {
 	await prepareDocument('tsconfigProject/foo.vue', 'vue', `<script lang="ts">\nexport default {};\n</script>\n`);
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -89,28 +91,29 @@ test('Vue to vue: module specifier', async () => {
 			</script>
 		`,
 		),
-	).toEqual(['tsconfigProject/foo.vue:0:0-0:0']);
+		['tsconfigProject/foo.vue:0:0-0:0'],
+	);
 });
 
 test('global component tags lead to the file declaring the component', async () => {
-	expect(await requestVueDefinitions('ParentGlobal.vue', '<GlobalChild', 1)).toEqual(['Child.vue 0:0-0:0']);
-	expect(await requestVueDefinitions('ParentGlobal.vue', '<GlobalTsChild', 1)).toEqual([
+	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalChild', 1), ['Child.vue 0:0-0:0']);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalTsChild', 1), [
 		'tsChild.ts 2:13-2:20',
 	]);
-	expect(await requestVueDefinitions('ParentGlobal.vue', '</GlobalTsChild', 2)).toEqual([
+	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '</GlobalTsChild', 2), [
 		'tsChild.ts 2:13-2:20',
 	]);
-	expect(await requestVueDefinitions('ParentNamespace.vue', '<Foo.Bar', 5)).toEqual(['Child.vue 0:0-0:0']);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentNamespace.vue', '<Foo.Bar', 5), ['Child.vue 0:0-0:0']);
 });
 
 test('component tags declared in the file itself have no definition from the Vue language server', async () => {
-	expect(await requestVueDefinitions('ParentLocal.vue', '<Local', 1)).toEqual([]);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentLocal.vue', '<Local', 1), []);
 	// not the global component of the same name
-	expect(await requestVueDefinitions('ParentShadow.vue', '<GlobalChild', 1)).toEqual([]);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentShadow.vue', '<GlobalChild', 1), []);
 });
 
 test('component tags lead to the component of the binding the template checks against', async () => {
-	expect(await requestVueDefinitions('ParentCasing.vue', '<loading', 1)).toEqual(['Child.vue 0:0-0:0']);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentCasing.vue', '<loading', 1), ['Child.vue 0:0-0:0']);
 });
 
 /** The Vue language server's definitions at `search` + `delta` of a file in `hoverComponentMeta`, as it is on disk. */
@@ -139,7 +142,7 @@ test('#6252', async () => {
 		`import Foo from './empty.vue'; export { Foo };`,
 	);
 
-	expect(
+	assert.deepStrictEqual(
 		await requestDefinition(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -152,7 +155,8 @@ test('#6252', async () => {
 			</template>
 		`,
 		),
-	).toEqual(['tsconfigProject/empty.vue:0:0-0:0']);
+		['tsconfigProject/empty.vue:0:0-0:0'],
+	);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -181,19 +185,20 @@ div { color: v-bind(maybe); }
 `;
 	for (const search of ['{{ maybe', '=> maybe', 'v-bind(maybe']) {
 		const offset = content.indexOf(search) + search.length - 'maybe'.length;
-		expect(
+		assert.deepStrictEqual(
 			await requestDefinition(
 				'tsconfigProject/fixture.vue',
 				'vue',
 				content.slice(0, offset) + '|' + content.slice(offset),
 			),
-		).toEqual(['tsconfigProject/fixture.vue:1:6-1:11']);
+			['tsconfigProject/fixture.vue:1:6-1:11'],
+		);
 	}
 });
 
 async function requestDefinition(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();

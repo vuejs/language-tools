@@ -2,7 +2,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { tscPath } from './utils';
+import { tscPath } from './utils.ts';
 
 interface Position {
 	line: number;
@@ -141,8 +141,11 @@ export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}): Promis
 export class LspDocument {
 	readonly uri: string;
 	readonly text: string;
+	readonly fileName: string;
 
-	constructor(readonly fileName: string) {
+	// not a parameter property: Node's type stripping does not take one
+	constructor(fileName: string) {
+		this.fileName = fileName;
 		// The TypeScript language server filters document highlights by comparing its own URI form (`file:///c%3A/...`) to the request's as strings.
 		this.uri = pathToFileURL(fileName).href.replace(
 			/^file:\/\/\/([A-Za-z]):/,

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { isFunctionLike } from '../lib/typescript/nodes';
-import { ts } from './typescript';
+import { isFunctionLike } from '../lib/typescript/nodes.js';
+import { ts } from './typescript.ts';
 
 test('isFunctionLike covers the function declarations and expressions, signatures and function types', () => {
 	const sourceFile = ts.createSourceFile(

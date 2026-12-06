@@ -1,17 +1,19 @@
 import type { TextDocument, TextEdit } from '@volar/language-server';
-import { DocumentDropRequest } from '@volar/language-server/protocol';
+import { DocumentDropRequest } from '@volar/language-server/protocol.js';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 const workspace = path.join(testWorkspacePath, 'documentDrop', 'src');
 
 test('imports a dropped component with the TypeScript language server path alias and name', async () => {
 	const { document, edit } = await drop('pages/deep/SetupTarget.vue', 'components/deep/DropComponent.vue');
-	expect(edit?.insertText).toBe('<DropComponent$0 />');
-	expect(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri])).toBe(
+	assert.strictEqual(edit?.insertText, '<DropComponent$0 />');
+	assert.strictEqual(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]),
 		`<script setup lang="ts">
 import DropComponent from '@/components/deep/DropComponent.vue';
 
@@ -27,23 +29,23 @@ const count = 1;
 
 test('registers a dropped component in the Options API with the name the TypeScript language server binds', async () => {
 	const { document, edit } = await drop('pages/deep/OptionsTarget.vue', 'components/deep/drop-item.vue');
-	expect(edit?.insertText).toBe('<drop-item$0 />');
-	expect(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri])).toContain(
-		`import dropItem from '@/components/deep/drop-item.vue';`,
+	assert.strictEqual(edit?.insertText, '<drop-item$0 />');
+	assert.ok(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes(
+			`import dropItem from '@/components/deep/drop-item.vue';`,
+		),
 	);
-	expect(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri])).toContain(
-		'components: { dropItem }',
-	);
+	assert.ok(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes('components: { dropItem }'));
 });
 
 test('adds a dropped component to the Options API components without reprinting them', async () => {
 	const { document, edit } = await drop('pages/deep/OptionsComponentsTarget.vue', 'components/deep/drop-item.vue');
-	expect(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri])).toContain(
-		`	components: {
+	assert.ok(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes(`	components: {
 		// shown on every page
 		DropComponent,
 		dropItem,
-	},`,
+	},`),
 	);
 });
 
@@ -53,15 +55,16 @@ test('leaves Options API components that are not an object literal to the code t
 		'components/deep/drop-item.vue',
 	);
 	const text = applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]);
-	expect(text).toContain(`import dropItem from '@/components/deep/drop-item.vue';`);
-	expect(text).toContain(`export default defineComponent({
+	assert.ok(text.includes(`import dropItem from '@/components/deep/drop-item.vue';`));
+	assert.ok(text.includes(`export default defineComponent({
 	components,
-});`);
+});`));
 });
 
 test('imports a dropped component into an empty script setup', async () => {
 	const { document, edit } = await drop('pages/deep/EmptySetupTarget.vue', 'components/deep/DropComponent.vue');
-	expect(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri])).toBe(
+	assert.strictEqual(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]),
 		`<script setup lang="ts">
 import DropComponent from '@/components/deep/DropComponent.vue';
 </script>
@@ -75,7 +78,7 @@ import DropComponent from '@/components/deep/DropComponent.vue';
 
 test('does not import a dropped component into an SFC without script', async () => {
 	const { edit } = await drop('pages/deep/NoScriptTarget.vue', 'components/deep/DropComponent.vue');
-	expect(edit).toBeNull();
+	assert.strictEqual(edit, null);
 });
 
 async function drop(target: string, dropped: string) {

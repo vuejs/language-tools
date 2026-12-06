@@ -1,7 +1,7 @@
 import type { ElementNode } from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
-import { useServiceScript } from '../lib/codegen';
+import { useServiceScript } from '../lib/codegen/index.js';
 import {
 	type CodegenPlugin,
 	loadCodegenPlugins,
@@ -11,14 +11,14 @@ import {
 	type VueCodegenPlugin,
 	type VueCodegenSlice,
 	type VueCodegenWriter,
-} from '../lib/codegen/plugin';
-import { scriptFeatures } from '../lib/mappings/features';
-import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets';
-import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
-import { SpanMapKind } from '../lib/protocol';
-import { codeToString, type IRScript, type IRScriptSetup } from '../lib/types';
-import { loadTypeScript } from '../lib/typescript/loadTypeScript';
-import { createSnapshot, createSource, generate } from './utils';
+} from '../lib/codegen/plugin.js';
+import { scriptFeatures } from '../lib/mappings/features.js';
+import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets.js';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
+import { SpanMapKind } from '../lib/protocol.js';
+import { codeToString, type IRScript, type IRScriptSetup } from '../lib/types.js';
+import { loadTypeScript } from '../lib/typescript/loadTypeScript.js';
+import { createSnapshot, createSource, generate } from './utils.ts';
 
 /** The plugin of `codegen`, loaded as the `codegen` export of an entry `name`. */
 function plugin(codegen: VueCodegenPlugin, name = 'test-plugin'): CodegenPlugin {

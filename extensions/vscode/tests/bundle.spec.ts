@@ -4,16 +4,16 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { type Plugin, rolldown } from 'rolldown';
 import { expect, test } from 'vitest';
-import config from '../rolldown.config';
+import config from '../rolldown.config.ts';
 
-const repositoryRoot = path.resolve(__dirname, '../../..');
+const repositoryRoot = path.resolve(import.meta.dirname, '../../..');
 const testWorkspacePath = path.join(repositoryRoot, 'test-workspace');
 
 test('the bundled Content Mapper parses with the TS 7.1 of the project', async () => {
 	// The bundle runs from the `dist` directory of the extension, under its manifest.
 	const extensionDir = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'vue-bundle-'));
 	try {
-		fs.copyFileSync(path.resolve(__dirname, '../package.json'), path.join(extensionDir, 'package.json'));
+		fs.copyFileSync(path.resolve(import.meta.dirname, '../package.json'), path.join(extensionDir, 'package.json'));
 		const entry = path.join(extensionDir, 'entry.ts');
 		fs.writeFileSync(
 			entry,

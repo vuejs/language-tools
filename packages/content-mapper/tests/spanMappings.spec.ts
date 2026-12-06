@@ -1,8 +1,11 @@
+import { createRequire } from 'node:module';
 import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { expect, test } from 'vitest';
-import { allFeatures, completionFeatures, navigationFeatures, semanticFeatures } from '../lib/mappings/features';
-import { SpanMapFeature, SpanMapKind } from '../lib/protocol';
-import { toSpanMappings } from '../lib/result/spanMappings';
+import { allFeatures, completionFeatures, navigationFeatures, semanticFeatures } from '../lib/mappings/features.js';
+import { SpanMapFeature, SpanMapKind } from '../lib/protocol.js';
+import { toSpanMappings } from '../lib/result/spanMappings.js';
+
+const require = createRequire(import.meta.url);
 
 const Verbatim = SpanMapKind.Verbatim;
 const Atom = SpanMapKind.Atom;

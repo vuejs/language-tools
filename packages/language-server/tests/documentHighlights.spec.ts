@@ -1,10 +1,11 @@
 import { DocumentHighlightRequest } from '@volar/language-server';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('#5487 #5580 tag names highlight only their matching tag', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await highlight(`
 <script setup lang="ts">
 import Comp from './Comp.vue';
@@ -18,8 +19,9 @@ import Comp from './Comp.vue';
 	<Comp></Comp>
 </template>
 `),
-	).toEqual(['div', 'div']);
-	expect(
+		['div', 'div'],
+	);
+	assert.deepStrictEqual(
 		await highlight(`
 <script setup lang="ts">
 import Comp from './Comp.vue';
@@ -31,11 +33,12 @@ import Comp from './Comp.vue';
 	<Comp></Comp>
 </template>
 `),
-	).toEqual(['Comp', 'Comp']);
+		['Comp', 'Comp'],
+	);
 });
 
 test('pug tag names highlight their matching tag', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await highlight(
 			`
 <template lang="pug">
@@ -46,11 +49,12 @@ span
 `,
 			'content-mapper-pug/App.vue',
 		),
-	).toEqual(['div']);
+		['div'],
+	);
 });
 
 test('pug tag names highlight without the pug plugin', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await highlight(`
 <template lang="pug">
 d|iv
@@ -58,7 +62,8 @@ d|iv
 span
 </template>
 `),
-	).toEqual(['div']);
+		['div'],
+	);
 });
 
 test('embedded TypeScript is left to the TypeScript server', async () => {
@@ -81,11 +86,11 @@ function onClick() {}
 		content.indexOf('msg }}'),
 	];
 	for (const position of positions) {
-		expect(
+		assert.deepStrictEqual(
 			await highlight(content.slice(0, position) + '|' + content.slice(position)),
+			[],
 			content.slice(position, position + 8),
-		)
-			.toEqual([]);
+		);
 	}
 });
 
@@ -103,8 +108,8 @@ test('CSS and SFC block tags keep their highlights', async () => {
 		const position = content.indexOf(search) + delta;
 		return content.slice(0, position) + '|' + content.slice(position);
 	};
-	expect(await highlight(at('.a', 1))).toEqual(['.a', '.a']);
-	expect(await highlight(at('style>', 1))).toEqual(['style', 'style']);
+	assert.deepStrictEqual(await highlight(at('.a', 1)), ['.a', '.a']);
+	assert.deepStrictEqual(await highlight(at('style>', 1)), ['style', 'style']);
 });
 
 async function highlight(content: string, file = 'documentHighlights.vue') {

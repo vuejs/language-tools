@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { generate } from './utils';
+import { generate } from './utils.ts';
 
 test('reads the shadowed binding in a function whose parameter default or body a parse error leaves empty', () => {
 	const source = `<script setup lang="ts">

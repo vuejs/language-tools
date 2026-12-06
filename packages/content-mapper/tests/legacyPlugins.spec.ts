@@ -5,11 +5,13 @@ import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import * as languageCore from '../index';
-import { createIRPipeline } from '../lib/ir/irPipeline';
-import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
-import { legacyPluginMessage } from '../lib/options/plugins';
-import { ts } from './typescript';
+import * as languageCore from '../index.js';
+import { createIRPipeline } from '../lib/ir/irPipeline.js';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
+import { legacyPluginMessage } from '../lib/options/plugins.js';
+import { ts } from './typescript.ts';
+
+const require = createRequire(import.meta.url);
 
 /**
  * The template language plugins of v3 that are published or public, as they are, to show that they fail to load:
@@ -60,7 +62,7 @@ beforeAll(async () => {
 			execFileSync('git', args, { cwd: fumiDir, stdio: 'ignore' });
 		}
 		const rolldown: { build(options: object): Promise<{ output: [{ code: string }] }> } = createRequire(
-			path.join(__dirname, '../../../extensions/vscode/package.json'),
+			path.join(import.meta.dirname, '../../../extensions/vscode/package.json'),
 		)('rolldown');
 		const { output } = await rolldown.build({
 			input: path.join(fumiDir, 'packages/volar/index.ts'),

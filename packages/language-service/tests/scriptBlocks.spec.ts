@@ -4,14 +4,14 @@ import {
 	createUriMap,
 	type LanguageServicePlugin,
 } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
+import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
-import { loadTypeScript } from '@vue/content-mapper/typescript';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import { expect, test } from 'vitest';
 import { URI } from 'vscode-uri';
-import { createVueLanguagePlugin, createVueLanguageServicePlugins, type VueVirtualCode } from '..';
-import { create as createTypeScriptSyntacticPlugin, type SyntacticApi } from '../lib/plugins/typescriptSyntactic';
-import { createTestEnvironment } from './utils/environment';
+import { createVueLanguagePlugin, createVueLanguageServicePlugins, type VueVirtualCode } from '../index.js';
+import { create as createTypeScriptSyntacticPlugin, type SyntacticApi } from '../lib/plugins/typescriptSyntactic.js';
+import { createTestEnvironment } from './utils/environment.ts';
 
 // The TypeScript syntactic features of script blocks come from the verbatim code of each block.
 // Waits on the project-free syntactic API of TypeScript 7.1 `typescript/sync`, see `vue-typescript-syntactic`.

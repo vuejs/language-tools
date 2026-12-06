@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { createIRPipeline } from '../lib/ir/irPipeline';
-import { createVueSource } from '../lib/ir/vueSource';
-import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
-import { createSnapshot, ts } from './typescript';
+import { createIRPipeline } from '../lib/ir/irPipeline.js';
+import { createVueSource } from '../lib/ir/vueSource.js';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
+import { createSnapshot, ts } from './typescript.ts';
 
 const fileName = '/project/src/Comp.vue';
 const before = '<script setup lang="ts">const before = 1;</script>\n<template>{{ before }}</template>\n';

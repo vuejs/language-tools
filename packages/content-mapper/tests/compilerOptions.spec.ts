@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createIRPipeline } from '../lib/ir/irPipeline';
-import { createVueSource } from '../lib/ir/vueSource';
-import { CompilerOptionsResolver, getDefaultCompilerOptions } from '../lib/options/compilerOptions';
-import { loadIRPlugins } from '../lib/options/plugins';
-import type { VueCompilerOptions } from '../lib/types';
-import { createSnapshot, ts } from './typescript';
+import { createIRPipeline } from '../lib/ir/irPipeline.js';
+import { createVueSource } from '../lib/ir/vueSource.js';
+import { CompilerOptionsResolver, getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
+import { loadIRPlugins } from '../lib/options/plugins.js';
+import type { VueCompilerOptions } from '../lib/types.js';
+import { createSnapshot, ts } from './typescript.ts';
 
 const PLUGIN_NAME = '@fixture/vue-language-plugin-pug';
 

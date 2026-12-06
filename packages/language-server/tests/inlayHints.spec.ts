@@ -1,10 +1,11 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Inline handler leading', async () => {
-	expect(
+	assert.strictEqual(
 		await requestInlayHintsResult(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -18,21 +19,20 @@ test('Inline handler leading', async () => {
 			</template>
 		`,
 		),
-	).toMatchInlineSnapshot(`
-		"
-					<script setup lang="ts">
-					let a = 0;
-					</script>
+		`
+			<script setup lang="ts">
+			let a = 0;
+			</script>
 
-					<template>
-						<div @click="/* $event => */a = 1"></div>
-					</template>
-				"
-	`);
+			<template>
+				<div @click="/* $event => */a = 1"></div>
+			</template>
+		`,
+	);
 });
 
 test('Missing props', async () => {
-	expect(
+	assert.strictEqual(
 		await requestInlayHintsResult(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -50,25 +50,24 @@ test('Missing props', async () => {
 			</template>
 		`,
 		),
-	).toMatchInlineSnapshot(`
-		"
-					<script setup lang="ts">
-					declare const Foo: new () => {
-						$props: {
-							foo: string;
-						};
-					}
-					</script>
+		`
+			<script setup lang="ts">
+			declare const Foo: new () => {
+				$props: {
+					foo: string;
+				};
+			}
+			</script>
 
-					<template>
-						<Foo/* foo */></Foo>
-					</template>
-				"
-	`);
+			<template>
+				<Foo/* foo */></Foo>
+			</template>
+		`,
+	);
 });
 
 test('Options wrapper', async () => {
-	expect(
+	assert.strictEqual(
 		await requestInlayHintsResult(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -78,17 +77,16 @@ test('Options wrapper', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
-		"
-					<script>
-					export default /* (await import('vue')).defineComponent( */{}/* ) */;
-					</script>
-				"
-	`);
+		`
+			<script>
+			export default /* (await import('vue')).defineComponent( */{}/* ) */;
+			</script>
+		`,
+	);
 });
 
 test('Destructured props', async () => {
-	expect(
+	assert.strictEqual(
 		await requestInlayHintsResult(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -137,56 +135,55 @@ test('Destructured props', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
-		"
-					<script setup lang="ts">
-					import { watch } from 'vue';
+		`
+			<script setup lang="ts">
+			import { watch } from 'vue';
 
-					const { foo, bar, ...props } = defineProps<{
-						foo: string;
-						bar: string;
-						baz: string;
-					}>();
+			const { foo, bar, ...props } = defineProps<{
+				foo: string;
+				bar: string;
+				baz: string;
+			}>();
 
-					type foo = foo[string] & typeof /* props. */foo;
+			type foo = foo[string] & typeof /* props. */foo;
 
-					interface foo extends (typeof /* props. */foo) {
-						foo: string;
-						foo(foo: string): void;
-						foo: (foo: string) => void;
-					}
+			interface foo extends (typeof /* props. */foo) {
+				foo: string;
+				foo(foo: string): void;
+				foo: (foo: string) => void;
+			}
 
-					const obj = {
-						foo: /* props. */foo,
-						[/* props. */foo]: '',
-						foo/* : props.foo */,
-						foo(foo) { },
-						foo: function (foo) { },
-						get bar() { return this.foo; },
-						set bar(val) { this.foo = val; }
-					};
+			const obj = {
+				foo: /* props. */foo,
+				[/* props. */foo]: '',
+				foo/* : props.foo */,
+				foo(foo) { },
+				foo: function (foo) { },
+				get bar() { return this.foo; },
+				set bar(val) { this.foo = val; }
+			};
 
-					function func(foo) { }
+			function func(foo) { }
 
-					class cls {
-						foo: string = /* props. */foo;
-						constructor(foo) { }
-					}
+			class cls {
+				foo: string = /* props. */foo;
+				constructor(foo) { }
+			}
 
-					for (const char of /* props. */foo) { }
+			for (const char of /* props. */foo) { }
 
-					try { } catch (foo) { }
+			try { } catch (foo) { }
 
-					watch(() => /* props. */foo, (foo) => {
-						console.log(foo, /* props. */bar, props.baz);
-					});
-					</script>
-				"
-	`);
+			watch(() => /* props. */foo, (foo) => {
+				console.log(foo, /* props. */bar, props.baz);
+			});
+			</script>
+		`,
+	);
 });
 
 test('Destructured props var declaration shadowing', async () => {
-	expect(
+	assert.strictEqual(
 		await requestInlayHintsResult(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -226,47 +223,46 @@ test('Destructured props var declaration shadowing', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
-		"
-					<script setup lang="ts">
-					const { foo, bar } = defineProps<{
-						foo?: string;
-						bar?: string;
-					}>();
-					let baz: string | undefined;
+		`
+			<script setup lang="ts">
+			const { foo, bar } = defineProps<{
+				foo?: string;
+				bar?: string;
+			}>();
+			let baz: string | undefined;
 
-					function nestedBlock() {
-						baz = foo;
-						{
-							var foo = "local";
-						}
-						baz = foo;
+			function nestedBlock() {
+				baz = foo;
+				{
+					var foo = "local";
+				}
+				baz = foo;
+			}
+
+			function forLoop() {
+				baz = foo;
+				for (var foo = "local"; false;) {}
+			}
+
+			function nestedFunction() {
+				function nested() {
+					{
+						var foo = "local";
 					}
+					return foo;
+				}
+				baz = /* props. */foo;
+				nested();
+			}
 
-					function forLoop() {
-						baz = foo;
-						for (var foo = "local"; false;) {}
-					}
-
-					function nestedFunction() {
-						function nested() {
-							{
-								var foo = "local";
-							}
-							return foo;
-						}
-						baz = /* props. */foo;
-						nested();
-					}
-
-					console.log(/* props. */bar);
-					</script>
-				"
-	`);
+			console.log(/* props. */bar);
+			</script>
+		`,
+	);
 });
 
 test('#4720', async () => {
-	expect(
+	assert.strictEqual(
 		await requestInlayHintsResult(
 			'fixture.vue',
 			'vue',
@@ -276,17 +272,16 @@ test('#4720', async () => {
 			</template>
 		`,
 		),
-	).toMatchInlineSnapshot(`
-		"
-					<template>
-						<div :foo.attr/* ="foo" */></div>
-					</template>
-				"
-	`);
+		`
+			<template>
+				<div :foo.attr/* ="foo" */></div>
+			</template>
+		`,
+	);
 });
 
 test('#4855', async () => {
-	expect(
+	assert.strictEqual(
 		await requestInlayHintsResult(
 			'fixture.vue',
 			'vue',
@@ -299,16 +294,15 @@ test('#4855', async () => {
 			</script>
 		`,
 		),
-	).toMatchInlineSnapshot(`
-		"
-					<script setup lang="ts">
-					import { toString } from './utils';
+		`
+			<script setup lang="ts">
+			import { toString } from './utils';
 
-					const { foo } = defineProps<{ foo: string }>();
-					console.log(/* props. */foo);
-					</script>
-				"
-	`);
+			const { foo } = defineProps<{ foo: string }>();
+			console.log(/* props. */foo);
+			</script>
+		`,
+	);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -329,8 +323,8 @@ async function requestInlayHintsResult(fileName: string, languageId: string, con
 		start: document.positionAt(0),
 		end: document.positionAt(content.length),
 	});
-	expect(inlayHints).toBeDefined();
-	expect(inlayHints!.length).greaterThan(0);
+	assert.notStrictEqual(inlayHints, undefined);
+	assert.ok(inlayHints!.length > 0);
 
 	let text = document.getText();
 	for (const hint of inlayHints!.sort((a, b) => document.offsetAt(b.position) - document.offsetAt(a.position))) {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { getLanguageService } from 'volar-service-pug/lib/languageService';
+import { getLanguageService } from 'volar-service-pug/lib/languageService.js';
 import * as html from 'vscode-html-languageservice';
 
 test('the pug service scans the HTML of a pug template in pug offsets', () => {

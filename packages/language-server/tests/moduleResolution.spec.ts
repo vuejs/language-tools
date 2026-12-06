@@ -1,9 +1,10 @@
 import { FileChangeType, type TextDocument } from '@volar/language-server';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('#5818 clears missing module error after renaming to an existing filename', async () => {
 	const server = await getLanguageServer();
@@ -21,7 +22,7 @@ import Comp from './module-rename-comp-renamed.vue'
 	const document = await openDocument(server, mainPath, mainContent);
 
 	const diagnosticsBefore = await getSemanticDiagnostics(server, document.uri);
-	expect(diagnosticsBefore.some(diagnostic => diagnostic.code === 2307)).toBe(true);
+	assert.strictEqual(diagnosticsBefore.some(diagnostic => diagnostic.code === 2307), true);
 
 	fs.renameSync(oldComponentPath, newComponentPath);
 	createdFiles.push(newComponentPath);
@@ -32,16 +33,16 @@ import Comp from './module-rename-comp-renamed.vue'
 		{ uri: URI.file(newComponentPath).toString(), type: FileChangeType.Created },
 	]);
 
-	await expect.poll(
-		async () => {
-			const diagnosticsAfter = await getSemanticDiagnostics(server, document.uri);
-			return diagnosticsAfter.some(diagnostic => diagnostic.code === 2307);
-		},
-		{
-			interval: 100,
-			timeout: 5000,
-		},
-	).toBe(false);
+	// what `expect.poll(..., { interval: 100, timeout: 5000 }).toBe(false)` did
+	let stillUnresolved = true;
+	for (const deadline = Date.now() + 5000; stillUnresolved && Date.now() < deadline;) {
+		const diagnosticsAfter = await getSemanticDiagnostics(server, document.uri);
+		stillUnresolved = diagnosticsAfter.some(diagnostic => diagnostic.code === 2307);
+		if (stillUnresolved) {
+			await new Promise(resolve => setTimeout(resolve, 100));
+		}
+	}
+	assert.strictEqual(stillUnresolved, false);
 });
 
 test('a <style> @import is resolved by the CSS language service alone', async () => {
@@ -60,7 +61,7 @@ test('a <style> @import is resolved by the CSS language service alone', async ()
 	);
 
 	const links = await server.vueserver.sendDocumentLinkRequest(document.uri);
-	expect(links?.map(link => link.target)).toEqual([
+	assert.deepStrictEqual(links?.map(link => link.target), [
 		URI.file(path.join(testWorkspacePath, 'tsconfigProject2', 'styles', 'fixture.css')).toString(),
 		// a CSS URL, not a module specifier: the project's `paths` alias does not apply
 		URI.file(path.join(testWorkspacePath, 'tsconfigProject2', '@2', 'styles', 'fixture.css')).toString(),

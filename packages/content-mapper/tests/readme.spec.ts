@@ -1,13 +1,18 @@
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { loadCodegenPlugins, type VueCodegenPlugin } from '../lib/codegen/plugin';
-import { generate, normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
+import { loadCodegenPlugins, type VueCodegenPlugin } from '../lib/codegen/plugin.js';
+import { generate, normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
+
+// the examples load `@vue/content-mapper` by its name, as a package that depends on it does: here the language server
+// (pnpm's command shims made the name resolve from anywhere through NODE_PATH, which `node --test` does not have)
+const exampleRequire = createRequire(path.join(repositoryRoot, 'packages/language-server/package.json'));
 
 /** The plugin modules of the README's examples, by the file name that their first line gives. */
 const examples = new Map(
 	[
-		...fs.readFileSync(path.join(__dirname, '../README.md'), 'utf8').replace(/\r\n/g, '\n').matchAll(
+		...fs.readFileSync(path.join(import.meta.dirname, '../README.md'), 'utf8').replace(/\r\n/g, '\n').matchAll(
 			/^```js\n(\/\/ ([\w-]+\.js)\b.*?)^```$/gms,
 		),
 	]
@@ -18,7 +23,7 @@ function generateWith(example: string, fileName: string, content: string) {
 	const source = examples.get(example);
 	expect(source).toBeTypeOf('string');
 	const module: { exports: { codegen?: VueCodegenPlugin } } = { exports: {} };
-	new Function('exports', 'require', source!)(module.exports, require);
+	new Function('exports', 'require', source!)(module.exports, exampleRequire);
 	const { plugins } = loadCodegenPlugins(
 		{ plugins: [{ name: example, config: {}, module: module.exports }] } as never,
 		process.cwd(),

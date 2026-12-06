@@ -1,6 +1,6 @@
-import { defineAutoInsertTest } from '../utils/autoInsert';
+import { defineAutoInsertTest } from '../utils/autoInsert.ts';
 
-const issue = '#' + __filename.split('.')[0];
+const issue = '#' + import.meta.filename.split('.')[0];
 
 defineAutoInsertTest({
 	title: `${issue} auto insert inside interpolations`,

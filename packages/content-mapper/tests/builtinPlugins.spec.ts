@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { builtinPlugins } from '../lib/codegen';
-import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
+import { builtinPlugins } from '../lib/codegen/index.js';
+import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
-const packageRoot = path.resolve(__dirname, '..');
+const packageRoot = path.resolve(import.meta.dirname, '..');
 const fixture = path.join(repositoryRoot, 'test-workspace/content-mapper-builtins');
 const mapperOptions = { languageFeatures: false, target: 99, fallthroughAttributes: true };
 

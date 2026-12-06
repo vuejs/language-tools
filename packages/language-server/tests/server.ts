@@ -8,10 +8,14 @@ import {
 } from '@volar/language-server';
 import type { LanguageServerHandle } from '@volar/test-utils';
 import { startLanguageServer } from '@volar/test-utils';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
+import { after } from 'node:test';
 import { URI } from 'vscode-uri';
-import { type LspServer, startLspServer } from '../../content-mapper/tests/lsp';
-import { typescriptPackageJsonPath } from '../../content-mapper/tests/utils';
+import { type LspServer, startLspServer } from '../../content-mapper/tests/lsp.ts';
+import { typescriptPackageJsonPath } from '../../content-mapper/tests/utils.ts';
+
+const require = createRequire(import.meta.url);
 
 export { typescriptPackageJsonPath };
 
@@ -19,7 +23,17 @@ const vueServers = new Map<string, Promise<{ handle: LanguageServerHandle; initi
 let typescriptServer: Promise<LspServer> | undefined;
 const typescriptServerVersions = new Map<string, number>();
 
-export const testWorkspacePath = path.resolve(__dirname, '../../../test-workspace');
+// the servers are shared by every file of the run: stop them at its end, or the runner never exits
+after(async () => {
+	for (const vueServer of vueServers.values()) {
+		const { handle } = await vueServer;
+		handle.connection.dispose();
+		handle.process.kill();
+	}
+	(await typescriptServer)?.close();
+});
+
+export const testWorkspacePath = path.resolve(import.meta.dirname, '../../../test-workspace');
 
 type LocationLike = { uri: string; range: Range } | { targetUri: string; targetSelectionRange: Range };
 

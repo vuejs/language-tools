@@ -1,9 +1,9 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { expect, test } from 'vitest';
-import { petiteVueParser } from '../lib/formats/petiteVue';
-import { sfcParser } from '../lib/formats/sfc';
-import { vitePressParser } from '../lib/formats/vitepress';
-import type { VueFormatBlock } from '../lib/types';
+import { petiteVueParser } from '../lib/formats/petiteVue.js';
+import { sfcParser } from '../lib/formats/sfc.js';
+import { vitePressParser } from '../lib/formats/vitepress.js';
+import type { VueFormatBlock } from '../lib/types.js';
 
 function tags(content: string, block: VueFormatBlock | undefined) {
 	expect(content.slice(block!.offset, block!.offset + block!.content.length)).toBe(block!.content);

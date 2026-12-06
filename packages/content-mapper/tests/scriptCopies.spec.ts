@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { scriptFeatures } from '../lib/mappings/features';
-import { generate } from './utils';
+import { scriptFeatures } from '../lib/mappings/features.js';
+import { generate } from './utils.ts';
 
 // No native result is known to change with an empty copy here: hover, definition, references, highlights,
 // completions and their import edits at the end of the block and at the export, and the diagnostics and code actions

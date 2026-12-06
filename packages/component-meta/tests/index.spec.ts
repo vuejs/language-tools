@@ -1,10 +1,18 @@
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterAll, describe, expect, test } from 'vitest';
-import { type ComponentMeta, createChecker, type Declaration, getComponentMeta, getExportNames, type TypeId } from '..';
-import { getComponentMetaOfType } from '../lib/componentMeta';
+import { after, describe, test } from 'node:test';
+import {
+	type ComponentMeta,
+	createChecker,
+	type Declaration,
+	getComponentMeta,
+	getExportNames,
+	type TypeId,
+} from '../index.js';
+import { getComponentMetaOfType } from '../lib/componentMeta.js';
 
-const workspace = path.resolve(__dirname, '../../../test-workspace/component-meta');
+const workspace = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 const runtimeCore = 'runtime-core.d.ts';
 
 /** A readable form of a type: its structure, the text of leaves and external types, cut at cycles. */
@@ -88,14 +96,14 @@ function normalize<T>(value: T): T {
 
 describe('vue-component-meta', async () => {
 	const checker = await createChecker(path.join(workspace, 'tsconfig.json'));
-	afterAll(() => checker.close());
+	after(() => checker.close());
 	const getMeta = (fileName: string, exportName?: string) =>
 		checker.getComponentMeta(path.join(workspace, fileName), exportName);
 
 	test('empty-component', async () => {
 		const meta = await getMeta('empty-component/component.vue');
 
-		expect(meta.props.map(prop => prop.name)).toEqual([
+		assert.deepStrictEqual(meta.props.map(prop => prop.name), [
 			'key',
 			'ref',
 			'ref_for',
@@ -109,18 +117,20 @@ describe('vue-component-meta', async () => {
 			'class',
 			'style',
 		]);
-		expect(meta.props.every(prop => prop.global && !prop.required)).toBe(true);
-		expect(meta.props.every(prop => prop.declarations.map(d => path.basename(d.file)).join() === runtimeCore))
-			.toBe(true);
-		expect(meta.events).toEqual([]);
-		expect(meta.slots).toEqual([]);
-		expect(meta.exposed).toEqual([]);
+		assert.strictEqual(meta.props.every(prop => prop.global && !prop.required), true);
+		assert.strictEqual(
+			meta.props.every(prop => prop.declarations.map(d => path.basename(d.file)).join() === runtimeCore),
+			true,
+		);
+		assert.deepStrictEqual(meta.events, []);
+		assert.deepStrictEqual(meta.slots, []);
+		assert.deepStrictEqual(meta.exposed, []);
 	});
 
 	test('reference-type-model', async () => {
 		const meta = await getMeta('reference-type-model/component.vue');
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			modelValue: { required: true, description: 'required number modelValue', tags: [], type: 'number' },
 			foo: {
 				required: false,
@@ -142,7 +152,7 @@ describe('vue-component-meta', async () => {
 				type: { union: ['undefined', '<external Partial<Record<"lazy" | "trim", true>> @ lib.es5.d.ts>'] },
 			},
 		});
-		expect(members(meta, meta.events)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.events), {
 			'update:modelValue': {
 				description: '',
 				tags: [],
@@ -160,13 +170,13 @@ describe('vue-component-meta', async () => {
 			},
 		});
 		// the name of a `defineModel` declares its prop; the default model and the modifiers have no name in the source
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			modelValue: [],
 			foo: [`reference-type-model/component.vue: 'foo'`],
 			bar: [`reference-type-model/component.vue: 'bar'`],
 			barModifiers: [],
 		});
-		expect(declarations(meta.events)).toEqual({
+		assert.deepStrictEqual(declarations(meta.events), {
 			'update:bar': [runtimeCore],
 			'update:foo': [runtimeCore],
 			'update:modelValue': [runtimeCore],
@@ -177,7 +187,7 @@ describe('vue-component-meta', async () => {
 		const meta = await getMeta('reference-type-props/component.vue');
 		const nestedProps = { nestedProp: 'string' };
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			foo: {
 				required: true,
 				description: 'string foo',
@@ -266,7 +276,7 @@ describe('vue-component-meta', async () => {
 			},
 		});
 		const myProps = (text: string) => [`reference-type-props/my-props.ts: ${text}`];
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: myProps('foo: string;'),
 			bar: myProps('bar?: number;'),
 			baz: myProps('baz?: string[];'),
@@ -292,21 +302,25 @@ describe('vue-component-meta', async () => {
 		const meta = await getMeta('reference-type-props/component.vue');
 		const prop = (name: string) => meta.types[meta.props.find(p => p.name === name)!.type]!;
 
-		expect(prop('nested')).toEqual({
+		const nested = prop('nested');
+		const nestedPropType = nested.kind === 'object' ? nested.properties[0]?.type : undefined;
+		assert.strictEqual(typeof nestedPropType, 'number');
+		assert.deepStrictEqual(nested, {
 			text: 'MyNestedProps',
 			kind: 'object',
 			properties: [
-				{ name: 'nestedProp', optional: false, description: 'nested prop documentation', type: expect.any(Number) },
+				{ name: 'nestedProp', optional: false, description: 'nested prop documentation', type: nestedPropType },
 			],
 		});
 		const intersection = prop('nestedIntersection');
-		expect(intersection.text).toBe('MyNestedProps & { additionalProp: string; }');
-		expect(intersection.kind === 'object' && intersection.properties.map(p => p.description)).toEqual([
+		assert.strictEqual(intersection.text, 'MyNestedProps & { additionalProp: string; }');
+		assert.deepStrictEqual(intersection.kind === 'object' && intersection.properties.map(p => p.description), [
 			'nested prop documentation',
 			'required additional property',
 		]);
-		expect(prop('enumValue').text).toBe('MyEnum');
-		expect(prop('literalFromContext').text).toBe(
+		assert.strictEqual(prop('enumValue').text, 'MyEnum');
+		assert.strictEqual(
+			prop('literalFromContext').text,
 			'"Addons" | "Content" | "Display" | "Forms" | "Interaction" | "Uncategorized"',
 		);
 	});
@@ -315,22 +329,22 @@ describe('vue-component-meta', async () => {
 		const componentPath = path.join(workspace, 'reference-type-props/component-destructure.vue');
 		const meta = await checker.getComponentMeta(componentPath);
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			text: { required: true, default: `'foobar'`, description: '', tags: [], type: 'string' },
 		});
 
 		const text = meta.props.find(prop => prop.name === 'text')!;
-		expect(text.declarations.length).toBe(1);
+		assert.strictEqual(text.declarations.length, 1);
 		const [{ file, start, end }] = text.declarations as [Declaration];
-		expect(path.relative(workspace, file)).toBe(path.join('reference-type-props', 'component-destructure.vue'));
-		expect(fs.readFileSync(componentPath, 'utf8').slice(start, end)).toBe('text: string;');
+		assert.strictEqual(path.relative(workspace, file), path.join('reference-type-props', 'component-destructure.vue'));
+		assert.strictEqual(fs.readFileSync(componentPath, 'utf8').slice(start, end), 'text: string;');
 	});
 
 	test('reference-type-props-non-ascii-default', async () => {
 		const meta = await getMeta('reference-type-props/component-non-ascii.vue');
 
-		expect(props(meta).label).toMatchObject({ required: false, default: `'こんにちは'` });
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.partialDeepStrictEqual(props(meta).label, { required: false, default: `'こんにちは'` });
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			label: ['reference-type-props/component-non-ascii.vue: label?: string;'],
 		});
 	});
@@ -338,9 +352,9 @@ describe('vue-component-meta', async () => {
 	test('reference-type-props-block-default', async () => {
 		const meta = await getMeta('reference-type-props/component-block-default.vue');
 
-		expect(props(meta).expression).toMatchObject({ default: '[1]' });
-		expect(props(meta).returned).toMatchObject({ default: '[2]' });
-		expect(props(meta).statements).toMatchObject({
+		assert.partialDeepStrictEqual(props(meta).expression, { default: '[1]' });
+		assert.partialDeepStrictEqual(props(meta).returned, { default: '[2]' });
+		assert.partialDeepStrictEqual(props(meta).statements, {
 			default: '() => {\n\t\tconst value = [3];\n\t\treturn value;\n\t}',
 		});
 	});
@@ -349,7 +363,7 @@ describe('vue-component-meta', async () => {
 		const meta = await getMeta('reference-type-props/component-js.vue');
 		const optionalString = { union: ['undefined', 'string'] };
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			foo: { required: true, description: '', tags: [], type: 'string' },
 			bar: { required: false, default: `'BAR'`, description: '', tags: [], type: optionalString },
 			baz: { required: false, description: '', tags: [], type: optionalString },
@@ -358,7 +372,7 @@ describe('vue-component-meta', async () => {
 			xbaz: { required: false, description: '', tags: [], type: optionalString },
 		});
 		const componentJs = (text: string) => [`reference-type-props/component-js.vue: ${text}`];
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: componentJs('foo: {\n\t\ttype: String,\n\t\trequired: true\n\t}'),
 			bar: componentJs(`bar: {\n\t\ttype: String,\n\t\tdefault: 'BAR',\n\t}`),
 			baz: componentJs('baz: {\n\t\ttype: String\n\t}'),
@@ -372,7 +386,7 @@ describe('vue-component-meta', async () => {
 		const meta = await getMeta('reference-type-props/component-js-setup.vue');
 		const optionalString = { union: ['undefined', 'string'] };
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			foo: { required: true, description: '', tags: [], type: 'string' },
 			bar: { required: false, default: `'BAR'`, description: '', tags: [], type: optionalString },
 			baz: { required: false, description: '', tags: [], type: optionalString },
@@ -402,7 +416,7 @@ describe('vue-component-meta', async () => {
 			},
 		});
 		const componentJsSetup = (text: string) => [`reference-type-props/component-js-setup.vue: ${text}`];
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: componentJsSetup('foo: {\n    type: String,\n    required: true\n  }'),
 			bar: componentJsSetup(`bar: {\n    type: String,\n    default: 'BAR'\n  }`),
 			baz: componentJsSetup('baz: {\n    type: String\n  }'),
@@ -418,7 +432,7 @@ describe('vue-component-meta', async () => {
 	test('reference-type-events', async () => {
 		const meta = await getMeta('reference-type-events/component.vue');
 
-		expect(members(meta, meta.events)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.events), {
 			foo: {
 				description: '',
 				tags: [],
@@ -431,22 +445,22 @@ describe('vue-component-meta', async () => {
 			},
 			baz: { description: '', tags: [], type: { parameters: {}, returns: 'void' } },
 		});
-		expect(meta.events.map(event => meta.types[event.type]!.text)).toEqual([
+		assert.deepStrictEqual(meta.events.map(event => meta.types[event.type]!.text), [
 			'(value: { arg1: number; arg2?: any; }) => void',
 			'() => void',
 			'(data?: { foo: string; } | undefined) => void',
 		]);
 		// the props of the events are not props of the component
-		expect(meta.props.filter(prop => !prop.global)).toEqual([]);
-		expect(declarations(meta.events)).toEqual({ foo: [runtimeCore], bar: [runtimeCore], baz: [runtimeCore] });
+		assert.deepStrictEqual(meta.props.filter(prop => !prop.global), []);
+		assert.deepStrictEqual(declarations(meta.events), { foo: [runtimeCore], bar: [runtimeCore], baz: [runtimeCore] });
 	});
 
 	// Waits on TypeScript exposing the documentation of signatures in its API (upstream ask TS-5), which the events
 	// read from their call signatures; exit: this passes once `getEvents` reads it.
-	test.fails('reference-type-events w/ documentation', async () => {
+	test('reference-type-events w/ documentation', { expectFailure: true }, async () => {
 		const meta = await getMeta('reference-type-events/component-docs.vue');
 
-		expect(members(meta, meta.events)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.events), {
 			save: {
 				description: 'Fired on save.',
 				tags: [{ name: 'since', text: 'v1.0.0' }],
@@ -458,7 +472,7 @@ describe('vue-component-meta', async () => {
 	test('reference-type-events w/ tuple syntax', async () => {
 		const meta = await getMeta('reference-type-exposed/component.vue');
 
-		expect(members(meta, meta.events)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.events), {
 			click: {
 				description: '',
 				tags: [],
@@ -471,8 +485,8 @@ describe('vue-component-meta', async () => {
 		const meta = await getMeta('js-component/component-options.vue');
 		const change = meta.types[meta.events[0]!.type]!;
 
-		expect(change.text).toBe('(...args: any[]) => void');
-		expect(print(meta, meta.events[0]!.type)).toEqual({
+		assert.strictEqual(change.text, '(...args: any[]) => void');
+		assert.deepStrictEqual(print(meta, meta.events[0]!.type), {
 			parameters: { '...args': { array: 'any' } },
 			returns: 'void',
 		});
@@ -481,54 +495,59 @@ describe('vue-component-meta', async () => {
 	// Waits on Vue's types giving a generic component its defaults: the function form of Vue's `defineComponent` fixes
 	// `Defaults` to `{}`, and the defaults of a generic component stay inside its setup function, out of reach of the
 	// checker. Passes once Vue's types carry the defaults of a generic component.
-	test.fails('generic withDefaults and defineModel defaults', async () => {
+	test('generic withDefaults and defineModel defaults', { expectFailure: true }, async () => {
 		const meta = await getMeta('generic/component-defaults.vue');
 
-		expect(props(meta).foo).toMatchObject({ required: false, default: '1' });
-		expect(props(meta).bar).not.toHaveProperty('default');
-		expect(props(meta).baz).toMatchObject({ required: false, default: '() => 2' });
-		expect(props(meta).modelValue).toMatchObject({ required: false, default: '3' });
+		assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: '1' });
+		assert.ok(!('default' in props(meta).bar!));
+		assert.partialDeepStrictEqual(props(meta).baz, { required: false, default: '() => 2' });
+		assert.partialDeepStrictEqual(props(meta).modelValue, { required: false, default: '3' });
 	});
 
 	// Waits on Vue's types giving a generic component its defaults, as above.
-	test.fails('generic destructure and defineModel defaults', async () => {
+	test('generic destructure and defineModel defaults', { expectFailure: true }, async () => {
 		const meta = await getMeta('generic/component-destructure.vue');
 
-		expect(props(meta).foo).toMatchObject({ required: false, default: '1' });
-		expect(props(meta).bar).not.toHaveProperty('default');
-		expect(props(meta).title).toMatchObject({ required: false, default: `'x'` });
+		assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: '1' });
+		assert.ok(!('default' in props(meta).bar!));
+		assert.partialDeepStrictEqual(props(meta).title, { required: false, default: `'x'` });
 	});
 
 	// Waits on Vue's types giving a generic component its defaults, as above.
-	test.fails('defaults of quoted prop names of generic components', async () => {
-		expect(props(await getMeta('generic/component-destructure.vue'))['foo-bar']).toMatchObject({ default: '[2]' });
+	test('defaults of quoted prop names of generic components', { expectFailure: true }, async () => {
+		assert.partialDeepStrictEqual(props(await getMeta('generic/component-destructure.vue'))['foo-bar'], {
+			default: '[2]',
+		});
 	});
 
 	test('defaults of quoted prop names', async () => {
-		expect(props(await getMeta('reference-type-props/component-quoted-default.vue'))['foo-bar']).toMatchObject({
-			default: '1',
-		});
+		assert.partialDeepStrictEqual(
+			props(await getMeta('reference-type-props/component-quoted-default.vue'))['foo-bar'],
+			{
+				default: '1',
+			},
+		);
 		const destructured = props(await getMeta('reference-type-props/component-destructure-quoted.vue'));
-		expect(destructured.foo).toMatchObject({ default: '1' });
-		expect(destructured['foo-bar']).toMatchObject({ default: '[2]' });
+		assert.partialDeepStrictEqual(destructured.foo, { default: '1' });
+		assert.partialDeepStrictEqual(destructured['foo-bar'], { default: '[2]' });
 	});
 
 	test('reference-type-events w/ generic', async () => {
 		const meta = await getMeta('generic/component.vue');
 
-		expect(members(meta, meta.events)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.events), {
 			bar: { description: '', tags: [], type: { parameters: { data: 'number' }, returns: 'void' } },
 			'update:title': { description: '', tags: [], type: { parameters: { value: 'string' }, returns: 'void' } },
 		});
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			foo: { required: true, description: '', tags: [], type: 'number' },
 			title: { required: true, description: '', tags: [], type: 'string' },
 		});
-		expect(declarations(meta.events)).toEqual({
+		assert.deepStrictEqual(declarations(meta.events), {
 			bar: [`generic/component.vue: (e: 'bar', data: number): void`],
 			'update:title': ['template-helpers.d.ts'],
 		});
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: ['generic/component.vue: foo: number'],
 			title: [`generic/component.vue: 'title'`],
 		});
@@ -543,9 +562,9 @@ describe('vue-component-meta', async () => {
 		};
 		for (const file of ['component.vue', 'component-no-script.vue']) {
 			const meta = await getMeta(`reference-type-slots/${file}`);
-			expect(members(meta, meta.slots)).toEqual(expected);
+			assert.deepStrictEqual(members(meta, meta.slots), expected);
 			// the names of the `<slot>` elements in the template
-			expect(declarations(meta.slots)).toEqual({
+			assert.deepStrictEqual(declarations(meta.slots), {
 				'no-bind': [`reference-type-slots/${file}: no-bind`],
 				default: [`reference-type-slots/${file}: slot`],
 				'named-slot': [`reference-type-slots/${file}: named-slot`],
@@ -557,7 +576,7 @@ describe('vue-component-meta', async () => {
 	test('reference-type-slots w/ defineSlots', async () => {
 		const meta = await getMeta('reference-type-slots/component-define-slots.vue');
 
-		expect(members(meta, meta.slots)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.slots), {
 			default: { description: 'Default slot', tags: [], type: { num: 'number' } },
 			'named-slot': { description: '', tags: [], type: { str: 'string' } },
 			vbind: {
@@ -569,7 +588,7 @@ describe('vue-component-meta', async () => {
 			'no-bind': { description: '', tags: [], type: 'any' },
 		});
 		const mySlots = (text: string) => [`reference-type-slots/my-slots.ts: ${text}`];
-		expect(declarations(meta.slots)).toEqual({
+		assert.deepStrictEqual(declarations(meta.slots), {
 			default: mySlots('default: (props: { num: number }) => VNode[];'),
 			'named-slot': mySlots(`'named-slot': (props: { str: string }) => VNode[];`),
 			vbind: mySlots('vbind: (props: { num: number; str: string }) => VNode[];'),
@@ -580,10 +599,10 @@ describe('vue-component-meta', async () => {
 	test('reference-type-slots w/ generic', async () => {
 		const meta = await getMeta('generic/component.vue');
 
-		expect(members(meta, meta.slots)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.slots), {
 			default: { description: '', tags: [], type: { foo: 'number' } },
 		});
-		expect(declarations(meta.slots)).toEqual({
+		assert.deepStrictEqual(declarations(meta.slots), {
 			default: ['generic/component.vue: default?: (props: { foo: number }) => any'],
 		});
 	});
@@ -591,11 +610,11 @@ describe('vue-component-meta', async () => {
 	test('generic type parameters', async () => {
 		const meta = await getMeta('#4577/main.vue');
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			nonGeneric: { required: true, description: '', tags: [], type: 'string' },
 			rows: { required: true, description: '', tags: [], type: { array: 'Row' } },
 		});
-		expect(members(meta, meta.slots)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.slots), {
 			default: { description: '', tags: [], type: { row: 'Row' } },
 		});
 	});
@@ -603,7 +622,7 @@ describe('vue-component-meta', async () => {
 	test('reference-type-exposed', async () => {
 		const meta = await getMeta('reference-type-exposed/component.vue');
 
-		expect(members(meta, meta.exposed)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.exposed), {
 			counter: { description: 'a counter string', tags: [], type: 'string' },
 			oldCounter: {
 				description: 'an oldCounter string',
@@ -612,18 +631,18 @@ describe('vue-component-meta', async () => {
 			},
 		});
 		// props, events and slots are not exposed
-		expect(Object.keys(props(meta))).toEqual(['label']);
-		expect(meta.events.map(event => event.name)).toEqual(['click']);
-		expect(meta.slots.map(slot => slot.name)).toEqual(['default']);
-		expect(declarations(meta.exposed)).toEqual({
+		assert.deepStrictEqual(Object.keys(props(meta)), ['label']);
+		assert.deepStrictEqual(meta.events.map(event => event.name), ['click']);
+		assert.deepStrictEqual(meta.slots.map(slot => slot.name), ['default']);
+		assert.deepStrictEqual(declarations(meta.exposed), {
 			counter: ['reference-type-exposed/my-exposed.ts: counter: Ref<string>;'],
 			oldCounter: ['reference-type-exposed/my-exposed.ts: oldCounter: Ref<string>;'],
 		});
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			label: ['reference-type-exposed/component.vue: label: string'],
 		});
-		expect(declarations(meta.events)).toEqual({ click: [runtimeCore] });
-		expect(declarations(meta.slots)).toEqual({
+		assert.deepStrictEqual(declarations(meta.events), { click: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.slots), {
 			default: ['reference-type-exposed/component.vue: default: () => VNode[]'],
 		});
 	});
@@ -631,7 +650,7 @@ describe('vue-component-meta', async () => {
 	test('options-api expose array', async () => {
 		const meta = await getMeta('reference-type-exposed/component-options-api.vue');
 
-		expect(members(meta, meta.exposed)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.exposed), {
 			reset: {
 				description: 'Resets the counter to zero',
 				tags: [],
@@ -644,7 +663,7 @@ describe('vue-component-meta', async () => {
 			},
 		});
 		const component = (text: string) => [`reference-type-exposed/component-options-api.vue: ${text}`];
-		expect(declarations(meta.exposed)).toEqual({
+		assert.deepStrictEqual(declarations(meta.exposed), {
 			reset: component('reset() {\n      (this as any).counter = 0;\n    }'),
 			increment: component('increment() {\n      (this as any).counter += 1;\n    }'),
 		});
@@ -653,25 +672,25 @@ describe('vue-component-meta', async () => {
 	test('component with both props and events', async () => {
 		const meta = await getMeta('#5546/main.vue');
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			title: { required: true, description: '', tags: [], type: 'string' },
 			// a prop that starts with `on` but is not an event
 			onCompleted: { required: true, description: '', tags: [], type: { parameters: {}, returns: 'void' } },
 		});
-		expect(members(meta, meta.events)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.events), {
 			close: { description: '', tags: [], type: { parameters: {}, returns: 'void' } },
 		});
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			title: ['#5546/main.vue: title: string;'],
 			onCompleted: ['#5546/main.vue: onCompleted: () => void;'],
 		});
-		expect(declarations(meta.events)).toEqual({ close: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), { close: [runtimeCore] });
 	});
 
 	test('non-component', async () => {
 		const meta = await getMeta('non-component/component.ts');
 
-		expect(meta).toEqual({
+		assert.deepStrictEqual(meta, {
 			name: undefined,
 			description: undefined,
 			props: [],
@@ -689,8 +708,8 @@ describe('vue-component-meta', async () => {
 		};
 		for (const file of ['component.ts', 'component-tsx.tsx']) {
 			const meta = await getMeta(`ts-component/${file}`);
-			expect(props(meta)).toEqual(expected);
-			expect(declarations(declaredProps(meta))).toEqual({
+			assert.deepStrictEqual(props(meta), expected);
+			assert.deepStrictEqual(declarations(declaredProps(meta)), {
 				foo: ['ts-component/PropDefinitions.ts: foo: string;'],
 				bar: ['ts-component/PropDefinitions.ts: bar?: number;'],
 			});
@@ -700,24 +719,24 @@ describe('vue-component-meta', async () => {
 	test('ts-named-exports', async () => {
 		const fileName = 'ts-named-export/component.ts';
 
-		expect(await checker.getExportNames(path.join(workspace, fileName))).toEqual(['Foo', 'Bar']);
+		assert.deepStrictEqual(await checker.getExportNames(path.join(workspace, fileName)), ['Foo', 'Bar']);
 		const foo = await getMeta(fileName, 'Foo');
 		const bar = await getMeta(fileName, 'Bar');
-		expect(props(foo)).toEqual({
+		assert.deepStrictEqual(props(foo), {
 			foo: { required: true, description: '', tags: [], type: 'string' },
 		});
-		expect(props(bar)).toEqual({
+		assert.deepStrictEqual(props(bar), {
 			bar: { required: false, description: '', tags: [], type: { union: ['undefined', 'number'] } },
 		});
-		expect(declarations(declaredProps(foo))).toEqual({ foo: ['ts-named-export/component.ts: foo: string'] });
-		expect(declarations(declaredProps(bar))).toEqual({ bar: ['ts-named-export/component.ts: bar?: number'] });
+		assert.deepStrictEqual(declarations(declaredProps(foo)), { foo: ['ts-named-export/component.ts: foo: string'] });
+		assert.deepStrictEqual(declarations(declaredProps(bar)), { bar: ['ts-named-export/component.ts: bar?: number'] });
 	});
 
 	test('options-api', async () => {
 		const meta = await getMeta('options-api/component.ts');
 		const unknownArray = { union: ['undefined', { array: 'unknown' }] };
 
-		expect(members(meta, meta.events)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.events), {
 			submit: {
 				description: '',
 				tags: [],
@@ -726,11 +745,13 @@ describe('vue-component-meta', async () => {
 		});
 		const submit = meta.types[meta.events[0]!.type]!;
 		const payload = submit.kind === 'function' ? meta.types[submit.parameters[0]!.type] : undefined;
-		expect(payload?.kind === 'object' && payload.properties.map(p => p.description)).toEqual([
+		assert.deepStrictEqual(payload?.kind === 'object' && payload.properties.map(p => p.description), [
 			'email of user',
 			'password of same user',
 		]);
-		expect(props(meta)).toEqual({
+		const complexDefault = props(meta).complexDefault?.default;
+		assert.match(complexDefault ?? '', /^\(props: any\) => \{/);
+		assert.deepStrictEqual(props(meta), {
 			numberDefault: {
 				required: false,
 				default: '42',
@@ -754,62 +775,65 @@ describe('vue-component-meta', async () => {
 			},
 			complexDefault: {
 				required: false,
-				default: expect.stringMatching(/^\(props: any\) => \{/),
+				default: complexDefault,
 				description: 'Default function more complex',
 				tags: [],
 				type: unknownArray,
 			},
 		});
 		const component = (text: string) => [`options-api/component.ts: ${text}`];
-		expect(declarations(declaredProps(meta))).toEqual({
+		const complexDeclarations = declarations(declaredProps(meta)).complexDefault;
+		assert.strictEqual(complexDeclarations?.length, 1);
+		assert.match(complexDeclarations[0]!, /^options-api\/component\.ts: complexDefault: \{\n\t\t\ttype: Array,/);
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			numberDefault: component('numberDefault: {\n\t\t\ttype: Number,\n\t\t\tdefault: 42,\n\t\t}'),
 			objectDefault: component(
 				`objectDefault: {\n\t\t\ttype: Object,\n\t\t\tdefault: () => ({\n\t\t\t\tfoo: 'bar',\n\t\t\t}),\n\t\t}`,
 			),
 			arrayDefault: component('arrayDefault: {\n\t\t\ttype: Array,\n\t\t\tdefault: () => [1, 2, 3],\n\t\t}'),
-			complexDefault: [expect.stringMatching(/^options-api\/component\.ts: complexDefault: \{\n\t\t\ttype: Array,/)],
+			complexDefault: complexDeclarations,
 		});
-		expect(declarations(meta.events)).toEqual({ submit: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), { submit: [runtimeCore] });
 	});
 
 	test('js-component (script setup)', async () => {
 		const meta = await getMeta('js-component/component.vue');
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			bar: { required: false, default: '1', description: '', tags: [], type: { union: ['undefined', 'number'] } },
 			foo: { required: true, description: '', tags: [], type: 'string' },
 		});
-		expect(members(meta, meta.slots)).toEqual({
+		assert.deepStrictEqual(members(meta, meta.slots), {
 			header: { description: '', tags: [], type: { count: 'number' } },
 		});
-		expect(meta.description).toBeUndefined();
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.strictEqual(meta.description, undefined);
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			bar: ['js-component/component.vue: bar: {\n\t\ttype: Number,\n\t\tdefault: 1\n\t}'],
 			foo: ['js-component/component.vue: foo: {\n\t\ttype: String,\n\t\trequired: true\n\t}'],
 		});
-		expect(declarations(meta.slots)).toEqual({ header: ['js-component/component.vue: header'] });
+		assert.deepStrictEqual(declarations(meta.slots), { header: ['js-component/component.vue: header'] });
 	});
 
 	test('js-component (options api)', async () => {
 		const meta = await getMeta('js-component/component-options.vue');
 
-		expect(props(meta)).toEqual({
+		assert.deepStrictEqual(props(meta), {
 			foo: { required: true, description: '', tags: [], type: 'string' },
 		});
-		expect(meta.events.map(event => event.name)).toEqual(['change']);
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.deepStrictEqual(meta.events.map(event => event.name), ['change']);
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: ['js-component/component-options.vue: foo: {\n\t\t\ttype: String,\n\t\t\trequired: true\n\t\t}'],
 		});
-		expect(declarations(meta.events)).toEqual({ change: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), { change: [runtimeCore] });
 	});
 
 	test('component-name-description (vue)', async () => {
 		const meta = await getMeta('component-name-description/component.vue');
 
-		expect(meta.name).toBe('MyComponent');
-		expect(meta.description).toBe('My awesome component description');
-		expect(props(meta).title).toMatchObject({ required: true, description: 'The title prop' });
-		expect(declarations(declaredProps(meta))).toEqual({
+		assert.strictEqual(meta.name, 'MyComponent');
+		assert.strictEqual(meta.description, 'My awesome component description');
+		assert.partialDeepStrictEqual(props(meta).title, { required: true, description: 'The title prop' });
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			title: ['component-name-description/component.vue: title: {\n\t\t\ttype: String,\n\t\t\trequired: true,\n\t\t}'],
 		});
 	});
@@ -817,51 +841,51 @@ describe('vue-component-meta', async () => {
 	test('component-name-description (ts)', async () => {
 		const meta = await getMeta('component-name-description/component-ts.ts');
 
-		expect(meta.name).toBe('TsComponent');
-		expect(meta.description).toBe('TypeScript component with description');
-		expect(props(meta).message).toMatchObject({ required: true, description: 'The message prop' });
+		assert.strictEqual(meta.name, 'TsComponent');
+		assert.strictEqual(meta.description, 'TypeScript component with description');
+		assert.partialDeepStrictEqual(props(meta).message, { required: true, description: 'The message prop' });
 	});
 
 	test('component-name of defineComponent (vue)', async () => {
 		const meta = await getMeta('component-name-description/component-define-component.vue');
 
-		expect(meta.name).toBe('DefinedComponent');
+		assert.strictEqual(meta.name, 'DefinedComponent');
 	});
 
 	test('component-name of JavaScript (vue)', async () => {
 		const meta = await getMeta('component-name-description/component-js.vue');
 
-		expect(meta.name).toBe('JsComponent');
+		assert.strictEqual(meta.name, 'JsComponent');
 	});
 
 	test('component-name of script setup (vue)', async () => {
 		const meta = await getMeta('component-name-description/component-script-setup.vue');
 
-		expect(meta.name).toBeUndefined();
+		assert.strictEqual(meta.name, undefined);
 	});
 
 	test('component-no-name (vue)', async () => {
 		const meta = await getMeta('component-name-description/component-no-name.vue');
 
-		expect(meta.name).toBeUndefined();
-		expect(meta.description).toBeUndefined();
-		expect(props(meta).value).toMatchObject({ required: true, description: 'The value prop' });
+		assert.strictEqual(meta.name, undefined);
+		assert.strictEqual(meta.description, undefined);
+		assert.partialDeepStrictEqual(props(meta).value, { required: true, description: 'The value prop' });
 	});
 
 	test('global props', async () => {
 		const meta = await getMeta('reference-type-props/component.vue');
 		const global = Object.fromEntries(meta.props.filter(p => p.global).map(p => [p.name, p]));
 
-		expect(global.key?.required).toBe(false);
-		expect(print(meta, global.class!.type)).toBe('unknown');
-		expect(meta.types[global.style!.type]!.text).toBe('unknown');
-		expect(declarations(meta.props.filter(p => p.global)).class).toEqual([runtimeCore]);
+		assert.strictEqual(global.key?.required, false);
+		assert.strictEqual(print(meta, global.class!.type), 'unknown');
+		assert.strictEqual(meta.types[global.style!.type]!.text, 'unknown');
+		assert.deepStrictEqual(declarations(meta.props.filter(p => p.global)).class, [runtimeCore]);
 	});
 });
 
 describe('types', async () => {
 	const checker = await createChecker(path.join(workspace, 'tsconfig.json'));
-	afterAll(() => checker.close());
+	after(() => checker.close());
 
 	test('a type is resolved once and shared by id', async () => {
 		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-props/component.vue'));
@@ -870,11 +894,11 @@ describe('types', async () => {
 		const array = meta.types[typeOf('array')]!;
 		const arrayOptional = meta.types[typeOf('arrayOptional')]!;
 
-		expect(array.kind === 'array' && array.element).toBe(nested);
-		expect(arrayOptional.kind === 'union' && arrayOptional.types[1]).toBe(typeOf('array'));
+		assert.strictEqual(array.kind === 'array' && array.element, nested);
+		assert.strictEqual(arrayOptional.kind === 'union' && arrayOptional.types[1], typeOf('array'));
 		const nestedOptional = meta.types[typeOf('nestedOptional')]!;
-		expect(nestedOptional.kind === 'union' && nestedOptional.types).toContain(nested);
-		expect(meta.types.filter(t => t.text === 'MyNestedProps').length).toBe(1);
+		assert.ok(nestedOptional.kind === 'union' && nestedOptional.types.includes(nested));
+		assert.strictEqual(meta.types.filter(t => t.text === 'MyNestedProps').length, 1);
 	});
 
 	test('a recursive type refers to itself', async () => {
@@ -882,28 +906,29 @@ describe('types', async () => {
 		const id = meta.props.find(p => p.name === 'recursive')!.type;
 		const type = meta.types[id]!;
 
-		expect(type.kind === 'object' && type.properties[0]!.type).toBe(id);
+		assert.strictEqual(type.kind === 'object' && type.properties[0]!.type, id);
 	});
 
 	test('results are plain data', async () => {
 		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-props/component.vue'));
 
-		expect(meta.props.some(prop => prop.declarations.length)).toBe(true);
-		expect(JSON.parse(JSON.stringify(meta))).toEqual(meta);
+		assert.strictEqual(meta.props.some(prop => prop.declarations.length), true);
+		// a JSON round trip drops the properties whose value is undefined, which is all it may change
+		assert.deepStrictEqual(JSON.parse(JSON.stringify(meta)), withoutUndefined(meta));
 		// every id refers to an entry of the table
 		const ids = JSON.stringify(meta).match(/"(?:type|element|returns)":\d+/g)!.map(m => Number(m.split(':')[1]));
-		expect(ids.every(id => id >= 0 && id < meta.types.length)).toBe(true);
+		assert.strictEqual(ids.every(id => id >= 0 && id < meta.types.length), true);
 	});
 
 	test('the declaration of an external type', async () => {
 		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-model/component.vue'));
 		const partial = meta.types.find(t => t.kind === 'external' && t.text.startsWith('Partial'));
 
-		expect(partial?.kind).toBe('external');
+		assert.strictEqual(partial?.kind, 'external');
 		const { file, start, end } = (partial as { declaration: { file: string; start: number; end: number } })
 			.declaration;
-		expect(path.basename(file)).toBe('lib.es5.d.ts');
-		expect(fs.readFileSync(file, 'utf8').slice(start, end)).toMatch(/^type Partial<T> = \{/);
+		assert.strictEqual(path.basename(file), 'lib.es5.d.ts');
+		assert.match(fs.readFileSync(file, 'utf8').slice(start, end), /^type Partial<T> = \{/);
 	});
 
 	test('types declared in the project keep their structure', async () => {
@@ -912,7 +937,7 @@ describe('types', async () => {
 		for (const type of meta.types) {
 			if (type.kind === 'external') {
 				const relative = path.relative(workspace, type.declaration!.file);
-				expect(relative.startsWith('..')).toBe(true);
+				assert.strictEqual(relative.startsWith('..'), true);
 			}
 		}
 	});
@@ -920,17 +945,17 @@ describe('types', async () => {
 
 describe('project scope', async () => {
 	const scopedChecker = await createChecker(path.join(workspace, 'tsconfig.scope.json'));
-	afterAll(() => scopedChecker.close());
+	after(() => scopedChecker.close());
 
 	test('component outside the project', async () => {
 		const outsidePath = path.join(workspace, 'reference-type-props/component.vue');
-		await expect(scopedChecker.getExportNames(outsidePath)).rejects.toThrow();
-		await expect(scopedChecker.getComponentMeta(outsidePath)).rejects.toThrow();
+		await assert.rejects(scopedChecker.getExportNames(outsidePath));
+		await assert.rejects(scopedChecker.getComponentMeta(outsidePath));
 	});
 
 	test('missing export', async () => {
 		const componentPath = path.join(workspace, 'empty-component/component.vue');
-		await expect(scopedChecker.getComponentMeta(componentPath, 'missing')).rejects.toThrow();
+		await assert.rejects(scopedChecker.getComponentMeta(componentPath, 'missing'));
 	});
 
 	test('reads the files from disk on every query', async () => {
@@ -943,15 +968,15 @@ describe('project scope', async () => {
 				consumerPath,
 				`<script setup lang="ts">\nimport type { DepProps } from './disk-dep';\ndefineProps<DepProps>();\n</script>\n`,
 			);
-			expect(await propNames()).toContain('foo');
+			assert.ok((await propNames()).includes('foo'));
 
 			fs.writeFileSync(depPath, `export interface DepProps { bar: string }\n`);
 			const names = await propNames();
-			expect(names).toContain('bar');
-			expect(names).not.toContain('foo');
+			assert.ok(names.includes('bar'));
+			assert.ok(!names.includes('foo'));
 
 			fs.rmSync(consumerPath);
-			await expect(scopedChecker.getComponentMeta(consumerPath)).rejects.toThrow();
+			await assert.rejects(scopedChecker.getComponentMeta(consumerPath));
 		}
 		finally {
 			fs.rmSync(consumerPath, { force: true });
@@ -967,12 +992,12 @@ describe('checker', () => {
 
 	test('await using', async () => {
 		await using checker = await createChecker(tsconfig);
-		expect(await checker.getExportNames(propsPath)).toEqual(['default']);
+		assert.deepStrictEqual(await checker.getExportNames(propsPath), ['default']);
 	});
 
 	test('getComponentMetas', async () => {
 		await using checker = await createChecker(tsconfig);
-		expect(await checker.getComponentMetas([propsPath, eventsPath])).toEqual([
+		assert.deepStrictEqual(await checker.getComponentMetas([propsPath, eventsPath]), [
 			await checker.getComponentMeta(propsPath),
 			await checker.getComponentMeta(eventsPath),
 		]);
@@ -990,17 +1015,17 @@ describe('project', async () => {
 		const snapshot = await api.createSnapshot({ openProjects: [tsconfig] });
 		try {
 			const project = snapshot.getConfiguredProject(tsconfig)!;
-			expect(await getExportNames(project, eventsPath)).toEqual(['default']);
+			assert.deepStrictEqual(await getExportNames(project, eventsPath), ['default']);
 
 			const meta = await getComponentMeta(ts, project, eventsPath);
-			expect(meta).toEqual(await checker.getComponentMeta(eventsPath));
-			expect(meta.events.length).toBeGreaterThan(0);
+			assert.deepStrictEqual(meta, await checker.getComponentMeta(eventsPath));
+			assert.ok(meta.events.length > 0);
 
 			// a component known only by its type has no declaration to read the name, description and defaults from
 			const moduleSymbol = await project.checker.getSymbolOfSourceFile(eventsPath.replace(/\\/g, '/'));
 			const defaultExport = await project.checker.getMemberInModuleExports(moduleSymbol!, 'default');
 			const type = await project.checker.getTypeOfSymbol(defaultExport!);
-			expect(await getComponentMetaOfType(ts, project, type, undefined)).toEqual({
+			assert.deepStrictEqual(await getComponentMetaOfType(ts, project, type, undefined), {
 				...meta,
 				name: undefined,
 				description: undefined,
@@ -1012,3 +1037,16 @@ describe('project', async () => {
 		}
 	});
 });
+
+// what vitest's `toEqual` ignored: properties whose value is undefined
+function withoutUndefined(value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map(withoutUndefined);
+	}
+	if (value && typeof value === 'object') {
+		return Object.fromEntries(
+			Object.entries(value).filter(([, v]) => v !== undefined).map(([key, v]) => [key, withoutUndefined(v)]),
+		);
+	}
+	return value;
+}

@@ -1,16 +1,16 @@
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode';
+import { mapped, synthesizedIgnore, type TsPiece } from '../lib/codegen/tsCode.js';
 import {
 	type DiagnosticDirectiveMapping,
 	DiagnosticDirectivePolicy,
 	SpanMapKind,
 	type SpanMapping,
-} from '../lib/protocol';
-import { getUnmappedRanges } from '../lib/result/transformResult';
-import { buildDiagnosticDirectives } from '../lib/result/tsCodeMappings';
-import type { IR } from '../lib/types';
-import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
+} from '../lib/protocol.js';
+import { getUnmappedRanges } from '../lib/result/transformResult.js';
+import { buildDiagnosticDirectives } from '../lib/result/tsCodeMappings.js';
+import type { IR } from '../lib/types.js';
+import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 // long enough for the offsets of the pieces below: a mapped piece is a range of its source
 const file = { content: ' '.repeat(200) } as IR;

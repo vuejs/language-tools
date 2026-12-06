@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils';
+import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 /**
  * `toy.cjs` exports only `ir.templateCompilers.toy`, `(source) => ({ pieces })`: the shape that a template

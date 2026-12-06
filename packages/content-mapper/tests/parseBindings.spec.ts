@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { getDefaultCompilerOptions } from '../lib/options/compilerOptions';
-import type { BindingFlag } from '../lib/script/scriptBindings';
-import { parseScriptRanges } from '../lib/script/scriptRanges';
-import { parseScriptSetupRanges } from '../lib/script/scriptSetupRanges';
-import { ts } from './typescript';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
+import type { BindingFlag } from '../lib/script/scriptBindings.js';
+import { parseScriptRanges } from '../lib/script/scriptRanges.js';
+import { parseScriptSetupRanges } from '../lib/script/scriptSetupRanges.js';
+import { ts } from './typescript.ts';
 
 it('binds imports the same way whatever they are imported from', () => {
 	const sourceFile = ts.createSourceFile(

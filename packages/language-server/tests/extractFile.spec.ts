@@ -1,7 +1,9 @@
 import type { TextDocument, TextDocumentEdit } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { dedent } from '../../../tests/dedent.ts';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 const openedDocuments: TextDocument[] = [];
 
@@ -14,7 +16,7 @@ afterEach(async () => {
 });
 
 test('Extract into new dumb component', async () => {
-	expect(
+	assert.strictEqual(
 		await requestExtractedComponent(
 			'tsconfigProject/fixture.vue',
 			`
@@ -30,19 +32,20 @@ export default {
 </script>
 `,
 		),
-	).toMatchInlineSnapshot(`
-		"<template>
-			<span>{{ msg }}</span><input v-model="count" />
-		</template>
+		dedent`
+			<template>
+				<span>{{ msg }}</span><input v-model="count" />
+			</template>
 
-		<script setup lang="ts">
-		defineProps<{
-			msg: string;
-			count: number;
-		}>()
-		</script>
-		"
-	`);
+			<script setup lang="ts">
+			defineProps<{
+				msg: string;
+				count: number;
+			}>()
+			</script>
+
+		`,
+	);
 });
 
 /** The content of the component extracted from the template code between `[` and `]`. */
@@ -64,7 +67,7 @@ async function requestExtractedComponent(fileName: string, content: string) {
 	const codeAction = codeActions?.find(action =>
 		'title' in action && action.title === 'Extract into new dumb component'
 	);
-	expect(codeAction).toBeDefined();
+	assert.notStrictEqual(codeAction, undefined);
 
 	const resolved = await server.vueserver.sendCodeActionResolveRequest(codeAction as any);
 	const newFileEdit = resolved.edit?.documentChanges?.find(

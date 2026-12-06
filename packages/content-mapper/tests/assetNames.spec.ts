@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { getAssetKeys, getAssetName } from '../lib/names';
+import { getAssetKeys, getAssetName } from '../lib/names.js';
 
 test('a template name searches the keys that resolveAsset of Vue searches, in order', () => {
 	expect(getAssetKeys('my-dir')).toEqual(['my-dir', 'myDir', 'MyDir']);

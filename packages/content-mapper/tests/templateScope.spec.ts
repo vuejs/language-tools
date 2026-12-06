@@ -1,13 +1,16 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
 import { afterAll, expect, test } from 'vitest';
-import type { VueSource } from '../lib/ir/vueSource';
-import { resolveMapperOptions } from '../lib/mapper/mapperOptions';
-import { readFileIfExists } from '../lib/options/readFileIfExists';
-import type { TemplateBlockScope, TemplateExpression, TemplateScope } from '../lib/template/templateScope';
-import { createSource, generateFromSource, repositoryRoot } from './utils';
+import type { VueSource } from '../lib/ir/vueSource.js';
+import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
+import { readFileIfExists } from '../lib/options/readFileIfExists.js';
+import type { TemplateBlockScope, TemplateExpression, TemplateScope } from '../lib/template/templateScope.js';
+import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
+
+const require = createRequire(import.meta.url);
 
 const workspace = path.join(repositoryRoot, 'test-workspace');
 const { API: TypeScriptAPI }: { API: typeof API } = require('typescript/sync');

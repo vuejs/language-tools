@@ -2,10 +2,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { closeProject, openProject, transformVue } from '../lib/mapper/vueContentMapper';
-import { DiagnosticDirectivePolicy, SpanMapFeature } from '../lib/protocol';
-import { getUnusedExpectErrorMessage } from '../lib/result/unusedExpectErrorMessages';
-import { linkTypeScript, repositoryRoot } from './utils';
+import { closeProject, openProject, transformVue } from '../lib/mapper/vueContentMapper.js';
+import { DiagnosticDirectivePolicy, SpanMapFeature } from '../lib/protocol.js';
+import { getUnusedExpectErrorMessage } from '../lib/result/unusedExpectErrorMessages.js';
+import { linkTypeScript, repositoryRoot } from './utils.ts';
 
 // Inferred projects resolve TS 7.1 from the working directory.
 const vitestCwd = process.cwd();
@@ -14,7 +14,7 @@ afterAll(() => process.chdir(vitestCwd));
 
 test('generates a Vue service script with source mappings', () => {
 	const projectHandle = 'test-project';
-	const configFileName = path.resolve(__dirname, '../../../test-workspace/content-mapper/tsconfig.json');
+	const configFileName = path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/tsconfig.json');
 	const opened = openProject({
 		configFileName,
 		projectHandle,
@@ -24,12 +24,12 @@ test('generates a Vue service script with source mappings', () => {
 	expect(opened.configIdentity).toHaveLength(64);
 	expect(opened.watchedFiles).not.toContain(configFileName);
 	expect(opened.watchedFiles).not.toContain(
-		path.resolve(__dirname, '../../../test-workspace/tsconfig.base.json'),
+		path.resolve(import.meta.dirname, '../../../test-workspace/tsconfig.base.json'),
 	);
 
 	const result = transformVue({
 		projectHandle,
-		fileName: path.resolve(__dirname, 'App.vue'),
+		fileName: path.resolve(import.meta.dirname, 'App.vue'),
 		content: `<script setup lang="ts">
 const count: number = 'wrong';
 </script>
@@ -64,7 +64,7 @@ test('uses stable mapper options for inferred projects', () => {
 
 	const result = transformVue({
 		projectHandle,
-		fileName: path.resolve(__dirname, '../../../test-workspace/content-mapper/App.vue'),
+		fileName: path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/App.vue'),
 		content: `<script setup lang="ts">const value = 1;</script>
 <template>{{ templateValue }}</template>`,
 	});
@@ -83,7 +83,7 @@ test('generates the template code although the removed skipTemplateCodegen optio
 	});
 	const result = transformVue({
 		projectHandle,
-		fileName: path.resolve(__dirname, 'SkipTemplateCodegen.vue'),
+		fileName: path.resolve(import.meta.dirname, 'SkipTemplateCodegen.vue'),
 		content: `<script setup lang="ts">const value = 1;</script>\n<template>{{ templateValue }}</template>\n`,
 	});
 	closeProject(projectHandle);
@@ -93,8 +93,8 @@ test('generates the template code although the removed skipTemplateCodegen optio
 });
 
 test('applies mapper options on top of the tsconfig options', () => {
-	const configFileName = path.resolve(__dirname, '../../../test-workspace/content-mapper/tsconfig.json');
-	const fileName = path.resolve(__dirname, '../../../test-workspace/content-mapper/App.vue');
+	const configFileName = path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/tsconfig.json');
+	const fileName = path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/App.vue');
 	const content = `<template><div /></template>`;
 
 	openProject({ configFileName, projectHandle: 'baseline-project', compilerOptions: {}, options: {} });
@@ -117,7 +117,7 @@ test('applies mapper options on top of the tsconfig options', () => {
 
 test('reports invalid mapper options', () => {
 	const opened = openProject({
-		configFileName: path.resolve(__dirname, '../../../test-workspace/content-mapper/tsconfig.json'),
+		configFileName: path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/tsconfig.json'),
 		projectHandle: 'invalid-options-project',
 		compilerOptions: {},
 		options: { strictTemplates: true, typo: 1 },
@@ -133,7 +133,7 @@ test('reports invalid mapper options', () => {
 test('returns a parser-compatible service script extension', () => {
 	const projectHandle = 'service-script-project';
 	openProject({
-		configFileName: path.resolve(__dirname, '../../../test-workspace/content-mapper/tsconfig.json'),
+		configFileName: path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/tsconfig.json'),
 		projectHandle,
 		compilerOptions: {},
 	});
@@ -147,7 +147,7 @@ test('returns a parser-compatible service script extension', () => {
 	) {
 		const result = transformVue({
 			projectHandle,
-			fileName: path.resolve(__dirname, `ServiceScript.${lang}.vue`),
+			fileName: path.resolve(import.meta.dirname, `ServiceScript.${lang}.vue`),
 			content: `<script lang="${lang}">export default {};</script>`,
 		});
 		expect(result.extension).toBe(extension);
@@ -159,7 +159,7 @@ test('rejects a transform outside an open project', () => {
 	expect(() =>
 		transformVue({
 			projectHandle: 'unknown-project',
-			fileName: path.resolve(__dirname, 'App.vue'),
+			fileName: path.resolve(import.meta.dirname, 'App.vue'),
 			content: '',
 		})
 	).toThrow('Unknown Vue content mapper project handle: unknown-project');
@@ -168,13 +168,13 @@ test('rejects a transform outside an open project', () => {
 test('parses a file by its entry format, not by its extension', () => {
 	const projectHandle = 'format-project';
 	openProject({
-		configFileName: path.resolve(__dirname, '../../../test-workspace/content-mapper/tsconfig.json'),
+		configFileName: path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/tsconfig.json'),
 		projectHandle,
 		options: { format: 'vitepress' },
 		compilerOptions: {},
 	});
 	const content = '# {{ title }}\n\n<script setup lang="ts">\nconst title = 1;\n</script>\n';
-	const result = transformVue({ projectHandle, fileName: path.resolve(__dirname, 'Page.vue'), content });
+	const result = transformVue({ projectHandle, fileName: path.resolve(import.meta.dirname, 'Page.vue'), content });
 	closeProject(projectHandle);
 
 	// The interpolation in the markdown body is template only to the VitePress parser.
@@ -192,7 +192,7 @@ test('maps the synthetic default export to the top of the SFC', () => {
 
 	const result = transformVue({
 		projectHandle,
-		fileName: path.resolve(__dirname, 'Anchor.vue'),
+		fileName: path.resolve(import.meta.dirname, 'Anchor.vue'),
 		content: `<script setup lang="ts">const msg = 'hi';</script>\n<template>{{ msg }}</template>\n`,
 	});
 	closeProject(projectHandle);
@@ -221,7 +221,7 @@ test('maps document highlights on tag names like any other reference', () => {
 		+ `<template><div><Comp /></div><Comp></Comp><my-el></my-el>{{ msg }}</template>\n`;
 	const result = transformVue({
 		projectHandle,
-		fileName: path.resolve(__dirname, 'TagHighlight.vue'),
+		fileName: path.resolve(import.meta.dirname, 'TagHighlight.vue'),
 		content,
 	});
 	closeProject(projectHandle);
@@ -244,11 +244,11 @@ test('maps document highlights on tag names like any other reference', () => {
 test('maps Vue diagnostic directives to virtual regions', () => {
 	const projectHandle = 'directive-project';
 	const configFileName = path.resolve(
-		__dirname,
+		import.meta.dirname,
 		'../../../test-workspace/tsc/_failed_directives/tsconfig.json',
 	);
 	const fileName = path.resolve(
-		__dirname,
+		import.meta.dirname,
 		'../../../test-workspace/tsc/_failed_directives/main.vue',
 	);
 	const content = fs.readFileSync(fileName, 'utf8');
@@ -455,7 +455,7 @@ test('propagates an exception thrown by the codegen instead of returning an empt
 		expect(() =>
 			transformVue({
 				projectHandle,
-				fileName: path.resolve(__dirname, 'CodegenException.vue'),
+				fileName: path.resolve(import.meta.dirname, 'CodegenException.vue'),
 				content: `<script lang="ts">export default {};</script>\n`,
 			})
 		).toThrow(TypeError);
@@ -532,7 +532,7 @@ test('gives codegen plugins the directory that the options of the project resolv
 });
 
 test('reuses the transform result of a file whose content did not change', () => {
-	const fileName = path.resolve(__dirname, 'Unchanged.vue');
+	const fileName = path.resolve(import.meta.dirname, 'Unchanged.vue');
 	const content = `<script setup lang="ts">const msg = '';</script>\n<template>{{ msg }}</template>\n`;
 	openProject({ configFileName: '', projectHandle: 'unchanged-project', compilerOptions: {} });
 	const first = transformVue({ projectHandle: 'unchanged-project', fileName, content });
@@ -544,7 +544,7 @@ test('reuses the transform result of a file whose content did not change', () =>
 });
 
 test('transforms a changed file of an open project as a newly opened project does', () => {
-	const fileName = path.resolve(__dirname, 'Changed.vue');
+	const fileName = path.resolve(import.meta.dirname, 'Changed.vue');
 	const before = `<script setup lang="ts">const before = 1;</script>\n<template>{{ before }}</template>\n`;
 	const after = `<script setup lang="ts">const after = '';</script>\n<template><div :title="after" /></template>\n`;
 

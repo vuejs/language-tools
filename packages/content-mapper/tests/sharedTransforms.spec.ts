@@ -2,8 +2,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { LspDocument, type LspServer, startLspServer } from './lsp';
-import { repositoryRoot } from './utils';
+import { LspDocument, type LspServer, startLspServer } from './lsp.ts';
+import { repositoryRoot } from './utils.ts';
 
 const workspace = path.join(repositoryRoot, 'test-workspace/content-mapper-shared');
 const projects = ['a', 'b'];
@@ -29,7 +29,7 @@ test('projects with different tsconfig files but the same effective options shar
 	fs.writeFileSync(log, '');
 
 	server = await startLspServer(workspace, {
-		NODE_OPTIONS: `--require ${JSON.stringify(path.join(__dirname, 'fixtures/countTransforms.cjs'))}`,
+		NODE_OPTIONS: `--require ${JSON.stringify(path.join(import.meta.dirname, 'fixtures/countTransforms.cjs'))}`,
 		VUE_CONTENT_MAPPER_TRANSFORM_LOG: log,
 	});
 	for (const project of projects) {

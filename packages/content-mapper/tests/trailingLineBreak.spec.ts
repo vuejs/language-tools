@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { generate as generateCode } from './utils';
+import { generate as generateCode } from './utils.ts';
 
 function generate(source: string) {
 	return generateCode('/Comp.vue', source);

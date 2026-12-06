@@ -1,13 +1,16 @@
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
 import { afterAll, expect, test } from 'vitest';
-import { resolveMapperOptions } from '../lib/mapper/mapperOptions';
-import { scriptFeatures } from '../lib/mappings/features';
-import { readFileIfExists } from '../lib/options/readFileIfExists';
-import { SpanMapKind } from '../lib/protocol';
-import { toSpanMappings } from '../lib/result/spanMappings';
-import { createSource, generateFromSource, repositoryRoot } from './utils';
+import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
+import { scriptFeatures } from '../lib/mappings/features.js';
+import { readFileIfExists } from '../lib/options/readFileIfExists.js';
+import { SpanMapKind } from '../lib/protocol.js';
+import { toSpanMappings } from '../lib/result/spanMappings.js';
+import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
+
+const require = createRequire(import.meta.url);
 
 const workspace = path.join(repositoryRoot, 'test-workspace');
 const { API: TypeScriptAPI }: { API: typeof API } = require('typescript/sync');

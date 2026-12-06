@@ -1,7 +1,10 @@
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { loadTypeScript, resolveTypeScriptModule } from '../typescript';
+import { loadTypeScript, resolveTypeScriptModule } from '../typescript.js';
+
+const require = createRequire(import.meta.url);
 
 const packageJsonPath = require.resolve('typescript/package.json');
 

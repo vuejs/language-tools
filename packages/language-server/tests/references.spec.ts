@@ -1,7 +1,8 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { formatLocations, getLanguageServer, testWorkspacePath } from './server';
+import { formatLocations, getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('Default slot', async () => {
 	await prepareDocument(
@@ -19,7 +20,7 @@ test('Default slot', async () => {
 		</template>
 	`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -29,10 +30,11 @@ test('Default slot', async () => {
 			</template>
 		`,
 		),
-	).toEqual([
-		'tsconfigProject/fixture.vue:2:5-2:9',
-		'tsconfigProject/foo.vue:6:3-6:4',
-	]);
+		[
+			'tsconfigProject/fixture.vue:2:5-2:9',
+			'tsconfigProject/foo.vue:6:3-6:4',
+		],
+	);
 });
 
 test('Named slot', async () => {
@@ -49,7 +51,7 @@ test('Named slot', async () => {
 		</template>
 	`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -59,16 +61,15 @@ test('Named slot', async () => {
 		</template>
 	`,
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  "tsconfigProject/fixture.vue:2:15-2:18",
-		  "tsconfigProject/foo.vue:6:13-6:16",
-		]
-	`);
+			'tsconfigProject/fixture.vue:2:15-2:18',
+			'tsconfigProject/foo.vue:6:13-6:16',
+		],
+	);
 });
 
 test('v-bind shorthand', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -82,16 +83,15 @@ test('v-bind shorthand', async () => {
 			</template>
 		`,
 		),
-	).toMatchInlineSnapshot(`
 		[
-		  "tsconfigProject/fixture.vue:2:9-2:12",
-		  "tsconfigProject/fixture.vue:6:10-6:13",
-		]
-	`);
+			'tsconfigProject/fixture.vue:2:9-2:12',
+			'tsconfigProject/fixture.vue:6:10-6:13',
+		],
+	);
 });
 
 test('Narrowed setup binding', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await requestReferences(
 			'tsconfigProject/fixture.vue',
 			'vue',
@@ -109,13 +109,14 @@ div { color: v-bind(maybe); }
 </style>
 `,
 		),
-	).toEqual([
-		'tsconfigProject/fixture.vue:10:20-10:25',
-		'tsconfigProject/fixture.vue:1:6-1:11',
-		'tsconfigProject/fixture.vue:5:12-5:17',
-		'tsconfigProject/fixture.vue:5:22-5:27',
-		'tsconfigProject/fixture.vue:6:23-6:28',
-	]);
+		[
+			'tsconfigProject/fixture.vue:10:20-10:25',
+			'tsconfigProject/fixture.vue:1:6-1:11',
+			'tsconfigProject/fixture.vue:5:12-5:17',
+			'tsconfigProject/fixture.vue:5:22-5:27',
+			'tsconfigProject/fixture.vue:6:23-6:28',
+		],
+	);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -130,7 +131,7 @@ afterEach(async () => {
 
 async function requestReferences(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThanOrEqual(0);
+	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();

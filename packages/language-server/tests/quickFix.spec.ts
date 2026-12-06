@@ -1,7 +1,8 @@
 import type { TextDocument } from '@volar/language-server';
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 const openedDocuments: TextDocument[] = [];
 
@@ -16,113 +17,130 @@ afterEach(async () => {
 // `testFn` is saved in `tsconfigProject/functions.ts`: TypeScript 7 can leave an export only an open document has
 // out of its auto-import data, so whether it imported one would depend on the timing of the previous test's close.
 test('"Add import" quick fix for undefined variable in template', async () => {
-	expect(
+	assert.deepStrictEqual(
 		Object.keys(
 			await applyImportFixes(
 				'tsconfigProject/fixture.vue',
 				`<template>\n\t<button @click="|testFn"></button>\n</template>\n\n<script setup lang="ts">\n</script>\n`,
 			),
 		),
-	).toEqual(['Add import from "./functions"']);
+		['Add import from "./functions"'],
+	);
 });
 
 const scriptSetup = `<script setup lang="ts">\nconst a = 1;\n</script>\n\n`;
 
 test('"Add import" quick fix for an unresolved name in the template', async () => {
-	expect(await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template>{{ |NotComp }}</template>`))
-		.toEqual({
+	assert.deepStrictEqual(
+		await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template>{{ |NotComp }}</template>`),
+		{
 			'Add import from "./comp"':
 				`<script setup lang="ts">\nimport { NotComp } from './comp';\n\nconst a = 1;\n</script>\n\n<template>{{ NotComp }}</template>`,
-		});
+		},
+	);
 });
 
 test('"Add import" quick fix for an unresolved component tag', async () => {
-	expect(await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|Empty /></template>`))
-		.toEqual({
+	assert.deepStrictEqual(
+		await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|Empty /></template>`),
+		{
 			'Add import from "./empty.vue"':
 				`<script setup lang="ts">\nimport Empty from './empty.vue';\n\nconst a = 1;\n</script>\n\n<template><Empty /></template>`,
-		});
-	expect(await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><Comp></|Comp></template>`))
-		.toEqual({
+		},
+	);
+	assert.deepStrictEqual(
+		await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><Comp></|Comp></template>`),
+		{
 			'Add import from "./comp"':
 				`<script setup lang="ts">\nimport { Comp } from './comp';\n\nconst a = 1;\n</script>\n\n<template><Comp></Comp></template>`,
-		});
+		},
+	);
 });
 
 test('"Add import" quick fix for an unresolved component tag in JS', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await applyImportFixes(
 			'tsconfigProject/fixture.vue',
 			`<script setup>\nconst a = 1;\n</script>\n\n<template><|Comp /></template>`,
 		),
-	).toEqual({
-		'Add import from "./comp"':
-			`<script setup>\nimport { Comp } from './comp';\n\nconst a = 1;\n</script>\n\n<template><Comp /></template>`,
-	});
+		{
+			'Add import from "./comp"':
+				`<script setup>\nimport { Comp } from './comp';\n\nconst a = 1;\n</script>\n\n<template><Comp /></template>`,
+		},
+	);
 });
 
 test('"Add import" quick fix for an unresolved kebab-case component tag', async () => {
-	expect(await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|empty /></template>`))
-		.toEqual({
+	assert.deepStrictEqual(
+		await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|empty /></template>`),
+		{
 			'Add import from "./empty.vue"':
 				`<script setup lang="ts">\nimport Empty from './empty.vue';\n\nconst a = 1;\n</script>\n\n<template><empty /></template>`,
-		});
+		},
+	);
 	await prepareDocument(
 		'tsconfigProject/fixture.ts',
 		'typescript',
 		`import { defineComponent } from 'vue';\nexport const MyComp = defineComponent({});`,
 	);
-	expect(
+	assert.deepStrictEqual(
 		await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><my-comp></|my-comp></template>`),
-	)
-		.toEqual({
+		{
 			'Add import from "./fixture"':
 				`<script setup lang="ts">\nimport { MyComp } from './fixture';\n\nconst a = 1;\n</script>\n\n<template><my-comp></my-comp></template>`,
-		});
+		},
+	);
 });
 
 test('no "Add import" quick fix for an imported or global component tag', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await applyImportFixes(
 			'tsconfigProject/fixture.vue',
 			`<script setup lang="ts">\nimport { Comp } from './comp';\n</script>\n\n<template><|Comp /><comp /></template>`,
 		),
-	).toEqual({});
-	expect(
+		{},
+	);
+	assert.deepStrictEqual(
 		await applyImportFixes(
 			'tsconfigProject/fixture.vue',
 			`<script setup lang="ts">\nimport { Comp } from './comp';\n</script>\n\n<template><Comp /><|comp /></template>`,
 		),
-	).toEqual({});
-	expect(
+		{},
+	);
+	assert.deepStrictEqual(
 		Object.keys(await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|Comp /></template>`)),
-	)
-		.toEqual(['Add import from "./comp"']);
+		['Add import from "./comp"'],
+	);
 	await prepareDocument(
 		'tsconfigProject/fixture.ts',
 		'typescript',
 		`declare module 'vue' {\n\tinterface GlobalComponents {\n\t\tComp: typeof import('./comp').Comp;\n\t}\n}\nexport {};\n`,
 	);
-	expect(await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|Comp /></template>`))
-		.toEqual({});
+	assert.deepStrictEqual(
+		await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|Comp /></template>`),
+		{},
+	);
 });
 
 test('"Add import" quick fix into a Vue file without script', async () => {
-	expect(await applyImportFixes('tsconfigProject/fixture.vue', `<template>{{ |NotComp }}</template>`)).toEqual({
+	assert.deepStrictEqual(await applyImportFixes('tsconfigProject/fixture.vue', `<template>{{ |NotComp }}</template>`), {
 		'Add import from "./comp"':
 			`<script setup lang="ts">\nimport { NotComp } from './comp';\n</script>\n\n<template>{{ NotComp }}</template>`,
 	});
 });
 
 test('no "Add import" quick fix for a resolved name or a component tag name only exported as a value', async () => {
-	expect(
+	assert.deepStrictEqual(
 		await applyImportFixes(
 			'tsconfigProject/fixture.vue',
 			`<script setup lang="ts">\nconst NotComp = 1;\n</script>\n\n<template>{{ |NotComp }}</template>`,
 		),
-	).toEqual({});
-	expect(await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|NotComp /></template>`))
-		.toEqual({});
+		{},
+	);
+	assert.deepStrictEqual(
+		await applyImportFixes('tsconfigProject/fixture.vue', `${scriptSetup}<template><|NotComp /></template>`),
+		{},
+	);
 });
 
 /** The text of the document after each quick fix the Vue language server offers at `|`, by title. */

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { expect, test } from 'vitest';
-import { repositoryRoot, runTsc } from './utils';
+import { repositoryRoot, runTsc } from './utils.ts';
 
 test('content mapper --build', () => {
 	const result = runTsc([

@@ -1,7 +1,7 @@
-import { defineFormatTest } from '../utils/format';
+import { defineFormatTest } from '../utils/format.ts';
 
 defineFormatTest({
-	title: '#' + __filename.split('.')[0],
+	title: '#' + import.meta.filename.split('.')[0],
 	formatsTypeScript: true,
 	languageId: 'vue',
 	input: `

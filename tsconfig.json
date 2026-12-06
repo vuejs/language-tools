@@ -29,6 +29,7 @@
 	"include": [
 		"packages/*/scripts",
 		"packages/*/tests",
+		"tests",
 		"tsslint.config.ts",
 		"lint/*.ts",
 		"lint/*.mts"

@@ -1,12 +1,13 @@
 import { createLanguage, createUriMap, type LanguageServiceContext } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
+import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
-import { loadTypeScript } from '@vue/content-mapper/typescript';
-import { describe, expect, it } from 'vitest';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
-import { createVueLanguagePlugin } from '..';
-import { getAttrNameCasing, getTagNameCasing } from '../lib/nameCasing';
-import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing';
+import { createVueLanguagePlugin } from '../index.js';
+import { getAttrNameCasing, getTagNameCasing } from '../lib/nameCasing.js';
+import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing.js';
 
 const vueLanguagePlugin = createVueLanguagePlugin<URI>(
 	loadTypeScript(),
@@ -33,10 +34,10 @@ describe('nameCasing detection', () => {
 		const uri = URI.parse('file:///tagCasing.vue');
 
 		language.scripts.set(uri, stringToSnapshot(`<template><MyComp /></template>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(1 satisfies TagNameCasing.Pascal);
+		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
 
 		language.scripts.set(uri, stringToSnapshot(`<template><my-comp /></template>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(0 satisfies TagNameCasing.Kebab);
+		assert.strictEqual(await getTagNameCasing(context, uri), 0 satisfies TagNameCasing.Kebab);
 	});
 
 	it('attr casing follows template edits', async () => {
@@ -44,10 +45,10 @@ describe('nameCasing detection', () => {
 		const uri = URI.parse('file:///attrCasing.vue');
 
 		language.scripts.set(uri, stringToSnapshot(`<template><MyComp :fooBar="1" /></template>`), 'vue');
-		expect(await getAttrNameCasing(context, uri)).toBe(1 satisfies AttrNameCasing.Camel);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 
 		language.scripts.set(uri, stringToSnapshot(`<template><MyComp :foo-bar="1" /></template>`), 'vue');
-		expect(await getAttrNameCasing(context, uri)).toBe(0 satisfies AttrNameCasing.Kebab);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 0 satisfies AttrNameCasing.Kebab);
 	});
 
 	it('detection recovers after the first query saw no template block', async () => {
@@ -55,8 +56,8 @@ describe('nameCasing detection', () => {
 		const uri = URI.parse('file:///noTemplate.vue');
 
 		language.scripts.set(uri, stringToSnapshot(`<script setup lang="ts">const a = 1;</script>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(1 satisfies TagNameCasing.Pascal);
-		expect(await getAttrNameCasing(context, uri)).toBe(1 satisfies AttrNameCasing.Camel);
+		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 
 		language.scripts.set(
 			uri,
@@ -65,11 +66,11 @@ describe('nameCasing detection', () => {
 			),
 			'vue',
 		);
-		expect(await getTagNameCasing(context, uri)).toBe(0 satisfies TagNameCasing.Kebab);
-		expect(await getAttrNameCasing(context, uri)).toBe(0 satisfies AttrNameCasing.Kebab);
+		assert.strictEqual(await getTagNameCasing(context, uri), 0 satisfies TagNameCasing.Kebab);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 0 satisfies AttrNameCasing.Kebab);
 
 		language.scripts.set(uri, stringToSnapshot(`<script setup lang="ts">const a = 1;</script>`), 'vue');
-		expect(await getTagNameCasing(context, uri)).toBe(1 satisfies TagNameCasing.Pascal);
-		expect(await getAttrNameCasing(context, uri)).toBe(1 satisfies AttrNameCasing.Camel);
+		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
+		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 	});
 });

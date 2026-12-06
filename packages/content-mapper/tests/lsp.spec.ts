@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { LspDocument, type LspServer, startLspServer } from './lsp';
-import { repositoryRoot } from './utils';
+import { LspDocument, type LspServer, startLspServer } from './lsp.ts';
+import { repositoryRoot } from './utils.ts';
 
 const workspace = path.join(repositoryRoot, 'test-workspace/content-mapper-lsp');
 const shorthand = new LspDocument(path.join(workspace, 'Shorthand.vue'));

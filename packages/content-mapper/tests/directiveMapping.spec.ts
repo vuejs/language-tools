@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { generate } from './utils';
+import { generate } from './utils.ts';
 
 test('mappings within a hyphenated directive name cover the whole name', () => {
 	const source = `<script setup lang="ts">

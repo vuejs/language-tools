@@ -1,14 +1,16 @@
 import type { DocumentSymbol, TextDocument } from '@volar/language-server';
+import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { beforeAll, expect, test } from 'vitest';
+import { before, test } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 // The `contentMappers` entry of this project names a Vue Content Mapper other than @vue/content-mapper.
 const projectPath = path.join(testWorkspacePath, 'otherContentMapper');
 
-beforeAll(() => {
+before(() => {
 	// TS 7.1 resolves the `package` of an entry from `node_modules`, which the repository does not track.
 	const link = path.join(projectPath, 'node_modules', 'stub-vue-mapper');
 	if (!fs.existsSync(link)) {
@@ -22,8 +24,8 @@ test('completes the blocks of a .vue file that another content mapper maps', asy
 		const completion = await server.vueserver.sendCompletionRequest(document.uri, document.positionAt(1));
 		return completion?.items.map(item => item.label);
 	});
-	expect(labels).toContain('template');
-	expect(labels).toContain('script setup');
+	assert.ok(labels!.includes('template'));
+	assert.ok(labels!.includes('script setup'));
 });
 
 test('completes the directives of a template element', async () => {
@@ -35,8 +37,8 @@ test('completes the directives of a template element', async () => {
 		);
 		return completion?.items.map(item => item.label);
 	});
-	expect(labels).toContain('v-if');
-	expect(labels).toContain('v-for');
+	assert.ok(labels!.includes('v-if'));
+	assert.ok(labels!.includes('v-for'));
 });
 
 test('lists the blocks in the outline', async () => {
@@ -45,8 +47,11 @@ test('lists the blocks in the outline', async () => {
 		content,
 		async (server, document) => await server.vueserver.sendDocumentSymbolRequest(document.uri),
 	);
-	expect((symbols as DocumentSymbol[] | null)?.map(symbol => [symbol.name, symbol.children?.map(child => child.name)]))
-		.toContainEqual(['template', ['div']]);
+	assert.ok(
+		(symbols as DocumentSymbol[] | null)?.map(symbol => [symbol.name, symbol.children?.map(child => child.name)]).some(
+			item => isDeepStrictEqual(item, ['template', ['div']]),
+		),
+	);
 });
 
 /** Opens the project's `App.vue`, whose project TS 7.1 decides by the file on disk, with `content`. */

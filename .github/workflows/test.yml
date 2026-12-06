@@ -5,6 +5,8 @@ on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    # the slowest green run of this job took 3.5 minutes (windows): a hang ends here instead of after 6 hours
+    timeout-minutes: 10
 
     strategy:
       matrix:

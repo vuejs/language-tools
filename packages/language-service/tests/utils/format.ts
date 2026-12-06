@@ -6,13 +6,14 @@ import {
 	type LanguagePlugin,
 	type LanguageServicePlugin,
 } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common';
+import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
-import { loadTypeScript } from '@vue/content-mapper/typescript';
-import { describe, expect, it } from 'vitest';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
-import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../..';
-import { createTestEnvironment } from './environment';
+import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../../index.js';
+import { createTestEnvironment } from './environment.ts';
 
 function createFormatter(
 	languages: LanguagePlugin<URI>[],
@@ -84,7 +85,7 @@ export function defineFormatTest(options: {
 	formatsTypeScript?: boolean;
 }) {
 	describe(`format: ${options.title}`, () => {
-		(options.formatsTypeScript ? it.fails : it)(`format`, async () => {
+		it(`format`, { expectFailure: !!options.formatsTypeScript }, async () => {
 			formatter.settings = options.settings ?? {};
 
 			const formatted = await formatter.format(
@@ -93,7 +94,7 @@ export function defineFormatTest(options: {
 				{ insertSpaces: false, tabSize: 4 },
 			);
 
-			expect(formatted.replace(/\r\n/g, '\n')).toBe((options.output ?? options.input).replace(/\r\n/g, '\n'));
+			assert.strictEqual(formatted.replace(/\r\n/g, '\n'), (options.output ?? options.input).replace(/\r\n/g, '\n'));
 		});
 	});
 }

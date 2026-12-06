@@ -1,11 +1,12 @@
 import type { TextDocument } from '@volar/language-server';
-import { AutoInsertRequest } from '@volar/language-server/protocol';
-import { afterEach, expect, test } from 'vitest';
+import { AutoInsertRequest } from '@volar/language-server/protocol.js';
+import assert from 'node:assert/strict';
+import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server';
+import { getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('.value after a ref', async () => {
-	expect(
+	assert.strictEqual(
 		await requestAutoInsert(
 			'tsconfigProject/fixture.vue',
 			`
@@ -16,12 +17,13 @@ test('.value after a ref', async () => {
 			</script>
 			`,
 		),
-	).toBe('${1:.value}');
+		'${1:.value}',
+	);
 });
 
 test('No .value after a non-ref', async () => {
-	expect(
-		await requestAutoInsert(
+	assert.ok(
+		!(await requestAutoInsert(
 			'tsconfigProject/fixture.vue',
 			`
 			<script setup lang="ts">
@@ -29,13 +31,13 @@ test('No .value after a non-ref', async () => {
 			count|
 			</script>
 			`,
-		),
-	).toBeFalsy();
+		)),
+	);
 });
 
 test('No .value after a top-level const ref in the template, which reads it unwrapped', async () => {
-	expect(
-		await requestAutoInsert(
+	assert.ok(
+		!(await requestAutoInsert(
 			'tsconfigProject/fixture.vue',
 			`
 			<script setup lang="ts">
@@ -47,13 +49,13 @@ test('No .value after a top-level const ref in the template, which reads it unwr
 				{{ userArr| }}
 			</template>
 			`,
-		),
-	).toBeFalsy();
+		)),
+	);
 });
 
 test('No .value after a top-level let ref in the template, which reads it unwrapped', async () => {
-	expect(
-		await requestAutoInsert(
+	assert.ok(
+		!(await requestAutoInsert(
 			'tsconfigProject/fixture.vue',
 			`
 			<script setup lang="ts">
@@ -65,12 +67,12 @@ test('No .value after a top-level let ref in the template, which reads it unwrap
 				{{ counter| }}
 			</template>
 			`,
-		),
-	).toBeFalsy();
+		)),
+	);
 });
 
 test('.value after a v-for item that is a ref in the template', async () => {
-	expect(
+	assert.strictEqual(
 		await requestAutoInsert(
 			'tsconfigProject/fixture.vue',
 			`
@@ -84,11 +86,12 @@ test('.value after a v-for item that is a ref in the template', async () => {
 			</template>
 			`,
 		),
-	).toBe('${1:.value}');
+		'${1:.value}',
+	);
 });
 
 test('.value after a ref in an object property in the template', async () => {
-	expect(
+	assert.strictEqual(
 		await requestAutoInsert(
 			'tsconfigProject/fixture.vue',
 			`
@@ -102,7 +105,8 @@ test('.value after a ref in an object property in the template', async () => {
 			</template>
 			`,
 		),
-	).toBe('${1:.value}');
+		'${1:.value}',
+	);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -118,7 +122,7 @@ afterEach(async () => {
 /** Opens `content` with its `|` removed, as if the character before `|` was just typed. */
 async function requestAutoInsert(fileName: string, content: string) {
 	const offset = content.indexOf('|');
-	expect(offset).toBeGreaterThan(0);
+	assert.ok(offset > 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();
