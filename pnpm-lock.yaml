@@ -62,6 +62,9 @@ importers:
       typescript:
         specifier: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
         version: typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
+      volar-service-typescript:
+        specifier: 0.0.72
+        version: 0.0.72(@volar/language-service@2.4.33(typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2))(typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2)
       vscode-ext-gen:
         specifier: latest
         version: 1.6.0

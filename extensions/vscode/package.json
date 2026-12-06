@@ -536,6 +536,7 @@
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"typescript": "latest",
+		"volar-service-typescript": "0.0.72",
 		"vscode-ext-gen": "latest",
 		"vscode-oniguruma": "latest",
 		"vscode-textmate": "latest"

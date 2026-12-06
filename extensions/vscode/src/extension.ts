@@ -14,6 +14,7 @@ import {
 	useVisibleTextEditors,
 	watch,
 } from 'reactive-vscode';
+import { createConfigurationMiddleware } from 'volar-service-typescript/vscode';
 import * as vscode from 'vscode';
 import { config } from './config';
 import * as focusMode from './focusMode';
@@ -186,6 +187,7 @@ function launch(serverPath: string, tsdk: string) {
 		{
 			middleware: {
 				...middleware,
+				workspace: createConfigurationMiddleware(vscode),
 				async resolveCodeAction(item, token, next) {
 					if (item.kind?.value === 'refactor.move.newFile.dumb' && config.codeActions.askNewComponentName) {
 						const inputName = await vscode.window.showInputBox({ value: (item as any).data.original.data.newName });
