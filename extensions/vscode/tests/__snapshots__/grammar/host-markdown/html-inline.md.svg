@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1359.2" height="280" viewBox="0 0 1359.2 280" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>host-markdown/html-inline.md</title>
+<rect width="1359.2" height="280" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">host-markdown/html-inline.md</text>
+<g transform="translate(0 28)">
+<rect width="671.6" height="252" fill="#1F1F1F"/>
+<text x="655.6" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">Text </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">span </tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">&quot; :</tspan><tspan fill="#9CDCFE">title</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#CCCCCC">&quot; @</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#DCDCAA">c</tspan><tspan fill="#CCCCCC">()&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">d </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">span</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC"> more </tspan><tspan fill="#CE9178">`{{ e }}`</tspan><tspan fill="#CCCCCC">.</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6796E6">- </tspan><tspan fill="#CCCCCC">item </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">Badge </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">type</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">t</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">text</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;x&quot;</tspan><tspan fill="#808080"> /&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6796E6">- </tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">f</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">g </tspan><tspan fill="#CCCCCC">}}</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6A9955">&gt; </tspan><tspan fill="#CCCCCC">quote </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">b </tspan><tspan fill="#9CDCFE">v-text</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">h</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">b</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template </tspan><tspan fill="#C586C0">v-if</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">i</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">p </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#CE9178">'{{ not }}'</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">j </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">p</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(687.6 28)">
+<rect width="671.6" height="252" fill="#FFFFFF"/>
+<text x="655.6" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">Text </tspan><tspan fill="#800000">&lt;span </tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">a</tspan><tspan fill="#3B3B3B">&quot; :</tspan><tspan fill="#E50000">title</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">b</tspan><tspan fill="#3B3B3B">&quot; @</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#795E26">c</tspan><tspan fill="#3B3B3B">()&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">d </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/span&gt;</tspan><tspan fill="#3B3B3B"> more </tspan><tspan fill="#800000">`{{ e }}`</tspan><tspan fill="#3B3B3B">.</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0451A5">- </tspan><tspan fill="#3B3B3B">item </tspan><tspan fill="#800000">&lt;Badge </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">type</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">t</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">text</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;x&quot;</tspan><tspan fill="#800000"> /&gt;</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0451A5">- </tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">f</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#001080">g </tspan><tspan fill="#3B3B3B">}}</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0451A5">&gt; </tspan><tspan fill="#3B3B3B">quote </tspan><tspan fill="#800000">&lt;b </tspan><tspan fill="#E50000">v-text</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">h</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;&lt;/b&gt;</tspan></text>
+<text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"></text>
+<text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template </tspan><tspan fill="#AF00DB">v-if</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">i</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#800000">&lt;p </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">a</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#A31515">'{{ not }}'</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">j </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/p&gt;</tspan></text>
+<text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
+<text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
+<text x="62.8" y="230" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>
