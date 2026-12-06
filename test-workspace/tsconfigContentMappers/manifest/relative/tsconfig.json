@@ -1,7 +1,0 @@
-{
-	"extends": "../../tsconfig.json",
-	"contentMappers": [
-		{ "package": "./mapper" }
-	],
-	"include": ["*"]
-}

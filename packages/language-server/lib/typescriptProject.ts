@@ -9,8 +9,6 @@ import type {
 	ExtractPropsInfo,
 	TextEdit,
 } from '@vue/language-service/lib/requests';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ComponentMeta, TypeScript } from 'vue-component-meta';
 import { getComponentMetaOfType } from 'vue-component-meta/lib/componentMeta';
@@ -42,54 +40,9 @@ const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', 
 /** An entry of the TS 7.1 tsconfig option `contentMappers`, whose API leaves the raw config untyped. */
 export interface ContentMapperEntry {
 	package: string;
-	extensions: string[];
+	/** Optional from TypeScript 7.1 RC, which then takes them from the package's manifest. */
+	extensions?: string[];
 	options?: Record<string, unknown>;
-}
-
-/**
- * The resolved (possibly inherited) `contentMappers` of a project, read from its config file's raw JSON. As in
- * TypeScript 7.1 RC, an entry without `extensions` takes `typescript.contentMapper.extensions` of its package's manifest.
- */
-function getContentMappers(project: Project): ContentMapperEntry[] | undefined {
-	const entries = (project.parsedCommandLine.raw as {
-		contentMappers?: (Omit<ContentMapperEntry, 'extensions'> & { extensions?: string[] })[];
-	} | undefined)?.contentMappers;
-	return entries?.map(entry =>
-		entry.extensions
-			? entry as ContentMapperEntry
-			: { ...entry, extensions: readManifestExtensions(entry.package, path.dirname(project.configFileName!)) ?? [] }
-	);
-}
-
-/** `typescript.contentMapper.extensions` of the manifest of the package `name`, resolved from `directory` as TypeScript does. */
-function readManifestExtensions(name: string, directory: string): string[] | undefined {
-	const manifestPath = findManifest(name, directory);
-	if (!manifestPath) {
-		return undefined;
-	}
-	try {
-		const extensions = JSON.parse(fs.readFileSync(manifestPath, 'utf8')).typescript?.contentMapper?.extensions;
-		return Array.isArray(extensions) ? extensions.filter(extension => typeof extension === 'string') : undefined;
-	}
-	catch {
-		return undefined;
-	}
-}
-
-/** The `package.json` of the package `name`: a directory path relative to `directory`, or else in `node_modules` from `directory` up. */
-function findManifest(name: string, directory: string): string | undefined {
-	if (path.isAbsolute(name) || /^\.\.?(?:[\\/]|$)/.test(name)) {
-		return path.resolve(directory, name, 'package.json');
-	}
-	for (let dir = directory;; dir = path.dirname(dir)) {
-		const manifestPath = path.join(dir, 'node_modules', name, 'package.json');
-		if (fs.existsSync(manifestPath)) {
-			return manifestPath;
-		}
-		if (path.dirname(dir) === dir) {
-			return undefined;
-		}
-	}
 }
 
 /** The extensions of the files that can export components: script modules and the files of `contentMappers`. */
@@ -253,7 +206,9 @@ export async function connectTypeScriptProjectResolver(
 			cached = {
 				fileName,
 				extensions: getComponentModuleExtensions(
-					project.configFileName ? getContentMappers(project) : inferredContentMappers,
+					project.configFileName
+						? (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)?.contentMappers
+						: inferredContentMappers,
 				),
 				components: exports.then(entries => entries.filter(entry => entry.isComponent)),
 				values: exports.then(entries => entries.filter(entry => entry.exportName !== 'default')),
@@ -286,8 +241,10 @@ export async function connectTypeScriptProjectResolver(
 						const project = await snapshot.getDefaultProjectForFile(fileName);
 						return project && {
 							configFileName: project.configFileName,
-							// Undefined for inferred projects.
-							contentMappers: project.configFileName ? getContentMappers(project) : undefined,
+							// The config file's own JSON, not merged with `extends`, except that `contentMappers` is replaced by
+							// the resolved (possibly inherited) array. Undefined for inferred projects.
+							contentMappers: (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)
+								?.contentMappers,
 						};
 					}
 					finally {

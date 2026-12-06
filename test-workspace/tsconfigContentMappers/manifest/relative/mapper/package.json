@@ -1,8 +1,0 @@
-{
-	"name": "relative-mapper",
-	"typescript": {
-		"contentMapper": {
-			"extensions": [".relative"]
-		}
-	}
-}

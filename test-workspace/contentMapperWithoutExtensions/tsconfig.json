@@ -1,7 +1,6 @@
 {
-	"extends": "../tsconfig.json",
+	"include": ["*.vue"],
 	"contentMappers": [
 		{ "package": "@vue/content-mapper" }
-	],
-	"include": ["*"]
+	]
 }
