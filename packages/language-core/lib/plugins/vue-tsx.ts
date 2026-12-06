@@ -125,7 +125,15 @@ function useCodegen(
 				names.add(name);
 			}
 		}
-		const { defineProps } = getScriptSetupRanges() ?? {};
+		const { defineProps, defineSlots } = getScriptSetupRanges() ?? {};
+		// The objects that `defineProps` and `defineSlots` return are never refs: every
+		// block reads them as they are, so none of them narrows them through a `.value` wrapper.
+		if (defineProps?.name) {
+			names.add(defineProps.name);
+		}
+		if (defineSlots?.name) {
+			names.add(defineSlots.name);
+		}
 		if (defineProps?.destructured) {
 			for (const name of defineProps.destructured.keys()) {
 				names.add(name);
@@ -146,8 +154,6 @@ function useCodegen(
 	});
 
 	const hasDefineSlots = computed(() => !!getScriptSetupRanges()?.defineSlots);
-
-	const getSetupPropsAssignName = computed(() => getScriptSetupRanges()?.defineProps?.name);
 
 	const getSetupSlotsAssignName = computed(() => getScriptSetupRanges()?.defineSlots?.name);
 
@@ -224,7 +230,6 @@ function useCodegen(
 			directivesOptionKeys: getDirectivesOptionKeys(),
 			dotValueBindings,
 			hasDefineSlots: hasDefineSlots(),
-			propsAssignName: getSetupPropsAssignName(),
 			slotsAssignName: getSetupSlotsAssignName(),
 			inheritAttrs: getInheritAttrs(),
 		});
@@ -243,8 +248,6 @@ function useCodegen(
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
 			dotValueBindings,
-			propsAssignName: getSetupPropsAssignName(),
-			slotsAssignName: getSetupSlotsAssignName(),
 		});
 	};
 

@@ -27,7 +27,6 @@ export interface TemplateCodegenOptions {
 	// access of these is emitted with `.value`. Collected by a first codegen pass.
 	dotValueBindings: Set<string>;
 	hasDefineSlots?: boolean;
-	propsAssignName?: string;
 	slotsAssignName?: string;
 	inheritAttrs: boolean;
 	componentName: string;
@@ -56,18 +55,10 @@ function* generateWorker(
 ): Generator<Code> {
 	const scope = ctx.scope();
 	const {
-		slotsAssignName,
-		propsAssignName,
 		vueCompilerOptions,
 		template,
 	} = options;
 
-	if (slotsAssignName) {
-		scope.declare(slotsAssignName);
-	}
-	if (propsAssignName) {
-		scope.declare(propsAssignName);
-	}
 	if (vueCompilerOptions.inferTemplateDollarSlots) {
 		ctx.dollarVars.add('$slots');
 	}
