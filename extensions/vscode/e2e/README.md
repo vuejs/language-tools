@@ -6,6 +6,7 @@ These tests start a real VS Code with this extension and check only what a VS Co
 - the Vue language server starts and reports diagnostics;
 - a request the editor sends gets an answer on each route: hover and definition from tsserver, hover and completion from the Vue language server (that an answer comes back, not what it says);
 - `vue.action.restartServer` restarts the server;
+- the language client answers the server's requests for `typescript.*` settings with VS Code's unified `js/ts.*` settings where the user set them (formatting `format.vue` under each combination of `typescript.format.semicolons` and `js/ts.format.semicolons`);
 - in Restricted Mode the extension activates for `.vue` files and starts no server.
 - with a TypeScript file open at startup, this extension still activates before the TypeScript extension and both servers report.
 
