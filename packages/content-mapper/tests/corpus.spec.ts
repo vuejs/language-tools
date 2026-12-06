@@ -94,8 +94,6 @@ test('content mapper full corpus', t => {
 // diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
 const openBugs = [
 	['#5069/', '#6434: the template of a component with an `expose` option is checked against its internal instance'],
-	['#6100/', '#6432: overrides of the props that a fallthrough root sets are accepted'],
-	['fallthroughAttributes/main.vue', '#6432: a declared prop keeps its type over a fallthrough attribute'],
 	['#6236/', '#6236: a `defineModel` default factory with a model type or a bare parameter stays valid'],
 	['#6332/', '#6340: the type of the CSS modules is declared outside the template function'],
 	['#6364/', '#6419: a setup binding that has its own `value` property'],

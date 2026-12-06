@@ -284,7 +284,7 @@ export function* generateComponent(
 	if (shouldInheritAttrs && options.slots.fallthroughAttrs) {
 		if (options.slots.fallthroughAttrs === 'required') {
 			const restsVar = ctx.getInternalVariable();
-			yield `var ${restsVar} = ${names.omit}(${getPropsVar()}, {\n${propsStr}})${endOfLine}`;
+			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {\n${propsStr}})${endOfLine}`;
 			ctx.inheritedAttrVars.add(restsVar);
 		}
 		else {

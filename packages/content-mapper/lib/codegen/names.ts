@@ -39,11 +39,11 @@ const raw = {
 	directiveHookArgsRest: '',
 	functionalComponentArgsRest: '',
 	nonNull: '',
-	omit: '',
 	tryAsConstant: '',
 	unwrap: '',
 	vFor: '',
 	vSlot: '',
+	withSetProps: '',
 
 	AsFunctionalComponent: '',
 	Constructable: '',

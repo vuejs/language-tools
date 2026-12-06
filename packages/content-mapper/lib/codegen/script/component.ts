@@ -95,7 +95,7 @@ function* generateTypePropsOption(
 	hasEmitsOption: boolean,
 ): Generator<string> {
 	for (const type of options.slots.fallthroughProps) {
-		yield asType(omitEmitProps(options, type, hasEmitsOption), options.scriptLang);
+		yield asType(omitDeclaredProps(options, ctx, type, hasEmitsOption), options.scriptLang);
 	}
 	if (ctx.generatedTypes.has(names.PublicProps)) {
 		yield asType(typeAliasRef(names.PublicProps, options.scriptLang), options.scriptLang);
@@ -111,7 +111,9 @@ function* generateRuntimePropsOption(
 ): Generator<string | readonly TsCode[]> {
 	for (const type of hasTypeProps ? [] : options.slots.fallthroughProps) {
 		const propsType = ctx.localTypes.TypePropsToOption(
-			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(omitEmitProps(options, type, hasEmitsOption))}, {}>`,
+			`${names.PickNotAny}<${
+				ctx.localTypes.OmitIndexSignature(omitDeclaredProps(options, ctx, type, hasEmitsOption))
+			}, {}>`,
 		);
 		yield asType(propsType, options.scriptLang);
 	}
@@ -136,6 +138,17 @@ function* generateRuntimePropsOption(
 	}
 }
 
-function omitEmitProps(options: ScriptCodegenOptions, type: string, hasEmitsOption: boolean) {
-	return hasEmitsOption ? `Omit<${type}, keyof ${typeAliasRef(names.EmitProps, options.scriptLang)}>` : type;
+// A declared prop or emit is not an attribute. Spread next to the declared props, an optional attribute of the same
+// name would widen the declared prop into a union of both types.
+function omitDeclaredProps(
+	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
+	type: string,
+	hasEmitsOption: boolean,
+) {
+	const declared = [
+		...hasEmitsOption ? [names.EmitProps] : [],
+		...ctx.generatedTypes.has(names.PublicProps) ? [names.PublicProps] : [],
+	].map(name => `keyof ${typeAliasRef(name, options.scriptLang)}`);
+	return declared.length ? `Omit<${type}, ${declared.join(` | `)}>` : type;
 }
