@@ -4,8 +4,15 @@
 	"compilerOptions": {
 		"checkJs": true
 	},
-	"vueCompilerOptions": {
-		"strictTemplates": true,
-		"fallthroughAttributes": true
-	}
+	"contentMappers": [
+		{
+			"package": "@vue/content-mapper",
+			"extensions": [".vue"],
+			"options": {
+				"languageFeatures": false,
+				"target": 99,
+				"fallthroughAttributes": true
+			}
+		}
+	]
 }
