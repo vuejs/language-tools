@@ -95,8 +95,9 @@ jobs:
       - name: Logs of the failed launches
         if: ${{ failure() }}
         run: |
-          for log in $(find "$RUNNER_TEMP"/{trusted,restricted,typescript-open}/logs -name '*.log' \( -path '*exthost*' -o -name 'main.log' \) 2>/dev/null); do
-            echo "::group::$log"
-            tail -n 200 "$log"
-            echo "::endgroup::"
-          done
+          find "$RUNNER_TEMP"/{trusted,restricted,typescript-open}/logs -path '*exthost*' -name '*.log' -print0 2>/dev/null \
+            | while IFS= read -r -d '' log; do
+              echo "::group::$log"
+              tail -n 200 "$log"
+              echo "::endgroup::"
+            done

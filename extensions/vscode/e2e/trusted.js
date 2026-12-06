@@ -5,9 +5,10 @@ const { extensionId, getDiagnostics, openDocument, runTests, waitFor, waitForDia
 );
 
 const serverTimeout = 60_000;
-// smoke.vue has one type error in its script and one compiler error in its template
-// (the script error comes from TypeScript 7 in Native Preview, which reads the .vue file through this extension's content mapper)
-const tsDiagnostics = ['ts 2322@2'];
+// smoke.vue has one type error in its script and one compiler error in its template. TypeScript 7 in Native Preview
+// reads the .vue file through this extension's content mapper and gives its diagnostics the source `ts`; it also
+// reports 2307 (cannot find module 'vue') at the first template expression, because this workspace installs no `vue`.
+const tsDiagnostics = ['ts 2322@2', 'ts 2307@6'];
 const vueDiagnostics = ['vue 23@6'];
 // positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template, `color` in the style
 const scriptCount = new vscode.Position(1, 7);
@@ -35,13 +36,13 @@ exports.run = async () => {
 		}],
 		// Requests, unlike the diagnostics above, are sent by the editor and answered by a server.
 		// Only "an answer comes back" is checked: what the answer says is tested without an editor.
-		['tsserver answers a hover in the script', async () => {
+		['TypeScript (Native Preview) answers a hover in the script', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', scriptCount, serverTimeout);
 		}],
-		['tsserver answers a hover in the template', async () => {
+		['TypeScript (Native Preview) answers a hover in the template', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', templateCount, serverTimeout);
 		}],
-		['tsserver answers a definition from the template', async () => {
+		['TypeScript (Native Preview) answers a definition from the template', async () => {
 			await waitForResult(doc, 'vscode.executeDefinitionProvider', templateCount, serverTimeout);
 		}],
 		['Vue language server answers a hover in the style', async () => {
