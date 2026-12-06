@@ -37,12 +37,14 @@ export function* generateInterpolation(
 
 	const references = ctx.getExpression(block, start, code).references;
 	/**
-	 * The offsets of the runs of code between the references, but the first.
-	 * The first char of each maps without features: adjacent mappings share the boundary offset (closed interval), so
-	 * both the end of the token before and the start of the run claim it, and rename / navigation would fire on the
-	 * neighbouring token.
+	 * The offsets of the chars of the runs of code between the references that touch a reference: the first char of a
+	 * run after a reference (`start`), and the last char of a run before one. Adjacent mappings share the boundary offset
+	 * (closed interval), so both the reference and the run claim it, and the host asks at the code of the run too, which
+	 * is next to the access of the reference, not to its name. The first char maps without features, so that the
+	 * completion at the end of a name is the one of the name. The last char keeps its completion features only: the
+	 * rename, hover and navigation at the start of a name are the ones of the name (#6186).
 	 */
-	const runStarts: number[] = [];
+	const runEdges: { offset: number; start: boolean }[] = [];
 
 	const expression = { content: code };
 	const rewrite = createSourceRewrite<Source, { data: TsCodeData }>(expression);
@@ -60,7 +62,7 @@ export function* generateInterpolation(
 		if (local && !member) {
 			continue;
 		}
-		addRun(prevEnd, offset);
+		addRun(prevEnd, offset, true);
 		prevEnd = offset + name.length;
 		if (omitted) {
 			if (name) {
@@ -88,7 +90,7 @@ export function* generateInterpolation(
 		));
 		replaceReference(offset, prevEnd, codes);
 	}
-	addRun(prevEnd, code.length);
+	addRun(prevEnd, code.length, false);
 
 	const pieces: TsPiece[] = [];
 	const sink = (piece: Piece<RewriteOrigin<Source, { data: TsCodeData }>>) => {
@@ -100,9 +102,10 @@ export function* generateInterpolation(
 	};
 	// the kept code renders by views, which give the features of its ranges
 	const runStartFeatures: VueCodeMarker = { features: 0 };
+	const runEndFeatures: VueCodeMarker = { features: features.features & completionFeatures };
 	const noRenameFeatures: VueCodeMarker = { ...features, features: features.features & ~SpanMapFeature.Rename };
 	let viewEnd = 0;
-	let runIndex = 0;
+	let edgeIndex = 0;
 	const renderView = (end: number, data: VueCodeMarker) => {
 		// an empty expression renders its inserts too
 		if (viewEnd < end || !code.length) {
@@ -112,9 +115,10 @@ export function* generateInterpolation(
 	};
 	const renderUntil = (end: number, data: VueCodeMarker) => {
 		end = Math.min(end, code.length);
-		for (; runIndex < runStarts.length && runStarts[runIndex]! < end; runIndex++) {
-			renderView(runStarts[runIndex]!, data);
-			renderView(runStarts[runIndex]! + 1, runStartFeatures);
+		for (; edgeIndex < runEdges.length && runEdges[edgeIndex]!.offset < end; edgeIndex++) {
+			const { offset, start } = runEdges[edgeIndex]!;
+			renderView(offset, data);
+			renderView(offset + 1, start ? runStartFeatures : runEndFeatures);
 		}
 		renderView(end, data);
 	};
@@ -142,9 +146,17 @@ export function* generateInterpolation(
 		}
 	}
 
-	function addRun(from: number, to: number) {
-		if (from > 0 && from < to) {
-			runStarts.push(from);
+	/** The run at `from`..`to`, which a reference precedes unless it starts the code, and which one follows if `before`. */
+	function addRun(from: number, to: number, before: boolean) {
+		if (from >= to) {
+			return;
+		}
+		if (from > 0) {
+			runEdges.push({ offset: from, start: true });
+		}
+		// a run of one char after a reference is its first char
+		if (before && (from === 0 || to - 1 > from)) {
+			runEdges.push({ offset: to - 1, start: false });
 		}
 	}
 }

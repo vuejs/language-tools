@@ -836,7 +836,6 @@ test('Setup binding access positions: v-bind shorthand', { expectFailure: true }
 	);
 });
 
-// Open v4 bug: a rename asked at the start of a name in an interpolation answers nothing (at its end it works).
 for (
 	const [name, interpolation, expected] of [
 		['after an operator', '{{ foo +|foo }}', [
@@ -850,7 +849,7 @@ for (
 		]],
 	] as const
 ) {
-	test(`#6186 (${name})`, { expectFailure: true }, async () => {
+	test(`#6186 (${name})`, async () => {
 		assert.deepStrictEqual(
 			await requestRenameToTsServer(
 				'tsconfigProject/fixture.vue',
