@@ -366,7 +366,7 @@ const count: number = 'wrong';
 			const resolved = [{
 				path: ['target'],
 				messageText: `Vue 3.3 or later is required, but 'target' resolves to 3.2. `
-					+ `Upgrade Vue, or set 'target' to the version the project runs.`,
+					+ `Upgrade Vue.`,
 				code: OptionDiagnosticCode.UnsupportedTarget,
 			}];
 			// without the option, from the installed Vue
@@ -374,7 +374,8 @@ const count: number = 'wrong';
 			assert.deepStrictEqual(open({ target: 'auto' }), resolved);
 			// the same diagnostic for the version written as the option
 			assert.deepStrictEqual(open({ target: 3.2 }), resolved);
-			// an older Vue that the option overrides is not reported
+			// only `target` is checked: set to 3.3 or later, the installed Vue 3.2 is not seen here, and its missing
+			// declarations remain unreported
 			assert.deepStrictEqual(open({ target: 3.3 }), []);
 
 			fs.writeFileSync(vueManifest, JSON.stringify({ name: 'vue', version: '3.3.0' }));
