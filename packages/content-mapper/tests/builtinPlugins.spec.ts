@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { expect, test } from 'vitest';
+import { test } from 'node:test';
 import { builtinPlugins } from '../lib/codegen/index.js';
 import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
@@ -11,32 +12,41 @@ const mapperOptions = { languageFeatures: false, target: 99, fallthroughAttribut
 
 /**
  * `run` in a workspace beside the fixture, with a copy of the built mapper that runs without the built-in plugin
- * `disabled`.
+ * `disabled`. The copy is a directory of the package, where its dependencies resolve as those of the package do, and the
+ * workspace links to it as an installed package. (A copy in the workspace with a junction to the `node_modules` of the
+ * package finds none of them where pnpm links packages with relative symbolic links, as it does on Windows when it may:
+ * those do not resolve through a junction.)
  */
 function withMapper<T>(disabled: string | undefined, run: (workspace: string, mapper: string) => T): T {
 	const workspace = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.builtins-'));
+	const copy = fs.mkdtempSync(path.join(packageRoot, '.builtins-'));
 	try {
-		const copy = path.join(workspace, 'node_modules/@vue/content-mapper');
-		fs.cpSync(packageRoot, copy, {
-			recursive: true,
-			filter: source => {
-				const relative = path.relative(packageRoot, source);
-				return !/^(?:node_modules|tests|scripts)(?:[\\/]|$)/.test(relative)
-					&& (fs.statSync(source).isDirectory() || /\.js$|^package\.json$|^types[\\/]/.test(relative));
-			},
-		});
-		fs.symlinkSync(path.join(packageRoot, 'node_modules'), path.join(copy, 'node_modules'), 'junction');
+		for (const entry of fs.readdirSync(packageRoot)) {
+			if (/^(?:node_modules|tests|scripts|\..*)$/.test(entry)) {
+				continue;
+			}
+			fs.cpSync(path.join(packageRoot, entry), path.join(copy, entry), {
+				recursive: true,
+				filter: source => {
+					const relative = path.relative(packageRoot, source);
+					return fs.statSync(source).isDirectory() || /\.js$|^package\.json$|^types[\\/]/.test(relative);
+				},
+			});
+		}
+		fs.mkdirSync(path.join(workspace, 'node_modules/@vue'), { recursive: true });
+		fs.symlinkSync(copy, path.join(workspace, 'node_modules/@vue/content-mapper'), 'junction');
 		if (disabled) {
 			const index = path.join(copy, 'lib/codegen/index.js');
 			const code = fs.readFileSync(index, 'utf8');
 			const entry = new RegExp(`\\{ name: '${disabled}', create: [\\w.]+ \\},\\n`);
-			expect(code).toMatch(entry);
+			assert.match(code, entry);
 			fs.writeFileSync(index, code.replace(entry, ''));
 		}
 		return run(workspace, copy);
 	}
 	finally {
 		fs.rmSync(workspace, { recursive: true, force: true });
+		fs.rmSync(copy, { recursive: true, force: true });
 	}
 }
 
@@ -159,21 +169,21 @@ const accepted: Record<string, string[]> = {
 	'vue:model': ['Parent.vue(19,9): error TS2353', 'Parent.vue(23,36): error TS2353', 'Parent.vue(26,39): error TS2353'],
 };
 
-test.each([undefined, ...builtinPlugins.map(({ name }) => name)])(
-	'type checks the fixture without the built-in plugin %s, which drops only its checks',
-	disabled => {
+for (const disabled of [undefined, ...builtinPlugins.map(({ name }) => name)]) {
+	test(`type checks the fixture without the built-in plugin ${disabled}, which drops only its checks`, () => {
 		// the first line of each diagnostic, without the lines that go on with its message
 		const diagnostics = check(disabled).split('\n').filter(line => line && !/^\s/.test(line)).map(line =>
 			line.replace(/^test-workspace\/content-mapper-builtins\/(.*?error TS\d+).*$/, '$1')
 		);
-		expect(diagnostics).toEqual(accepted[disabled!] ?? []);
-	},
-);
+		assert.deepStrictEqual(diagnostics, accepted[disabled!] ?? []);
+	});
+}
 
-test.each([undefined, ...builtinPlugins.map(({ name }) => name)])(
-	'the virtual code of the fixture without the built-in plugin %s declares nothing that no code reads',
-	disabled => {
-		expect(checkVirtualCode(disabled).filter(line => /: error TS(?:6133|6138|6192|6196|6198|6199|6205):/.test(line)))
-			.toEqual(acceptedUnread[disabled!] ?? []);
-	},
-);
+for (const disabled of [undefined, ...builtinPlugins.map(({ name }) => name)]) {
+	test(`the virtual code of the fixture without the built-in plugin ${disabled} declares nothing that no code reads`, () => {
+		assert.deepStrictEqual(
+			checkVirtualCode(disabled).filter(line => /: error TS(?:6133|6138|6192|6196|6198|6199|6205):/.test(line)),
+			acceptedUnread[disabled!] ?? [],
+		);
+	});
+}
