@@ -1,6 +1,6 @@
 // TRANSITION: the specs are moving from vitest to the Node.js test runner (as master did in #6437).
-// A spec listed in tests/vitest-specs.json runs under vitest, every other spec under the Node.js runner;
-// no spec runs under both. When that list is empty, this file, the list, vitest.config.ts and the vitest
+// A spec listed in tests/vitest-specs.json runs under vitest (`vitest run`, which `npm test` starts after this
+// script), every other spec under the Node.js runner, which this script starts; no spec runs under both. When that list is empty, this file, the list, vitest.config.ts and the vitest
 // dependency are removed and `npm test` becomes master's `node --test` command.
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -27,18 +27,12 @@ if (process.argv.includes('--list')) {
 	process.exit(0);
 }
 
-const run = (args: string[]) => {
-	const { status } = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' });
-	if (status !== 0) {
-		process.exit(status ?? 1);
-	}
-};
-run([
+const { status } = spawnSync(process.execPath, [
 	'--test',
 	'--test-isolation=none',
 	'--test-concurrency=1',
 	'--import',
 	'./extensions/vscode/scripts/strip-node-modules-types.mjs',
 	...onNode,
-]);
-run(['node_modules/vitest/vitest.mjs', 'run']);
+], { cwd: root, stdio: 'inherit' });
+process.exit(status ?? 1);
