@@ -89,15 +89,13 @@ test('content mapper full corpus', t => {
 	}
 });
 
-// Fixtures of fixes that @vue/language-core 3 has and the content mapper does not have yet, and of bugs of TS 7: the
-// snapshot above records what the content mapper reports for them today, and each of these fails until its fixture is
-// checked without a diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools or the bug of TS 7]
+// Fixtures of fixes that @vue/language-core 3 has and the content mapper does not have yet: the snapshot above records
+// what the content mapper reports for them today, and each of these fails until its fixture is checked without a
+// diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
 const openBugs = [
 	['#6364/', '#6419: a setup binding that has its own `value` property'],
 	['noPropertyAccessFromIndexSignature/#6388/', '#6389: no TS4111 for slot names and tags'],
 	['script-setup-scope/empty.vue', '#6433: empty SFC blocks are dropped as @vue/compiler-sfc does'],
-	// a JS SFC with `<script>` and `<script setup>` declares the template in the operand of a top-level `await`
-	['js-import-tag-setup/', 'TS 7.1: a JSDoc `import()` type in the operand of a top-level `await` does not resolve'],
 ] as const;
 let corpusDiagnostics: string[] | undefined;
 

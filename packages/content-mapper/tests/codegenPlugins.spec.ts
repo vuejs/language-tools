@@ -511,7 +511,7 @@ test('splits a removal of a plugin across the imports and the body of `<script s
 		}),
 	);
 	assert.ok(text.includes(`import { a } from 'b'; let\n`));
-	assert.ok(text.indexOf(` b = a;\n`) > text.indexOf('await (async () => {'));
+	assert.ok(text.indexOf(` b = a;\n`) > text.indexOf('= (async () => {'));
 });
 
 test('maps a `<script setup>` whose code a plugin removes by one empty copy', () => {

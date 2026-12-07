@@ -54,11 +54,18 @@ export default defineComponent({
 	}
 });
 
+const nativeElementApp =
+	'<script setup lang="ts">\nconst obj = { a: 1 };\n</script>\n\n<template>\n\t<img :src="obj" />\n</template>\n';
+
 /**
- * Runs `tsc` on a project of one `App.vue` with a native element, in `workspace`, which has the content mapper and
- * TS 7.1 installed and the Vue that `installVue` installs, if any.
+ * Runs `tsc` on a project of one `App.vue`, by default with a native element, in `workspace`, which has the content
+ * mapper and TS 7.1 installed and the Vue that `installVue` installs, if any.
  */
-function checkNativeElementProject(installVue: (workspace: string) => void, options?: Record<string, unknown>) {
+function checkNativeElementProject(
+	installVue: (workspace: string) => void,
+	options?: Record<string, unknown>,
+	app = nativeElementApp,
+) {
 	const workspace = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vue-native-elements-')));
 	try {
 		linkTypeScript(workspace);
@@ -68,15 +75,13 @@ function checkNativeElementProject(installVue: (workspace: string) => void, opti
 		fs.writeFileSync(
 			path.join(workspace, 'tsconfig.json'),
 			JSON.stringify({
-				compilerOptions: { module: 'esnext', moduleResolution: 'bundler', strict: true, noEmit: true },
+				compilerOptions: { module: 'esnext', moduleResolution: 'bundler', strict: true, checkJs: true, noEmit: true },
 				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'], options }],
 				include: ['*.vue'],
 			}),
 		);
-		fs.writeFileSync(
-			path.join(workspace, 'App.vue'),
-			'<script setup lang="ts">\nconst obj = { a: 1 };\n</script>\n\n<template>\n\t<img :src="obj" />\n</template>\n',
-		);
+		fs.writeFileSync(path.join(workspace, 'types.ts'), 'export interface Item { id: number }\n');
+		fs.writeFileSync(path.join(workspace, 'App.vue'), app);
 		const result = runTsc(['-p', path.join(workspace, 'tsconfig.json'), '--runExternalCode', '--pretty', 'false']);
 		return {
 			status: result.status,
@@ -115,4 +120,30 @@ test('reports a project from which Vue does not resolve', () => {
 	const result = checkNativeElementProject(() => {});
 	assert.ok(result.lines.includes(missingJsxRuntime), result.lines.join('\n'));
 	assert.notStrictEqual(result.status, 0);
+});
+
+test('checks the template of a JS SFC with both script blocks against the JSDoc types of its setup', () => {
+	const result = checkNativeElementProject(
+		workspace => fs.symlinkSync(vueRoot, path.join(workspace, 'node_modules/vue'), 'junction'),
+		undefined,
+		`<script>
+export default {};
+</script>
+
+<script setup>
+const obj = { a: 1 };
+/** @type {import('./types').Item} */
+const item = { id: 'x' };
+</script>
+
+<template>
+	<img :src="obj" :alt="item.id" />
+</template>
+`,
+	);
+	assert.deepStrictEqual(result.lines, [
+		`App.vue(8,16): error TS2322: Type 'string' is not assignable to type 'number'.`,
+		`App.vue(12,8): error TS2322: Type '{ a: number; }' is not assignable to type 'string'.`,
+		`App.vue(12,19): error TS2322: Type 'number' is not assignable to type 'string'.`,
+	]);
 });

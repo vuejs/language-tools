@@ -235,8 +235,8 @@ function* generateWorker(
 
 		// <script setup>
 		yield* generateMacros(options);
-		yield* generateComponentDeclareEqual(options.ir, scriptSetup, names.export);
 		if (isGeneric(options, scriptSetup)) {
+			yield* generateComponentDeclareEqual(options.ir, scriptSetup, names.export);
 			yield* generateGeneric(
 				options,
 				ctx,
@@ -253,7 +253,9 @@ function* generateWorker(
 			);
 		}
 		else {
-			yield `await (async () => {${newLine}`;
+			// The setup function is called, and awaited, in statements of its own: code in the operand of a top-level
+			// `await` is not where JS declares types, as TS 7.1 does not resolve the JSDoc `import()` types there.
+			yield `const ${names.setup} = (async () => {${newLine}`;
 			yield* generateSetupFunction(
 				options,
 				ctx,
@@ -264,6 +266,8 @@ function* generateWorker(
 				[`return `],
 			);
 			yield `})()${endOfLine}`;
+			yield* generateComponentDeclareEqual(options.ir, scriptSetup, names.export);
+			yield `await ${names.setup}${endOfLine}`;
 		}
 	}
 	// only <script setup>
