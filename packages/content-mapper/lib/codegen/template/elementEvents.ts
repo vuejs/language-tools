@@ -293,7 +293,10 @@ export function* generateModelEventExpression(
 		yield* codes;
 		yield `)`;
 		yield boundary.end();
-		yield ` = $event${endOfLine}`;
+		// Vue writes back what its `.number` modifier makes of the value (`.trim` keeps the type)
+		yield prop.modifiers.some(modifier => modifier.content === 'number')
+			? ` = ${names.looseToNumber}($event)${endOfLine}`
+			: ` = $event${endOfLine}`;
 		yield `}`;
 	}
 	else {

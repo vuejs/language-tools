@@ -35,4 +35,16 @@ const str = ref('');
 	<Labeled v-model.trim="str" :label="num" />
 	<!-- @vue-expect-error -->
 	<Declared v-model.foo="num" />
+
+	<!-- `.number` writes back what `looseToNumber` returns for the emitted value -->
+	<TextField v-model.number="num" />
+	<TextField v-model.trim.number="num" />
+	<Named v-model:title.number="num" />
+	<!-- without `.number`, the emitted value is written back as it is -->
+	<!-- @vue-expect-error -->
+	<TextField v-model="num" />
+	<!-- @vue-expect-error -->
+	<TextField v-model.trim="num" />
+	<!-- @vue-expect-error -->
+	<Named v-model:title="num" />
 </template>

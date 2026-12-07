@@ -40,6 +40,7 @@ const raw = {
 	directiveBindingRestFields: '',
 	directiveHookArgsRest: '',
 	functionalComponentArgsRest: '',
+	looseToNumber: '',
 	nonNull: '',
 	tryAsConstant: '',
 	unwrap: '',

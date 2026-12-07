@@ -203,6 +203,9 @@ declare global {
 		: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
 	function __VLS_vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
 	function __VLS_nonNull<T>(value: T): NonNullable<T>;
+	// What `v-model.number` writes back: Vue passes the value through `looseToNumber` from `@vue/shared`, declared
+	// there as `(val: any) => any` (the parsed number, or the value itself when it does not parse).
+	function __VLS_looseToNumber(val: any): any;
 	function __VLS_asFunctionalDirective<T, ObjectDirective>(
 		dir: T,
 		od: ObjectDirective,
