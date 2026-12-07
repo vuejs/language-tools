@@ -47,6 +47,8 @@ export function startServer(ts: typeof import('typescript')) {
 
 		let simpleLanguageService: LanguageService | undefined;
 
+		const excludeStyleLanguages: unknown = params.initializationOptions?.excludeStyleLanguages;
+
 		const result = server.initialize(
 			params,
 			{
@@ -167,6 +169,10 @@ export function startServer(ts: typeof import('typescript')) {
 					);
 					return result?.displayString;
 				},
+			}, {
+				excludeStyleLanguages: Array.isArray(excludeStyleLanguages)
+					? excludeStyleLanguages.filter(lang => typeof lang === 'string')
+					: [],
 			}),
 		);
 

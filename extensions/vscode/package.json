@@ -333,6 +333,14 @@
 					],
 					"markdownDescription": "%configuration.server.includeLanguages%"
 				},
+				"vue.server.excludeStyleLanguages": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"markdownDescription": "%configuration.server.excludeStyleLanguages%"
+				},
 				"vue.codeActions.askNewComponentName": {
 					"type": "boolean",
 					"default": true,

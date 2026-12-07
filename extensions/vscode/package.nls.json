@@ -3,6 +3,7 @@
 	"configuration.trace.server": "Traces the communication between VS Code and the language server.",
 	"configuration.server.path": "Path to the `@vue/language-server` module. If not set, the server will be loaded from the extension's bundled.",
 	"configuration.server.includeLanguages": "Configure the languages for which the extension should be activated.",
+	"configuration.server.excludeStyleLanguages": "Style languages (the `lang` of `<style>` blocks, for example `scss`, `less`, `postcss` or `css`) that the built-in CSS service does not serve. Use it when another language server serves these blocks. For an excluded language, the built-in CSS service gives nothing in those blocks: completion, hover, diagnostics, navigation, rename, links, colors, folding and formatting. Formatting of those blocks is then the job of another tool. `v-bind()` in styles, the links between template classes and style blocks, and Emmet stay. Restart the extension host to apply a change.",
 	"configuration.codeActions.askNewComponentName": "Ask for new component name when extract component.",
 	"configuration.hover.rich": "(Experimental) Enable rich hover for Vue components using type information (show props, events, slots, exposed in table format).",
 	"configuration.suggest.componentNameCasing": "Preferred component name case.",
