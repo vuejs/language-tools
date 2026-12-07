@@ -239,7 +239,11 @@ export default defineGrammar({
 	elements: {
 		...htmlElements,
 		// a value, quoted or not, only right after `=` (Vue's stateBeforeAttrValue): elsewhere in a tag a quote is a name's unit
-		tagTokens: [{ token: 'AttrValue', after: '=' }, { token: 'UnquotedValue', after: '=' }, { token: 'Modifier', after: '.', inner: true }],
+		tagTokens: [{ token: 'AttrValue', after: '=' }, { token: 'UnquotedValue', after: '=' }, {
+			token: 'Modifier',
+			after: '.',
+			inner: true,
+		}],
 		textTokens: [{ token: 'Comment' }, { token: 'Doctype' }, { token: 'Interpolation' }],
 		voidTags: { ...htmlElements.voidTags!, ignoreCase: false },
 		rawText: [{ tags: ['script', 'style'], token: 'RawText' }],
