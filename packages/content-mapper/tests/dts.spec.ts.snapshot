@@ -68,7 +68,7 @@ declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_se
     slots: Record<string, any>;
     emit: (event: "update:modelValue", value: number) => void;
 }>) => import('vue').VNode & {
-    __ctx?: NonNullable<Awaited<typeof __VLS_setup>>;
+    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -96,7 +96,7 @@ declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_se
     slots: {};
     emit: (event: "update:title", value: string) => void;
 }>) => import('vue').VNode & {
-    __ctx?: NonNullable<Awaited<typeof __VLS_setup>>;
+    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -129,7 +129,7 @@ declare const __VLS_export: (__VLS_props: NonNullable<Awaited<typeof __VLS_setup
     };
     emit: ((e: 'bar', data: number) => void) & ((event: "update:title", value: string) => void);
 }>) => import('vue').VNode & {
-    __ctx?: NonNullable<Awaited<typeof __VLS_setup>>;
+    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -388,7 +388,7 @@ declare const __VLS_export: <Row extends BaseRow>(__VLS_props: NonNullable<Await
     };
     emit: {};
 }>) => import('vue').VNode & {
-    __ctx?: NonNullable<Awaited<typeof __VLS_setup>>;
+    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -1246,7 +1246,7 @@ declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_se
     };
     emit: {};
 }>) => import('vue').VNode & {
-    __ctx?: NonNullable<Awaited<typeof __VLS_setup>>;
+    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
