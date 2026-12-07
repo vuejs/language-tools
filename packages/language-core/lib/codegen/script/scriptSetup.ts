@@ -151,7 +151,9 @@ export function* generateGeneric(
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
-	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: NonNullable<Awaited<typeof ${names.setup}>> }))${endOfLine}`;
+	// what the component renders: a Vapor block, or a VNode before Vue 3.6, which has no Vapor and compiles it as VDOM
+	const rendered = options.isVapor && vueCompilerOptions.target >= 3.6 ? `Block` : `VNode`;
+	yield `) => ({} as import('${vueCompilerOptions.lib}').${rendered} & { __ctx?: NonNullable<Awaited<typeof ${names.setup}>> }))${endOfLine}`;
 }
 
 export function* generateSetupFunction(

@@ -16,6 +16,7 @@ export interface ScriptCodegenOptions {
 	vueCompilerOptions: VueCompilerOptions;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;
+	isVapor: boolean;
 	fileName: string;
 	scriptLang: string;
 	scriptRanges: ScriptRanges | undefined;
