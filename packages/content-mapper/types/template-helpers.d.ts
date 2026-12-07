@@ -1,8 +1,11 @@
 declare global {
+	// The binding fields that the template does not write. A directive without a value is not checked against its
+	// value type (libraries document the valueless form while typing the value without `undefined`); a written value
+	// replaces this field and is checked.
 	const __VLS_directiveBindingRestFields: {
 		instance: null;
 		oldValue: null;
-		value: undefined;
+		value: any;
 		modifiers: any;
 		dir: any;
 	};
