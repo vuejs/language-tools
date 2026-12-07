@@ -1,93 +1,114 @@
 # Changelog
 
+## 3.4.1 (2026-12-07)
+
+### language-core
+
+- **fix:** keep `defineProps` and `defineSlots` names in scope for CSS `v-bind` (#6450) ([b3f5097](https://github.com/vuejs/language-tools/commit/b3f50973724501f1e5dc66d6fe32be24719589f9))
+- **fix:** accept the props of any member in `<component :is>` (#6452) ([1f66a06](https://github.com/vuejs/language-tools/commit/1f66a063c14c48c8b10e6800ebd795cc12d12caa))
+- **fix:** report a failed codegen as an error of the file (#6457) ([e9fcf0d](https://github.com/vuejs/language-tools/commit/e9fcf0d73392b0d3248a7d41428581174be4b3f6))
+
+### tsc
+
+- **fix:** no `Debug Failure. False expression` when emitting declaration maps for some components (#6454) ([377cc80](https://github.com/vuejs/language-tools/commit/377cc801362849d5296322ff30c95186c2359ced))
+
+### vscode
+
+- **feat:** sponsor bubbles on the welcome page come out of the button's outline ([4809dbb](https://github.com/vuejs/language-tools/commit/4809dbbf439dcf181e0bdfc72ad5985a625c92a9))
+- **fix:** honor the unified `js/ts.format.*` settings when formatting Vue script blocks (#6205) ([12ee8b3](https://github.com/vuejs/language-tools/commit/12ee8b34819e8ed6dc6e88b34e5ee265b2367233))
+- **fix:** let the welcome page's bubbles go only while the page is drawn ([edc539a](https://github.com/vuejs/language-tools/commit/edc539a48073428c1a8897761f33d5670b615d3b))
+- **fix:** release every sponsor bubble equally often on the welcome page ([f62d1db](https://github.com/vuejs/language-tools/commit/f62d1db2e1b6e280bdaad755ff3654ec40bc0ffa))
+
+Contributors: @johnsoncodehk, @lazerg, @ondrhn, @NamesMT
+
 ## 3.4.0 (2026-12-05)
 
 ### language-core
 
-- **feat:** add vModelPropName, deprecate experimentalModelPropName ([9f588bf](https://github.com/vuejs/language-tools/commit/9f588bf6fa8852a829050b9e639802dadc079b7d))
-- **fix:** separate script block content without trailing newline ([d845257](https://github.com/vuejs/language-tools/commit/d8452570531e327bff68b529732c41dce1e39120))
-- **fix:** type valueless directive binding value as undefined ([6cd63e3](https://github.com/vuejs/language-tools/commit/6cd63e3c47575c4963fb3eaa8f0f2869d96284c6))
-- **fix:** resolve camelCase listeners of hyphenated emits ([ee962ef](https://github.com/vuejs/language-tools/commit/ee962ef5ea6c6c90fcb624979b3e3ba06090bfa7))
-- **fix:** strip the slot parameter wrapper when its tail is split ([31e5f34](https://github.com/vuejs/language-tools/commit/31e5f342f9b505056e807b97c478c366df9d2eee))
-- **fix:** emit the inference-only props copy as written ([b77bba3](https://github.com/vuejs/language-tools/commit/b77bba35e9fa78b4bdab6baf8588a4e4c9469ce7))
-- **fix:** type narrowed template bindings by declaration, not by assertion ([16cc6fb](https://github.com/vuejs/language-tools/commit/16cc6fb2fd2ea4077aba30b671cc0ba26dea7c5e))
-- **fix:** keep a JSDoc `@import` of `<script setup>` at module scope beside `<script>` ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** keep an import after a statement of `<script setup>` at module scope ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** annotate the props parameter of a defineModel default through an alias ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** include the models of a component with a runtime defineProps argument at target 3.6 ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** keep the type aliases of JS components out of their declarations ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** give the props that have defaults to the runtime props option of a component ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** read the template's bindings in v-slot parameter types ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** resolve the directives option by the keys Vue searches ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** do not report htmlAttributes on components as unknown props ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** link the listeners of a declared event prop to the prop ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** map no code to the tag of an element that the source does not write ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** annotate the props parameter in the copy of a defineModel default ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** link template directives to their declarations ([93d2ea6](https://github.com/vuejs/language-tools/commit/93d2ea69e4fd9572c13cb28d2ff2cafc49253179))
-- **fix:** keep the setter type of a ref that the template narrows in a union with a non-ref ([e889b7e](https://github.com/vuejs/language-tools/commit/e889b7e4d554ae92401d40ab6e3660c2d166d874))
-- **fix:** give the setup result of a generic component a type alias ([8780186](https://github.com/vuejs/language-tools/commit/87801867ed0e95ecaf68c424831837d0bde6fab1))
-- **fix:** generate a valid listener for an empty event expression ([e80a989](https://github.com/vuejs/language-tools/commit/e80a989854961923a699827d24644df1843f4a0d))
-- **fix:** keep runtime emits when combined with defineModel ([09cb67d](https://github.com/vuejs/language-tools/commit/09cb67d5e886e0a53b3cd8c7aefee07f48ee0eef))
-- **fix:** omit declared props from inherited attrs of generic components ([db16754](https://github.com/vuejs/language-tools/commit/db167543fd0a0c3296426e048d14d15ce28abeff))
-- **fix:** declare the CSS modules type outside the template function ([83757a5](https://github.com/vuejs/language-tools/commit/83757a5e6643a8c2078686747355b58bb755184d))
-- **fix:** inline element types of template refs in emitted declarations ([302c3ef](https://github.com/vuejs/language-tools/commit/302c3ef881066f1dda38db6360afdb18977d29d6))
-- **fix:** keep `defineModel` default factories valid with a model type or bare parameter ([6a1ebbe](https://github.com/vuejs/language-tools/commit/6a1ebbe53e690f4d41ee1ddab4a50f48dc8d9e8f))
-- **fix:** preserve component prop expressions during inference ([dd13e6e](https://github.com/vuejs/language-tools/commit/dd13e6ec9ae1007fa1d5e3e9028ebe43c88b8941))
-- **fix:** keep generic functions passed to props from fixing component type parameters ([5bed9c2](https://github.com/vuejs/language-tools/commit/5bed9c250b01df732992229391062d1755fc677d))
-- **fix:** generate valid JavaScript template-ref hoists ([9c359ce](https://github.com/vuejs/language-tools/commit/9c359ce152b04aee9f42f71e4f5c033aedd7c0cb))
-- **fix:** resolve generic constraints of setup bindings read in `v-bind` ([cf1b1fa](https://github.com/vuejs/language-tools/commit/cf1b1faf2bc37b89145b2f8e6faf174a4b8660ed))
-- **fix:** keep completion on template token boundaries ([077e834](https://github.com/vuejs/language-tools/commit/077e834e1ed61029453edf33b60a1ee4e6b5b08a))
+- **feat:** add vModelPropName, deprecate experimentalModelPropName (#6440) ([9f588bf](https://github.com/vuejs/language-tools/commit/9f588bf6fa8852a829050b9e639802dadc079b7d))
+- **fix:** separate script block content without trailing newline (#6346) ([d845257](https://github.com/vuejs/language-tools/commit/d8452570531e327bff68b529732c41dce1e39120))
+- **fix:** type valueless directive binding value as undefined (#6335) ([6cd63e3](https://github.com/vuejs/language-tools/commit/6cd63e3c47575c4963fb3eaa8f0f2869d96284c6))
+- **fix:** resolve camelCase listeners of hyphenated emits (#6344) ([ee962ef](https://github.com/vuejs/language-tools/commit/ee962ef5ea6c6c90fcb624979b3e3ba06090bfa7))
+- **fix:** strip the slot parameter wrapper when its tail is split (#6329) ([31e5f34](https://github.com/vuejs/language-tools/commit/31e5f342f9b505056e807b97c478c366df9d2eee))
+- **fix:** emit the inference-only props copy as written (#6371) ([b77bba3](https://github.com/vuejs/language-tools/commit/b77bba35e9fa78b4bdab6baf8588a4e4c9469ce7))
+- **fix:** type narrowed template bindings by declaration, not by assertion (#6396) ([16cc6fb](https://github.com/vuejs/language-tools/commit/16cc6fb2fd2ea4077aba30b671cc0ba26dea7c5e))
+- **fix:** keep a JSDoc `@import` of `<script setup>` at module scope beside `<script>` (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** keep an import after a statement of `<script setup>` at module scope (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** annotate the props parameter of a defineModel default through an alias (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** include the models of a component with a runtime defineProps argument at target 3.6 (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** keep the type aliases of JS components out of their declarations (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** give the props that have defaults to the runtime props option of a component (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** read the template's bindings in v-slot parameter types (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** resolve the directives option by the keys Vue searches (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** do not report htmlAttributes on components as unknown props (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** link the listeners of a declared event prop to the prop (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** map no code to the tag of an element that the source does not write (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** annotate the props parameter in the copy of a defineModel default (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** link template directives to their declarations (#6400) ([93d2ea6](https://github.com/vuejs/language-tools/commit/93d2ea69e4fd9572c13cb28d2ff2cafc49253179))
+- **fix:** keep the setter type of a ref that the template narrows in a union with a non-ref (#6403) ([e889b7e](https://github.com/vuejs/language-tools/commit/e889b7e4d554ae92401d40ab6e3660c2d166d874))
+- **fix:** give the setup result of a generic component a type alias (#6405) ([8780186](https://github.com/vuejs/language-tools/commit/87801867ed0e95ecaf68c424831837d0bde6fab1))
+- **fix:** generate a valid listener for an empty event expression (#6362) ([e80a989](https://github.com/vuejs/language-tools/commit/e80a989854961923a699827d24644df1843f4a0d))
+- **fix:** keep runtime emits when combined with defineModel (#6326) ([09cb67d](https://github.com/vuejs/language-tools/commit/09cb67d5e886e0a53b3cd8c7aefee07f48ee0eef))
+- **fix:** omit declared props from inherited attrs of generic components (#6376) ([db16754](https://github.com/vuejs/language-tools/commit/db167543fd0a0c3296426e048d14d15ce28abeff))
+- **fix:** declare the CSS modules type outside the template function (#6340) ([83757a5](https://github.com/vuejs/language-tools/commit/83757a5e6643a8c2078686747355b58bb755184d))
+- **fix:** inline element types of template refs in emitted declarations (#6351) ([302c3ef](https://github.com/vuejs/language-tools/commit/302c3ef881066f1dda38db6360afdb18977d29d6))
+- **fix:** keep `defineModel` default factories valid with a model type or bare parameter (#6236) ([6a1ebbe](https://github.com/vuejs/language-tools/commit/6a1ebbe53e690f4d41ee1ddab4a50f48dc8d9e8f))
+- **fix:** preserve component prop expressions during inference (#6277) ([dd13e6e](https://github.com/vuejs/language-tools/commit/dd13e6ec9ae1007fa1d5e3e9028ebe43c88b8941))
+- **fix:** keep generic functions passed to props from fixing component type parameters (#6342) ([5bed9c2](https://github.com/vuejs/language-tools/commit/5bed9c250b01df732992229391062d1755fc677d))
+- **fix:** generate valid JavaScript template-ref hoists (#6281) ([9c359ce](https://github.com/vuejs/language-tools/commit/9c359ce152b04aee9f42f71e4f5c033aedd7c0cb))
+- **fix:** resolve generic constraints of setup bindings read in `v-bind` (#6336) ([cf1b1fa](https://github.com/vuejs/language-tools/commit/cf1b1faf2bc37b89145b2f8e6faf174a4b8660ed))
+- **fix:** keep completion on template token boundaries (#6260) ([077e834](https://github.com/vuejs/language-tools/commit/077e834e1ed61029453edf33b60a1ee4e6b5b08a))
 - **fix:** ignore the diagnostics of the fallthrough props copy instead of mapping them ([cf904a1](https://github.com/vuejs/language-tools/commit/cf904a1ab24e1d4a53696df15029bfd8749e3580))
 - **fix:** read the props of a `defineModel` default through a function ([bf03663](https://github.com/vuejs/language-tools/commit/bf0366374c957bd3f92802414ec319b246ab50aa))
-- **fix:** do not report TS4111 for slot names and tags under noPropertyAccessFromIndexSignature ([32f2072](https://github.com/vuejs/language-tools/commit/32f20729cb4d20bf5d66a5c900154ded50bab82f))
-- **fix:** type-check native .prop bindings against DOM types ([4adac72](https://github.com/vuejs/language-tools/commit/4adac727be7a8710c918766311d1338d9928353d))
-- **fix:** accept overrides of the props a fallthrough root sets, and keep a declared prop's type ([3f22efc](https://github.com/vuejs/language-tools/commit/3f22efcaf29f801cd0ab5339be291ec93722f7d9))
-- **fix:** construct only the constructable members of a component ([f8ede47](https://github.com/vuejs/language-tools/commit/f8ede473a2038feffa620d2f88bfc2fb59264e3a))
-- **fix:** drop empty SFC blocks as @vue/compiler-sfc does ([9913cf5](https://github.com/vuejs/language-tools/commit/9913cf50cefba7aeda2bfb067d34b9c10571b90f))
-- **fix:** check the template of a component with an `expose` option against its internal instance ([250d0a2](https://github.com/vuejs/language-tools/commit/250d0a26e51882f62208267ae3ad4d7dfc065a3e))
-- **fix:** let a tsconfig override the `strictTemplates` it extends ([091dc9f](https://github.com/vuejs/language-tools/commit/091dc9f5bb504dcfbf5e09a0c0955d980af04f5c))
-- **fix:** apply the `vueCompilerOptions` of an `extends` array in order ([b1b3a4b](https://github.com/vuejs/language-tools/commit/b1b3a4b7fc1abb0abaf498c959cb78c5abf9340e))
+- **fix:** do not report TS4111 for slot names and tags under noPropertyAccessFromIndexSignature (#6389) ([32f2072](https://github.com/vuejs/language-tools/commit/32f20729cb4d20bf5d66a5c900154ded50bab82f))
+- **fix:** type-check native .prop bindings against DOM types (#6379) ([4adac72](https://github.com/vuejs/language-tools/commit/4adac727be7a8710c918766311d1338d9928353d))
+- **fix:** accept overrides of the props a fallthrough root sets, and keep a declared prop's type (#6432) ([3f22efc](https://github.com/vuejs/language-tools/commit/3f22efcaf29f801cd0ab5339be291ec93722f7d9))
+- **fix:** construct only the constructable members of a component (#6372) ([f8ede47](https://github.com/vuejs/language-tools/commit/f8ede473a2038feffa620d2f88bfc2fb59264e3a))
+- **fix:** drop empty SFC blocks as @vue/compiler-sfc does (#6433) ([9913cf5](https://github.com/vuejs/language-tools/commit/9913cf50cefba7aeda2bfb067d34b9c10571b90f))
+- **fix:** check the template of a component with an `expose` option against its internal instance (#6434) ([250d0a2](https://github.com/vuejs/language-tools/commit/250d0a26e51882f62208267ae3ad4d7dfc065a3e))
+- **fix:** let a tsconfig override the `strictTemplates` it extends (#6443) ([091dc9f](https://github.com/vuejs/language-tools/commit/091dc9f5bb504dcfbf5e09a0c0955d980af04f5c))
+- **fix:** apply the `vueCompilerOptions` of an `extends` array in order (#6444) ([b1b3a4b](https://github.com/vuejs/language-tools/commit/b1b3a4b7fc1abb0abaf498c959cb78c5abf9340e))
 
 ### language-plugin-pug
 
-- **fix:** map a class literal value to the literal ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** read attribute values from code with CRLF line ends ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** map the end of a self-closing element to the end of its pug start tag ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** type-check a mixin body where it is called ([4011ab8](https://github.com/vuejs/language-tools/commit/4011ab8d6160616eb481149e8f40b87edfb1e6d7))
+- **fix:** map a class literal value to the literal (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** read attribute values from code with CRLF line ends (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** map the end of a self-closing element to the end of its pug start tag (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** type-check a mixin body where it is called (#6369) ([4011ab8](https://github.com/vuejs/language-tools/commit/4011ab8d6160616eb481149e8f40b87edfb1e6d7))
 
 ### language-service
 
-- **feat:** choose the component hover format from the client's capabilities ([f103b32](https://github.com/vuejs/language-tools/commit/f103b3206ca8d5e8c3dd5238f4b8bc5b57eff783))
-- **feat:** redesign the component hover table ([3cb51bf](https://github.com/vuejs/language-tools/commit/3cb51bf064c6c6637e3eababc0681d2e4fc6c740))
-- **fix:** place components option edit of document drop in script block ([d337e2d](https://github.com/vuejs/language-tools/commit/d337e2d6a26fb89dacd8a598fac3d0850ee26619))
-- **fix:** skip document drop into an SFC without script ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** suggest define assignments only in script setup ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** insert a dropped or extracted component into the Options API components without reprinting them ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** escape types, defaults and names in the component hover table ([4466271](https://github.com/vuejs/language-tools/commit/4466271540d4a78af26167cb2412bd184ec6bb5b))
-- **fix:** resolve template auto-import items against their own document ([970f69e](https://github.com/vuejs/language-tools/commit/970f69e193fc49cdc3521162de9f1d6a7665162e))
+- **feat:** choose the component hover format from the client's capabilities (#6066) ([f103b32](https://github.com/vuejs/language-tools/commit/f103b3206ca8d5e8c3dd5238f4b8bc5b57eff783))
+- **feat:** redesign the component hover table (#6422) ([3cb51bf](https://github.com/vuejs/language-tools/commit/3cb51bf064c6c6637e3eababc0681d2e4fc6c740))
+- **fix:** place components option edit of document drop in script block (#6290) ([d337e2d](https://github.com/vuejs/language-tools/commit/d337e2d6a26fb89dacd8a598fac3d0850ee26619))
+- **fix:** skip document drop into an SFC without script (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** suggest define assignments only in script setup (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** insert a dropped or extracted component into the Options API components without reprinting them (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** escape types, defaults and names in the component hover table (#6421) ([4466271](https://github.com/vuejs/language-tools/commit/4466271540d4a78af26167cb2412bd184ec6bb5b))
+- **fix:** resolve template auto-import items against their own document (#6268) ([970f69e](https://github.com/vuejs/language-tools/commit/970f69e193fc49cdc3521162de9f1d6a7665162e))
 
 ### component-meta
 
-- **fix:** give the returned expression of a single-return block default ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
-- **fix:** find the defaults of quoted prop names ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** give the returned expression of a single-return block default (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
+- **fix:** find the defaults of quoted prop names (#6397) ([85bc68f](https://github.com/vuejs/language-tools/commit/85bc68f70569b943be6cd573b1378bfdd36feb02))
 
 ### tsc
 
-- **fix:** discard incremental build info after a vue-tsc upgrade or vueCompilerOptions change ([ea60968](https://github.com/vuejs/language-tools/commit/ea609688a13d728aca2762457eebb97bafee1965))
+- **fix:** discard incremental build info after a vue-tsc upgrade or vueCompilerOptions change (#6431) ([ea60968](https://github.com/vuejs/language-tools/commit/ea609688a13d728aca2762457eebb97bafee1965))
 
 ### typescript-plugin
 
-- **fix:** capitalize component name in import completions ([ff898ef](https://github.com/vuejs/language-tools/commit/ff898efdc69f9477018221582fd7e2ed6bfd71d6))
-- **fix:** do not insert `.value` after a ref that the template reads unwrapped ([d736046](https://github.com/vuejs/language-tools/commit/d7360461b97b0e1a4e42de7b37d1065d44cb9f81))
+- **fix:** capitalize component name in import completions (#6284) ([ff898ef](https://github.com/vuejs/language-tools/commit/ff898efdc69f9477018221582fd7e2ed6bfd71d6))
+- **fix:** do not insert `.value` after a ref that the template reads unwrapped (#6402) ([d736046](https://github.com/vuejs/language-tools/commit/d7360461b97b0e1a4e42de7b37d1065d44cb9f81))
 
 ### vscode
 
-- **feat:** derive the Vue TextMate grammars with Monogram ([537381d](https://github.com/vuejs/language-tools/commit/537381dbb704061de828e2f824974c36a9b14c08))
-- **feat:** support syntax highlighting in Restricted Mode ([1b6088c](https://github.com/vuejs/language-tools/commit/1b6088cec345fe703933798f9c5ae9579c426370))
-- **feat:** redesign the welcome page ([5a963c9](https://github.com/vuejs/language-tools/commit/5a963c9ba6b363fac6d706bbe9635dd4add789ff))
-- **fix:** keep Vue directives out of script and style blocks in pug ([edbec72](https://github.com/vuejs/language-tools/commit/edbec721958300568263b87f8a19def21937c4e9))
-- **fix:** cache the reactivity analysis language service per project ([ca36a14](https://github.com/vuejs/language-tools/commit/ca36a14e5feab46ef734b2e1d36ea90e83811fa9))
-- **fix:** skip hot-swap when TypeScript exports are getter-only ([a77b650](https://github.com/vuejs/language-tools/commit/a77b650b186a907f2f530fb70c8ebbc1f1ed4d6f))
+- **feat:** derive the Vue TextMate grammars with Monogram (#6085) ([537381d](https://github.com/vuejs/language-tools/commit/537381dbb704061de828e2f824974c36a9b14c08))
+- **feat:** support syntax highlighting in Restricted Mode (#6347) ([1b6088c](https://github.com/vuejs/language-tools/commit/1b6088cec345fe703933798f9c5ae9579c426370))
+- **feat:** redesign the welcome page (#6445) ([5a963c9](https://github.com/vuejs/language-tools/commit/5a963c9ba6b363fac6d706bbe9635dd4add789ff))
+- **fix:** keep Vue directives out of script and style blocks in pug (#6418) ([edbec72](https://github.com/vuejs/language-tools/commit/edbec721958300568263b87f8a19def21937c4e9))
+- **fix:** cache the reactivity analysis language service per project (#6327) ([ca36a14](https://github.com/vuejs/language-tools/commit/ca36a14e5feab46ef734b2e1d36ea90e83811fa9))
+- **fix:** skip hot-swap when TypeScript exports are getter-only (#6374) ([a77b650](https://github.com/vuejs/language-tools/commit/a77b650b186a907f2f530fb70c8ebbc1f1ed4d6f))
 - **fix:** highlight directive modifiers and slot names as Vue reads them ([805cf0d](https://github.com/vuejs/language-tools/commit/805cf0de4cc1033147db19df0d09b106e059a472))
 
 Contributors: @johnsoncodehk, @lazerg, @serkodev, @ondrhn, @ValentinYoushkevich, @darkbasic, @zcf0508, @thelastbackspace, @og-orca, @officialasishkumar, @mkantautas, @jak-ch-ll, @jack-worman, @fazulk, @danielroe, @alecgibson, @akzarma, @Skandesh, @MFA-G, @EnesKartal, @CEXpp
