@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.4.1 (2026-12-07)
+
+### language-core
+
+- **fix:** keep `defineProps` and `defineSlots` names in scope for CSS `v-bind` (#6450) ([b3f5097](https://github.com/vuejs/language-tools/commit/b3f50973724501f1e5dc66d6fe32be24719589f9)) - Thanks to @lazerg!
+- **fix:** accept the props of any member in `<component :is>` (#6452) ([1f66a06](https://github.com/vuejs/language-tools/commit/1f66a063c14c48c8b10e6800ebd795cc12d12caa)) - Thanks to @ondrhn!
+- **fix:** report a failed codegen as an error of the file (#6457) ([e9fcf0d](https://github.com/vuejs/language-tools/commit/e9fcf0d73392b0d3248a7d41428581174be4b3f6)) - Thanks to @ondrhn!
+  - A file whose code generation throws (for example in a language plugin) was left out of type checking without a message since 3.4.0. `vue-tsc` now reports an error on that file and exits with a failure.
+
+### tsc
+
+- **fix:** no `Debug Failure. False expression` when emitting declaration maps for some components (#6454, fixed in Volar 2.4.33) ([377cc80](https://github.com/vuejs/language-tools/commit/377cc801362849d5296322ff30c95186c2359ced))
+
+### vscode
+
+- **feat:** sponsor bubbles on the welcome page come out of the button's outline ([4809dbb](https://github.com/vuejs/language-tools/commit/4809dbbf439dcf181e0bdfc72ad5985a625c92a9))
+- **fix:** honor the unified `js/ts.format.*` settings when formatting Vue script blocks (#6205) ([12ee8b3](https://github.com/vuejs/language-tools/commit/12ee8b34819e8ed6dc6e88b34e5ee265b2367233)) - Thanks to @NamesMT!
+- **fix:** let the welcome page's bubbles go only while the page is drawn ([edc539a](https://github.com/vuejs/language-tools/commit/edc539a48073428c1a8897761f33d5670b615d3b))
+- **fix:** release every sponsor bubble equally often on the welcome page ([f62d1db](https://github.com/vuejs/language-tools/commit/f62d1db2e1b6e280bdaad755ff3654ec40bc0ffa))
+
+Contributors: @johnsoncodehk, @lazerg, @ondrhn, @NamesMT
+
 ## 3.4.0 (2026-12-05)
 
 ### language-core
