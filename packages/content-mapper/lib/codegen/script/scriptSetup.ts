@@ -233,8 +233,11 @@ export function* generateGeneric(
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
-	// mapped: through the bare alias, a type parameter default makes `ReturnType` of the component `any` (#6461)
-	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${ctx.localTypes.PrettifyLocal(`NonNullable<Awaited<typeof ${names.setup}>>`)} }))${endOfLine}`;
+	// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
+	// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
+	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${
+		ctx.localTypes.PrettifyLocal(`NonNullable<Awaited<typeof ${names.setup}>>`)
+	} }))${endOfLine}`;
 }
 
 export function* generateSetupFunction(
