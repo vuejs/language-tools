@@ -7,7 +7,9 @@ import { resolveEmbeddedCode } from '../utils';
 
 export function create(
 	{ resolveModuleName }: import('@vue/typescript-plugin/lib/requests').Requests,
+	excludeStyleLanguages: string[],
 ): LanguageServicePlugin {
+	const selectLanguages = (languages: string[]) => languages.filter(lang => !excludeStyleLanguages.includes(lang));
 	let modulePathCache:
 		| Map<string, Promise<string | null | undefined> | string | null | undefined>
 		| undefined;
@@ -48,7 +50,9 @@ export function create(
 				},
 			};
 		},
-		scssDocumentSelector: ['scss', 'postcss'],
+		cssDocumentSelector: selectLanguages(['css']),
+		scssDocumentSelector: selectLanguages(['scss', 'postcss']),
+		lessDocumentSelector: selectLanguages(['less']),
 	});
 	return {
 		...baseService,

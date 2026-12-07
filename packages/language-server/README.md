@@ -32,6 +32,29 @@ vue-language-server --stdio --tsdk=/path/to/typescript/lib
 
 The `--tsdk` parameter is used to specify the path to the TypeScript SDK. This is useful when you need to use a specific version of TypeScript from your project instead of the globally installed version. The path should point to TypeScript's `lib` directory.
 
+## Initialization Options
+
+The server reads these options from `initializationOptions` of the LSP `initialize` request. It reads them only at start, so a change needs a server restart.
+
+### `excludeStyleLanguages`
+
+- Type: `string[]`
+- Default: `[]`
+
+Style languages (the `lang` of `<style>` blocks, for example `scss`, `less`, `postcss` or `css`) that the built-in CSS service does not serve. Use it when another language server (for example [some-sass](https://github.com/wkillerud/some-sass)) serves these blocks, so that the results do not show two times.
+
+For an excluded language, the built-in CSS service gives nothing in those blocks: completion, hover, diagnostics, navigation, rename, links, colors, folding and formatting. Formatting of those blocks is then the job of another tool. `v-bind()` in styles, the links between template classes and style blocks, and Emmet stay. Each value is its own language: `scss` does not include `postcss`.
+
+```json
+{
+	"initializationOptions": {
+		"excludeStyleLanguages": ["scss"]
+	}
+}
+```
+
+In VS Code, use the `vue.server.excludeStyleLanguages` setting.
+
 ## Editor Integration
 
 ### VSCode
