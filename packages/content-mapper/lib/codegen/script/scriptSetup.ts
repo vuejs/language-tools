@@ -233,7 +233,8 @@ export function* generateGeneric(
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
-	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: NonNullable<Awaited<typeof ${names.setup}>> }))${endOfLine}`;
+	// mapped: through the bare alias, a type parameter default makes `ReturnType` of the component `any` (#6461)
+	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${ctx.localTypes.PrettifyLocal(`NonNullable<Awaited<typeof ${names.setup}>>`)} }))${endOfLine}`;
 }
 
 export function* generateSetupFunction(
