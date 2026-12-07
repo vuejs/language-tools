@@ -12,31 +12,7 @@ export enum OptionDiagnosticCode {
 	InvalidOptionType = 3,
 	/** A `plugins` entry, or a part of it, that fails to load. */
 	InvalidPlugin = 4,
-	/** A `target` below `minimumTarget`, for which the mapper generates no usable code. */
-	UnsupportedTarget = 5,
-}
-
-/** The oldest Vue version the generated code is written against. */
-const minimumTarget = 3.3;
-
-/**
- * The diagnostic of a `target` the mapper no longer generates code for. Without the option, `target` is the
- * version of the installed Vue, and the code generated for an older one references declarations that Vue does
- * not have, e.g. `vue/jsx-runtime`. Those references are in generated code that no source range maps to, and the
- * mapper emits an ignore directive for every such range, so their errors are never reported and native elements
- * silently lose their types instead.
- */
-export function toTargetDiagnostic(target: number): OptionDiagnostic | undefined {
-	// a `target` of another type, which `validateValue` reports, resolves to a non-finite number
-	if (!Number.isFinite(target) || target >= minimumTarget) {
-		return;
-	}
-	return {
-		path: ['target'],
-		messageText: `Vue ${minimumTarget} or later is required, but 'target' resolves to ${target}. `
-			+ `Upgrade Vue.`,
-		code: OptionDiagnosticCode.UnsupportedTarget,
-	};
+	// 5 reported a `target` below 3.3; Vue without `jsx-runtime` is now reported where the generated code imports it
 }
 
 /** Options removed in v4, reported with a migration hint instead of a plain unknown-option message. */

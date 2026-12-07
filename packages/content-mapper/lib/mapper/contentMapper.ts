@@ -17,7 +17,7 @@ import { toTransformResult } from '../result/transformResult';
 import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types';
 import { loadTypeScript, resolveTypeScriptPackageJson } from '../typescript/loadTypeScript';
 import { getProjectDirectory, resolveMapperOptions } from './mapperOptions';
-import { OptionDiagnosticCode, toTargetDiagnostic } from './optionDiagnostics';
+import { OptionDiagnosticCode } from './optionDiagnostics';
 
 interface ProjectConfiguration {
 	ts: TypeScript;
@@ -80,13 +80,11 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		// still reads dynamic inputs, so the configuration is always created through the watching host.
 		const watchedFiles = new Set<string>();
 		const configuration = createConfiguration(state, params.configFileName, watchedFiles);
-		const targetDiagnostic = toTargetDiagnostic(configuration.vueOptions.target);
 		return {
 			configIdentity: createIdentity(params, configuration),
 			watchedFiles: [...watchedFiles].sort(),
 			optionDiagnostics: [
 				...frontend.toOptionDiagnostics?.(params.options) ?? [],
-				...(targetDiagnostic ? [targetDiagnostic] : []),
 				...configuration.pluginErrors.map(error => toPluginDiagnostic(params.options, error)),
 			],
 		};

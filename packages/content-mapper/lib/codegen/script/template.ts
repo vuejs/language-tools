@@ -211,7 +211,7 @@ function* generateTemplateCtx(
 }
 
 function* generateTemplateComponents(
-	{ vueCompilerOptions, script, scriptRanges, localComponents, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, ir, script, scriptRanges, localComponents, scriptLang }: ScriptCodegenOptions,
 	unlistedFrom: string | undefined,
 ): Generator<TsCode> {
 	const types: string[] = [];
@@ -248,7 +248,13 @@ function* generateTemplateComponents(
 		yield `${typeAliasRef(names.LocalComponents, scriptLang)} & ${typeAliasRef(names.GlobalComponents, scriptLang)}`;
 	});
 	yield* generateTypedVar('let', names.intrinsics, scriptLang, function*() {
-		yield `import('${vueCompilerOptions.lib}/jsx-runtime').JSX.IntrinsicElements`;
+		// Native elements take their types from this module of the project's Vue, which Vue before 3.3, a `lib`
+		// without it, or a project without Vue do not provide. Its specifier maps to the start of the template, so
+		// that TypeScript reports the module that does not resolve there instead of typing native elements as `any`.
+		const start = ir.template?.element?.start ?? 0;
+		yield `import(`;
+		yield { source: ir, start, end: start, data: { features: 0 }, text: `'${vueCompilerOptions.lib}/jsx-runtime'` };
+		yield `).JSX.IntrinsicElements`;
 	});
 }
 
