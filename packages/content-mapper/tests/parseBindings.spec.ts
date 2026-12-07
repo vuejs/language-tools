@@ -14,7 +14,7 @@ it('binds imports the same way whatever they are imported from', () => {
 	);
 	for (
 		const { bindings } of [
-			parseScriptRanges(ts, sourceFile),
+			parseScriptRanges(ts, sourceFile, getDefaultCompilerOptions()),
 			parseScriptSetupRanges(ts, sourceFile, getDefaultCompilerOptions()),
 		]
 	) {

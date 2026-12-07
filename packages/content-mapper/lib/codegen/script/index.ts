@@ -17,6 +17,7 @@ import {
 	generateGeneric,
 	generateMacros,
 	generateSetupFunction,
+	getSlotsType,
 	isGeneric,
 	type ScriptSetupSlots,
 } from './scriptSetup';
@@ -378,6 +379,13 @@ function* generateScriptWithExportDefault(
 		&& vueCompilerOptions.optionsWrapper.length
 	) {
 		[wrapLeft, wrapRight] = vueCompilerOptions.optionsWrapper;
+	}
+
+	// the slots of a component that only `<script>` declares, as the slots option of its options
+	const slotsType = options.scriptSetup ? undefined : getSlotsType(options);
+	if (slotsType && componentOptions) {
+		const type = `import('${vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
+		blockRewrite.insertAfter(componentOptions.args.start + 1, `${newLine}slots: ${asType(type, options.scriptLang)},`);
 	}
 
 	// the head is the code up to the end of the default export, with the exported expression cut out of it

@@ -4,7 +4,7 @@ import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { hyphenateTag } from '../names';
 import { collectBindingNames } from '../script/bindingPatterns';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types';
-import { getNodeText, getStartEnd } from '../typescript/nodes';
+import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes';
 import { getTypeScriptAST } from '../typescript/typescriptAST';
 import {
 	type ExpressionScope,
@@ -98,6 +98,12 @@ export interface TemplateRef {
 	inVFor: boolean;
 }
 
+/** A read of a slot by a static name, like `$slots.icon` or `$slots['icon']`: the name, and its offset. */
+export interface TemplateSlotRead {
+	name: string;
+	offset: number;
+}
+
 /** A slot outlet with a static name, or the default one: the offset of the name, and the range of the tag name. */
 export interface TemplateSlot {
 	node: CompilerDOM.ElementNode;
@@ -167,6 +173,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	const templateRefs = new Map<string, TemplateRef[]>();
 	const slots: TemplateSlot[] = [];
 	const dynamicSlots: CompilerDOM.ElementNode[] = [];
+	const slotReads: TemplateSlotRead[] = [];
+	let readsSlotsDynamically = false;
 	const singleRootNodes = new Set<CompilerDOM.ElementNode | null>();
 	const rootElements: CompilerDOM.ElementNode[] = [];
 	let components = 0;
@@ -223,6 +231,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		slots: slots as readonly TemplateSlot[],
 		/** Without `defineSlots`: the slot outlets with a dynamic name, in template order. */
 		dynamicSlots: dynamicSlots as readonly CompilerDOM.ElementNode[],
+		/** The slots that the template reads from `$slots` by a static name, in template order. */
+		slotReads: slotReads as readonly TemplateSlotRead[],
+		/**
+		 * Whether the template uses `$slots` other than by a static name, like `$slots[name]` or `v-for="(_, name) in
+		 * $slots"`, so that its reads do not list the slots that it uses.
+		 */
+		readsSlotsDynamically,
 		/**
 		 * The roots of a template with a single root in each branch of its root `v-if`, and of fallthrough components;
 		 * `null` when a root is not an element.
@@ -312,12 +327,16 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					visitContextAccess(block, code, start, isWriteBack);
 				}
 				visitNarrowing(code, inNarrowing);
+				if (code === '$slots' && block === ir.template) {
+					readsSlotsDynamically = true;
+				}
 			}
 			return;
 		}
 		const scope = ctx.scope();
 		const ast = getTypeScriptAST(ts, block, prefix + code + suffix);
 		let operands: Set<ts.Node> | undefined;
+		const slotsIds: ts.Identifier[] = [];
 		for (
 			const { id, isShorthand, isNarrowing, skipped, inTypeQuery, isNewOperand } of forEachDeclarations(
 				ts,
@@ -345,9 +364,43 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					visitContextAccess(block, name, start + offset, operands.has(id));
 				}
 				visitNarrowing(name, isNarrowing || inTypeQuery);
+				if (name === '$slots' && block === ir.template && !isEndTag) {
+					slotsIds.push(id);
+				}
 			}
 		}
 		scope.end();
+		if (slotsIds.length) {
+			visitSlotsReads(ast, slotsIds, start - prefix.length);
+		}
+	}
+
+	/** Each read of `$slots` by a static name is a slot of the component; any other use leaves its slots unlisted. */
+	function visitSlotsReads(ast: ts.SourceFile, ids: ts.Identifier[], offset: number) {
+		const unread = new Set(ids);
+		const visit = (node: ts.Node) => {
+			if (
+				(ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+				&& ts.isIdentifier(node.expression)
+				&& unread.has(node.expression)
+			) {
+				const key = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
+				if (ts.isPropertyAccessExpression(node) ? ts.isIdentifier(key) : isStringLiteralLike(ts, key)) {
+					unread.delete(node.expression);
+					const quote = ts.isPropertyAccessExpression(node) ? 0 : 1;
+					const keyText = getNodeText(key, ast);
+					slotReads.push({
+						name: keyText.slice(quote, keyText.length - quote),
+						offset: offset + getStartEnd(key, ast).start + quote,
+					});
+				}
+			}
+			node.forEachChild(visit);
+		};
+		visit(ast);
+		if (unread.size) {
+			readsSlotsDynamically = true;
+		}
 	}
 
 	/** A setup binding that a narrowing position or a type query reads: the code generation reads its `.value`. */

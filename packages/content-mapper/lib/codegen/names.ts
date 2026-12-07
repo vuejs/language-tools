@@ -1,5 +1,4 @@
 const raw = {
-	base: '',
 	export: '',
 	components: '',
 	componentsOption: '',

@@ -1,6 +1,6 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TextRange, TypeScript } from '../types';
-import { getNodeText, getStartEnd } from '../typescript/nodes';
+import type { TextRange, TypeScript, VueCompilerOptions } from '../types';
+import { getNodeText, getStartEnd, isFunctionLike, isStringLiteralLike } from '../typescript/nodes';
 import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './scriptBindings';
 
 export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
@@ -8,6 +8,7 @@ export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
 export function parseScriptRanges(
 	ts: TypeScript,
 	sourceFile: ts.SourceFile,
+	vueCompilerOptions: VueCompilerOptions,
 ) {
 	let exportDefault:
 		| TextRange & {
@@ -24,6 +25,13 @@ export function parseScriptRanges(
 				inheritAttrs: string | undefined;
 				/** The `expose` property, which the syntax tree shows. */
 				expose: TextRange | undefined;
+				/** The `slots` property, which declares the slots of the component. */
+				slots: TextRange | undefined;
+				/**
+				 * Whether an option may render slots that the template does not show: `render`, a `setup` that takes the
+				 * context, `mixins` or `extends`.
+				 */
+				rendersSlots: boolean;
 			};
 		}
 		| undefined;
@@ -46,7 +54,32 @@ export function parseScriptRanges(
 	return {
 		bindings: parseBindings(ts, sourceFile),
 		exportDefault,
+		usesSlots: usesSlots(ts, sourceFile, vueCompilerOptions),
 	};
+}
+
+/** Whether the code reads the slots of the component: `$slots`, or a `useSlots()` call. */
+function usesSlots(ts: TypeScript, sourceFile: ts.SourceFile, vueCompilerOptions: VueCompilerOptions) {
+	const visit = (node: ts.Node): boolean | undefined => {
+		if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name) && node.name.text === '$slots') {
+			return true;
+		}
+		if (
+			ts.isElementAccessExpression(node)
+			&& isStringLiteralLike(ts, node.argumentExpression)
+			&& node.argumentExpression.text === '$slots'
+		) {
+			return true;
+		}
+		if (
+			ts.isCallExpression(node)
+			&& vueCompilerOptions.composables.useSlots.includes(getNodeText(node.expression, sourceFile))
+		) {
+			return true;
+		}
+		return node.forEachChild(visit);
+	};
+	return !!sourceFile.forEachChild(visit);
 }
 
 export function parseOptionsFromExtression(
@@ -75,7 +108,25 @@ export function parseOptionsFromExtression(
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
 		let exposeProperty: ts.Node | undefined;
+		let slotsProperty: ts.Node | undefined;
+		let rendersSlots = false;
 		obj.forEachChild(node => {
+			const name = (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
+					|| ts.isMethodDeclaration(node))
+					&& ts.isIdentifier(node.name)
+				? _getNodeText(node.name)
+				: undefined;
+			if (name === 'slots') {
+				slotsProperty = node;
+			}
+			else if (name === 'render' || name === 'mixins' || name === 'extends') {
+				rendersSlots = true;
+			}
+			else if (name === 'setup') {
+				const setup = ts.isPropertyAssignment(node) ? node.initializer : node;
+				rendersSlots ||= !isFunctionLike(ts, setup) || setup.parameters.length > 1
+					|| setup.parameters.some(param => !!param.dotDotDotToken);
+			}
 			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
 				const name = _getNodeText(node.name);
 				if (name === 'components') {
@@ -121,6 +172,8 @@ export function parseOptionsFromExtression(
 			nameNode: nameOptionNode,
 			inheritAttrs: inheritAttrsOption,
 			expose: exposeProperty ? _getStartEnd(exposeProperty) : undefined,
+			slots: slotsProperty ? _getStartEnd(slotsProperty) : undefined,
+			rendersSlots,
 		};
 	}
 

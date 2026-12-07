@@ -58,7 +58,7 @@ export function createScriptAnalysis(
 
 	const getScriptRanges = computed(() =>
 		ir.script && validLangs.has(ir.script.lang)
-			? parseScriptRanges(ts, ir.script.ast)
+			? parseScriptRanges(ts, ir.script.ast, getResolvedOptions())
 			: undefined
 	);
 

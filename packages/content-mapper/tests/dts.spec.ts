@@ -5,16 +5,15 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { repositoryRoot, runTsc } from './utils.ts';
 
-let componentMetaEmitted: Map<string, string> | undefined;
-defineDtsEmitTests('component-meta', ['**/*.tsx'], emitted => componentMetaEmitted = emitted);
+defineDtsEmitTests('component-meta', ['**/*.tsx']);
 // #6351: the declaration names the element type of a template ref itself, not an alias of the generated code, which a
-// consumer of the declaration does not have
-test('content mapper declaration emit: the element type of a template ref is inlined', () => {
-	const text = componentMetaEmitted!.get('template-refs/component.d.vue.ts');
-	assert.ok(text!.includes('container: HTMLDivElement;'));
-	assert.ok(!text!.includes('__VLS_Elements'));
+// consumer of the declaration does not have; the template types are in the declaration where a type of the component
+// names its slots, as its JSX children do
+defineDtsEmitTests('dts/jsx-slots', [], emitted => {
+	const text = emitted.get('template-ref.d.vue.ts')!;
+	assert.ok(text.includes('container: HTMLDivElement;'));
+	assert.ok(!text.includes('__VLS_Elements'));
 });
-defineDtsEmitTests('dts/jsx-slots');
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
 	// the codegen of a JS component declares only what its `lang="ts"` twin declares
 	assert.strictEqual(emitted.get('runtime-props.d.vue.ts'), emitted.get('runtime-props-ts.d.vue.ts'));

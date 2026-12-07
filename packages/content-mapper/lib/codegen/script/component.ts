@@ -5,7 +5,7 @@ import { asType, asTypeCode, intersectTypes, newLine, typeAliasRef } from '../wr
 import { generateSpreadMerge } from '../writers/merge';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
-import { type ComponentProps, getComponentEmits, getComponentProps, getExposeTypes } from './scriptSetup';
+import { type ComponentProps, getComponentEmits, getComponentProps, getExposeTypes, getSlotsType } from './scriptSetup';
 
 /** The slots of the options of a script setup component. */
 export interface ComponentSlots {
@@ -38,6 +38,11 @@ export function* generateComponent(
 	yield* emitOptionCodes;
 	yield* generatePropsOption(options, ctx, !!emitOptionCodes.length);
 
+	const slotsType = getSlotsType(options);
+	if (slotsType) {
+		const type = `import('${options.vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
+		yield `slots: ${asType(type, options.scriptLang)},${newLine}`;
+	}
 	for (const option of options.slots.componentOptions) {
 		yield* option;
 		yield `,${newLine}`;

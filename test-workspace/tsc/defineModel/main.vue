@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, type SlotsType } from 'vue';
 import { exactType } from '../shared';
 import ScriptSetup from './script-setup.vue';
 
 const ScriptSetupExact = defineComponent({
+	// its template renders no slot
+	slots: {} as SlotsType<{}>,
 	__typeProps: {} as {
 		modelValue?: string,
 		'c': number,

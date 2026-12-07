@@ -258,23 +258,9 @@ export function* generateSetupFunction(
 	yield* body;
 
 	if (output) {
-		const slotsType = getSlotsType(options);
-		if (slotsType) {
-			yield `const ${names.base} = `;
-			yield* generateComponent(options, ctx, scriptSetupRanges);
-			yield endOfLine;
-			yield* output;
-			yield asType(
-				ctx.localTypes.WithSlots(`typeof ${names.base}`, slotsType),
-				options.scriptLang,
-			);
-			yield endOfLine;
-		}
-		else {
-			yield* output;
-			yield* generateComponent(options, ctx, scriptSetupRanges);
-			yield endOfLine;
-		}
+		yield* output;
+		yield* generateComponent(options, ctx, scriptSetupRanges);
+		yield endOfLine;
 	}
 }
 
@@ -571,7 +557,7 @@ export function getExposeTypes(
 	];
 }
 
-function getSlotsType(options: ScriptCodegenOptions): string | undefined {
+export function getSlotsType(options: ScriptCodegenOptions): string | undefined {
 	return options.slots.componentSlots.join(` & `) || undefined;
 }
 

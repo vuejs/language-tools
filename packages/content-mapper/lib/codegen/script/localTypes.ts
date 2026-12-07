@@ -36,19 +36,6 @@ type __VLS_WithDefaults<P, D> = {
 					`(T extends any ? { [K in keyof T]: T[K]; } : { [K in keyof T as K]: T[K]; }) & {}`,
 				),
 	);
-	const WithSlots = defineHelper(
-		`__VLS_WithSlots`,
-		() =>
-			isTs
-				? `
-type __VLS_WithSlots<T, S> = T & {
-	new(): {
-		$slots: S;
-	}
-};
-`.trimStart()
-				: jsGenericAlias(`T, S`, `__VLS_WithSlots`, `T & { new(): { $slots: S; } }`),
-	);
 	const PropsChildren = defineHelper(
 		`__VLS_PropsChildren`,
 		() =>
@@ -103,7 +90,6 @@ type __VLS_TypePropsToOption<T> = {
 	const helpers = {
 		[PrettifyLocal.name]: PrettifyLocal,
 		[WithDefaults.name]: WithDefaults,
-		[WithSlots.name]: WithSlots,
 		[PropsChildren.name]: PropsChildren,
 		[TypePropsToOption.name]: TypePropsToOption,
 		[OmitIndexSignature.name]: OmitIndexSignature,
@@ -119,9 +105,6 @@ type __VLS_TypePropsToOption<T> = {
 		},
 		get WithDefaults(): (props: string, defaults: string) => string {
 			return instantiate(WithDefaults.name);
-		},
-		get WithSlots(): (component: string, slots: string) => string {
-			return instantiate(WithSlots.name);
 		},
 		get PropsChildren(): (slots: string) => string {
 			return instantiate(PropsChildren.name);
