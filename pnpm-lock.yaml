@@ -324,8 +324,8 @@ importers:
         specifier: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
         version: typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
       vue:
-        specifier: 3.6.0-rc.6
-        version: 3.6.0-rc.6(typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2)
+        specifier: 3.6.0-rc.18
+        version: 3.6.0-rc.18(typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2)
       vue-component-meta:
         specifier: workspace:*
         version: link:../packages/component-meta
@@ -335,30 +335,38 @@ importers:
 
 packages:
 
+  '@babel/helper-string-parser@7.29.17':
+    resolution: {integrity: sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==}
+    engines: {node: '>=6.9.0'}
+
   '@babel/helper-string-parser@7.29.7':
     resolution: {integrity: sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==}
+    engines: {node: '>=6.9.0'}
+
+  '@babel/helper-validator-identifier@7.29.17':
+    resolution: {integrity: sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==}
     engines: {node: '>=6.9.0'}
 
   '@babel/helper-validator-identifier@7.29.7':
     resolution: {integrity: sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==}
     engines: {node: '>=6.9.0'}
 
+  '@babel/parser@7.29.17':
+    resolution: {integrity: sha512-I+0olVqWMm9bimQJc/5B3jn1nivNDXtnMtDVs07XdHzZLcWa2N/mlCTPmAsQg95QcKoXSuFD2Yz4fwdtoyk7DQ==}
+    engines: {node: '>=6.0.0'}
+    hasBin: true
+
   '@babel/parser@7.29.7':
     resolution: {integrity: sha512-hnORnjP/1P/zFEndoeX+n+t1RwWRJiJpM/jO7FW32Kn9r5+sJB2JWOdYo4L6k78j15eCwY3Gm/7364B1EMwtNg==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  '@babel/parser@7.29.8':
-    resolution: {integrity: sha512-E8lTAYNB1KW+FH+VGJuZM1ioAx2E6oVlvQFRrf5P8ZZmsiJXYAD9vTFV7yyEURNzgh1dFqMZuO6tUwcARbqFCA==}
-    engines: {node: '>=6.0.0'}
-    hasBin: true
+  '@babel/types@7.29.17':
+    resolution: {integrity: sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q==}
+    engines: {node: '>=6.9.0'}
 
   '@babel/types@7.29.7':
     resolution: {integrity: sha512-4zBIxpPzowiZpusoFkyGVwakdRJUyuH5PxQ/PrqghfdFWWasvnCdPfQXHrenDai+gyLARulZjZowCOj6fjT4pA==}
-    engines: {node: '>=6.9.0'}
-
-  '@babel/types@7.29.8':
-    resolution: {integrity: sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg==}
     engines: {node: '>=6.9.0'}
 
   '@dprint/android-arm64@0.55.2':
@@ -727,55 +735,55 @@ packages:
   '@vue/compiler-core@3.5.40':
     resolution: {integrity: sha512-39E8IgOhTbVDnoJFMKc2DvYnypcZwUqgUhQkccva/0m6FUwtIKSGV7n1hpVmYcFaoRAwf9pBcwnKlCEsN63ZEQ==}
 
-  '@vue/compiler-core@3.6.0-rc.6':
-    resolution: {integrity: sha512-2myqxuNhJ0us/7UjEEjchfgNl1ftSxyj4aRifRkQxRavnJL/RuaYESUoyCt5DxEh9OuJR57cqMY3naxA3oKzfg==}
+  '@vue/compiler-core@3.6.0-rc.18':
+    resolution: {integrity: sha512-UBLeKVii84xb6NgI8YbrojXNTIInF0pqKk7JJbukKurjicpYCWoxQAa6ltP+zDTwFK1pwfnZrnn4dFqhZHyZ2A==}
 
   '@vue/compiler-dom@3.5.40':
     resolution: {integrity: sha512-pwkx4vqlqOspFstrcmzwkKLePVMD3PT65imRzLhanU2V1Fj4K13g6OXjanOyzw3aTAuRk84BOmY8f3rEHqPaVA==}
 
-  '@vue/compiler-dom@3.6.0-rc.6':
-    resolution: {integrity: sha512-kPep8rv4DKSYdqIoWkdNk4P3ah3Z1GvUZyPz9mX2iXgSKqGHrtSeAPBCoUZdtGOO4f/ApJxOMJP6upFveX8WvA==}
+  '@vue/compiler-dom@3.6.0-rc.18':
+    resolution: {integrity: sha512-xaiUXbNRTwVbklsQzNDfI6rxuSa4oVf5VyWXbjB8PnmYe6ShsSJqrTSOhOQo13Ndv0vFzMhRg+igunxuWEhK2g==}
 
   '@vue/compiler-sfc@3.5.40':
     resolution: {integrity: sha512-gIf497P4kpuALcvs5n3AEg1Vdn0pSY4XbjASIfHNYF1/MP3T2Mf2STERTubysBxCRxzJGJYtF/O7vwJrxFB3Vw==}
 
-  '@vue/compiler-sfc@3.6.0-rc.6':
-    resolution: {integrity: sha512-FY7FqUpMjUjsvcCutM/sGzcVEALtSqWyFToRwg4ZKEoMfYIHTV0piPV+4Nm2/4MjgJY705w+XCQ2eVit0LOsHg==}
+  '@vue/compiler-sfc@3.6.0-rc.18':
+    resolution: {integrity: sha512-64OF5Pot1h2XTdiGEZdBu/7/OGLWgiYTrrh39/NhD/SsGpTN5V3azBCmTF7IOvvt3NGECQKP8UstmZ+IWUq9EQ==}
 
   '@vue/compiler-ssr@3.5.40':
     resolution: {integrity: sha512-rrE5xiXG663+vHCHa3J9p2z5OcBRjXmoqenprJxAFQxg5pSshzeBiCE6pu46axapRJ2Adk0YDA2BRZVjiHXnhg==}
 
-  '@vue/compiler-ssr@3.6.0-rc.6':
-    resolution: {integrity: sha512-QpPkHHSSAFbrBcyTtT3+P96btCQAQoGhn6mFrf96ml0mcTdwf2HB8sv+VZwf4I/WDp4X148YVl3oRfhqlDfJTQ==}
+  '@vue/compiler-ssr@3.6.0-rc.18':
+    resolution: {integrity: sha512-Nd/DjB/IwoU9z+DGM28Tu+/tk+XkDxGNKIG/2zILWZoYnXPVca/SflKBAh6AtcKz3eGQKoQUS+nFrY+cngYQtQ==}
 
-  '@vue/compiler-vapor@3.6.0-rc.6':
-    resolution: {integrity: sha512-v1gDBuonEGJhz08iipPn1Sh70YUnpnSD1x4q1LThvkW5I98DAhkIrD9Vd6JWgRrRxogT/rDl2xYLG8ev5gtFTA==}
+  '@vue/compiler-vapor@3.6.0-rc.18':
+    resolution: {integrity: sha512-ln52wvM0DqSNo2PeFnzt1HxMAaGYXJuQ4LUD4pDXHWtfQnnss7mKFzYo0uvpttgbraLxpD1DgGM/74yPf+czTA==}
 
   '@vue/language-plugin-pug@3.2.9':
     resolution: {integrity: sha512-EaRtg3/1TQo9D20nBex1G3NtWElJbSgiiisZe6TwiNKpSCRwFmmvuAkz+AfMmsQc53si3zbkApU8RF0o6ULQag==}
 
-  '@vue/reactivity@3.6.0-rc.6':
-    resolution: {integrity: sha512-1P1ajlaqASZWdsdmquL64ioZ2VtMnS5kl8BoFzRLEFOsBZFUh9zkM5H1cuGlmCU8HkypvZwuyUtqO4od7rJNNw==}
+  '@vue/reactivity@3.6.0-rc.18':
+    resolution: {integrity: sha512-CI08AcdRwOyvRNmgeJs75T9fJaU09XFUMRGAnc7tQyYuCMuEwh/Kavv+ux2YA9Me2S85enLlbwYG4GZwz1OaGQ==}
 
-  '@vue/runtime-core@3.6.0-rc.6':
-    resolution: {integrity: sha512-59nk/u9whqkufEoOWdwgDuIsgmplUZbYBBsiEYv9TZUK34sHdQhm+ODoT/I1kvrFVFYNhDa/8gZU6pJz+8+7Tg==}
+  '@vue/runtime-core@3.6.0-rc.18':
+    resolution: {integrity: sha512-uFi3jflWIgGKY+NkLl6P6/m96YAMGSBn4mxqNPkIy0JvDTai2mOog1Km6w9+3Te9p2k2Jl1ahLWZuY0ehvvOZQ==}
 
-  '@vue/runtime-dom@3.6.0-rc.6':
-    resolution: {integrity: sha512-p50G1nLqpH4KqrZJxe+skP29Ug4i+aPj50KvJhPK481g3C4wTcetf6c17PTBgx2uXFue/cZ+aF9Pnh8sYPbhUQ==}
+  '@vue/runtime-dom@3.6.0-rc.18':
+    resolution: {integrity: sha512-PgI9YORM/ZL6qzojD63oJYJ2yQr5XFaoowsiHF45RqVQliFtgOpSMUtbW04hm8Ast0zyPw2krBLNp6a6IPFzYA==}
 
-  '@vue/runtime-vapor@3.6.0-rc.6':
-    resolution: {integrity: sha512-1zvP17LCkU8BJ/1XXrSiItEXEkym2k4E9JvJUaCyjsVTSERUU0WfjqNszMVKZzrjAsCp7S8DjMMQ4o8iVXcyow==}
+  '@vue/runtime-vapor@3.6.0-rc.18':
+    resolution: {integrity: sha512-XocB/Vq+uO27AG8SJjk+MG4juS/OpJaLCBxP5l4Imx3SLkBylCb6jAMLaGVzeGiaMsF+ew0cBelDqY+u7d9BUg==}
     peerDependencies:
-      '@vue/runtime-dom': 3.6.0-rc.6
+      '@vue/runtime-dom': 3.6.0-rc.18
 
-  '@vue/server-renderer@3.6.0-rc.6':
-    resolution: {integrity: sha512-JWTR3oa2smVlYmjx/mWKAbRxDJ6GUxXqlMHspWy1U61/V0L1uRAWNY53BzFpL/SY/RUAIVCBKoFUW+4uWjf33w==}
+  '@vue/server-renderer@3.6.0-rc.18':
+    resolution: {integrity: sha512-i8f7hJuvq7qvSSFLEXiYYPJnkpImocSB8MTM1UqC9RO2OIcq6zH9IV3YKtz6KkTgJ5buPKj7dgE/zg9oeT2ExQ==}
 
   '@vue/shared@3.5.40':
     resolution: {integrity: sha512-WxnBtruIqOoV3rA4jeKDWzrYI5h7Cp4+pjwDi8kWGHz+IslhiN+wguLVVhtv2l8VoU02rzDCVfDjgCl1lNpZVg==}
 
-  '@vue/shared@3.6.0-rc.6':
-    resolution: {integrity: sha512-sndkobZlgmacypcjbOVl5jv87frbIjvyDzOqZ0g1Ji/6TSMPVrAk/RHcBGJzOC170miiXREcyVHbNxpCTUWOLQ==}
+  '@vue/shared@3.6.0-rc.18':
+    resolution: {integrity: sha512-slz192kIIG89b/8C+DJ+aQQAq9Q9TJzbr69lZrx0mj00SYxjQ4fX0dSr20VonUdqfBGGruILizqpQ8IKBKJcgA==}
 
   acorn@7.4.1:
     resolution: {integrity: sha512-nQyp0o1/mNdbTO1PO6kHkwSrmgZ0MT/jCCpNiwbUjGoRN4dlBhqJtoQuCnEOKzgTVwg0ZWiCoQy6SxMebQVh8A==}
@@ -814,8 +822,8 @@ packages:
   character-parser@2.2.0:
     resolution: {integrity: sha512-+UqJQjFEFaTAs3bNsF2j2kEN1baG/zghZbdqoYEDxGZtJo9LBzl1A+m0D4n3qKx8N2FNv8/Xp6yV9mQmBuptaw==}
 
-  csstype@3.2.3:
-    resolution: {integrity: sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==}
+  csstype@3.2.4:
+    resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
   dprint@0.55.2:
     resolution: {integrity: sha512-1d4D4SB9KiD2qFnBWbl3aoYjLvPVpZoth28yxTT00xJv2yXugdz0Xoyv7sGG0w0hzE6hQZMgd6B333GnySDpGQ==}
@@ -926,6 +934,11 @@ packages:
     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
     hasBin: true
 
+  nanoid@3.3.20:
+    resolution: {integrity: sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==}
+    engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
+    hasBin: true
+
   object-assign@4.1.1:
     resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
     engines: {node: '>=0.10.0'}
@@ -946,6 +959,10 @@ packages:
 
   postcss@8.5.21:
     resolution: {integrity: sha512-v4sDNP3fdNiWMfabO7OwOQdOX8TiQSztKyT1Wj0w+j7LDallJThJRBBBmzVGyYj0crMh7jlV4zepPkiNu9UwDQ==}
+    engines: {node: ^10 || ^12 || >=14}
+
+  postcss@8.5.34:
+    resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
   pug-error@2.1.0:
@@ -978,6 +995,10 @@ packages:
   source-map-js@1.2.1:
     resolution: {integrity: sha512-UXWMKhLOwVKb728IUtQPXxfYU+usdybtUrK/8uGE8CQMvrhOpwvzDBwj0QhSL7MQc7vIsISBG8VQ8+IDQxpfQA==}
     engines: {node: '>=0.10.0'}
+
+  source-map-js@1.3.0:
+    resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
+    engines: {node: '>=6.0.0'}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
@@ -1103,8 +1124,8 @@ packages:
   vscode-uri@3.1.0:
     resolution: {integrity: sha512-/BpdSx+yCQGnCvecbyXdxHDkuk55/G3xwnC0GqY4gmQ3j+A+g8kzzgB4Nk/SINjqn6+waqw3EgbVF2QKExkRxQ==}
 
-  vue@3.6.0-rc.6:
-    resolution: {integrity: sha512-CEKkF0f4ZYdwvVnZWCcpxryOP3R6pCbVgpcfoIoZoKL4IvH4FjZEW9bfq53qsigpTIhm/+eIsHVA8o6j6fPKSA==}
+  vue@3.6.0-rc.18:
+    resolution: {integrity: sha512-ATsYuMrFbSYP3RdoCxcKJlJEbm6X9nfK6Taj+saETQ7UHa0DvhO4yEFDd7vFHwt1N7t1urY1Dj3TeNmTicyIGw==}
     peerDependencies:
       typescript: '*'
     peerDependenciesMeta:
@@ -1113,24 +1134,28 @@ packages:
 
 snapshots:
 
+  '@babel/helper-string-parser@7.29.17': {}
+
   '@babel/helper-string-parser@7.29.7': {}
 
+  '@babel/helper-validator-identifier@7.29.17': {}
+
   '@babel/helper-validator-identifier@7.29.7': {}
+
+  '@babel/parser@7.29.17':
+    dependencies:
+      '@babel/types': 7.29.17
 
   '@babel/parser@7.29.7':
     dependencies:
       '@babel/types': 7.29.7
 
-  '@babel/parser@7.29.8':
+  '@babel/types@7.29.17':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/helper-string-parser': 7.29.17
+      '@babel/helper-validator-identifier': 7.29.17
 
   '@babel/types@7.29.7':
-    dependencies:
-      '@babel/helper-string-parser': 7.29.7
-      '@babel/helper-validator-identifier': 7.29.7
-
-  '@babel/types@7.29.8':
     dependencies:
       '@babel/helper-string-parser': 7.29.7
       '@babel/helper-validator-identifier': 7.29.7
@@ -1433,23 +1458,23 @@ snapshots:
       estree-walker: 2.0.2
       source-map-js: 1.2.1
 
-  '@vue/compiler-core@3.6.0-rc.6':
+  '@vue/compiler-core@3.6.0-rc.18':
     dependencies:
-      '@babel/parser': 7.29.8
-      '@vue/shared': 3.6.0-rc.6
+      '@babel/parser': 7.29.17
+      '@vue/shared': 3.6.0-rc.18
       entities: 7.0.1
       estree-walker: 2.0.2
-      source-map-js: 1.2.1
+      source-map-js: 1.3.0
 
   '@vue/compiler-dom@3.5.40':
     dependencies:
       '@vue/compiler-core': 3.5.40
       '@vue/shared': 3.5.40
 
-  '@vue/compiler-dom@3.6.0-rc.6':
+  '@vue/compiler-dom@3.6.0-rc.18':
     dependencies:
-      '@vue/compiler-core': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@vue/compiler-core': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
 
   '@vue/compiler-sfc@3.5.40':
     dependencies:
@@ -1463,36 +1488,36 @@ snapshots:
       postcss: 8.5.21
       source-map-js: 1.2.1
 
-  '@vue/compiler-sfc@3.6.0-rc.6':
+  '@vue/compiler-sfc@3.6.0-rc.18':
     dependencies:
-      '@babel/parser': 7.29.8
-      '@vue/compiler-core': 3.6.0-rc.6
-      '@vue/compiler-dom': 3.6.0-rc.6
-      '@vue/compiler-ssr': 3.6.0-rc.6
-      '@vue/compiler-vapor': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@babel/parser': 7.29.17
+      '@vue/compiler-core': 3.6.0-rc.18
+      '@vue/compiler-dom': 3.6.0-rc.18
+      '@vue/compiler-ssr': 3.6.0-rc.18
+      '@vue/compiler-vapor': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
       estree-walker: 2.0.2
       magic-string: 0.30.21
-      postcss: 8.5.21
-      source-map-js: 1.2.1
+      postcss: 8.5.34
+      source-map-js: 1.3.0
 
   '@vue/compiler-ssr@3.5.40':
     dependencies:
       '@vue/compiler-dom': 3.5.40
       '@vue/shared': 3.5.40
 
-  '@vue/compiler-ssr@3.6.0-rc.6':
+  '@vue/compiler-ssr@3.6.0-rc.18':
     dependencies:
-      '@vue/compiler-dom': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@vue/compiler-dom': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
 
-  '@vue/compiler-vapor@3.6.0-rc.6':
+  '@vue/compiler-vapor@3.6.0-rc.18':
     dependencies:
-      '@babel/parser': 7.29.8
-      '@vue/compiler-dom': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@babel/parser': 7.29.17
+      '@vue/compiler-dom': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
       estree-walker: 2.0.2
-      source-map-js: 1.2.1
+      source-map-js: 1.3.0
 
   '@vue/language-plugin-pug@3.2.9':
     dependencies:
@@ -1502,37 +1527,37 @@ snapshots:
       pug-parser: 6.0.0
       vscode-languageserver-textdocument: 1.0.12
 
-  '@vue/reactivity@3.6.0-rc.6':
+  '@vue/reactivity@3.6.0-rc.18':
     dependencies:
-      '@vue/shared': 3.6.0-rc.6
+      '@vue/shared': 3.6.0-rc.18
 
-  '@vue/runtime-core@3.6.0-rc.6':
+  '@vue/runtime-core@3.6.0-rc.18':
     dependencies:
-      '@vue/reactivity': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@vue/reactivity': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
 
-  '@vue/runtime-dom@3.6.0-rc.6':
+  '@vue/runtime-dom@3.6.0-rc.18':
     dependencies:
-      '@vue/reactivity': 3.6.0-rc.6
-      '@vue/runtime-core': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
-      csstype: 3.2.3
+      '@vue/reactivity': 3.6.0-rc.18
+      '@vue/runtime-core': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
+      csstype: 3.2.4
 
-  '@vue/runtime-vapor@3.6.0-rc.6(@vue/runtime-dom@3.6.0-rc.6)':
+  '@vue/runtime-vapor@3.6.0-rc.18(@vue/runtime-dom@3.6.0-rc.18)':
     dependencies:
-      '@vue/reactivity': 3.6.0-rc.6
-      '@vue/runtime-dom': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@vue/reactivity': 3.6.0-rc.18
+      '@vue/runtime-dom': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
 
-  '@vue/server-renderer@3.6.0-rc.6':
+  '@vue/server-renderer@3.6.0-rc.18':
     dependencies:
-      '@vue/compiler-ssr': 3.6.0-rc.6
-      '@vue/runtime-dom': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@vue/compiler-ssr': 3.6.0-rc.18
+      '@vue/runtime-dom': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
 
   '@vue/shared@3.5.40': {}
 
-  '@vue/shared@3.6.0-rc.6': {}
+  '@vue/shared@3.6.0-rc.18': {}
 
   acorn@7.4.1: {}
 
@@ -1566,7 +1591,7 @@ snapshots:
     dependencies:
       is-regex: 1.2.1
 
-  csstype@3.2.3: {}
+  csstype@3.2.4: {}
 
   dprint@0.55.2:
     optionalDependencies:
@@ -1683,6 +1708,8 @@ snapshots:
 
   nanoid@3.3.16: {}
 
+  nanoid@3.3.20: {}
+
   object-assign@4.1.1: {}
 
   path-browserify@1.0.1: {}
@@ -1698,6 +1725,12 @@ snapshots:
       nanoid: 3.3.16
       picocolors: 1.1.1
       source-map-js: 1.2.1
+
+  postcss@8.5.34:
+    dependencies:
+      nanoid: 3.3.20
+      picocolors: 1.1.1
+      source-map-js: 1.3.0
 
   pug-error@2.1.0: {}
 
@@ -1743,6 +1776,8 @@ snapshots:
   semver@7.8.5: {}
 
   source-map-js@1.2.1: {}
+
+  source-map-js@1.3.0: {}
 
   tinyglobby@0.2.17:
     dependencies:
@@ -1888,13 +1923,13 @@ snapshots:
 
   vscode-uri@3.1.0: {}
 
-  vue@3.6.0-rc.6(typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2):
+  vue@3.6.0-rc.18(typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2):
     dependencies:
-      '@vue/compiler-dom': 3.6.0-rc.6
-      '@vue/compiler-sfc': 3.6.0-rc.6
-      '@vue/runtime-dom': 3.6.0-rc.6
-      '@vue/runtime-vapor': 3.6.0-rc.6(@vue/runtime-dom@3.6.0-rc.6)
-      '@vue/server-renderer': 3.6.0-rc.6
-      '@vue/shared': 3.6.0-rc.6
+      '@vue/compiler-dom': 3.6.0-rc.18
+      '@vue/compiler-sfc': 3.6.0-rc.18
+      '@vue/runtime-dom': 3.6.0-rc.18
+      '@vue/runtime-vapor': 3.6.0-rc.18(@vue/runtime-dom@3.6.0-rc.18)
+      '@vue/server-renderer': 3.6.0-rc.18
+      '@vue/shared': 3.6.0-rc.18
     optionalDependencies:
       typescript: typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2

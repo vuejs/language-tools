@@ -18,7 +18,7 @@ import {
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
-import { generateComponent } from './component';
+import { generateComponent, getGeneric, hasSlotsType, isVaporComponent } from './component';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
 
@@ -395,7 +395,8 @@ export function* generateSetupFunction(
 	yield* body;
 
 	if (output) {
-		if (hasSlotsType(options)) {
+		// a Vapor component takes its slots type as an option
+		if (hasSlotsType(options) && !isVaporComponent(options)) {
 			yield `const ${names.base} = `;
 			yield* generateComponent(options, ctx, scriptSetup, scriptSetupRanges);
 			yield endOfLine;
@@ -581,7 +582,7 @@ function* generatePublicProps(
 		propTypes.push(typeAliasRef(names.ModelProps, options.scriptLang));
 	}
 	const target = options.vueCompilerOptions.target;
-	const used = !!scriptSetup.generic
+	const used = !!getGeneric(options, scriptSetup)
 		|| target < 3.6
 		|| (target >= 3.5 && !scriptSetupRanges.defineProps?.arg)
 		|| !!scriptSetupRanges.defineModel.length;
@@ -591,13 +592,6 @@ function* generatePublicProps(
 		});
 		ctx.generatedTypes.add(names.PublicProps);
 	}
-}
-
-function hasSlotsType(options: ScriptCodegenOptions): boolean {
-	return !!(
-		options.scriptSetupRanges?.defineSlots
-		|| options.templateAndStyleTypes.has(names.Slots)
-	);
 }
 
 function* generateModels(

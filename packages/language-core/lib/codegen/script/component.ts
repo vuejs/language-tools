@@ -7,21 +7,45 @@ import { generateSpreadMerge } from '../utils/merge';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
 
+// The type parameters of the component; the component is typed as a function when it has them.
+export function getGeneric({ vueCompilerOptions }: ScriptCodegenOptions, scriptSetup: IRScriptSetup) {
+	// Vue before 3.6 has no Vapor and compiles a `vapor` SFC as VDOM: a <script setup vapor> keeps the function type it
+	// was given before Vue had a Vapor component type
+	return scriptSetup.generic ?? (vueCompilerOptions.target < 3.6 && scriptSetup.attrs.vapor ? true : undefined);
+}
+
+// Vue 3.6 compiles a Vapor SFC with a <script setup> (a template-only SFC has a virtual one) into a Vapor component.
+export function isVaporComponent({ isVapor, vueCompilerOptions }: ScriptCodegenOptions) {
+	return isVapor && vueCompilerOptions.target >= 3.6;
+}
+
 export function* generateComponent(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
-	yield `(await import('${options.vueCompilerOptions.lib}')).defineComponent({${newLine}`;
+	const isVapor = isVaporComponent(options);
+	yield `(await import('${options.vueCompilerOptions.lib}')).${
+		isVapor ? `defineVaporComponent` : `defineComponent`
+	}({${newLine}`;
 
 	if (scriptSetupRanges.defineExpose) {
 		yield `setup: () => ${names.exposed},${newLine}`;
+	}
+	else if (isVapor) {
+		// a Vapor component exposes an empty object by default, which its `setup` gives the type of
+		yield `setup: () => ({}),${newLine}`;
 	}
 
 	const emitOptionCodes = [...generateEmitsOption(options, scriptSetupRanges)];
 	yield* emitOptionCodes;
 	yield* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, !!emitOptionCodes.length);
+	if (isVapor) {
+		// without the option, a Vapor component would take any slot
+		const slotsType = hasSlotsType(options) ? typeAliasRef(names.Slots, options.scriptLang) : `{}`;
+		yield `slots: ${asType(slotsType, options.scriptLang)},${newLine}`;
+	}
 
 	if (
 		options.vueCompilerOptions.target >= 3.5
@@ -184,4 +208,11 @@ function getInheritedAttrsType(options: ScriptCodegenOptions, ctx: ScriptCodegen
 	return declared.length
 		? `Omit<${inheritedAttrs}, ${declared.join(` | `)}>`
 		: inheritedAttrs;
+}
+
+export function hasSlotsType(options: ScriptCodegenOptions): boolean {
+	return !!(
+		options.scriptSetupRanges?.defineSlots
+		|| options.templateAndStyleTypes.has(names.Slots)
+	);
 }

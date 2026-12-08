@@ -49,7 +49,7 @@ export function inferComponentSlots(
 
 	for (const sig of constructSignatures) {
 		const retType = sig.getReturnType();
-		const slots = findProperty(typeChecker, retType, '$slots');
+		const slots = findProperty(typeChecker, retType, isVaporInstance(retType) ? 'slots' : '$slots');
 		if (slots) {
 			return slots;
 		}
@@ -78,7 +78,7 @@ export function inferComponentEmit(
 
 	for (const sig of constructSignatures) {
 		const retType = sig.getReturnType();
-		const emit = findProperty(typeChecker, retType, '$emit');
+		const emit = findProperty(typeChecker, retType, isVaporInstance(retType) ? 'emit' : '$emit');
 		if (emit) {
 			return emit;
 		}
@@ -106,7 +106,12 @@ export function inferComponentExposed(
 	const callSignatures = componentType.getCallSignatures();
 
 	for (const sig of constructSignatures) {
-		return sig.getReturnType();
+		const retType = sig.getReturnType();
+		if (isVaporInstance(retType)) {
+			const exposed = findProperty(typeChecker, retType, 'exposeProxy');
+			return exposed && typeChecker.getNonNullableType(exposed);
+		}
+		return retType;
 	}
 
 	for (const sig of callSignatures) {
@@ -124,6 +129,12 @@ export function inferComponentExposed(
 			}
 		}
 	}
+}
+
+// The instance of a Vapor component is Vue's class `VaporComponentInstance`, which has its slots and emit as `slots`
+// and `emit`, and what it exposes as `exposeProxy`.
+function isVaporInstance(type: ts.Type) {
+	return type.getSymbol()?.getName() === 'VaporComponentInstance';
 }
 
 function findProperty(
