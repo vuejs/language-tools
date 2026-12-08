@@ -32,13 +32,18 @@ const lineOf = (text: string) => source.slice(0, source.indexOf(text)).split('\n
 const scssLines = { start: lineOf('<style lang="scss"'), end: lineOf('</style>') };
 const isInScss = (line: number) => line > scssLines.start && line < scssLines.end;
 
-function createService(plugins: ReturnType<typeof createVueLanguageServicePlugins>) {
+function createService(settings: Record<string, unknown>) {
 	const language = createLanguage(
 		[createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), () => '')],
 		createUriMap(false),
 		() => {},
 	);
-	const languageService = createLanguageService(language, plugins, createServiceEnvironment(() => ({})), {});
+	const languageService = createLanguageService(
+		language,
+		createVueLanguageServicePlugins(ts),
+		createServiceEnvironment(() => settings),
+		{},
+	);
 	const snapshot = ts.ScriptSnapshot.fromString(source);
 	language.scripts.set(uri, snapshot, 'vue');
 	const document = languageService.context.documents.get(uri, 'vue', snapshot);
@@ -48,8 +53,8 @@ function createService(plugins: ReturnType<typeof createVueLanguageServicePlugin
 }
 
 describe('excludeStyleLanguages', () => {
-	const defaults = createService(createVueLanguageServicePlugins(ts));
-	const excluded = createService(createVueLanguageServicePlugins(ts, undefined, { excludeStyleLanguages: ['scss'] }));
+	const defaults = createService({});
+	const excluded = createService({ 'vue.server.excludeStyleLanguages': ['scss'] });
 
 	for (
 		const [title, { languageService, at }, expectCss] of [
@@ -141,4 +146,16 @@ describe('excludeStyleLanguages', () => {
 			});
 		});
 	}
+
+	it('a change of the setting applies to the next request', async () => {
+		const settings: Record<string, unknown> = {};
+		const { languageService, at } = createService(settings);
+		const hasScssHover = async () => (await languageService.getHover(uri, at('\tcolor: $c'))) !== undefined;
+
+		assert.strictEqual(await hasScssHover(), true);
+		settings['vue.server.excludeStyleLanguages'] = ['scss'];
+		assert.strictEqual(await hasScssHover(), false);
+		settings['vue.server.excludeStyleLanguages'] = [];
+		assert.strictEqual(await hasScssHover(), true);
+	});
 });
