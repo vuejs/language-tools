@@ -4,9 +4,15 @@ import type * as css from 'vscode-css-languageservice';
 import { embeddedCodeIds } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
 
-export function create({ isRenamedByTypeScript }: import('../requests').Requests): LanguageServicePlugin {
+export function create(
+	{ isRenamedByTypeScript }: import('../requests').Requests,
+	excludeStyleLanguages: string[],
+): LanguageServicePlugin {
+	const selectLanguages = (languages: string[]) => languages.filter(lang => !excludeStyleLanguages.includes(lang));
 	const baseService = baseCreate({
-		scssDocumentSelector: ['scss', 'postcss'],
+		cssDocumentSelector: selectLanguages(['css']),
+		scssDocumentSelector: selectLanguages(['scss', 'postcss']),
+		lessDocumentSelector: selectLanguages(['less']),
 	});
 	return {
 		...baseService,

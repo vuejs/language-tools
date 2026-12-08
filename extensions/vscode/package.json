@@ -337,6 +337,14 @@
 					],
 					"markdownDescription": "%configuration.server.includeLanguages%"
 				},
+				"vue.server.excludeStyleLanguages": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": [],
+					"markdownDescription": "%configuration.server.excludeStyleLanguages%"
+				},
 				"vue.codeActions.askNewComponentName": {
 					"type": "boolean",
 					"default": true,
@@ -515,7 +523,7 @@
 		"@types/vscode": "1.88.0",
 		"@volar/vscode": "workspace:*",
 		"@vue/language-server": "workspace:*",
-		"monogram": "github:johnsoncodehk/monogram#c6406cfb6ec104f533e4c324c200efcb11d5364a",
+		"monogram": "github:johnsoncodehk/monogram#cf0a35c061e042ef4e38e938f52e8f4d8621ff47",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"vscode-ext-gen": "latest",

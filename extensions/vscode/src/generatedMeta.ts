@@ -62,6 +62,7 @@ export type ConfigKey =
 	| 'vue.editor.templateInterpolationDecorators'
 	| 'vue.server.path'
 	| 'vue.server.includeLanguages'
+	| 'vue.server.excludeStyleLanguages'
 	| 'vue.codeActions.askNewComponentName'
 	| 'vue.hover.rich'
 	| 'vue.suggest.componentNameCasing'
@@ -90,6 +91,7 @@ export interface ConfigKeyTypeMap {
 	'vue.editor.templateInterpolationDecorators': boolean;
 	'vue.server.path': string | undefined;
 	'vue.server.includeLanguages': unknown[];
+	'vue.server.excludeStyleLanguages': string[];
 	'vue.codeActions.askNewComponentName': boolean;
 	'vue.hover.rich': boolean;
 	'vue.suggest.componentNameCasing': 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
@@ -126,6 +128,7 @@ export interface ConfigShorthandMap {
 	editorTemplateInterpolationDecorators: 'vue.editor.templateInterpolationDecorators';
 	serverPath: 'vue.server.path';
 	serverIncludeLanguages: 'vue.server.includeLanguages';
+	serverExcludeStyleLanguages: 'vue.server.excludeStyleLanguages';
 	codeActionsAskNewComponentName: 'vue.codeActions.askNewComponentName';
 	hoverRich: 'vue.hover.rich';
 	suggestComponentNameCasing: 'vue.suggest.componentNameCasing';
@@ -155,6 +158,7 @@ export interface ConfigShorthandTypeMap {
 	editorTemplateInterpolationDecorators: boolean;
 	serverPath: string | undefined;
 	serverIncludeLanguages: unknown[];
+	serverExcludeStyleLanguages: string[];
 	codeActionsAskNewComponentName: boolean;
 	hoverRich: boolean;
 	suggestComponentNameCasing: 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
@@ -255,6 +259,15 @@ export const configs = {
 		key: 'vue.server.includeLanguages',
 		default: ['vue', { 'language': 'markdown', 'pattern': '**/*.vue.md' }],
 	} as ConfigItem<'vue.server.includeLanguages'>,
+	/**
+	 * @key `vue.server.excludeStyleLanguages`
+	 * @default `[]`
+	 * @type `array`
+	 */
+	serverExcludeStyleLanguages: {
+		key: 'vue.server.excludeStyleLanguages',
+		default: [],
+	} as ConfigItem<'vue.server.excludeStyleLanguages'>,
 	/**
 	 * @key `vue.codeActions.askNewComponentName`
 	 * @default `true`
@@ -436,6 +449,7 @@ export interface ScopedConfigKeyTypeMap {
 	'editor.templateInterpolationDecorators': boolean;
 	'server.path': string | undefined;
 	'server.includeLanguages': unknown[];
+	'server.excludeStyleLanguages': string[];
 	'codeActions.askNewComponentName': boolean;
 	'hover.rich': boolean;
 	'suggest.componentNameCasing': 'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase';
@@ -474,6 +488,7 @@ export const scopedConfigs = {
 		'editor.templateInterpolationDecorators': true,
 		'server.path': undefined,
 		'server.includeLanguages': ['vue', { 'language': 'markdown', 'pattern': '**/*.vue.md' }],
+		'server.excludeStyleLanguages': [],
 		'codeActions.askNewComponentName': true,
 		'hover.rich': false,
 		'suggest.componentNameCasing': 'preferPascalCase',
@@ -512,6 +527,7 @@ export interface NestedConfigs {
 		'server': {
 			'path': string | undefined;
 			'includeLanguages': unknown[];
+			'excludeStyleLanguages': string[];
 		};
 		'codeActions': {
 			'askNewComponentName': boolean;
@@ -575,6 +591,7 @@ export interface NestedScopedConfigs {
 	'server': {
 		'path': string | undefined;
 		'includeLanguages': unknown[];
+		'excludeStyleLanguages': string[];
 	};
 	'codeActions': {
 		'askNewComponentName': boolean;

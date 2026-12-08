@@ -31,7 +31,6 @@ import {
 	elements as htmlElements,
 	markup as htmlMarkup,
 	markupRules,
-	rules as htmlRules,
 	scopes as htmlScopes,
 	scriptEmbed,
 	styleValuePatterns,
@@ -65,38 +64,42 @@ const nativeTags = [
 	'h5', 'h6', 'hr', 'li', 'mi', 'mn', 'mo', 'ms', 'ol', 'rp', 'rt', 'td', 'th', 'tr', 'ul', 'a', 'b', 'g', 'i', 'p',
 	'q', 's', 'u',
 ];
-const { Name, VoidName, AttrName, AttrValue, UnquotedValue, Text, RawText, Comment, Doctype } = H;
+const { Name, VoidName, AttrValue, UnquotedValue, Text, RawText, Comment, Doctype } = H;
 
 // ── The template language's attribute syntax (@vue/compiler-core 3.5's tokenizer) ──
 // The attribute rules of Monogram's test/fixtures/vuetpl.ts (checked there against @vue/compiler-dom 3.5), in full.
-// An attribute's name runs, as in Vue's tokenizer, to a blank, `/`, `>` or `=`; it is read in pieces that
-// touch (`adjacent`): name runs (DirName, AttrPart, Generic), bracket runs (DynArg, BracketName) and the
+// An attribute's name runs, as in Vue's tokenizer, to a blank, `/`, `>` or `=`, a quote one of its units (Vue begins a
+// value at a quote only right after `=`: `@['click']`, `:a'b`, `'a` are names); it is read in pieces that touch
+// (`adjacent`): name runs (DirName, AttrPart, Generic), bracket runs (DynArg, BracketName) and the
 // punctuation `:` `.` `@` `#`. A name that begins `v-` + a name unit, `:`, `.`, `@` or `#` is a directive: its name,
 // then its argument (after the first `:`, or after the shorthand) up to a `.`, then its modifiers, each up to the
 // next `.`; any of them may be empty (`@`, `v-on:`, `:a.`), as Vue reads them. In pug's `div(@click, :a="b")`
 // (manifest.injections) `(` `,` `)` end every piece (`host.attributeDelimiters`).
 // A directive's name: `v-` and any name units up to `:` or `.` (`v-model`, `v-Foo`; declared before AttrPart: it wins
 // the tie).
-const DirName = token(seq('v-', plus(noneOf(space, '/', '>', '=', '"', "'", '<', ':', '.'))));
+const DirName = token(seq('v-', plus(noneOf(space, '/', '>', '=', '<', ':', '.'))));
 // A run of name units that begins with a letter or `_`.
 const AttrPart = token(seq(oneOf(range('a', 'z'), range('A', 'Z'), '_'), star(oneOf(word, '-'))));
 // A dynamic argument `[expr]` (`:[key]`, `v-slot:[name]`), its inside an expression: ended at the first `]`,
 // as Vue's InDirDynamicArg state, which a blank, `/`, `>` or `=` ends with an error.
-const DynArg = token(seq('[', star(noneOf(']', space, '/', '>', '=', '"', "'", '<')), ']'));
+const DynArg = token(seq('[', star(noneOf(']', space, '/', '>', '=', '<')), ']'));
 // A name run that begins with `[` and is no closed `[…]`: a later piece of a plain name or a modifier (`a[b`).
 // Outside a dynamic argument's `[…]` a name run stops at `.`: Vue ends an argument and each modifier at every `.`
 // (`:$x.y` is argument `$x`, modifier `y`; `:a.[b.c` modifiers `[b`, `c`).
-const BracketName = token(seq('[', star(noneOf(space, '/', '>', '=', '"', "'", '<', '.'))));
+const BracketName = token(seq('[', star(noneOf(space, '/', '>', '=', '<', '.'))));
 // A name run that begins with no other piece's unit (`(e)`, `$x`, `*ngIf`, `é`, `!x`, `0`); it stops at `.` and at
 // `[`, which in an argument opens a dynamic `[…]` (`:$x[a.b]` is argument `$x[a.b]`).
 const Generic = token(seq(
-	noneOf(space, '/', '>', '=', '"', "'", '<', range('a', 'z'), range('A', 'Z'), '_', ':', '.', '@', '#', '['),
-	star(noneOf(space, '/', '>', '=', '"', "'", '<', '.', '[')),
+	noneOf(space, '/', '>', '=', '<', range('a', 'z'), range('A', 'Z'), '_', ':', '.', '@', '#', '['),
+	star(noneOf(space, '/', '>', '=', '<', '.', '[')),
 ));
 // A modifier: after a `.` inside a name, the text up to the next `.` or the name's end, whatever it holds (Vue's
 // InDirModifier state: `:a.[b.c]` has the modifiers `[b` and `c]`). It is read only there (`elements.tagTokens`,
 // `inner`): a `.` at a name's start is the prop shorthand, and what follows it an argument.
-const Modifier = token(plus(noneOf(space, '/', '>', '=', '"', "'", '<', '.')));
+const Modifier = token(plus(noneOf(space, '/', '>', '=', '<', '.')));
+// An inert element's attribute name (html's, with quotes): Vue reads a name in a tag of a `v-pre` element as in any
+// tag, so a quote is one of its units (`:['a']`, `@'a'`, `'a` are names, no error).
+const AttrName = token(plus(noneOf(space, '/', '>', '=', '<', '\0')), { scope: 'entity.other.attribute-name' });
 // `{{ expr }}`: Vue ends an interpolation at the first `}}` without reading the expression.
 const Interpolation = token(seq('{{', star(anyChar(), { greedy: false }), '}}'), { scope: 'expression.embedded.vue' });
 
@@ -139,6 +142,9 @@ const Control = rule(
 		scope: 'meta.attribute.directive.control.vue',
 	},
 );
+// HTML's attribute (one name token, a value; the name with quotes, as Vue's): the only one a tag of an inert element
+// holds (`elements.inert`).
+const PlainAttr = rule(() => [[AttrName, opt('=', alt(AttrValue, UnquotedValue))]]);
 // An attribute: a directive, or a plain attribute's name of touching pieces (`xlink:href`, `[k]`, `a.b`, `(e)`).
 const Attr = rule(() => [
 	Control,
@@ -210,7 +216,7 @@ export default defineGrammar({
 		Directive,
 		Control,
 		Attr,
-		PlainAttr: htmlRules.Attr,
+		PlainAttr,
 		Node,
 		Element,
 		Document,
@@ -257,7 +263,12 @@ export default defineGrammar({
 	// - no optional end tags (the root's list counts the open elements).
 	elements: {
 		...htmlElements,
-		tagTokens: [{ token: 'UnquotedValue', after: '=' }, { token: 'Modifier', after: '.', inner: true }],
+		// a value, quoted or not, only right after `=` (Vue's stateBeforeAttrValue): elsewhere in a tag a quote is a name's unit
+		tagTokens: [{ token: 'AttrValue', after: '=' }, { token: 'UnquotedValue', after: '=' }, {
+			token: 'Modifier',
+			after: '.',
+			inner: true,
+		}],
 		textTokens: [{ token: 'Comment' }, { token: 'Doctype' }, { token: 'Interpolation' }],
 		voidTags: { ...htmlElements.voidTags!, ignoreCase: false },
 		rawText: [{ tags: ['script', 'style'], token: 'RawText' }],

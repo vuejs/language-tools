@@ -196,6 +196,8 @@ export function startServer() {
 
 		let simpleLanguageService: LanguageService | undefined;
 
+		const excludeStyleLanguages: unknown = params.initializationOptions?.excludeStyleLanguages;
+
 		const result = server.initialize(
 			params,
 			{
@@ -434,6 +436,10 @@ export function startServer() {
 					}
 					catch {}
 				},
+			}, {
+				excludeStyleLanguages: Array.isArray(excludeStyleLanguages)
+					? excludeStyleLanguages.filter(lang => typeof lang === 'string')
+					: [],
 			}),
 		);
 
