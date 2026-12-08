@@ -25,8 +25,8 @@ exports.run = async () => {
 
 	console.log('  both servers report although a TypeScript file was open at startup');
 	const doc = await openDocument('smoke.vue');
-	// the diagnostics of trusted.js: 2307 is the `vue` that this workspace does not install
-	await waitForDiagnostics(doc, 'ts', ['ts 2322@2', 'ts 2307@6'], serverTimeout);
+	// the diagnostics of trusted.js
+	await waitForDiagnostics(doc, 'ts', ['ts 2322@2'], serverTimeout);
 	await waitForDiagnostics(doc, 'vue', ['vue 23@6'], serverTimeout);
 	console.log('  ok');
 };

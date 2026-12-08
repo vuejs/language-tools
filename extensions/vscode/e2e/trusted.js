@@ -7,9 +7,8 @@ const { extensionId, getDiagnostics, openDocument, runTests, sleep, waitFor, wai
 
 const serverTimeout = 60_000;
 // smoke.vue has one type error in its script and one compiler error in its template. TypeScript 7 in Native Preview
-// reads the .vue file through this extension's content mapper and gives its diagnostics the source `ts`; it also
-// reports 2307 (cannot find module 'vue') at the first template expression, because this workspace installs no `vue`.
-const tsDiagnostics = ['ts 2322@2', 'ts 2307@6'];
+// reads the .vue file through this extension's content mapper and gives its diagnostics the source `ts`.
+const tsDiagnostics = ['ts 2322@2'];
 const vueDiagnostics = ['vue 23@6'];
 // positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template, `color` in the style
 const scriptCount = new vscode.Position(1, 7);

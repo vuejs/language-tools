@@ -12,6 +12,8 @@ packages:
   - extensions/*
   - packages/*
   - test-workspace
+  # the project that the E2E tests open in VS Code: a Vue project, so `vue` resolves from its files
+  - extensions/vscode/e2e/workspace
   # the volar.js submodule (branch v3); the release workflow does not publish these
   - volar.js/packages/language-core
   - volar.js/packages/language-server

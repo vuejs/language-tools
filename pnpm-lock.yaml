@@ -77,6 +77,12 @@ importers:
         specifier: latest
         version: 9.4.0
 
+  extensions/vscode/e2e/workspace:
+    devDependencies:
+      vue:
+        specifier: 3.6.0-rc.18
+        version: 3.6.0-rc.18(typescript@7.1.1-rc)
+
   packages/component-meta:
     dependencies:
       path-browserify:
