@@ -7,7 +7,7 @@ import { names } from '../names';
 import { asType, endOfLine, generateSfcBlockSection, generateSfcBlockSectionEnd, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { ignoreEachLine } from '../utils/ignore';
-import { getGeneric } from './component';
+import { getGeneric, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
 import { generateTemplate } from './template';
@@ -49,7 +49,13 @@ function* generateWorker(
 	ctx: ScriptCodegenContext,
 ): Generator<Code> {
 	const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName } = options;
-	const exportExpression = asType(`typeof ${names.export}`, options.scriptLang);
+	// Vue's Vapor component type has no props parameter to infer type parameters from, so a generic Vapor component
+	// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
+	const isGenericVapor = !!scriptSetup && !!getGeneric(options, scriptSetup) && isVaporComponent(options);
+	const exportExpression = asType(
+		`typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}`,
+		options.scriptLang,
+	);
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 

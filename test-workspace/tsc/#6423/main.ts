@@ -1,5 +1,8 @@
 import { createVaporApp, type VaporComponentInstance } from 'vue';
 import { exactType } from '../shared';
+import GenericMixedVapor from './GenericMixedVapor.vue';
+import GenericVapor from './GenericVapor.vue';
+import GenericVdom from './GenericVdom.vue';
 import MixedVapor from './MixedVapor.vue';
 import OptionScriptOnly from './OptionScriptOnly.vue';
 import OptionVapor from './OptionVapor.vue';
@@ -22,6 +25,14 @@ exactType({} as Kind<typeof TemplateOnlyVapor>, 'vapor');
 exactType({} as Kind<typeof MixedVapor>, 'vapor');
 exactType({} as Kind<typeof OptionVapor>, 'vapor');
 exactType({} as Kind<typeof OptionScriptOnly>, 'vdom');
+
+// a generic Vapor SFC cannot be typed by Vue's Vapor component type, which has no props parameter to infer its type
+// parameters from: it keeps the function type of a generic SFC and declares the field Vue's compiler sets on it
+type GenericKind<C> = C extends { __vapor: true } ? 'vapor' : 'vdom';
+
+exactType({} as GenericKind<typeof GenericVapor>, 'vapor');
+exactType({} as GenericKind<typeof GenericMixedVapor>, 'vapor');
+exactType({} as GenericKind<typeof GenericVdom>, 'vdom');
 
 createVaporApp(Vapor, { count: 1 });
 createVaporApp(TemplateVapor, { count: 1 });
