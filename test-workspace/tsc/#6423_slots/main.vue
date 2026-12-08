@@ -20,8 +20,8 @@ import UseSlots from './UseSlots.vue';
 <template>
 	<!-- the slots a component declares or renders: another name is reported -->
 	<DefineSlots><template #title>ok</template></DefineSlots>
-	<!-- not reported (the directive is unused): Vue's `defineVaporComponent` takes only slots that return a Vapor
-	`Block`, and a slot of this `defineSlots` returns `unknown`, so the component falls back to any slot -->
+	<!-- also when a slot of `defineSlots` returns `unknown`, which is not the Vapor `Block` that Vue types a slot as
+	returning: the component is given the names and props of its slots with Vue's return type -->
 	<!-- @vue-expect-error -->
 	<DefineSlots><template #titel>typo</template></DefineSlots>
 	<TemplateOnly><template #title>ok</template></TemplateOnly>

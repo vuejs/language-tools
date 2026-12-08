@@ -1038,6 +1038,9 @@ type __VLS_Slots = {
     default(p: {
         x: number;
     }): any;
+    title?(p: {
+        y: string;
+    }): unknown;
 };
 type __VLS_ModelProps = {
     'val'?: string;
@@ -1062,11 +1065,6 @@ type __VLS_Props = {
     msg: string;
     count?: number;
 };
-type __VLS_Slots = {
-    default(p: {
-        x: number;
-    }): any;
-};
 type __VLS_ModelProps = {
     'val'?: string;
 };
@@ -1076,7 +1074,14 @@ declare const __VLS_export: import("vue").DefineVaporComponent<import("vue").Com
 }>, string, __VLS_PublicProps, {
     ping: (n: number) => any;
     "update:val": (value: string | undefined) => any;
-}, string, __VLS_Slots, {
+}, string, {
+    default: (p: {
+        x: number;
+    }) => import('vue').Block;
+    title?: ((p: {
+        y: string;
+    }) => import('vue').Block) | undefined;
+}, {
     focus(): void;
 }, import("vue").Block, {}, false, import("vue").VaporPublicProps, __VLS_Props & __VLS_ModelProps & {
     onPing?: ((n: number) => any) | undefined;

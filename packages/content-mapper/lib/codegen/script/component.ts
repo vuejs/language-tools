@@ -54,7 +54,9 @@ export function* generateComponent(
 	const slotsType = getSlotsType(options);
 	if (slotsType) {
 		// a Vapor component takes the type of its slots, a VDOM component Vue's `SlotsType` of it
-		const type = isVapor ? slotsType : `import('${options.vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
+		const type = isVapor
+			? getVaporSlotsType(options, slotsType)
+			: `import('${options.vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
 		yield `slots: ${asType(type, options.scriptLang)},${newLine}`;
 	}
 	for (const option of options.slots.componentOptions) {
@@ -62,6 +64,16 @@ export function* generateComponent(
 		yield `,${newLine}`;
 	}
 	yield `})`;
+}
+
+// Vue types a Vapor slot as returning a block, which the slots of `defineSlots` need not return (`(): unknown`): a slots
+// type with one such slot fails `defineVaporComponent`, and the component falls back to taking any slot. A parent is
+// checked against the names and the props of the slots only, so such slots take Vue's return type instead.
+function getVaporSlotsType({ vueCompilerOptions: { lib } }: ScriptCodegenOptions, slotsType: string) {
+	const slots = `(${slotsType})`;
+	return `${slots} extends Record<string, import('${lib}').VaporSlot> ? ${slots}`
+		+ ` : { [K in keyof ${slots}]: ${slots}[K] extends ((...args: infer A) => any) | undefined`
+		+ ` ? (...args: A) => import('${lib}').Block : ${slots}[K] }`;
 }
 
 function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> {

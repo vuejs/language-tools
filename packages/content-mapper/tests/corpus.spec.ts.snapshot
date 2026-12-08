@@ -34,7 +34,7 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/#6349/main.vue(67,25): error TS2339: Property 'titel' does not exist on type 'Readonly<{ title?: ((props: {}) => any) | undefined; icon?: ((...args: any[]) => any) | undefined; }>'.",
   "test-workspace/tsc/#6349/main.vue(71,35): error TS2339: Property 'titel' does not exist on type '{ header?: ((props: {}) => any) | undefined; }'.",
   "test-workspace/tsc/#6364/main.vue(11,3): error TS2559: Type '{ value: string; label: string; }' has no properties in common with type 'HTMLAttributes & ReservedProps'.",
-  "test-workspace/tsc/#6423_slots/main.vue(25,2): error TS2578: Unused '@vue-expect-error' directive.",
+  "test-workspace/tsc/#6423_slots/main.vue(26,26): error TS2339: Property 'titel' does not exist on type '{ title?: (() => Block) | undefined; }'.",
   "test-workspace/tsc/#6423_slots/main.vue(29,27): error TS2339: Property 'titel' does not exist on type '{ title?: ((props: {}) => any) | undefined; }'.",
   "test-workspace/tsc/#6423_slots/main.vue(31,22): error TS2339: Property 'titel' does not exist on type '__VLS_Slots'.",
   "test-workspace/tsc/#6423_slots/main.vue(34,38): error TS2339: Property 'titel' does not exist on type '__VLS_Slots'.",

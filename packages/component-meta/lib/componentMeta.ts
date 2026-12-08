@@ -245,8 +245,13 @@ export async function getComponentMetaOfType(
 	async function getSlotPropsType(slot: Symbol) {
 		const slotType = await checker.getNonNullableType(await checker.getTypeOfSymbol(slot));
 		const [signature] = await slotType.getCallSignatures();
-		const paramSymbol = signature ? (await signature.getParameters())[0] : undefined;
-		return paramSymbol ? await checker.getTypeOfSymbol(paramSymbol) : await checker.getAnyType();
+		const params = signature ? await signature.getParameters() : [];
+		const paramType = params[0] && await checker.getTypeOfSymbol(params[0]);
+		// the props of a slot written with a rest parameter, `(...args: [props: P]) => any`, are its first element
+		if (paramType && signature!.hasRestParameter && params.length === 1 && paramType.isTypeReference()) {
+			return (await checker.getTypeArguments(paramType))[0] ?? await checker.getAnyType();
+		}
+		return paramType ?? await checker.getAnyType();
 	}
 
 	async function getExposed(): Promise<ExposeMeta[]> {

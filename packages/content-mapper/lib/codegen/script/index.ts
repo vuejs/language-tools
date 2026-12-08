@@ -10,7 +10,7 @@ import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
 import { asType, endOfLine, newLine } from '../writers';
-import type { ComponentSlots } from './component';
+import { type ComponentSlots, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import {
 	createScriptSetupCopies,
@@ -176,7 +176,13 @@ function* generateWorker(
 	rewrites: ScriptRewrites,
 ): Generator<TsCode> {
 	const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName } = options;
-	let exportExpression = asType(`typeof ${names.export}`, options.scriptLang);
+	// Vue's Vapor component type has no props parameter to infer type parameters from, so a generic Vapor component
+	// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
+	const isGenericVapor = !!scriptSetup && isGeneric(options, scriptSetup) && isVaporComponent(options);
+	let exportExpression = asType(
+		`typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}`,
+		options.scriptLang,
+	);
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
