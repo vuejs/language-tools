@@ -2,7 +2,7 @@
 	"private": true,
 	"devDependencies": {
 		"typescript": "latest",
-		"vue": "3.6.0-rc.6",
+		"vue": "3.6.0-rc.18",
 		"vue-component-meta": "workspace:*",
 		"vue-component-type-helpers": "workspace:*"
 	}
