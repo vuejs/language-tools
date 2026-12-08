@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - extensions/vscode/**
+      - packages/**
+      - pnpm-lock.yaml
       - .github/workflows/e2e.yml
   pull_request:
     paths:
       - extensions/vscode/**
+      - packages/**
+      - pnpm-lock.yaml
       - .github/workflows/e2e.yml
 
 permissions:
