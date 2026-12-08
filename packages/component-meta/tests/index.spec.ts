@@ -1554,7 +1554,10 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 					{ name: 'ping', type: '[n: number]' },
 					{ name: 'update:val', type: '[value: string | undefined]' },
 				],
-				slots: [{ name: 'default', type: '{ x: number; }' }],
+				slots: [
+					{ name: 'default', type: '{ x: number; }' },
+					{ name: 'title', type: '{ y: string; }' },
+				],
 				exposed: [{ name: 'focus', type: '() => void' }],
 			});
 		});

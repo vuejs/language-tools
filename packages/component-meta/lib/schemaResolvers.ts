@@ -144,10 +144,13 @@ export function createSchemaResolvers(
 	function resolveSlotProperties(prop: ts.Symbol): SlotMeta {
 		const propType = typeChecker.getNonNullableType(typeChecker.getTypeOfSymbol(prop));
 		const signatures = propType.getCallSignatures();
-		const paramType = signatures[0]?.parameters[0];
-		const subtype = paramType
-			? typeChecker.getTypeOfSymbol(paramType)
-			: typeChecker.getAnyType();
+		const param = signatures[0]?.parameters[0];
+		const paramType = param && typeChecker.getTypeOfSymbol(param);
+		// the props of a slot written with a rest parameter, `(...args: [props: P]) => any`, are its first element
+		const subtype = param?.valueDeclaration && ts.isParameter(param.valueDeclaration)
+				&& param.valueDeclaration.dotDotDotToken
+			? typeChecker.getTypeArguments(paramType as ts.TypeReference)[0] ?? typeChecker.getAnyType()
+			: paramType ?? typeChecker.getAnyType();
 		let schema: PropertyMetaSchema | undefined;
 		let declarations: Declaration[] | undefined;
 
