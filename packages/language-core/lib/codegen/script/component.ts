@@ -43,7 +43,7 @@ export function* generateComponent(
 	yield* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, !!emitOptionCodes.length);
 	if (isVapor) {
 		// without the option, a Vapor component would take any slot
-		const slotsType = hasSlotsType(options) ? typeAliasRef(names.Slots, options.scriptLang) : `{}`;
+		const slotsType = hasSlotsType(options) ? getVaporSlotsType(options) : `{}`;
 		yield `slots: ${asType(slotsType, options.scriptLang)},${newLine}`;
 	}
 
@@ -208,6 +208,17 @@ function getInheritedAttrsType(options: ScriptCodegenOptions, ctx: ScriptCodegen
 	return declared.length
 		? `Omit<${inheritedAttrs}, ${declared.join(` | `)}>`
 		: inheritedAttrs;
+}
+
+// Vue types a Vapor slot as returning a block, which the slots of `defineSlots` need not return (`(): unknown`): a slots
+// type with one such slot fails `defineVaporComponent`, and the component falls back to taking any slot. A parent is
+// checked against the names and the props of the slots only, so such slots take Vue's return type instead.
+function getVaporSlotsType({ vueCompilerOptions, scriptLang }: ScriptCodegenOptions) {
+	const slots = typeAliasRef(names.Slots, scriptLang);
+	const lib = vueCompilerOptions.lib;
+	return `${slots} extends Record<string, import('${lib}').VaporSlot> ? ${slots}`
+		+ ` : { [K in keyof ${slots}]: ${slots}[K] extends ((...args: infer A) => any) | undefined`
+		+ ` ? (...args: A) => import('${lib}').Block : ${slots}[K] }`;
 }
 
 export function hasSlotsType(options: ScriptCodegenOptions): boolean {
