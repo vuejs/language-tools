@@ -11,8 +11,9 @@ import VdomLookalike from './vdom-lookalike.vue';
 
 // a Vapor component's instance keeps its slots, emit and exposed members under other names than a VDOM one
 exactType({} as ComponentProps<typeof VaporChild>['msg'], {} as string);
-exactType({} as keyof ComponentSlots<typeof VaporChild>, 'default');
+exactType({} as keyof ComponentSlots<typeof VaporChild>, {} as 'default' | 'title');
 exactType({} as Parameters<ComponentSlots<typeof VaporChild>['default']>[0], {} as { x: number });
+exactType({} as Parameters<NonNullable<ComponentSlots<typeof VaporChild>['title']>>[0], {} as { y: string });
 declare const emit: ComponentEmit<typeof VaporChild>;
 emit('ping', 1);
 // @ts-expect-error

@@ -931,7 +931,7 @@ describe('vue-component-meta', async () => {
 				ping: member({ parameters: { n: 'number' }, returns: 'void' }),
 				'update:val': member({ parameters: { value: { union: ['undefined', 'string'] } }, returns: 'void' }),
 			},
-			slots: { default: member({ x: 'number' }) },
+			slots: { default: member({ x: 'number' }), title: member({ y: 'string' }) },
 			exposed: { focus: member({ parameters: {}, returns: 'void' }) },
 		});
 	});

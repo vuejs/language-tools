@@ -3,6 +3,7 @@ import { ref, useTemplateRef } from 'vue';
 import { exactType } from '../shared';
 import Child from './Child.vue';
 import NoExpose from './NoExpose.vue';
+import SlotsUnknown from './SlotsUnknown.vue';
 import TemplateChild from './TemplateChild.vue';
 
 const child = useTemplateRef('child');
@@ -63,4 +64,14 @@ function onNumber(n: number) {
 	<NoExpose msg="a">
 		<template #nope />
 	</NoExpose>
+
+	<!-- a declared slot need not return what a Vapor slot returns -->
+	<SlotsUnknown v-slot="{ x }">{{ exactType(x, {} as number) }}</SlotsUnknown>
+	<SlotsUnknown>
+		<template #title="{ y }">{{ exactType(y, {} as string) }}</template>
+	</SlotsUnknown>
+	<SlotsUnknown>
+		<!-- @vue-expect-error -->
+		<template #nope />
+	</SlotsUnknown>
 </template>
