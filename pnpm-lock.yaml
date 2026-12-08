@@ -451,6 +451,7 @@ importers:
         version: link:../language-server
 
 packages:
+
   '@babel/helper-string-parser@7.29.17':
     resolution: {integrity: sha512-iY5lvqFhfgMXp4o4zWads4NvQZXizBxzCoADPOgFMcMwk1XefAdBJbc9i1y94aflY57lokjOjRTa3AOOW9R7BQ==}
     engines: {node: '>=6.9.0'}
@@ -1568,6 +1569,7 @@ packages:
     engines: {node: '>=10'}
 
 snapshots:
+
   '@babel/helper-string-parser@7.29.17': {}
 
   '@babel/helper-string-parser@7.29.7': {}
