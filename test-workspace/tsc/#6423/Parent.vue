@@ -8,7 +8,7 @@ import TemplateChild from './TemplateChild.vue';
 const child = useTemplateRef('child');
 const templateChild = useTemplateRef('templateChild');
 const noExpose = useTemplateRef('noExpose');
-const val = ref('s');
+const val = ref<string>();
 
 // a template ref of a Vapor component receives what it exposes
 child.value?.focus();
@@ -59,4 +59,8 @@ function onNumber(n: number) {
 	<TemplateChild msg="a" @ping="n => exactType(n, {} as number)" />
 
 	<NoExpose ref="noExpose" msg="a" />
+	<NoExpose msg="a">
+		<!-- @vue-expect-error -->
+		<template #nope />
+	</NoExpose>
 </template>

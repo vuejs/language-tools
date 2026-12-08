@@ -41,16 +41,22 @@ declare global {
 		? K extends { __ctx?: { props?: infer P } } ? NonNullable<P> : never
 		: T extends (props: infer P, ...args: any) => any ? P
 		: {};
+	// The instance of a Vapor component, which Vue marks with `vapor: true`, has its slots and emit as `slots` and
+	// `emit`, and a template ref of it receives what it exposes, not the instance.
 	type __VLS_FunctionalComponent<T, P = {}> = (
 		props: (T extends { $props: infer Props } ? Props : {}) & P,
 		ctx?: any,
 	) => {
 		__ctx?: {
 			attrs?: any;
-			slots?: T extends { $slots: infer Slots } ? Slots : Record<string, any>;
-			emit?: T extends { $emit: infer Emit } ? Emit : {};
+			slots?: T extends { vapor: true; slots: infer Slots } ? Slots
+				: T extends { $slots: infer Slots } ? Slots
+				: Record<string, any>;
+			emit?: T extends { vapor: true; emit: infer Emit } ? Emit
+				: T extends { $emit: infer Emit } ? Emit
+				: {};
 			props?: typeof props;
-			expose?: (exposed: T) => void;
+			expose?: (exposed: T extends { vapor: true; exposeProxy: infer Exposed } ? NonNullable<Exposed> : T) => void;
 		};
 	};
 	type __VLS_IsFunction<T, K> = K extends keyof T ? unknown extends T[K] ? false

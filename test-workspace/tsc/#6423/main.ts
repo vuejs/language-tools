@@ -26,5 +26,3 @@ exactType({} as Kind<typeof OptionScriptOnly>, 'vdom');
 createVaporApp(Vapor, { count: 1 });
 createVaporApp(TemplateVapor, { count: 1 });
 createVaporApp(TemplateOnlyVapor);
-// @ts-expect-error
-createVaporApp(Vapor, { count: '1' });

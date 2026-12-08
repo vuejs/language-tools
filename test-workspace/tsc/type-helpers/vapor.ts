@@ -1,4 +1,10 @@
-import type { ComponentAttrs, ComponentEmit, ComponentExposed, ComponentProps, ComponentSlots } from 'vue-component-type-helpers';
+import type {
+	ComponentAttrs,
+	ComponentEmit,
+	ComponentExposed,
+	ComponentProps,
+	ComponentSlots,
+} from 'vue-component-type-helpers';
 import { exactType } from '../shared';
 import VaporChild from './vapor-child.vue';
 import VdomLookalike from './vdom-lookalike.vue';

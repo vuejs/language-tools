@@ -6,6 +6,8 @@ import type { Declaration, EventMeta, ExposeMeta, PropertyMeta, PropertyMetaSche
 const publicPropsInterfaces = new Set([
 	'PublicProps',
 	'VNodeProps',
+	// of a Vapor component
+	'ReservedProps',
 	'AllowedComponentProps',
 	'ComponentCustomProps',
 ]);

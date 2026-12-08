@@ -7,6 +7,7 @@ import { names } from '../names';
 import { asType, endOfLine, generateSfcBlockSection, generateSfcBlockSectionEnd, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { ignoreEachLine } from '../utils/ignore';
+import { getGeneric } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
 import { generateTemplate } from './template';
@@ -16,6 +17,8 @@ export interface ScriptCodegenOptions {
 	vueCompilerOptions: VueCompilerOptions;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;
+	/** The SFC is Vapor: by `vapor` on a block or by the `vapor` option, as Vue's compiler decides it. */
+	isVapor: boolean;
 	fileName: string;
 	scriptLang: string;
 	scriptRanges: ScriptRanges | undefined;
@@ -107,13 +110,14 @@ function* generateWorker(
 		// <script setup>
 		yield* generateMacros(options);
 		yield* generateExportDeclareEqual(scriptSetup, names.export);
-		if (scriptSetup.generic) {
+		const generic = getGeneric(options, scriptSetup);
+		if (generic) {
 			yield* generateGeneric(
 				options,
 				ctx,
 				scriptSetup,
 				scriptSetupRanges,
-				scriptSetup.generic,
+				generic,
 				generateSetupFunction(
 					options,
 					ctx,
@@ -141,14 +145,15 @@ function* generateWorker(
 		yield* generateScriptSetupImports(scriptSetup, scriptSetupRanges);
 		yield* generateMacros(options);
 
-		if (scriptSetup.generic) {
+		const generic = getGeneric(options, scriptSetup);
+		if (generic) {
 			yield* generateExportDeclareEqual(scriptSetup, names.export);
 			yield* generateGeneric(
 				options,
 				ctx,
 				scriptSetup,
 				scriptSetupRanges,
-				scriptSetup.generic,
+				generic,
 				generateSetupFunction(
 					options,
 					ctx,

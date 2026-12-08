@@ -10,3 +10,5 @@ type Kind<C> = C extends abstract new(...args: any) => infer I
 
 exactType({} as Kind<typeof Vapor>, 'vdom');
 exactType({} as Kind<typeof TemplateVapor>, 'vdom');
+// and their declarations stay as they were: a <script setup vapor> is typed as a function
+exactType({} as typeof Vapor extends new(...args: any) => any ? 'class' : 'function', 'function');

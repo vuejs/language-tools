@@ -1516,7 +1516,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 					type: meta.type,
 					props: meta.props.filter(prop => !prop.global).map(({ name, type, required }) => ({ name, type, required })),
 					globalProps: meta.props.filter(prop => prop.global).map(({ name }) => name),
-					events: meta.events.map(({ name, type }) => ({ name, type })),
+					events: meta.events.map(({ name, type }) => ({ name, type })).sort((a, b) => a.name.localeCompare(b.name)),
 					slots: meta.slots.map(({ name, type }) => ({ name, type })),
 					exposed: meta.exposed.map(({ name, type }) => ({ name, type })),
 				};
