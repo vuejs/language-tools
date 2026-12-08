@@ -1507,6 +1507,58 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			assert.notStrictEqual(meta.props.find(prop => prop.name === 'onCompleted'), undefined);
 		});
 
+		test('vapor', () => {
+			const summarize = (fileName: string) => {
+				const meta = checker.getComponentMeta(
+					path.resolve(import.meta.dirname, '../../../test-workspace/component-meta/vapor', fileName),
+				);
+				return {
+					type: meta.type,
+					props: meta.props.filter(prop => !prop.global).map(({ name, type, required }) => ({ name, type, required })),
+					globalProps: meta.props.filter(prop => prop.global).map(({ name }) => name),
+					events: meta.events.map(({ name, type }) => ({ name, type })),
+					slots: meta.slots.map(({ name, type }) => ({ name, type })),
+					exposed: meta.exposed.map(({ name, type }) => ({ name, type })),
+				};
+			};
+			const vapor = summarize('component.vue');
+			const vdom = summarize('component-vdom.vue');
+
+			// a Vapor component reads as its VDOM twin, but for the reserved props Vue gives each kind
+			assert.deepStrictEqual(vapor, {
+				...vdom,
+				globalProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style'],
+			});
+			assert.deepStrictEqual(vdom, {
+				type: TypeMeta.Class,
+				props: [
+					{ name: 'msg', type: 'string', required: true },
+					{ name: 'count', type: 'number | undefined', required: false },
+					{ name: 'val', type: 'string | undefined', required: false },
+				],
+				globalProps: [
+					'key',
+					'ref',
+					'ref_for',
+					'ref_key',
+					'onVue:beforeMount',
+					'onVue:mounted',
+					'onVue:beforeUpdate',
+					'onVue:updated',
+					'onVue:beforeUnmount',
+					'onVue:unmounted',
+					'class',
+					'style',
+				],
+				events: [
+					{ name: 'ping', type: '[n: number]' },
+					{ name: 'update:val', type: '[value: string | undefined]' },
+				],
+				slots: [{ name: 'default', type: '{ x: number; }' }],
+				exposed: [{ name: 'focus', type: '() => void' }],
+			});
+		});
+
 		test('non-component', () => {
 			const componentPath = path.resolve(
 				import.meta.dirname,
