@@ -84,6 +84,7 @@ export function useIR(
 		computed(() => getFormatResult()?.scriptSetup),
 		(block, base): IRScriptSetup => {
 			const getGeneric = computed(() => block().generic);
+			const getVapor = computed(() => !!block().vapor);
 			const getAst = computed(() =>
 				pipeline.compileScript(base.lang, base.content)
 					?? ts.createSourceFile(fileName + '.' + base.lang, '', 99 satisfies ts.ScriptTarget.Latest)
@@ -91,6 +92,9 @@ export function useIR(
 			return mergeObject(base, {
 				get generic() {
 					return getGeneric();
+				},
+				get vapor() {
+					return getVapor();
 				},
 				get ast() {
 					return getAst();
@@ -110,6 +114,7 @@ export function useIR(
 				offset: 0,
 				element: undefined,
 				generic: undefined,
+				vapor: false,
 				genericOffset: 0,
 				ast: ts.createSourceFile('/dummy.ts', '', 99 satisfies ts.ScriptTarget.Latest, false, ts.ScriptKind.TS),
 			};

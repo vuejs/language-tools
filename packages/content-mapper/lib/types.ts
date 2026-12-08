@@ -199,6 +199,8 @@ export interface VueFormatScript extends VueFormatBlock {
 
 export interface VueFormatScriptSetup extends VueFormatBlock {
 	generic?: IRAttr;
+	/** Whether the block has the `vapor` attribute. */
+	vapor?: boolean;
 }
 
 export interface VueFormatStyle extends VueFormatBlock {
@@ -333,6 +335,8 @@ export interface IRScript extends IRBlock {
 
 export interface IRScriptSetup extends IRBlock {
 	generic: IRAttr | undefined;
+	/** Whether the block has the `vapor` attribute. */
+	vapor: boolean;
 	ast: ts.SourceFile;
 }
 

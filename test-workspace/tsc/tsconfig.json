@@ -635,6 +635,9 @@
 			"path": "./#6423/tsconfig.json"
 		},
 		{
+			"path": "./#6423_slots/tsconfig.json"
+		},
+		{
 			"path": "./#6423_target3.5/tsconfig.json"
 		},
 		{

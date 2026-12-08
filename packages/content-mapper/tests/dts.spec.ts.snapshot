@@ -41,7 +41,9 @@ exports[`content mapper declaration emit: component-meta 1`] = `
   "template-refs/component.d.vue.ts",
   "ts-component/PropDefinitions.d.ts",
   "ts-component/component.d.ts",
-  "ts-named-export/component.d.ts"
+  "ts-named-export/component.d.ts",
+  "vapor/component-vdom.d.vue.ts",
+  "vapor/component.d.vue.ts"
 ]
 `;
 
@@ -1024,6 +1026,64 @@ export declare const Bar: import("vue").DefineSetupFnComponent<{
 }, {}, {}, {
     bar?: number;
 } & {}, import("vue").PublicProps>;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 44`] = `
+type __VLS_Props = {
+    msg: string;
+    count?: number;
+};
+type __VLS_Slots = {
+    default(p: {
+        x: number;
+    }): any;
+};
+type __VLS_ModelProps = {
+    'val'?: string;
+};
+type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
+declare const __VLS_export: import("vue").DefineComponent<__VLS_PublicProps, {
+    focus(): void;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    ping: (n: number) => any;
+    "update:val": (value: string | undefined) => any;
+}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{
+    onPing?: ((n: number) => any) | undefined;
+    "onUpdate:val"?: ((value: string | undefined) => any) | undefined;
+}>, {}, import("vue").SlotsType<__VLS_Slots>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+declare const _default: typeof __VLS_export;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 45`] = `
+type __VLS_Props = {
+    msg: string;
+    count?: number;
+};
+type __VLS_Slots = {
+    default(p: {
+        x: number;
+    }): any;
+};
+type __VLS_ModelProps = {
+    'val'?: string;
+};
+type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
+declare const __VLS_export: import("vue").DefineVaporComponent<import("vue").ComponentObjectPropsOptions<{
+    [x: string]: unknown;
+}>, string, __VLS_PublicProps, {
+    ping: (n: number) => any;
+    "update:val": (value: string | undefined) => any;
+}, string, __VLS_Slots, {
+    focus(): void;
+}, import("vue").Block, {}, false, import("vue").VaporPublicProps, __VLS_Props & __VLS_ModelProps & {
+    onPing?: ((n: number) => any) | undefined;
+    "onUpdate:val"?: ((value: string | undefined) => any) | undefined;
+}, {}>;
+declare const _default: typeof __VLS_export;
+export default _default;
 
 `;
 

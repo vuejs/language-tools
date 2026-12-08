@@ -240,6 +240,7 @@ function useCodegen(
 			fileName,
 			script: ir.script,
 			scriptSetup: ir.scriptSetup,
+			isVapor: getIsVapor(),
 			scriptLang: getScriptLang(ir),
 			setupBindings: getScriptSetupBindingNames(),
 			localComponents: getLocalComponents(),

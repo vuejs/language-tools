@@ -33,7 +33,8 @@ export async function inferComponentSlots(
 	componentType: Type,
 ): Promise<Type | undefined> {
 	for (const sig of await componentType.getConstructSignatures()) {
-		const slots = await findProperty(checker, await sig.getReturnType(), '$slots');
+		const retType = await sig.getReturnType();
+		const slots = await findProperty(checker, retType, await isVaporInstance(retType) ? 'slots' : '$slots');
 		if (slots) {
 			return slots;
 		}
@@ -55,7 +56,8 @@ export async function inferComponentEmit(
 	componentType: Type,
 ): Promise<Type | undefined> {
 	for (const sig of await componentType.getConstructSignatures()) {
-		const emit = await findProperty(checker, await sig.getReturnType(), '$emit');
+		const retType = await sig.getReturnType();
+		const emit = await findProperty(checker, retType, await isVaporInstance(retType) ? 'emit' : '$emit');
 		if (emit) {
 			return emit;
 		}
@@ -77,7 +79,12 @@ export async function inferComponentExposed(
 	componentType: Type,
 ): Promise<Type | undefined> {
 	for (const sig of await componentType.getConstructSignatures()) {
-		return await sig.getReturnType();
+		const retType = await sig.getReturnType();
+		if (await isVaporInstance(retType)) {
+			const exposed = await findProperty(checker, retType, 'exposeProxy');
+			return exposed && await checker.getNonNullableType(exposed);
+		}
+		return retType;
 	}
 
 	for (const sig of await componentType.getCallSignatures()) {
@@ -92,6 +99,12 @@ export async function inferComponentExposed(
 			}
 		}
 	}
+}
+
+// The instance of a Vapor component is Vue's class `VaporComponentInstance`, which has its slots and emit as `slots`
+// and `emit`, and what it exposes as `exposeProxy`.
+async function isVaporInstance(type: Type) {
+	return (await type.getSymbol())?.name === 'VaporComponentInstance';
 }
 
 async function findProperty(

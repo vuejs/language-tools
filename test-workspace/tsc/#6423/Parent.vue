@@ -59,8 +59,8 @@ function onNumber(n: number) {
 	<TemplateChild msg="a" @ping="n => exactType(n, {} as number)" />
 
 	<NoExpose ref="noExpose" msg="a" />
+	<!-- without a template, its slots are not knowable (#6349): any name -->
 	<NoExpose msg="a">
-		<!-- @vue-expect-error -->
 		<template #nope />
 	</NoExpose>
 </template>

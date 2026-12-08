@@ -53,7 +53,8 @@ export function parse(source: string): VueFormatResult {
 					const generic = attrs.get('generic');
 					result.scriptSetup = {
 						...block,
-						generic: generic ? parseAttr(generic) : attrs.has('vapor') || undefined,
+						generic: generic ? parseAttr(generic) : undefined,
+						vapor: scriptSetupVapor,
 					};
 				}
 				else if (!setup && !result.script) {

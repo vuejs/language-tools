@@ -881,6 +881,60 @@ describe('vue-component-meta', async () => {
 		assert.strictEqual(meta.types[global.style!.type]!.text, 'unknown');
 		assert.deepStrictEqual(declarations(meta.props.filter(p => p.global)).class, [runtimeCore]);
 	});
+
+	test('vapor', async () => {
+		const summarize = async (fileName: string) => {
+			const meta = await getMeta(`vapor/${fileName}`);
+			return {
+				props: props(meta),
+				globalProps: meta.props.filter(p => p.global).map(p => p.name),
+				events: members(meta, [...meta.events].sort((a, b) => a.name.localeCompare(b.name))),
+				slots: members(meta, meta.slots),
+				exposed: members(meta, meta.exposed),
+			};
+		};
+		const vapor = await summarize('component.vue');
+		const vdom = await summarize('component-vdom.vue');
+
+		// a Vapor component reads as its VDOM twin, but for the reserved props Vue gives each kind
+		assert.deepStrictEqual(vapor, {
+			...vdom,
+			globalProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style'],
+		});
+		const member = (type: unknown, required?: boolean) => ({
+			...required === undefined ? {} : { required },
+			description: '',
+			tags: [],
+			type,
+		});
+		assert.deepStrictEqual(vdom, {
+			props: {
+				msg: member('string', true),
+				count: member({ union: ['undefined', 'number'] }, false),
+				val: member({ union: ['undefined', 'string'] }, false),
+			},
+			globalProps: [
+				'key',
+				'ref',
+				'ref_for',
+				'ref_key',
+				'onVue:beforeMount',
+				'onVue:mounted',
+				'onVue:beforeUpdate',
+				'onVue:updated',
+				'onVue:beforeUnmount',
+				'onVue:unmounted',
+				'class',
+				'style',
+			],
+			events: {
+				ping: member({ parameters: { n: 'number' }, returns: 'void' }),
+				'update:val': member({ parameters: { value: { union: ['undefined', 'string'] } }, returns: 'void' }),
+			},
+			slots: { default: member({ x: 'number' }) },
+			exposed: { focus: member({ parameters: {}, returns: 'void' }) },
+		});
+	});
 });
 
 describe('types', async () => {

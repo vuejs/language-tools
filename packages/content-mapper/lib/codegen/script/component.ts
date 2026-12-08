@@ -18,12 +18,20 @@ export interface ComponentSlots {
 	fallthroughProps: string[];
 }
 
+// Vue 3.6 compiles a Vapor SFC with a <script setup> (a template-only SFC has a virtual one) into a Vapor component.
+export function isVaporComponent({ isVapor, vueCompilerOptions }: ScriptCodegenOptions) {
+	return isVapor && vueCompilerOptions.target >= 3.6;
+}
+
 export function* generateComponent(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<TsCode> {
-	yield `(await import('${options.vueCompilerOptions.lib}')).defineComponent({${newLine}`;
+	const isVapor = isVaporComponent(options);
+	yield `(await import('${options.vueCompilerOptions.lib}')).${
+		isVapor ? `defineVaporComponent` : `defineComponent`
+	}({${newLine}`;
 
 	if (options.slots.expose.length) {
 		yield `setup: () => (`;
@@ -33,14 +41,20 @@ export function* generateComponent(
 	else if (scriptSetupRanges.defineExpose) {
 		yield `setup: () => ${names.exposed},${newLine}`;
 	}
+	else if (isVapor) {
+		// a Vapor component exposes an empty object by default, which its `setup` gives the type of
+		yield `setup: () => ({}),${newLine}`;
+	}
 
 	const emitOptionCodes = [...generateEmitsOption(options)];
 	yield* emitOptionCodes;
 	yield* generatePropsOption(options, ctx, !!emitOptionCodes.length);
 
+	// without the option, a component takes any slot
 	const slotsType = getSlotsType(options);
 	if (slotsType) {
-		const type = `import('${options.vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
+		// a Vapor component takes the type of its slots, a VDOM component Vue's `SlotsType` of it
+		const type = isVapor ? slotsType : `import('${options.vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
 		yield `slots: ${asType(type, options.scriptLang)},${newLine}`;
 	}
 	for (const option of options.slots.componentOptions) {

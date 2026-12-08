@@ -28,6 +28,8 @@ export interface ScriptCodegenOptions {
 	ir: IR;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;
+	/** The file is Vapor: by `vapor` on a block or by the `vapor` option, as Vue's compiler decides it. */
+	isVapor: boolean;
 	fileName: string;
 	scriptLang: string;
 	scriptRanges: ScriptRanges | undefined;

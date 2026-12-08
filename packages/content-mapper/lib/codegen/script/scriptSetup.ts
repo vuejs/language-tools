@@ -118,9 +118,16 @@ function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {
 	return Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset);
 }
 
-/** Whether the component of `scriptSetup` is generic, by its `generic` attribute or the codegen plugins. */
+/**
+ * Whether the component of `scriptSetup` is generic, by its `generic` attribute or the codegen plugins; the component
+ * is typed as a function then.
+ */
 export function isGeneric(options: ScriptCodegenOptions, scriptSetup: IRScriptSetup): boolean {
-	return !!scriptSetup.generic || !!options.slots.generic.length;
+	return !!scriptSetup.generic
+		|| !!options.slots.generic.length
+		// Vue before 3.6 has no Vapor and compiles a `vapor` SFC as VDOM: a <script setup vapor> keeps the function type
+		// it was given before Vue had a Vapor component type
+		|| (options.vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
 }
 
 function* generatePluginTypeParameters(options: ScriptCodegenOptions): Generator<TsCode> {
