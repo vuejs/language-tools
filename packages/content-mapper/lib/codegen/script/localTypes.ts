@@ -87,12 +87,26 @@ type __VLS_TypePropsToOption<T> = {
 					`{ [K in keyof T as {} extends Record<K, unknown> ? never : K]: T[K] }`,
 				),
 	);
+	// `Omit` for each member of a union: the attributes that fall through to a root of several possible tags or components
+	// are those of any of them, not only the ones all of them take.
+	const OmitEach = defineHelper(
+		`__VLS_OmitEach`,
+		() =>
+			isTs
+				? `type __VLS_OmitEach<T, K extends keyof any> = T extends any ? Omit<T, K> : never${endOfLine}`
+				: jsGenericAlias(
+					`T, K extends keyof any`,
+					`__VLS_OmitEach`,
+					`T extends any ? Omit<T, K> : never`,
+				),
+	);
 	const helpers = {
 		[PrettifyLocal.name]: PrettifyLocal,
 		[WithDefaults.name]: WithDefaults,
 		[PropsChildren.name]: PropsChildren,
 		[TypePropsToOption.name]: TypePropsToOption,
 		[OmitIndexSignature.name]: OmitIndexSignature,
+		[OmitEach.name]: OmitEach,
 	};
 	used.clear();
 
@@ -114,6 +128,9 @@ type __VLS_TypePropsToOption<T> = {
 		},
 		get OmitIndexSignature(): (type: string) => string {
 			return instantiate(OmitIndexSignature.name);
+		},
+		get OmitEach(): (type: string, keys: string) => string {
+			return instantiate(OmitEach.name);
 		},
 	};
 

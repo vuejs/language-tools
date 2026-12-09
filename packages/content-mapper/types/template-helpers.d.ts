@@ -254,6 +254,38 @@ declare global {
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
 		: __VLS_FunctionalComponent<{}>;
+	// What `<component :is>` renders for each member of its value, as Vue's `resolveDynamicComponent` resolves it: a
+	// string names a registered component, by itself, camelized or capitalized, else a native element, which takes its
+	// attributes as props, by their names and camelized, as the template writes the attributes of a component. Any other
+	// string, a component and anything else are left as they are.
+	function __VLS_resolveDynamicComponent<T, Components, Elements>(
+		components: Components,
+		elements: Elements,
+		value: T,
+	): __VLS_ResolveDynamicComponent<T, Components, Elements>;
+	type __VLS_ResolveDynamicComponent<T, Components, Elements> = T extends string
+		? T extends keyof Components ? Components[T]
+		: __VLS_Camelize<T> extends keyof Components ? Components[__VLS_Camelize<T>]
+		: Capitalize<__VLS_Camelize<T>> extends keyof Components ? Components[Capitalize<__VLS_Camelize<T>>]
+		: T extends keyof Elements ? __VLS_ElementComponent<
+				Elements[T] & { [K in keyof Elements[T] as K extends string ? __VLS_Camelize<K> : never]: Elements[T][K] }
+			>
+		: T
+		: T;
+	// A native element as a component: its props are its attributes, kept as they are in `__ctx` (see
+	// `__VLS_FunctionalComponent`); its slots and instance are unknown.
+	type __VLS_ElementComponent<Attrs> = (props: __VLS_NotWeak<Attrs>, ctx?: any) => {
+		__ctx?: {
+			attrs?: any;
+			slots?: any;
+			emit?: {};
+			props?: Attrs;
+			expose?: (exposed: any) => void;
+		};
+	};
+	type __VLS_Camelize<S extends string> = S extends `${infer Head}-${infer Tail}`
+		? `${Head}${__VLS_Camelize<Capitalize<Tail>>}`
+		: S;
 	type __VLS_OneSignature<F> = (
 		props: F extends (props: infer Props, ...args: any) => any ? Props : never,
 		ctx?: any,

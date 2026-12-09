@@ -181,5 +181,5 @@ function omitDeclaredProps(
 		...hasEmitsOption ? [names.EmitProps] : [],
 		...ctx.generatedTypes.has(names.PublicProps) ? [names.PublicProps] : [],
 	].map(name => `keyof ${typeAliasRef(name, options.scriptLang)}`);
-	return declared.length ? `Omit<${type}, ${declared.join(` | `)}>` : type;
+	return declared.length ? ctx.localTypes.OmitEach(type, declared.join(` | `)) : type;
 }

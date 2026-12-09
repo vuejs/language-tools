@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { getComponentIsBinding } from '../../template/elements';
+import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
 import { codeToString } from '../../types';
 import { names } from '../names';
@@ -42,6 +42,8 @@ export function* generateComponent(
 	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
 	let isExpression = false;
 	let isIsShorthand = false;
+	let isDynamicComponent = false;
+	let staticIs: string | undefined;
 
 	if (tag.includes('.')) {
 		isExpression = true;
@@ -52,17 +54,34 @@ export function* generateComponent(
 			const { prop, arg, exp } = isBinding;
 			isIsShorthand = arg.loc.end.offset === exp.loc.end.offset;
 			isExpression = true;
+			isDynamicComponent = true;
 			tag = exp.content;
 			startTagOffset = exp.loc.start.offset;
 			endTagOffset = undefined;
 			props = props.filter(p => p !== prop);
 		}
+		else {
+			// a static `is` names what renders the same way, and is not passed to it
+			const isAttr = getComponentIsAttribute(node);
+			if (isAttr) {
+				staticIs = normalizeAttributeValue(isAttr.value)[0];
+				props = props.filter(p => p !== isAttr);
+			}
+		}
 	}
 
 	const componentVar = ctx.getInternalVariable();
 
-	if (isExpression) {
+	if (staticIs !== undefined) {
+		yield `const ${componentVar} = ${names.resolveDynamicComponent}(${names.components}, ${names.intrinsics}, ${
+			JSON.stringify(staticIs)
+		})${endOfLine}`;
+	}
+	else if (isExpression) {
 		yield `const ${componentVar} = `;
+		if (isDynamicComponent) {
+			yield `${names.resolveDynamicComponent}(${names.components}, ${names.intrinsics}, `;
+		}
 		yield* generateInterpolation(
 			options,
 			ctx,
@@ -75,6 +94,9 @@ export function* generateComponent(
 			`(`,
 			`)`,
 		);
+		if (isDynamicComponent) {
+			yield `)`;
+		}
 		if (endTagOffset !== undefined) {
 			yield ` || `;
 			yield* generateInterpolation(

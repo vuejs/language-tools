@@ -39,6 +39,18 @@ export function getComponentIsBinding(node: CompilerDOM.ElementNode) {
 	}
 }
 
+/** The static `is` attribute of a `<component>`, with a value. */
+export function getComponentIsAttribute(node: CompilerDOM.ElementNode) {
+	if (node.tag !== 'component') {
+		return;
+	}
+	for (const prop of node.props) {
+		if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === 'is' && prop.value) {
+			return prop as CompilerDOM.AttributeNode & { value: CompilerDOM.TextNode };
+		}
+	}
+}
+
 /** The name of the static `ref` attribute of an element and the offset of the name in the template. */
 export function getTemplateRef(node: CompilerDOM.ElementNode) {
 	for (const prop of node.props) {
