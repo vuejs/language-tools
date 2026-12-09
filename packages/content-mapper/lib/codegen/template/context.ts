@@ -427,7 +427,7 @@ export function createTemplateCodegenContext(
 	// the `$` variable is the template's, which the code of the styles does not see
 	const dollarVars: ReadonlySet<string> = template ? templateScope.dollarVars : new Set();
 	const generatedTypes = new Set<string>();
-	const inheritedAttrVars = new Set<string>();
+	const inheritedAttrTypes = new Set<string>();
 	const componentInstanceVars = new Map<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>();
 	const slotVars = new Map<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>();
 
@@ -456,7 +456,7 @@ export function createTemplateCodegenContext(
 		components,
 		dollarVars,
 		generatedTypes,
-		inheritedAttrVars,
+		inheritedAttrTypes,
 		componentInstanceVars,
 		slotVars,
 	};

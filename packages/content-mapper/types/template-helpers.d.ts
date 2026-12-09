@@ -282,17 +282,19 @@ declare global {
 		: never;
 	type __VLS_ElementsComponent<Elements, Tags extends keyof Elements> = [Tags] extends [never] ? never
 		: __VLS_ElementComponent<Elements[Tags]>;
-	// Native elements as a component: its props are their attributes, kept as they are in `__ctx` (see
+	// Native elements as a component: its props are their attributes, which it declares, kept as they are in `__ctx` (see
 	// `__VLS_FunctionalComponent`); its slots and instance are unknown.
-	type __VLS_ElementComponent<Attrs> = (props: __VLS_NotWeak<Attrs>, ctx?: any) => {
-		__ctx?: {
-			attrs?: any;
-			slots?: any;
-			emit?: {};
-			props?: Attrs;
-			expose?: (exposed: any) => void;
-		};
-	};
+	type __VLS_ElementComponent<Attrs> =
+		& ((props: __VLS_NotWeak<Attrs>, ctx?: any) => {
+			__ctx?: {
+				attrs?: any;
+				slots?: any;
+				emit?: {};
+				props?: Attrs;
+				expose?: (exposed: any) => void;
+			};
+		})
+		& __VLS_DeclaresAttrs;
 	type __VLS_Camelize<S extends string> = S extends `${infer Head}-${infer Tail}`
 		? `${Head}${__VLS_Camelize<Capitalize<Tail>>}`
 		: S;

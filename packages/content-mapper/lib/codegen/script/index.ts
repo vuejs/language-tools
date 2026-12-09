@@ -180,11 +180,17 @@ function* generateWorker(
 	// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
 	const isGenericVapor = !!scriptSetup && isGeneric(options, scriptSetup) && isVaporComponent(options);
 	// a component whose props declare the attributes that fall through to its root says so: another takes any
-	// attribute and listener besides its props (`__VLS_Attrs`)
-	const declaresAttrs = vueCompilerOptions.fallthroughAttributes;
+	// attribute and listener besides its props (`__VLS_Attrs`). The props of a generic component take them as they
+	// are; those of `defineComponent` drop an index signature, which a root that does not declare its attributes gives.
 	let exportExpression = asType(
 		`typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
-			declaresAttrs ? ` & { readonly __fallthroughAttributes?: true }` : ``
+			vueCompilerOptions.fallthroughAttributes
+				? ` & { readonly __fallthroughAttributes?: ${
+					scriptSetup && isGeneric(options, scriptSetup) || !options.slots.fallthroughProps.length
+						? `true`
+						: `string extends keyof (${options.slots.fallthroughProps.join(` & `)}) ? false : true`
+				} }`
+				: ``
 		}`,
 		options.scriptLang,
 	);

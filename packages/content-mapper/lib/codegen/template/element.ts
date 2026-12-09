@@ -311,13 +311,15 @@ export function* generateComponent(
 	}
 
 	if (shouldInheritAttrs && options.slots.fallthroughAttrs) {
+		// the root takes its props, and what it takes besides them: any attribute when its type does not declare them
+		const attrsType = `${names.Attrs}<typeof ${componentVar}>`;
 		if (options.slots.fallthroughAttrs === 'required') {
 			const restsVar = ctx.getInternalVariable();
 			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {\n${propsStr}})${endOfLine}`;
-			ctx.inheritedAttrVars.add(restsVar);
+			ctx.inheritedAttrTypes.add(`typeof ${restsVar} & ${attrsType}`);
 		}
 		else {
-			ctx.inheritedAttrVars.add(getPropsVar());
+			ctx.inheritedAttrTypes.add(`typeof ${getPropsVar()} & ${attrsType}`);
 		}
 	}
 
@@ -419,7 +421,7 @@ export function* generateElement(
 	yield* generateElementDirectives(options, ctx, node);
 
 	if (options.slots.fallthroughAttrs && hasVBindAttrs(options, node)) {
-		ctx.inheritedAttrVars.add(`${names.intrinsics}.${node.tag}`);
+		ctx.inheritedAttrTypes.add(`typeof ${names.intrinsics}.${node.tag}`);
 	}
 
 	yield* options.slots.elementEnd.get(node) ?? [];

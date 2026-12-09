@@ -12,8 +12,8 @@ export interface TemplateVars {
 	componentInstanceVars: ReadonlyMap<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>;
 	/** The props of the slot outlets when no slots are declared, and the name of one with a dynamic name, hoisted. */
 	slotVars: ReadonlyMap<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>;
-	/** The variables whose types the attributes that fall through to the root take. */
-	inheritedAttrVars: ReadonlySet<string>;
+	/** The types that the attributes that fall through to the root take. */
+	inheritedAttrTypes: ReadonlySet<string>;
 }
 
 export interface TemplateCodegenOptions {
@@ -61,7 +61,7 @@ function generate(options: TemplateCodegenOptions) {
 	const vars: TemplateVars = {
 		componentInstanceVars: ctx.componentInstanceVars,
 		slotVars: ctx.slotVars,
-		inheritedAttrVars: ctx.inheritedAttrVars,
+		inheritedAttrTypes: ctx.inheritedAttrTypes,
 	};
 	return {
 		codes,

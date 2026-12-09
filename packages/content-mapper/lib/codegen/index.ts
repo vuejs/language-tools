@@ -166,8 +166,8 @@ function useCodegen(
 			};
 		},
 		fallthroughAttrsType() {
-			const attrVars = [...getTemplateVars()?.inheritedAttrVars ?? []];
-			return attrVars.length ? attrVars.map(name => `typeof ${name}`).join(` & `) : undefined;
+			const attrTypes = [...getTemplateVars()?.inheritedAttrTypes ?? []];
+			return attrTypes.length ? attrTypes.join(` & `) : undefined;
 		},
 	};
 	// each snapshot creates the plugins of the file in order, so that they take the same names
