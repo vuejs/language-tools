@@ -149,7 +149,7 @@ its `options` gets the same language server behavior.
 | `vapor` | `boolean` | `false` | Enable Vapor mode for all Vue SFCs. |
 | `checkRequiredFallthroughAttributes` | `boolean` | `false` | Check required fallthrough attributes, in the components that turn on [`fallthroughAttributes`](#comment-options). |
 | `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
-| `dataAttributes` | `string[]` | `[]` | Attribute patterns allowed on native elements and components. Components still check the types of matching declared props. |
+| `dataAttributes` | `string[]` | `["data-*"]` | Attribute patterns allowed on native elements and components. Components still check the types of matching declared props. |
 | `htmlAttributes` | `string[]` | `['aria-*']` | Patterns of attributes that are HTML attributes on a component: the name keeps its casing, and the attribute is accepted when the component does not declare it. A prop the component declares under that name is still checked. |
 | `resolveStyleClassNames` | `boolean \| 'scoped'` | `'scoped'` | Resolve class names in styles. |
 

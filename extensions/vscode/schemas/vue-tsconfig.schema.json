@@ -98,7 +98,7 @@
 				},
 				"dataAttributes": {
 					"type": "array",
-					"default": [],
+					"default": ["data-*"],
 					"markdownDescription": "Attribute patterns allowed on native elements and components. Components still check the types of matching declared props."
 				},
 				"htmlAttributes": {

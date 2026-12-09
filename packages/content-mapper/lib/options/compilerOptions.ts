@@ -220,7 +220,7 @@ export function getDefaultCompilerOptions(
 	lib = 'vue',
 	typesRoot?: string,
 ): VueCompilerOptions {
-	const dataAttributes: string[] = [];
+	const dataAttributes = ['data-*'];
 	const htmlAttributes = ['aria-*'];
 
 	return {

@@ -2,7 +2,6 @@ exports[`content mapper full corpus 1`] = `
 [
   "test-workspace/tsc/#2225/main.vue(17,4): error TS2339: Property 'component' does not exist on type '{}'.",
   "test-workspace/tsc/#2588/main.vue(2,10): error TS2339: Property 'vTrack' does not exist on type '__VLS_BuiltInDirectives & GlobalDirectives'.",
-  "test-workspace/tsc/#2629/main.vue(2,7): error TS2353: Object literal may only specify known properties, and ''data-test-id'' does not exist in type 'HTMLAttributes & ReservedProps'.",
   "test-workspace/tsc/#2640/main.vue(2,4): error TS2559: Type '{ onTap: (...[$event]: any[]) => VNode<RendererNode, RendererElement, { [key: string]: any; }>; }' has no properties in common with type 'SVGAttributes & ReservedProps'.",
   "test-workspace/tsc/#2646/main.vue(2,6): error TS2339: Property 'foo' does not exist on type '{}'.",
   "test-workspace/tsc/#2678/main.vue(2,7): error TS2339: Property 'vTouch' does not exist on type '__VLS_BuiltInDirectives & GlobalDirectives'.",
