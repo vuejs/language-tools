@@ -1,8 +1,8 @@
+import * as CompilerDOM from '@vue/compiler-dom';
 import type { SFCParseResult } from '@vue/compiler-sfc';
+import { setInnerLocs } from '../template/utils';
 import type { VueLanguagePlugin } from '../types';
-
-const sfcBlockRE = /<(script|style)\b([\s\S]*?)>([\s\S]*?)<\/\1>/g;
-const langRE = /\blang\s*=\s*(['"]?)(\S*)\b\1/;
+import { forEachElementNode } from '../utils/forEachTemplateNode';
 
 const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 	return {
@@ -42,45 +42,50 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 
 			let templateContent = content;
 
-			for (const match of content.matchAll(sfcBlockRE)) {
-				const matchText = match[0];
-				const tag = match[1];
-				const attrs = match[2]!;
-				const lang = attrs.match(langRE)?.[2];
-				const content = match[3]!;
-				const contentStart = match.index + matchText.indexOf(content);
+			// the blocks are the elements of the page as the parser reads it; the template compiler reports its errors
+			const ast = CompilerDOM.parse(content, { comments: true, onError() {} });
+			setInnerLocs(ast, content);
 
-				if (tag === 'style') {
+			for (const node of forEachElementNode(ast)) {
+				if (node.tag !== 'script' && node.tag !== 'style') {
+					continue;
+				}
+				const attrs = new Map(
+					node.props
+						.filter(prop => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE)
+						.map(prop => [prop.name, prop.value?.content]),
+				);
+				const lang = attrs.get('lang');
+				const { loc, innerLoc } = node;
+				const blockLoc = {
+					start: { column: -1, line: -1, offset: innerLoc!.start.offset },
+					end: { column: -1, line: -1, offset: innerLoc!.end.offset },
+					source: innerLoc!.source,
+				};
+
+				if (node.tag === 'style') {
 					sfc.descriptor.styles.push({
 						attrs: {},
-						content,
-						loc: {
-							start: { column: -1, line: -1, offset: contentStart },
-							end: { column: -1, line: -1, offset: contentStart + content.length },
-							source: content,
-						},
+						content: innerLoc!.source,
+						loc: blockLoc,
 						type: 'style',
 						lang,
 					});
 				}
 				// ignore `<script src="...">`
-				else if (tag === 'script' && !attrs.includes('src=')) {
-					let type: 'script' | 'scriptSetup' = attrs.includes('type=') ? 'scriptSetup' : 'script';
+				else if (!attrs.has('src')) {
+					const type: 'script' | 'scriptSetup' = attrs.has('type') ? 'scriptSetup' : 'script';
 					sfc.descriptor[type] = {
 						attrs: {},
-						content,
-						loc: {
-							start: { column: -1, line: -1, offset: contentStart },
-							end: { column: -1, line: -1, offset: contentStart + content.length },
-							source: content,
-						},
+						content: innerLoc!.source,
+						loc: blockLoc,
 						type: 'script',
 						lang,
 					};
 				}
 
-				templateContent = templateContent.slice(0, match.index) + ' '.repeat(matchText.length)
-					+ templateContent.slice(match.index + matchText.length);
+				templateContent = templateContent.slice(0, loc.start.offset) + ' '.repeat(loc.end.offset - loc.start.offset)
+					+ templateContent.slice(loc.end.offset);
 			}
 
 			sfc.descriptor.template = {

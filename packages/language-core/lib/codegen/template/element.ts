@@ -355,8 +355,6 @@ export function* generateElement(
 	}
 	else {
 		yield* generatePropertyAccess(
-			options,
-			ctx,
 			node.tag,
 			tagOffset,
 			codeFeatures.withoutHighlightAndCompletion,
@@ -366,8 +364,6 @@ export function* generateElement(
 		yield `, `;
 		yield names.intrinsics;
 		yield* generatePropertyAccess(
-			options,
-			ctx,
 			node.tag,
 			endTagOffset,
 			codeFeatures.withoutHighlightAndCompletion,
@@ -488,14 +484,14 @@ function* generateFailedExpressions(
 	ctx: TemplateCodegenContext,
 	failedPropExps: FailedPropExpressions[],
 ): Generator<Code> {
-	for (const { node, prefix, suffix } of failedPropExps) {
+	for (const { code, offset, prefix, suffix } of failedPropExps) {
 		yield* generateInterpolation(
 			options,
 			ctx,
 			options.template,
 			codeFeatures.all,
-			node.loc.source,
-			node.loc.start.offset,
+			code,
+			offset,
 			prefix,
 			suffix,
 		);

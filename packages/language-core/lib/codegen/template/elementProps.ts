@@ -14,10 +14,12 @@ import { generateModifiers } from './elementDirectives';
 import { generateEventArg, generateEventExpression, getEventArgName } from './elementEvents';
 import type { TemplateCodegenOptions } from './index';
 import { generateIdentifier, generateInterpolation } from './interpolation';
-import { generateObjectProperty } from './objectProperty';
+import { generateDynamicObjectProperty, generateObjectProperty, getDynamicArgExpression } from './objectProperty';
 
+/** An expression whose code is generated after the element, where it takes no type from it: its code and offset. */
 export interface FailedPropExpressions {
-	node: CompilerDOM.SimpleExpressionNode;
+	code: string;
+	offset: number;
 	prefix: string;
 	suffix: string;
 }
@@ -42,8 +44,7 @@ export function* generateElementProps(
 		) {
 			if (
 				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-				&& !prop.arg.loc.source.startsWith('[')
-				&& !prop.arg.loc.source.endsWith(']')
+				&& prop.arg.isStatic
 			) {
 				if (!isComponent) {
 					yield `...{ `;
@@ -67,17 +68,31 @@ export function* generateElementProps(
 			else if (
 				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-				&& prop.arg.loc.source.startsWith('[')
-				&& prop.arg.loc.source.endsWith(']')
+				&& !prop.arg.isStatic
 			) {
-				failedPropExps?.push({ node: prop.arg, prefix: `(`, suffix: `)` });
-				failedPropExps?.push({ node: prop.exp, prefix: `() => {`, suffix: `}` });
+				failedPropExps?.push({
+					code: `[${getDynamicArgExpression(prop.arg)}]`,
+					offset: prop.arg.loc.start.offset,
+					prefix: `(`,
+					suffix: `)`,
+				});
+				failedPropExps?.push({
+					code: prop.exp.loc.source,
+					offset: prop.exp.loc.start.offset,
+					prefix: `() => {`,
+					suffix: `}`,
+				});
 			}
 			else if (
 				!prop.arg
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
-				failedPropExps?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
+				failedPropExps?.push({
+					code: prop.exp.loc.source,
+					offset: prop.exp.loc.start.offset,
+					prefix: `(`,
+					suffix: `)`,
+				});
 			}
 		}
 	}
@@ -107,7 +122,12 @@ export function* generateElementProps(
 				|| options.vueCompilerOptions.isDataAttribute(propName)
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
-					failedPropExps?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
+					failedPropExps?.push({
+						code: prop.exp.loc.source,
+						offset: prop.exp.loc.start.offset,
+						prefix: `(`,
+						suffix: `)`,
+					});
 				}
 				continue;
 			}
@@ -139,10 +159,11 @@ export function* generateElementProps(
 				prop.loc.end.offset,
 				codeFeatures.verification,
 			);
-			if (prop.arg) {
+			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
+				yield* generateDynamicObjectProperty(options, ctx, prop.arg, features);
+			}
+			else if (prop.arg) {
 				yield* generateObjectProperty(
-					options,
-					ctx,
 					shouldCamelizeDomProp ? staticArg.loc.source : propName,
 					prop.arg.loc.start.offset,
 					features,
@@ -181,7 +202,7 @@ export function* generateElementProps(
 						? `[${names.tryAsConstant}(\`\${${prop.arg.content}}Modifiers\`)]`
 						: camelize(propName) + `Modifiers`
 					: `modelModifiers`;
-				yield* generateModifiers(options, ctx, prop, propertyName);
+				yield* generateModifiers(prop, propertyName);
 				yield newLine;
 			}
 		}
@@ -212,8 +233,6 @@ export function* generateElementProps(
 			}
 			else {
 				yield* generateObjectProperty(
-					options,
-					ctx,
 					prop.name,
 					prop.loc.start.offset,
 					features,
@@ -242,7 +261,12 @@ export function* generateElementProps(
 			&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 		) {
 			if (prop.exp.loc.source === '$attrs') {
-				failedPropExps?.push({ node: prop.exp, prefix: `(`, suffix: `)` });
+				failedPropExps?.push({
+					code: prop.exp.loc.source,
+					offset: prop.exp.loc.start.offset,
+					prefix: `(`,
+					suffix: `)`,
+				});
 			}
 			else {
 				const boundary = yield* Boundary.start(

@@ -135,8 +135,6 @@ function* generateSlotsType(
 			yield `${newLine}& { `;
 			if (slot.name && slot.offset !== undefined) {
 				yield* generateObjectProperty(
-					options,
-					ctx,
 					slot.name,
 					slot.offset,
 					codeFeatures.navigation,
@@ -200,8 +198,6 @@ function* generateTemplateRefsType(
 				}
 				yield `{ `;
 				yield* generateObjectProperty(
-					options,
-					ctx,
 					name,
 					offset,
 					codeFeatures.navigation,
