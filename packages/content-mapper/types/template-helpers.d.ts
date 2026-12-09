@@ -52,9 +52,15 @@ declare global {
 		: T extends (props: infer P, ...args: any) => any ? P
 		: {};
 	// The instance of a Vapor component, which Vue marks with `vapor: true`, has its slots and emit as `slots` and
-	// `emit`, and a template ref of it receives what it exposes, not the instance.
-	type __VLS_FunctionalComponent<T, P = {}> = (
-		props: (T extends { $props: infer Props } ? Props : {}) & P,
+	// `emit`, and a template ref of it receives what it exposes, not the instance. The props are taken as
+	// `__VLS_NotWeak`, but kept as they are in `__ctx`, which the props of the component are read from: the index
+	// signature would otherwise reach the attributes a fallthrough root sets, through `keyof`.
+	type __VLS_FunctionalComponent<T, P = {}> = __VLS_FunctionalComponentOf<
+		T,
+		(T extends { $props: infer Props } ? Props : {}) & P
+	>;
+	type __VLS_FunctionalComponentOf<T, Props> = (
+		props: __VLS_NotWeak<Props>,
 		ctx?: any,
 	) => {
 		__ctx?: {
@@ -65,10 +71,15 @@ declare global {
 			emit?: T extends { vapor: true; emit: infer Emit } ? Emit
 				: T extends { $emit: infer Emit } ? Emit
 				: {};
-			props?: typeof props;
+			props?: Props;
 			expose?: (exposed: T extends { vapor: true; exposeProxy: infer Exposed } ? NonNullable<Exposed> : T) => void;
 		};
 	};
+	// A props type whose every member is optional is a "weak type": an object sharing none of its members is rejected
+	// (TS2559), a check that the spread of a fallthrough attribute does not escape, unlike the excess property check.
+	// The symbol index signature breaks the weakness without accepting another attribute name. A props type of no
+	// members is left alone: it already accepts any object, and the signature would make it reject one.
+	type __VLS_NotWeak<P> = [keyof P] extends [never] ? P : P & { [key: symbol]: unknown };
 	// https://github.com/vuejs/core/blob/245230e135152900189f13a4281302de45fdcfaa/packages/shared/src/globalsAllowList.ts
 	type __VLS_Globals =
 		& Pick<
