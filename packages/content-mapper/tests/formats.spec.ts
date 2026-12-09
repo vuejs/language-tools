@@ -136,3 +136,13 @@ test('reads a petite-vue page as a template over the file and its blocks at the 
 	assert.deepStrictEqual(tags(content, sfc.scriptSetup), ['<script type="module">', 'const a = 1;', '</script>']);
 	assert.deepStrictEqual(tags(content, sfc.styles[0]), ['<style>', '', '</style>']);
 });
+
+test('reads the blocks of a petite-vue page as the parser reads its elements', () => {
+	const parse = (content: string) => petiteVueParser.parse('/a.html', content)!;
+
+	assert.strictEqual(parse(`<script data-x="a>b">const x = 1</script>`).script?.content, 'const x = 1');
+	assert.strictEqual(parse(`<script data-src="cdn">const x = 1</script>`).script?.content, 'const x = 1');
+	assert.strictEqual(parse(`<!-- <script>const x = 1</script> -->`).script, undefined);
+	assert.strictEqual(parse(`<script data-lang="coffee" type="module">const x = 1</script>`).scriptSetup?.lang, 'js');
+	assert.strictEqual(parse(`<style data-lang="scss">a {}</style>`).styles[0]?.lang, 'css');
+});

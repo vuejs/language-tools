@@ -1,7 +1,7 @@
+import * as CompilerDOM from '@vue/compiler-dom';
+import { setInnerLocs } from '../template/compileTemplate';
+import { forEachElementNode } from '../template/forEachTemplateNode';
 import type { VueFormat, VueFormatBlock, VueFormatResult } from '../types';
-
-const sfcBlockRE = /<(script|style)\b([\s\S]*?)>([\s\S]*?)<\/\1>/g;
-const langRE = /\blang\s*=\s*(['"]?)(\S*)\b\1/;
 
 /**
  * Treats a file as a petite-vue HTML page: `<script>` / `<style>` blocks are lifted out and the
@@ -20,29 +20,38 @@ export const petiteVueParser: VueFormat = {
 			customBlocks: [],
 		};
 
+		// the blocks are the elements of the page as the parser reads it; the template compiler reports its errors
+		const ast = CompilerDOM.parse(content, { comments: true, onError() {} });
+		setInnerLocs(ast, content);
+
 		let templateContent = content;
 
-		for (const match of content.matchAll(sfcBlockRE)) {
-			const matchText = match[0];
-			const tag = match[1]!;
-			const attrs = match[2]!;
-			const blockContent = match[3]!;
+		for (const node of forEachElementNode(ast)) {
+			if (node.tag !== 'script' && node.tag !== 'style') {
+				continue;
+			}
+			const attrs = new Map(
+				node.props
+					.filter(prop => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE)
+					.map(prop => [prop.name, prop.value?.content]),
+			);
+			const { loc, innerLoc } = node;
 			const block: VueFormatBlock = {
-				content: blockContent,
-				offset: match.index + `<${tag}${attrs}>`.length,
-				lang: attrs.match(langRE)?.[2] ?? (tag === 'style' ? 'css' : 'js'),
-				element: { start: match.index, end: match.index + matchText.length },
+				content: innerLoc!.source,
+				offset: innerLoc!.start.offset,
+				lang: attrs.get('lang') ?? (node.tag === 'style' ? 'css' : 'js'),
+				element: { start: loc.start.offset, end: loc.end.offset },
 			};
 
-			if (tag === 'style') {
+			if (node.tag === 'style') {
 				result.styles.push(block);
 			}
-			else if (tag === 'script' && !attrs.includes('src=')) {
-				result[attrs.includes('type=') ? 'scriptSetup' : 'script'] = block;
+			else if (!attrs.has('src')) {
+				result[attrs.has('type') ? 'scriptSetup' : 'script'] = block;
 			}
 
-			templateContent = templateContent.slice(0, match.index) + ' '.repeat(matchText.length)
-				+ templateContent.slice(match.index + matchText.length);
+			templateContent = templateContent.slice(0, loc.start.offset) + ' '.repeat(loc.end.offset - loc.start.offset)
+				+ templateContent.slice(loc.end.offset);
 		}
 
 		result.template = { content: templateContent, offset: 0, lang: 'html' };
