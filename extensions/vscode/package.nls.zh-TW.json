@@ -3,7 +3,7 @@
 	"configuration.trace.server": "追蹤 VS Code 和 Vue 語言伺服器之間的通訊。",
 	"configuration.server.path": "`@vue/language-server` 模組的路徑。如果未設定，伺服器將從擴充功能的捆綁包中載入。",
 	"configuration.server.includeLanguages": "配置擴充功能應該啟動的語言類型。",
-	"configuration.server.excludeStyleLanguages": "內建 CSS 服務不處理的樣式語言（`<style>` 區塊的 `lang`，例如 `scss`、`less`、`postcss` 或 `css`）。當由其他語言伺服器處理這些區塊時使用。對於被排除的語言，內建 CSS 服務在這些區塊中不提供任何功能：自動完成、暫留提示、診斷、導覽、重新命名、連結、色彩、摺疊和格式化。這些區塊的格式化需由其他工具完成。樣式中的 `v-bind()`、範本類別與樣式區塊之間的連結以及 Emmet 仍然可用。變更後需重新啟動擴充功能主機才能生效。",
+	"configuration.server.excludeStyleLanguages": "內建 CSS 服務不處理的樣式語言（`<style>` 區塊的 `lang`，例如 `scss`、`less`、`postcss` 或 `css`）。當由其他語言伺服器處理這些區塊時使用。對於被排除的語言，內建 CSS 服務在這些區塊中不提供任何功能：自動完成、暫留提示、診斷、導覽、重新命名、連結、色彩、摺疊和格式化。這些區塊的格式化需由其他工具完成。樣式中的 `v-bind()`、範本類別與樣式區塊之間的連結以及 Emmet 仍然可用。",
 	"configuration.codeActions.askNewComponentName": "提取元件時詢問新元件名稱。",
 	"configuration.suggest.componentNameCasing": "首選元件名稱格式。",
 	"configuration.suggest.propNameCasing": "首選屬性名稱格式。",

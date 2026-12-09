@@ -3,7 +3,7 @@
 	"configuration.trace.server": "VS Code と Vue 言語サーバー間の通信をトレースします。",
 	"configuration.server.path": "`@vue/language-server` モジュールへのパス。設定しない場合、拡張機能にバンドルされたサーバーが読み込まれます。",
 	"configuration.server.includeLanguages": "拡張機能を有効にする言語を指定します。",
-	"configuration.server.excludeStyleLanguages": "組み込みの CSS サービスで処理しないスタイル言語（`<style>` ブロックの `lang`。例: `scss`、`less`、`postcss`、`css`）。別の言語サーバーがこれらのブロックを処理する場合に使用します。除外した言語のブロックでは、組み込みの CSS サービスは何も提供しません（補完、ホバー、診断、ナビゲーション、名前の変更、リンク、カラー、折りたたみ、フォーマット）。これらのブロックのフォーマットは別のツールで行ってください。スタイル内の `v-bind()`、テンプレートのクラスとスタイルブロック間のリンク、Emmet は引き続き動作します。変更を適用するには拡張機能ホストを再起動してください。",
+	"configuration.server.excludeStyleLanguages": "組み込みの CSS サービスで処理しないスタイル言語（`<style>` ブロックの `lang`。例: `scss`、`less`、`postcss`、`css`）。別の言語サーバーがこれらのブロックを処理する場合に使用します。除外した言語のブロックでは、組み込みの CSS サービスは何も提供しません（補完、ホバー、診断、ナビゲーション、名前の変更、リンク、カラー、折りたたみ、フォーマット）。これらのブロックのフォーマットは別のツールで行ってください。スタイル内の `v-bind()`、テンプレートのクラスとスタイルブロック間のリンク、Emmet は引き続き動作します。",
 	"configuration.codeActions.askNewComponentName": "コンポーネントを抽出する時に新しいコンポーネント名を尋ねます。",
 	"configuration.suggest.componentNameCasing": "コンポーネント名の命名規則。",
 	"configuration.suggest.propNameCasing": "属性名の命名規則。",

@@ -118,7 +118,6 @@ export = defineExtension(() => {
 		watch(() => [
 			config.server.path,
 			config.server.includeLanguages,
-			config.server.excludeStyleLanguages,
 		], async () => {
 			const reload = await vscode.window.showInformationMessage(
 				'Please restart extension host to apply the new server settings.',
@@ -239,7 +238,6 @@ function launch(serverPath: string) {
 			documentSelector: getIncludeLanguages(),
 			initializationOptions: {
 				contentMappers: inferredContentMappers,
-				excludeStyleLanguages: config.server.excludeStyleLanguages,
 			},
 			markdown: {
 				isTrusted: true,

@@ -27,11 +27,11 @@ vue-language-server --stdio
 vue-language-server --version
 ```
 
-## Initialization Options
+## Settings
 
-The server reads these options from `initializationOptions` of the LSP `initialize` request. It reads them only at start, so a change needs a server restart.
+The server reads settings from the client with the LSP `workspace/configuration` request when a request needs them, so a change applies to the next request without a restart. It keeps an answer only until the client sends `workspace/didChangeConfiguration`.
 
-### `excludeStyleLanguages`
+### `vue.server.excludeStyleLanguages`
 
 - Type: `string[]`
 - Default: `[]`
@@ -40,15 +40,7 @@ Style languages (the `lang` of `<style>` blocks, for example `scss`, `less`, `po
 
 For an excluded language, the built-in CSS service gives nothing in those blocks: completion, hover, diagnostics, navigation, rename, links, colors, folding and formatting. Formatting of those blocks is then the job of another tool. `v-bind()` in styles, the links between template classes and style blocks, and Emmet stay. Each value is its own language: `scss` does not include `postcss`.
 
-```json
-{
-	"initializationOptions": {
-		"excludeStyleLanguages": ["scss"]
-	}
-}
-```
-
-In VS Code, use the `vue.server.excludeStyleLanguages` setting.
+A client answers the `workspace/configuration` request for the section `vue.server.excludeStyleLanguages` with the list, for example `["scss"]`. In VS Code, this is the `vue.server.excludeStyleLanguages` setting.
 
 ## Editor Integration
 
