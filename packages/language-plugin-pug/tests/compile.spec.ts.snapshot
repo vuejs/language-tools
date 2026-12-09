@@ -12,6 +12,11 @@ exports[`pug template compiler > gives the locations of \"div #[span x] y\" 1`] 
       13
     ],
     [
+      "root.children.0.children.0.innerLoc",
+      11,
+      12
+    ],
+    [
       "root.children.0.children.1.loc",
       13,
       15
@@ -19,6 +24,11 @@ exports[`pug template compiler > gives the locations of \"div #[span x] y\" 1`] 
     [
       "root.children.0.loc",
       0,
+      15
+    ],
+    [
+      "root.children.0.innerLoc",
+      6,
       15
     ],
     [
@@ -96,6 +106,11 @@ exports[`pug template compiler > gives the locations of \"div(class=\\\"a\\\" :t
       61
     ],
     [
+      "root.children.0.children.0.innerLoc",
+      47,
+      58
+    ],
+    [
       "root.children.0.children.1.loc",
       61,
       75
@@ -116,8 +131,18 @@ exports[`pug template compiler > gives the locations of \"div(class=\\\"a\\\" :t
       75
     ],
     [
+      "root.children.0.children.1.branches.0.children.0.innerLoc",
+      74,
+      75
+    ],
+    [
       "root.children.0.loc",
       0,
+      75
+    ],
+    [
+      "root.children.0.innerLoc",
+      42,
       75
     ],
     [
@@ -147,6 +172,11 @@ exports[`pug template compiler > gives the locations of \"div(disabled)\" 1`] = 
     [
       "root.children.0.loc",
       0,
+      13
+    ],
+    [
+      "root.children.0.innerLoc",
+      13,
       13
     ],
     [
@@ -199,6 +229,11 @@ exports[`pug template compiler > gives the locations of \"div.foo(class=\\\"bar\
       20
     ],
     [
+      "root.children.0.innerLoc",
+      20,
+      20
+    ],
+    [
       "root.loc",
       0,
       20
@@ -223,8 +258,18 @@ exports[`pug template compiler > gives the locations of \"div\\n  p(v-if)\" 1`] 
       13
     ],
     [
+      "root.children.0.children.0.branches.0.children.0.innerLoc",
+      13,
+      13
+    ],
+    [
       "root.children.0.loc",
       0,
+      13
+    ],
+    [
+      "root.children.0.innerLoc",
+      6,
       13
     ],
     [
@@ -275,6 +320,11 @@ exports[`pug template compiler > gives the locations of \"template(#default=\\\"
     [
       "root.children.0.loc",
       0,
+      38
+    ],
+    [
+      "root.children.0.innerLoc",
+      31,
       38
     ],
     [
@@ -337,8 +387,18 @@ exports[`pug template compiler > gives the locations of \"ul\\n  li(v-for=\\\"it
       53
     ],
     [
+      "root.children.0.children.0.children.0.innerLoc",
+      43,
+      53
+    ],
+    [
       "root.children.0.loc",
       0,
+      53
+    ],
+    [
+      "root.children.0.innerLoc",
+      5,
       53
     ],
     [

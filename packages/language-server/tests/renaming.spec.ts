@@ -641,6 +641,26 @@ import { options } from './constants';
 	);
 });
 
+test('#6472', async () => {
+	// renaming the variable leaves the tag of the void `<input>` and its declaration alone
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
+const input = '';
+</script>
+<template>
+<input :value="inp|ut">
+</template>`,
+		),
+		[
+			'tsconfigProject/fixture.vue:1:6-1:11 -> NEW',
+			'tsconfigProject/fixture.vue:4:15-4:20 -> NEW',
+		],
+	);
+});
+
 test('Narrowed setup binding', async () => {
 	// the declaration, the reads of the template (one in a closure), and the read of the style
 	const content = `<script setup lang="ts">

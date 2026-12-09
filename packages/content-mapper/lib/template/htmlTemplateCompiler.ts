@@ -75,6 +75,9 @@ export const htmlTemplateCompiler: TemplateCompiler = {
 							return false;
 						}
 					}
+					if (!tryUpdateNodeLoc(node.innerLoc!)) {
+						return false;
+					}
 					for (const prop of node.props) {
 						if (!tryUpdateNode(prop)) {
 							return false;
