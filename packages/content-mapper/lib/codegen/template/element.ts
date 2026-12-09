@@ -71,15 +71,23 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
+	const shouldInheritAttrs = hasVBindAttrs(options, node);
+	// The attributes that fall through to a `<component :is>` root are those of what it renders, as Vue's
+	// `resolveDynamicComponent` resolves its value. Elsewhere the value is taken as it is: checking the attributes of
+	// every such element against what it may render costs every file, for a check nobody asked for.
+	const resolvesIs = (isDynamicComponent || staticIs !== undefined) && shouldInheritAttrs
+		&& !!options.slots.fallthroughAttrs;
 
 	if (staticIs !== undefined) {
-		yield `const ${componentVar} = ${names.resolveDynamicComponent}(${names.components}, ${names.intrinsics}, ${
-			JSON.stringify(staticIs)
-		})${endOfLine}`;
+		yield `const ${componentVar} = `;
+		yield resolvesIs
+			? `${names.resolveDynamicComponent}(${names.components}, ${names.intrinsics}, ${JSON.stringify(staticIs)})`
+			: JSON.stringify(staticIs);
+		yield endOfLine;
 	}
 	else if (isExpression) {
 		yield `const ${componentVar} = `;
-		if (isDynamicComponent) {
+		if (resolvesIs) {
 			yield `${names.resolveDynamicComponent}(${names.components}, ${names.intrinsics}, `;
 		}
 		yield* generateInterpolation(
@@ -94,7 +102,7 @@ export function* generateComponent(
 			`(`,
 			`)`,
 		);
-		if (isDynamicComponent) {
+		if (resolvesIs) {
 			yield `)`;
 		}
 		if (endTagOffset !== undefined) {
@@ -257,8 +265,6 @@ export function* generateComponent(
 		yield `>`;
 		yield boundary.end();
 	}
-
-	const shouldInheritAttrs = hasVBindAttrs(options, node);
 
 	yield `(`;
 	const boundary2 = yield* Boundary.start(options.template, startTagOffset, startTagOffset + tag.length, {

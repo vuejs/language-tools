@@ -254,25 +254,34 @@ declare global {
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
 		: __VLS_FunctionalComponent<{}>;
-	// What `<component :is>` renders for each member of its value, as Vue's `resolveDynamicComponent` resolves it: a
-	// string names a registered component, by itself, camelized or capitalized, else a native element, which takes its
-	// attributes as props, by their names and camelized, as the template writes the attributes of a component. Any other
-	// string, a component and anything else are left as they are.
+	// What a `<component :is>` root renders, as Vue's `resolveDynamicComponent` resolves its value: a string names a
+	// registered component, by itself, camelized or capitalized, else a native element. The elements of all string
+	// members are one target that takes the attributes of any of them, as the one that renders does: not a union of
+	// targets, which a call would check against the attributes of all of them. A string whose element is not known,
+	// such as `string`, makes that target `any`. A component and anything else are left as they are.
 	function __VLS_resolveDynamicComponent<T, Components, Elements>(
 		components: Components,
 		elements: Elements,
 		value: T,
-	): __VLS_ResolveDynamicComponent<T, Components, Elements>;
-	type __VLS_ResolveDynamicComponent<T, Components, Elements> = T extends string
+	):
+		| __VLS_ResolveComponentName<T, Components, Elements>
+		| __VLS_ElementsComponent<Elements, __VLS_ElementName<T, Components, Elements>>;
+	type __VLS_ResolveComponentName<T, Components, Elements> = T extends string
 		? T extends keyof Components ? Components[T]
 		: __VLS_Camelize<T> extends keyof Components ? Components[__VLS_Camelize<T>]
 		: Capitalize<__VLS_Camelize<T>> extends keyof Components ? Components[Capitalize<__VLS_Camelize<T>>]
-		: T extends keyof Elements ? __VLS_ElementComponent<
-				Elements[T] & { [K in keyof Elements[T] as K extends string ? __VLS_Camelize<K> : never]: Elements[T][K] }
-			>
+		: T extends keyof Elements ? never
 		: T
 		: T;
-	// A native element as a component: its props are its attributes, kept as they are in `__ctx` (see
+	type __VLS_ElementName<T, Components, Elements> = T extends string ? T extends keyof Components ? never
+		: __VLS_Camelize<T> extends keyof Components ? never
+		: Capitalize<__VLS_Camelize<T>> extends keyof Components ? never
+		: T extends keyof Elements ? T
+		: never
+		: never;
+	type __VLS_ElementsComponent<Elements, Tags extends keyof Elements> = [Tags] extends [never] ? never
+		: __VLS_ElementComponent<Elements[Tags]>;
+	// Native elements as a component: its props are their attributes, kept as they are in `__ctx` (see
 	// `__VLS_FunctionalComponent`); its slots and instance are unknown.
 	type __VLS_ElementComponent<Attrs> = (props: __VLS_NotWeak<Attrs>, ctx?: any) => {
 		__ctx?: {

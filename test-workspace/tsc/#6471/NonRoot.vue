@@ -16,13 +16,5 @@ function onClick(event: MouseEvent) {
 		<component :is="condition ? PlainRoot : 'a'" href="x" />
 		<component :is="name" anything="x" />
 		<component is="button" disabled />
-		<!-- @vue-expect-error -->
-		<component :is="'button'" :disabled="{}" />
-		<!-- @vue-expect-error -->
-		<component is="button" :disabled="{}" />
-		<!-- @vue-expect-error -->
-		<component :is="'button'" not-an-attribute />
-		<!-- @vue-expect-error -->
-		<component :is="condition ? PlainRoot : 'a'" :href="1" />
 	</div>
 </template>
