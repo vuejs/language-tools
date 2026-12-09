@@ -14,32 +14,29 @@ type Node =
 	| CompilerDOM.AttributeNode
 	| CompilerDOM.DirectiveNode;
 
-const shouldAddSuffixRE = /(?<=<[^>/]+)$/;
-
 /** The compiler of the `html` and `md` templates, which updates the AST in place for most edits. */
 export const htmlTemplateCompiler: TemplateCompiler = {
 	compile(template, options) {
-		let addedSuffix = false;
-
-		// #4583
-		if (shouldAddSuffixRE.test(template)) {
-			template += '>';
-			addedSuffix = true;
+		const errors: CompilerDOM.CompilerError[] = [];
+		const ast = compileTemplate(template, { ...options, onError: error => errors.push(error) });
+		// #4583: the parser drops a tag that the template ends in, as while it is typed; closed, it is an element
+		if (errors.some(error => error.code === CompilerDOM.ErrorCodes.EOF_IN_TAG)) {
+			return { ast: compileTemplate(template + '>', options), addedSuffix: true };
 		}
-
-		return { ast: compileTemplate(template, options), addedSuffix };
+		// as the compiler does without an `onError`
+		const onError = options.onError ?? ((error: CompilerDOM.CompilerError) => {
+			throw error;
+		});
+		for (const error of errors) {
+			onError(error);
+		}
+		return { ast, addedSuffix: false };
 	},
 
 	update(oldResult, change) {
-		const newSource = oldResult.ast.source.slice(0, change.start)
-			+ change.newText
-			+ oldResult.ast.source.slice(change.end);
-
+		// whether the template still ends inside a tag is known from a parse
 		if (oldResult.addedSuffix) {
-			const originalTemplate = newSource.slice(0, -1); // remove added '>'
-			if (!shouldAddSuffixRE.test(originalTemplate)) {
-				return undefined;
-			}
+			return undefined;
 		}
 
 		const lengthDiff = change.newText.length - (change.end - change.start);

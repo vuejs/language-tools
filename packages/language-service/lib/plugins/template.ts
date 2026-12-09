@@ -18,7 +18,7 @@ import { loadModelModifiersData, loadTemplateData } from '../htmlData';
 import { format } from '../htmlFormatter';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { isInsideTemplateTag, resolveEmbeddedCode } from '../virtualCodeQueries';
 import { formatJSDoc, formatTable, supportsHtmlTable } from './template/componentHoverDocs';
 
 const EVENT_PROP_REGEX = /^on[A-Z]/;
@@ -131,7 +131,15 @@ export function create(
 							.map(tag => tag.name)
 							.filter(tag => !componentNames.has(tag) && !componentNames.has(capitalize(tag)));
 					}
-					return format(document, range, options, voidElements);
+					// the parse of the template tells where its tags are; without one, a range is left as it is
+					const template = info?.code.id === embeddedCodeIds.template ? info.root.ir.template : undefined;
+					return format(
+						document,
+						range,
+						options,
+						voidElements,
+						offset => !template || isInsideTemplateTag(template, offset),
+					);
 				};
 			}
 

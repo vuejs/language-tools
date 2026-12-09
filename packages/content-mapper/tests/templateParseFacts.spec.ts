@@ -1,5 +1,7 @@
+import { NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { htmlTemplateCompiler } from '../lib/template/htmlTemplateCompiler.js';
 import { createSource, generate } from './utils.ts';
 
 const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</script>\n`;
@@ -43,4 +45,16 @@ test('a dynamic argument whose `]` is not typed yet is a computed key of its con
 	assert.ok(!text.includes(`'[foo=': `));
 	assert.match(text, /\[ __VLS_unwrap\(foo, [^\n]*\)\[0\] \]: /);
 	assert.match(text, /\(\[ __VLS_unwrap\(foo, [^\n]*\)\[0\] \]\);/);
+});
+
+test('a template that ends inside a start tag gets the element of that tag', () => {
+	for (const template of [`<a href=/x`, `<div :a=x/y`, `<div /`, `<div`]) {
+		const { ast, addedSuffix } = htmlTemplateCompiler.compile(template, { onError() {} })!;
+
+		assert.strictEqual(addedSuffix, true, template);
+		assert.strictEqual(ast.children[0]?.type, NodeTypes.ELEMENT, template);
+	}
+	for (const template of [`<div></div>`, `{{ a <b`]) {
+		assert.strictEqual(htmlTemplateCompiler.compile(template, { onError() {} })!.addedSuffix, false, template);
+	}
 });

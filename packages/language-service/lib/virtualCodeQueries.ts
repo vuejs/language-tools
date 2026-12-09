@@ -1,5 +1,7 @@
 import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
+import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, type IR, type IRTemplate } from '@vue/content-mapper';
+import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
 import { URI } from 'vscode-uri';
 import type { TextEdit } from './requests';
 import type { VueVirtualCode } from './virtualCode';
@@ -67,14 +69,64 @@ export function getComponentTagAt(template: IRTemplate, offset: number) {
 		if (node.tagType !== 1) {
 			continue;
 		}
-		const starts = [node.loc.start.offset + 1];
-		if (!node.isSelfClosing && node.loc.source.endsWith(`</${node.tag}>`)) {
-			starts.push(node.loc.end.offset - node.tag.length - 1);
-		}
-		for (const start of starts) {
+		for (const start of getElementTagOffsets(node, template)) {
 			if (offset >= start && offset <= start + node.tag.length) {
 				return { element: node, start, end: start + node.tag.length };
 			}
 		}
+	}
+}
+
+/**
+ * Whether `offset` in the content of `template` lies inside a start tag, an end tag or a comment, after its first
+ * character: a range that starts there cuts it. A template that has no parse result, or an element whose content the
+ * template compiler does not locate, answers yes.
+ */
+export function isInsideTemplateTag(template: IRTemplate, offset: number) {
+	if (!template.ast) {
+		return true;
+	}
+	for (const node of forEachMarkupNode(template.ast)) {
+		const { loc } = node;
+		if (offset <= loc.start.offset || offset >= loc.end.offset) {
+			continue;
+		}
+		// NodeTypes.COMMENT
+		if (node.type === 3) {
+			return true;
+		}
+		const { innerLoc } = node;
+		if (!innerLoc || offset < innerLoc.start.offset || offset > innerLoc.end.offset) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function* forEachMarkupNode(
+	node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode,
+): Generator<CompilerDOM.ElementNode | CompilerDOM.CommentNode> {
+	switch (node.type) {
+		// NodeTypes.COMMENT
+		case 3:
+			yield node;
+			break;
+		// NodeTypes.ELEMENT
+		case 1:
+			yield node;
+		// NodeTypes.ROOT, IF_BRANCH, FOR
+		case 0:
+		case 10:
+		case 11:
+			for (const child of node.children) {
+				yield* forEachMarkupNode(child);
+			}
+			break;
+		// NodeTypes.IF
+		case 9:
+			for (const branch of node.branches) {
+				yield* forEachMarkupNode(branch);
+			}
+			break;
 	}
 }
