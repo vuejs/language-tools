@@ -2052,3 +2052,23 @@ async function prepareDocument(fileName: string, languageId: string, content: st
 	}
 	return document;
 }
+
+test('#6472', async () => {
+	// renaming the variable leaves the tag of the void `<input>` and its declaration alone
+	const result = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+const input = '';
+</script>
+<template>
+<input :value="inp|ut">
+</template>`,
+	);
+	assert.deepStrictEqual(toRanges(result.locs), [
+		{
+			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+			ranges: ['2:7-2:12', '5:16-5:21'],
+		},
+	]);
+});
