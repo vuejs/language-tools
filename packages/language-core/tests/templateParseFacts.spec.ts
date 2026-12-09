@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { NodeTypes } from '@vue/compiler-dom';
 import * as ts from 'typescript';
 import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
 
@@ -82,4 +83,13 @@ test('a dynamic argument whose `]` is not typed yet is a computed key of its con
 	assert.ok(!text.includes(`'[foo=': `));
 	assert.match(text, /^\[__VLS_unwrap\(foo, [^\n]*\)\[0\]\]: /m);
 	assert.match(text, /^\(\[__VLS_unwrap\(foo, [^\n]*\)\[0\]\]\);/m);
+});
+
+test('a template that ends inside a start tag gets the element of that tag', () => {
+	for (const template of [`<a href=/x`, `<div :a=x/y`, `<div /`, `<div`]) {
+		const root = getRoot(`<template>\n${template}\n</template>`);
+		const [child] = root.ir.template.ast.children;
+
+		assert.strictEqual(child?.type, NodeTypes.ELEMENT, template);
+	}
 });
