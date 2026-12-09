@@ -25,6 +25,10 @@ export function normalizeAttributeValue(node: CompilerDOM.TextNode) {
 	return [source, start.offset] as const;
 }
 
+// as the parser reads an end tag: its name may follow whitespace and runs to a whitespace or `>`, so `</div/>` names
+// `div/`
+const endTagRE = /^(\s*<\/\s*)([^\s>]+)[^>]*>$/;
+
 /**
  * The offsets in the content of `template` of the tag of `node` where the source writes it: of its start tag, and of
  * its end tag if it has one. None when the source does not write the tag, as the `div` that Pug adds to `.foo`.
@@ -37,10 +41,14 @@ export function getElementTagOffsets(
 	if (startTagOffset < 0) {
 		return [];
 	}
-	if (!node.isSelfClosing && template.lang === 'html') {
-		const endTagOffset = node.loc.start.offset + node.loc.source.lastIndexOf(node.tag);
-		if (endTagOffset > startTagOffset) {
-			return [startTagOffset, endTagOffset];
+	// a template compiled by a plugin of its own may not state where the content ends: no end tag is found then
+	if (template.lang === 'html' && node.innerLoc) {
+		// the parser ends an element after its content, at the end of its end tag if it has one: what lies between can
+		// only be that end tag, whose name is matched as the parser matches it
+		const contentEnd = node.innerLoc.end.offset;
+		const match = endTagRE.exec(template.content.slice(contentEnd, node.loc.end.offset));
+		if (match && match[2]!.toLowerCase() === node.tag.toLowerCase()) {
+			return [startTagOffset, contentEnd + match[1]!.length];
 		}
 	}
 	return [startTagOffset];
