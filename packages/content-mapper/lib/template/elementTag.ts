@@ -17,10 +17,11 @@ export function getElementTagOffsets(
 	if (startTagOffset < 0) {
 		return [];
 	}
-	if (template.lang === 'html') {
+	// a template compiled by a plugin of its own may not state where the content ends: no end tag is found then
+	if (template.lang === 'html' && node.innerLoc) {
 		// the parser ends an element after its content, at the end of its end tag if it has one: what lies between can
 		// only be that end tag, whose name is matched as the parser matches it
-		const contentEnd = node.innerLoc!.end.offset;
+		const contentEnd = node.innerLoc.end.offset;
 		const match = endTagRE.exec(template.content.slice(contentEnd, node.loc.end.offset));
 		if (match && match[2]!.toLowerCase() === node.tag.toLowerCase()) {
 			return [startTagOffset, contentEnd + match[1]!.length];
