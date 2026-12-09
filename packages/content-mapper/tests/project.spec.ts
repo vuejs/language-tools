@@ -117,6 +117,11 @@ const count: number = 'wrong';
 		assert.strictEqual(projectWide.inferred, unset.inferred);
 		assert.deepStrictEqual(projectWide.opened.optionDiagnostics!.map(({ path }) => path), [['fallthroughAttributes']]);
 		assert.ok(projectWide.opened.optionDiagnostics![0]!.messageText.includes('<!-- @fallthroughAttributes true -->'));
+		assert.ok(
+			projectWide.opened.optionDiagnostics![0]!.messageText.startsWith(
+				`Option 'fallthroughAttributes' can only be set per file.`,
+			),
+		);
 	});
 
 	test('applies mapper options on top of the tsconfig options', () => {

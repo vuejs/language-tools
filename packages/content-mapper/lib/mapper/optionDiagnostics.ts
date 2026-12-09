@@ -30,8 +30,12 @@ const removedOptions: Record<string, string> = {
 	skipTemplateCodegen: `The template is always generated and type-checked, so this option has no equivalent.`,
 	resolveStyleImports:
 		`Vue no longer reads CSS imports; \`<style module src>\` is always typed by importing its \`src\`, and CSS files are typed by CSS content mappers or declarations.`,
+};
+
+/** Options that only a file's own comment can set; a project-wide value is reported, not applied. */
+const perFileOptions: Record<string, string> = {
 	fallthroughAttributes:
-		`It is set per file: write \`<!-- @fallthroughAttributes true -->\` at the top of each component whose attributes fall through. Inferring them makes type checking slower as the types of a project grow, so the cost falls only on the components that ask for it.`,
+		`Write \`<!-- @fallthroughAttributes true -->\` at the top of each component whose attributes fall through. Inferring them makes type checking slower as the types of a project grow, so the cost falls only on the components that ask for it.`,
 };
 
 const formatMessage = `Option 'format' requires 'sfc', 'vitepress', 'petite-vue' or a format of a plugin.`;
@@ -84,6 +88,14 @@ export function toOptionDiagnostics(options: Record<string, unknown> | undefined
 			diagnostics.push({
 				path,
 				messageText: `Option '${key}' was removed in v4. ${removedOptions[key]}`,
+				code: OptionDiagnosticCode.RemovedOption,
+			});
+			continue;
+		}
+		if (key in perFileOptions) {
+			diagnostics.push({
+				path,
+				messageText: `Option '${key}' can only be set per file. ${perFileOptions[key]}`,
 				code: OptionDiagnosticCode.RemovedOption,
 			});
 			continue;
