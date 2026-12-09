@@ -88,16 +88,18 @@ type __VLS_TypePropsToOption<T> = {
 				),
 	);
 	// `Omit` for each member of a union: the attributes that fall through to a root of several possible tags or components
-	// are those of any of them, not only the ones all of them take.
+	// are those of any of them, not only the ones all of them take. The attributes of a root that takes any attribute
+	// have an index signature: `Omit` picks `Exclude<keyof T, K>`, whose `string` would take the place of every declared
+	// key, so their keys are mapped one by one; the others keep `Omit`, which costs less.
 	const OmitEach = defineHelper(
 		`__VLS_OmitEach`,
 		() =>
 			isTs
-				? `type __VLS_OmitEach<T, K extends keyof any> = T extends any ? Omit<T, K> : never${endOfLine}`
+				? `type __VLS_OmitEach<T, K extends keyof any> = T extends any ? string extends keyof T ? { [P in keyof T as P extends K ? never : P]: T[P]; } : Omit<T, K> : never${endOfLine}`
 				: jsGenericAlias(
 					`T, K extends keyof any`,
 					`__VLS_OmitEach`,
-					`T extends any ? Omit<T, K> : never`,
+					`T extends any ? string extends keyof T ? { [P in keyof T as P extends K ? never : P]: T[P] } : Omit<T, K> : never`,
 				),
 	);
 	const helpers = {

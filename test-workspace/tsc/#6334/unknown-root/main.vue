@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { exactType } from '../../shared';
+import GenericNonOptedRoot from './GenericNonOptedRoot.vue';
+import GenericOverGenericRoot from './GenericOverGenericRoot.vue';
 import GenericStringIs from './GenericStringIs.vue';
 import KnownUnionIs from './KnownUnionIs.vue';
 import NonOptedRoot from './NonOptedRoot.vue';
@@ -31,6 +33,20 @@ function onClick() {}
 	<NonOptedRoot :size="'1'" id="x" />
 	<!-- @vue-expect-error -->
 	<GenericStringIs :items="[1]" @pick="v => v.toUpperCase()" />
+
+	<!-- so are the props and emits that a root which does not declare its attributes declares -->
+	<!-- @vue-expect-error -->
+	<NonOptedRoot :count="'1'" />
+	<!-- @vue-expect-error -->
+	<NonOptedRoot @pick="(v: string) => v" />
+	<GenericNonOptedRoot :items="[1]" anything="x" />
+	<!-- @vue-expect-error -->
+	<GenericNonOptedRoot :items="[1]" :count="'1'" />
+	<!-- @vue-expect-error -->
+	<GenericNonOptedRoot :items="[1]" @pick="(v: string) => v" />
+	<GenericOverGenericRoot :items="['a']" anything="x" @update:model-value="v => exactType(v, {} as string)" />
+	<!-- @vue-expect-error -->
+	<GenericOverGenericRoot :items="['a']" :open="1" />
 
 	<!-- a root whose tags are known is checked against them -->
 	<KnownUnionIs href="x" type="button" @click="onClick" />
