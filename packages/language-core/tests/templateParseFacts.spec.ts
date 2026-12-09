@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as ts from 'typescript';
+import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+
+const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</script>\n`;
+
+function getRoot(source: string) {
+	const language = createLanguage<string>(
+		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
+		new Map(),
+		() => {},
+	);
+	return language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root as any;
+}
+
+function getScriptCode(source: string) {
+	const codes: any[] = [];
+	(function collect(embeddedCodes: any[] | undefined) {
+		for (const code of embeddedCodes ?? []) {
+			codes.push(code);
+			collect(code.embeddedCodes);
+		}
+	})(getRoot(source).embeddedCodes);
+	const code = codes.find(code => code.id.startsWith('script_'))!;
+	return { code, text: code.snapshot.getText(0, code.snapshot.getLength()) as string };
+}
+
+test('an empty block starts at the end of its start tag, whatever its attributes hold', () => {
+	for (const source of [`<template data-x="</"></template>`, `<script src="./a.ts" data-x="</"></script>`]) {
+		const root = getRoot(source);
+		const block = root.sfc.template ?? root.sfc.script;
+		const startTagEnd = source.indexOf('></') + 1;
+
+		assert.strictEqual(block.startTagEnd, startTagEnd, source);
+		assert.strictEqual(block.endTagStart, startTagEnd, source);
+	}
+});
+
+test('the name of a static slot maps to where its value is written', () => {
+	for (const [attribute, value] of [[`name="="`, `=`], [`name="a&amp;b"`, `a&amp;b`]] as const) {
+		const source = `<template><slot ${attribute}></slot></template>`;
+		const { code, text } = getScriptCode(source);
+		const generatedOffset = text.indexOf(`& { '`) + `& { '`.length;
+		const sourceOffsets = (code.mappings as any[]).flatMap(mapping =>
+			(mapping.generatedOffsets as number[])
+				.map((offset, i) => offset === generatedOffset ? mapping.sourceOffsets[i] : undefined)
+				.filter(offset => offset !== undefined)
+		);
+
+		assert.deepStrictEqual(sourceOffsets, [source.indexOf(value, source.indexOf(`"`))], attribute);
+	}
+});
+
+test('an event argument that ends in `]` is static: its handler is generated', () => {
+	const { text } = getScriptCode(setup + `<template><div @foo]="bar"></div></template>`);
+
+	assert.match(text, /'onFoo]': \(.*\bbar\b/);
+});
+
+test('an attribute named like a dynamic argument is a static property', () => {
+	for (const template of [`<div [foo]="x"></div>`, `<Comp [foo]="x" />`]) {
+		const { text } = getScriptCode(setup + `<template>${template}</template>`);
+
+		assert.ok(!text.includes(`__VLS_unwrap(foo`), template);
+		assert.ok(text.includes(`'[foo]': "x"`), template);
+	}
+});
+
+test('a static slot name written like a dynamic argument names the slot', () => {
+	const { text } = getScriptCode(
+		setup.replace('</script>', 'defineSlots<{}>();</script>') + `<template><slot name="[foo]"></slot></template>`,
+	);
+
+	assert.ok(!text.includes(`__VLS_unwrap(foo`));
+	assert.ok(text.includes(`__VLS_slots['[foo]']`));
+});
+
+test('a dynamic argument whose `]` is not typed yet is a computed key of its content', () => {
+	const { text } = getScriptCode(setup + `<template><div :[foo="x" @[foo="bar"></div></template>`);
+
+	assert.ok(!text.includes(`'[foo=': `));
+	assert.match(text, /^\[__VLS_unwrap\(foo, [^\n]*\)\[0\]\]: /m);
+	assert.match(text, /^\(\[__VLS_unwrap\(foo, [^\n]*\)\[0\]\]\);/m);
+});

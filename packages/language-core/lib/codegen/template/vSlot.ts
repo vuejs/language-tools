@@ -9,7 +9,7 @@ import { Boundary } from '../utils/boundary';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
-import { generateObjectProperty } from './objectProperty';
+import { generateDynamicObjectProperty, generateObjectProperty } from './objectProperty';
 import { generateTemplateChild } from './templateChild';
 
 export function* generateVSlot(
@@ -24,15 +24,12 @@ export function* generateVSlot(
 		yield `{${newLine}`;
 		yield `const { `;
 		if (slotDir.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && slotDir.arg.content) {
-			yield* generateObjectProperty(
-				options,
-				ctx,
-				slotDir.arg.loc.source,
-				slotDir.arg.loc.start.offset,
-				slotDir.arg.isStatic ? codeFeatures.withoutHighlight : codeFeatures.all,
-				false,
-				true,
-			);
+			if (slotDir.arg.isStatic) {
+				yield* generateObjectProperty(slotDir.arg.content, slotDir.arg.loc.start.offset, codeFeatures.withoutHighlight);
+			}
+			else {
+				yield* generateDynamicObjectProperty(options, ctx, slotDir.arg, codeFeatures.all, true);
+			}
 		}
 		else {
 			const boundary = yield* Boundary.start(

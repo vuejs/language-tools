@@ -100,24 +100,11 @@ export function isIgnoredEmptyBlock(block: SFCBlock) {
 
 function createBlock(node: ElementNode, source: string) {
 	const type = node.tag;
-	let { start, end } = node.loc;
-	let content = '';
-	if (node.children.length) {
-		start = node.children[0]!.loc.start;
-		end = node.children[node.children.length - 1]!.loc.end;
-		content = source.slice(start.offset, end.offset);
-	}
-	else {
-		const offset = node.loc.source.indexOf(`</`);
-		if (offset > -1) {
-			start = {
-				line: start.line,
-				column: start.column + offset,
-				offset: start.offset + offset,
-			};
-		}
-		end = Object.assign({}, start);
-	}
+	// the parser states where the content of a block starts, after its start tag; it ends with the last child, as the
+	// parser leaves the end of `innerLoc` at its start in a block that the file ends before it is closed
+	const start = node.innerLoc!.start;
+	const end = node.children.at(-1)?.loc.end ?? { ...start };
+	const content = source.slice(start.offset, end.offset);
 	const loc: SourceLocation = {
 		source: content,
 		start,

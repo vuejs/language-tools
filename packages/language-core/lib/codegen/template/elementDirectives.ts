@@ -41,7 +41,7 @@ export function* generateElementDirectives(
 			yield `(${names.nonNull}(null), `;
 			yield* generateValue(options, ctx, prop, false);
 			yield* generateArg(options, ctx, prop, false);
-			yield* generateModifiers(options, ctx, prop, 'modifiers', false);
+			yield* generateModifiers(prop, 'modifiers', false);
 			yield `)`;
 			yield boundary.end();
 			yield endOfLine;
@@ -61,7 +61,7 @@ export function* generateElementDirectives(
 			);
 			yield `${hookVar}(${names.nonNull}(null), { ...${names.directiveBindingRestFields}, `;
 			yield* generateArg(options, ctx, prop);
-			yield* generateModifiers(options, ctx, prop);
+			yield* generateModifiers(prop);
 			yield* generateValue(options, ctx, prop);
 			// Vue invokes hooks with all four arguments regardless of the declared
 			// arity; the trailing args are sized to the hook's own params, so generic
@@ -200,8 +200,6 @@ function* generateArg(
 }
 
 export function* generateModifiers(
-	options: TemplateCodegenOptions,
-	ctx: TemplateCodegenContext,
 	prop: CompilerDOM.DirectiveNode,
 	propertyName: string = 'modifiers',
 	asBindingProperty = true,
@@ -222,8 +220,6 @@ export function* generateModifiers(
 		yield `{ `;
 		for (const mod of modifiers) {
 			yield* generateObjectProperty(
-				options,
-				ctx,
 				mod.content,
 				mod.loc.start.offset,
 				codeFeatures.withoutHighlight,

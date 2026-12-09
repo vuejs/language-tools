@@ -40,7 +40,7 @@ export function* generateSlotOutlet(
 			let codes: Generator<Code> | Code[];
 			if (nameProp.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
 				const [content, offset] = normalizeAttributeValue(nameProp.value);
-				codes = generatePropertyAccess(options, ctx, content, offset, codeFeatures.navigationAndVerification);
+				codes = generatePropertyAccess(content, offset, codeFeatures.navigationAndVerification);
 			}
 			else if (
 				nameProp.type === CompilerDOM.NodeTypes.DIRECTIVE
@@ -129,7 +129,7 @@ export function* generateSlotOutlet(
 		) {
 			ctx.slots.push({
 				name: nameProp.value.content,
-				offset: nameProp.loc.start.offset + nameProp.loc.source.indexOf(nameProp.value.content, nameProp.name.length),
+				offset: normalizeAttributeValue(nameProp.value)[1],
 				tagRange: [startTagOffset, startTagOffset + node.tag.length],
 				propsVar: ctx.getHoistVariable(propsVar),
 			});
