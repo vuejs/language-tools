@@ -37,6 +37,32 @@ defineProps({
 	assert.deepStrictEqual(tokensAfter, tokensBefore);
 });
 
+test('the end tag of a component is its token, not a text that writes its name', async () => {
+	const server = await getLanguageServer();
+	const fileContent = `<script setup lang="ts">
+const Foo = {} as import('vue').DefineComponent;
+</script>
+
+<template><Foo>Foo</foo></template>
+`;
+	const document = await prepareDocument('semanticTokensEndTag.vue', 'vue', fileContent);
+	const { data } = (await server.vueserver.sendSemanticTokensRequest(document.uri))!;
+	const tokens: { offset: number; length: number; type: number }[] = [];
+	for (let i = 0, line = 0, character = 0; i < data.length; i += 5) {
+		character = data[i] ? data[i + 1]! : character + data[i + 1]!;
+		line += data[i]!;
+		tokens.push({ offset: document.offsetAt({ line, character }), length: data[i + 2]!, type: data[i + 3]! });
+	}
+	const templateStart = fileContent.indexOf('<template>');
+	const startTag = fileContent.indexOf('<Foo>') + 1;
+	const { type } = tokens.find(token => token.offset === startTag)!;
+
+	assert.deepStrictEqual(
+		tokens.filter(token => token.offset > templateStart && token.type === type).map(token => token.offset),
+		[startTag, fileContent.indexOf('</foo>') + 2],
+	);
+});
+
 async function prepareDocument(uriOrFileName: string | URI, languageId: string, content: string) {
 	const server = await getLanguageServer();
 	const uri = typeof uriOrFileName === 'string'

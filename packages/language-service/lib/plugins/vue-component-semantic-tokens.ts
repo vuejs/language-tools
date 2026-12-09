@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin, SemanticToken } from '@volar/language-service';
-import { forEachElementNode, hyphenateTag } from '@vue/language-core';
+import { forEachElementNode, getElementTagOffsets, hyphenateTag } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { resolveEmbeddedCode } from '../utils';
 
@@ -48,17 +48,9 @@ export function create(
 							continue;
 						}
 						if (components.has(node.tag) && !elements.has(node.tag)) {
-							let start = node.loc.start.offset;
-							if (template.lang === 'html') {
-								start += '<'.length;
-							}
-							componentSpans.push({
-								start,
-								length: node.tag.length,
-							});
-							if (template.lang === 'html' && !node.isSelfClosing) {
+							for (const tagOffset of getElementTagOffsets(node, template)) {
 								componentSpans.push({
-									start: node.loc.start.offset + node.loc.source.lastIndexOf(node.tag),
+									start: tagOffset,
 									length: node.tag.length,
 								});
 							}
