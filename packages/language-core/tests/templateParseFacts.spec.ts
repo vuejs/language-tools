@@ -1,8 +1,9 @@
+import { NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NodeTypes } from '@vue/compiler-dom';
 import * as ts from 'typescript';
 import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import * as fileHtml from '../lib/plugins/file-html.js';
 
 const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</script>\n`;
 
@@ -92,4 +93,19 @@ test('a template that ends inside a start tag gets the element of that tag', () 
 
 		assert.strictEqual(child?.type, NodeTypes.ELEMENT, template);
 	}
+});
+
+test('the blocks of a petite-vue page are its elements as the parser reads them', () => {
+	// a CommonJS module: its default export is a property of the namespace
+	const plugin = fileHtml.default.default({ vueCompilerOptions: getDefaultCompilerOptions() } as any) as any;
+	const parse = (content: string) => plugin.parseSFC2('/a.html', 'html', content).descriptor;
+
+	assert.strictEqual(parse(`<script data-x="a>b">const x = 1</script>`).script?.content, 'const x = 1');
+	assert.strictEqual(parse(`<script data-src="cdn">const x = 1</script>`).script?.content, 'const x = 1');
+	assert.strictEqual(parse(`<!-- <script>const x = 1</script> -->`).script, null);
+	assert.strictEqual(
+		parse(`<script data-lang="coffee" type="module">const x = 1</script>`).scriptSetup?.lang,
+		undefined,
+	);
+	assert.strictEqual(parse(`<style data-lang="scss">a {}</style>`).styles[0]?.lang, undefined);
 });
