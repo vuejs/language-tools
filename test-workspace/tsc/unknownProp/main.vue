@@ -1,6 +1,7 @@
 <template>
-	<!-- @vue-expect-error -->
 	<Foo bar="123"></Foo>
+	<!-- @vue-expect-error -->
+	<Foo :foo="123"></Foo>
 </template>
 
 <script setup lang="ts">

@@ -116,7 +116,7 @@ export function* generateElementEvents(
 	for (const { propPrefix, emitPrefix, propName, emitName, items } of Object.values(definitions)) {
 		const eventVar = ctx.getInternalVariable();
 		const eventType =
-			`Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, '${propName}', '${emitName}', '${
+			`Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${names.Attrs}<typeof ${componentOriginalVar}>, '${propName}', '${emitName}', '${
 				camelize(emitName)
 			}', '${hyphenate(emitName)}'>>`;
 		if (isTsLang(options.scriptLang)) {

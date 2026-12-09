@@ -127,6 +127,7 @@ declare global {
 	type __VLS_ResolveEvent<
 		Props,
 		Emits,
+		Attrs,
 		onEvent extends string,
 		Event extends string,
 		CamelizedEvent extends string,
@@ -135,7 +136,7 @@ declare global {
 		: __VLS_IsFunction<Emits, Event> extends true ? { [K in onEvent]?: Emits[Event & keyof Emits] }
 		: __VLS_IsFunction<Emits, CamelizedEvent> extends true ? { [K in onEvent]?: Emits[CamelizedEvent & keyof Emits] }
 		: __VLS_IsFunction<Emits, HyphenatedEvent> extends true ? { [K in onEvent]?: Emits[HyphenatedEvent & keyof Emits] }
-		: Props;
+		: Props & Attrs;
 	// the rest parameter `$event` of an inline handler is destructured from, as if it were contextually typed by `T[K]`:
 	// the parameters of the handler (`[undefined?]` for none), or `any[]` without one handler signature
 	// (no such property, or overloads or union members of different parameters);
@@ -300,6 +301,27 @@ declare global {
 		ctx?: any,
 	) => F extends (...args: any) => infer R ? R : never;
 	type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
+	// What a component takes besides what it declares: any attribute and listener, as Vue passes them on in `$attrs`
+	// to what the component renders, which its type does not tell; none for a component whose props declare them,
+	// which a file that opts into `fallthroughAttributes` marks on its export.
+	type __VLS_DeclaresAttrs = { readonly __fallthroughAttributes?: true };
+	type __VLS_Attrs<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : Record<string, unknown>;
+	// The props of a component with what it takes besides them. Overloads, not a conditional type of the function,
+	// so that a generic component keeps its type parameters; one that declares its attributes is left as it is, and so
+	// is one of several call signatures, which the inference of the last overload would reduce to its last one.
+	function __VLS_withAttrs<F>(component: __VLS_DeclaresAttrs, f: F): F;
+	function __VLS_withAttrs<F>(
+		component: unknown,
+		f: F & (__VLS_IsOverloaded<F> extends true ? unknown : never),
+	): F;
+	function __VLS_withAttrs<P, A extends any[], R>(
+		component: unknown,
+		f: (props: P, ...args: A) => R,
+	): (props: P & Record<string, unknown>, ...args: A) => R;
+	// Whether `F` has call signatures of different parameters; inferring from two signatures pairs them with its last two.
+	type __VLS_IsOverloaded<F> = F extends { (...args: infer A1): any; (...args: infer A2): any }
+		? [A1, A2] extends [A2, A1] ? false : true
+		: false;
 	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
 	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any>(
 		t: T,

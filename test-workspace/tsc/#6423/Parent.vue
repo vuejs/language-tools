@@ -32,7 +32,6 @@ function onNumber(n: number) {
 	<Child :msg="1" />
 	<!-- @vue-expect-error -->
 	<Child />
-	<!-- @vue-expect-error -->
 	<Child msg="a" :nope="1" />
 	<Child msg="a" v-slot="{ x }">{{ exactType(x, {} as number) }}</Child>
 	<Child msg="a">

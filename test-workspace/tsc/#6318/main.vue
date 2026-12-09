@@ -13,7 +13,6 @@ const ariaLabel = 'ok';
 	<Declares aria-label="ok" :aria-level="'wrong'" />
 	<!-- @vue-expect-error -->
 	<Declares :aria-level="2" />
-	<!-- @vue-expect-error -->
 	<Declares aria-label="ok" unknown-prop />
 	<!-- @vue-expect-error -->
 	<button aria-hidden="wrong" />

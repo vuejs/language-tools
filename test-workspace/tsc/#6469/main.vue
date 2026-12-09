@@ -21,6 +21,5 @@ const unrelated = { foo: 1 };
 	<Comp :tag="1" data-foo-bar />
 	<!-- @vue-expect-error -->
 	<Fallthrough :tag="1" data-foo-bar />
-	<!-- @vue-expect-error -->
 	<Comp unknown-prop />
 </template>

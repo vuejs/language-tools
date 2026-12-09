@@ -249,7 +249,8 @@ export function* generateComponent(
 	yield `}))${endOfLine}`;
 
 	yield* generateExportDeclareEqual(options.template, vnodeVar, node.loc.start.offset, node.loc.end.offset);
-	yield functionalVar;
+	// a generic call as the argument would infer its type parameters there, not in this call
+	yield `${names.withAttrs}(${componentVar}, ${functionalVar})`;
 
 	const commentInfo = ctx.getCommentInfo();
 	if (commentInfo.generic) {
