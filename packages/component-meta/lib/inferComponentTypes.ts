@@ -90,7 +90,8 @@ export async function inferComponentExposed(
 	for (const sig of await componentType.getCallSignatures()) {
 		const exposeParam = (await sig.getParameters())[2];
 		if (exposeParam) {
-			const exposeType = await checker.getTypeOfSymbol(exposeParam);
+			// the parameter is optional: under `strictNullChecks` its type is a union with `undefined`
+			const exposeType = await checker.getNonNullableType(await checker.getTypeOfSymbol(exposeParam));
 			for (const callSig of await exposeType.getCallSignatures()) {
 				const [param] = await callSig.getParameters();
 				if (param) {

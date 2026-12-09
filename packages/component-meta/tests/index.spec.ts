@@ -596,6 +596,17 @@ describe('vue-component-meta', async () => {
 		});
 	});
 
+	// The expose parameter of a generic component is optional: under `strictNullChecks` its type is a union with
+	// `undefined`, which has no call signature of its own.
+	test('reference-type-exposed w/ generic', async () => {
+		for (const fileName of ['component.vue', 'component-vapor.vue']) {
+			const meta = await getMeta(`generic/${fileName}`);
+			assert.deepStrictEqual(members(meta, meta.exposed), {
+				baz: { description: '', tags: [], type: 'number' },
+			}, fileName);
+		}
+	});
+
 	test('reference-type-slots w/ generic', async () => {
 		const meta = await getMeta('generic/component.vue');
 
