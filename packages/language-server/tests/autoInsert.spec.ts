@@ -1,98 +1,109 @@
-import { AutoInsertRequest, type TextDocument } from '@volar/language-server';
+import type { TextDocument } from '@volar/language-server';
+import { AutoInsertRequest } from '@volar/language-server/protocol.js';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.ts';
 
-test('top-level ref in template interpolation', async () => {
-	assert.ok(
-		!(await req(
-			`
-<script setup lang="ts">
-import { ref } from 'vue';
-const userArr = ref<string[]>([]);
-</script>
-
-<template>
-	{{ userAr| }}
-</template>
-`,
-			'r',
-		)),
-	);
-});
-
-// Top-level `let` ref (generated as `__VLS_unwrap(x, ...)[0]`) is unwrapped too -> no `.value`.
-test('top-level let ref in template', async () => {
-	assert.ok(
-		!(await req(
-			`
-<script setup lang="ts">
-import { ref } from 'vue';
-let counter = ref(0);
-</script>
-
-<template>
-	{{ counte| }}
-</template>
-`,
-			'r',
-		)),
-	);
-});
-
-// v-for local that is a Ref: the template does NOT unwrap it -> `.value` is correct.
-test('v-for local that is a Ref in template', async () => {
+test('.value after a ref', async () => {
 	assert.strictEqual(
-		await req(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
 			`
-<script setup lang="ts">
-import { ref } from 'vue';
-const list = [ref(1), ref(2)];
-</script>
-
-<template>
-	<div v-for="item in list">{{ ite| }}</div>
-</template>
-`,
-			'm',
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const count = ref(0);
+			count|
+			</script>
+			`,
 		),
 		'${1:.value}',
 	);
 });
 
-// Nested ref in a plain object: only top-level refs are unwrapped -> `.value` is correct.
-test('nested ref property in template', async () => {
-	assert.strictEqual(
-		await req(
+test('No .value after a non-ref', async () => {
+	assert.ok(
+		!(await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
 			`
-<script setup lang="ts">
-import { ref } from 'vue';
-const obj = { count: ref(1) };
-</script>
+			<script setup lang="ts">
+			const count = 0;
+			count|
+			</script>
+			`,
+		)),
+	);
+});
 
-<template>
-	{{ obj.coun| }}
-</template>
-`,
-			't',
+test('No .value after a top-level const ref in the template, which reads it unwrapped', async () => {
+	assert.ok(
+		!(await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const userArr = ref<string[]>([]);
+			</script>
+
+			<template>
+				{{ userArr| }}
+			</template>
+			`,
+		)),
+	);
+});
+
+test('No .value after a top-level let ref in the template, which reads it unwrapped', async () => {
+	assert.ok(
+		!(await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			let counter = ref(0);
+			</script>
+
+			<template>
+				{{ counter| }}
+			</template>
+			`,
+		)),
+	);
+});
+
+test('.value after a v-for item that is a ref in the template', async () => {
+	assert.strictEqual(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const list = [ref(1), ref(2)];
+			</script>
+
+			<template>
+				<div v-for="item in list">{{ item| }}</div>
+			</template>
+			`,
 		),
 		'${1:.value}',
 	);
 });
 
-// Script setup still works.
-test('script setup', async () => {
+test('.value after a ref in an object property in the template', async () => {
 	assert.strictEqual(
-		await req(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
 			`
-<script setup lang="ts">
-import { ref } from 'vue';
-const foo = ref(0);
-console.log(fo| );
-</script>
-`,
-			'o',
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const obj = { count: ref(1) };
+			</script>
+
+			<template>
+				{{ obj.count| }}
+			</template>
+			`,
 		),
 		'${1:.value}',
 	);
@@ -108,16 +119,24 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
-async function req(contentWithCursor: string, insertedText: string) {
+/** Opens `content` with its `|` removed, as if the character before `|` was just typed. */
+async function requestAutoInsert(fileName: string, content: string) {
+	const offset = content.indexOf('|');
+	assert.ok(offset > 0);
+	content = content.slice(0, offset) + content.slice(offset + 1);
+
 	const server = await getLanguageServer();
-	const cursorIndex = contentWithCursor.indexOf('|');
-	const content = contentWithCursor.slice(0, cursorIndex) + insertedText + contentWithCursor.slice(cursorIndex + 1);
-	const uri = URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`);
+	const uri = URI.file(`${testWorkspacePath}/${fileName}`);
 	const document = await server.open(uri.toString(), 'vue', content);
 	openedDocuments.push(document);
+
 	return await server.vueserver.connection.sendRequest(AutoInsertRequest.type, {
 		textDocument: { uri: document.uri },
-		selection: document.positionAt(cursorIndex + insertedText.length),
-		change: { rangeOffset: cursorIndex, rangeLength: 0, text: insertedText },
+		selection: document.positionAt(offset),
+		change: {
+			rangeOffset: offset - 1,
+			rangeLength: 0,
+			text: content[offset - 1]!,
+		},
 	});
 }

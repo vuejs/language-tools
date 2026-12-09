@@ -1,0 +1,285 @@
+import { computed } from 'alien-signals';
+import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis';
+import type { VueSource } from '../ir/vueSource';
+import type { IR, TypeScript } from '../types';
+import { attribute, type FilePlugin, getPluginOfError, mergeSlots } from './filePlugin';
+import { createPluginNames, names } from './names';
+import {
+	type CodegenPlugin,
+	recordEdits,
+	rewriteScripts,
+	type VueCodegenFile,
+	type VueCodegenTemplate,
+} from './plugin';
+import { createEmitsPlugin } from './plugins/emits';
+import { createInheritedAttrsPlugin } from './plugins/inheritedAttrs';
+import { createModelPlugin } from './plugins/model';
+import { createPropsPlugin } from './plugins/props';
+import { createRefsPlugin } from './plugins/refs';
+import { createRootElPlugin } from './plugins/rootEl';
+import { createSlotsPlugin } from './plugins/slots';
+import { generateScript } from './script';
+import { createStylePlugin } from './style';
+import { generateTemplate } from './template';
+import type { TsPiece } from './tsCode';
+import { typeAliasRef } from './writers';
+
+/** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
+export interface ServiceScript {
+	lang: 'js' | 'jsx' | 'ts' | 'tsx';
+	codes: TsPiece[];
+}
+
+/** The built-in codegen plugins, in the order that their code takes in each slot, before the other plugins. */
+export const builtinPlugins: readonly CodegenPlugin[] = [
+	{ name: 'vue:slots', create: createSlotsPlugin },
+	{ name: 'vue:inherited-attrs', create: createInheritedAttrsPlugin },
+	{ name: 'vue:refs', create: createRefsPlugin },
+	{ name: 'vue:root-el', create: createRootElPlugin },
+	{ name: 'vue:style', create: createStylePlugin },
+	{ name: 'vue:emits', create: createEmitsPlugin },
+	{ name: 'vue:props', create: createPropsPlugin },
+	{ name: 'vue:model', create: createModelPlugin },
+];
+
+export function generateServiceScript(
+	ts: TypeScript,
+	fileName: string,
+	ir: IR,
+	analysis: ScriptAnalysis,
+	plugins: readonly CodegenPlugin[] = [],
+): ServiceScript {
+	return useCodegen(ts, fileName, ir, analysis, [...builtinPlugins, ...plugins])();
+}
+
+/**
+ * The code generation of a Vue file as a graph of computed sections over its IR and script analysis, so that a
+ * change of the source regenerates only the sections that read it.
+ */
+export function useServiceScript(
+	ts: TypeScript,
+	source: VueSource,
+	plugins: readonly CodegenPlugin[],
+): () => ServiceScript {
+	return useCodegen(ts, source.fileName, source.ir, source.analysis, [...builtinPlugins, ...plugins]);
+}
+
+/**
+ * The code of a Vue file whose generation with `plugins` threw `error`, so that the failure reaches the user as an error
+ * of the file (#6456): without each plugin that throws, which contributes nothing, as what it gave before it threw
+ * cannot be told from what it would have given, and with a statement that reports each failure as a type error at the
+ * start of the file. A failure of no plugin, as a value thrown that is not an object, leaves no other code. A
+ * JavaScript file reports no type error, so its failure propagates. Each generation runs on a source that `createSource`
+ * gives, as a computed section that threw holds no value until its inputs change.
+ */
+export function generateAfterFailure(
+	ts: TypeScript,
+	createSource: () => VueSource,
+	plugins: readonly CodegenPlugin[],
+	error: unknown,
+): { source: VueSource; script: ServiceScript } {
+	const allPlugins = [...builtinPlugins, ...plugins];
+	const failed = new Set<CodegenPlugin>();
+	const messages: string[] = [];
+	while (true) {
+		const source = createSource();
+		const lang = getScriptLang(source.ir) as ServiceScript['lang'];
+		if (lang !== 'ts' && lang !== 'tsx') {
+			throw error;
+		}
+		messages.push(error instanceof Error ? error.message : String(error));
+		const plugin = getPluginOfError(error);
+		if (!plugin) {
+			return { source, script: { lang, codes: [...generateFailures(source.ir, messages)] } };
+		}
+		failed.add(plugin);
+		try {
+			const { codes } = useCodegen(
+				ts,
+				source.fileName,
+				source.ir,
+				source.analysis,
+				allPlugins.filter(plugin => !failed.has(plugin)),
+			)();
+			return { source, script: { lang, codes: [...codes, ...generateFailures(source.ir, messages)] } };
+		}
+		catch (next) {
+			error = next;
+		}
+	}
+}
+
+/** Statements that each report a failure of the code generation of `ir` as a type error at the start of the file. */
+function* generateFailures(ir: IR, messages: readonly string[]): Generator<TsPiece> {
+	for (const message of messages) {
+		yield `\n`;
+		yield {
+			source: ir,
+			start: 0,
+			end: 0,
+			data: { features: 0 },
+			text: `${JSON.stringify(`[Vue] Failed to generate the virtual code: ${message}`)} satisfies never`,
+		};
+		yield `;\n`;
+	}
+}
+
+function useCodegen(
+	ts: TypeScript,
+	fileName: string,
+	ir: IR,
+	analysis: ScriptAnalysis,
+	plugins: readonly CodegenPlugin[],
+): () => ServiceScript {
+	const {
+		getResolvedOptions,
+		getScriptRanges,
+		getScriptSetupRanges,
+		getSetupBindings,
+		getSetupConsts,
+		getSetupRefs,
+		getLocalComponents,
+		getLocalDirectives,
+		getOptionDirectives,
+		getUnlistedOptions,
+		getTemplateScope,
+		getScopeBindings,
+		getDotValueBindings,
+		getIsVapor,
+		getScriptSetupBindingNames,
+		getInheritAttrs,
+		getComponentName,
+	} = analysis;
+
+	const getTemplateVars = () => getGeneratedTemplate()?.vars;
+	const template: VueCodegenTemplate = {
+		instanceType(node) {
+			const instance = getTemplateVars()?.componentInstanceVars.get(node);
+			return instance && `typeof ${instance.hoistedVar ?? instance.instanceVar}`;
+		},
+		elementType: tag => `${typeAliasRef(names.Elements, getScriptLang(ir))}['${tag}']`,
+		slotOutletTypes(node) {
+			const outlet = getTemplateVars()?.slotVars.get(node);
+			return outlet && {
+				props: `typeof ${outlet.propsVar}`,
+				name: outlet.expVar && `NonNullable<typeof ${outlet.expVar}>`,
+			};
+		},
+		fallthroughAttrsType() {
+			const attrTypes = [...getTemplateVars()?.inheritedAttrTypes ?? []];
+			return attrTypes.length ? attrTypes.join(` & `) : undefined;
+		},
+	};
+	// each snapshot creates the plugins of the file in order, so that they take the same names
+	const getFilePlugins = computed(() => {
+		const pluginNames = createPluginNames();
+		let naming = true;
+		const filePlugins = plugins.map((codegenPlugin): FilePlugin => {
+			const { name, create } = codegenPlugin;
+			const nameOf = pluginNames(name);
+			const names = new Set<string>();
+			const file: VueCodegenFile = {
+				ts,
+				fileName,
+				ir,
+				analysis,
+				template,
+				name(hint) {
+					if (!naming) {
+						throw new TypeError(`The codegen plugin '${name}' named ${JSON.stringify(hint)} after its codegen.`);
+					}
+					const pluginName = nameOf(hint);
+					names.add(pluginName);
+					return pluginName;
+				},
+			};
+			const plugin = attribute(codegenPlugin, () => create(file, names));
+			const getEdits = computed(() =>
+				attribute(codegenPlugin, () => recordEdits(name, ir, plugin.rewrite?.bind(plugin)))
+			);
+			return { ...plugin, name, plugin: codegenPlugin, getEdits };
+		});
+		naming = false;
+		return filePlugins;
+	});
+	const slots = mergeSlots(getFilePlugins, ir);
+
+	const getGeneratedTemplate = computed(() => {
+		if (!ir.template) {
+			return;
+		}
+		return generateTemplate({
+			typescript: ts,
+			vueCompilerOptions: getResolvedOptions(),
+			template: ir.template,
+			isVapor: getIsVapor(),
+			scriptLang: getScriptLang(ir),
+			componentName: getComponentName(),
+			setupRefs: getSetupRefs(),
+			setupConsts: getSetupConsts(),
+			setupBindings: getSetupBindings(),
+			localDirectives: getLocalDirectives(),
+			optionDirectives: getOptionDirectives().keys,
+			dotValueBindings: getDotValueBindings(),
+			inheritAttrs: getInheritAttrs(),
+			templateScope: getTemplateScope(),
+			slots: {
+				elementEnd: slots.elementEnd(),
+				instances: slots.instances(),
+				fallthroughAttrs: slots.fallthroughAttrs(),
+				declaredSlots: slots.declaredSlots(),
+				slotOutlets: slots.slotOutlets(),
+			},
+		});
+	});
+
+	const getGeneratedScript = computed(() => {
+		return generateScript({
+			vueCompilerOptions: getResolvedOptions(),
+			ir,
+			fileName,
+			script: ir.script,
+			scriptSetup: ir.scriptSetup,
+			isVapor: getIsVapor(),
+			scriptLang: getScriptLang(ir),
+			setupBindings: getScriptSetupBindingNames(),
+			localComponents: getLocalComponents(),
+			localDirectives: getLocalDirectives(),
+			unlistedOptionDirectives: getOptionDirectives().unlisted,
+			unlistedOptions: getUnlistedOptions(),
+			dotValueBindings: getDotValueBindings(),
+			scopeBindings: getScopeBindings(),
+			scriptRanges: getScriptRanges(),
+			scriptSetupRanges: getScriptSetupRanges(),
+			templateGeneratedTypes: getGeneratedTemplate()?.generatedTypes ?? new Set(),
+			templateCodes: getGeneratedTemplate()?.codes ?? [],
+			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],
+			templateScopeEnd: getGeneratedTemplate()?.scopeEnd ?? [],
+			dollarVars: getGeneratedTemplate() ? getTemplateScope().dollarVars : new Set(),
+			slots: {
+				declarations: slots.declarations(),
+				elements: slots.elements(),
+				exports: slots.exports(),
+				templateContext: slots.templateContext(),
+				templateBody: slots.templateBody(),
+				templateTypes: slots.templateTypes(),
+				templateDollars: slots.templateDollars(),
+				componentOptions: slots.componentOptions(),
+				fallthroughProps: slots.fallthroughProps(),
+				setupBody: slots.setupBody(),
+				props: slots.props(),
+				emits: slots.emits(),
+				expose: slots.expose(),
+				generic: slots.generic(),
+				componentSlots: slots.componentSlots(),
+				exposedInstanceTypes: slots.exposedInstanceTypes(),
+			},
+			rewriteScripts: rewrites => rewriteScripts(getFilePlugins(), rewrites),
+		});
+	});
+
+	return computed(() => ({
+		lang: getScriptLang(ir) as ServiceScript['lang'],
+		codes: getGeneratedScript().codes,
+	}));
+}

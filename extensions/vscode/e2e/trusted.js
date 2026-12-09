@@ -6,9 +6,9 @@ const { extensionId, getDiagnostics, openDocument, runTests, sleep, waitFor, wai
 	);
 
 const serverTimeout = 60_000;
-// smoke.vue has one type error in its script and one compiler error in its template
-// (VS Code gives the diagnostics that tsserver reports for a .vue file the source `ts-plugin`)
-const tsDiagnostics = ['ts-plugin 2322@2'];
+// smoke.vue has one type error in its script and one compiler error in its template. TypeScript 7 in Native Preview
+// reads the .vue file through this extension's content mapper and gives its diagnostics the source `ts`.
+const tsDiagnostics = ['ts 2322@2'];
 const vueDiagnostics = ['vue 23@6'];
 // positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template, `color` in the style
 const scriptCount = new vscode.Position(1, 7);
@@ -28,21 +28,21 @@ exports.run = async () => {
 	);
 
 	await runTests([
-		['TypeScript extension reports a script error of a .vue file', async () => {
-			await waitForDiagnostics(doc, 'ts-plugin', tsDiagnostics, serverTimeout);
+		['TypeScript (Native Preview) reports a script error of a .vue file through the content mapper', async () => {
+			await waitForDiagnostics(doc, 'ts', tsDiagnostics, serverTimeout);
 		}],
 		['Vue language server reports a template compiler error', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);
 		}],
 		// Requests, unlike the diagnostics above, are sent by the editor and answered by a server.
 		// Only "an answer comes back" is checked: what the answer says is tested without an editor.
-		['tsserver answers a hover in the script', async () => {
+		['TypeScript (Native Preview) answers a hover in the script', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', scriptCount, serverTimeout);
 		}],
-		['tsserver answers a hover in the template', async () => {
+		['TypeScript (Native Preview) answers a hover in the template', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', templateCount, serverTimeout);
 		}],
-		['tsserver answers a definition from the template', async () => {
+		['TypeScript (Native Preview) answers a definition from the template', async () => {
 			await waitForResult(doc, 'vscode.executeDefinitionProvider', templateCount, serverTimeout);
 		}],
 		['Vue language server answers a hover in the style', async () => {
@@ -78,7 +78,14 @@ exports.run = async () => {
 		// `typescript.format.*` or the unified `js/ts.format.*` is decided in this extension's language
 		// client, so only an editor can show it. Each step's result differs from the previous one, so
 		// waiting for it cannot pass on an answer computed from the previous settings.
-		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', async () => {
+		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', {
+			// v4 formats no script block: the Vue language server's script formatting waits on the syntactic API of
+			// TypeScript 7.1 (`vue-typescript-syntactic` in @vue/language-service), and nothing in it reads `typescript.format`.
+			// The middleware of master (`createConfigurationMiddleware` from `volar-service-typescript/vscode`,
+			// volarjs/services#137) is not installed: v4 does not use volar-service-typescript, and the services submodule
+			// does not contain #137.
+			expectFailure: 'v4 formats no script block yet (waits on the TypeScript 7.1 syntactic API)',
+		}, async () => {
 			const formatDoc = await openDocument('format.vue');
 			const user = vscode.workspace.getConfiguration();
 			const set = (section, value) => user.update(section, value, vscode.ConfigurationTarget.Global);

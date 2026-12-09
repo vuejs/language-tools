@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <!-- @checkRequiredFallthroughAttributes true -->
 
 <script setup lang="ts">

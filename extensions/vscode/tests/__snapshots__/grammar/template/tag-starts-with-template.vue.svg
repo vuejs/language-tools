@@ -9,19 +9,19 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template-foo</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">template-foo</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">template-foo</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#4EC9B0">template-foo</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template:foo</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">template:foo</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">template:foo</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#4EC9B0">template:foo</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template-foo </tspan><tspan fill="#9CDCFE">bar</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">template-foo</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">template-foo </tspan><tspan fill="#9CDCFE">bar</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#4EC9B0">template-foo</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
-<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template-foo</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#B5CEA8">0 </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template-foo</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">template-foo</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#B5CEA8">0 </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#4EC9B0">template-foo</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
-<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template.foo[0].bar</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">template.foo[0].bar</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">template.foo[0].bar</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#4EC9B0">template.foo[0].bar</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template-foo </tspan><tspan fill="#808080">/&gt;</tspan></text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">template-foo </tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template-foo</tspan><tspan fill="#808080">/&gt;</tspan></text>
+<text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">template-foo</tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
 <text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
@@ -33,19 +33,19 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;template-foo&gt;&lt;/template-foo&gt;</tspan></text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">template-foo</tspan><tspan fill="#800000">&gt;&lt;/</tspan><tspan fill="#267F99">template-foo</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;template:foo&gt;&lt;/template:foo&gt;</tspan></text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">template:foo</tspan><tspan fill="#800000">&gt;&lt;/</tspan><tspan fill="#267F99">template:foo</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
-<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;template-foo </tspan><tspan fill="#E50000">bar</tspan><tspan fill="#800000">&gt;&lt;/template-foo&gt;</tspan></text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">template-foo </tspan><tspan fill="#E50000">bar</tspan><tspan fill="#800000">&gt;&lt;/</tspan><tspan fill="#267F99">template-foo</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
-<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;template-foo&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#098658">0 </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/template-foo&gt;</tspan></text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">template-foo</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#098658">0 </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/</tspan><tspan fill="#267F99">template-foo</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
-<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;template.foo[0].bar&gt;&lt;/template.foo[0].bar&gt;</tspan></text>
+<text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">template.foo[0].bar</tspan><tspan fill="#800000">&gt;&lt;/</tspan><tspan fill="#267F99">template.foo[0].bar</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;template-foo /&gt;</tspan></text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">template-foo </tspan><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
-<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;template-foo/&gt;</tspan></text>
+<text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">template-foo</tspan><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
 <text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>

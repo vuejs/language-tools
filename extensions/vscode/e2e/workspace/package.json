@@ -1,0 +1,6 @@
+{
+	"private": true,
+	"devDependencies": {
+		"vue": "3.6.0-rc.18"
+	}
+}

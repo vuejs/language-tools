@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 defineProps<{
 	required: string;

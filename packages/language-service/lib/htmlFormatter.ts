@@ -6,7 +6,8 @@ import strings = require('vscode-html-languageservice/lib/umd/utils/strings.js')
 /*
  * original file: https://github.com/microsoft/vscode-html-languageservice/blob/main/src/services/htmlFormatter.ts
  * commit: b03e81d137118fff3e7357cab7ab33ab8613f3d3 (2026-09-10)
- * purpose: override to add void_elements option
+ * purpose: override to add void_elements option, and to tell from the parse of the template whether a range starts
+ *   inside a tag
  * not ported: a2b18150 (css.format.* forwarding): HTMLFormatConfiguration.css is absent from the installed vscode-html-languageservice 5.x
  */
 
@@ -27,7 +28,9 @@ export function format(
 	document: TextDocument,
 	range: Range | undefined,
 	options: HTMLFormatConfiguration,
-	voidElements?: string[],
+	voidElements: string[] | undefined,
+	// whether a range that starts at an offset cuts a tag
+	isInsideTag: (offset: number) => boolean,
 ): TextEdit[] {
 	let value = document.getText();
 	let includesEnd = true;
@@ -73,8 +76,7 @@ export function format(
 
 		// Do not modify if substring starts in inside an element
 		// Ending inside an element is fine as it doesn't cause formatting errors
-		const firstHalf = value.substring(0, startOffset);
-		if (new RegExp(/.*[<][^>]*$/).test(firstHalf)) {
+		if (isInsideTag(startOffset)) {
 			// return without modification
 			value = value.substring(startOffset, endOffset);
 			return [{

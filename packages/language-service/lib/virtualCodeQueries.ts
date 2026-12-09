@@ -1,0 +1,132 @@
+import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
+import type * as CompilerDOM from '@vue/compiler-dom';
+import { forEachElementNode, type IR, type IRTemplate } from '@vue/content-mapper';
+import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
+import { URI } from 'vscode-uri';
+import type { TextEdit } from './requests';
+import type { VueVirtualCode } from './virtualCode';
+
+/**
+ * Places the TypeScript import edits for an SFC whose script has no content: the position TypeScript
+ * picks maps to nothing in the SFC, so the imports go into a new `<script setup>` or the empty block.
+ */
+export function placeScriptImportEdits(root: VueVirtualCode, edits: readonly TextEdit[] | null | undefined) {
+	if (!edits?.length) {
+		return edits;
+	}
+	const imports = edits.map(edit => edit.newText.trim()).filter(Boolean).join('\n');
+	const block = getWrittenScript(root.ir);
+	if (!block) {
+		return [{ pos: 0, end: 0, newText: `<script setup lang="ts">\n${imports}\n</script>\n\n` }];
+	}
+	if (!block.content.trim()) {
+		const pos = block.offset;
+		return [{ pos, end: pos, newText: `\n${imports}${/^\r?\n/.test(block.content) ? '' : '\n'}` }];
+	}
+	return edits;
+}
+
+/**
+ * The script element that the file has, to add imports to; the IR fills in an empty `scriptSetup` that is not an
+ * element for a file without script.
+ */
+export function getWrittenScript(ir: IR) {
+	const block = ir.scriptSetup ?? ir.script;
+	return block?.element ? block : undefined;
+}
+
+export function resolveEmbeddedCode(
+	context: LanguageServiceContext,
+	uriStr: string,
+) {
+	const uri = URI.parse(uriStr);
+	const decoded = context.decodeEmbeddedDocumentUri(uri);
+	if (!decoded) {
+		return;
+	}
+	const sourceScript = context.language.scripts.get(decoded[0]);
+	if (!sourceScript?.generated) {
+		return;
+	}
+	const code = sourceScript.generated.embeddedCodes.get(decoded[1]);
+	if (!code) {
+		return;
+	}
+	return {
+		script: sourceScript as Required<SourceScript<URI>>,
+		code,
+		root: sourceScript.generated.root as VueVirtualCode,
+	};
+}
+
+/** The component element whose tag name, in its start or end tag, `offset` in the template content touches, and the range of that name. */
+export function getComponentTagAt(template: IRTemplate, offset: number) {
+	if (!template.ast) {
+		return;
+	}
+	for (const node of forEachElementNode(template.ast)) {
+		// ElementTypes.COMPONENT
+		if (node.tagType !== 1) {
+			continue;
+		}
+		for (const start of getElementTagOffsets(node, template)) {
+			if (offset >= start && offset <= start + node.tag.length) {
+				return { element: node, start, end: start + node.tag.length };
+			}
+		}
+	}
+}
+
+/**
+ * Whether `offset` in the content of `template` lies inside a start tag, an end tag or a comment, after its first
+ * character: a range that starts there cuts it. A template that has no parse result, or an element whose content the
+ * template compiler does not locate, answers yes.
+ */
+export function isInsideTemplateTag(template: IRTemplate, offset: number) {
+	if (!template.ast) {
+		return true;
+	}
+	for (const node of forEachMarkupNode(template.ast)) {
+		const { loc } = node;
+		if (offset <= loc.start.offset || offset >= loc.end.offset) {
+			continue;
+		}
+		// NodeTypes.COMMENT
+		if (node.type === 3) {
+			return true;
+		}
+		const { innerLoc } = node;
+		if (!innerLoc || offset < innerLoc.start.offset || offset > innerLoc.end.offset) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function* forEachMarkupNode(
+	node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode,
+): Generator<CompilerDOM.ElementNode | CompilerDOM.CommentNode> {
+	switch (node.type) {
+		// NodeTypes.COMMENT
+		case 3:
+			yield node;
+			break;
+		// NodeTypes.ELEMENT
+		case 1:
+			yield node;
+		// NodeTypes.ROOT, IF_BRANCH, FOR
+		case 0:
+		case 10:
+		case 11:
+			for (const child of node.children) {
+				yield* forEachMarkupNode(child);
+			}
+			break;
+		// NodeTypes.IF
+		case 9:
+			for (const branch of node.branches) {
+				yield* forEachMarkupNode(branch);
+			}
+			break;
+	}
+}

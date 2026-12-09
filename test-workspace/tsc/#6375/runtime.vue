@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <script setup lang="ts" generic="T">
 import type { PropType } from 'vue';
 

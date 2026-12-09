@@ -1,0 +1,6 @@
+{
+	"include": ["*.vue"],
+	"contentMappers": [
+		{ "package": "@vue/content-mapper" }
+	]
+}

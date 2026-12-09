@@ -1,6 +1,6 @@
 {
 	"name": "vue-component-meta",
-	"version": "3.4.1",
+	"version": "4.0.0-alpha.11",
 	"license": "MIT",
 	"files": [
 		"index.d.ts",
@@ -15,21 +15,14 @@
 		"directory": "packages/component-meta"
 	},
 	"peerDependencies": {
-		"typescript": "*"
-	},
-	"peerDependenciesMeta": {
-		"typescript": {
-			"optional": true
-		}
+		"typescript": ">=7.1.0-beta || >=7.1.1-0 || >=7.2.0-0"
 	},
 	"dependencies": {
-		"@volar/typescript": "2.4.33",
-		"@vue/language-core": "workspace:*",
 		"path-browserify": "^1.0.1"
 	},
 	"devDependencies": {
 		"@types/node": "^26.0.1",
 		"@types/path-browserify": "^1.0.3",
-		"typescript": "latest"
+		"typescript": "npm:typescript@7.1.1-rc"
 	}
 }

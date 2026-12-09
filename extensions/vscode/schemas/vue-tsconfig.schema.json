@@ -1,14 +1,12 @@
 {
-	"properties": {
+	"definitions": {
 		"vueCompilerOptions": {
 			"type": "object",
-			"additionalProperties": false,
 			"properties": {
 				"target": {
 					"default": "auto",
 					"enum": [
 						"auto",
-						3,
 						3.3,
 						3.5,
 						3.6,
@@ -22,63 +20,18 @@
 				},
 				"typesRoot": {
 					"type": "string",
-					"default": "@vue/language-core/types",
+					"default": "@vue/content-mapper/types",
 					"markdownDescription": "Root path for helper type definitions. See: https://github.com/vuejs/language-tools/pull/5872"
-				},
-				"extensions": {
-					"type": "array",
-					"default": [".vue"],
-					"markdownDescription": "Valid file extensions that should be considered as regular Vue SFC, please note that you should not use this option separately for additional file extensions IDE support, see https://github.com/vuejs/language-tools/tree/master/extensions/vscode/README.md#custom-file-extensions."
-				},
-				"vitePressExtensions": {
-					"type": "array",
-					"default": [".md"],
-					"markdownDescription": "Valid file extensions that should be considered as regular VitePress SFC."
-				},
-				"petiteVueExtensions": {
-					"type": "array",
-					"default": [".html"],
-					"markdownDescription": "Valid file extensions that should be considered as regular PetiteVue SFC."
 				},
 				"jsxSlots": {
 					"type": "boolean",
 					"default": false,
 					"markdownDescription": "Generate slots type for `JSX.ElementChildrenAttribute`."
 				},
-				"strictTemplates": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Enables strict templates. When set to `true`, all `checkUnknown*` options will be enabled."
-				},
-				"strictVModel": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Strict type constraints of `v-model`. If not set, uses the 'strictTemplates' value."
-				},
 				"strictCssModules": {
 					"type": "boolean",
 					"default": false,
 					"markdownDescription": "Strict type checking of CSS modules."
-				},
-				"checkUnknownProps": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Check unknown props. If not set, uses the 'strictTemplates' value."
-				},
-				"checkUnknownEvents": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Check unknown events. If not set, uses the 'strictTemplates' value."
-				},
-				"checkUnknownDirectives": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Check unknown directives. If not set, uses the 'strictTemplates' value."
-				},
-				"checkUnknownComponents": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Check unknown components. If not set, uses the 'strictTemplates' value."
 				},
 				"inferComponentDollarEl": {
 					"type": "boolean",
@@ -110,30 +63,15 @@
 					"default": false,
 					"markdownDescription": "Infer `$slots` type in the template and the return type of `useSlots`."
 				},
-				"skipTemplateCodegen": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "https://github.com/vuejs/language-tools/issues/577"
-				},
 				"vapor": {
 					"type": "boolean",
 					"default": false,
 					"markdownDescription": "Enable Vapor mode for all Vue SFCs."
 				},
-				"fallthroughAttributes": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Enable to support typed fallthrough attributes. Please note that enabling may significantly slow down type checking."
-				},
 				"checkRequiredFallthroughAttributes": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Check required fallthrough attributes."
-				},
-				"resolveStyleImports": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Enable to generate type imports for external CSS files by `<style src=\"...\">` or `@import \"...\"`.\n\nSee: https://github.com/vuejs/language-tools/pull/5136"
+					"markdownDescription": "Check required fallthrough attributes, in the components that turn on typed fallthrough attributes by the comment `<!-- @fallthroughAttributes true -->` at their top. The inference cannot be turned on for a whole project: it makes type checking slower as the types of a project grow, so it applies only to the components that ask for it."
 				},
 				"resolveStyleClassNames": {
 					"type": [
@@ -160,8 +98,8 @@
 				},
 				"dataAttributes": {
 					"type": "array",
-					"default": [],
-					"markdownDescription": "A glob matcher array that should always avoid recognized as HTML Attributes and Component props."
+					"default": ["data-*"],
+					"markdownDescription": "Attribute patterns allowed on native elements and components. Components still check the types of matching declared props."
 				},
 				"htmlAttributes": {
 					"type": "array",
@@ -224,14 +162,15 @@
 					"additionalProperties": {
 						"anyOf": [{ "type": "string" }, { "const": false }]
 					},
-					"markdownDescription": "Prop that a `v-model` without an argument binds, keyed by tag, or `false` to bind none and only check the expression on its own. Tags match in any casing (`MyInput` and `my-input` are the same), and entries are merged over the built-in rules, then overridden per file by an SFC root comment such as `<!-- @vModelPropName { \"my-input\": false } -->`.\n\nBuilt-in rules follow `@vue/compiler-dom`: `<textarea>`, `<select>` and text-like `<input>`s bind `value`; checkbox, radio, file and dynamic `:type` `<input>`s bind none; components bind `modelValue`. An entry of a native tag such as `textarea` does not apply to a component of the same name.\n\nCustom elements need an entry, e.g. `{ \"my-input\": \"value\", \"my-switch\": \"checked\" }`: `v-model` then checks the expression against that prop and checks writing the prop's type back to it (with `strictVModel`), instead of listening to `update:modelValue`."
-				},
-				"experimentalModelPropName": {
-					"type": "object",
-					"deprecationMessage": "Use `vModelPropName` instead. `experimentalModelPropName` is removed in v4.",
-					"markdownDescription": "Deprecated: use `vModelPropName`, keyed by tag, e.g. `{ \"value\": { \"my-input\": true } }` becomes `{ \"my-input\": \"value\" }`, and `\"\"` becomes `false`; attribute conditions such as `{ \"type\": \"text\" }` have no equivalent. Removed in v4.\n\nProp that a `v-model` without an argument binds, as `{ [propName]: { [tag]: true | { [attribute]: value } | { [attribute]: value }[] } }`. Setting it replaces the built-in rules of native elements; `vModelPropName` takes precedence for the tags it lists."
+					"markdownDescription": "Prop that a `v-model` without an argument binds, keyed by tag, or `false` to bind none and only check the expression on its own. Tags match in any casing (`MyInput` and `my-input` are the same), and entries are merged over the built-in rules, then overridden per file by an SFC root comment such as `<!-- @vModelPropName { \"my-input\": false } -->`.\n\nBuilt-in rules follow `@vue/compiler-dom`: `<textarea>`, `<select>` and text-like `<input>`s bind `value`; checkbox, radio, file and dynamic `:type` `<input>`s bind none; components bind `modelValue`. An entry of a native tag such as `textarea` does not apply to a component of the same name.\n\nCustom elements need an entry, e.g. `{ \"my-input\": \"value\", \"my-switch\": \"checked\" }`: `v-model` then checks the expression against that prop and checks writing the prop's type back to it, instead of listening to `update:modelValue`."
 				}
 			}
+		}
+	},
+	"properties": {
+		"vueCompilerOptions": {
+			"$ref": "#/definitions/vueCompilerOptions",
+			"deprecationMessage": "Deprecated: configure Vue options under contentMappers[].options instead."
 		}
 	}
 }

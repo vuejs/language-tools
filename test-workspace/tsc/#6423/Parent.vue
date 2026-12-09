@@ -32,7 +32,6 @@ function onNumber(n: number) {
 	<Child :msg="1" />
 	<!-- @vue-expect-error -->
 	<Child />
-	<!-- @vue-expect-error -->
 	<Child msg="a" :nope="1" />
 	<Child msg="a" v-slot="{ x }">{{ exactType(x, {} as number) }}</Child>
 	<Child msg="a">
@@ -60,8 +59,8 @@ function onNumber(n: number) {
 	<TemplateChild msg="a" @ping="n => exactType(n, {} as number)" />
 
 	<NoExpose ref="noExpose" msg="a" />
+	<!-- without a template, its slots are not knowable (#6349): any name -->
 	<NoExpose msg="a">
-		<!-- @vue-expect-error -->
 		<template #nope />
 	</NoExpose>
 

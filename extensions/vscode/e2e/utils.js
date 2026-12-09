@@ -84,15 +84,28 @@ async function waitForResult(doc, command, position, timeoutMs, accept = () => t
  */
 async function runTests(tests) {
 	let failures = 0;
-	for (const [name, fn] of tests) {
+	for (const test of tests) {
+		// [name, fn] or [name, { expectFailure: reason }, fn], like `expectFailure` of node:test
+		const [name, { expectFailure } = {}, fn] = test.length === 2 ? [test[0], undefined, test[1]] : test;
 		const start = Date.now();
 		try {
 			await fn();
-			console.log(`  ok   ${name} (${Date.now() - start} ms)`);
+			if (expectFailure) {
+				failures++;
+				console.log(`  FAIL ${name} (${Date.now() - start} ms): passed, but is expected to fail: ${expectFailure}`);
+			}
+			else {
+				console.log(`  ok   ${name} (${Date.now() - start} ms)`);
+			}
 		}
 		catch (error) {
-			failures++;
-			console.log(`  FAIL ${name} (${Date.now() - start} ms)\n${error?.stack ?? error}`);
+			if (expectFailure) {
+				console.log(`  xfail ${name} (${Date.now() - start} ms): ${expectFailure}\n${error?.message ?? error}`);
+			}
+			else {
+				failures++;
+				console.log(`  FAIL ${name} (${Date.now() - start} ms)\n${error?.stack ?? error}`);
+			}
 		}
 	}
 	if (failures) {

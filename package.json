@@ -2,9 +2,14 @@
 	"private": true,
 	"packageManager": "pnpm@11.9.0",
 	"scripts": {
-		"build": "tsc -b",
-		"watch": "tsc -b -w",
-		"watch:ext": "node extensions/vscode/scripts/write-plugins.ts --dev && npm run watch",
+		"build": "npm run build:volar && npm run build:services && node node_modules/typescript/bin/tsc -b",
+		"build:volar": "node node_modules/typescript/bin/tsc -b volar.js/packages/test-utils volar.js/packages/vscode",
+		"build:services": "node node_modules/typescript/bin/tsc -b services/packages/css services/packages/emmet services/packages/html services/packages/json services/packages/pug services/packages/pug-beautify --noCheck",
+		"build:ext": "pnpm --dir extensions/vscode exec rolldown --config",
+		"watch": "npm run build:volar && npm run build:services && node node_modules/typescript/bin/tsc -b -w",
+		"watch:volar": "npm run build:volar -- -w",
+		"watch:services": "npm run build:services -- -w",
+		"watch:ext": "npm run build:ext && npm run watch",
 		"test": "npm run build && node --test --test-isolation=none --test-concurrency=1 --import ./scripts/strip-node-modules-types.mjs \"packages/*/tests/**/*.spec.ts\" \"extensions/*/tests/**/*.spec.ts\" \"tests/**/*.spec.ts\"",
 		"test:grammar": "node --test --test-isolation=none --test-concurrency=1 --import ./scripts/strip-node-modules-types.mjs extensions/vscode/tests/grammar.spec.ts extensions/vscode/tests/vue-highlight.spec.ts",
 		"gen:grammar": "node --import ./scripts/strip-node-modules-types.mjs extensions/vscode/scripts/generate-grammar.ts && dprint fmt \"extensions/vscode/syntaxes/vue*.tmLanguage.json\" \"extensions/vscode/languages/vue-language-configuration.json\"",
@@ -13,9 +18,12 @@
 		"lint:fix": "npm run lint -- --fix"
 	},
 	"devDependencies": {
-		"@tsslint/cli": "latest",
-		"@tsslint/config": "latest",
+		"@tsslint/cli": "4.0.0-alpha.1",
+		"@tsslint/compat-eslint": "4.0.0-alpha.1",
+		"@tsslint/config": "4.0.0-alpha.1",
+		"@types/node": "^26.0.1",
 		"dprint": "latest",
-		"typescript": "latest"
+		"eslint": "^9.39.0",
+		"typescript": "npm:typescript@7.1.1-rc"
 	}
 }

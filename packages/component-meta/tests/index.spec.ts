@@ -1,26 +1,930 @@
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { describe, test } from 'node:test';
-import { dedent } from '../../../tests/dedent.ts';
+import { after, describe, test } from 'node:test';
 import {
-	type ComponentMetaChecker,
+	type ComponentMeta,
 	createChecker,
-	createCheckerByJson,
-	type MetaCheckerOptions,
-	TypeMeta,
+	type Declaration,
+	getComponentMeta,
+	getExportNames,
+	type TypeId,
 } from '../index.js';
+import { getComponentMetaOfType } from '../lib/componentMeta.js';
 
-const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
-	describe(`vue-component-meta ${withTsconfig ? 'w/ tsconfig' : 'w/o tsconfig'}`, () => {
-		test('empty-component', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/empty-component/component.vue',
+const workspace = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+const runtimeCore = 'runtime-core.d.ts';
+
+/** A readable form of a type: its structure, the text of leaves and external types, cut at cycles. */
+function print(meta: ComponentMeta, id: TypeId, seen = new Set<TypeId>()): unknown {
+	const type = meta.types[id]!;
+	if (seen.has(id)) {
+		return `<cycle ${type.text}>`;
+	}
+	seen = new Set(seen).add(id);
+	switch (type.kind) {
+		case 'primitive':
+		case 'literal':
+			return type.text;
+		case 'external':
+			return `<external ${type.text} @ ${type.declaration && path.basename(type.declaration.file)}>`;
+		case 'union':
+			return { union: type.types.map(t => print(meta, t, seen)) };
+		case 'array':
+			return { array: print(meta, type.element, seen) };
+		case 'tuple':
+			return { tuple: type.elements.map(t => print(meta, t, seen)) };
+		case 'object':
+			return Object.fromEntries(
+				type.properties.map(p => [p.name + (p.optional ? '?' : ''), print(meta, p.type, seen)]),
 			);
-			const meta = checker.getComponentMeta(componentPath);
+		case 'function':
+			return {
+				parameters: Object.fromEntries(
+					type.parameters.map(p => [
+						(p.rest ? '...' : '') + p.name + (p.optional ? '?' : ''),
+						print(meta, p.type, seen),
+					]),
+				),
+				returns: print(meta, type.returns, seen),
+			};
+	}
+}
 
-			assert.deepStrictEqual(meta.props.map(prop => prop.name), [
+/** Members by name, with their types printed and line endings normalized, without their declarations. */
+function members<T extends { name: string; type: TypeId; declarations: Declaration[] }>(
+	meta: ComponentMeta,
+	list: T[],
+) {
+	return normalize(
+		Object.fromEntries(
+			list.map(({ name, type, declarations: _, ...rest }) => [name, { ...rest, type: print(meta, type) }]),
+		),
+	);
+}
+
+/**
+ * The declarations of members by name, each as its file relative to the workspace and its source text, or as its file
+ * name outside of the workspace.
+ */
+function declarations(list: { name: string; declarations: Declaration[] }[]) {
+	return Object.fromEntries(list.map(member => [
+		member.name,
+		member.declarations.map(({ file, start, end }) => {
+			const relative = path.relative(workspace, file);
+			if (relative.startsWith('..')) {
+				return path.basename(file);
+			}
+			const text = fs.readFileSync(file, 'utf8').slice(start, end).replace(/\r\n/g, '\n');
+			return `${relative.replace(/\\/g, '/')}: ${text}`;
+		}),
+	]));
+}
+
+/** The props declared by the component, by name. */
+function props(meta: ComponentMeta) {
+	return members(meta, declaredProps(meta).map(({ global: _, ...prop }) => prop));
+}
+
+function declaredProps(meta: ComponentMeta) {
+	return meta.props.filter(p => !p.global);
+}
+
+function normalize<T>(value: T): T {
+	return JSON.parse(JSON.stringify(value).replace(/\\r\\n/g, '\\n'));
+}
+
+describe('vue-component-meta', async () => {
+	const checker = await createChecker(path.join(workspace, 'tsconfig.json'));
+	after(() => checker.close());
+	const getMeta = (fileName: string, exportName?: string) =>
+		checker.getComponentMeta(path.join(workspace, fileName), exportName);
+
+	test('empty-component', async () => {
+		const meta = await getMeta('empty-component/component.vue');
+
+		assert.deepStrictEqual(meta.props.map(prop => prop.name), [
+			'key',
+			'ref',
+			'ref_for',
+			'ref_key',
+			'onVue:beforeMount',
+			'onVue:mounted',
+			'onVue:beforeUpdate',
+			'onVue:updated',
+			'onVue:beforeUnmount',
+			'onVue:unmounted',
+			'class',
+			'style',
+		]);
+		assert.strictEqual(meta.props.every(prop => prop.global && !prop.required), true);
+		assert.strictEqual(
+			meta.props.every(prop => prop.declarations.map(d => path.basename(d.file)).join() === runtimeCore),
+			true,
+		);
+		assert.deepStrictEqual(meta.events, []);
+		assert.deepStrictEqual(meta.slots, []);
+		assert.deepStrictEqual(meta.exposed, []);
+	});
+
+	test('reference-type-model', async () => {
+		const meta = await getMeta('reference-type-model/component.vue');
+
+		assert.deepStrictEqual(props(meta), {
+			modelValue: { required: true, description: 'required number modelValue', tags: [], type: 'number' },
+			foo: {
+				required: false,
+				default: 'false',
+				description: 'optional boolean foo with default false',
+				tags: [],
+				type: { union: ['undefined', 'false', 'true'] },
+			},
+			bar: {
+				required: false,
+				description: 'optional string bar with lazy and trim modifiers',
+				tags: [],
+				type: { union: ['undefined', 'string'] },
+			},
+			barModifiers: {
+				required: false,
+				description: '',
+				tags: [],
+				type: { union: ['undefined', '<external Partial<Record<"lazy" | "trim", true>> @ lib.es5.d.ts>'] },
+			},
+		});
+		assert.deepStrictEqual(members(meta, meta.events), {
+			'update:modelValue': {
+				description: '',
+				tags: [],
+				type: { parameters: { value: 'number' }, returns: 'void' },
+			},
+			'update:foo': {
+				description: '',
+				tags: [],
+				type: { parameters: { value: 'boolean' }, returns: 'void' },
+			},
+			'update:bar': {
+				description: '',
+				tags: [],
+				type: { parameters: { value: { union: ['undefined', 'string'] } }, returns: 'void' },
+			},
+		});
+		// the name of a `defineModel` declares its prop; the default model and the modifiers have no name in the source
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			modelValue: [],
+			foo: [`reference-type-model/component.vue: 'foo'`],
+			bar: [`reference-type-model/component.vue: 'bar'`],
+			barModifiers: [],
+		});
+		assert.deepStrictEqual(declarations(meta.events), {
+			'update:bar': [runtimeCore],
+			'update:foo': [runtimeCore],
+			'update:modelValue': [runtimeCore],
+		});
+	});
+
+	test('reference-type-props', async () => {
+		const meta = await getMeta('reference-type-props/component.vue');
+		const nestedProps = { nestedProp: 'string' };
+
+		assert.deepStrictEqual(props(meta), {
+			foo: {
+				required: true,
+				description: 'string foo',
+				tags: [
+					{ name: 'default', text: '"rounded"' },
+					{ name: 'since', text: 'v1.0.0' },
+					{ name: 'see', text: 'https://vuejs.org/' },
+					{
+						name: 'example',
+						text: '```vue\n<template>\n  <component foo="straight" />\n</template>\n```',
+					},
+				],
+				type: 'string',
+			},
+			bar: {
+				required: false,
+				default: '1',
+				description: 'optional number bar',
+				tags: [],
+				type: { union: ['undefined', 'number'] },
+			},
+			baz: {
+				required: false,
+				default: `['foo', 'bar']`,
+				description: 'string array baz',
+				tags: [],
+				type: { union: ['undefined', { array: 'string' }] },
+			},
+			union: {
+				required: true,
+				description: 'required union type',
+				tags: [],
+				type: { union: ['string', 'number'] },
+			},
+			unionOptional: {
+				required: false,
+				description: 'optional union type',
+				tags: [],
+				type: { union: ['undefined', 'string', 'number'] },
+			},
+			nested: { required: true, description: 'required nested object', tags: [], type: nestedProps },
+			nestedIntersection: {
+				required: true,
+				description: 'required nested object with intersection',
+				tags: [],
+				type: { nestedProp: 'string', additionalProp: 'string' },
+			},
+			nestedOptional: {
+				required: false,
+				description: 'optional nested object',
+				tags: [],
+				type: { union: ['undefined', nestedProps, nestedProps] },
+			},
+			array: { required: true, description: 'required array object', tags: [], type: { array: nestedProps } },
+			arrayOptional: {
+				required: false,
+				description: 'optional array object',
+				tags: [],
+				type: { union: ['undefined', { array: nestedProps }] },
+			},
+			enumValue: {
+				required: true,
+				description: 'enum value',
+				tags: [],
+				type: { union: ['MyEnum.Small', 'MyEnum.Medium', 'MyEnum.Large'] },
+			},
+			stringEnumValue: {
+				required: true,
+				description: 'string enum value',
+				tags: [],
+				type: { union: ['MyStringEnum.Small', 'MyStringEnum.Medium', 'MyStringEnum.Large'] },
+			},
+			namespaceType: { required: true, description: 'namespace type', tags: [], type: {} },
+			literalFromContext: {
+				required: true,
+				description: 'literal type alias that require context',
+				tags: [],
+				type: { union: ['"Addons"', '"Content"', '"Display"', '"Forms"', '"Interaction"', '"Uncategorized"'] },
+			},
+			inlined: { required: true, description: '', tags: [], type: { foo: 'string' } },
+			recursive: {
+				required: true,
+				description: '',
+				tags: [],
+				type: { recursive: '<cycle MyNestedRecursiveProps>' },
+			},
+		});
+		const myProps = (text: string) => [`reference-type-props/my-props.ts: ${text}`];
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			foo: myProps('foo: string;'),
+			bar: myProps('bar?: number;'),
+			baz: myProps('baz?: string[];'),
+			union: myProps('union: string | number;'),
+			unionOptional: myProps('unionOptional?: string | number;'),
+			nested: myProps('nested: MyNestedProps;'),
+			nestedIntersection: myProps(
+				'nestedIntersection: MyNestedProps & {\n\t\t/**\n\t\t * required additional property\n\t\t */\n\t\tadditionalProp: string;\n\t};',
+			),
+			nestedOptional: myProps('nestedOptional?: MyNestedProps | MyIgnoredNestedProps;'),
+			array: myProps('array: MyNestedProps[];'),
+			arrayOptional: myProps('arrayOptional?: MyNestedProps[];'),
+			enumValue: myProps('enumValue: MyEnum;'),
+			stringEnumValue: myProps('stringEnumValue: MyStringEnum;'),
+			namespaceType: myProps('namespaceType: MyNamespace.MyType;'),
+			literalFromContext: myProps('literalFromContext: MyCategories;'),
+			inlined: myProps('inlined: { foo: string };'),
+			recursive: myProps('recursive: MyNestedRecursiveProps;'),
+		});
+	});
+
+	test('reference-type-props: texts and documentation of nested types', async () => {
+		const meta = await getMeta('reference-type-props/component.vue');
+		const prop = (name: string) => meta.types[meta.props.find(p => p.name === name)!.type]!;
+
+		const nested = prop('nested');
+		const nestedPropType = nested.kind === 'object' ? nested.properties[0]?.type : undefined;
+		assert.strictEqual(typeof nestedPropType, 'number');
+		assert.deepStrictEqual(nested, {
+			text: 'MyNestedProps',
+			kind: 'object',
+			properties: [
+				{ name: 'nestedProp', optional: false, description: 'nested prop documentation', type: nestedPropType },
+			],
+		});
+		const intersection = prop('nestedIntersection');
+		assert.strictEqual(intersection.text, 'MyNestedProps & { additionalProp: string; }');
+		assert.deepStrictEqual(intersection.kind === 'object' && intersection.properties.map(p => p.description), [
+			'nested prop documentation',
+			'required additional property',
+		]);
+		assert.strictEqual(prop('enumValue').text, 'MyEnum');
+		assert.strictEqual(
+			prop('literalFromContext').text,
+			'"Addons" | "Content" | "Display" | "Forms" | "Interaction" | "Uncategorized"',
+		);
+	});
+
+	test('reference-type-props-destructured', async () => {
+		const componentPath = path.join(workspace, 'reference-type-props/component-destructure.vue');
+		const meta = await checker.getComponentMeta(componentPath);
+
+		assert.deepStrictEqual(props(meta), {
+			text: { required: true, default: `'foobar'`, description: '', tags: [], type: 'string' },
+		});
+
+		const text = meta.props.find(prop => prop.name === 'text')!;
+		assert.strictEqual(text.declarations.length, 1);
+		const [{ file, start, end }] = text.declarations as [Declaration];
+		assert.strictEqual(path.relative(workspace, file), path.join('reference-type-props', 'component-destructure.vue'));
+		assert.strictEqual(fs.readFileSync(componentPath, 'utf8').slice(start, end), 'text: string;');
+	});
+
+	test('reference-type-props-non-ascii-default', async () => {
+		const meta = await getMeta('reference-type-props/component-non-ascii.vue');
+
+		assert.partialDeepStrictEqual(props(meta).label, { required: false, default: `'こんにちは'` });
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			label: ['reference-type-props/component-non-ascii.vue: label?: string;'],
+		});
+	});
+
+	test('reference-type-props-block-default', async () => {
+		const meta = await getMeta('reference-type-props/component-block-default.vue');
+
+		assert.partialDeepStrictEqual(props(meta).expression, { default: '[1]' });
+		assert.partialDeepStrictEqual(props(meta).returned, { default: '[2]' });
+		assert.partialDeepStrictEqual(props(meta).statements, {
+			default: '() => {\n\t\tconst value = [3];\n\t\treturn value;\n\t}',
+		});
+	});
+
+	test('reference-type-props-js', async () => {
+		const meta = await getMeta('reference-type-props/component-js.vue');
+		const optionalString = { union: ['undefined', 'string'] };
+
+		assert.deepStrictEqual(props(meta), {
+			foo: { required: true, description: '', tags: [], type: 'string' },
+			bar: { required: false, default: `'BAR'`, description: '', tags: [], type: optionalString },
+			baz: { required: false, description: '', tags: [], type: optionalString },
+			xfoo: { required: true, description: '', tags: [], type: 'string' },
+			xbar: { required: false, description: '', tags: [], type: optionalString },
+			xbaz: { required: false, description: '', tags: [], type: optionalString },
+		});
+		const componentJs = (text: string) => [`reference-type-props/component-js.vue: ${text}`];
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			foo: componentJs('foo: {\n\t\ttype: String,\n\t\trequired: true\n\t}'),
+			bar: componentJs(`bar: {\n\t\ttype: String,\n\t\tdefault: 'BAR',\n\t}`),
+			baz: componentJs('baz: {\n\t\ttype: String\n\t}'),
+			xfoo: componentJs('xfoo: StringRequired'),
+			xbar: componentJs('xbar: StringEmpty'),
+			xbaz: componentJs('xbaz: StringUndefined'),
+		});
+	});
+
+	test('reference-type-props-js-setup', async () => {
+		const meta = await getMeta('reference-type-props/component-js-setup.vue');
+		const optionalString = { union: ['undefined', 'string'] };
+
+		assert.deepStrictEqual(props(meta), {
+			foo: { required: true, description: '', tags: [], type: 'string' },
+			bar: { required: false, default: `'BAR'`, description: '', tags: [], type: optionalString },
+			baz: { required: false, description: '', tags: [], type: optionalString },
+			xfoo: { required: true, description: '', tags: [], type: 'string' },
+			xbar: { required: false, description: '', tags: [], type: optionalString },
+			xbaz: { required: false, description: '', tags: [], type: optionalString },
+			hello: {
+				required: false,
+				default: `'Hello'`,
+				description: 'The hello property.',
+				tags: [{ name: 'since', text: 'v1.0.0' }],
+				type: optionalString,
+			},
+			numberOrStringProp: {
+				required: false,
+				default: '42',
+				description: '',
+				tags: [],
+				type: { union: ['undefined', 'string', 'number'] },
+			},
+			arrayProps: {
+				required: false,
+				default: '[42, 43, 44]',
+				description: '',
+				tags: [],
+				type: { union: ['undefined', { array: 'unknown' }] },
+			},
+		});
+		const componentJsSetup = (text: string) => [`reference-type-props/component-js-setup.vue: ${text}`];
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			foo: componentJsSetup('foo: {\n    type: String,\n    required: true\n  }'),
+			bar: componentJsSetup(`bar: {\n    type: String,\n    default: 'BAR'\n  }`),
+			baz: componentJsSetup('baz: {\n    type: String\n  }'),
+			xfoo: componentJsSetup('xfoo: StringRequired'),
+			xbar: componentJsSetup('xbar: StringEmpty'),
+			xbaz: componentJsSetup('xbaz: StringUndefined'),
+			hello: componentJsSetup(`hello: {\n    type: String,\n    default: 'Hello'\n  }`),
+			numberOrStringProp: componentJsSetup('numberOrStringProp: {\n    type: [Number, String],\n    default: 42\n  }'),
+			arrayProps: componentJsSetup('arrayProps: {\n    type: Array,\n    default: () => [42, 43, 44]\n  }'),
+		});
+	});
+
+	test('reference-type-events', async () => {
+		const meta = await getMeta('reference-type-events/component.vue');
+
+		assert.deepStrictEqual(members(meta, meta.events), {
+			foo: {
+				description: '',
+				tags: [],
+				type: { parameters: { 'data?': { union: ['undefined', { foo: 'string' }] } }, returns: 'void' },
+			},
+			bar: {
+				description: '',
+				tags: [],
+				type: { parameters: { value: { arg1: 'number', 'arg2?': 'any' } }, returns: 'void' },
+			},
+			baz: { description: '', tags: [], type: { parameters: {}, returns: 'void' } },
+		});
+		assert.deepStrictEqual(meta.events.map(event => meta.types[event.type]!.text), [
+			'(value: { arg1: number; arg2?: any; }) => void',
+			'() => void',
+			'(data?: { foo: string; } | undefined) => void',
+		]);
+		// the props of the events are not props of the component
+		assert.deepStrictEqual(meta.props.filter(prop => !prop.global), []);
+		assert.deepStrictEqual(declarations(meta.events), { foo: [runtimeCore], bar: [runtimeCore], baz: [runtimeCore] });
+	});
+
+	// Waits on TypeScript exposing the documentation of signatures in its API (upstream ask TS-5), which the events
+	// read from their call signatures; exit: this passes once `getEvents` reads it.
+	test('reference-type-events w/ documentation', { expectFailure: true }, async () => {
+		const meta = await getMeta('reference-type-events/component-docs.vue');
+
+		assert.deepStrictEqual(members(meta, meta.events), {
+			save: {
+				description: 'Fired on save.',
+				tags: [{ name: 'since', text: 'v1.0.0' }],
+				type: { parameters: {}, returns: 'void' },
+			},
+		});
+	});
+
+	test('reference-type-events w/ tuple syntax', async () => {
+		const meta = await getMeta('reference-type-exposed/component.vue');
+
+		assert.deepStrictEqual(members(meta, meta.events), {
+			click: {
+				description: '',
+				tags: [],
+				type: { parameters: { event: '<external Event @ lib.dom.d.ts>' }, returns: 'void' },
+			},
+		});
+	});
+
+	test('reference-type-events w/ rest parameters', async () => {
+		const meta = await getMeta('js-component/component-options.vue');
+		const change = meta.types[meta.events[0]!.type]!;
+
+		assert.strictEqual(change.text, '(...args: any[]) => void');
+		assert.deepStrictEqual(print(meta, meta.events[0]!.type), {
+			parameters: { '...args': { array: 'any' } },
+			returns: 'void',
+		});
+	});
+
+	// Waits on Vue's types giving a generic component its defaults: the function form of Vue's `defineComponent` fixes
+	// `Defaults` to `{}`, and the defaults of a generic component stay inside its setup function, out of reach of the
+	// checker. Passes once Vue's types carry the defaults of a generic component.
+	test('generic withDefaults and defineModel defaults', { expectFailure: true }, async () => {
+		const meta = await getMeta('generic/component-defaults.vue');
+
+		assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: '1' });
+		assert.ok(!('default' in props(meta).bar!));
+		assert.partialDeepStrictEqual(props(meta).baz, { required: false, default: '() => 2' });
+		assert.partialDeepStrictEqual(props(meta).modelValue, { required: false, default: '3' });
+	});
+
+	// Waits on Vue's types giving a generic component its defaults, as above.
+	test('generic destructure and defineModel defaults', { expectFailure: true }, async () => {
+		const meta = await getMeta('generic/component-destructure.vue');
+
+		assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: '1' });
+		assert.ok(!('default' in props(meta).bar!));
+		assert.partialDeepStrictEqual(props(meta).title, { required: false, default: `'x'` });
+	});
+
+	// Waits on Vue's types giving a generic component its defaults, as above.
+	test('defaults of quoted prop names of generic components', { expectFailure: true }, async () => {
+		assert.partialDeepStrictEqual(props(await getMeta('generic/component-destructure.vue'))['foo-bar'], {
+			default: '[2]',
+		});
+	});
+
+	test('defaults of quoted prop names', async () => {
+		assert.partialDeepStrictEqual(
+			props(await getMeta('reference-type-props/component-quoted-default.vue'))['foo-bar'],
+			{
+				default: '1',
+			},
+		);
+		const destructured = props(await getMeta('reference-type-props/component-destructure-quoted.vue'));
+		assert.partialDeepStrictEqual(destructured.foo, { default: '1' });
+		assert.partialDeepStrictEqual(destructured['foo-bar'], { default: '[2]' });
+	});
+
+	test('reference-type-events w/ generic', async () => {
+		const meta = await getMeta('generic/component.vue');
+
+		assert.deepStrictEqual(members(meta, meta.events), {
+			bar: { description: '', tags: [], type: { parameters: { data: 'number' }, returns: 'void' } },
+			'update:title': { description: '', tags: [], type: { parameters: { value: 'string' }, returns: 'void' } },
+		});
+		assert.deepStrictEqual(props(meta), {
+			foo: { required: true, description: '', tags: [], type: 'number' },
+			title: { required: true, description: '', tags: [], type: 'string' },
+		});
+		assert.deepStrictEqual(declarations(meta.events), {
+			bar: [`generic/component.vue: (e: 'bar', data: number): void`],
+			'update:title': ['template-helpers.d.ts'],
+		});
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			foo: ['generic/component.vue: foo: number'],
+			title: [`generic/component.vue: 'title'`],
+		});
+	});
+
+	test('reference-type-slots', async () => {
+		const expected = {
+			'no-bind': { description: '', tags: [], type: {} },
+			default: { description: '', tags: [], type: { num: 'number' } },
+			'named-slot': { description: '', tags: [], type: { str: 'string' } },
+			vbind: { description: '', tags: [], type: { num: 'number', str: 'string' } },
+		};
+		for (const file of ['component.vue', 'component-no-script.vue']) {
+			const meta = await getMeta(`reference-type-slots/${file}`);
+			assert.deepStrictEqual(members(meta, meta.slots), expected);
+			// the names of the `<slot>` elements in the template
+			assert.deepStrictEqual(declarations(meta.slots), {
+				'no-bind': [`reference-type-slots/${file}: no-bind`],
+				default: [`reference-type-slots/${file}: slot`],
+				'named-slot': [`reference-type-slots/${file}: named-slot`],
+				vbind: [`reference-type-slots/${file}: vbind`],
+			});
+		}
+	});
+
+	test('reference-type-slots w/ defineSlots', async () => {
+		const meta = await getMeta('reference-type-slots/component-define-slots.vue');
+
+		assert.deepStrictEqual(members(meta, meta.slots), {
+			default: { description: 'Default slot', tags: [], type: { num: 'number' } },
+			'named-slot': { description: '', tags: [], type: { str: 'string' } },
+			vbind: {
+				description: 'Slot with tags',
+				tags: [{ name: 'deprecated', text: 'do not use' }],
+				type: { num: 'number', str: 'string' },
+			},
+			// a slot without parameters has no props
+			'no-bind': { description: '', tags: [], type: 'any' },
+		});
+		const mySlots = (text: string) => [`reference-type-slots/my-slots.ts: ${text}`];
+		assert.deepStrictEqual(declarations(meta.slots), {
+			default: mySlots('default: (props: { num: number }) => VNode[];'),
+			'named-slot': mySlots(`'named-slot': (props: { str: string }) => VNode[];`),
+			vbind: mySlots('vbind: (props: { num: number; str: string }) => VNode[];'),
+			'no-bind': mySlots(`'no-bind': () => VNode[];`),
+		});
+	});
+
+	// The expose parameter of a generic component is optional: under `strictNullChecks` its type is a union with
+	// `undefined`, which has no call signature of its own.
+	test('reference-type-exposed w/ generic', async () => {
+		for (const fileName of ['component.vue', 'component-vapor.vue']) {
+			const meta = await getMeta(`generic/${fileName}`);
+			assert.deepStrictEqual(members(meta, meta.exposed), {
+				baz: { description: '', tags: [], type: 'number' },
+			}, fileName);
+		}
+	});
+
+	test('reference-type-slots w/ generic', async () => {
+		const meta = await getMeta('generic/component.vue');
+
+		assert.deepStrictEqual(members(meta, meta.slots), {
+			default: { description: '', tags: [], type: { foo: 'number' } },
+		});
+		assert.deepStrictEqual(declarations(meta.slots), {
+			default: ['generic/component.vue: default?: (props: { foo: number }) => any'],
+		});
+	});
+
+	test('generic type parameters', async () => {
+		const meta = await getMeta('#4577/main.vue');
+
+		assert.deepStrictEqual(props(meta), {
+			nonGeneric: { required: true, description: '', tags: [], type: 'string' },
+			rows: { required: true, description: '', tags: [], type: { array: 'Row' } },
+		});
+		assert.deepStrictEqual(members(meta, meta.slots), {
+			default: { description: '', tags: [], type: { row: 'Row' } },
+		});
+	});
+
+	test('reference-type-exposed', async () => {
+		const meta = await getMeta('reference-type-exposed/component.vue');
+
+		assert.deepStrictEqual(members(meta, meta.exposed), {
+			counter: { description: 'a counter string', tags: [], type: 'string' },
+			oldCounter: {
+				description: 'an oldCounter string',
+				tags: [{ name: 'deprecated', text: 'use counter instead' }],
+				type: 'string',
+			},
+		});
+		// props, events and slots are not exposed
+		assert.deepStrictEqual(Object.keys(props(meta)), ['label']);
+		assert.deepStrictEqual(meta.events.map(event => event.name), ['click']);
+		assert.deepStrictEqual(meta.slots.map(slot => slot.name), ['default']);
+		assert.deepStrictEqual(declarations(meta.exposed), {
+			counter: ['reference-type-exposed/my-exposed.ts: counter: Ref<string>;'],
+			oldCounter: ['reference-type-exposed/my-exposed.ts: oldCounter: Ref<string>;'],
+		});
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			label: ['reference-type-exposed/component.vue: label: string'],
+		});
+		assert.deepStrictEqual(declarations(meta.events), { click: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.slots), {
+			default: ['reference-type-exposed/component.vue: default: () => VNode[]'],
+		});
+	});
+
+	test('options-api expose array', async () => {
+		const meta = await getMeta('reference-type-exposed/component-options-api.vue');
+
+		assert.deepStrictEqual(members(meta, meta.exposed), {
+			reset: {
+				description: 'Resets the counter to zero',
+				tags: [],
+				type: { parameters: {}, returns: 'void' },
+			},
+			increment: {
+				description: 'Increments the counter by one',
+				tags: [],
+				type: { parameters: {}, returns: 'void' },
+			},
+		});
+		const component = (text: string) => [`reference-type-exposed/component-options-api.vue: ${text}`];
+		assert.deepStrictEqual(declarations(meta.exposed), {
+			reset: component('reset() {\n      (this as any).counter = 0;\n    }'),
+			increment: component('increment() {\n      (this as any).counter += 1;\n    }'),
+		});
+	});
+
+	test('component with both props and events', async () => {
+		const meta = await getMeta('#5546/main.vue');
+
+		assert.deepStrictEqual(props(meta), {
+			title: { required: true, description: '', tags: [], type: 'string' },
+			// a prop that starts with `on` but is not an event
+			onCompleted: { required: true, description: '', tags: [], type: { parameters: {}, returns: 'void' } },
+		});
+		assert.deepStrictEqual(members(meta, meta.events), {
+			close: { description: '', tags: [], type: { parameters: {}, returns: 'void' } },
+		});
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			title: ['#5546/main.vue: title: string;'],
+			onCompleted: ['#5546/main.vue: onCompleted: () => void;'],
+		});
+		assert.deepStrictEqual(declarations(meta.events), { close: [runtimeCore] });
+	});
+
+	test('non-component', async () => {
+		const meta = await getMeta('non-component/component.ts');
+
+		assert.deepStrictEqual(meta, {
+			name: undefined,
+			description: undefined,
+			props: [],
+			events: [],
+			slots: [],
+			exposed: [],
+			types: [],
+		});
+	});
+
+	test('ts-component', async () => {
+		const expected = {
+			foo: { required: true, description: 'string foo', tags: [], type: 'string' },
+			bar: { required: false, description: 'optional number bar', tags: [], type: { union: ['undefined', 'number'] } },
+		};
+		for (const file of ['component.ts', 'component-tsx.tsx']) {
+			const meta = await getMeta(`ts-component/${file}`);
+			assert.deepStrictEqual(props(meta), expected);
+			assert.deepStrictEqual(declarations(declaredProps(meta)), {
+				foo: ['ts-component/PropDefinitions.ts: foo: string;'],
+				bar: ['ts-component/PropDefinitions.ts: bar?: number;'],
+			});
+		}
+	});
+
+	test('ts-named-exports', async () => {
+		const fileName = 'ts-named-export/component.ts';
+
+		assert.deepStrictEqual(await checker.getExportNames(path.join(workspace, fileName)), ['Foo', 'Bar']);
+		const foo = await getMeta(fileName, 'Foo');
+		const bar = await getMeta(fileName, 'Bar');
+		assert.deepStrictEqual(props(foo), {
+			foo: { required: true, description: '', tags: [], type: 'string' },
+		});
+		assert.deepStrictEqual(props(bar), {
+			bar: { required: false, description: '', tags: [], type: { union: ['undefined', 'number'] } },
+		});
+		assert.deepStrictEqual(declarations(declaredProps(foo)), { foo: ['ts-named-export/component.ts: foo: string'] });
+		assert.deepStrictEqual(declarations(declaredProps(bar)), { bar: ['ts-named-export/component.ts: bar?: number'] });
+	});
+
+	test('options-api', async () => {
+		const meta = await getMeta('options-api/component.ts');
+		const unknownArray = { union: ['undefined', { array: 'unknown' }] };
+
+		assert.deepStrictEqual(members(meta, meta.events), {
+			submit: {
+				description: '',
+				tags: [],
+				type: { parameters: { arg0: { email: 'string', password: 'string' } }, returns: 'void' },
+			},
+		});
+		const submit = meta.types[meta.events[0]!.type]!;
+		const payload = submit.kind === 'function' ? meta.types[submit.parameters[0]!.type] : undefined;
+		assert.deepStrictEqual(payload?.kind === 'object' && payload.properties.map(p => p.description), [
+			'email of user',
+			'password of same user',
+		]);
+		const complexDefault = props(meta).complexDefault?.default;
+		assert.match(complexDefault ?? '', /^\(props: any\) => \{/);
+		assert.deepStrictEqual(props(meta), {
+			numberDefault: {
+				required: false,
+				default: '42',
+				description: 'Default number',
+				tags: [],
+				type: { union: ['undefined', 'number'] },
+			},
+			objectDefault: {
+				required: false,
+				default: `{\n\t\t\t\tfoo: 'bar',\n\t\t\t}`,
+				description: 'Default function Object',
+				tags: [],
+				type: { union: ['undefined', '<external Record<string, any> @ lib.es5.d.ts>'] },
+			},
+			arrayDefault: {
+				required: false,
+				default: '[1, 2, 3]',
+				description: 'Default function Array',
+				tags: [],
+				type: unknownArray,
+			},
+			complexDefault: {
+				required: false,
+				default: complexDefault,
+				description: 'Default function more complex',
+				tags: [],
+				type: unknownArray,
+			},
+		});
+		const component = (text: string) => [`options-api/component.ts: ${text}`];
+		const complexDeclarations = declarations(declaredProps(meta)).complexDefault;
+		assert.strictEqual(complexDeclarations?.length, 1);
+		assert.match(complexDeclarations[0]!, /^options-api\/component\.ts: complexDefault: \{\n\t\t\ttype: Array,/);
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			numberDefault: component('numberDefault: {\n\t\t\ttype: Number,\n\t\t\tdefault: 42,\n\t\t}'),
+			objectDefault: component(
+				`objectDefault: {\n\t\t\ttype: Object,\n\t\t\tdefault: () => ({\n\t\t\t\tfoo: 'bar',\n\t\t\t}),\n\t\t}`,
+			),
+			arrayDefault: component('arrayDefault: {\n\t\t\ttype: Array,\n\t\t\tdefault: () => [1, 2, 3],\n\t\t}'),
+			complexDefault: complexDeclarations,
+		});
+		assert.deepStrictEqual(declarations(meta.events), { submit: [runtimeCore] });
+	});
+
+	test('js-component (script setup)', async () => {
+		const meta = await getMeta('js-component/component.vue');
+
+		assert.deepStrictEqual(props(meta), {
+			bar: { required: false, default: '1', description: '', tags: [], type: { union: ['undefined', 'number'] } },
+			foo: { required: true, description: '', tags: [], type: 'string' },
+		});
+		assert.deepStrictEqual(members(meta, meta.slots), {
+			header: { description: '', tags: [], type: { count: 'number' } },
+		});
+		assert.strictEqual(meta.description, undefined);
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			bar: ['js-component/component.vue: bar: {\n\t\ttype: Number,\n\t\tdefault: 1\n\t}'],
+			foo: ['js-component/component.vue: foo: {\n\t\ttype: String,\n\t\trequired: true\n\t}'],
+		});
+		assert.deepStrictEqual(declarations(meta.slots), { header: ['js-component/component.vue: header'] });
+	});
+
+	test('js-component (options api)', async () => {
+		const meta = await getMeta('js-component/component-options.vue');
+
+		assert.deepStrictEqual(props(meta), {
+			foo: { required: true, description: '', tags: [], type: 'string' },
+		});
+		assert.deepStrictEqual(meta.events.map(event => event.name), ['change']);
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			foo: ['js-component/component-options.vue: foo: {\n\t\t\ttype: String,\n\t\t\trequired: true\n\t\t}'],
+		});
+		assert.deepStrictEqual(declarations(meta.events), { change: [runtimeCore] });
+	});
+
+	test('component-name-description (vue)', async () => {
+		const meta = await getMeta('component-name-description/component.vue');
+
+		assert.strictEqual(meta.name, 'MyComponent');
+		assert.strictEqual(meta.description, 'My awesome component description');
+		assert.partialDeepStrictEqual(props(meta).title, { required: true, description: 'The title prop' });
+		assert.deepStrictEqual(declarations(declaredProps(meta)), {
+			title: ['component-name-description/component.vue: title: {\n\t\t\ttype: String,\n\t\t\trequired: true,\n\t\t}'],
+		});
+	});
+
+	test('component-name-description (ts)', async () => {
+		const meta = await getMeta('component-name-description/component-ts.ts');
+
+		assert.strictEqual(meta.name, 'TsComponent');
+		assert.strictEqual(meta.description, 'TypeScript component with description');
+		assert.partialDeepStrictEqual(props(meta).message, { required: true, description: 'The message prop' });
+	});
+
+	test('component-name of defineComponent (vue)', async () => {
+		const meta = await getMeta('component-name-description/component-define-component.vue');
+
+		assert.strictEqual(meta.name, 'DefinedComponent');
+	});
+
+	test('component-name of JavaScript (vue)', async () => {
+		const meta = await getMeta('component-name-description/component-js.vue');
+
+		assert.strictEqual(meta.name, 'JsComponent');
+	});
+
+	test('component-name of script setup (vue)', async () => {
+		const meta = await getMeta('component-name-description/component-script-setup.vue');
+
+		assert.strictEqual(meta.name, undefined);
+	});
+
+	test('component-no-name (vue)', async () => {
+		const meta = await getMeta('component-name-description/component-no-name.vue');
+
+		assert.strictEqual(meta.name, undefined);
+		assert.strictEqual(meta.description, undefined);
+		assert.partialDeepStrictEqual(props(meta).value, { required: true, description: 'The value prop' });
+	});
+
+	test('global props', async () => {
+		const meta = await getMeta('reference-type-props/component.vue');
+		const global = Object.fromEntries(meta.props.filter(p => p.global).map(p => [p.name, p]));
+
+		assert.strictEqual(global.key?.required, false);
+		assert.strictEqual(print(meta, global.class!.type), 'unknown');
+		assert.strictEqual(meta.types[global.style!.type]!.text, 'unknown');
+		assert.deepStrictEqual(declarations(meta.props.filter(p => p.global)).class, [runtimeCore]);
+	});
+
+	test('vapor', async () => {
+		const summarize = async (fileName: string) => {
+			const meta = await getMeta(`vapor/${fileName}`);
+			return {
+				props: props(meta),
+				globalProps: meta.props.filter(p => p.global).map(p => p.name),
+				events: members(meta, [...meta.events].sort((a, b) => a.name.localeCompare(b.name))),
+				slots: members(meta, meta.slots),
+				exposed: members(meta, meta.exposed),
+			};
+		};
+		const vapor = await summarize('component.vue');
+		const vdom = await summarize('component-vdom.vue');
+
+		// a Vapor component reads as its VDOM twin, but for the reserved props Vue gives each kind
+		assert.deepStrictEqual(vapor, {
+			...vdom,
+			globalProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style'],
+		});
+		const member = (type: unknown, required?: boolean) => ({
+			...required === undefined ? {} : { required },
+			description: '',
+			tags: [],
+			type,
+		});
+		assert.deepStrictEqual(vdom, {
+			props: {
+				msg: member('string', true),
+				count: member({ union: ['undefined', 'number'] }, false),
+				val: member({ union: ['undefined', 'string'] }, false),
+			},
+			globalProps: [
 				'key',
 				'ref',
 				'ref_for',
@@ -33,1969 +937,181 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				'onVue:unmounted',
 				'class',
 				'style',
-			]);
-			assert.deepStrictEqual(meta.props.filter(prop => !prop.global), []);
-		});
-
-		test('reference-type-model', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-model/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const modelValue = meta.props.find(prop => prop.name === 'modelValue');
-			const onUpdateModelValue = meta.events.find(event => event.name === 'update:modelValue');
-
-			assert.deepStrictEqual(markFunctions(modelValue), {
-				declarations: [],
-				default: undefined,
-				description: 'required number modelValue',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'modelValue',
-				rawType: undefined,
-				required: true,
-				schema: 'number',
-				tags: [],
-				type: 'number',
-			});
-			assert.notStrictEqual(onUpdateModelValue, undefined);
-
-			const foo = meta.props.find(prop => prop.name === 'foo');
-			const onUpdateFoo = meta.events.find(event => event.name === 'update:foo');
-
-			assert.deepStrictEqual(markFunctions(foo), {
-				declarations: [],
-				default: 'false',
-				description: 'optional boolean foo with default false',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'foo',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'false',
-						'true',
-					],
-					type: 'boolean | undefined',
-				},
-				tags: [],
-				type: 'boolean | undefined',
-			});
-			assert.notStrictEqual(onUpdateFoo, undefined);
-
-			const bar = meta.props.find(prop => prop.name === 'bar');
-			const barModifiers = meta.props.find(prop => prop.name === 'barModifiers');
-			const onUpdateBaz = meta.events.find(event => event.name === 'update:bar');
-
-			assert.deepStrictEqual(markFunctions(bar), {
-				declarations: [],
-				default: undefined,
-				description: 'optional string bar with lazy and trim modifiers',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'bar',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-			if (withTsconfig) {
-				assert.deepStrictEqual(markFunctions(barModifiers), {
-					declarations: [],
-					default: undefined,
-					description: '',
-					getDeclarations: '[Function]',
-					getTypeObject: '[Function]',
-					global: false,
-					name: 'barModifiers',
-					rawType: undefined,
-					required: false,
-					schema: {
-						kind: 'enum',
-						schema: [
-							'undefined',
-							'Partial<Record<"lazy" | "trim", true>>',
-						],
-						type: 'Partial<Record<"lazy" | "trim", true>> | undefined',
-					},
-					tags: [],
-					type: 'Partial<Record<"lazy" | "trim", true>> | undefined',
-				});
-			}
-			else {
-				assert.deepStrictEqual(markFunctions(barModifiers), {
-					declarations: [],
-					default: undefined,
-					description: '',
-					getDeclarations: '[Function]',
-					getTypeObject: '[Function]',
-					global: false,
-					name: 'barModifiers',
-					rawType: undefined,
-					required: false,
-					schema: {
-						kind: 'enum',
-						schema: [
-							'undefined',
-							'Partial<Record<"trim" | "lazy", true>>',
-						],
-						type: 'Partial<Record<"trim" | "lazy", true>> | undefined',
-					},
-					tags: [],
-					type: 'Partial<Record<"trim" | "lazy", true>> | undefined',
-				});
-			}
-			assert.notStrictEqual(onUpdateBaz, undefined);
-		});
-
-		test('reference-type-props', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-props/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const foo = meta.props.find(prop => prop.name === 'foo');
-			assert.deepStrictEqual(markFunctions(foo), {
-				declarations: [],
-				default: undefined,
-				description: 'string foo',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'foo',
-				rawType: undefined,
-				required: true,
-				schema: 'string',
-				tags: [
-					{
-						name: 'default',
-						text: '"rounded"',
-					},
-					{
-						name: 'since',
-						text: 'v1.0.0',
-					},
-					{
-						name: 'see',
-						text: 'https://vuejs.org/',
-					},
-					{
-						name: 'example',
-						text: dedent`
-							\`\`\`vue
-							<template>
-							  <component foo="straight" />
-							</template>
-							\`\`\`
-						`,
-					},
-				],
-				type: 'string',
-			});
-
-			const bar = meta.props.find(prop => prop.name === 'bar');
-			assert.deepStrictEqual(markFunctions(bar), {
-				declarations: [],
-				default: '1',
-				description: 'optional number bar',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'bar',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'number',
-					],
-					type: 'number | undefined',
-				},
-				tags: [],
-				type: 'number | undefined',
-			});
-
-			const baz = meta.props.find(prop => prop.name === 'baz');
-			assert.deepStrictEqual(markFunctions(baz), {
-				declarations: [],
-				default: '["foo", "bar"]',
-				description: 'string array baz',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'baz',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						{
-							kind: 'array',
-							schema: [
-								'string',
-							],
-							type: 'string[]',
-						},
-					],
-					type: 'string[] | undefined',
-				},
-				tags: [],
-				type: 'string[] | undefined',
-			});
-
-			const union = meta.props.find(prop => prop.name === 'union');
-			assert.deepStrictEqual(markFunctions(union), {
-				declarations: [],
-				default: undefined,
-				description: 'required union type',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'union',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'string',
-						'number',
-					],
-					type: 'string | number',
-				},
-				tags: [],
-				type: 'string | number',
-			});
-
-			const unionOptional = meta.props.find(prop => prop.name === 'unionOptional');
-			assert.deepStrictEqual(markFunctions(unionOptional), {
-				declarations: [],
-				default: undefined,
-				description: 'optional union type',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'unionOptional',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-						'number',
-					],
-					type: 'string | number | undefined',
-				},
-				tags: [],
-				type: 'string | number | undefined',
-			});
-
-			const nested = meta.props.find(prop => prop.name === 'nested');
-			assert.deepStrictEqual(markFunctions(nested), {
-				declarations: [],
-				default: undefined,
-				description: 'required nested object',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'nested',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'object',
-					schema: {
-						nestedProp: {
-							declarations: [],
-							default: undefined,
-							description: 'nested prop documentation',
-							getDeclarations: '[Function]',
-							getTypeObject: '[Function]',
-							global: false,
-							name: 'nestedProp',
-							rawType: undefined,
-							required: true,
-							schema: 'string',
-							tags: [],
-							type: 'string',
-						},
-					},
-					type: 'MyNestedProps',
-				},
-				tags: [],
-				type: 'MyNestedProps',
-			});
-
-			const nestedIntersection = meta.props.find(prop => prop.name === 'nestedIntersection');
-			assert.deepStrictEqual(markFunctions(nestedIntersection), {
-				declarations: [],
-				default: undefined,
-				description: 'required nested object with intersection',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'nestedIntersection',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'object',
-					schema: {
-						additionalProp: {
-							declarations: [],
-							default: undefined,
-							description: 'required additional property',
-							getDeclarations: '[Function]',
-							getTypeObject: '[Function]',
-							global: false,
-							name: 'additionalProp',
-							rawType: undefined,
-							required: true,
-							schema: 'string',
-							tags: [],
-							type: 'string',
-						},
-						nestedProp: {
-							declarations: [],
-							default: undefined,
-							description: 'nested prop documentation',
-							getDeclarations: '[Function]',
-							getTypeObject: '[Function]',
-							global: false,
-							name: 'nestedProp',
-							rawType: undefined,
-							required: true,
-							schema: 'string',
-							tags: [],
-							type: 'string',
-						},
-					},
-					type: 'MyNestedProps & { additionalProp: string; }',
-				},
-				tags: [],
-				type: 'MyNestedProps & { additionalProp: string; }',
-			});
-
-			const nestedOptional = meta.props.find(prop => prop.name === 'nestedOptional');
-			if (withTsconfig) {
-				assert.deepStrictEqual(markFunctions(nestedOptional), {
-					declarations: [],
-					default: undefined,
-					description: 'optional nested object',
-					getDeclarations: '[Function]',
-					getTypeObject: '[Function]',
-					global: false,
-					name: 'nestedOptional',
-					rawType: undefined,
-					required: false,
-					schema: {
-						kind: 'enum',
-						schema: [
-							'undefined',
-							'MyIgnoredNestedProps',
-							{
-								kind: 'object',
-								schema: {
-									nestedProp: {
-										declarations: [],
-										default: undefined,
-										description: 'nested prop documentation',
-										getDeclarations: '[Function]',
-										getTypeObject: '[Function]',
-										global: false,
-										name: 'nestedProp',
-										rawType: undefined,
-										required: true,
-										schema: 'string',
-										tags: [],
-										type: 'string',
-									},
-								},
-								type: 'MyNestedProps',
-							},
-						],
-						type: 'MyIgnoredNestedProps | MyNestedProps | undefined',
-					},
-					tags: [],
-					type: 'MyIgnoredNestedProps | MyNestedProps | undefined',
-				});
-			}
-			else {
-				assert.deepStrictEqual(markFunctions(nestedOptional), {
-					declarations: [],
-					default: undefined,
-					description: 'optional nested object',
-					getDeclarations: '[Function]',
-					getTypeObject: '[Function]',
-					global: false,
-					name: 'nestedOptional',
-					rawType: undefined,
-					required: false,
-					schema: {
-						kind: 'enum',
-						schema: [
-							'undefined',
-							{
-								kind: 'object',
-								schema: {
-									nestedProp: {
-										declarations: [],
-										default: undefined,
-										description: 'nested prop documentation',
-										getDeclarations: '[Function]',
-										getTypeObject: '[Function]',
-										global: false,
-										name: 'nestedProp',
-										rawType: undefined,
-										required: true,
-										schema: 'string',
-										tags: [],
-										type: 'string',
-									},
-								},
-								type: 'MyNestedProps',
-							},
-							'MyIgnoredNestedProps',
-						],
-						type: 'MyNestedProps | MyIgnoredNestedProps | undefined',
-					},
-					tags: [],
-					type: 'MyNestedProps | MyIgnoredNestedProps | undefined',
-				});
-			}
-
-			const array = meta.props.find(prop => prop.name === 'array');
-			assert.deepStrictEqual(markFunctions(array), {
-				declarations: [],
-				default: undefined,
-				description: 'required array object',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'array',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'array',
-					schema: [
-						{
-							kind: 'object',
-							schema: {
-								nestedProp: {
-									declarations: [],
-									default: undefined,
-									description: 'nested prop documentation',
-									getDeclarations: '[Function]',
-									getTypeObject: '[Function]',
-									global: false,
-									name: 'nestedProp',
-									rawType: undefined,
-									required: true,
-									schema: 'string',
-									tags: [],
-									type: 'string',
-								},
-							},
-							type: 'MyNestedProps',
-						},
-					],
-					type: 'MyNestedProps[]',
-				},
-				tags: [],
-				type: 'MyNestedProps[]',
-			});
-
-			const arrayOptional = meta.props.find(prop => prop.name === 'arrayOptional');
-			assert.deepStrictEqual(markFunctions(arrayOptional), {
-				declarations: [],
-				default: undefined,
-				description: 'optional array object',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'arrayOptional',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						{
-							kind: 'array',
-							schema: [
-								{
-									kind: 'object',
-									schema: {
-										nestedProp: {
-											declarations: [],
-											default: undefined,
-											description: 'nested prop documentation',
-											getDeclarations: '[Function]',
-											getTypeObject: '[Function]',
-											global: false,
-											name: 'nestedProp',
-											rawType: undefined,
-											required: true,
-											schema: 'string',
-											tags: [],
-											type: 'string',
-										},
-									},
-									type: 'MyNestedProps',
-								},
-							],
-							type: 'MyNestedProps[]',
-						},
-					],
-					type: 'MyNestedProps[] | undefined',
-				},
-				tags: [],
-				type: 'MyNestedProps[] | undefined',
-			});
-
-			const enumValue = meta.props.find(prop => prop.name === 'enumValue');
-			assert.deepStrictEqual(markFunctions(enumValue), {
-				declarations: [],
-				default: undefined,
-				description: 'enum value',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'enumValue',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'enum',
-					schema: [
-						{
-							kind: 'literal',
-							type: 'MyEnum.Small',
-							value: '0',
-						},
-						{
-							kind: 'literal',
-							type: 'MyEnum.Medium',
-							value: '1',
-						},
-						{
-							kind: 'literal',
-							type: 'MyEnum.Large',
-							value: '2',
-						},
-					],
-					type: 'MyEnum',
-				},
-				tags: [],
-				type: 'MyEnum',
-			});
-
-			const stringEnumValue = meta.props.find(prop => prop.name === 'stringEnumValue');
-			assert.deepStrictEqual(markFunctions(stringEnumValue), {
-				declarations: [],
-				default: undefined,
-				description: 'string enum value',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'stringEnumValue',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'enum',
-					schema: [
-						{
-							kind: 'literal',
-							type: 'MyStringEnum.Small',
-							value: '"small"',
-						},
-						{
-							kind: 'literal',
-							type: 'MyStringEnum.Medium',
-							value: '"medium"',
-						},
-						{
-							kind: 'literal',
-							type: 'MyStringEnum.Large',
-							value: '"large"',
-						},
-					],
-					type: 'MyStringEnum',
-				},
-				tags: [],
-				type: 'MyStringEnum',
-			});
-
-			const namespaceType = meta.props.find(prop => prop.name === 'namespaceType');
-			assert.deepStrictEqual(markFunctions(namespaceType), {
-				declarations: [],
-				default: undefined,
-				description: 'namespace type',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'namespaceType',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'object',
-					schema: {},
-					type: 'MyNamespace.MyType',
-				},
-				tags: [],
-				type: 'MyNamespace.MyType',
-			});
-
-			const literalFromContext = meta.props.find(prop => prop.name === 'literalFromContext');
-			if (withTsconfig) {
-				assert.deepStrictEqual(markFunctions(literalFromContext), {
-					declarations: [],
-					default: undefined,
-					description: 'literal type alias that require context',
-					getDeclarations: '[Function]',
-					getTypeObject: '[Function]',
-					global: false,
-					name: 'literalFromContext',
-					rawType: undefined,
-					required: true,
-					schema: {
-						kind: 'enum',
-						schema: [
-							'"Addons"',
-							'"Content"',
-							'"Display"',
-							'"Forms"',
-							'"Interaction"',
-							'"Uncategorized"',
-						],
-						type: '"Addons" | "Content" | "Display" | "Forms" | "Interaction" | "Uncategorized"',
-					},
-					tags: [],
-					type: '"Addons" | "Content" | "Display" | "Forms" | "Interaction" | "Uncategorized"',
-				});
-			}
-			else {
-				assert.deepStrictEqual(markFunctions(literalFromContext), {
-					declarations: [],
-					default: undefined,
-					description: 'literal type alias that require context',
-					getDeclarations: '[Function]',
-					getTypeObject: '[Function]',
-					global: false,
-					name: 'literalFromContext',
-					rawType: undefined,
-					required: true,
-					schema: {
-						kind: 'enum',
-						schema: [
-							'"Uncategorized"',
-							'"Content"',
-							'"Interaction"',
-							'"Display"',
-							'"Forms"',
-							'"Addons"',
-						],
-						type: '"Uncategorized" | "Content" | "Interaction" | "Display" | "Forms" | "Addons"',
-					},
-					tags: [],
-					type: '"Uncategorized" | "Content" | "Interaction" | "Display" | "Forms" | "Addons"',
-				});
-			}
-
-			const inlined = meta.props.find(prop => prop.name === 'inlined');
-			assert.deepStrictEqual(markFunctions(inlined), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'inlined',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'object',
-					schema: {
-						foo: {
-							declarations: [],
-							default: undefined,
-							description: '',
-							getDeclarations: '[Function]',
-							getTypeObject: '[Function]',
-							global: false,
-							name: 'foo',
-							rawType: undefined,
-							required: true,
-							schema: 'string',
-							tags: [],
-							type: 'string',
-						},
-					},
-					type: '{ foo: string; }',
-				},
-				tags: [],
-				type: '{ foo: string; }',
-			});
-
-			const recursive = meta.props.find(prop => prop.name === 'recursive');
-			assert.deepStrictEqual(markFunctions(recursive), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'recursive',
-				rawType: undefined,
-				required: true,
-				schema: {
-					kind: 'object',
-					schema: {
-						recursive: {
-							declarations: [],
-							default: undefined,
-							description: '',
-							getDeclarations: '[Function]',
-							getTypeObject: '[Function]',
-							global: false,
-							name: 'recursive',
-							rawType: undefined,
-							required: true,
-							schema: 'MyNestedRecursiveProps',
-							tags: [],
-							type: 'MyNestedRecursiveProps',
-						},
-					},
-					type: 'MyNestedRecursiveProps',
-				},
-				tags: [],
-				type: 'MyNestedRecursiveProps',
-			});
-		});
-
-		test('reference-type-props-destructured', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-props/component-destructure.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const text = meta.props.find(prop => prop.name === 'text');
-			assert.deepStrictEqual(text?.default, '"foobar"');
-		});
-
-		test('reference-type-props-block-default', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-props/component-block-default.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.props.find(prop => prop.name === 'expression')?.default, '[1]');
-			assert.deepStrictEqual(meta.props.find(prop => prop.name === 'returned')?.default, '[2]');
-			assert.deepStrictEqual(
-				meta.props.find(prop => prop.name === 'statements')?.default,
-				'() => {\n    const value = [3];\n    return value;\n}',
-			);
-		});
-
-		test('reference-type-props-quoted-default', () => {
-			const getProps = (file: string) =>
-				checker.getComponentMeta(path.resolve(import.meta.dirname, '../../../test-workspace/component-meta', file))
-					.props;
-
-			const destructured = getProps('reference-type-props/component-destructure-quoted.vue');
-			assert.deepStrictEqual(destructured.find(prop => prop.name === 'foo')?.default, '1');
-			assert.deepStrictEqual(destructured.find(prop => prop.name === 'foo-bar')?.default, '[2]');
-			assert.deepStrictEqual(
-				getProps('reference-type-props/component-quoted-default.vue').find(prop => prop.name === 'foo-bar')?.default,
-				'1',
-			);
-		});
-
-		test('reference-type-props-non-ascii-default', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-props/component-non-ascii.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const label = meta.props.find(prop => prop.name === 'label');
-			assert.deepStrictEqual(label?.default, '"こんにちは"');
-		});
-
-		test('reference-type-props-js', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-props/component-js.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const foo = meta.props.find(prop => prop.name === 'foo');
-			assert.deepStrictEqual(markFunctions(foo), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'foo',
-				rawType: undefined,
-				required: true,
-				schema: 'string',
-				tags: [],
-				type: 'string',
-			});
-
-			const bar = meta.props.find(prop => prop.name === 'bar');
-			assert.deepStrictEqual(markFunctions(bar), {
-				declarations: [],
-				default: "'BAR'",
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'bar',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-
-			const baz = meta.props.find(prop => prop.name === 'baz');
-			assert.deepStrictEqual(markFunctions(baz), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'baz',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-
-			const xfoo = meta.props.find(prop => prop.name === 'xfoo');
-			assert.deepStrictEqual(markFunctions(xfoo), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'xfoo',
-				rawType: undefined,
-				required: true,
-				schema: 'string',
-				tags: [],
-				type: 'string',
-			});
-
-			const xbar = meta.props.find(prop => prop.name === 'xbar');
-			assert.deepStrictEqual(markFunctions(xbar), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'xbar',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-
-			const xbaz = meta.props.find(prop => prop.name === 'xbaz');
-			assert.deepStrictEqual(markFunctions(xbaz), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'xbaz',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-		});
-
-		test('reference-type-props-js-setup', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-props/component-js-setup.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const foo = meta.props.find(prop => prop.name === 'foo');
-			assert.deepStrictEqual(markFunctions(foo), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'foo',
-				rawType: undefined,
-				required: true,
-				schema: 'string',
-				tags: [],
-				type: 'string',
-			});
-
-			const bar = meta.props.find(prop => prop.name === 'bar');
-			assert.deepStrictEqual(markFunctions(bar), {
-				declarations: [],
-				default: "'BAR'",
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'bar',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-
-			const baz = meta.props.find(prop => prop.name === 'baz');
-			assert.deepStrictEqual(markFunctions(baz), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'baz',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-
-			const xfoo = meta.props.find(prop => prop.name === 'xfoo');
-			assert.deepStrictEqual(markFunctions(xfoo), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'xfoo',
-				rawType: undefined,
-				required: true,
-				schema: 'string',
-				tags: [],
-				type: 'string',
-			});
-
-			const xbar = meta.props.find(prop => prop.name === 'xbar');
-			assert.deepStrictEqual(markFunctions(xbar), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'xbar',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-
-			const xbaz = meta.props.find(prop => prop.name === 'xbaz');
-			assert.deepStrictEqual(markFunctions(xbaz), {
-				declarations: [],
-				default: undefined,
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'xbaz',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [],
-				type: 'string | undefined',
-			});
-
-			const hello = meta.props.find(prop => prop.name === 'hello');
-			assert.deepStrictEqual(markFunctions(hello), {
-				declarations: [],
-				default: "'Hello'",
-				description: 'The hello property.',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'hello',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-					],
-					type: 'string | undefined',
-				},
-				tags: [
-					{
-						name: 'since',
-						text: 'v1.0.0',
-					},
-				],
-				type: 'string | undefined',
-			});
-
-			const numberOrStringProp = meta.props.find(prop => prop.name === 'numberOrStringProp');
-			assert.deepStrictEqual(markFunctions(numberOrStringProp), {
-				declarations: [],
-				default: '42',
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'numberOrStringProp',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'string',
-						'number',
-					],
-					type: 'string | number | undefined',
-				},
-				tags: [],
-				type: 'string | number | undefined',
-			});
-
-			const arrayProps = meta.props.find(prop => prop.name === 'arrayProps');
-			assert.deepStrictEqual(markFunctions(arrayProps), {
-				declarations: [],
-				default: '[42, 43, 44]',
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'arrayProps',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						{
-							kind: 'array',
-							schema: [
-								'unknown',
-							],
-							type: 'unknown[]',
-						},
-					],
-					type: 'unknown[] | undefined',
-				},
-				tags: [],
-				type: 'unknown[] | undefined',
-			});
-		});
-
-		test('reference-type-events', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-events/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const onFoo = meta.events.find(event => event.name === 'foo');
-			assert.deepStrictEqual(markFunctions(onFoo), {
-				declarations: [],
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				name: 'foo',
-				rawType: undefined,
-				schema: [
-					{
-						kind: 'enum',
-						schema: [
-							'undefined',
-							{
-								kind: 'object',
-								schema: {
-									foo: {
-										declarations: [],
-										default: undefined,
-										description: '',
-										getDeclarations: '[Function]',
-										getTypeObject: '[Function]',
-										global: false,
-										name: 'foo',
-										rawType: undefined,
-										required: true,
-										schema: 'string',
-										tags: [],
-										type: 'string',
-									},
-								},
-								type: '{ foo: string; }',
-							},
-						],
-						type: '{ foo: string; } | undefined',
-					},
-				],
-				signature: '(event: "foo", data?: { foo: string; } | undefined): void',
-				tags: [],
-				type: '[data?: { foo: string; } | undefined]',
-			});
-
-			const onBar = meta.events.find(event => event.name === 'bar');
-			assert.deepStrictEqual(markFunctions(onBar), {
-				declarations: [],
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				name: 'bar',
-				rawType: undefined,
-				schema: [
-					{
-						kind: 'object',
-						schema: {
-							arg1: {
-								declarations: [],
-								default: undefined,
-								description: '',
-								getDeclarations: '[Function]',
-								getTypeObject: '[Function]',
-								global: false,
-								name: 'arg1',
-								rawType: undefined,
-								required: true,
-								schema: 'number',
-								tags: [],
-								type: 'number',
-							},
-							arg2: {
-								declarations: [],
-								default: undefined,
-								description: '',
-								getDeclarations: '[Function]',
-								getTypeObject: '[Function]',
-								global: false,
-								name: 'arg2',
-								rawType: undefined,
-								required: false,
-								schema: 'any',
-								tags: [],
-								type: 'any',
-							},
-						},
-						type: '{ arg1: number; arg2?: any; }',
-					},
-				],
-				signature: '(event: "bar", value: { arg1: number; arg2?: any; }): void',
-				tags: [],
-				type: '[value: { arg1: number; arg2?: any; }]',
-			});
-
-			const onBaz = meta.events.find(event => event.name === 'baz');
-			assert.deepStrictEqual(markFunctions(onBaz), {
-				declarations: [],
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				name: 'baz',
-				rawType: undefined,
-				schema: [],
-				signature: '(event: "baz"): void',
-				tags: [],
-				type: '[]',
-			});
-		});
-
-		test('reference-type-events w/ generic', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/generic/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Function);
-
-			const onBar = meta.events.find(event => event.name === 'bar');
-			assert.deepStrictEqual(markFunctions(onBar), {
-				declarations: [],
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				name: 'bar',
-				rawType: undefined,
-				schema: [
-					'number',
-				],
-				signature: '(e: "bar", data: number): void',
-				tags: [],
-				type: '[number]',
-			});
-		});
-
-		test('reference-type-slots', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-slots/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const a = meta.slots.find(slot =>
-				slot.name === 'default'
-				&& slot.type === '{ num: number; }'
-			);
-			const b = meta.slots.find(slot =>
-				slot.name === 'named-slot'
-				&& slot.type === '{ str: string; }'
-			);
-			const c = meta.slots.find(slot =>
-				slot.name === 'vbind'
-				&& slot.type === '{ num: number; str: string; }'
-			);
-			const d = meta.slots.find(slot => slot.name === 'no-bind');
-
-			assert.notStrictEqual(a, undefined);
-			assert.notStrictEqual(b, undefined);
-			assert.notStrictEqual(c, undefined);
-			assert.notStrictEqual(d, undefined);
-		});
-
-		test('reference-type-slots w/ defineSlots', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-slots/component-define-slots.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const a = meta.slots.find(slot =>
-				slot.name === 'default'
-				&& slot.type === '{ num: number; }'
-			);
-			const b = meta.slots.find(slot =>
-				slot.name === 'named-slot'
-				&& slot.type === '{ str: string; }'
-			);
-			const c = meta.slots.find(slot =>
-				slot.name === 'vbind'
-				&& slot.type === '{ num: number; str: string; }'
-			);
-			const d = meta.slots.find(slot => slot.name === 'no-bind');
-
-			assert.notStrictEqual(a, undefined);
-			assert.notStrictEqual(b, undefined);
-			assert.notStrictEqual(c, undefined);
-			assert.notStrictEqual(d, undefined);
-
-			assert.deepStrictEqual({ description: c!.description, tags: c!.tags }, {
-				description: 'Slot with tags',
-				tags: [
-					{
-						name: 'deprecated',
-						text: 'do not use',
-					},
-				],
-			});
-		});
-
-		test('reference-type-slots w/ generic', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/generic/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Function);
-
-			assert.notStrictEqual(
-				meta.slots.find(slot =>
-					slot.name === 'default'
-					&& slot.type === '{ foo: number; }'
-				),
-				undefined,
-			);
-		});
-
-		test('reference-type-exposed', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-exposed/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const counter = meta.exposed.find(exposed => exposed.name === 'counter');
-			const oldCounter = meta.exposed.find(exposed => exposed.name === 'oldCounter');
-
-			assert.deepStrictEqual(markFunctions(counter), {
-				declarations: [],
-				description: 'a counter string',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				name: 'counter',
-				rawType: undefined,
-				schema: 'string',
-				tags: [],
-				type: 'string',
-			});
-			assert.deepStrictEqual({ description: oldCounter!.description, tags: oldCounter!.tags }, {
-				description: 'an oldCounter string',
-				tags: [
-					{
-						name: 'deprecated',
-						text: 'use counter instead',
-					},
-				],
-			});
-			assert.strictEqual(meta.exposed.find(({ name }) => ['label', 'click', 'default'].includes(name)), undefined);
-			assert.notStrictEqual(meta.props.find(({ name }) => name === 'label'), undefined);
-			assert.notStrictEqual(meta.events.find(({ name }) => name === 'click'), undefined);
-			assert.notStrictEqual(meta.slots.find(({ name }) => name === 'default'), undefined);
-		});
-
-		test('options-api expose array', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/reference-type-exposed/component-options-api.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-			const exposedNames = meta.exposed.map(({ name }) => name);
-			assert.ok(exposedNames.includes('increment') && exposedNames.includes('reset'));
-
-			const reset = meta.exposed.find(exposed => exposed.name === 'reset');
-
-			assert.deepStrictEqual(markFunctions(reset), {
-				declarations: [],
-				description: 'Resets the counter to zero',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				name: 'reset',
-				rawType: undefined,
-				schema: {
-					kind: 'event',
-					schema: undefined,
-					type: '(): void',
-				},
-				tags: [],
-				type: '() => void',
-			});
-		});
-
-		test('component with both props and events', () => {
-			const componentPath = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta/#5546/main.vue');
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			// Nothing special about this prop
-			assert.notStrictEqual(meta.props.find(prop => prop.name === 'title'), undefined);
-			// Event
-			assert.strictEqual(meta.props.find(prop => prop.name === 'onClose'), undefined);
-			assert.notStrictEqual(meta.events.find(event => event.name === 'close'), undefined);
-			// Prop that starts with `on`
-			assert.notStrictEqual(meta.props.find(prop => prop.name === 'onCompleted'), undefined);
-		});
-
-		test('vapor', () => {
-			const summarize = (fileName: string) => {
-				const meta = checker.getComponentMeta(
-					path.resolve(import.meta.dirname, '../../../test-workspace/component-meta/vapor', fileName),
-				);
-				return {
-					type: meta.type,
-					props: meta.props.filter(prop => !prop.global).map(({ name, type, required }) => ({ name, type, required })),
-					globalProps: meta.props.filter(prop => prop.global).map(({ name }) => name),
-					events: meta.events.map(({ name, type }) => ({ name, type })).sort((a, b) => a.name.localeCompare(b.name)),
-					slots: meta.slots.map(({ name, type }) => ({ name, type })),
-					exposed: meta.exposed.map(({ name, type }) => ({ name, type })),
-				};
-			};
-			const vapor = summarize('component.vue');
-			const vdom = summarize('component-vdom.vue');
-
-			// a Vapor component reads as its VDOM twin, but for the reserved props Vue gives each kind
-			assert.deepStrictEqual(vapor, {
-				...vdom,
-				globalProps: ['key', 'ref', 'ref_for', 'ref_key', 'class', 'style'],
-			});
-			assert.deepStrictEqual(vdom, {
-				type: TypeMeta.Class,
-				props: [
-					{ name: 'msg', type: 'string', required: true },
-					{ name: 'count', type: 'number | undefined', required: false },
-					{ name: 'val', type: 'string | undefined', required: false },
-				],
-				globalProps: [
-					'key',
-					'ref',
-					'ref_for',
-					'ref_key',
-					'onVue:beforeMount',
-					'onVue:mounted',
-					'onVue:beforeUpdate',
-					'onVue:updated',
-					'onVue:beforeUnmount',
-					'onVue:unmounted',
-					'class',
-					'style',
-				],
-				events: [
-					{ name: 'ping', type: '[n: number]' },
-					{ name: 'update:val', type: '[value: string | undefined]' },
-				],
-				slots: [
-					{ name: 'default', type: '{ x: number; }' },
-					{ name: 'title', type: '{ y: string; }' },
-				],
-				exposed: [{ name: 'focus', type: '() => void' }],
-			});
-		});
-
-		test('non-component', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/non-component/component.ts',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Unknown);
-		});
-
-		test('ts-component', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/ts-component/component.ts',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const a = meta.props.find(prop =>
-				prop.name === 'foo'
-				&& prop.required
-				&& prop.type === 'string'
-			);
-			const b = meta.props.find(prop =>
-				prop.name === 'bar'
-				&& !prop.required
-				&& prop.type === 'number | undefined'
-			);
-
-			assert.notStrictEqual(a, undefined);
-			assert.notStrictEqual(b, undefined);
-		});
-
-		test('ts-component.tsx', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/ts-component/component-tsx.tsx',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const a = meta.props.find(prop =>
-				prop.name === 'foo'
-				&& prop.required
-				&& prop.type === 'string'
-			);
-			const b = meta.props.find(prop =>
-				prop.name === 'bar'
-				&& !prop.required
-				&& prop.type === 'number | undefined'
-			);
-
-			assert.notStrictEqual(a, undefined);
-			assert.notStrictEqual(b, undefined);
-		});
-
-		test('ts-named-exports', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/ts-named-export/component.ts',
-			);
-
-			const exportNames = checker.getExportNames(componentPath);
-			assert.deepStrictEqual(exportNames, ['Foo', 'Bar']);
-
-			const Foo = checker.getComponentMeta(componentPath, 'Foo');
-			const Bar = checker.getComponentMeta(componentPath, 'Bar');
-
-			assert.deepStrictEqual(Foo.type, TypeMeta.Class);
-			assert.deepStrictEqual(Bar.type, TypeMeta.Class);
-
-			const a = Foo.props.find(prop =>
-				prop.name === 'foo'
-				&& prop.required
-				&& prop.type === 'string'
-			);
-			const b = Bar.props.find(prop =>
-				prop.name === 'bar'
-				&& !prop.required
-				&& prop.type === 'number | undefined'
-			);
-
-			assert.notStrictEqual(a, undefined);
-			assert.notStrictEqual(b, undefined);
-		});
-
-		test('options-api', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/options-api/component.ts',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-
-			const submitEvent = meta.events.find(evt => evt.name === 'submit');
-			assert.deepStrictEqual(markFunctions(submitEvent), {
-				declarations: [],
-				description: '',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				name: 'submit',
-				rawType: undefined,
-				schema: [
-					{
-						kind: 'object',
-						schema: {
-							email: {
-								declarations: [],
-								default: undefined,
-								description: 'email of user',
-								getDeclarations: '[Function]',
-								getTypeObject: '[Function]',
-								global: false,
-								name: 'email',
-								rawType: undefined,
-								required: true,
-								schema: 'string',
-								tags: [],
-								type: 'string',
-							},
-							password: {
-								declarations: [],
-								default: undefined,
-								description: 'password of same user',
-								getDeclarations: '[Function]',
-								getTypeObject: '[Function]',
-								global: false,
-								name: 'password',
-								rawType: undefined,
-								required: true,
-								schema: 'string',
-								tags: [],
-								type: 'string',
-							},
-						},
-						type: 'SubmitPayload',
-					},
-				],
-				signature: '(event: "submit", args_0: SubmitPayload): void',
-				tags: [],
-				type: '[SubmitPayload]',
-			});
-
-			const propNumberDefault = meta.props.find(prop => prop.name === 'numberDefault');
-			assert.deepStrictEqual(markFunctions(propNumberDefault), {
-				declarations: [],
-				default: '42',
-				description: 'Default number',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'numberDefault',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'number',
-					],
-					type: 'number | undefined',
-				},
-				tags: [],
-				type: 'number | undefined',
-			});
-
-			const propObjectDefault = meta.props.find(prop => prop.name === 'objectDefault');
-			assert.deepStrictEqual(markFunctions(propObjectDefault), {
-				declarations: [],
-				default: dedent`
-					{
-					    foo: 'bar',
-					}
-				`,
-				description: 'Default function Object',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'objectDefault',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						'Record<string, any>',
-					],
-					type: 'Record<string, any> | undefined',
-				},
-				tags: [],
-				type: 'Record<string, any> | undefined',
-			});
-
-			const propArrayDefault = meta.props.find(prop => prop.name === 'arrayDefault');
-			assert.deepStrictEqual(markFunctions(propArrayDefault), {
-				declarations: [],
-				default: '[1, 2, 3]',
-				description: 'Default function Array',
-				getDeclarations: '[Function]',
-				getTypeObject: '[Function]',
-				global: false,
-				name: 'arrayDefault',
-				rawType: undefined,
-				required: false,
-				schema: {
-					kind: 'enum',
-					schema: [
-						'undefined',
-						{
-							kind: 'array',
-							schema: [
-								'unknown',
-							],
-							type: 'unknown[]',
-						},
-					],
-					type: 'unknown[] | undefined',
-				},
-				tags: [],
-				type: 'unknown[] | undefined',
-			});
-		});
-
-		test('js-component (script setup)', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/js-component/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-			assert.deepStrictEqual(
-				meta.props.filter(prop => !prop.global).map(prop => [prop.name, prop.type, prop.required]),
-				[
-					['bar', 'number | undefined', false],
-					['foo', 'string', true],
-				],
-			);
-			assert.deepStrictEqual(meta.slots.map(slot => [slot.name, slot.type]), [['header', '{ count: number; }']]);
-		});
-
-		test('js-component (options api)', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/js-component/component-options.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-			assert.deepStrictEqual(
-				meta.props.filter(prop => !prop.global).map(prop => [prop.name, prop.type, prop.required]),
-				[
-					['foo', 'string', true],
-				],
-			);
-			assert.deepStrictEqual(meta.events.map(event => event.name), ['change']);
-		});
-
-		test('component-name-description (vue)', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/component-name-description/component.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.strictEqual(meta.name, 'MyComponent');
-			assert.strictEqual(meta.description, 'My awesome component description');
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-		});
-
-		test('component-name-description (ts)', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/component-name-description/component-ts.ts',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.strictEqual(meta.name, 'TsComponent');
-			assert.strictEqual(meta.description, 'TypeScript component with description');
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
-		});
-
-		test('component-no-name (vue)', () => {
-			const componentPath = path.resolve(
-				import.meta.dirname,
-				'../../../test-workspace/component-meta/component-name-description/component-no-name.vue',
-			);
-			const meta = checker.getComponentMeta(componentPath);
-
-			assert.strictEqual(meta.name, undefined);
-			assert.strictEqual(meta.description, undefined);
-			assert.deepStrictEqual(meta.type, TypeMeta.Class);
+			],
+			events: {
+				ping: member({ parameters: { n: 'number' }, returns: 'void' }),
+				'update:val': member({ parameters: { value: { union: ['undefined', 'string'] } }, returns: 'void' }),
+			},
+			slots: { default: member({ x: 'number' }), title: member({ y: 'string' }) },
+			exposed: { focus: member({ parameters: {}, returns: 'void' }) },
 		});
 	});
+});
 
-const checkerOptions: MetaCheckerOptions = {
-	schema: { ignore: ['MyIgnoredNestedProps'] },
-	printer: { newLine: 1 },
-};
-const tsconfigChecker = createChecker(
-	path.resolve(import.meta.dirname, '../../../test-workspace/component-meta/tsconfig.json'),
-	checkerOptions,
-);
-const noTsConfigChecker = createCheckerByJson(
-	path.resolve(import.meta.dirname, '../../../test-workspace/component-meta'),
-	{
-		'extends': '../tsconfig.base.json',
-		'include': [
-			'**/*',
-		],
-	},
-	checkerOptions,
-);
+describe('types', async () => {
+	const checker = await createChecker(path.join(workspace, 'tsconfig.json'));
+	after(() => checker.close());
 
-worker(tsconfigChecker, true);
-worker(noTsConfigChecker, false);
+	test('a type is resolved once and shared by id', async () => {
+		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-props/component.vue'));
+		const typeOf = (name: string) => meta.props.find(p => p.name === name)!.type;
+		const nested = typeOf('nested');
+		const array = meta.types[typeOf('array')]!;
+		const arrayOptional = meta.types[typeOf('arrayOptional')]!;
 
-describe('strictNullChecks', () => {
-	const strictChecker = createCheckerByJson(
-		path.resolve(import.meta.dirname, '../../../test-workspace/component-meta'),
-		{
-			'extends': '../tsconfig.base.json',
-			'compilerOptions': {
-				'strict': true,
-			},
-			'include': [
-				'generic/**/*',
-			],
-		},
-		checkerOptions,
-	);
+		assert.strictEqual(array.kind === 'array' && array.element, nested);
+		assert.strictEqual(arrayOptional.kind === 'union' && arrayOptional.types[1], typeOf('array'));
+		const nestedOptional = meta.types[typeOf('nestedOptional')]!;
+		assert.ok(nestedOptional.kind === 'union' && nestedOptional.types.includes(nested));
+		assert.strictEqual(meta.types.filter(t => t.text === 'MyNestedProps').length, 1);
+	});
 
-	test('reference-type-exposed w/ generic', () => {
-		const componentPath = path.resolve(
-			import.meta.dirname,
-			'../../../test-workspace/component-meta/generic/component.vue',
-		);
-		const meta = strictChecker.getComponentMeta(componentPath);
+	test('a recursive type refers to itself', async () => {
+		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-props/component.vue'));
+		const id = meta.props.find(p => p.name === 'recursive')!.type;
+		const type = meta.types[id]!;
 
-		assert.deepStrictEqual(meta.type, TypeMeta.Function);
-		assert.deepStrictEqual(meta.exposed.map(({ name, type }) => ({ name, type })), [
-			{ name: 'baz', type: 'number' },
+		assert.strictEqual(type.kind === 'object' && type.properties[0]!.type, id);
+	});
+
+	test('results are plain data', async () => {
+		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-props/component.vue'));
+
+		assert.strictEqual(meta.props.some(prop => prop.declarations.length), true);
+		// a JSON round trip drops the properties whose value is undefined, which is all it may change
+		assert.deepStrictEqual(JSON.parse(JSON.stringify(meta)), withoutUndefined(meta));
+		// every id refers to an entry of the table
+		const ids = JSON.stringify(meta).match(/"(?:type|element|returns)":\d+/g)!.map(m => Number(m.split(':')[1]));
+		assert.strictEqual(ids.every(id => id >= 0 && id < meta.types.length), true);
+	});
+
+	test('the declaration of an external type', async () => {
+		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-model/component.vue'));
+		const partial = meta.types.find(t => t.kind === 'external' && t.text.startsWith('Partial'));
+
+		assert.strictEqual(partial?.kind, 'external');
+		const { file, start, end } = (partial as { declaration: { file: string; start: number; end: number } })
+			.declaration;
+		assert.strictEqual(path.basename(file), 'lib.es5.d.ts');
+		assert.match(fs.readFileSync(file, 'utf8').slice(start, end), /^type Partial<T> = \{/);
+	});
+
+	test('types declared in the project keep their structure', async () => {
+		const meta = await checker.getComponentMeta(path.join(workspace, 'reference-type-props/component.vue'));
+
+		for (const type of meta.types) {
+			if (type.kind === 'external') {
+				const relative = path.relative(workspace, type.declaration!.file);
+				assert.strictEqual(relative.startsWith('..'), true);
+			}
+		}
+	});
+});
+
+describe('project scope', async () => {
+	const scopedChecker = await createChecker(path.join(workspace, 'tsconfig.scope.json'));
+	after(() => scopedChecker.close());
+
+	test('component outside the project', async () => {
+		const outsidePath = path.join(workspace, 'reference-type-props/component.vue');
+		await assert.rejects(scopedChecker.getExportNames(outsidePath));
+		await assert.rejects(scopedChecker.getComponentMeta(outsidePath));
+	});
+
+	test('missing export', async () => {
+		const componentPath = path.join(workspace, 'empty-component/component.vue');
+		await assert.rejects(scopedChecker.getComponentMeta(componentPath, 'missing'));
+	});
+
+	test('reads the files from disk on every query', async () => {
+		const consumerPath = path.join(workspace, 'empty-component/disk-consumer.vue');
+		const depPath = path.join(workspace, 'empty-component/disk-dep.ts');
+		const propNames = async () => (await scopedChecker.getComponentMeta(consumerPath)).props.map(prop => prop.name);
+		try {
+			fs.writeFileSync(depPath, `export interface DepProps { foo: string }\n`);
+			fs.writeFileSync(
+				consumerPath,
+				`<script setup lang="ts">\nimport type { DepProps } from './disk-dep';\ndefineProps<DepProps>();\n</script>\n`,
+			);
+			assert.ok((await propNames()).includes('foo'));
+
+			fs.writeFileSync(depPath, `export interface DepProps { bar: string }\n`);
+			const names = await propNames();
+			assert.ok(names.includes('bar'));
+			assert.ok(!names.includes('foo'));
+
+			fs.rmSync(consumerPath);
+			await assert.rejects(scopedChecker.getComponentMeta(consumerPath));
+		}
+		finally {
+			fs.rmSync(consumerPath, { force: true });
+			fs.rmSync(depPath, { force: true });
+		}
+	});
+});
+
+describe('checker', () => {
+	const tsconfig = path.join(workspace, 'tsconfig.json');
+	const propsPath = path.join(workspace, 'reference-type-props/component.vue');
+	const eventsPath = path.join(workspace, 'reference-type-events/component.vue');
+
+	test('await using', async () => {
+		await using checker = await createChecker(tsconfig);
+		assert.deepStrictEqual(await checker.getExportNames(propsPath), ['default']);
+	});
+
+	test('getComponentMetas', async () => {
+		await using checker = await createChecker(tsconfig);
+		assert.deepStrictEqual(await checker.getComponentMetas([propsPath, eventsPath]), [
+			await checker.getComponentMeta(propsPath),
+			await checker.getComponentMeta(eventsPath),
 		]);
 	});
 });
 
-describe('project scope', () => {
-	const scopedChecker = createCheckerByJson(
-		path.resolve(import.meta.dirname, '../../../test-workspace/component-meta'),
-		{
-			'extends': '../tsconfig.base.json',
-			'include': [
-				'empty-component/**/*',
-			],
-		},
-		checkerOptions,
-	);
-	const outsidePath = path.resolve(
-		import.meta.dirname,
-		'../../../test-workspace/component-meta/reference-type-props/component.vue',
-	);
+describe('project', async () => {
+	const tsconfig = path.join(workspace, 'tsconfig.json').replace(/\\/g, '/');
+	const eventsPath = path.join(workspace, 'reference-type-events/component.vue');
+	const ts = { ...await import('typescript/ast'), ...await import('typescript/async') };
 
-	test('component outside the project', () => {
-		assert.throws(() => scopedChecker.getExportNames(outsidePath));
-		assert.throws(() => scopedChecker.getComponentMeta(outsidePath));
-	});
+	test('getComponentMeta / getExportNames / getComponentMetaOfType', async () => {
+		await using checker = await createChecker(tsconfig);
+		const api = new ts.API({ cwd: workspace, runExternalCode: true });
+		const snapshot = await api.createSnapshot({ openProjects: [tsconfig] });
+		try {
+			const project = snapshot.getConfiguredProject(tsconfig)!;
+			assert.deepStrictEqual(await getExportNames(project, eventsPath), ['default']);
 
-	test('component outside the project (program unchanged)', () => {
-		const before = scopedChecker.getProgram()!.getRootFileNames();
+			const meta = await getComponentMeta(ts, project, eventsPath);
+			assert.deepStrictEqual(meta, await checker.getComponentMeta(eventsPath));
+			assert.ok(meta.events.length > 0);
 
-		assert.throws(() => scopedChecker.getExportNames(outsidePath));
-		assert.deepStrictEqual(scopedChecker.getProgram()!.getRootFileNames(), before);
-	});
-
-	test('component outside the project w/ updateFile', () => {
-		scopedChecker.updateFile(outsidePath, fs.readFileSync(outsidePath, 'utf8'));
-
-		assert.ok(scopedChecker.getExportNames(outsidePath).includes('default'));
-	});
-});
-
-describe('checker deleteFile', () => {
-	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
-	const checker = createCheckerByJson(
-		rootDir,
-		{
-			'extends': '../tsconfig.base.json',
-			'include': [
-				'empty-component/**/*',
-			],
-		},
-		checkerOptions,
-	);
-
-	// in-memory files
-	const consumerPath = path.join(rootDir, 'empty-component/delete-file-consumer.vue');
-	const depPath = path.join(rootDir, 'empty-component/delete-file-dep.ts');
-
-	test('deleted in-memory file no longer resolves', () => {
-		checker.updateFile(depPath, `export interface DepProps { foo: string }`);
-		checker.updateFile(
-			consumerPath,
-			`<script setup lang="ts">
-import type { DepProps } from './delete-file-dep';
-defineProps<DepProps>();
-</script>`,
-		);
-
-		const propNames = (p: string) => checker.getComponentMeta(p).props.map(prop => prop.name);
-		assert.ok(propNames(consumerPath).includes('foo'));
-
-		checker.deleteFile(depPath);
-
-		assert.ok(!propNames(consumerPath).includes('foo'));
-
-		checker.deleteFile(consumerPath);
-
-		assert.throws(() => checker.getComponentMeta(consumerPath));
+			// a component known only by its type has no declaration to read the name, description and defaults from
+			const moduleSymbol = await project.checker.getSymbolOfSourceFile(eventsPath.replace(/\\/g, '/'));
+			const defaultExport = await project.checker.getMemberInModuleExports(moduleSymbol!, 'default');
+			const type = await project.checker.getTypeOfSymbol(defaultExport!);
+			assert.deepStrictEqual(await getComponentMetaOfType(ts, project, type, undefined), {
+				...meta,
+				name: undefined,
+				description: undefined,
+			});
+		}
+		finally {
+			await snapshot.dispose();
+			await api.close();
+		}
 	});
 });
 
-// the snapshots these assertions replace printed every function as `[Function]`: compare the same way
-function markFunctions(value: unknown): unknown {
-	if (typeof value === 'function') {
-		return '[Function]';
-	}
+// what vitest's `toEqual` ignored: properties whose value is undefined
+function withoutUndefined(value: unknown): unknown {
 	if (Array.isArray(value)) {
-		return value.map(markFunctions);
+		return value.map(withoutUndefined);
 	}
 	if (value && typeof value === 'object') {
-		return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, markFunctions(v)]));
+		return Object.fromEntries(
+			Object.entries(value).filter(([, v]) => v !== undefined).map(([key, v]) => [key, withoutUndefined(v)]),
+		);
 	}
 	return value;
 }

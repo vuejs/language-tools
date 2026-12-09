@@ -1,0 +1,59 @@
+{
+	"name": "@vue/content-mapper",
+	"version": "4.0.0-alpha.11",
+	"license": "MIT",
+	"files": [
+		"*.d.ts",
+		"*.js",
+		"lib/**/*.d.ts",
+		"lib/**/*.js",
+		"types",
+		"README.md"
+	],
+	"sideEffects": [
+		"./server.js"
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/vuejs/language-tools.git",
+		"directory": "packages/content-mapper"
+	},
+	"scripts": {
+		"generate-names": "node scripts/generate-names.js"
+	},
+	"typescript": {
+		"contentMapper": {
+			"exec": [
+				"node",
+				"server.js"
+			],
+			"extensions": [
+				".vue"
+			],
+			"dynamicConfig": true
+		}
+	},
+	"peerDependencies": {
+		"typescript": ">=7.1.0-beta || >=7.1.1-0 || >=7.2.0-0"
+	},
+	"peerDependenciesMeta": {
+		"typescript": {
+			"optional": true
+		}
+	},
+	"dependencies": {
+		"@vue/compiler-dom": "^3.5.0",
+		"@vue/shared": "^3.5.0",
+		"alien-signals": "^3.2.1",
+		"muggle-string": "^1.0.6",
+		"path-browserify": "^1.0.1",
+		"picomatch": "^4.0.4"
+	},
+	"devDependencies": {
+		"@types/node": "^26.0.1",
+		"@types/path-browserify": "^1.0.3",
+		"@types/picomatch": "^4.0.3",
+		"@vue/compiler-sfc": "^3.5.0",
+		"typescript": "npm:typescript@7.1.1-rc"
+	}
+}

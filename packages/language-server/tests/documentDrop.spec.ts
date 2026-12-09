@@ -1,289 +1,113 @@
-import { DocumentDropRequest, type TextDocument } from '@volar/language-server';
+import type { TextDocument, TextEdit } from '@volar/language-server';
+import { DocumentDropRequest } from '@volar/language-server/protocol.js';
 import assert from 'node:assert/strict';
-import { afterEach, test } from 'node:test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { dedent } from '../../../tests/dedent.ts';
 import { getLanguageServer, testWorkspacePath } from './server.ts';
 
-test('Add dropped component to existing components option', async () => {
-	assert.deepStrictEqual(
-		await requestDocumentDrop(
-			'tsconfigProject/fixture.vue',
-			`
-			<script lang="ts">
-			import { defineComponent } from 'vue';
-			import Foo from './foo.vue';
+const workspace = path.join(testWorkspacePath, 'documentDrop', 'src');
 
-			export default defineComponent({
-				components: { Foo },
-			});
-			</script>
+test('imports a dropped component with the TypeScript language server path alias and name', async () => {
+	const { document, edit } = await drop('pages/deep/SetupTarget.vue', 'components/deep/DropComponent.vue');
+	assert.strictEqual(edit?.insertText, '<DropComponent$0 />');
+	assert.strictEqual(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]),
+		`<script setup lang="ts">
+import DropComponent from '@/components/deep/DropComponent.vue';
 
-			<template><div>|</div></template>
-			`,
-			'tsconfigProject/empty.vue',
-		),
-		{
-			additionalEdit: {
-				changes: {
-					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
-						{
-							newText: dedent`
-
-								import Empty from './empty.vue'
-							`,
-							range: {
-								end: {
-									character: 31,
-									line: 3,
-								},
-								start: {
-									character: 31,
-									line: 3,
-								},
-							},
-						},
-						{
-							newText: ', Empty',
-							range: {
-								end: {
-									character: 21,
-									line: 6,
-								},
-								start: {
-									character: 21,
-									line: 6,
-								},
-							},
-						},
-					],
-				},
-			},
-			insertText: '<Empty$0 />',
-			insertTextFormat: 2,
-		},
-	);
-});
-
-test('Add components option for dropped component', async () => {
-	assert.deepStrictEqual(
-		await requestDocumentDrop(
-			'tsconfigProject/fixture.vue',
-			`
-			<template><div>|</div></template>
-
-			<script lang="ts">
-			import { defineComponent } from 'vue';
-
-			export default defineComponent({
-				name: 'Fixture',
-			});
-			</script>
-			`,
-			'tsconfigProject/empty.vue',
-		),
-		{
-			additionalEdit: {
-				changes: {
-					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
-						{
-							newText: dedent`
-
-								import Empty from './empty.vue'
-							`,
-							range: {
-								end: {
-									character: 41,
-									line: 4,
-								},
-								start: {
-									character: 41,
-									line: 4,
-								},
-							},
-						},
-						{
-							newText: dedent`
-								,
-												components: { Empty }
-							`,
-							range: {
-								end: {
-									character: 19,
-									line: 7,
-								},
-								start: {
-									character: 19,
-									line: 7,
-								},
-							},
-						},
-					],
-				},
-			},
-			insertText: '<Empty$0 />',
-			insertTextFormat: 2,
-		},
-	);
-});
-
-test('Add components option for dropped component with script setup', async () => {
-	assert.deepStrictEqual(
-		await requestDocumentDrop(
-			'tsconfigProject/fixture.vue',
-			`
-			<script lang="ts">
-			export default {
-				inheritAttrs: false,
-			};
-			</script>
-
-			<script setup lang="ts">
-			import { ref } from 'vue';
-			const count = ref(0);
-			</script>
-
-			<template><div>|</div></template>
-			`,
-			'tsconfigProject/empty.vue',
-		),
-		{
-			additionalEdit: {
-				changes: {
-					'file://${testWorkspacePath}/tsconfigProject/fixture.vue': [
-						{
-							newText: dedent`
-
-								import Empty from './empty.vue'
-							`,
-							range: {
-								end: {
-									character: 29,
-									line: 8,
-								},
-								start: {
-									character: 29,
-									line: 8,
-								},
-							},
-						},
-						{
-							newText: dedent`
-								,
-												components: { Empty }
-							`,
-							range: {
-								end: {
-									character: 23,
-									line: 3,
-								},
-								start: {
-									character: 23,
-									line: 3,
-								},
-							},
-						},
-					],
-				},
-			},
-			insertText: '<Empty$0 />',
-			insertTextFormat: 2,
-		},
-	);
-});
-
-test('Add dropped component to components option without reprinting it', async () => {
-	const content = `<script lang="ts">
-import { defineComponent } from 'vue';
-import Foo from './foo.vue';
-
-export default defineComponent({
-	components: {
-		// shown on every page
-		Foo,
-	},
-});
+const count = 1;
 </script>
 
-<template><div>|</div></template>
-`;
-	const edit = await requestDocumentDrop('tsconfigProject/fixture.vue', content, 'tsconfigProject/empty.vue');
-	const document = openedDocuments.find(document => document.uri.endsWith('/tsconfigProject/fixture.vue'))!;
-	const edits = Object.values(edit!.additionalEdit!.changes!)[0]!;
-	let text = document.getText();
-	for (
-		const { range, newText } of [...edits].sort((a, b) =>
-			document.offsetAt(b.range.start) - document.offsetAt(a.range.start)
-		)
-	) {
-		text = text.slice(0, document.offsetAt(range.start)) + newText + text.slice(document.offsetAt(range.end));
-	}
-	assert.ok(text.includes(`	components: {
-		// shown on every page
-		Foo,
-		Empty,
-	},`));
+<template>
+	<div>{{ count }}</div>
+</template>
+`,
+	);
 });
 
-test('Skip dropped component in SFC without script', async () => {
-	const content = `<template>\n\t<div></div>\n</template>\n`;
-	const server = await getLanguageServer();
-	const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
+test('registers a dropped component in the Options API with the name the TypeScript language server binds', async () => {
+	const { document, edit } = await drop('pages/deep/OptionsTarget.vue', 'components/deep/drop-item.vue');
+	assert.strictEqual(edit?.insertText, '<drop-item$0 />');
+	assert.ok(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes(
+			`import dropItem from '@/components/deep/drop-item.vue';`,
+		),
+	);
+	assert.ok(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes('components: { dropItem }'));
+});
 
-	const edit = await server.vueserver.connection.sendRequest(DocumentDropRequest.type, {
-		textDocument: { uri: document.uri },
-		position: document.positionAt(content.indexOf('<div>') + '<div>'.length),
-		dataTransfer: [{
-			mimeType: 'text/uri-list',
-			value: URI.file(`${testWorkspacePath}/tsconfigProject/empty.vue`).toString(),
-		}],
-	});
+test('adds a dropped component to the Options API components without reprinting them', async () => {
+	const { document, edit } = await drop('pages/deep/OptionsComponentsTarget.vue', 'components/deep/drop-item.vue');
+	assert.ok(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes(`	components: {
+		// shown on every page
+		DropComponent,
+		dropItem,
+	},`),
+	);
+});
+
+test('leaves Options API components that are not an object literal to the code that declares them', async () => {
+	const { document, edit } = await drop(
+		'pages/deep/OptionsComponentsVariableTarget.vue',
+		'components/deep/drop-item.vue',
+	);
+	const text = applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]);
+	assert.ok(text.includes(`import dropItem from '@/components/deep/drop-item.vue';`));
+	assert.ok(text.includes(`export default defineComponent({
+	components,
+});`));
+});
+
+test('imports a dropped component into an empty script setup', async () => {
+	const { document, edit } = await drop('pages/deep/EmptySetupTarget.vue', 'components/deep/DropComponent.vue');
+	assert.strictEqual(
+		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]),
+		`<script setup lang="ts">
+import DropComponent from '@/components/deep/DropComponent.vue';
+</script>
+
+<template>
+	<div></div>
+</template>
+`,
+	);
+});
+
+test('does not import a dropped component into an SFC without script', async () => {
+	const { edit } = await drop('pages/deep/NoScriptTarget.vue', 'components/deep/DropComponent.vue');
 	assert.strictEqual(edit, null);
 });
 
-const openedDocuments: TextDocument[] = [];
-
-afterEach(async () => {
+async function drop(target: string, dropped: string) {
 	const server = await getLanguageServer();
-	for (const document of openedDocuments) {
+	const fileName = path.join(workspace, target);
+	// The TypeScript language server reads the target from disk, so the document must match it.
+	const content = fs.readFileSync(fileName, 'utf8');
+	const document = await server.open(URI.file(fileName).toString(), 'vue', content);
+	try {
+		const edit = await server.vueserver.connection.sendRequest(DocumentDropRequest.type, {
+			textDocument: { uri: document.uri },
+			position: document.positionAt(content.indexOf('<template>') + '<template>\n\t'.length),
+			dataTransfer: [{ mimeType: 'text/uri-list', value: URI.file(path.join(workspace, dropped)).toString() }],
+		});
+		return { document, edit };
+	}
+	finally {
 		await server.close(document.uri);
 	}
-	openedDocuments.length = 0;
-});
-
-async function requestDocumentDrop(fileName: string, content: string, droppedFileName: string) {
-	const offset = content.indexOf('|');
-	assert.ok(offset >= 0);
-	content = content.slice(0, offset) + content.slice(offset + 1);
-
-	const server = await getLanguageServer();
-	const document = await prepareDocument(fileName, 'vue', content);
-
-	const edit = await server.vueserver.connection.sendRequest(DocumentDropRequest.type, {
-		textDocument: { uri: document.uri },
-		position: document.positionAt(offset),
-		dataTransfer: [{
-			mimeType: 'text/uri-list',
-			value: URI.file(`${testWorkspacePath}/${droppedFileName}`).toString(),
-		}],
-	});
-	assert.notStrictEqual(edit?.additionalEdit?.changes, undefined);
-
-	for (const [uri, edits] of Object.entries(edit!.additionalEdit!.changes!)) {
-		delete edit!.additionalEdit!.changes![uri];
-		edit!.additionalEdit!
-			.changes!['file://${testWorkspacePath}' + uri.slice(URI.file(testWorkspacePath).toString().length)] = edits;
-	}
-
-	return edit;
 }
 
-async function prepareDocument(fileName: string, languageId: string, content: string) {
-	const server = await getLanguageServer();
-	const uri = URI.file(`${testWorkspacePath}/${fileName}`);
-	const document = await server.open(uri.toString(), languageId, content);
-	if (openedDocuments.every(d => d.uri !== document.uri)) {
-		openedDocuments.push(document);
+function applyEdits(document: TextDocument, edits: TextEdit[] | undefined) {
+	let text = document.getText();
+	for (
+		const edit of [...edits ?? []].sort((a, b) => document.offsetAt(b.range.start) - document.offsetAt(a.range.start))
+	) {
+		text = text.slice(0, document.offsetAt(edit.range.start)) + edit.newText
+			+ text.slice(document.offsetAt(edit.range.end));
 	}
-	return document;
+	// A Windows checkout may have CRLF fixtures
+	return text.replace(/\r\n/g, '\n');
 }

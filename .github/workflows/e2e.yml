@@ -24,10 +24,14 @@ jobs:
 
     env:
       VSCODE_VERSION: 1.149.0
+      # v4 type-checks .vue files through TypeScript 7's content mappers, which this extension serves
+      NATIVE_PREVIEW_VERSION: 1.0.2
       VSCODE_ARGS: --no-sandbox --disable-gpu-sandbox --disable-updates --skip-welcome --skip-release-notes
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          submodules: true
 
       - uses: pnpm/action-setup@v6
 
@@ -38,17 +42,32 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # the bundle takes the JS these emit (see the `submodules` plugin in extensions/vscode/rolldown.config.ts)
+      - run: pnpm run build:volar
+
+      - run: pnpm run build:services
+
       - run: pnpm -C extensions/vscode run vscode:prepublish
 
-      - name: Download VS Code ${{ env.VSCODE_VERSION }}
+      - name: Download VS Code ${{ env.VSCODE_VERSION }} and TypeScript (Native Preview) ${{ env.NATIVE_PREVIEW_VERSION }}
         run: |
           mkdir "$RUNNER_TEMP/vscode"
           curl -fsSL "https://update.code.visualstudio.com/$VSCODE_VERSION/linux-x64/stable" \
             | tar -xz -C "$RUNNER_TEMP/vscode" --strip-components=1
           du -sh "$RUNNER_TEMP/vscode"
+          # Native Preview's bundled TypeScript (7.0) has no content mappers: point it at the 7.1 of the repository,
+          # in the user settings, which it uses without asking (a workspace setting needs a confirmation)
           for profile in trusted restricted typescript-open; do
             mkdir -p "$RUNNER_TEMP/$profile/User"
-            echo '{ "security.workspace.trust.startupPrompt": "never" }' > "$RUNNER_TEMP/$profile/User/settings.json"
+            cat > "$RUNNER_TEMP/$profile/User/settings.json" <<EOF
+          {
+            "security.workspace.trust.startupPrompt": "never",
+            "js/ts.experimental.useTsgo": true,
+            "js/ts.tsdk.path": "$GITHUB_WORKSPACE/node_modules/typescript/lib"
+          }
+          EOF
+            "$RUNNER_TEMP/vscode/bin/code" --user-data-dir="$RUNNER_TEMP/$profile" --extensions-dir="$RUNNER_TEMP/$profile/extensions" \
+              --install-extension "TypeScriptTeam.native-preview@$NATIVE_PREVIEW_VERSION"
           done
 
       - name: Trusted workspace
@@ -76,3 +95,13 @@ jobs:
           xvfb-run -a "$RUNNER_TEMP/vscode/code" $VSCODE_ARGS --disable-workspace-trust
           --user-data-dir="$RUNNER_TEMP/typescript-open" --extensions-dir="$RUNNER_TEMP/typescript-open/extensions"
           --extensionDevelopmentPath="$PWD" --extensionTestsPath="$PWD/e2e/typescript-open.js" "$PWD/e2e/workspace" "$PWD/e2e/workspace/other.ts"
+
+      - name: Logs of the failed launches
+        if: ${{ failure() }}
+        run: |
+          find "$RUNNER_TEMP"/{trusted,restricted,typescript-open}/logs -path '*exthost*' -name '*.log' -print0 2>/dev/null \
+            | while IFS= read -r -d '' log; do
+              echo "::group::$log"
+              tail -n 200 "$log"
+              echo "::endgroup::"
+            done

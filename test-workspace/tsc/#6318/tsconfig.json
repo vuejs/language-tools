@@ -1,7 +1,4 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"vueCompilerOptions": {
-		"checkUnknownProps": true
-	},
 	"include": ["**/*"]
 }

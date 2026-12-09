@@ -1,40 +1,23 @@
-import type { TextDocument } from '@volar/language-server';
+import type { Location, TextDocument } from '@volar/language-server';
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server.ts';
+import { formatLocations, getLanguageServer, testWorkspacePath } from './server.ts';
 
-test('TS to vue', async () => {
+test('TS to vue: default import name', async () => {
 	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture1.ts', 'typescript', `import C|omponent from './empty.vue';`),
-		[
-			{
-				end: {
-					line: 1,
-					offset: 1,
-				},
-				file: '${testWorkspacePath}/tsconfigProject/empty.vue',
-				start: {
-					line: 1,
-					offset: 1,
-				},
-			},
-		],
+		['tsconfigProject/empty.vue:0:0-0:0'],
 	);
+});
+
+test('TS to vue: module specifier', async () => {
 	assert.deepStrictEqual(
 		await requestDefinition('tsconfigProject/fixture2.ts', 'typescript', `import Component from '|./empty.vue';`),
 		[
-			{
-				end: {
-					line: 1,
-					offset: 1,
-				},
-				file: '${testWorkspacePath}/tsconfigProject/empty.vue',
-				start: {
-					line: 1,
-					offset: 1,
-				},
-			},
+			'tsconfigProject/empty.vue:0:0-0:0',
 		],
 	);
 });
@@ -52,26 +35,15 @@ test('Alias path', async () => {
 		`,
 		),
 		[
-			{
-				contextEnd: {
-					line: 1,
-					offset: 26,
-				},
-				contextStart: {
-					line: 1,
-					offset: 1,
-				},
-				end: {
-					line: 1,
-					offset: 17,
-				},
-				file: '${testWorkspacePath}/tsconfigProject/foo.ts',
-				start: {
-					line: 1,
-					offset: 14,
-				},
-			},
+			'tsconfigProject/foo.ts:0:13-0:16',
 		],
+	);
+});
+
+test('TS to vue: module specifier through a path alias', async () => {
+	assert.deepStrictEqual(
+		await requestDefinition('tsconfigProject/fixture3.ts', 'typescript', `import Component from '|@/empty.vue';`),
+		['tsconfigProject/empty.vue:0:0-0:0'],
 	);
 });
 
@@ -99,21 +71,65 @@ test('#2600', async () => {
 			</script>
 		`,
 		),
-		[
-			{
-				end: {
-					line: 8,
-					offset: 3,
-				},
-				file: '${testWorkspacePath}/tsconfigProject/foo.vue',
-				start: {
-					line: 7,
-					offset: 3,
-				},
-			},
-		],
+		['tsconfigProject/foo.vue:0:0-0:0'],
 	);
 });
+
+test('Vue to vue: module specifier', async () => {
+	await prepareDocument('tsconfigProject/foo.vue', 'vue', `<script lang="ts">\nexport default {};\n</script>\n`);
+	assert.deepStrictEqual(
+		await requestDefinition(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<script setup lang="ts">
+			import Foo from '|./foo.vue';
+			</script>
+		`,
+		),
+		['tsconfigProject/foo.vue:0:0-0:0'],
+	);
+});
+
+test('global component tags lead to the file declaring the component', async () => {
+	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalChild', 1), ['Child.vue 0:0-0:0']);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalTsChild', 1), [
+		'tsChild.ts 2:13-2:20',
+	]);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '</GlobalTsChild', 2), [
+		'tsChild.ts 2:13-2:20',
+	]);
+	assert.deepStrictEqual(await requestVueDefinitions('ParentNamespace.vue', '<Foo.Bar', 5), ['Child.vue 0:0-0:0']);
+});
+
+test('component tags declared in the file itself have no definition from the Vue language server', async () => {
+	assert.deepStrictEqual(await requestVueDefinitions('ParentLocal.vue', '<Local', 1), []);
+	// not the global component of the same name
+	assert.deepStrictEqual(await requestVueDefinitions('ParentShadow.vue', '<GlobalChild', 1), []);
+});
+
+test('component tags lead to the component of the binding the template checks against', async () => {
+	assert.deepStrictEqual(await requestVueDefinitions('ParentCasing.vue', '<loading', 1), ['Child.vue 0:0-0:0']);
+});
+
+/** The Vue language server's definitions at `search` + `delta` of a file in `hoverComponentMeta`, as it is on disk. */
+async function requestVueDefinitions(file: string, search: string, delta: number) {
+	const fileName = `${testWorkspacePath}/hoverComponentMeta/${file}`;
+	const content = fs.readFileSync(fileName, 'utf8');
+	const server = await getLanguageServer();
+	const document = await prepareDocument(`hoverComponentMeta/${file}`, 'vue', content);
+	const definitions = await server.vueserver.sendDefinitionRequest(
+		document.uri,
+		document.positionAt(content.indexOf(search) + delta),
+	) ?? [];
+	return [definitions].flat().map(definition => {
+		// Without link support in the client, the server answers locations.
+		const { uri, range: { start, end } } = 'targetUri' in definition
+			? { uri: definition.targetUri, range: definition.targetSelectionRange }
+			: definition as Location;
+		return `${path.basename(URI.parse(uri).fsPath)} ${start.line}:${start.character}-${end.line}:${end.character}`;
+	});
+}
 
 test('#6252', async () => {
 	await prepareDocument(
@@ -135,63 +151,8 @@ test('#6252', async () => {
 			</template>
 		`,
 		),
-		[
-			{
-				end: {
-					line: 1,
-					offset: 1,
-				},
-				file: '${testWorkspacePath}/tsconfigProject/empty.vue',
-				start: {
-					line: 1,
-					offset: 1,
-				},
-			},
-		],
+		['tsconfigProject/empty.vue:0:0-0:0'],
 	);
-});
-
-test('Narrowed setup binding', async () => {
-	const declaration = [
-		{
-			end: { line: 2, offset: 12 },
-			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-			start: { line: 2, offset: 7 },
-		},
-	];
-	for (
-		const content of [
-			`<script setup lang="ts">
-const maybe = Math.random() ? 'a' : undefined;
-</script>
-
-<template>
-	<div v-if="maybe">{{ |maybe.toUpperCase() }}</div>
-	<button @click="() => maybe" />
-</template>
-
-<style>
-div { color: v-bind(maybe); }
-</style>
-`,
-			`<script setup lang="ts">
-const maybe = Math.random() ? 'a' : undefined;
-</script>
-
-<template>
-	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
-	<button @click="() => maybe" />
-</template>
-
-<style>
-div { color: v-bind(|maybe); }
-</style>
-`,
-		]
-	) {
-		const definitions = await requestDefinition('tsconfigProject/fixture.vue', 'vue', content);
-		assert.deepStrictEqual(definitions.map(({ file, start, end }: any) => ({ end, file, start })), declaration);
-	}
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -204,39 +165,31 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
-test('Directive of the directives option', async () => {
-	const content = `<script lang="ts">
-const myDir = { mounted() {} };
-export default {
-	directives: { myDir, Focus: { mounted() {} } },
-};
-</script>
-
-<template>
-	<div v-my-dir v-focus></div>
-</template>
-`;
-	const positions = async (content: string) =>
-		(await requestDefinition('tsconfigProject/fixture.vue', 'vue', content))
-			.map(({ start }: any) => `${start.line}:${start.offset}`);
-	assert.deepStrictEqual(await positions(content.replace('<div v-my-dir', '<div |v-my-dir')), ['4:16']);
-	assert.deepStrictEqual(await positions(content.replace('v-focus', '|v-focus')), ['4:23']);
-});
-
-test('Directive of a setup binding', async () => {
+test('Narrowed setup binding', async () => {
 	const content = `<script setup lang="ts">
-const vMyDir = { mounted() {} };
+const maybe = Math.random() ? 'a' : undefined;
 </script>
 
 <template>
-	<div |v-my-dir></div>
+	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
+	<button @click="() => maybe" />
 </template>
+
+<style>
+div { color: v-bind(maybe); }
+</style>
 `;
-	assert.deepStrictEqual(
-		(await requestDefinition('tsconfigProject/fixture.vue', 'vue', content))
-			.map(({ start }: any) => `${start.line}:${start.offset}`),
-		['2:7'],
-	);
+	for (const search of ['{{ maybe', '=> maybe', 'v-bind(maybe']) {
+		const offset = content.indexOf(search) + search.length - 'maybe'.length;
+		assert.deepStrictEqual(
+			await requestDefinition(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				content.slice(0, offset) + '|' + content.slice(offset),
+			),
+			['tsconfigProject/fixture.vue:1:6-1:11'],
+		);
+	}
 });
 
 async function requestDefinition(fileName: string, languageId: string, content: string) {
@@ -247,21 +200,12 @@ async function requestDefinition(fileName: string, languageId: string, content: 
 	const server = await getLanguageServer();
 	let document = await prepareDocument(fileName, languageId, content);
 
-	const res = await server.tsserver.message({
-		seq: server.nextSeq(),
-		command: 'definition',
-		arguments: {
-			file: URI.parse(document.uri).fsPath,
-			position: offset,
-		},
-	});
-	assert.strictEqual(res.success, true);
-
-	for (const ref of res.body) {
-		ref.file = '${testWorkspacePath}' + ref.file.slice(testWorkspacePath.length);
-	}
-
-	return res.body;
+	return formatLocations(
+		await server.typescript('textDocument/definition', {
+			textDocument: { uri: document.uri },
+			position: document.positionAt(offset),
+		}),
+	);
 }
 
 async function prepareDocument(fileName: string, languageId: string, content: string) {

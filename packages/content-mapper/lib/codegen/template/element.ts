@@ -1,0 +1,509 @@
+import * as CompilerDOM from '@vue/compiler-dom';
+import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
+import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements';
+import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
+import { codeToString } from '../../types';
+import { names } from '../names';
+import { generateExportDeclareEqual } from '../script';
+import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
+import { asType, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../writers';
+import { generateCamelized } from '../writers/camelized';
+import { generateStringLiteralKey } from '../writers/stringLiteralKey';
+import type { TemplateCode, TemplateCodegenContext } from './context';
+import { generateElementDirectives } from './elementDirectives';
+import { generateElementEvents } from './elementEvents';
+import { type FailedPropExpressions, generateElementProps } from './elementProps';
+import type { TemplateCodegenOptions } from './index';
+import { generateIdentifier, generateInterpolation } from './interpolation';
+import { generatePropertyAccess } from './propertyAccess';
+import { generateTemplateChild } from './templateChild';
+import { generateVSlot } from './vSlot';
+
+/** The slots of the code of the elements of the template. */
+export interface ElementSlots {
+	/** Code after the props of a component or a native element, before its children. */
+	elementEnd: Map<CompilerDOM.ElementNode, TsCode[]>;
+	/** The components whose instance a plugin reads, which the template declares, hoisted for a read out of its scope. */
+	instances: ReadonlyMap<CompilerDOM.ElementNode, { hoisted: boolean }>;
+	/**
+	 * Whether a plugin reads the type of the attributes that fall through to the root, which the template declares;
+	 * `'required'` when a plugin requires those that the template does not pass the root from the parent.
+	 */
+	fallthroughAttrs: boolean | 'required';
+}
+
+export function* generateComponent(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	node: CompilerDOM.ElementNode,
+): Generator<TemplateCode> {
+	let { tag, props } = node;
+	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
+	let isExpression = false;
+	let isIsShorthand = false;
+	let isDynamicComponent = false;
+	let staticIs: string | undefined;
+
+	if (tag.includes('.')) {
+		isExpression = true;
+	}
+	else {
+		const isBinding = getComponentIsBinding(node);
+		if (isBinding) {
+			const { prop, arg, exp } = isBinding;
+			isIsShorthand = arg.loc.end.offset === exp.loc.end.offset;
+			isExpression = true;
+			isDynamicComponent = true;
+			tag = exp.content;
+			startTagOffset = exp.loc.start.offset;
+			endTagOffset = undefined;
+			props = props.filter(p => p !== prop);
+		}
+		else {
+			// a static `is` names what renders the same way, and is not passed to it
+			const isAttr = getComponentIsAttribute(node);
+			if (isAttr) {
+				staticIs = normalizeAttributeValue(isAttr.value)[0];
+				props = props.filter(p => p !== isAttr);
+			}
+		}
+	}
+
+	const componentVar = ctx.getInternalVariable();
+	const shouldInheritAttrs = hasVBindAttrs(options, node);
+	// The attributes that fall through to a `<component :is>` root are those of what it renders, as Vue's
+	// `resolveDynamicComponent` resolves its value. Elsewhere the value is taken as it is: checking the attributes of
+	// every such element against what it may render costs every file, for a check nobody asked for.
+	const resolvesIs = (isDynamicComponent || staticIs !== undefined) && shouldInheritAttrs
+		&& !!options.slots.fallthroughAttrs;
+
+	if (staticIs !== undefined) {
+		yield `const ${componentVar} = `;
+		yield resolvesIs
+			? `${names.resolveDynamicComponent}(${names.components}, ${names.intrinsics}, ${JSON.stringify(staticIs)})`
+			: JSON.stringify(staticIs);
+		yield endOfLine;
+	}
+	else if (isExpression) {
+		yield `const ${componentVar} = `;
+		if (resolvesIs) {
+			yield `${names.resolveDynamicComponent}(${names.components}, ${names.intrinsics}, `;
+		}
+		yield* generateInterpolation(
+			options,
+			ctx,
+			options.template,
+			isIsShorthand
+				? { features: semanticFeatures | navigationFeatures }
+				: { features: scriptFeatures },
+			tag,
+			startTagOffset,
+			`(`,
+			`)`,
+		);
+		if (resolvesIs) {
+			yield `)`;
+		}
+		if (endTagOffset !== undefined) {
+			yield ` || `;
+			yield* generateInterpolation(
+				options,
+				ctx,
+				options.template,
+				{ features: scriptFeatures & ~completionFeatures },
+				tag,
+				endTagOffset,
+				`(`,
+				`)`,
+			);
+		}
+		yield `${endOfLine}`;
+	}
+	else {
+		const originalNames = new Set([
+			capitalize(camelize(tag)),
+			camelize(tag),
+			tag,
+		]);
+		// Like `@vue/compiler-sfc`, a tag refers to the setup binding of its name, whatever it is imported from;
+		// referencing it like a template expression keeps navigation and auto import support.
+		const matchedBinding = [...originalNames].find(name => options.setupBindings.has(name));
+		if (matchedBinding) {
+			const camelizedTag = matchedBinding[0]! + tag.slice(1);
+			yield `const ${componentVar} = `;
+			yield* generateIdentifier(
+				options,
+				ctx,
+				generateCamelized(camelizedTag, options.template, startTagOffset, {
+					features: semanticFeatures | navigationFeatures,
+				}),
+				ctx.getExpression(options.template, startTagOffset, matchedBinding).references[0]!,
+				options.template,
+				startTagOffset,
+				startTagOffset + tag.length,
+			);
+			if (endTagOffset !== undefined) {
+				yield ` || `;
+				yield* generateIdentifier(
+					options,
+					ctx,
+					generateCamelized(camelizedTag, options.template, endTagOffset, {
+						features: semanticFeatures | navigationFeatures,
+					}),
+					ctx.getExpression(options.template, endTagOffset, matchedBinding).references[0]!,
+					options.template,
+					endTagOffset,
+					endTagOffset + tag.length,
+				);
+			}
+			yield endOfLine;
+		}
+		else {
+			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
+				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
+					typeAliasRef(names.GlobalComponents, options.scriptLang)
+				}`;
+				yield originalNames.has(options.componentName)
+					? `, typeof ${names.export}`
+					: `, void`;
+				for (const name of originalNames) {
+					yield `, '${name}'`;
+				}
+				yield `>[`;
+				yield* generateStringLiteralKey(
+					tag,
+					options.template,
+					startTagOffset,
+					{ features: semanticFeatures },
+				);
+				yield `]`;
+			});
+
+			if (identifierRE.test(camelize(tag))) {
+				// navigation support; TypeScript does not check the type of a JSDoc on an expression statement
+				yield `/** @type {`;
+				for (const offset of [startTagOffset, endTagOffset]) {
+					if (offset === undefined) {
+						continue;
+					}
+					for (const name of new Set([tag, capitalize(tag)])) {
+						yield ` | typeof ${options.setupBindings.has(camelize(name)) ? '' : `${names.components}.`}`;
+						const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
+						yield* generateCamelized(name, options.template, offset, { features: navigationFeatures });
+						yield ignore.end();
+					}
+					if (tag.includes('-')) {
+						yield ` | typeof ${names.components}[`;
+						const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
+						yield* generateStringLiteralKey(tag, options.template, offset, { features: navigationFeatures });
+						yield ignore.end();
+						yield `]`;
+					}
+				}
+				yield `} */${newLine}`;
+				yield `${componentVar}${endOfLine}`;
+			}
+		}
+	}
+
+	let isCtxVarUsed = false;
+	let isPropsVarUsed = false;
+
+	const getCtxVar = () => (isCtxVarUsed = true, ctxVar);
+	const getPropsVar = () => (isPropsVarUsed = true, propsVar);
+	ctx.components.push(getCtxVar);
+
+	const functionalVar = ctx.getInternalVariable();
+	const vnodeVar = ctx.getInternalVariable();
+	const ctxVar = ctx.getInternalVariable();
+	const propsVar = ctx.getInternalVariable();
+
+	const failedPropExps: FailedPropExpressions[] = [];
+	const propCodes = [...generateElementProps(
+		options,
+		ctx,
+		node,
+		props,
+		failedPropExps,
+	)];
+	const propsStr = codeToString(propCodes as TsPiece[]);
+
+	// The instance type comes from a real construct call with a copy of the props: only a call resolves the
+	// overloads of the component and infers its type parameters from the props, including intersections of
+	// construct signatures such as `DefineComponent<...> & (new <T>(props: { items: T[] }, slots) => ...)` of
+	// Vuetify's `genericComponent`. Inferring from the constructor type alone takes the last overload and loses
+	// the type parameters of intersections. The `@ts-ignore`s cover what the call reports for valid templates:
+	// - components that are not constructable (functional components, plain objects, `{}`) or abstract;
+	// - construct signatures of other arities (`new () => ...`, Vuetify's `(props, slots)`);
+	// - excess or weakly matching props, since attributes and events are passed along with the props;
+	// - diagnostics of the copy itself: its expressions have the parameter types of the constructor as contextual
+	//   type (`any` for `DefineComponent`), so function expressions report implicit `any`, and typing it like
+	//   `$props` instead would report every props error a second time. The copy is not mapped to the template.
+	yield `// @ts-ignore${newLine}`;
+	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, new (${
+		asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)
+	})({${newLine}`;
+	// unmapped copy for inference only
+	yield propsStr;
+	yield `}))${endOfLine}`;
+
+	yield* generateExportDeclareEqual(options.template, vnodeVar, node.loc.start.offset, node.loc.end.offset);
+	// a generic call as the argument would infer its type parameters there, not in this call
+	yield `${names.withAttrs}(${componentVar}, ${functionalVar})`;
+
+	const commentInfo = ctx.getCommentInfo();
+	if (commentInfo.generic) {
+		const { content, offset } = commentInfo.generic;
+		const boundary = yield* Boundary.start(
+			options.template,
+			offset,
+			offset + content.length,
+			{ features: 0 },
+		);
+		yield `<`;
+		yield mapped(content, options.template, offset, { features: scriptFeatures });
+		yield `>`;
+		yield boundary.end();
+	}
+
+	yield `(`;
+	const boundary2 = yield* Boundary.start(options.template, startTagOffset, startTagOffset + tag.length, {
+		features: 0,
+	});
+	if (shouldInheritAttrs && options.slots.fallthroughAttrs === 'required') {
+		// the props the parent supplies are reported missing at the start of the object
+		const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
+		yield `{`;
+		yield ignore.end();
+	}
+	else {
+		yield `{`;
+	}
+	yield newLine;
+	yield* propCodes;
+	yield `}`;
+	yield boundary2.end();
+	yield `, ...${names.functionalComponentArgsRest}(${functionalVar}))${endOfLine}`;
+	yield `void ${vnodeVar}${endOfLine}`;
+
+	yield* generateFailedExpressions(options, ctx, failedPropExps);
+	yield* generateElementEvents(
+		options,
+		ctx,
+		node,
+		componentVar,
+		getCtxVar,
+		getPropsVar,
+	);
+	yield* generateElementDirectives(options, ctx, node);
+
+	const instance = options.slots.instances.get(node);
+	if (instance) {
+		const instanceVar = ctx.getInternalVariable();
+		yield* generateTypedVar('var', instanceVar, options.scriptLang, function*() {
+			yield `Parameters<NonNullable<typeof ${getCtxVar()}['expose']>>[0]`;
+		});
+		ctx.componentInstanceVars.set(node, {
+			instanceVar,
+			hoistedVar: instance.hoisted ? ctx.getHoistVariable(instanceVar) : undefined,
+		});
+	}
+
+	if (shouldInheritAttrs && options.slots.fallthroughAttrs) {
+		// the root takes its props, and what it takes besides them: any attribute when its type does not declare them
+		const attrsType = `${names.Attrs}<typeof ${componentVar}>`;
+		if (options.slots.fallthroughAttrs === 'required') {
+			const restsVar = ctx.getInternalVariable();
+			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {\n${propsStr}})${endOfLine}`;
+			ctx.inheritedAttrTypes.add(`typeof ${restsVar} & ${attrsType}`);
+		}
+		else {
+			ctx.inheritedAttrTypes.add(`typeof ${getPropsVar()} & ${attrsType}`);
+		}
+	}
+
+	yield* options.slots.elementEnd.get(node) ?? [];
+
+	const slotDir = node.props.find(CompilerDOM.isVSlot);
+	const hasSlots = !!slotDir || node.children.length > 0;
+
+	// declared ahead of the slot code that reads them: JS has no `var x!: T`,
+	// so a later declaration would be read before assignment (TS2454)
+	if (isCtxVarUsed || hasSlots) {
+		yield* generateTypedVar('var', ctxVar, options.scriptLang, function*() {
+			yield `${names.ExtractComponentContext}<typeof ${componentVar}, typeof ${vnodeVar}>`;
+		});
+	}
+	if (isPropsVarUsed) {
+		yield* generateTypedVar('var', propsVar, options.scriptLang, function*() {
+			yield `${names.ExtractComponentProps}<typeof ${componentVar}, typeof ${vnodeVar}>`;
+		});
+	}
+
+	if (hasSlots) {
+		yield* generateVSlot(options, ctx, node, slotDir, ctxVar);
+	}
+	ctx.components.pop();
+}
+
+export function* generateElement(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	node: CompilerDOM.ElementNode,
+): Generator<TemplateCode> {
+	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
+	// reported at the tag maps to the point where the element starts
+	const startTagOffset = tagOffset ?? node.loc.start.offset;
+	const startTagEndOffset = tagOffset === undefined ? startTagOffset : startTagOffset + node.tag.length;
+	const failedPropExps: FailedPropExpressions[] = [];
+	// `.prop` bindings set DOM properties, not attributes: they are checked against the type of the element
+	const domProps = isHTMLTag(node.tag) || isSVGTag(node.tag) || isMathMLTag(node.tag)
+		? node.props.filter(isDomPropBinding)
+		: [];
+
+	yield `${names.asFunctionalElement0}(${names.intrinsics}`;
+	if (tagOffset === undefined) {
+		yield identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
+	}
+	else {
+		yield* generatePropertyAccess(
+			options,
+			node.tag,
+			tagOffset,
+			{ features: semanticFeatures | navigationFeatures },
+		);
+	}
+	if (endTagOffset !== undefined) {
+		yield `, `;
+		yield names.intrinsics;
+		yield* generatePropertyAccess(
+			options,
+			node.tag,
+			endTagOffset,
+			{ features: semanticFeatures | navigationFeatures },
+		);
+	}
+	yield `)(`;
+	const boundary = yield* Boundary.start(
+		options.template,
+		startTagOffset,
+		startTagEndOffset,
+		{ features: 0 },
+	);
+	yield `{${newLine}`;
+	yield* generateElementProps(
+		options,
+		ctx,
+		node,
+		domProps.length ? node.props.filter(prop => !domProps.includes(prop)) : node.props,
+		failedPropExps,
+		`typeof ${names.intrinsics}['${node.tag}']`,
+	);
+	yield `}`;
+	yield boundary.end();
+	yield `)${endOfLine}`;
+
+	if (domProps.length) {
+		const element = node.ns === CompilerDOM.Namespaces.SVG
+			? 'SVGElement'
+			: node.ns === CompilerDOM.Namespaces.MATH_ML
+			? 'MathMLElement'
+			: 'HTMLElement';
+		const type = `${names.NativeElementProps}<'${node.tag}', ${element}TagNameMap, ${element}>`;
+		yield `${names.asFunctionalElement0}(${asType(type, options.scriptLang)})({${newLine}`;
+		yield* generateElementProps(options, ctx, node, domProps, failedPropExps, undefined, true);
+		yield `})${endOfLine}`;
+	}
+
+	yield* generateFailedExpressions(options, ctx, failedPropExps);
+	yield* generateElementDirectives(options, ctx, node);
+
+	if (options.slots.fallthroughAttrs && hasVBindAttrs(options, node)) {
+		ctx.inheritedAttrTypes.add(`typeof ${names.intrinsics}.${node.tag}`);
+	}
+
+	yield* options.slots.elementEnd.get(node) ?? [];
+
+	yield* ctx.generateDiagnosticDirectiveEnd();
+	for (const child of node.children) {
+		yield* generateTemplateChild(options, ctx, child);
+	}
+}
+
+function isDomPropBinding(prop: CompilerDOM.ElementNode['props'][number]) {
+	return prop.type === CompilerDOM.NodeTypes.DIRECTIVE
+		&& prop.name === 'bind'
+		&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+		&& prop.modifiers.some(modifier => modifier.content === 'prop')
+		&& !prop.modifiers.some(modifier => modifier.content === 'attr');
+}
+
+export function* generateFragment(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	node: CompilerDOM.ElementNode,
+): Generator<TemplateCode> {
+	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
+	const failedPropExps: FailedPropExpressions[] = [];
+
+	// special case for <template v-for="..." :key="..." />
+	if (node.props.length) {
+		yield `${names.asFunctionalElement0}(${names.intrinsics}.template)(`;
+		const boundary = yield* Boundary.start(
+			options.template,
+			startTagOffset,
+			startTagOffset + node.tag.length,
+			{ features: 0 },
+		);
+		yield `{${newLine}`;
+		yield* generateElementProps(
+			options,
+			ctx,
+			node,
+			node.props,
+			failedPropExps,
+			`typeof ${names.intrinsics}.template`,
+		);
+		yield `}`;
+		yield boundary.end();
+		yield `)${endOfLine}`;
+
+		yield* generateFailedExpressions(options, ctx, failedPropExps);
+	}
+
+	yield* ctx.generateDiagnosticDirectiveEnd();
+	for (const child of node.children) {
+		yield* generateTemplateChild(options, ctx, child);
+	}
+}
+
+function* generateFailedExpressions(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	failedPropExps: FailedPropExpressions[],
+): Generator<TsCode> {
+	for (const { code, offset, prefix, suffix } of failedPropExps) {
+		yield* generateInterpolation(
+			options,
+			ctx,
+			options.template,
+			{ features: scriptFeatures },
+			code,
+			offset,
+			prefix,
+			suffix,
+		);
+		yield endOfLine;
+	}
+}
+
+function hasVBindAttrs(options: TemplateCodegenOptions, node: CompilerDOM.ElementNode) {
+	return (options.inheritAttrs && options.templateScope.singleRootNodes.has(node))
+		|| node.props.some(prop =>
+			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
+			&& prop.name === 'bind'
+			&& prop.exp?.loc.source === '$attrs'
+		);
+}

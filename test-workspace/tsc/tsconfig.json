@@ -548,6 +548,9 @@
 			"path": "./#6237/tsconfig.json"
 		},
 		{
+			"path": "./#6240/tsconfig.json"
+		},
+		{
 			"path": "./#6246/tsconfig.json"
 		},
 		{
@@ -563,10 +566,22 @@
 			"path": "./#6280/tsconfig.json"
 		},
 		{
+			"path": "./#6288/tsconfig.json"
+		},
+		{
 			"path": "./#6302/tsconfig.json"
 		},
 		{
 			"path": "./#6307/tsconfig.json"
+		},
+		{
+			"path": "./#6308/tsconfig.json"
+		},
+		{
+			"path": "./#6310/tsconfig.json"
+		},
+		{
+			"path": "./#6315/tsconfig.json"
 		},
 		{
 			"path": "./#6318/tsconfig.json"
@@ -584,6 +599,9 @@
 			"path": "./#6328/tsconfig.json"
 		},
 		{
+			"path": "./#6345/tsconfig.json"
+		},
+		{
 			"path": "./#6332/tsconfig.json"
 		},
 		{
@@ -594,6 +612,9 @@
 		},
 		{
 			"path": "./#6346/tsconfig.json"
+		},
+		{
+			"path": "./#6349/tsconfig.json"
 		},
 		{
 			"path": "./#6353/tsconfig.json"
@@ -614,6 +635,9 @@
 			"path": "./#6423/tsconfig.json"
 		},
 		{
+			"path": "./#6423_slots/tsconfig.json"
+		},
+		{
 			"path": "./#6423_target3.5/tsconfig.json"
 		},
 		{
@@ -621,6 +645,15 @@
 		},
 		{
 			"path": "./#6451/tsconfig.json"
+		},
+		{
+			"path": "./#6461/tsconfig.json"
+		},
+		{
+			"path": "./#6469/tsconfig.json"
+		},
+		{
+			"path": "./#6471/tsconfig.json"
 		},
 		{
 			"path": "./_failed_#3632/tsconfig.json"
@@ -641,6 +674,9 @@
 			"path": "./_failed_cssModuleDuplicate/tsconfig.json"
 		},
 		{
+			"path": "./_failed_cssModuleSrc/tsconfig.json"
+		},
+		{
 			"path": "./_failed_directive_arity/tsconfig.json"
 		},
 		{
@@ -648,6 +684,9 @@
 		},
 		{
 			"path": "./_failed_directives/tsconfig.json"
+		},
+		{
+			"path": "./_failed_expect_error_props_copy/tsconfig.json"
 		},
 		{
 			"path": "./_failed_fragment_props/tsconfig.json"
@@ -662,7 +701,7 @@
 			"path": "./_failed_templateNarrowing/tsconfig.json"
 		},
 		{
-			"path": "./_failed_unknownComponent/tsconfig.json"
+			"path": "./_failed_vueIgnoreScope/tsconfig.json"
 		},
 		{
 			"path": "./attrs/tsconfig.json"
@@ -681,6 +720,9 @@
 		},
 		{
 			"path": "./cssModule/tsconfig.json"
+		},
+		{
+			"path": "./cssModuleSrc/tsconfig.json"
 		},
 		{
 			"path": "./dataAttributes/tsconfig.json"
@@ -722,9 +764,6 @@
 			"path": "./events/tsconfig.json"
 		},
 		{
-			"path": "./experimentalModelPropName/tsconfig.json"
-		},
-		{
 			"path": "./fallthroughAttributes/tsconfig.json"
 		},
 		{
@@ -752,10 +791,13 @@
 			"path": "./js-hoist-vars/tsconfig.json"
 		},
 		{
+			"path": "./js-slot-ctx-strict/tsconfig.json"
+		},
+		{
 			"path": "./js-import-tag-setup/tsconfig.json"
 		},
 		{
-			"path": "./js-slot-ctx-strict/tsconfig.json"
+			"path": "./js-typedef-macros/tsconfig.json"
 		},
 		{
 			"path": "./late-imports/tsconfig.json"
@@ -806,9 +848,6 @@
 			"path": "./template-function-scope/tsconfig.json"
 		},
 		{
-			"path": "./templateNarrowing/tsconfig.json"
-		},
-		{
 			"path": "./templateRef/tsconfig.json"
 		},
 		{
@@ -852,9 +891,6 @@
 		},
 		{
 			"path": "./vModelPropNameDefaults/tsconfig.json"
-		},
-		{
-			"path": "./vModelPropNameWithLegacy/tsconfig.json"
 		},
 		{
 			"path": "./withDefaults/tsconfig.json"

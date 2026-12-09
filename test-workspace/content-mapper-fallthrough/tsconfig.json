@@ -1,0 +1,14 @@
+{
+	"extends": "../tsconfig.base.json",
+	"contentMappers": [
+		{
+			"package": "@vue/content-mapper",
+			"extensions": [".vue"],
+			"options": {
+				"languageFeatures": false,
+				"checkRequiredFallthroughAttributes": true
+			}
+		}
+	],
+	"include": ["*.vue"]
+}
