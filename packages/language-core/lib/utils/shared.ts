@@ -38,9 +38,13 @@ export function getElementTagOffsets(
 		return [];
 	}
 	if (!node.isSelfClosing && template.lang === 'html') {
-		const endTagOffset = node.loc.start.offset + node.loc.source.lastIndexOf(node.tag);
-		if (endTagOffset > startTagOffset) {
-			return [startTagOffset, endTagOffset];
+		// an element without an end tag, such as the void `<input :value="input">`, must not match its attributes
+		const endTagStart = node.loc.source.lastIndexOf(`</${node.tag}`);
+		if (endTagStart >= 0 && /^\s*>$/.test(node.loc.source.slice(endTagStart + 2 + node.tag.length))) {
+			const endTagOffset = node.loc.start.offset + endTagStart + 2;
+			if (endTagOffset > startTagOffset) {
+				return [startTagOffset, endTagOffset];
+			}
 		}
 	}
 	return [startTagOffset];
