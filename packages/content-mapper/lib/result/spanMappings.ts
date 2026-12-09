@@ -17,8 +17,8 @@ interface IntervalNode {
 	end: number;
 	maxEnd: number;
 	priority: number;
-	left?: IntervalNode;
-	right?: IntervalNode;
+	left: IntervalNode | undefined;
+	right: IntervalNode | undefined;
 }
 
 export function toSpanMappings(
@@ -99,21 +99,18 @@ export function toSpanMappings(
 	);
 	fills.sort((left, right) => (left.generatedEnd - left.generatedStart) - (right.generatedEnd - right.generatedStart));
 	for (const fill of fills) {
-		const inner = selected
-			.filter(mapping =>
-				rangesOverlap(fill.generatedStart, fill.generatedEnd, mapping.generatedStart, mapping.generatedEnd)
-			)
-			.sort((left, right) => left.generatedStart - right.generatedStart);
 		const pieces: Candidate[] = [];
 		let start = fill.generatedStart;
-		for (const mapping of [...inner, { generatedStart: fill.generatedEnd, generatedEnd: fill.generatedEnd }]) {
-			if (start < mapping.generatedStart && !zeroLengthStarts.has(start)) {
-				pieces.push({ ...fill, generatedStart: start, generatedEnd: mapping.generatedStart });
+		for (
+			const mapping of [
+				...generatedIntervals.overlapping(fill.generatedStart, fill.generatedEnd),
+				{ start: fill.generatedEnd, end: fill.generatedEnd },
+			]
+		) {
+			if (start < mapping.start && !zeroLengthStarts.has(start)) {
+				pieces.push({ ...fill, generatedStart: start, generatedEnd: mapping.start });
 			}
-			start = Math.max(start, mapping.generatedEnd);
-		}
-		if (!pieces.length) {
-			continue;
+			start = Math.max(start, mapping.end);
 		}
 		for (const piece of pieces) {
 			generatedIntervals.add(piece.generatedStart, piece.generatedEnd);
@@ -140,7 +137,14 @@ class IntervalSet {
 	#root: IntervalNode | undefined;
 
 	canAdd(start: number, end: number) {
-		return !hasOverlap(this.#root, start, end);
+		return !this.overlapping(start, end).length;
+	}
+
+	/** The intervals overlapping `[start, end)`, ordered by start. */
+	overlapping(start: number, end: number) {
+		const result: IntervalNode[] = [];
+		collectOverlaps(this.#root, start, end, result);
+		return result;
 	}
 
 	add(start: number, end: number) {
@@ -149,21 +153,26 @@ class IntervalSet {
 			end,
 			maxEnd: end,
 			priority: fnv1a([start, end]),
+			// Every node has the same shape, so that walking the tree stays fast.
+			left: undefined,
+			right: undefined,
 		});
 	}
 }
 
-function hasOverlap(node: IntervalNode | undefined, start: number, end: number): boolean {
+function collectOverlaps(node: IntervalNode | undefined, start: number, end: number, result: IntervalNode[]) {
 	if (!node) {
-		return false;
+		return;
 	}
-	if (node.left && node.left.maxEnd > start && hasOverlap(node.left, start, end)) {
-		return true;
+	if (node.left && node.left.maxEnd > start) {
+		collectOverlaps(node.left, start, end, result);
 	}
 	if (rangesOverlap(start, end, node.start, node.end)) {
-		return true;
+		result.push(node);
 	}
-	return node.start < end && hasOverlap(node.right, start, end);
+	if (node.start < end) {
+		collectOverlaps(node.right, start, end, result);
+	}
 }
 
 function insert(root: IntervalNode | undefined, node: IntervalNode): IntervalNode {
