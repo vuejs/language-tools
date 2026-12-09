@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
+import { createContentMapper } from '../lib/mapper/contentMapper.js';
 import { htmlTemplateCompiler } from '../lib/template/htmlTemplateCompiler.js';
 import type { SourceSnapshot } from '../lib/types.js';
 import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
@@ -243,4 +244,28 @@ test('takes typing in the samples of the test workspace as a fresh parse does', 
 	const offset = at(base, '{{ msg', 6);
 	const edits: Edit[] = [...'.length'].map((char, i) => ({ start: offset + i, end: offset + i, newText: char }));
 	assertSameAsFresh(base, edits);
+});
+
+test('takes typing through the content mapper in place, with the output of a fresh project', () => {
+	const mapper = createContentMapper({ name: 'test' });
+	const fileName = path.join(repositoryRoot, 'test-workspace/tsc/#4699/HelloWorld.vue');
+	const base = fs.readFileSync(fileName, 'utf8');
+	const offset = at(base, '{{ msg', 6);
+	let fresh = 0;
+	const transform = (projectHandle: string, content: string) =>
+		JSON.stringify(mapper.transform({ projectHandle, fileName, content }));
+	mapper.openProject({ projectHandle: 'typing', configFileName: '', compilerOptions: {} });
+	transform('typing', base);
+	let text = base;
+	const hits = counting(() => {
+		for (const [i, char] of [...'.length'].entries()) {
+			text = text.slice(0, offset + i) + char + text.slice(offset + i);
+			const typed = transform('typing', text);
+			const projectHandle = `fresh${fresh++}`;
+			mapper.openProject({ projectHandle, configFileName: '', compilerOptions: {} });
+			assert.strictEqual(typed, transform(projectHandle, text));
+			mapper.closeProject(projectHandle);
+		}
+	});
+	assert.strictEqual(hits, '.length'.length);
 });

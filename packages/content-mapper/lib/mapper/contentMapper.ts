@@ -101,11 +101,7 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		}
 
 		const configuration = getConfiguration(state);
-		const snapshot: SourceSnapshot = {
-			getText: (start, end) => params.content.slice(start, end),
-			getLength: () => params.content.length,
-			getChangeRange: () => undefined,
-		};
+		const snapshot = createSnapshot(params.content);
 		const createSource = () =>
 			createVueSource(
 				configuration.ts,
@@ -255,5 +251,42 @@ function toPluginDiagnostic(options: OpenProjectParams['options'], error: VuePlu
 		path: index >= 0 ? ['plugins', index] : ['plugins'],
 		messageText: `Plugin '${error.plugin}': ${error.message}`,
 		code: OptionDiagnosticCode.InvalidPlugin,
+	};
+}
+
+/**
+ * A snapshot of the text of a transform request. The request carries the whole text, so the change since an older
+ * snapshot is what lies between their common prefix and suffix.
+ */
+function createSnapshot(text: string): SourceSnapshot {
+	let last: [SourceSnapshot, ReturnType<SourceSnapshot['getChangeRange']>] | undefined;
+	return {
+		getText: (start, end) => text.slice(start, end),
+		getLength: () => text.length,
+		getChangeRange(oldSnapshot) {
+			if (last?.[0] !== oldSnapshot) {
+				last = [oldSnapshot, changeBetween(oldSnapshot.getText(0, oldSnapshot.getLength()), text)];
+			}
+			return last[1];
+		},
+	};
+}
+
+function changeBetween(oldText: string, newText: string) {
+	const length = Math.min(oldText.length, newText.length);
+	let start = 0;
+	while (start < length && oldText.charCodeAt(start) === newText.charCodeAt(start)) {
+		start++;
+	}
+	let suffix = 0;
+	while (
+		suffix < length - start
+		&& oldText.charCodeAt(oldText.length - 1 - suffix) === newText.charCodeAt(newText.length - 1 - suffix)
+	) {
+		suffix++;
+	}
+	return {
+		span: { start, length: oldText.length - start - suffix },
+		newLength: newText.length - start - suffix,
 	};
 }
