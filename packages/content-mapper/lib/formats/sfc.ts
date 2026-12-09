@@ -1,5 +1,6 @@
+import { keepsTokenEnd } from '../template/tokenEnd';
 import type { IRAttr, VueFormat, VueFormatBlock, VueFormatResult } from '../types';
-import { parse } from './parseSfc';
+import { parse, templateTokenInsides, type TokenInside } from './parseSfc';
 
 // the blocks of a file that parses with errors may not be where an edit would put them
 const parsedWithErrors = new WeakSet<VueFormatResult>();
@@ -54,14 +55,39 @@ export const sfcParser: VueFormat = {
 			return sfc;
 		}
 
-		// #3449
-		const endTagRE = new RegExp(`</\\s*${tag}\\s*>`);
-		const insertedEndTag = endTagRE.test(oldContent) !== endTagRE.test(newContent);
-		if (insertedEndTag) {
-			return;
+		// the blocks end where they ended unless the edit ends a token early or makes one, which in the content of a block
+		// of raw text is its end tag, in a template that Vue parses as HTML any tag, comment or interpolation
+		const lengthDiff = change.newText.length - (change.end - change.start);
+		let insides: TokenInside[] | undefined;
+		if (hitBlock === sfc.template && hitBlock.lang === 'html') {
+			const oldInsides = templateTokenInsides.get(sfc);
+			const index = oldInsides?.findIndex(inside => inside.start <= change.start && change.end <= inside.end) ?? -1;
+			const inside = oldInsides?.[index];
+			if (!inside) {
+				return;
+			}
+			const text = newContent.slice(inside.start - hitBlock.offset, inside.end + lengthDiff - hitBlock.offset);
+			if (!keepsTokenEnd(text, inside.closer, inside.closer)) {
+				return;
+			}
+			insides = oldInsides!.map((other, i) =>
+				i < index
+					? other
+					: i === index
+					? { ...other, end: other.end + lengthDiff }
+					: { ...other, start: other.start + lengthDiff, end: other.end + lengthDiff }
+			);
+		}
+		else {
+			// a new end tag overlaps the inserted text, or the place of a deletion
+			const endTag = '</' + tag.toLowerCase();
+			const from = Math.max(0, change.start - hitBlock.offset - endTag.length);
+			const to = change.start - hitBlock.offset + change.newText.length + endTag.length + 1;
+			if (hasEndTag(newContent.slice(from, to).toLowerCase(), endTag)) {
+				return;
+			}
 		}
 
-		const lengthDiff = change.newText.length - (change.end - change.start);
 		const shiftStart = (offset: number) => offset > change.end ? offset + lengthDiff : offset;
 		const shiftEnd = (offset: number) => offset >= change.end ? offset + lengthDiff : offset;
 		const shiftAttr = (attr: IRAttr | undefined) =>
@@ -79,7 +105,7 @@ export const sfcParser: VueFormat = {
 			};
 		};
 
-		return {
+		const updated: VueFormatResult = {
 			...sfc,
 			template: sfc.template && updateBlock(sfc.template),
 			script: sfc.script && updateBlock(sfc.script, script => ({ src: shiftAttr(script.src) })),
@@ -90,8 +116,32 @@ export const sfcParser: VueFormat = {
 			),
 			customBlocks: sfc.customBlocks.map(block => updateBlock(block)),
 		};
+		const templateInsides = insides ?? templateTokenInsides.get(sfc);
+		if (templateInsides) {
+			templateTokenInsides.set(
+				updated,
+				insides || sfc.template!.offset < hitBlock.offset
+					? templateInsides
+					: templateInsides.map(inside => ({
+						...inside,
+						start: inside.start + lengthDiff,
+						end: inside.end + lengthDiff,
+					})),
+			);
+		}
+		return updated;
 	},
 };
+
+/** Whether `text` holds `endTag` where the tokenizer ends a block of raw text: before whitespace, `/` or `>`. */
+function hasEndTag(text: string, endTag: string) {
+	for (let i = text.indexOf(endTag); i >= 0; i = text.indexOf(endTag, i + 1)) {
+		if (/[\t\n\f\r />]/.test(text[i + endTag.length] ?? '')) {
+			return true;
+		}
+	}
+	return false;
+}
 
 function getBlocks(sfc: VueFormatResult) {
 	const blocks: [block: VueFormatBlock, tag: string][] = [];

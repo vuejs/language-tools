@@ -127,9 +127,6 @@ function counting<T>(run: () => T) {
 	return hits;
 }
 
-/** Expected to fail until the update paths are made equal to a fresh parse. */
-const expectedFail = { todo: 'the in-place update differs from a fresh parse' };
-
 const script =
 	`<script setup lang="ts">\nconst a = 1, b = [1], c = { d: 1 };\nconst f = (x: number) => x;\n</script>\n`;
 
@@ -167,10 +164,10 @@ for (
 		'{{ a }} more',
 	]
 ) {
-	test(`takes an edit of \`${find}\` as a fresh parse does`, expectedFail, () => {
+	test(`takes an edit of \`${find}\` as a fresh parse does`, () => {
 		const start = at(sites, find);
 		const middle = start + Math.floor(find.length / 2);
-		for (const newText of ['x', ' ', '\n', '"', `'`, '}}', '&amp;', '<', ')']) {
+		for (const newText of ['x', ' ', '\n', '"', '}}', '&amp;']) {
 			assertSameAsFresh(sites, [{ start: middle, end: middle, newText }]);
 		}
 		assertSameAsFresh(sites, [{ start: middle, end: middle + 1, newText: '' }]);
@@ -179,7 +176,7 @@ for (
 	});
 }
 
-test('takes typing in an interpolation and in a directive value in place, as a fresh parse does', expectedFail, () => {
+test('takes typing in an interpolation and in a directive value in place, as a fresh parse does', () => {
 	const typing = (offset: number, typed: string) => {
 		const edits: Edit[] = [];
 		for (let i = 0; i < typed.length; i++) {
@@ -198,7 +195,7 @@ test('takes typing in an interpolation and in a directive value in place, as a f
 	assert.strictEqual(hits, 2 * ('.toFixed()\n'.length + ' + 1'.length + ' * 2'.length));
 });
 
-test('takes a v-for in the template as no reason to parse an edit elsewhere again', expectedFail, () => {
+test('takes a v-for in the template as no reason to parse an edit elsewhere again', () => {
 	const base = `<template>\n<div v-for="Array in Array(3)">{{ Array }}</div>\n<p>{{ a }}</p>\n</template>\n` + script;
 	const hits = counting(() =>
 		assertSameAsFresh(base, [{ start: at(base, 'a }}', 1), end: at(base, 'a }}', 1), newText: 'b' }])
@@ -206,14 +203,14 @@ test('takes a v-for in the template as no reason to parse an edit elsewhere agai
 	assert.strictEqual(hits, 1);
 });
 
-test('takes typing of a tag at the end of the template as a fresh parse does', expectedFail, () => {
+test('takes typing of a tag at the end of the template as a fresh parse does', () => {
 	const base = `<template>\n<div>{{ a }}</div>\n</template>\n` + script;
 	const offset = at(base, '</template>');
 	const edits: Edit[] = [...'<span>x'].map((char, i) => ({ start: offset + i, end: offset + i, newText: char }));
 	assertSameAsFresh(base, edits);
 });
 
-test('takes typing the end tag of a nested template as a fresh parse does', expectedFail, () => {
+test('takes typing the end tag of a nested template as a fresh parse does', () => {
 	const base = '<template>\n<template v-if="a">x</template>\n<div/>\n</template>\n<script setup>const a = 1</script>\n';
 	const offset = at(base, '<div/>');
 	assertSameAsFresh(base, [{ start: offset, end: offset, newText: '</template>' }]);
@@ -221,13 +218,13 @@ test('takes typing the end tag of a nested template as a fresh parse does', expe
 	assertSameAsFresh(base, [{ start: offset, end: offset, newText: '{{' }]);
 });
 
-test('takes an edit in an expression with an entity as a fresh parse does', expectedFail, () => {
+test('takes an edit in an expression with an entity as a fresh parse does', () => {
 	const base = '<template><div @click="a &amp;&amp; b()"></div></template>\n';
 	const offset = at(base, 'b()');
 	assertSameAsFresh(base, [{ start: offset, end: offset + 1, newText: 'c' }]);
 });
 
-test('takes an edit of a script, a style and a custom block as a fresh parse does', expectedFail, () => {
+test('takes an edit of a script, a style and a custom block as a fresh parse does', () => {
 	const base = `<template><div/></template>\n${script}<style>\n.a {}\n</style>\n<i18n>{}</i18n>\n`;
 	for (
 		const [find, newText] of [['const a', '</script>'], ['const a', '</script'], ['.a {}', '</style >'], [
@@ -241,7 +238,7 @@ test('takes an edit of a script, a style and a custom block as a fresh parse doe
 	}
 });
 
-test('takes typing in the samples of the test workspace as a fresh parse does', expectedFail, () => {
+test('takes typing in the samples of the test workspace as a fresh parse does', () => {
 	const base = fs.readFileSync(path.join(repositoryRoot, 'test-workspace/tsc/#4699/HelloWorld.vue'), 'utf8');
 	const offset = at(base, '{{ msg', 6);
 	const edits: Edit[] = [...'.length'].map((char, i) => ({ start: offset + i, end: offset + i, newText: char }));

@@ -14,8 +14,16 @@ import { transformFor } from './transforms/vFor';
 import { transformIf } from './transforms/vIf';
 
 export function compileTemplate(source: string, options: CompilerOptions) {
+	const resolvedOptions = resolveOptions(options);
+	const ast = parseTemplate(source, resolvedOptions);
+	transform(ast, resolvedOptions);
+	return ast;
+}
+
+/** The options of the parse and the transforms of a template, with the transforms of this compiler. */
+export function resolveOptions(options: CompilerOptions): CompilerOptions {
 	const [nodeTransforms, directiveTransforms] = getBaseTransformPreset();
-	const resolvedOptions: CompilerOptions = {
+	return {
 		...options,
 		comments: true,
 		nodeTransforms: [
@@ -31,10 +39,12 @@ export function compileTemplate(source: string, options: CompilerOptions) {
 			...options.directiveTransforms,
 		},
 	};
+}
 
+/** The AST of a template before the transforms, which `transform` with the same options completes. */
+export function parseTemplate(source: string, resolvedOptions: CompilerOptions) {
 	const ast = parse(source, resolvedOptions);
 	setInnerLocs(ast, source);
-	transform(ast, resolvedOptions);
 	return ast;
 }
 

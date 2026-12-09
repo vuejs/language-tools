@@ -2,6 +2,20 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { normalizeAttributeValue } from '../template/elements';
 import type { IRAttr, VueFormatBlock, VueFormatResult } from '../types';
 
+/**
+ * The inside of a token of the content of a template block that Vue parses as HTML: an attribute value in quotes, or
+ * the text between the delimiters of an interpolation.
+ */
+export interface TokenInside {
+	start: number;
+	end: number;
+	/** The text that ends the token. */
+	closer: string;
+}
+
+/** The insides of the tokens of the template block of a result of `parse`, in order. */
+export const templateTokenInsides = new WeakMap<VueFormatResult, TokenInside[]>();
+
 /** Reads the blocks of a Vue SFC. */
 export function parse(source: string): VueFormatResult {
 	const errors: CompilerDOM.CompilerError[] = [];
@@ -44,6 +58,11 @@ export function parse(source: string): VueFormatResult {
 		switch (node.tag) {
 			case 'template':
 				result.template = block;
+				if (block.lang === 'html') {
+					const insides: TokenInside[] = [];
+					collectTokenInsides(node, source, insides);
+					templateTokenInsides.set(result, insides);
+				}
 				templateVapor = attrs.has('vapor');
 				break;
 			case 'script': {
@@ -110,6 +129,31 @@ function createBlock(node: CompilerDOM.ElementNode, source: string): VueFormatBl
 		lang: lang ?? defaultLangs[node.tag] ?? 'txt',
 		element: { start: node.loc.start.offset, end: node.loc.end.offset },
 	};
+}
+
+function collectTokenInsides(parent: CompilerDOM.ParentNode, source: string, insides: TokenInside[]) {
+	for (const node of parent.children) {
+		if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {
+			insides.push({ start: node.loc.start.offset + 2, end: node.loc.end.offset - 2, closer: '}}' });
+		}
+		else if (node.type === CompilerDOM.NodeTypes.ELEMENT) {
+			for (const prop of node.props) {
+				// a value in quotes: the parser's location of an attribute value holds the quotes, of a directive value not
+				const loc = prop.type === CompilerDOM.NodeTypes.ATTRIBUTE ? prop.value?.loc : prop.exp?.loc;
+				if (!loc) {
+					continue;
+				}
+				const [start, end] = prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
+					? [loc.start.offset + 1, loc.end.offset - 1]
+					: [loc.start.offset, loc.end.offset];
+				const quote = source[end];
+				if ((quote === '"' || quote === `'`) && source[start - 1] === quote && start <= end) {
+					insides.push({ start, end, closer: quote });
+				}
+			}
+			collectTokenInsides(node, source, insides);
+		}
+	}
 }
 
 function parseAttr(prop: CompilerDOM.AttributeNode): IRAttr {
