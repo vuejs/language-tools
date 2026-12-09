@@ -50,16 +50,27 @@ export function reactiveArray<I, O>(
 	}) as unknown as readonly Readonly<O>[];
 }
 
+/** A set that keeps its identity while its items stay the same, in the same order, as code is generated in its order. */
 export function computedSet<T>(source: () => Set<T>): () => Set<T> {
 	return computed<Set<T>>(
 		oldValue => {
 			const newValue = source();
-			if (oldValue?.size === newValue.size && [...oldValue].every(c => newValue.has(c))) {
+			if (oldValue?.size === newValue.size && isSameOrder(oldValue, newValue)) {
 				return oldValue;
 			}
 			return newValue;
 		},
 	);
+}
+
+function isSameOrder<T>(a: Set<T>, b: Set<T>) {
+	const items = b.values();
+	for (const item of a) {
+		if (items.next().value !== item) {
+			return false;
+		}
+	}
+	return true;
 }
 
 export function computedArray<T>(
