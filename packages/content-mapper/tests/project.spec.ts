@@ -95,6 +95,35 @@ const count: number = 'wrong';
 		assert.deepStrictEqual(opened.optionDiagnostics!.map(({ path }) => path), [['skipTemplateCodegen']]);
 	});
 
+	test('infers fallthrough attributes only in a file that turns them on by its comment', () => {
+		const fileName = path.resolve(import.meta.dirname, 'Fallthrough.vue');
+		const content = `<script setup lang="ts"></script>\n<template><input /></template>\n`;
+		const commented = `<!-- @fallthroughAttributes true -->\n${content}`;
+		const transform = (options: Record<string, unknown>) => {
+			const projectHandle = 'fallthrough-project';
+			const opened = openProject({ configFileName: '', projectHandle, compilerOptions: {}, options });
+			const plain = transformVue({ projectHandle, fileName, content }).text;
+			const inferred = transformVue({ projectHandle, fileName, content: commented }).text;
+			closeProject(projectHandle);
+			return { opened, plain, inferred };
+		};
+
+		const unset = transform({ target: 99 });
+		const projectWide = transform({ target: 99, fallthroughAttributes: true });
+
+		assert.ok(!unset.plain.includes('InheritedAttrs'));
+		assert.ok(unset.inferred.includes('InheritedAttrs'));
+		assert.strictEqual(projectWide.plain, unset.plain);
+		assert.strictEqual(projectWide.inferred, unset.inferred);
+		assert.deepStrictEqual(projectWide.opened.optionDiagnostics!.map(({ path }) => path), [['fallthroughAttributes']]);
+		assert.ok(projectWide.opened.optionDiagnostics![0]!.messageText.includes('<!-- @fallthroughAttributes true -->'));
+		assert.ok(
+			projectWide.opened.optionDiagnostics![0]!.messageText.startsWith(
+				`Option 'fallthroughAttributes' can only be set per file.`,
+			),
+		);
+	});
+
 	test('applies mapper options on top of the tsconfig options', () => {
 		const configFileName = path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/tsconfig.json');
 		const fileName = path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper/App.vue');

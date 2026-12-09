@@ -6,7 +6,6 @@
 			"extensions": [".vue"],
 			"options": {
 				"languageFeatures": false,
-				"fallthroughAttributes": true,
 				"checkRequiredFallthroughAttributes": true
 			}
 		}

@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import { useCssModule, useTemplateRef } from 'vue';
 
