@@ -51,7 +51,7 @@ export function* generateSlotOutlet(
 			let codes: Generator<TsCode> | TsCode[];
 			if (nameProp.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
 				const [content, offset] = normalizeAttributeValue(nameProp.value);
-				codes = generatePropertyAccess(options, ctx, content, offset, { features: navigationFeatures });
+				codes = generatePropertyAccess(options, content, offset, { features: navigationFeatures });
 			}
 			else if (
 				nameProp.type === CompilerDOM.NodeTypes.DIRECTIVE

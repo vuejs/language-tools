@@ -339,7 +339,6 @@ export function* generateElement(
 	else {
 		yield* generatePropertyAccess(
 			options,
-			ctx,
 			node.tag,
 			tagOffset,
 			{ features: semanticFeatures | navigationFeatures },
@@ -350,7 +349,6 @@ export function* generateElement(
 		yield names.intrinsics;
 		yield* generatePropertyAccess(
 			options,
-			ctx,
 			node.tag,
 			endTagOffset,
 			{ features: semanticFeatures | navigationFeatures },
@@ -455,14 +453,14 @@ function* generateFailedExpressions(
 	ctx: TemplateCodegenContext,
 	failedPropExps: FailedPropExpressions[],
 ): Generator<TsCode> {
-	for (const { node, prefix, suffix } of failedPropExps) {
+	for (const { code, offset, prefix, suffix } of failedPropExps) {
 		yield* generateInterpolation(
 			options,
 			ctx,
 			options.template,
 			{ features: scriptFeatures },
-			node.loc.source,
-			node.loc.start.offset,
+			code,
+			offset,
 			prefix,
 			suffix,
 		);

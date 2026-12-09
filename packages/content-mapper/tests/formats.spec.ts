@@ -38,6 +38,13 @@ test('reads the blocks of an SFC at the offsets of the file', () => {
 	assert.strictEqual(sfc.vapor, false);
 });
 
+test('reads an empty block at the end of its start tag, whatever its attributes hold', () => {
+	const content = `<script setup lang="ts" data-x="</"></script>`;
+	const sfc = sfcParser.parse('/a.vue', content)!;
+
+	assert.deepStrictEqual(tags(content, sfc.scriptSetup), ['<script setup lang="ts" data-x="</">', '', '</script>']);
+});
+
 for (
 	const [content, vapor] of [
 		['<script setup vapor></script>', true],

@@ -94,16 +94,8 @@ const defaultLangs: Record<string, string> = {
 };
 
 function createBlock(node: CompilerDOM.ElementNode, source: string): VueFormatBlock {
-	let contentStart: number;
-	let contentEnd: number;
-	if (node.children.length) {
-		contentStart = node.children[0]!.loc.start.offset;
-		contentEnd = node.children[node.children.length - 1]!.loc.end.offset;
-	}
-	else {
-		const offset = node.loc.source.indexOf(`</`);
-		contentStart = contentEnd = offset > -1 ? node.loc.start.offset + offset : node.loc.end.offset;
-	}
+	// the parser states where the content of a block lies, from the end of its start tag to its last child
+	const { start: { offset: contentStart }, end: { offset: contentEnd } } = node.innerLoc!;
 	let lang: string | undefined;
 	for (const prop of node.props) {
 		if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === 'lang') {

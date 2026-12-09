@@ -8,7 +8,7 @@ import { endOfLine, isTsLang, newLine } from '../writers';
 import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
-import { generateObjectProperty } from './objectProperty';
+import { generateDynamicObjectProperty, generateObjectProperty } from './objectProperty';
 import { generateTemplateChild } from './templateChild';
 
 export function* generateVSlot(
@@ -23,17 +23,17 @@ export function* generateVSlot(
 		yield `{${newLine}`;
 		yield `const { `;
 		if (slotDir.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && slotDir.arg.content) {
-			yield* generateObjectProperty(
-				options,
-				ctx,
-				slotDir.arg.loc.source,
-				slotDir.arg.loc.start.offset,
-				slotDir.arg.isStatic
-					? { features: semanticFeatures | navigationFeatures | completionFeatures }
-					: { features: scriptFeatures },
-				false,
-				true,
-			);
+			if (slotDir.arg.isStatic) {
+				yield* generateObjectProperty(
+					options,
+					slotDir.arg.content,
+					slotDir.arg.loc.start.offset,
+					{ features: semanticFeatures | navigationFeatures | completionFeatures },
+				);
+			}
+			else {
+				yield* generateDynamicObjectProperty(options, ctx, slotDir.arg, { features: scriptFeatures }, true);
+			}
 		}
 		else {
 			const boundary = yield* Boundary.start(

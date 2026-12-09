@@ -12,8 +12,14 @@ import {
 	isLiteralWhitelisted,
 	shouldIdentifierSkipped,
 } from './bindingReferences';
-import { getComponentIsBinding, getModelPropName, getTemplateRef, normalizeAttributeValue } from './elements';
-import { getElementTagOffsets, getWrittenTagOffsets } from './elementTag';
+import {
+	getComponentIsBinding,
+	getDynamicArgExpression,
+	getModelPropName,
+	getTemplateRef,
+	normalizeAttributeValue,
+} from './elements';
+import { getWrittenTagOffsets } from './elementTag';
 import { isCompoundExpression, parseInterpolationNode, parseVForAliases } from './templateExpressions';
 
 export interface InlayHintInfo {
@@ -445,20 +451,22 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 	}
 
-	function visitObjectProperty(template: IRTemplate, code: string, start: number, shouldBeConstant = false) {
-		if (code.startsWith('[') && code.endsWith(']')) {
-			if (shouldBeConstant) {
-				visitInterpolation(template, code.slice(1, -1), start + 1, `[__VLS_tryAsConstant(`, `)]`);
-			}
-			else {
-				visitInterpolation(template, code, start);
-			}
+	function visitDynamicObjectProperty(
+		template: IRTemplate,
+		arg: CompilerDOM.SimpleExpressionNode,
+		shouldBeConstant = false,
+	) {
+		if (shouldBeConstant) {
+			visitInterpolation(
+				template,
+				getDynamicArgExpression(arg),
+				arg.loc.start.offset + 1,
+				`[__VLS_tryAsConstant(`,
+				`)]`,
+			);
 		}
-	}
-
-	function visitPropertyAccess(template: IRTemplate, code: string, start: number, isEndTag = false) {
-		if (code.startsWith('[') && code.endsWith(']')) {
-			visitInterpolation(template, code, start, '', '', { isEndTag });
+		else {
+			visitInterpolation(template, `[${getDynamicArgExpression(arg)}]`, arg.loc.start.offset);
 		}
 	}
 
@@ -609,14 +617,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	}
 
 	function visitElement(template: IRTemplate, isVapor: boolean, node: CompilerDOM.ElementNode) {
-		const [startTagOffset, endTagOffset] = getElementTagOffsets(node, template);
-		// a tag that the source does not write has no expression to visit
-		if (startTagOffset !== undefined) {
-			visitPropertyAccess(template, node.tag, startTagOffset);
-		}
-		if (endTagOffset !== undefined) {
-			visitPropertyAccess(template, node.tag, endTagOffset, true);
-		}
 		visitElementProps(template, node, node.props, true);
 		visitElementDirectives(template, isVapor, node);
 		visitTemplateRef(node);
@@ -648,10 +648,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		});
 		const props = node.props.filter(prop => prop !== nameProp);
 		if (hasDefineSlots) {
-			if (nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
-				visitPropertyAccess(template, ...normalizeAttributeValue(nameProp.value));
-			}
-			else if (
+			if (
 				nameProp?.type === CompilerDOM.NodeTypes.DIRECTIVE
 				&& nameProp.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
@@ -667,7 +664,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				slots.push({
 					node,
 					name: nameProp.value.content,
-					offset: nameProp.loc.start.offset + nameProp.loc.source.indexOf(nameProp.value.content, nameProp.name.length),
+					offset: normalizeAttributeValue(nameProp.value)[1],
 					tagRange,
 				});
 			}
@@ -696,8 +693,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		node: CompilerDOM.ElementNode,
 		slotDir: CompilerDOM.DirectiveNode | undefined,
 	) {
-		if (slotDir?.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && slotDir.arg.content) {
-			visitObjectProperty(template, slotDir.arg.loc.source, slotDir.arg.loc.start.offset, true);
+		if (
+			slotDir?.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && slotDir.arg.content && !slotDir.arg.isStatic
+		) {
+			visitDynamicObjectProperty(template, slotDir.arg, true);
 		}
 		const scope = openScope(new BlockScope());
 		if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
@@ -744,14 +743,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		withFailedExpressions: boolean,
 	) {
 		const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
-		const failedExpressions: [CompilerDOM.SimpleExpressionNode, prefix: string, suffix: string][] = [];
+		const failedExpressions: [code: string, offset: number, prefix: string, suffix: string][] = [];
 
 		for (const prop of props) {
 			if (prop.type === CompilerDOM.NodeTypes.DIRECTIVE && prop.name === 'on') {
 				if (
 					prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-					&& !prop.arg.loc.source.startsWith('[')
-					&& !prop.arg.loc.source.endsWith(']')
+					&& prop.arg.isStatic
 				) {
 					if (!isComponent) {
 						visitEventExpression(template, prop);
@@ -760,13 +758,15 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				else if (
 					prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 					&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-					&& prop.arg.loc.source.startsWith('[')
-					&& prop.arg.loc.source.endsWith(']')
+					&& !prop.arg.isStatic
 				) {
-					failedExpressions.push([prop.arg, `(`, `)`], [prop.exp, `() => {`, `}`]);
+					failedExpressions.push(
+						[`[${getDynamicArgExpression(prop.arg)}]`, prop.arg.loc.start.offset, `(`, `)`],
+						[prop.exp.loc.source, prop.exp.loc.start.offset, `() => {`, `}`],
+					);
 				}
 				else if (!prop.arg && prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-					failedExpressions.push([prop.exp, `(`, `)`]);
+					failedExpressions.push([prop.exp.loc.source, prop.exp.loc.start.offset, `(`, `)`]);
 				}
 			}
 		}
@@ -791,45 +791,23 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				}
 				if (propName === undefined || (!isComponent && vueCompilerOptions.isDataAttribute(propName))) {
 					if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
-						failedExpressions.push([prop.exp, `(`, `)`]);
+						failedExpressions.push([prop.exp.loc.source, prop.exp.loc.start.offset, `(`, `)`]);
 					}
 					continue;
 				}
-				// the compiler prefixes the name of a static argument with `.` or `^`; a dynamic one is read from the source
-				if (
-					prop.name === 'bind'
-					&& prop.arg
-					&& CompilerDOM.isStaticExp(prop.arg)
-					&& prop.modifiers.some(m => m.content === 'prop' || m.content === 'attr')
-				) {
-					propName = propName.slice(1);
-				}
-				if (prop.arg) {
-					visitObjectProperty(template, propName, prop.arg.loc.start.offset);
+				if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
+					visitDynamicObjectProperty(template, prop.arg);
 				}
 				visitPropExp(template, prop, prop.exp);
-				if (isComponent && prop.name === 'model') {
-					for (const modifier of prop.modifiers) {
-						visitObjectProperty(template, modifier.content, modifier.loc.start.offset);
-					}
-				}
-			}
-			else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
-				if (!isComponent && vueCompilerOptions.isDataAttribute(prop.name)) {
-					continue;
-				}
-				const prefix = template.content.slice(prop.loc.start.offset, prop.loc.start.offset + 1);
-				if (prefix !== '.' && prefix !== '#') {
-					visitObjectProperty(template, prop.name, prop.loc.start.offset);
-				}
 			}
 			else if (
-				prop.name === 'bind'
+				prop.type === CompilerDOM.NodeTypes.DIRECTIVE
+				&& prop.name === 'bind'
 				&& !prop.arg
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
 				if (prop.exp.loc.source === '$attrs') {
-					failedExpressions.push([prop.exp, `(`, `)`]);
+					failedExpressions.push([prop.exp.loc.source, prop.exp.loc.start.offset, `(`, `)`]);
 				}
 				else {
 					visitPropExp(template, prop, prop.exp);
@@ -838,8 +816,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 
 		if (withFailedExpressions) {
-			for (const [exp, prefix, suffix] of failedExpressions) {
-				visitInterpolation(template, exp.loc.source, exp.loc.start.offset, prefix, suffix);
+			for (const [code, offset, prefix, suffix] of failedExpressions) {
+				visitInterpolation(template, code, offset, prefix, suffix);
 			}
 		}
 	}
@@ -992,9 +970,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					`(`,
 					`)`,
 				);
-			}
-			for (const modifier of prop.modifiers) {
-				visitObjectProperty(template, modifier.content, modifier.loc.start.offset);
 			}
 			if (!(isVapor && !isBuiltInDirective(prop.name))) {
 				visitValue();

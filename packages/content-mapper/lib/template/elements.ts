@@ -13,6 +13,15 @@ export function normalizeAttributeValue(node: CompilerDOM.TextNode) {
 	return [source, start.offset] as const;
 }
 
+/**
+ * The expression of a dynamic argument like `:[name]`, at the offset after its `[`. It is read from the source as the
+ * parser reads it, from inside the brackets, a closing one missing too, as while it is typed: the transforms rewrite
+ * `content` (`v-bind` appends `|| ""`).
+ */
+export function getDynamicArgExpression(arg: CompilerDOM.SimpleExpressionNode) {
+	return arg.loc.source.slice(1, -1);
+}
+
 /** The `:is` binding of a `<component>` element, which renders the component its expression evaluates to. */
 export function getComponentIsBinding(node: CompilerDOM.ElementNode) {
 	if (node.tag !== 'component') {
