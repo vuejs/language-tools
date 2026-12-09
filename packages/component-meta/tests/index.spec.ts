@@ -1882,6 +1882,35 @@ const noTsConfigChecker = createCheckerByJson(
 worker(tsconfigChecker, true);
 worker(noTsConfigChecker, false);
 
+describe('strictNullChecks', () => {
+	const strictChecker = createCheckerByJson(
+		path.resolve(import.meta.dirname, '../../../test-workspace/component-meta'),
+		{
+			'extends': '../tsconfig.base.json',
+			'compilerOptions': {
+				'strict': true,
+			},
+			'include': [
+				'generic/**/*',
+			],
+		},
+		checkerOptions,
+	);
+
+	test('reference-type-exposed w/ generic', () => {
+		const componentPath = path.resolve(
+			import.meta.dirname,
+			'../../../test-workspace/component-meta/generic/component.vue',
+		);
+		const meta = strictChecker.getComponentMeta(componentPath);
+
+		assert.deepStrictEqual(meta.type, TypeMeta.Function);
+		assert.deepStrictEqual(meta.exposed.map(({ name, type }) => ({ name, type })), [
+			{ name: 'baz', type: 'number' },
+		]);
+	});
+});
+
 describe('project scope', () => {
 	const scopedChecker = createCheckerByJson(
 		path.resolve(import.meta.dirname, '../../../test-workspace/component-meta'),
