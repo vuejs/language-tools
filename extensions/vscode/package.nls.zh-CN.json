@@ -3,7 +3,7 @@
 	"configuration.trace.server": "跟踪 VS Code 和 Vue 语言服务器之间的通信。",
 	"configuration.server.path": "`@vue/language-server` 模块的路径。如果未设置，服务器将从扩展的捆绑包中加载。",
 	"configuration.server.includeLanguages": "配置扩展需要激活的语言类型。",
-	"configuration.server.excludeStyleLanguages": "内置 CSS 服务不处理的样式语言（`<style>` 块的 `lang`，例如 `scss`、`less`、`postcss` 或 `css`）。当由其他语言服务器处理这些块时使用。对于被排除的语言，内置 CSS 服务在这些块中不提供任何功能：补全、悬停提示、诊断、导航、重命名、链接、颜色、折叠和格式化。这些块的格式化需由其他工具完成。样式中的 `v-bind()`、模板类名与样式块之间的链接以及 Emmet 仍然可用。更改后需重启扩展宿主才能生效。",
+	"configuration.server.excludeStyleLanguages": "内置 CSS 服务不处理的样式语言（`<style>` 块的 `lang`，例如 `scss`、`less`、`postcss` 或 `css`）。当由其他语言服务器处理这些块时使用。对于被排除的语言，内置 CSS 服务在这些块中不提供任何功能：补全、悬停提示、诊断、导航、重命名、链接、颜色、折叠和格式化。这些块的格式化需由其他工具完成。样式中的 `v-bind()`、模板类名与样式块之间的链接以及 Emmet 仍然可用。",
 	"configuration.codeActions.askNewComponentName": "提取组件时询问新组件名称。",
 	"configuration.hover.rich": "（实验性）使用类型信息为 Vue 组件启用丰富悬停（以表格形式显示 props、events、slots、exposed）。",
 	"configuration.suggest.componentNameCasing": "首选组件命名格式。",

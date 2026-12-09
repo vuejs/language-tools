@@ -39,12 +39,6 @@ export function createVueLanguageServicePlugins(
 			return noop;
 		},
 	}),
-	{ excludeStyleLanguages = [] }: {
-		/**
-		 * `lang` values of style blocks that the built-in CSS service does not serve.
-		 */
-		excludeStyleLanguages?: string[];
-	} = {},
 ) {
 	return [
 		createJsonPlugin(),
@@ -70,7 +64,7 @@ export function createVueLanguageServicePlugins(
 		createVueInlayHintsPlugin(ts),
 
 		// type aware plugins
-		createCssPlugin(client, excludeStyleLanguages),
+		createCssPlugin(client),
 		createTypescriptSemanticTokensPlugin(client),
 		createVueAutoDotValuePlugin(ts, client),
 		createVueComponentSemanticTokensPlugin(client),

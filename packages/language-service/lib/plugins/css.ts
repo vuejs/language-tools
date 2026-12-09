@@ -1,4 +1,9 @@
-import type { LanguageServicePlugin, TextDocument, VirtualCode } from '@volar/language-service';
+import type {
+	LanguageServicePlugin,
+	LanguageServicePluginInstance,
+	TextDocument,
+	VirtualCode,
+} from '@volar/language-service';
 import { isRenameEnabled } from '@vue/language-core';
 import { create as baseCreate, type Provide, resolveReference } from 'volar-service-css';
 import type * as css from 'vscode-css-languageservice';
@@ -7,9 +12,7 @@ import { resolveEmbeddedCode } from '../utils';
 
 export function create(
 	{ resolveModuleName }: import('@vue/typescript-plugin/lib/requests').Requests,
-	excludeStyleLanguages: string[],
 ): LanguageServicePlugin {
-	const selectLanguages = (languages: string[]) => languages.filter(lang => !excludeStyleLanguages.includes(lang));
 	let modulePathCache:
 		| Map<string, Promise<string | null | undefined> | string | null | undefined>
 		| undefined;
@@ -50,9 +53,7 @@ export function create(
 				},
 			};
 		},
-		cssDocumentSelector: selectLanguages(['css']),
-		scssDocumentSelector: selectLanguages(['scss', 'postcss']),
-		lessDocumentSelector: selectLanguages(['less']),
+		scssDocumentSelector: ['scss', 'postcss'],
 	});
 	return {
 		...baseService,
@@ -63,7 +64,7 @@ export function create(
 				'css/stylesheet': getStylesheet,
 			} = baseServiceInstance.provide as Provide;
 
-			return {
+			return gateProviders({
 				...baseServiceInstance,
 				async provideDiagnostics(document, token) {
 					let diagnostics = await baseServiceInstance.provideDiagnostics?.(document, token) ?? [];
@@ -114,7 +115,29 @@ export function create(
 						}
 					}
 				},
-			};
+			});
+
+			/**
+			 * The one answer to "does the built-in CSS service serve this document":
+			 * `vue.server.excludeStyleLanguages` lists the style languages it does not serve.
+			 * Every provider of the instance, Vue's own above included, goes through it;
+			 * `resolve*` methods act only on what a provider returned.
+			 */
+			function gateProviders(instance: LanguageServicePluginInstance): LanguageServicePluginInstance {
+				const gated: Record<string, unknown> = { ...instance };
+				for (const [key, provider] of Object.entries(instance)) {
+					if (key.startsWith('provide') && typeof provider === 'function') {
+						gated[key] = async (document: TextDocument, ...args: unknown[]) => {
+							const excluded = await context.env.getConfiguration<unknown>?.('vue.server.excludeStyleLanguages');
+							if (Array.isArray(excluded) && excluded.includes(document.languageId)) {
+								return;
+							}
+							return provider.call(instance, document, ...args);
+						};
+					}
+				}
+				return gated as LanguageServicePluginInstance;
+			}
 
 			function isWithinNavigationVirtualCode(
 				document: TextDocument,
