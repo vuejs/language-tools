@@ -147,8 +147,7 @@ its `options` gets the same language server behavior.
 | :--- | :--- | :--- | :--- |
 | `lib` | `string` | `'vue'` | Vue package name, used for generating import statements. |
 | `vapor` | `boolean` | `false` | Enable Vapor mode for all Vue SFCs. |
-| `fallthroughAttributes` | `boolean` | `false` | Enable type inference for fallthrough attributes. |
-| `checkRequiredFallthroughAttributes` | `boolean` | `false` | Check required fallthrough attributes. |
+| `checkRequiredFallthroughAttributes` | `boolean` | `false` | Check required fallthrough attributes, in the components that turn on [`fallthroughAttributes`](#comment-options). |
 | `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
 | `dataAttributes` | `string[]` | `[]` | Attribute patterns allowed on native elements and components. Components still check the types of matching declared props. |
 | `htmlAttributes` | `string[]` | `['aria-*']` | Patterns of attributes that are HTML attributes on a component: the name keeps its casing, and the attribute is accepted when the component does not declare it. A prop the component declares under that name is still checked. |
@@ -161,6 +160,12 @@ that option for the file over the options of the entry, e.g. `<!-- @strictCssMod
 comment does not set `target`, `typesRoot` or `plugins`; they stay as the entry resolves them. A
 comment keeps the macro lists that the plugins of the entry add, and a macro list that it sets
 replaces them.
+
+`fallthroughAttributes` is set only by a comment, in the component whose attributes fall through:
+`<!-- @fallthroughAttributes true -->` infers the attributes that fall through to the root of its
+template, which the component then takes as props. Inferring them makes type checking slower as the
+types of a project grow, so the cost falls only on the components that ask for it. Set in the
+options of the entry, it is reported and has no effect.
 
 ## Plugins
 

@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 const props = withDefaults(defineProps<{ label?: string; count: number }>(), { label: 'label' });
 const emit = defineEmits<{ change: [value: number] }>();

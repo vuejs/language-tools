@@ -110,6 +110,10 @@ export interface VueCompilerOptions {
 	inferTemplateDollarRefs: boolean;
 	inferTemplateDollarSlots: boolean;
 	vapor: boolean;
+	/**
+	 * Infers the attributes that fall through to the root of the template. Set only by the file's comment
+	 * `<!-- @fallthroughAttributes true -->`; the value of the project options has no effect.
+	 */
 	fallthroughAttributes: boolean;
 	checkRequiredFallthroughAttributes: boolean;
 	resolveStyleClassNames: boolean | 'scoped';

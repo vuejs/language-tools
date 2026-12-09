@@ -68,15 +68,10 @@
 					"default": false,
 					"markdownDescription": "Enable Vapor mode for all Vue SFCs."
 				},
-				"fallthroughAttributes": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Enable to support typed fallthrough attributes. Please note that enabling may significantly slow down type checking."
-				},
 				"checkRequiredFallthroughAttributes": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Check required fallthrough attributes."
+					"markdownDescription": "Check required fallthrough attributes, in the components that turn on typed fallthrough attributes by the comment `<!-- @fallthroughAttributes true -->` at their top. The inference cannot be turned on for a whole project: it makes type checking slower as the types of a project grow, so it applies only to the components that ask for it."
 				},
 				"resolveStyleClassNames": {
 					"type": [

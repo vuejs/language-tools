@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <script setup lang="ts" generic="T">
 const props = defineProps<{ items: T[] }>();
 const emit = defineEmits<{ select: [item: T] }>();

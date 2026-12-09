@@ -42,7 +42,7 @@ test('leaves required props to fallthrough attributes but still checks the props
 	]);
 	assert.strictEqual(
 		normalizeCompilerOutput(result).replaceAll('\\', '/'),
-		"test-workspace/content-mapper-fallthrough/WrongTypeProp.vue(6,10): error TS2322: Type 'number' is not assignable to type 'string'.",
+		"test-workspace/content-mapper-fallthrough/WrongTypeProp.vue(7,10): error TS2322: Type 'number' is not assignable to type 'string'.",
 	);
 });
 

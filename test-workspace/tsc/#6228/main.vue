@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import Child from './child.vue';
 import GenericChild from './generic.vue';

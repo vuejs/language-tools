@@ -10,8 +10,7 @@
 			"extensions": [".vue"],
 			"options": {
 				"languageFeatures": false,
-				"target": 99,
-				"fallthroughAttributes": true
+				"target": 99
 			}
 		}
 	]

@@ -1,3 +1,4 @@
+<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 defineProps({ title: { type: String, required: true }, size: { type: Number, default: 1 } });
 defineEmits(['close']);
