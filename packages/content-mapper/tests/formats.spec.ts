@@ -45,6 +45,13 @@ test('reads an empty block at the end of its start tag, whatever its attributes 
 	assert.deepStrictEqual(tags(content, sfc.scriptSetup), ['<script setup lang="ts" data-x="</">', '', '</script>']);
 });
 
+test('reads the content of a block that the file ends in up to the end of the file', () => {
+	const content = `<template>\n<div>{{ a }}</div>\n`;
+	const sfc = sfcParser.parse('/a.vue', content)!;
+
+	assert.deepStrictEqual(tags(content, sfc.template), ['<template>', '\n<div>{{ a }}</div>\n', '']);
+});
+
 for (
 	const [content, vapor] of [
 		['<script setup vapor></script>', true],
