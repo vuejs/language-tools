@@ -118,12 +118,21 @@ export function getComponentMeta(
 		if (emitType) {
 			const calls = emitType.getCallSignatures();
 
-			return calls.map(call => {
+			return calls.flatMap(call => {
 				const {
 					resolveEventSignature,
 				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
 
-				return resolveEventSignature(call);
+				// `emits: ['a', 'b']` puts all event names into one signature as a union
+				const event = typeChecker.getTypeOfSymbol(call.parameters[0]!);
+
+				if (event.isUnion()) {
+					return event.types.map(type =>
+						Object.assign(resolveEventSignature(call), { name: (type as ts.StringLiteralType).value })
+					);
+				}
+
+				return [resolveEventSignature(call)];
 			}).filter(event => event.name);
 		}
 
