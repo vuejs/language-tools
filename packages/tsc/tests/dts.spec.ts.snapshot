@@ -498,6 +498,18 @@ export {};
 
 `;
 
+exports[`Input: reference-type-exposed/component-options-api-methods.vue, Output: reference-type-exposed/component-options-api-methods.vue.d.ts 1`] = `
+declare const _default: typeof __VLS_export;
+export default _default;
+declare const __VLS_export: import("vue").DefineComponent<{}, {}, {
+    counter: number;
+}, {}, {
+    /** Resets the counter to zero */
+    reset(): void;
+}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+`;
+
 exports[`Input: reference-type-exposed/component-options-api.vue, Output: reference-type-exposed/component-options-api.vue.d.ts 1`] = `
 declare const _default: typeof __VLS_export;
 export default _default;

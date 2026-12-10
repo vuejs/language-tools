@@ -1492,6 +1492,21 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			});
 		});
 
+		test('options-api methods without expose', () => {
+			const componentPath = path.resolve(
+				import.meta.dirname,
+				'../../../test-workspace/component-meta/reference-type-exposed/component-options-api-methods.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			assert.deepStrictEqual(meta.type, TypeMeta.Class);
+
+			const reset = meta.exposed.find(exposed => exposed.name === 'reset');
+
+			assert.strictEqual(reset?.description, 'Resets the counter to zero');
+			assert.strictEqual(reset?.type, '() => void');
+		});
+
 		test('component with both props and events', () => {
 			const componentPath = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta/#5546/main.vue');
 			const meta = checker.getComponentMeta(componentPath);
