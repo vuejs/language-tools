@@ -51,8 +51,8 @@ importers:
         specifier: latest
         version: 0.0.3
       monogram:
-        specifier: github:johnsoncodehk/monogram#ca412e70815a17c7ba613d39d7ee73f94ad0355c
-        version: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/ca412e70815a17c7ba613d39d7ee73f94ad0355c
+        specifier: github:johnsoncodehk/monogram#8398e8d7fe4c09a95f4cb76c4774b4450ba67eea
+        version: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/8398e8d7fe4c09a95f4cb76c4774b4450ba67eea
       reactive-vscode:
         specifier: ^1.0.2
         version: 1.0.2(@types/vscode@1.88.0)
@@ -922,8 +922,8 @@ packages:
     resolution: {integrity: sha512-7o1wEA2RyMP7Iu7GNba9vc0RWWGACJOCZBJX2GJWip0ikV+wcOsgVuY9uE8CPiyQhkGFSlhuSkZPavN7u1c2Fw==}
     engines: {node: '>=10'}
 
-  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/ca412e70815a17c7ba613d39d7ee73f94ad0355c:
-    resolution: {gitHosted: true, integrity: sha512-w7mvmbnDX2DEzpQf1e6L4mSH+mV+/wdyd0eOljEPzrjSMAr5BvtjXEpHCE6ejkmvuxpRZA+1vGThIsu91QoigA==, tarball: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/ca412e70815a17c7ba613d39d7ee73f94ad0355c}
+  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/8398e8d7fe4c09a95f4cb76c4774b4450ba67eea:
+    resolution: {gitHosted: true, integrity: sha512-qDsiBapZTSmxoVY1+RCc6ZIrJcunBnIf00VBYsJTTMsXOw7cN9iZGFvpq+0I4QluxehACH7alAuTvzpt0+NADg==, tarball: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/8398e8d7fe4c09a95f4cb76c4774b4450ba67eea}
     version: 0.1.0
 
   muggle-string@0.4.1:
@@ -1702,7 +1702,7 @@ snapshots:
     dependencies:
       brace-expansion: 2.1.2
 
-  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/ca412e70815a17c7ba613d39d7ee73f94ad0355c: {}
+  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/8398e8d7fe4c09a95f4cb76c4774b4450ba67eea: {}
 
   muggle-string@0.4.1: {}
 
