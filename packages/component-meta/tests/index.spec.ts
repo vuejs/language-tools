@@ -1832,6 +1832,10 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			assert.strictEqual(meta.name, 'MyComponent');
 			assert.strictEqual(meta.description, 'My awesome component description');
+			assert.deepStrictEqual(meta.tags, [
+				{ name: 'since', text: '1.2.0' },
+				{ name: 'example', text: '<MyComponent title="Hello" />' },
+			]);
 			assert.deepStrictEqual(meta.type, TypeMeta.Class);
 		});
 
@@ -1844,6 +1848,24 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			assert.strictEqual(meta.name, 'TsComponent');
 			assert.strictEqual(meta.description, 'TypeScript component with description');
+			assert.deepStrictEqual(meta.tags, [
+				{ name: 'deprecated', text: 'Use MyComponent instead' },
+			]);
+			assert.deepStrictEqual(meta.type, TypeMeta.Class);
+		});
+
+		test('component-name-description (js)', () => {
+			const componentPath = path.resolve(
+				import.meta.dirname,
+				'../../../test-workspace/component-meta/component-name-description/component-js.vue',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			assert.strictEqual(meta.name, 'JsComponent');
+			assert.strictEqual(meta.description, 'JavaScript component with description');
+			assert.deepStrictEqual(meta.tags, [
+				{ name: 'since', text: '1.2.0' },
+			]);
 			assert.deepStrictEqual(meta.type, TypeMeta.Class);
 		});
 
@@ -1856,6 +1878,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 
 			assert.strictEqual(meta.name, undefined);
 			assert.strictEqual(meta.description, undefined);
+			assert.deepStrictEqual(meta.tags, []);
 			assert.deepStrictEqual(meta.type, TypeMeta.Class);
 		});
 	});
