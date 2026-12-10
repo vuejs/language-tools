@@ -129,14 +129,14 @@ function resolveModelOption(
 }
 
 /**
- * The value that a default option gives: what an arrow function returns when its body is that expression or a block of
- * a single `return` of it, otherwise the option as written.
+ * The value that a default option gives: what an arrow function or method returns when its body is that expression or
+ * a block of a single `return` of it, otherwise the option as written.
  */
 export function resolveDefaultOptionExpression(
 	ts: typeof import('typescript'),
-	_default: ts.Expression,
+	_default: ts.Expression | ts.MethodDeclaration,
 ): ts.Node {
-	if (ts.isArrowFunction(_default)) {
+	if ((ts.isArrowFunction(_default) || ts.isMethodDeclaration(_default)) && _default.body) {
 		if (ts.isBlock(_default.body)) {
 			const [statement, ...rest] = _default.body.statements;
 			return statement && !rest.length && ts.isReturnStatement(statement) && statement.expression

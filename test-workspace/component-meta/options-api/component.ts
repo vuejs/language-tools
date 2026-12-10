@@ -42,6 +42,17 @@ export default defineComponent({
 			}),
 		},
 		/**
+		 * Default method Object
+		 */
+		objectMethodDefault: {
+			type: Object,
+			default() {
+				return {
+					foo: 'bar',
+				};
+			},
+		},
+		/**
 		 * Default function Array
 		 */
 		arrayDefault: {

@@ -92,6 +92,10 @@ export function createSchemaResolvers(
 							}
 						}
 					}
+					else if (ts.isMethodDeclaration(option) && option.name.getText() === 'default') {
+						const defaultExp = resolveDefaultOptionExpression(ts, option);
+						_default = printer.printNode(ts.EmitHint.Unspecified, defaultExp, decl.getSourceFile());
+					}
 				}
 			}
 		}

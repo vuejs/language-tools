@@ -1758,6 +1758,16 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				type: 'Record<string, any> | undefined',
 			});
 
+			const propObjectMethodDefault = meta.props.find(prop => prop.name === 'objectMethodDefault');
+			assert.strictEqual(
+				propObjectMethodDefault?.default,
+				dedent`
+					{
+					    foo: 'bar',
+					}
+				`,
+			);
+
 			const propArrayDefault = meta.props.find(prop => prop.name === 'arrayDefault');
 			assert.deepStrictEqual(markFunctions(propArrayDefault), {
 				declarations: [],

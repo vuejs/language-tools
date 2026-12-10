@@ -404,6 +404,15 @@ declare const _default: import("vue").DefineComponent<import("vue").ExtractPropT
         };
     };
     /**
+     * Default method Object
+     */
+    objectMethodDefault: {
+        type: ObjectConstructor;
+        default(): {
+            foo: string;
+        };
+    };
+    /**
      * Default function Array
      */
     arrayDefault: {
@@ -437,6 +446,15 @@ declare const _default: import("vue").DefineComponent<import("vue").ExtractPropT
         };
     };
     /**
+     * Default method Object
+     */
+    objectMethodDefault: {
+        type: ObjectConstructor;
+        default(): {
+            foo: string;
+        };
+    };
+    /**
      * Default function Array
      */
     arrayDefault: {
@@ -455,6 +473,7 @@ declare const _default: import("vue").DefineComponent<import("vue").ExtractPropT
 }>, {
     numberDefault: number;
     objectDefault: Record<string, any>;
+    objectMethodDefault: Record<string, any>;
     arrayDefault: unknown[];
     complexDefault: unknown[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
