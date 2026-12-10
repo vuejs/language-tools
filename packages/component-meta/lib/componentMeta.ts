@@ -155,9 +155,10 @@ export function getComponentMeta(
 			const propsType = inferComponentProps(typeChecker, componentType);
 			const propsProperties = propsType?.getProperties() ?? [];
 			const properties = exposedType.getProperties().filter(prop =>
-				// only exposed props will have at least one declaration and no valueDeclaration
+				// only exposed props will have at least one declaration and no valueDeclaration,
+				// except methods of options api components without `expose`
 				prop.declarations?.length
-				&& !prop.valueDeclaration
+				&& (!prop.valueDeclaration || ts.isMethodDeclaration(prop.valueDeclaration))
 				// Cross-check with props to avoid including props here
 				&& (!propsProperties.length || !propsProperties.some(({ name }) => name === prop.name))
 				// Exclude $slots
