@@ -36,7 +36,7 @@ export function* generateElementDirectives(
 				prop.loc.end.offset,
 				codeFeatures.verification,
 			);
-			// vapor custom directives receive a value getter instead of a vdom binding object
+			// Vapor custom directives receive value and argument getters instead of a VDOM binding object.
 			yield* generateIdentifier(options, ctx, prop);
 			yield `(${names.nonNull}(null), `;
 			yield* generateValue(options, ctx, prop, false);
@@ -162,6 +162,12 @@ function* generateArg(
 	const { arg } = prop;
 	if (arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		const startOffset = arg.loc.start.offset + arg.loc.source.indexOf(arg.content);
+		const getter = asBindingProperty ? undefined : yield* Boundary.start(
+			'template',
+			startOffset,
+			startOffset + arg.content.length,
+			codeFeatures.verification,
+		);
 		if (asBindingProperty) {
 			const boundary = yield* Boundary.start(
 				'template',
@@ -172,6 +178,9 @@ function* generateArg(
 			yield `arg`;
 			yield boundary.end();
 			yield `: `;
+		}
+		else {
+			yield `() => `;
 		}
 		if (arg.isStatic) {
 			yield* generateStringLiteralKey(
@@ -191,6 +200,9 @@ function* generateArg(
 				`(`,
 				`)`,
 			);
+		}
+		if (getter) {
+			yield getter.end();
 		}
 		yield `, `;
 	}
