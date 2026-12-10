@@ -42,6 +42,7 @@ export function getComponentMeta(
 
 	let name: string | undefined;
 	let description: string | undefined;
+	let tags: ReturnType<typeof getTags> | undefined;
 	let type: ReturnType<typeof getType> | undefined;
 	let props: ReturnType<typeof getProps> | undefined;
 	let events: ReturnType<typeof getEvents> | undefined;
@@ -54,6 +55,9 @@ export function getComponentMeta(
 		},
 		get description() {
 			return description ?? (description = getDescription());
+		},
+		get tags() {
+			return tags ?? (tags = getTags());
 		},
 		get type() {
 			return type ?? (type = getType());
@@ -217,5 +221,27 @@ export function getComponentMeta(
 			const description = ts.displayPartsToString(symbol.getDocumentationComment(typeChecker));
 			return description || undefined;
 		}
+	}
+
+	function getTags() {
+		const jsDocTags = ts.getJSDocCommentsAndTags(componentNode)
+			.flatMap(jsDoc => ts.isJSDoc(jsDoc) ? jsDoc.tags ?? [] : [])
+			// `@type` only casts the component in js files
+			.filter(tag => !ts.isJSDocTypeTag(tag));
+
+		if (jsDocTags.length) {
+			return jsDocTags.map(tag => ({
+				name: tag.tagName.text,
+				text: ts.getTextOfJSDocComment(tag.comment),
+			}));
+		}
+
+		// Fallback to symbol documentation
+		const symbol = typeChecker.getSymbolAtLocation(componentNode);
+
+		return symbol?.getJsDocTags(typeChecker).map(tag => ({
+			name: tag.name,
+			text: tag.text !== undefined ? ts.displayPartsToString(tag.text) : undefined,
+		})) ?? [];
 	}
 }

@@ -1,3 +1,10 @@
+exports[`Input: component-name-description/component-js.vue, Output: component-name-description/component-js.vue.d.ts 1`] = `
+declare const _default: typeof __VLS_export;
+export default _default;
+declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+
+`;
+
 exports[`Input: component-name-description/component-no-name.vue, Output: component-name-description/component-no-name.vue.d.ts 1`] = `
 /**
  * Component without explicit name
@@ -17,6 +24,8 @@ export default _default;
 exports[`Input: component-name-description/component-ts.ts, Output: component-name-description/component-ts.d.ts 1`] = `
 /**
  * TypeScript component with description
+ *
+ * @deprecated Use MyComponent instead
  */
 declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     /**
@@ -42,6 +51,9 @@ export default _default;
 exports[`Input: component-name-description/component.vue, Output: component-name-description/component.vue.d.ts 1`] = `
 /**
  * My awesome component description
+ *
+ * @since 1.2.0
+ * @example <MyComponent title="Hello" />
  */
 declare const _default: typeof __VLS_export;
 export default _default;
