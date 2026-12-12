@@ -288,6 +288,12 @@
 			"type": "object",
 			"title": "Vue",
 			"properties": {
+				"vue.syntaxHighlightingOnly": {
+					"scope": "window",
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "%configuration.syntaxHighlightingOnly%"
+				},
 				"vue.welcome.show": {
 					"type": "boolean",
 					"default": true,

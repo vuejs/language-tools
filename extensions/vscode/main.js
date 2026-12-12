@@ -1,6 +1,13 @@
-try {
-	module.exports = require('./out/extension.js');
+const vscode = require('vscode');
+
+if (vscode.workspace.getConfiguration('vue').get('syntaxHighlightingOnly')) {
+	exports.activate = function() {};
 }
-catch {
-	module.exports = require('./dist/extension.js');
+else {
+	try {
+		module.exports = require('./out/extension.js');
+	}
+	catch {
+		module.exports = require('./dist/extension.js');
+	}
 }
