@@ -13,7 +13,7 @@ import { generateCamelized } from '../writers/camelized';
 import { generateUnicode } from '../writers/unicode';
 import type { TemplateCodegenContext } from './context';
 import { generateModifiers } from './elementDirectives';
-import { generateEventArg, generateEventExpression, getEventArgName } from './elementEvents';
+import { generateEventArg, generateEventExpression, getEventArgName, getModelListenerKey } from './elementEvents';
 import type { TemplateCodegenOptions } from './index';
 import { generateIdentifier, generateInterpolation } from './interpolation';
 import { generateDynamicObjectProperty, generateObjectProperty } from './objectProperty';
@@ -99,6 +99,18 @@ export function* generateElementProps(
 					prefix: `(`,
 					suffix: `)`,
 				});
+			}
+		}
+		// `v-model` on a component writes its update listener as `@update:x` does: a name that the component may pass on
+		else if (
+			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
+			&& prop.name === 'model'
+			&& isComponent
+		) {
+			const key = getModelListenerKey(node, prop, options.vueCompilerOptions);
+			if (key !== undefined) {
+				writtenNames?.push(key);
+				yield `...{ '${key}': ${asType('any', options.scriptLang)} },${newLine}`;
 			}
 		}
 	}
