@@ -19,6 +19,11 @@ const publicPropsInterfaces = new Set([
 	'AllowedComponentProps',
 	'ComponentCustomProps',
 ]);
+const publicInstanceInterfaces = new Set([
+	'ComponentPublicInstance',
+	// global properties, augmented by plugins such as vue-router and vue-i18n
+	'ComponentCustomProperties',
+]);
 
 /** The names of a file's exports. Throws if the file is not part of `project`. */
 export async function getExportNames(project: Project, fileName: string): Promise<string[]> {
@@ -168,7 +173,7 @@ export async function getComponentMetaOfType(
 		let _default: string | undefined;
 		let required = !(prop.flags & ts.SymbolFlags.Optional);
 		for (const decl of nodes) {
-			if (isPublicProp(decl)) {
+			if (isDeclaredIn(decl, publicPropsInterfaces)) {
 				global = true;
 			}
 			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
@@ -188,11 +193,12 @@ export async function getComponentMetaOfType(
 		return { global, default: _default, required };
 	}
 
-	function isPublicProp(declaration: Node): boolean {
+	/** Whether `declaration` is a member of an interface or type alias named in `interfaces`. */
+	function isDeclaredIn(declaration: Node, interfaces: Set<string>): boolean {
 		let parent = declaration.parent;
 		while (parent) {
 			if (ts.isInterfaceDeclaration(parent) || ts.isTypeAliasDeclaration(parent)) {
-				return publicPropsInterfaces.has(parent.name.text);
+				return interfaces.has(parent.name.text);
 			}
 			parent = parent.parent;
 		}
@@ -270,20 +276,26 @@ export async function getComponentMetaOfType(
 		}
 		const propsType = await inferComponentProps(checker, componentType);
 		const propsProperties = await propsType?.getProperties() ?? [];
-		const properties = (await exposedType.getProperties()).filter(prop =>
-			// only exposed props will have at least one declaration and no valueDeclaration
+		const candidates = (await exposedType.getProperties()).filter(prop =>
 			prop.declarations.length
-			&& !prop.valueDeclaration
 			// Cross-check with props to avoid including props here
 			&& !propsProperties.some(({ name }) => name === prop.name)
 			// Exclude $slots
 			&& prop.name !== '$slots'
 		);
-		const types = properties.length ? await checker.getTypeOfSymbol(properties) : [];
-		return await Promise.all(properties.map(async (prop, i): Promise<ExposeMeta> => {
-			const [docs, nodes] = await Promise.all([getDocs(prop), table.resolveNodes(prop.declarations)]);
-			return { name: prop.name, ...docs, declarations: toDeclarations(ts, nodes), type: table.ref(types[i]!) };
-		}));
+		const candidateNodes = await Promise.all(candidates.map(prop => table.resolveNodes(prop.declarations)));
+		// members of every instance (`$el`, `$props`, global properties such as `$router`) are not the component's
+		const exposed = candidates.flatMap((prop, i) => {
+			const nodes = candidateNodes[i]!;
+			return nodes.length && nodes.every(node => isDeclaredIn(node, publicInstanceInterfaces)) ? [] : [{ prop, nodes }];
+		});
+		const types = exposed.length ? await checker.getTypeOfSymbol(exposed.map(({ prop }) => prop)) : [];
+		return await Promise.all(exposed.map(async ({ prop, nodes }, i): Promise<ExposeMeta> => ({
+			name: prop.name,
+			...await getDocs(prop),
+			declarations: toDeclarations(ts, nodes),
+			type: table.ref(types[i]!),
+		})));
 	}
 
 	async function getDocs(symbol: Symbol) {

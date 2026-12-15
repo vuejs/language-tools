@@ -683,6 +683,20 @@ describe('vue-component-meta', async () => {
 		});
 	});
 
+	test('options-api methods without expose', async () => {
+		const meta = await getMeta('reference-type-exposed/component-options-api-methods.vue');
+
+		// global properties (`$translate` of the fixture's augmentation) and Vue's own instance members are not listed
+		assert.deepStrictEqual(meta.exposed.map(({ name }) => name), ['counter', 'reset', 'add', 'log']);
+		assert.deepStrictEqual(members(meta, meta.exposed.filter(({ name }) => name === 'reset')), {
+			reset: {
+				description: 'Resets the counter to zero',
+				tags: [],
+				type: { parameters: {}, returns: 'void' },
+			},
+		});
+	});
+
 	test('component with both props and events', async () => {
 		const meta = await getMeta('#5546/main.vue');
 
