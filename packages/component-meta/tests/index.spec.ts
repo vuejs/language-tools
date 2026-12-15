@@ -1500,6 +1500,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			const meta = checker.getComponentMeta(componentPath);
 
 			assert.deepStrictEqual(meta.type, TypeMeta.Class);
+			assert.deepStrictEqual(meta.exposed.map(({ name }) => name), ['counter', 'reset', 'add', 'log']);
 
 			const reset = meta.exposed.find(exposed => exposed.name === 'reset');
 

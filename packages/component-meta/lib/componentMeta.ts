@@ -155,10 +155,9 @@ export function getComponentMeta(
 			const propsType = inferComponentProps(typeChecker, componentType);
 			const propsProperties = propsType?.getProperties() ?? [];
 			const properties = exposedType.getProperties().filter(prop =>
-				// only exposed props will have at least one declaration and no valueDeclaration,
-				// except methods of options api components without `expose`
 				prop.declarations?.length
-				&& (!prop.valueDeclaration || ts.isMethodDeclaration(prop.valueDeclaration))
+				// Vue's own members of the instance (`$el`, `$props`, ...) are not the component's
+				&& !prop.declarations.every(isPublicInstanceMember)
 				// Cross-check with props to avoid including props here
 				&& (!propsProperties.length || !propsProperties.some(({ name }) => name === prop.name))
 				// Exclude $slots
@@ -175,6 +174,17 @@ export function getComponentMeta(
 		}
 
 		return [];
+	}
+
+	function isPublicInstanceMember(declaration: ts.Declaration) {
+		let parent = declaration.parent;
+		while (parent) {
+			if (ts.isInterfaceDeclaration(parent) || ts.isTypeAliasDeclaration(parent)) {
+				return parent.name.text === 'ComponentPublicInstance';
+			}
+			parent = parent.parent;
+		}
+		return false;
 	}
 
 	function getName() {

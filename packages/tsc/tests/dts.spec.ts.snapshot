@@ -506,6 +506,8 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {
 }, {}, {
     /** Resets the counter to zero */
     reset(): void;
+    add: () => void;
+    log: () => void;
 }, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 
 `;
