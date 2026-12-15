@@ -2,14 +2,15 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize } from '@vue/shared';
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { hyphenateAttr } from '../../names';
-import { SpanMapKind } from '../../protocol';
+import { SpanMapFeature, SpanMapKind } from '../../protocol';
 import { forEachPropStyleScopedClassReference } from '../../style/scopedClassReferences';
 import { getDynamicArgExpression, getModelPropName, normalizeAttributeValue } from '../../template/elements';
 import type { IRTemplate, VueCodeMarker } from '../../types';
 import { names } from '../names';
-import { Boundary, mapped, type TsCode } from '../tsCode';
-import { asType, identifierRE, newLine } from '../writers';
+import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
+import { asType, endOfLine, identifierRE, isTsLang, newLine } from '../writers';
 import { generateCamelized } from '../writers/camelized';
+import { generateStringLiteralKey } from '../writers/stringLiteralKey';
 import { generateUnicode } from '../writers/unicode';
 import type { TemplateCodegenContext } from './context';
 import { generateModifiers } from './elementDirectives';
@@ -36,8 +37,8 @@ export function* generateElementProps(
 	attrsType?: string,
 	// the DOM properties of a native element (`.prop` bindings), not its attributes
 	isDom = false,
-	// Receives the keys of the props written here, as they are emitted; `undefined` for keys that only the type of an
-	// expression knows (a dynamic argument, a `v-bind` object).
+	// Receives the names of the props written here, as they are written, whose keys are camelized; `undefined` for names
+	// that only the type of an expression knows (a dynamic argument, a `v-bind` object).
 	writtenNames?: (string | undefined)[],
 ): Generator<TsCode> {
 	const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
@@ -166,7 +167,7 @@ export function* generateElementProps(
 				&& !!staticArg
 				&& staticArg.loc.source !== propName
 				&& camelize(staticArg.loc.source) === propName;
-			const shouldCamelize = shouldCamelizeDomProp || getShouldCamelize(options, node, prop, propName);
+			const shouldCamelize = shouldCamelizeDomProp || getShouldCamelize(node, prop, propName);
 			const features = getPropsCodeFeatures();
 
 			if (shouldSpread) {
@@ -178,16 +179,7 @@ export function* generateElementProps(
 				prop.loc.end.offset,
 				{ features: 0 },
 			);
-			{
-				const key = shouldCamelizeDomProp && staticArg ? staticArg.loc.source : propName;
-				writtenNames?.push(
-					prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic
-						? undefined
-						: prop.arg && shouldCamelize
-						? camelize(key)
-						: key,
-				);
-			}
+			writtenNames?.push(prop.arg && !staticArg ? undefined : propName);
 			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
 				yield* generateDynamicObjectProperty(options, ctx, prop.arg, features);
 			}
@@ -249,8 +241,8 @@ export function* generateElementProps(
 			}
 
 			const shouldSpread = shouldSpreadProp(prop.name);
-			const shouldCamelize = getShouldCamelize(options, node, prop, prop.name);
-			writtenNames?.push(shouldCamelize ? camelize(prop.name) : prop.name);
+			const shouldCamelize = getShouldCamelize(node, prop, prop.name);
+			writtenNames?.push(prop.name);
 			const features = getPropsCodeFeatures();
 
 			if (shouldSpread) {
@@ -331,8 +323,7 @@ export function* generateElementProps(
 	function shouldSpreadProp(name: string) {
 		// Spreading fallthrough attributes still checks their values against declared props.
 		return name === 'style' || name === 'class'
-			|| (isComponent
-				&& (options.vueCompilerOptions.isHtmlAttribute(name) || options.vueCompilerOptions.isDataAttribute(name)));
+			|| (isComponent && options.vueCompilerOptions.isDataAttribute(name));
 	}
 }
 
@@ -394,8 +385,11 @@ function* generateAttrValue(
 	yield quote;
 }
 
+/**
+ * Vue camelizes the names of the props of a component and of a slot outlet. The name of an attribute that a component
+ * does not declare is camelized too: which names it declares, in either form, only the types know.
+ */
 function getShouldCamelize(
-	options: TemplateCodegenOptions,
 	node: CompilerDOM.ElementNode,
 	prop: CompilerDOM.AttributeNode | CompilerDOM.DirectiveNode,
 	propName: string,
@@ -407,11 +401,131 @@ function getShouldCamelize(
 		prop.type !== CompilerDOM.NodeTypes.DIRECTIVE
 		|| prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && prop.arg.isStatic
 	)
-		&& hyphenateAttr(propName) === propName
-		&& (
-			node.tagType === CompilerDOM.ElementTypes.SLOT
-			|| !options.vueCompilerOptions.isHtmlAttribute(propName)
+		&& hyphenateAttr(propName) === propName;
+}
+
+/** The attributes whose prop a component may declare hyphenated, by that form. */
+function getHyphenatedProps(props: CompilerDOM.ElementNode['props']) {
+	const hyphenatedProps = new Map<string, { name: string; offset: number }[]>();
+	for (const prop of props) {
+		const loc = prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
+			? prop.nameLoc
+			: (prop.name === 'bind' || prop.name === 'model')
+					&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+					&& prop.arg.isStatic
+			? prop.arg.loc
+			: undefined;
+		if (!loc) {
+			continue;
+		}
+		const hyphenated = hyphenateAttr(loc.source);
+		if (camelize(loc.source) !== hyphenated) {
+			const uses = hyphenatedProps.get(hyphenated);
+			const use = { name: loc.source, offset: loc.start.offset };
+			if (uses) {
+				uses.push(use);
+			}
+			else {
+				hyphenatedProps.set(hyphenated, [use]);
+			}
+		}
+	}
+	return hyphenatedProps;
+}
+
+function* generateHyphenatedName(
+	options: TemplateCodegenOptions,
+	hyphenated: string,
+	{ name, offset }: { name: string; offset: number },
+	features: number,
+): Generator<TsCode> {
+	if (name === hyphenated) {
+		yield* generateStringLiteralKey(name, options.template, offset, { features });
+	}
+	else {
+		const boundary = yield* Boundary.start(options.template, offset, offset + name.length, {
+			features,
+			kind: SpanMapKind.Atom,
+		});
+		yield `'${hyphenated}'`;
+		yield boundary.end();
+	}
+}
+
+/**
+ * The keys of the props of a component as it is written, and the other forms of those names, each with its key
+ * (`__VLS_FtLevelIn`). An event is not a prop that a component declares hyphenated.
+ */
+export function getWrittenNameForms(writtenNames: (string | undefined)[]) {
+	const keys = new Set<string>();
+	const forms = new Map<string, string>();
+	for (const name of writtenNames) {
+		if (name === undefined) {
+			continue;
+		}
+		const hyphenated = hyphenateAttr(name);
+		const key = hyphenated === name ? camelize(name) : name;
+		keys.add(key);
+		if (hyphenated !== key && !/^on[^a-z]/.test(key)) {
+			forms.set(hyphenated, `'${hyphenated}': ${JSON.stringify(key)}${hyphenated === name ? `` : ` | 1`}`);
+		}
+	}
+	return { keys: [...keys], forms: [...forms.values()] };
+}
+
+/**
+ * The attributes under their hyphenated names, those that the component declares so: the keys of the props are
+ * camelized. A reference to the declaration of such a prop is one of these keys; a key that is not declared refers to
+ * nothing but itself.
+ */
+export function* generateOtherForms(
+	options: TemplateCodegenOptions,
+	props: CompilerDOM.ElementNode['props'],
+	type: string,
+): Generator<TsCode> {
+	const hyphenatedProps = getHyphenatedProps(props);
+	const isTs = isTsLang(options.scriptLang);
+	yield isTs ? `...{ ` : `.../** @type {${type}} */ ({ `;
+	for (const [hyphenated, [use]] of hyphenatedProps) {
+		yield* generateHyphenatedName(
+			options,
+			hyphenated,
+			use!,
+			SpanMapFeature.References | SpanMapFeature.DocumentHighlights,
 		);
+		yield `: ${asType('any', options.scriptLang)}, `;
+	}
+	yield isTs ? `} as ${type},${newLine}` : `}),${newLine}`;
+}
+
+/**
+ * Definition and hover of the props that the component declares hyphenated. Apart from the keys above, which
+ * would lead to themselves where the component does not declare them. TypeScript does not check the type of a JSDoc on
+ * an expression statement.
+ */
+export function* generateHyphenatedPropReferences(
+	options: TemplateCodegenOptions,
+	props: CompilerDOM.ElementNode['props'],
+	componentVar: string,
+): Generator<TsCode> {
+	for (const [hyphenated, uses] of getHyphenatedProps(props)) {
+		for (const use of uses) {
+			yield `/** @type {${names.FtDeclaredProps}<typeof ${componentVar}>[`;
+			const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
+			yield* generateHyphenatedName(
+				options,
+				hyphenated,
+				use,
+				SpanMapFeature.Hover
+					| SpanMapFeature.Definition
+					| SpanMapFeature.TypeDefinition
+					| SpanMapFeature.Implementation,
+			);
+			yield ignore.end();
+			yield `]} */${newLine}`;
+			yield `${componentVar}${endOfLine}`;
+		}
+	}
 }
 
 function getPropsCodeFeatures(): VueCodeMarker {

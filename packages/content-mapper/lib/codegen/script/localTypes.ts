@@ -110,10 +110,10 @@ type __VLS_TypePropsToOption<T> = {
 		get TypePropsToOption(): (props: string) => string {
 			return instantiate(TypePropsToOption.name);
 		},
-		get FtExtraIn(): (setup: string, written: string) => string {
+		get FtExtraIn(): (setup: string, written: string, forms: string) => string {
 			return instantiate(FtExtraIn.name);
 		},
-		get FtExtraInReq(): (setup: string, written: string) => string {
+		get FtExtraInReq(): (setup: string, written: string, forms: string) => string {
 			return instantiate(FtExtraInReq.name);
 		},
 	};

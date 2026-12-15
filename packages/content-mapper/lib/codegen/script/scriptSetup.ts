@@ -261,8 +261,8 @@ export function* generateGeneric(
 	} = typeof ${names.setup}${typeArguments} extends () => Promise<infer R> ? R : never${endOfLine}`;
 	const setup = `${names.Setup}${typeArguments}`;
 
-	// A generic component that falls through takes the names a call site writes as a type parameter, inferred from a
-	// last argument, and adds to its props those it does not declare, looked up through what it falls through to: the
+	// A generic component that falls through takes the names a call site writes, and their other forms, as type
+	// parameters, inferred from the last arguments, and adds to its props those it does not declare, looked up through what it falls through to: the
 	// lookup needs the type parameters of the call, which only the signature has. The lookup is the default of a type
 	// parameter that nothing infers (`NoInfer`), not a type of the signature: TypeScript walks the types of a
 	// signature, through the levels below, wherever the function type is passed on, and a default only for a call
@@ -275,10 +275,12 @@ export function* generateGeneric(
 		...written
 			? [
 				`__VLS_W extends string = never`,
+				`__VLS_F = {}`,
 				`__VLS_X = ${
 					(options.slots.fallthroughRequired.length ? ctx.localTypes.FtExtraInReq : ctx.localTypes.FtExtraIn)(
 						setup,
 						`__VLS_W`,
+						`__VLS_F`,
 					)
 				}`,
 			]
@@ -292,7 +294,7 @@ export function* generateGeneric(
 		+ `	${names.exposed}?: ${setup}['expose'],${newLine}`
 		+ `	${names.setup}?: Promise<${setup}>,${newLine}`;
 	if (written) {
-		yield `	__VLS_written?: __VLS_W,${newLine}`;
+		yield `	__VLS_written?: __VLS_W,${newLine}	__VLS_forms?: __VLS_F,${newLine}`;
 	}
 	// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
 	// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)

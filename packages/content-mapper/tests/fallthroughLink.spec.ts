@@ -13,8 +13,8 @@ import { generate, repositoryRoot } from './utils.ts';
 // generated code writes one that names a receiver, and no target of the link is `any`, at any level.
 const corpusRoot = path.join(repositoryRoot, 'test-workspace/tsc');
 // not `never`, which a component that nothing receives the attributes of writes: it has no target; and not the
-// lookup types of a generic component, which read the link (`infer`)
-const linkRE = /\b__VLS_(?:fallthrough|ft): (?!never\b|infer\b)/;
+// lookup types of a generic component, which read the link (`infer`, `unknown`)
+const linkRE = /\b__VLS_(?:fallthrough|ft): (?!never\b|infer\b|unknown\b)/;
 
 /**
  * Components whose root is a tag that names nothing (which is reported there), `<component>` without `is`, or an
@@ -29,6 +29,7 @@ const anyRoots = [
 	'#3539/main.vue',
 	'#5840/main.vue',
 	'#5899/main.vue',
+	'attributeNames/over-untyped.vue',
 	'fallthroughAttributes_rootKinds/w-custom-el.vue',
 	'fallthroughAttributes_rootKinds/w-untyped.vue',
 	'fallthroughAttributes_unseen/over-untyped.vue',

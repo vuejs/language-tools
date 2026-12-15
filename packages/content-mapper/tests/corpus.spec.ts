@@ -106,10 +106,6 @@ const openBugs = [
 		'fallthroughAttributes_cycles/is-self',
 		'`<component :is="Self">` as the root: a link that is not circular, undeclared attributes checked',
 	],
-	[
-		'fallthroughAttributes_cycles/round-use.vue',
-		'an undeclared attribute that the lookup follows round a cycle is checked against the other roots',
-	],
 	// A missed error, not a false one: the call of a `FunctionalComponent` returns `any`, and as a member of a union root
 	// it is taken as a function of `any` props.
 	[

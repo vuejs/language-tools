@@ -656,6 +656,9 @@
 			"path": "./#6471/tsconfig.json"
 		},
 		{
+			"path": "./_failed_attributeNames/tsconfig.json"
+		},
+		{
 			"path": "./_failed_#3632/tsconfig.json"
 		},
 		{
@@ -708,6 +711,9 @@
 		},
 		{
 			"path": "./_failed_vueIgnoreScope/tsconfig.json"
+		},
+		{
+			"path": "./attributeNames/tsconfig.json"
 		},
 		{
 			"path": "./attrs/tsconfig.json"
