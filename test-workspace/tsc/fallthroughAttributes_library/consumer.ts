@@ -14,7 +14,7 @@ type IsAny<T> = 0 extends 1 & T ? true : false;
 export const genericProps: IsAny<Parameters<typeof GWrap>[0]> = false;
 export const genericRootProps: IsAny<Parameters<typeof GBase>[0]> = false;
 // and so is what a component names as its root
-type Link = typeof WImport extends { __VLS_fallthrough: infer F } ? F : 'none';
+type Link = typeof WImport extends { __VLS_ft: infer F } ? F : 'none';
 export const link: IsAny<Link> = false;
 
 // the attributes that a template writes on a generic component are passed to it by name, and it looks up those that

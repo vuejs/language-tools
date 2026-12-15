@@ -182,7 +182,7 @@ function* generateWorker(
 	// Vue's Vapor component type has no props parameter to infer type parameters from, so a generic Vapor component
 	// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
 	const isGenericVapor = !!scriptSetup && isGeneric(options, scriptSetup) && isVaporComponent(options);
-	// A component names what its attributes fall through to (`__VLS_fallthrough`; `never` when nothing receives
+	// A component names what its attributes fall through to (`__VLS_ft`; `never` when nothing receives
 	// them), which is followed level by level by what reads them, and says with it that it takes no other attribute
 	// (`__fallthroughAttributes`). One that does not know where they go names nothing, and takes any attribute and
 	// listener besides its props (`__VLS_Attrs`). A generic component names it in what its setup returns (`__VLS_ft`),
@@ -190,7 +190,7 @@ function* generateWorker(
 	// template in the setup function, whose types the top level does not see: the component the setup function
 	// returns names it there.
 	const isGenericSetup = !!scriptSetup && isGeneric(options, scriptSetup);
-	// With it, the names that the user of the component must write (`__VLS_ftRequired`): a member, which is resolved
+	// With it, the names that the user of the component must write (`__VLS_ftReq`): a member, which is resolved
 	// when a tag of the component asks for it, and by itself, so that a root that leads back to the component makes
 	// that member `any` (nothing is asked) and not the component.
 	// The link is a type of its own that the component refers to by name. Written out in the type of the export, it
@@ -200,9 +200,9 @@ function* generateWorker(
 	const link = hasLink ? typeAliasRef(names.Fallthrough, options.scriptLang) : undefined;
 	function* generateLink(): Generator<TsCode> {
 		yield* generateTypeAlias(names.Fallthrough, options.scriptLang, function*() {
-			yield `{ __VLS_fallthrough: ${options.slots.fallthroughLink.join(` | `)}`;
+			yield `{ __VLS_ft: ${options.slots.fallthroughLink.join(` | `)}`;
 			if (options.slots.fallthroughRequired.length) {
-				yield `; __VLS_ftRequired: ${options.slots.fallthroughRequired.join(` | `)}`;
+				yield `; __VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}`;
 			}
 			yield ` }`;
 		});
@@ -214,7 +214,7 @@ function* generateWorker(
 			? ` & { readonly __fallthroughAttributes?: true${
 				// a generic component looks the written names up in its own signature, and takes them as an argument;
 				// what it needs from its user is read from its setup function, not from that signature
-				isGenericSetup ? `; __VLS_written: true; __VLS_ftSetup: typeof ${names.setup}` : ``} }`
+				isGenericSetup ? `; __VLS_ftSetup: typeof ${names.setup}` : ``} }`
 			: ``
 	}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`;
 	let exportExpression = asType(exportType, options.scriptLang);

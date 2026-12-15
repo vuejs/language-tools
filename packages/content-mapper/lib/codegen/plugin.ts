@@ -174,14 +174,14 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	componentOptions?(): readonly VueCodegenSlotCode<Code>[];
 	/**
 	 * `<script setup>` or `<script>`: types of what the attributes of the component fall through to, which the
-	 * component names (`__VLS_fallthrough`) for what reads them level by level; of several, one renders. Text, as the
+	 * component names (`__VLS_ft`) for what reads them level by level; of several, one renders. Text, as the
 	 * mapper places them in several places.
 	 */
 	fallthroughLink?(): readonly string[];
 	/**
 	 * `<script setup>` or `<script>`: types of the names of the attributes that the user of the component must write,
 	 * as what receives its attributes needs them and the component neither sets nor declares them, which the component
-	 * names (`__VLS_ftRequired`). Text, as the mapper places them in several places.
+	 * names (`__VLS_ftReq`). Text, as the mapper places them in several places.
 	 */
 	fallthroughRequired?(): readonly string[];
 	/** Tag → element type maps of native elements; the first of the plugins replaces the DOM one in this file. */

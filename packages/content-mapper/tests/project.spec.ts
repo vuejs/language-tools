@@ -113,8 +113,8 @@ const count: number = 'wrong';
 		const projectWide = transform({ target: 99, fallthroughAttributes: false });
 
 		// the component names what its attributes fall through to
-		assert.ok(unset.plain.includes('__VLS_fallthrough'));
-		assert.ok(unset.withComment.includes('__VLS_fallthrough'));
+		assert.ok(unset.plain.includes('__VLS_ft'));
+		assert.ok(unset.withComment.includes('__VLS_ft'));
 		assert.strictEqual(projectWide.plain, unset.plain);
 		assert.strictEqual(projectWide.withComment, unset.withComment);
 		assert.deepStrictEqual(unset.opened.optionDiagnostics, []);

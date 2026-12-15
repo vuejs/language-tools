@@ -33,8 +33,8 @@ const maxFallthroughTargets = 64;
 
 /**
  * What the attributes of a component fall through to, nearest level first: each target with the type of its props.
- * A component names what receives its attributes (`__VLS_fallthrough`; a generic one in the context its call
- * returns, `__VLS_ft`), which may name its own in turn. Of the alternatives of a level (a union) one renders; several
+ * A component names what receives its attributes (`__VLS_ft`; a generic one in the context its call
+ * returns), which may name its own in turn. Of the alternatives of a level (a union) one renders; several
  * receivers (`__VLS_ftAll`) all get the attributes. Type checking never builds this list: a call site looks up the
  * names it writes.
  */
@@ -61,7 +61,7 @@ export async function inferFallthroughTargets(
 }
 
 async function getFallthroughLink(checker: Checker, type: Type) {
-	const link = await findProperty(checker, type, '__VLS_fallthrough');
+	const link = await findProperty(checker, type, '__VLS_ft');
 	if (link) {
 		return link;
 	}

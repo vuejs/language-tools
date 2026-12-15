@@ -35,7 +35,7 @@ test('fallthrough attributes of a library through its declarations', () => {
 		// has neither the props of the root nor a type that the file of the root does not export.
 		assert.match(
 			fs.readFileSync(path.join(packageDirectory, 'lib/WImport.d.vue.ts'), 'utf8'),
-			/__VLS_fallthrough: Extract<typeof Base, new \(\.\.\.args: any\) => any> \| /,
+			/__VLS_ft: Extract<typeof Base, new \(\.\.\.args: any\) => any> \| /,
 		);
 		for (const user of users) {
 			fs.copyFileSync(path.join(repositoryRoot, 'test-workspace', fixture, user), path.join(packageDirectory, user));
