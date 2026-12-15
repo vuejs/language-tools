@@ -90,6 +90,7 @@ A `ComponentMeta` is plain data that can be serialized as JSON. The types of its
 interface ComponentMeta {
   name?: string;        // The `name` option
   description?: string; // Read from the JSDoc of the component
+  tags: Tag[];          // JSDoc tags of the component
   props: PropMeta[];
   events: EventMeta[];
   slots: SlotMeta[];

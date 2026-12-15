@@ -29,7 +29,9 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			}
 			return [{
 				type: typeAliasRef(ModelProps, getScriptLang(ir)),
-				defaults: defineModels.some(model => model.defaultValue) ? `typeof ${defaultModels}` : undefined,
+				defaults: defineModels.some(model => model.defaultValue || model.defaultMethod)
+					? `typeof ${defaultModels}`
+					: undefined,
 			}];
 		},
 		emits: () => {
@@ -70,6 +72,11 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 				defaultCodes.push(
 					`'${propName}': ${getRangeText(scriptSetup, defineModel.defaultValue)},${newLine}`,
 				);
+			}
+			else if (defineModel.defaultMethod) {
+				// `default() {}` keeps its form, a method named after the prop
+				const { name, end } = defineModel.defaultMethod;
+				defaultCodes.push(`'${propName}'${scriptSetup.content.slice(name.end, end)},${newLine}`);
 			}
 
 			propCodes.push(generateModelProp(scriptLang, scriptSetup, defineModel, propName, modelType));
@@ -148,7 +155,7 @@ function* generateModelProp(
 function* generateModelEmit(defineModel: DefineModel, propName: string, modelType: string): Generator<TsCode> {
 	yield `'update:${propName}': [value: `;
 	yield modelType;
-	if (!defineModel.required && !defineModel.defaultValue) {
+	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
 		yield ` | undefined`;
 	}
 	yield `]${endOfLine}`;

@@ -2,6 +2,8 @@ import { defineComponent } from 'vue';
 
 /**
  * TypeScript component with description
+ *
+ * @deprecated Use MyComponent instead
  */
 export default defineComponent({
 	name: 'TsComponent',

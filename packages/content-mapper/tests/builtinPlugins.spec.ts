@@ -161,8 +161,15 @@ const accepted: Record<string, string[]> = {
 		'InferredChild.vue(9,29): error TS2339',
 		'Parent.vue(23,55): error TS2353',
 	],
-	// the models that `defineModel` declares, which a parent binds
-	'vue:model': ['Parent.vue(23,36): error TS2353', 'Parent.vue(26,39): error TS2353'],
+	// the models that `defineModel` declares, which a parent binds: each `v-model` passes the prop and its update
+	// listener, both reported on `v-model` or its argument (none on `Child`, which takes
+	// any attribute, as above)
+	'vue:model': [
+		'Parent.vue(23,36): error TS2353',
+		'Parent.vue(23,36): error TS2353',
+		'Parent.vue(26,39): error TS2353',
+		'Parent.vue(26,39): error TS2353',
+	],
 };
 
 for (const disabled of [undefined, ...builtinPlugins.map(({ name }) => name)]) {

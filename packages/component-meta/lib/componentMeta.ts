@@ -1,4 +1,4 @@
-import type { Node, PropertyAssignment } from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { MethodDeclaration, Node, PropertyAssignment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
 import {
 	inferComponentEmit,
@@ -7,7 +7,7 @@ import {
 	inferComponentSlots,
 } from './inferComponentTypes';
 import { resolveDefaultOptionExpression } from './scriptSetup';
-import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, TypeScript } from './types';
+import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types';
 import { createTypeTable, toDeclarations } from './typeTable';
 
 const vnodeEventRE = /^onVnode[A-Z]/;
@@ -18,6 +18,11 @@ const publicPropsInterfaces = new Set([
 	'ReservedProps',
 	'AllowedComponentProps',
 	'ComponentCustomProps',
+]);
+const publicInstanceInterfaces = new Set([
+	'ComponentPublicInstance',
+	// global properties, augmented by plugins such as vue-router and vue-i18n
+	'ComponentCustomProperties',
 ]);
 
 /** The names of a file's exports. Throws if the file is not part of `project`. */
@@ -77,11 +82,11 @@ export async function getComponentMetaOfType(
 	const declaration = componentNode && await resolveDeclaration(componentNode);
 	const options = declaration && await getOptions(declaration);
 
-	const [events, slots, exposed, description] = await Promise.all([
+	const [events, slots, exposed, docs] = await Promise.all([
 		getEvents(),
 		getSlots(),
 		getExposed(),
-		getDescription(),
+		getComponentDocs(),
 	]);
 	const props = await getProps(events);
 	await table.flush();
@@ -93,7 +98,8 @@ export async function getComponentMetaOfType(
 	}
 	return {
 		name: getName(),
-		description,
+		description: docs.description,
+		tags: docs.tags,
 		props,
 		events,
 		slots,
@@ -157,9 +163,10 @@ export async function getComponentMetaOfType(
 		const isSame = (a: Node, b: Node) =>
 			a.pos === b.pos && a.end === b.end && a.getSourceFile().fileName === b.getSourceFile().fileName;
 		const decl = optionDeclarations.find(decl =>
-			ts.isPropertyAssignment(decl) && !propDeclarations.some(node => isSame(node, decl))
-		) as PropertyAssignment | undefined;
-		return decl && resolveDefaultOptionExpression(ts, decl.initializer).getText();
+			(ts.isPropertyAssignment(decl) || ts.isMethodDeclaration(decl))
+			&& !propDeclarations.some(node => isSame(node, decl))
+		) as PropertyAssignment | MethodDeclaration | undefined;
+		return decl && resolveDefaultOptionExpression(ts, decl)?.getText();
 	}
 
 	function getPropOptions(prop: Symbol, nodes: Node[]) {
@@ -167,19 +174,19 @@ export async function getComponentMetaOfType(
 		let _default: string | undefined;
 		let required = !(prop.flags & ts.SymbolFlags.Optional);
 		for (const decl of nodes) {
-			if (isPublicProp(decl)) {
+			if (isDeclaredIn(decl, publicPropsInterfaces)) {
 				global = true;
 			}
 			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
 				for (const option of decl.initializer.properties) {
-					if (ts.isPropertyAssignment(option)) {
-						const key = option.name.getText();
-						if (key === 'default') {
-							_default = resolveDefaultOptionExpression(ts, option.initializer).getText();
-						}
-						else if (key === 'required' && option.initializer.getText() === 'true') {
-							required = true;
-						}
+					const key = ts.isPropertyAssignment(option) || ts.isMethodDeclaration(option)
+						? option.name.getText()
+						: undefined;
+					if (key === 'default') {
+						_default = resolveDefaultOptionExpression(ts, option)?.getText();
+					}
+					else if (key === 'required' && ts.isPropertyAssignment(option) && option.initializer.getText() === 'true') {
+						required = true;
 					}
 				}
 			}
@@ -187,11 +194,12 @@ export async function getComponentMetaOfType(
 		return { global, default: _default, required };
 	}
 
-	function isPublicProp(declaration: Node): boolean {
+	/** Whether `declaration` is a member of an interface or type alias named in `interfaces`. */
+	function isDeclaredIn(declaration: Node, interfaces: Set<string>): boolean {
 		let parent = declaration.parent;
 		while (parent) {
 			if (ts.isInterfaceDeclaration(parent) || ts.isTypeAliasDeclaration(parent)) {
-				return publicPropsInterfaces.has(parent.name.text);
+				return interfaces.has(parent.name.text);
 			}
 			parent = parent.parent;
 		}
@@ -203,28 +211,36 @@ export async function getComponentMetaOfType(
 		if (!emitType) {
 			return [];
 		}
-		const events = await Promise.all((await emitType.getCallSignatures()).map(async signature => {
-			const [nameSymbol] = await signature.getParameters();
-			const nameType = nameSymbol && await checker.getTypeOfSymbol(nameSymbol);
-			if (!nameType?.isStringLiteralType() || !nameType.value) {
-				return;
-			}
-			const [nodes, type] = await Promise.all([
-				table.resolveNodes(signature.declaration ? [signature.declaration] : []),
-				table.refSignature(signature, 1),
-			]);
-			return {
-				name: nameType.value,
-				// Interim: the documentation of the call signature belongs here, which TS 7.1 does not expose for signatures
-				// (upstream ask TS-5); exit: read it once `Signature` or the checker gives it, and the
-				// 'reference-type-events w/ documentation' test passes.
-				description: '',
-				tags: [],
-				declarations: toDeclarations(ts, nodes),
-				type,
-			};
-		}));
-		return events.filter(event => !!event);
+		const events = await Promise.all(
+			(await emitType.getCallSignatures()).map(async (signature): Promise<EventMeta[]> => {
+				const [nameSymbol] = await signature.getParameters();
+				const nameType = nameSymbol && await checker.getTypeOfSymbol(nameSymbol);
+				if (!nameType) {
+					return [];
+				}
+				// one signature can take several event names: `emits: ['a', 'b']` gives `(event: 'a' | 'b', ...args) => void`
+				const names = (nameType.isUnionType() ? await nameType.getTypes() : [nameType])
+					.flatMap(type => type.isStringLiteralType() && type.value ? [type.value] : []);
+				if (!names.length) {
+					return [];
+				}
+				const [nodes, type] = await Promise.all([
+					table.resolveNodes(signature.declaration ? [signature.declaration] : []),
+					table.refSignature(signature, 1),
+				]);
+				return names.map(name => ({
+					name,
+					// Interim: the documentation of the call signature belongs here, which TS 7.1 does not expose for signatures
+					// (upstream ask TS-5); exit: read it once `Signature` or the checker gives it, and the
+					// 'reference-type-events w/ documentation' test passes.
+					description: '',
+					tags: [],
+					declarations: toDeclarations(ts, nodes),
+					type,
+				}));
+			}),
+		);
+		return events.flat();
 	}
 
 	async function getSlots(): Promise<SlotMeta[]> {
@@ -261,20 +277,26 @@ export async function getComponentMetaOfType(
 		}
 		const propsType = await inferComponentProps(checker, componentType);
 		const propsProperties = await propsType?.getProperties() ?? [];
-		const properties = (await exposedType.getProperties()).filter(prop =>
-			// only exposed props will have at least one declaration and no valueDeclaration
+		const candidates = (await exposedType.getProperties()).filter(prop =>
 			prop.declarations.length
-			&& !prop.valueDeclaration
 			// Cross-check with props to avoid including props here
 			&& !propsProperties.some(({ name }) => name === prop.name)
 			// Exclude $slots
 			&& prop.name !== '$slots'
 		);
-		const types = properties.length ? await checker.getTypeOfSymbol(properties) : [];
-		return await Promise.all(properties.map(async (prop, i): Promise<ExposeMeta> => {
-			const [docs, nodes] = await Promise.all([getDocs(prop), table.resolveNodes(prop.declarations)]);
-			return { name: prop.name, ...docs, declarations: toDeclarations(ts, nodes), type: table.ref(types[i]!) };
-		}));
+		const candidateNodes = await Promise.all(candidates.map(prop => table.resolveNodes(prop.declarations)));
+		// members of every instance (`$el`, `$props`, global properties such as `$router`) are not the component's
+		const exposed = candidates.flatMap((prop, i) => {
+			const nodes = candidateNodes[i]!;
+			return nodes.length && nodes.every(node => isDeclaredIn(node, publicInstanceInterfaces)) ? [] : [{ prop, nodes }];
+		});
+		const types = exposed.length ? await checker.getTypeOfSymbol(exposed.map(({ prop }) => prop)) : [];
+		return await Promise.all(exposed.map(async ({ prop, nodes }, i): Promise<ExposeMeta> => ({
+			name: prop.name,
+			...await getDocs(prop),
+			declarations: toDeclarations(ts, nodes),
+			type: table.ref(types[i]!),
+		})));
 	}
 
 	async function getDocs(symbol: Symbol) {
@@ -359,20 +381,34 @@ export async function getComponentMetaOfType(
 		return initializer && ts.isStringLiteral(initializer) ? initializer.text : undefined;
 	}
 
-	async function getDescription() {
+	/**
+	 * The documentation of the component: from the JSDoc of its declaration when that has any, otherwise from its
+	 * symbol.
+	 */
+	async function getComponentDocs(): Promise<{ description?: string; tags: Tag[] }> {
 		if (!declaration) {
-			return;
+			return { tags: [] };
 		}
-		for (const jsDoc of ts.getJSDocCommentsAndTags(declaration)) {
-			const text = ts.isJSDoc(jsDoc) && jsDoc.comment && ts.getTextOfJSDocComment(jsDoc.comment);
-			if (text) {
-				return text;
-			}
+		const jsDocs = ts.getJSDocCommentsAndTags(declaration).filter(ts.isJSDoc);
+		const tags = jsDocs
+			.flatMap(jsDoc => jsDoc.tags ?? [])
+			// `@type` types the export of a JavaScript file; it is not documentation of the component
+			.filter(tag => !ts.isJSDocTypeTag(tag));
+		const description = jsDocs
+			.map(jsDoc => jsDoc.comment && ts.getTextOfJSDocComment(jsDoc.comment))
+			.find(text => !!text);
+		if (description || tags.length) {
+			return {
+				description,
+				tags: tags.map(tag => ({ name: tag.tagName.text, text: ts.getTextOfJSDocComment(tag.comment) })),
+			};
 		}
 
 		const symbol = await checker.getSymbolAtLocation(declaration);
-		if (symbol) {
-			return await checker.getDocumentationCommentOfSymbol(symbol) || undefined;
+		if (!symbol) {
+			return { tags: [] };
 		}
+		const symbolDocs = await getDocs(symbol);
+		return { description: symbolDocs.description || undefined, tags: symbolDocs.tags };
 	}
 }

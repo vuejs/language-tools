@@ -270,6 +270,12 @@
 			"type": "object",
 			"title": "Vue",
 			"properties": {
+				"vue.syntaxHighlightingOnly": {
+					"scope": "window",
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "%configuration.syntaxHighlightingOnly%"
+				},
 				"vue.welcome.show": {
 					"type": "boolean",
 					"default": true,
@@ -479,35 +485,36 @@
 			{
 				"command": "vue.welcome",
 				"title": "%command.welcome%",
-				"category": "Vue"
+				"category": "Vue",
+				"enablement": "!config.vue.syntaxHighlightingOnly"
 			},
 			{
 				"command": "vue.action.restartServer",
 				"title": "%command.action.restartServer%",
 				"category": "Vue",
-				"enablement": "isWorkspaceTrusted"
+				"enablement": "isWorkspaceTrusted && !config.vue.syntaxHighlightingOnly"
 			}
 		],
 		"menus": {
 			"editor/context": [
 				{
 					"command": "typescript.native-preview.goToSourceDefinition",
-					"when": "typescript.native-preview.serverRunning && tsSupportsSourceDefinition && resourceLangId == vue",
+					"when": "typescript.native-preview.serverRunning && tsSupportsSourceDefinition && resourceLangId == vue && !config.vue.syntaxHighlightingOnly",
 					"group": "navigation@1.41"
 				}
 			],
 			"commandPalette": [
 				{
 					"command": "typescript.native-preview.goToSourceDefinition",
-					"when": "typescript.native-preview.serverRunning && tsSupportsSourceDefinition && editorLangId == vue"
+					"when": "typescript.native-preview.serverRunning && tsSupportsSourceDefinition && editorLangId == vue && !config.vue.syntaxHighlightingOnly"
 				},
 				{
 					"command": "typescript.native-preview.sortImports",
-					"when": "typescript.native-preview.serverRunning && supportedCodeAction =~ /(\\s|^)source\\.sortImports\\b/ && editorLangId == vue"
+					"when": "typescript.native-preview.serverRunning && supportedCodeAction =~ /(\\s|^)source\\.sortImports\\b/ && editorLangId == vue && !config.vue.syntaxHighlightingOnly"
 				},
 				{
 					"command": "typescript.native-preview.removeUnusedImports",
-					"when": "typescript.native-preview.serverRunning && supportedCodeAction =~ /(\\s|^)source\\.removeUnusedImports\\b/ && editorLangId == vue"
+					"when": "typescript.native-preview.serverRunning && supportedCodeAction =~ /(\\s|^)source\\.removeUnusedImports\\b/ && editorLangId == vue && !config.vue.syntaxHighlightingOnly"
 				}
 			]
 		}
@@ -523,7 +530,7 @@
 		"@types/vscode": "1.88.0",
 		"@volar/vscode": "workspace:*",
 		"@vue/language-server": "workspace:*",
-		"monogram": "github:johnsoncodehk/monogram#ca412e70815a17c7ba613d39d7ee73f94ad0355c",
+		"monogram": "github:johnsoncodehk/monogram#f8d299601baf63110f99ff73e4ca292b3bd36496",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"vscode-ext-gen": "latest",

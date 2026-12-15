@@ -357,6 +357,9 @@ describe('vue-component-meta', async () => {
 		assert.partialDeepStrictEqual(props(meta).statements, {
 			default: '() => {\n\t\tconst value = [3];\n\t\treturn value;\n\t}',
 		});
+		assert.partialDeepStrictEqual(props(meta).method, { default: '[4]' });
+		assert.partialDeepStrictEqual(props(meta).functionExpression, { default: '[5]' });
+		assert.partialDeepStrictEqual(props(meta).model, { default: '[6]' });
 	});
 
 	test('reference-type-props-js', async () => {
@@ -680,6 +683,20 @@ describe('vue-component-meta', async () => {
 		});
 	});
 
+	test('options-api methods without expose', async () => {
+		const meta = await getMeta('reference-type-exposed/component-options-api-methods.vue');
+
+		// global properties (`$translate` of the fixture's augmentation) and Vue's own instance members are not listed
+		assert.deepStrictEqual(meta.exposed.map(({ name }) => name), ['counter', 'reset', 'add', 'log']);
+		assert.deepStrictEqual(members(meta, meta.exposed.filter(({ name }) => name === 'reset')), {
+			reset: {
+				description: 'Resets the counter to zero',
+				tags: [],
+				type: { parameters: {}, returns: 'void' },
+			},
+		});
+	});
+
 	test('component with both props and events', async () => {
 		const meta = await getMeta('#5546/main.vue');
 
@@ -704,6 +721,7 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(meta, {
 			name: undefined,
 			description: undefined,
+			tags: [],
 			props: [],
 			events: [],
 			slots: [],
@@ -777,6 +795,13 @@ describe('vue-component-meta', async () => {
 				tags: [],
 				type: { union: ['undefined', '<external Record<string, any> @ lib.es5.d.ts>'] },
 			},
+			objectMethodDefault: {
+				required: false,
+				default: `{\n\t\t\t\t\tfoo: 'bar',\n\t\t\t\t}`,
+				description: 'Default method Object',
+				tags: [],
+				type: { union: ['undefined', '<external Record<string, any> @ lib.es5.d.ts>'] },
+			},
 			arrayDefault: {
 				required: false,
 				default: '[1, 2, 3]',
@@ -800,6 +825,9 @@ describe('vue-component-meta', async () => {
 			numberDefault: component('numberDefault: {\n\t\t\ttype: Number,\n\t\t\tdefault: 42,\n\t\t}'),
 			objectDefault: component(
 				`objectDefault: {\n\t\t\ttype: Object,\n\t\t\tdefault: () => ({\n\t\t\t\tfoo: 'bar',\n\t\t\t}),\n\t\t}`,
+			),
+			objectMethodDefault: component(
+				`objectMethodDefault: {\n\t\t\ttype: Object,\n\t\t\tdefault() {\n\t\t\t\treturn {\n\t\t\t\t\tfoo: 'bar',\n\t\t\t\t};\n\t\t\t},\n\t\t}`,
 			),
 			arrayDefault: component('arrayDefault: {\n\t\t\ttype: Array,\n\t\t\tdefault: () => [1, 2, 3],\n\t\t}'),
 			complexDefault: complexDeclarations,
@@ -831,11 +859,11 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(props(meta), {
 			foo: { required: true, description: '', tags: [], type: 'string' },
 		});
-		assert.deepStrictEqual(meta.events.map(event => event.name), ['change']);
+		assert.deepStrictEqual(meta.events.map(event => event.name), ['change', 'update']);
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: ['js-component/component-options.vue: foo: {\n\t\t\ttype: String,\n\t\t\trequired: true\n\t\t}'],
 		});
-		assert.deepStrictEqual(declarations(meta.events), { change: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), { change: [runtimeCore], update: [runtimeCore] });
 	});
 
 	test('component-name-description (vue)', async () => {
@@ -843,6 +871,10 @@ describe('vue-component-meta', async () => {
 
 		assert.strictEqual(meta.name, 'MyComponent');
 		assert.strictEqual(meta.description, 'My awesome component description');
+		assert.deepStrictEqual(meta.tags, [
+			{ name: 'since', text: '1.2.0' },
+			{ name: 'example', text: '<MyComponent title="Hello" />' },
+		]);
 		assert.partialDeepStrictEqual(props(meta).title, { required: true, description: 'The title prop' });
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			title: ['component-name-description/component.vue: title: {\n\t\t\ttype: String,\n\t\t\trequired: true,\n\t\t}'],
@@ -854,6 +886,7 @@ describe('vue-component-meta', async () => {
 
 		assert.strictEqual(meta.name, 'TsComponent');
 		assert.strictEqual(meta.description, 'TypeScript component with description');
+		assert.deepStrictEqual(meta.tags, [{ name: 'deprecated', text: 'Use MyComponent instead' }]);
 		assert.partialDeepStrictEqual(props(meta).message, { required: true, description: 'The message prop' });
 	});
 
@@ -867,6 +900,17 @@ describe('vue-component-meta', async () => {
 		const meta = await getMeta('component-name-description/component-js.vue');
 
 		assert.strictEqual(meta.name, 'JsComponent');
+		assert.strictEqual(meta.description, 'JavaScript component with description');
+		// the `@type` tag that types the export of a JavaScript Vue file is not one of the component's tags
+		assert.deepStrictEqual(meta.tags, [{ name: 'since', text: '1.2.0' }]);
+	});
+
+	test('component-name-description (tags only)', async () => {
+		const meta = await getMeta('component-name-description/component-tags-only.ts');
+
+		assert.strictEqual(meta.name, 'TagsOnlyComponent');
+		assert.strictEqual(meta.description, undefined);
+		assert.deepStrictEqual(meta.tags, [{ name: 'since', text: '2.0.0' }]);
 	});
 
 	test('component-name of script setup (vue)', async () => {
@@ -880,6 +924,7 @@ describe('vue-component-meta', async () => {
 
 		assert.strictEqual(meta.name, undefined);
 		assert.strictEqual(meta.description, undefined);
+		assert.deepStrictEqual(meta.tags, []);
 		assert.partialDeepStrictEqual(props(meta).value, { required: true, description: 'The value prop' });
 	});
 
