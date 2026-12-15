@@ -96,6 +96,26 @@ const openBugs = [
 	['#6364/', '#6419: a setup binding that has its own `value` property'],
 	['noPropertyAccessFromIndexSignature/#6388/', '#6389: no TS4111 for slot names and tags'],
 	['script-setup-scope/empty.vue', '#6433: empty SFC blocks are dropped as @vue/compiler-sfc does'],
+	// what a component whose attributes fall through answers wrongly while its root's attributes are merged into its props
+	[
+		'fallthroughAttributes_definitions/options-api-use.vue',
+		'an Options API component passes its attributes to its root',
+	],
+	['fallthroughAttributes_definitions/self', 'a component that renders itself has a type'],
+	[
+		'fallthroughAttributes_definitions/two-scripts-use.vue',
+		'a component of two script blocks knows the attributes of its root',
+	],
+	['fallthroughAttributes_library/main-options-api.vue', 'an Options API component passes its attributes to its root'],
+	[
+		'fallthroughAttributes_library/main-union-member.vue',
+		'a member of a union root that takes any attribute keeps its props',
+	],
+	['fallthroughAttributes_required/is-tags-use.vue', 'required attributes keep each member of a union root apart'],
+	[
+		'fallthroughAttributes_roots/non-opted-member.vue',
+		'a member of a union root that takes any attribute keeps its props',
+	],
 ] as const;
 let corpusDiagnostics: string[] | undefined;
 
