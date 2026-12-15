@@ -79,8 +79,14 @@ async function findContextProperty(checker: Checker, type: Type, property: strin
 	return ctx && await findProperty(checker, await checker.getNonNullableType(ctx), property);
 }
 
-/** The alternatives (a union) and the receivers (`__VLS_ftAll`) of a link, each by itself. */
+/**
+ * The alternatives (a union) and the receivers (`__VLS_ftAll`) of a link, each by itself; none of `never`, the link of
+ * a component that nothing receives the attributes of.
+ */
 async function getFallthroughTargets(checker: Checker, type: Type): Promise<Type[]> {
+	if (type === await checker.getNeverType()) {
+		return [];
+	}
 	if (type.isUnionType()) {
 		const targets: Type[] = [];
 		for (const member of await type.getTypes()) {

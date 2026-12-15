@@ -35,6 +35,7 @@ function onClick(_e: MouseEvent) {}
 	<!-- @vue-expect-error -->
 	<WIs nope="x" />
 	<WIsComp to="/" />
+	<!-- @vue-expect-error -->
 	<WIsComp anything="x" />
 	<WGeneric :selected="'a'" />
 	<!-- @vue-expect-error -->

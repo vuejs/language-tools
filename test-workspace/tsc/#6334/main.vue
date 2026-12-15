@@ -13,7 +13,7 @@ const text = ref('');
 </script>
 
 <template>
-	<!-- attributes and listeners that a component does not declare fall through: accepted -->
+	<!-- attributes and listeners that a component does not declare fall through: accepted by what receives them -->
 	<Setup label="a" id="x" class="c" @click="onClick" @pick="v => exactType(v, {} as number)" />
 	<Options label="a" id="x" @click="onClick" @pick="v => exactType(v, {} as number)" />
 	<Generic :items="[1]" id="x" @click="onClick" @pick="v => exactType(v, {} as number)" />
@@ -24,7 +24,6 @@ const text = ref('');
 	<GenericFunction :value="1" :check="v => exactType(v, {} as number)" id="x" />
 	<Library :size="1" id="x" @click="onClick" />
 	<Teleport to="body" @event-does-not-exist="onClick" />
-	<Setup label="a" v-model:open="text" />
 	<Overloaded kind="a" a="x" />
 	<Overloaded kind="b" :b="1" />
 
@@ -56,8 +55,10 @@ const text = ref('');
 	<!-- @vue-expect-error -->
 	<Overloaded kind="a" :b="1" />
 
-	<!-- a component that declares what falls through to its root is checked against it -->
+	<!-- what a component does not declare is checked against its root -->
 	<Opted label="a" type="button" @click="onClick" />
+	<!-- @vue-expect-error `open` is no attribute of the `<button>` it falls through to -->
+	<Setup label="a" v-model:open="text" />
 	<!-- @vue-expect-error -->
 	<Opted label="a" not-an-attribute="x" />
 	<!-- @vue-expect-error -->

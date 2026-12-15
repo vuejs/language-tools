@@ -15,8 +15,15 @@ defineDtsEmitTests('dts/jsx-slots', [], emitted => {
 	assert.ok(!text.includes('__VLS_Elements'));
 });
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
-	// the codegen of a JS component declares only what its `lang="ts"` twin declares
-	assert.strictEqual(emitted.get('runtime-props.d.vue.ts'), emitted.get('runtime-props-ts.d.vue.ts'));
+	// the codegen of a JS component declares only what its `lang="ts"` twin declares; JavaScript has no type alias, so
+	// what the twin declares as a type is a variable there, referred to by its type
+	assert.strictEqual(
+		emitted.get('runtime-props.d.vue.ts')!
+			.replace(/^declare var (__VLS_Fallthrough(?:Target)?): /gm, 'type $1 = ')
+			.replace(/\btypeof (__VLS_Fallthrough(?:Target)?)\b/g, '$1')
+			.replace('declare var __VLS_intrinsics:', 'declare let __VLS_intrinsics:'),
+		emitted.get('runtime-props-ts.d.vue.ts'),
+	);
 });
 defineDtsEmitTests('content-mapper-codegen/dts', [], emitted => {
 	// the doc comment that the codegen plugin copies onto the export of the component

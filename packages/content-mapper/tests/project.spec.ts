@@ -95,7 +95,7 @@ const count: number = 'wrong';
 		assert.deepStrictEqual(opened.optionDiagnostics!.map(({ path }) => path), [['skipTemplateCodegen']]);
 	});
 
-	test('infers fallthrough attributes only in a file that turns them on by its comment', () => {
+	test('infers fallthrough attributes in every file, whatever its comment or the project says', () => {
 		const fileName = path.resolve(import.meta.dirname, 'Fallthrough.vue');
 		const content = `<script setup lang="ts"></script>\n<template><input /></template>\n`;
 		const commented = `<!-- @fallthroughAttributes true -->\n${content}`;
@@ -112,7 +112,7 @@ const count: number = 'wrong';
 		const projectWide = transform({ target: 99, fallthroughAttributes: true });
 
 		// the component names what its attributes fall through to
-		assert.ok(!unset.plain.includes('__VLS_fallthrough'));
+		assert.ok(unset.plain.includes('__VLS_fallthrough'));
 		assert.ok(unset.inferred.includes('__VLS_fallthrough'));
 		assert.strictEqual(projectWide.plain, unset.plain);
 		assert.strictEqual(projectWide.inferred, unset.inferred);

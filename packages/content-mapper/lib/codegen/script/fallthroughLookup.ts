@@ -6,7 +6,7 @@ export const fallthroughLookup: Record<string, string> = {
 	__VLS_FtExtraInReqLocal: "type __VLS_FtExtraInReqLocal<S, W> = S extends { props: infer P; __VLS_ftReq: infer R } ? __VLS_FtExtraInOfLocal<S, [W] extends [never] ? never : Exclude<W, keyof P>> & __VLS_FtMissingLocal<Exclude<R, W | keyof P>> : {}",
 	__VLS_FtExtraInOfLocal: "type __VLS_FtExtraInOfLocal<S, U> = [U] extends [never] ? {} : S extends { __VLS_ft: infer F } ? __VLS_FtPickLocal<F, U> : {}",
 	__VLS_FtMissingLocal: "type __VLS_FtMissingLocal<N> = [N] extends [never] ? {} : { [K in N & string]: unknown }",
-	__VLS_FtPickLocal: "type __VLS_FtPickLocal<F, N> = [N] extends [never] ? {} : string extends N ? {} : __VLS_FtLevelLocal<F, N>",
+	__VLS_FtPickLocal: "type __VLS_FtPickLocal<F, N> = [N] extends [never] ? {} : string extends N ? {} : [F] extends [never] ? {} : __VLS_FtLevelLocal<F, N>",
 	__VLS_FtLevelLocal: "type __VLS_FtLevelLocal<C, N> = C extends new(...args: any) => { $props: infer P } ? __VLS_FtLevelInLocal<P, C, N> : unknown extends C ? never : C extends { __VLS_ftAll: infer L } ? __VLS_FtAllLocal<L, N> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N>",
 	__VLS_FtAllLocal: "type __VLS_FtAllLocal<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N> & __VLS_FtAllLocal<R, N> : {}",
 	__VLS_FtLevelInLocal: "type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtRestLocal<C, Exclude<N, keyof P>> : never",

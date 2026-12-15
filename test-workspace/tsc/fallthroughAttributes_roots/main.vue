@@ -81,7 +81,10 @@ function onClick(_e: MouseEvent) {}
 	<IsTagsDeclared class="c" :disabled="'x'" />
 	<IsTagsDeclared v-bind="{ disabled: 'x' }" />
 
-	<IsWithComponent href="x" to="/" anything="x" @click="onClick" />
+	<IsWithComponent href="x" to="/" @click="onClick" />
+	<!-- @vue-expect-error no member takes it: the component member falls through to an `<a>` -->
+	<IsWithComponent anything="x" />
+	<!-- @vue-expect-error -->
 	<IsWithComponent :href="1" />
 	<IsWithComponent v-bind="{ replace: 'x' }" />
 	<IsWithComponent v-bind="{ to: 1 }" />

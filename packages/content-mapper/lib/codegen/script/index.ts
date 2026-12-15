@@ -182,12 +182,13 @@ function* generateWorker(
 	// Vue's Vapor component type has no props parameter to infer type parameters from, so a generic Vapor component
 	// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
 	const isGenericVapor = !!scriptSetup && isGeneric(options, scriptSetup) && isVaporComponent(options);
-	// a component that types the attributes falling through to its root says so: another takes any attribute and
-	// listener besides its props (`__VLS_Attrs`)
-	// A component also names what its attributes fall through to (`__VLS_fallthrough`), which is followed level by
-	// level by what reads them. A generic component names it in what its setup returns (`__VLS_ft`), with its type
-	// parameters. With `<script>` and `<script setup>` the default export is at the top level and the template in the
-	// setup function, whose types the top level does not see: the component the setup function returns names it there.
+	// A component names what its attributes fall through to (`__VLS_fallthrough`; `never` when nothing receives
+	// them), which is followed level by level by what reads them, and says with it that it takes no other attribute
+	// (`__fallthroughAttributes`). One that does not know where they go names nothing, and takes any attribute and
+	// listener besides its props (`__VLS_Attrs`). A generic component names it in what its setup returns (`__VLS_ft`),
+	// with its type parameters. With `<script>` and `<script setup>` the default export is at the top level and the
+	// template in the setup function, whose types the top level does not see: the component the setup function
+	// returns names it there.
 	const isGenericSetup = !!scriptSetup && isGeneric(options, scriptSetup);
 	// With it, in the required mode, the names that the user of the component must write.
 	// The link is a type of its own that the component refers to by name. Written out in the type of the export, it
@@ -207,10 +208,10 @@ function* generateWorker(
 	const linkInSetup = hasLink && !isGenericSetup && !!script && !!scriptRanges && !!scriptSetup && !!scriptSetupRanges
 		&& typeof script.src !== 'object';
 	const exportType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
-		vueCompilerOptions.fallthroughAttributes
+		hasLink
 			? ` & { readonly __fallthroughAttributes?: true${
 				// a generic component looks the written names up in its own signature, and takes them as an argument
-				hasLink && isGenericSetup ? `; __VLS_written: true` : ``} }`
+				isGenericSetup ? `; __VLS_written: true` : ``} }`
 			: ``
 	}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`;
 	let exportExpression = asType(exportType, options.scriptLang);

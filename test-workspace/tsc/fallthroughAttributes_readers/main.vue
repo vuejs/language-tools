@@ -6,10 +6,11 @@ import DeclaresPropsWithFallthrough from './declares-props-with-fallthrough.vue'
 
 <template>
 	<DeclaresPropsOf label="x" type="submit" />
-	<!-- `ComponentProps` of `button.vue` is what it declares: `type` is an attribute this component does not check -->
+	<!-- @vue-expect-error `ComponentProps` of `button.vue` is what it declares: `type` is looked up through the root -->
 	<DeclaresPropsOf :type="1" />
 	<!-- @vue-expect-error -->
 	<DeclaresPropsOf :label="1" />
+	<!-- @vue-expect-error -->
 	<DeclaresPropsOf nope="x" />
 
 	<DeclaresPropsOfOpted label="x" type="submit" />
@@ -25,5 +26,6 @@ import DeclaresPropsWithFallthrough from './declares-props-with-fallthrough.vue'
 	<DeclaresPropsWithFallthrough :type="1" />
 	<!-- @vue-expect-error -->
 	<DeclaresPropsWithFallthrough :label="1" />
+	<!-- @vue-expect-error -->
 	<DeclaresPropsWithFallthrough nope="x" />
 </template>

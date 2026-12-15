@@ -389,8 +389,12 @@ declare global {
 	type __VLS_FtExtraInOf<S, U> = [U] extends [never] ? {} : S extends { __VLS_ft: infer F } ? __VLS_FtPick<F, U> : {};
 	type __VLS_FtMissing<N> = [N] extends [never] ? {} : { [K in N & string]: unknown };
 	// Names that are not literals are no names, and nothing is looked up: `string`, or `any`, which TypeScript puts
-	// for the type parameters of a generic component when it matches its signature, as `ReturnType` does.
-	type __VLS_FtPick<F, N> = [N] extends [never] ? {} : string extends N ? {} : __VLS_FtLevel<F, N>;
+	// for the type parameters of a generic component when it matches its signature, as `ReturnType` does. A component
+	// whose attributes fall through to nothing (`never`) takes none of the names.
+	type __VLS_FtPick<F, N> = [N] extends [never] ? {}
+		: string extends N ? {}
+		: [F] extends [never] ? {}
+		: __VLS_FtLevel<F, N>;
 	// Distributes over the members of `C`, of which one renders: an attribute fits one that declares its name. Several
 	// receivers that all get the attributes (`__VLS_ftAll`) are each looked up, and the attribute must fit all of them.
 	// Each question costs 8 to 25 instantiations per level and per distinct set of names (measured), so a level asks

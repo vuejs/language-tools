@@ -3,16 +3,41 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { inferFallthroughTargets } from '../../component-meta/lib/inferComponentTypes.js';
+import { resolveVueCompilerOptions } from '../lib/options/compilerOptions.js';
 import { generate, repositoryRoot } from './utils.ts';
 
 // A component whose attributes fall through names what receives them, and that link is followed level by level.
 // The generated code that names it refers to types of other scopes (the template, the setup function, the block of
 // a `v-if` branch); a name that does not resolve there is `any` without a diagnostic, and with it every attribute
-// is accepted. So for every component of the corpus that opts in: the type of the component has the link exactly
-// when its generated code writes one, and no target of the link is `any`, at any level.
+// is accepted. So for every component of the corpus: the type of the component has the link exactly when its
+// generated code writes one that names a receiver, and no target of the link is `any`, at any level.
 const corpusRoot = path.join(repositoryRoot, 'test-workspace/tsc');
-const optInRE = /<!--\s*@fallthroughAttributes\s+true\s*-->/;
-const linkRE = /\b__VLS_(?:fallthrough|ft): /;
+// not `never`, which a component that nothing receives the attributes of writes: it has no target; and not the
+// lookup types of a generic component, which read the link (`infer`)
+const linkRE = /\b__VLS_(?:fallthrough|ft): (?!never\b|infer\b)/;
+
+/**
+ * Components whose root is a component of type `any` (not declared, or declared so): the target is `any` by the type
+ * of the root, not by a name of the generated code that does not resolve. Each must have exactly that problem.
+ */
+const anyRoots = [
+	'#2157/main.vue',
+	'#2225/main.vue',
+	'#2554/main.vue',
+	'#2586/main.vue',
+	'#2646/main.vue',
+	'#2691/main.vue',
+	'#3121/main.vue',
+	'#3539/main.vue',
+	'#5840/main.vue',
+	'#5899/main.vue',
+	'#625/main.vue',
+	'unknownComponent/main.vue',
+];
+/** Components whose only root is the component itself, by its name: the link is written, and names nothing. */
+const selfRoots = [
+	'defineOptions/child.vue',
+];
 
 /** Known wrong: each fails until its link is right. [path under test-workspace/tsc, what is wrong] */
 const openBugs: [file: string, bug: string][] = [
@@ -25,13 +50,21 @@ const openBugs: [file: string, bug: string][] = [
 
 let problems: Map<string, string[]> | undefined;
 
-test('the fallthrough link of every component that opts in', async () => {
+test('the fallthrough link of every component', async () => {
 	problems = await collectProblems();
-	const open = new Set<string>(openBugs.map(([file]) => file));
+	const listed = new Set<string>([...openBugs.map(([file]) => file), ...anyRoots, ...selfRoots]);
 	assert.deepStrictEqual(
-		Object.fromEntries([...problems].filter(([file, list]) => list.length && !open.has(file))),
+		Object.fromEntries([...problems].filter(([file, list]) => list.length && !listed.has(file))),
 		{},
 	);
+	for (const file of anyRoots) {
+		assert.deepStrictEqual(problems.get(file), ['target 0 is any'], file);
+	}
+	for (const file of selfRoots) {
+		assert.deepStrictEqual(problems.get(file), ['the link is written and not found'], file);
+	}
+	// the components of the corpus, but for the few that are in no project
+	assert.ok(problems.size > 700, `${problems.size} components`);
 	// the shapes whose link was `any` once are in the corpus
 	for (
 		const file of [
@@ -63,15 +96,27 @@ async function collectProblems() {
 		...await import('typescript/async'),
 	};
 	const isAny = (type: { flags: number }) => !!(type.flags & ts.TypeFlags.Any);
-	// the projects that have a component that opts in, with these components
+	// the projects with their components
 	const projects = new Map<string, string[]>();
+	const options = new Map<string, ReturnType<typeof resolveVueCompilerOptions>>();
 	for (const projectName of fs.readdirSync(corpusRoot).sort()) {
 		const projectRoot = path.join(corpusRoot, projectName);
-		if (!fs.existsSync(path.join(projectRoot, 'tsconfig.json'))) {
+		const configFileName = path.join(projectRoot, 'tsconfig.json');
+		if (!fs.existsSync(configFileName)) {
 			continue;
 		}
+		// the options of the project, as `generatedNames.spec.ts` reads them: a `tsconfig.json` may have comments
+		const config = fs.readFileSync(configFileName, 'utf8').replace(/^\s*\/\/.*$/gm, '');
+		options.set(
+			`${corpusRoot.replaceAll('\\', '/')}/${projectName}/tsconfig.json`,
+			resolveVueCompilerOptions(
+				fileName => fs.existsSync(fileName) ? fs.readFileSync(fileName, 'utf8') : undefined,
+				projectRoot,
+				{ target: 99, ...JSON.parse(config).contentMappers?.[0]?.options },
+			),
+		);
 		const files = fs.readdirSync(projectRoot, { recursive: true, encoding: 'utf8' })
-			.filter(file => file.endsWith('.vue') && optInRE.test(fs.readFileSync(path.join(projectRoot, file), 'utf8')))
+			.filter(file => file.endsWith('.vue'))
 			.map(file => `${projectName}/${file.replaceAll('\\', '/')}`)
 			.sort();
 		if (files.length) {
@@ -88,8 +133,14 @@ async function collectProblems() {
 			const { checker } = snapshot.getConfiguredProject(tsconfig)!;
 			for (const file of files) {
 				const fileName = `${corpusRoot.replaceAll('\\', '/')}/${file}`;
-				const writesLink = linkRE.test(generate(fileName, fs.readFileSync(fileName, 'utf8')).text);
 				const moduleSymbol = await checker.getSymbolOfSourceFile(fileName);
+				// a file that the project does not include
+				if (!moduleSymbol) {
+					continue;
+				}
+				const writesLink = linkRE.test(
+					generate(fileName, fs.readFileSync(fileName, 'utf8'), options.get(tsconfig)).text,
+				);
 				const component = (await checker.getExportsOfModule(moduleSymbol!)).find(e => e.name === 'default');
 				const targets = await inferFallthroughTargets(checker, await checker.getTypeOfSymbol(component!));
 				result.set(file, [
