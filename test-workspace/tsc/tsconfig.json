@@ -692,6 +692,9 @@
 			"path": "./_failed_fragment_props/tsconfig.json"
 		},
 		{
+			"path": "./_failed_modelUpdateListener/tsconfig.json"
+		},
+		{
 			"path": "./_failed_noPropertyAccessFromIndexSignature/tsconfig.json"
 		},
 		{

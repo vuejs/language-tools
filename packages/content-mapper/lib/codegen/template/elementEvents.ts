@@ -155,7 +155,17 @@ export function* generateElementEvents(
 				);
 			}
 			else {
-				yield `'${propName}': `;
+				// the key of the update listener is reported on `v-model` or its argument: a component without the
+				// listener's prop or event rejects it
+				const boundary = yield* Boundary.start(
+					options.template,
+					offset ?? prop.loc.start.offset,
+					prop.arg?.loc.end.offset ?? prop.loc.start.offset + 'v-model'.length,
+					{ features: 0 },
+				);
+				yield `'${propName}'`;
+				yield boundary.end();
+				yield `: `;
 				yield* generateModelEventExpression(options, ctx, prop, argsType);
 			}
 			yield `,${newLine}`;
