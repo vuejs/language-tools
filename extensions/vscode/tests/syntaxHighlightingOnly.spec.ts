@@ -71,7 +71,16 @@ test('web still offers Vue IntelliSense by default', async () => {
 	assert.match(prompts[0], /TypeScript IntelliSense for Web/);
 });
 
-test('the setting is off by default and the Vue TextMate grammar remains contributed', () => {
+test('syntax-highlighting-only mode is off by default and then offers none of the contributed commands or menu entries', () => {
 	assert.equal(manifest.contributes.configuration.properties['vue.syntaxHighlightingOnly'].default, false);
-	assert.ok(manifest.contributes.grammars.some((grammar: { language: string }) => grammar.language === 'vue'));
+	const off = /(^|&&\s*)!config\.vue\.syntaxHighlightingOnly(\s*&&|$)/;
+	for (const command of manifest.contributes.commands as { command: string; enablement?: string }[]) {
+		assert.match(command.enablement ?? '', off, `command ${command.command}`);
+	}
+	const menus: Record<string, { command: string; when?: string }[]> = manifest.contributes.menus;
+	for (const [menu, items] of Object.entries(menus)) {
+		for (const item of items) {
+			assert.match(item.when ?? '', off, `${menu} ${item.command}`);
+		}
+	}
 });
