@@ -10,6 +10,9 @@ import EmitsWrapper from './emits-wrapper.vue';
 import NoInherit from './no-inherit.vue';
 import NoTemplate from './no-template.vue';
 import OptionsSetupContext from './options-setup-context.vue';
+import OverFunctional from './over-functional.vue';
+import OverPlain from './over-plain.vue';
+import OverUntyped from './over-untyped.vue';
 import OptionsThisAttrs from './options-this-attrs.vue';
 import SeveralRoots from './several-roots.vue';
 import SlotRoot from './slot-root.vue';
@@ -33,6 +36,16 @@ function onPick(_n: number) {}
 	<OptionsThisAttrs :label="1" />
 	<!-- @vue-expect-error -->
 	<NoTemplate :label="1" />
+
+	<!-- a root that is a function takes its props, and any attribute besides them: nothing says where they go -->
+	<OverFunctional :size="1" anything="x" @pick="onPick" />
+	<!-- @vue-expect-error -->
+	<OverFunctional :size="'x'" />
+	<OverPlain :size="1" anything="x" />
+	<!-- @vue-expect-error -->
+	<OverPlain :size="'x'" />
+	<!-- a root of type `any` tells nothing -->
+	<OverUntyped anything="x" :size="'x'" />
 
 	<!-- nothing receives the attributes, and every read of them is in view: Vue warns, or drops them -->
 	<!-- @vue-expect-error -->

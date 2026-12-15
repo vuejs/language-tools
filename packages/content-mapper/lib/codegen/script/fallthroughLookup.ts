@@ -12,6 +12,6 @@ export const fallthroughLookup: Record<string, string> = {
 	__VLS_FtLevelInLocal: "type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtRestLocal<C, Exclude<N, keyof P>> : never",
 	__VLS_FtTakeLocal: "type __VLS_FtTakeLocal<P, K extends keyof P> = { [X in K]?: P[X] }",
 	__VLS_FtRestLocal: "type __VLS_FtRestLocal<C, N> = [N] extends [never] ? {} : C extends { __VLS_fallthrough: infer F } ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : C extends { __ctx?: { __VLS_ft: infer F } } ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : __VLS_FtLastLocal<C, N>",
-	__VLS_FtLastLocal: "type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {} : C extends { __VLS_ftOpen: true } ? { [K in N & string]?: unknown } : C extends new(...args: any) => any ? [C] extends [{ readonly __fallthroughAttributes?: true }] ? {} : { [K in N & string]?: unknown } : {}",
+	__VLS_FtLastLocal: "type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? { [K in N & string]?: unknown } : C extends { __VLS_ftOpen: true } ? { [K in N & string]?: unknown } : C extends new(...args: any) => any ? [C] extends [{ readonly __fallthroughAttributes?: true }] ? {} : { [K in N & string]?: unknown } : {}",
 	__VLS_FtPropsLocal: "type __VLS_FtPropsLocal<C> = C extends { __ctx?: { props?: infer P } } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {}",
 };

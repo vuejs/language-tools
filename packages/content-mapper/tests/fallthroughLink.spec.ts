@@ -17,21 +17,19 @@ const corpusRoot = path.join(repositoryRoot, 'test-workspace/tsc');
 const linkRE = /\b__VLS_(?:fallthrough|ft): (?!never\b|infer\b)/;
 
 /**
- * Components whose root is a component of type `any` (not declared, or declared so): the target is `any` by the type
- * of the root, not by a name of the generated code that does not resolve. Each must have exactly that problem.
+ * Components whose root is a tag that names nothing (which is reported there), `<component>` without `is`, or an
+ * import of type `any`, which the link names by itself: the target is `any` by the type of the root, not by a name of
+ * the generated code that does not resolve, and takes any attribute. Each must have exactly that problem. A root that
+ * is a binding or a registered component of type `any`, or a function (a functional component), is plain data.
  */
 const anyRoots = [
-	'#2157/main.vue',
 	'#2225/main.vue',
-	'#2554/main.vue',
-	'#2586/main.vue',
 	'#2646/main.vue',
-	'#2691/main.vue',
 	'#3121/main.vue',
 	'#3539/main.vue',
 	'#5840/main.vue',
 	'#5899/main.vue',
-	'#625/main.vue',
+	'fallthroughAttributes_unseen/over-untyped.vue',
 	'unknownComponent/main.vue',
 ];
 /** Components whose only root is the component itself, by its name: the link is written, and names nothing. */

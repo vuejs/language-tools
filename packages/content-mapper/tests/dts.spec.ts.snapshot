@@ -152,7 +152,9 @@ type __VLS_FtRestLocal<C, N> = [N] extends [never] ? {} : C extends {
         __VLS_ft: infer F;
     };
 } ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : __VLS_FtLastLocal<C, N>;
-type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {} : C extends {
+type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
+    [K in N & string]?: unknown;
+} : C extends {
     __VLS_ftOpen: true;
 } ? {
     [K in N & string]?: unknown;
@@ -524,7 +526,9 @@ type __VLS_FtRestLocal<C, N> = [N] extends [never] ? {} : C extends {
         __VLS_ft: infer F;
     };
 } ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : __VLS_FtLastLocal<C, N>;
-type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {} : C extends {
+type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
+    [K in N & string]?: unknown;
+} : C extends {
     __VLS_ftOpen: true;
 } ? {
     [K in N & string]?: unknown;
@@ -1712,7 +1716,9 @@ type __VLS_FtRestLocal<C, N> = [N] extends [never] ? {} : C extends {
         __VLS_ft: infer F;
     };
 } ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : __VLS_FtLastLocal<C, N>;
-type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {} : C extends {
+type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
+    [K in N & string]?: unknown;
+} : C extends {
     __VLS_ftOpen: true;
 } ? {
     [K in N & string]?: unknown;
