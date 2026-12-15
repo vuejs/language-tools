@@ -295,6 +295,36 @@ declare global {
 			};
 		})
 		& __VLS_DeclaresAttrs;
+	// What the attributes of a component fall through to is named by the component (`__VLS_fallthrough`; a generic
+	// component in the context its call returns, `__ctx.__VLS_ft`), and followed level by level by what reads them.
+	// A target is one of:
+	// - a component as it is, which the declaration names by its import: its props, and its own link;
+	// - the result of the call of a generic component, with the type arguments that call inferred, and its link;
+	// - plain data, which a declaration file prints: a function of the props, with the link of what it stands for
+	//   (`__VLS_fallthrough`), or the mark of what takes any attribute (`__VLS_ftOpen`).
+	// Of a union of targets one renders. Several receivers that all get the attributes are `{ __VLS_ftAll: [...] }`.
+	//
+	// What the template passes out for a root that is an import of type `N`: nothing when the import is a
+	// constructor, which the declaration names (`Extract<typeof Import, new (...args: any) => any>`); else the target.
+	type __VLS_FtCallOf<C, V, N> = [N] extends [new(...args: any) => any] ? never : __VLS_FtTarget<C, V>;
+	// The target that a root of type `C` whose call returns `V` is:
+	// - several possible components (`<component :is>` of a union): each by itself, with its own props; a call of
+	//   the union has one result for all of them, which pairs with none;
+	// - one constructor: the props of its call;
+	// - a function (a generic component): the result of its call as it is. Reduced to its props it would be
+	//   evaluated again for every instantiation of a generic component that falls through to it.
+	type __VLS_FtTarget<C, V> = true extends __VLS_IsUnion<C> ? (C extends any ? __VLS_FtPlain<C> : never)
+		: C extends new(...args: any) => any
+			? V extends { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C> : never
+		: V & ([C] extends [{ __VLS_fallthrough: infer F }] ? { __ctx?: { __VLS_ft: F } } : __VLS_FtOpen<C>);
+	// no helper type stays in what is passed out: an element as a component is a function of its attributes
+	type __VLS_FtPlain<C> = C extends new(...args: any) => { $props: infer P } ? ((props: P) => void) & __VLS_FtLink<C>
+		: C extends (...args: any) => { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C>
+		: C extends (props: infer P, ...args: any) => any ? ((props: P) => void) & __VLS_FtLink<C>
+		: C extends __VLS_DeclaresAttrs ? C
+		: C & { __VLS_ftOpen: true };
+	type __VLS_FtLink<C> = [C] extends [{ __VLS_fallthrough: infer F }] ? { __VLS_fallthrough: F } : __VLS_FtOpen<C>;
+	type __VLS_FtOpen<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : { __VLS_ftOpen: true };
 	type __VLS_Camelize<S extends string> = S extends `${infer Head}-${infer Tail}`
 		? `${Head}${__VLS_Camelize<Capitalize<Tail>>}`
 		: S;

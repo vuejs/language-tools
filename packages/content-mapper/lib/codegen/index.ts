@@ -165,6 +165,24 @@ function useCodegen(
 				name: outlet.expVar && `NonNullable<typeof ${outlet.expVar}>`,
 			};
 		},
+		fallthroughTargetType() {
+			const targets = [...getTemplateVars()?.fallthroughTargets ?? []];
+			return targets.length ? `[${targets.map(([type]) => type).join(`, `)}]` : undefined;
+		},
+		fallthroughLinkType(passedOut) {
+			// Of the roots of the template one renders: alternatives, a union. Each element that binds `$attrs` receives
+			// the attributes besides: with several receivers, they must fit all of them.
+			const targets = [...getTemplateVars()?.fallthroughTargets ?? []].map(([, { root, name }], i) => ({
+				root,
+				type: `${name ? `${name} | ` : ``}${passedOut}[${i}]`,
+			}));
+			const roots = targets.filter(({ root }) => root).map(({ type }) => type);
+			const receivers = [
+				...roots.length ? [roots.join(` | `)] : [],
+				...targets.filter(({ root }) => !root).map(({ type }) => type),
+			];
+			return receivers.length > 1 ? `{ __VLS_ftAll: [${receivers.join(`, `)}] }` : receivers[0];
+		},
 		fallthroughAttrsType() {
 			const attrTypes = [...getTemplateVars()?.inheritedAttrTypes ?? []];
 			return attrTypes.length ? attrTypes.join(` & `) : undefined;
@@ -218,6 +236,7 @@ function useCodegen(
 			setupRefs: getSetupRefs(),
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
+			importBindings: analysis.getImportBindings(),
 			localDirectives: getLocalDirectives(),
 			optionDirectives: getOptionDirectives().keys,
 			dotValueBindings: getDotValueBindings(),
@@ -266,6 +285,7 @@ function useCodegen(
 				templateDollars: slots.templateDollars(),
 				componentOptions: slots.componentOptions(),
 				fallthroughProps: slots.fallthroughProps(),
+				fallthroughLink: slots.fallthroughLink(),
 				setupBody: slots.setupBody(),
 				props: slots.props(),
 				emits: slots.emits(),

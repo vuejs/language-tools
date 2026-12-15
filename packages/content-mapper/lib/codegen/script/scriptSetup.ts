@@ -237,6 +237,10 @@ export function* generateGeneric(
 	yield `	emit: `;
 	yield* emitTypes.length ? intersectTypes(emitTypes) : [`{}`];
 	yield endOfLine;
+	// what the attributes of the component fall through to, with the type parameters of the component
+	if (options.slots.fallthroughLink.length) {
+		yield `	__VLS_ft: ${options.slots.fallthroughLink.join(` | `)}${endOfLine}`;
+	}
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {

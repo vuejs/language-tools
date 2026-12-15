@@ -10,6 +10,7 @@ import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 const fixture = 'tsc/fallthroughAttributes_library';
 /** The users of the library that are checked against its declarations. */
 const users = ['main.vue', 'consumer.ts'];
+let unresolvedNames: string[] | undefined;
 
 test('fallthrough attributes of a library through its declarations', () => {
 	// inside the test workspace, so that `vue` and the content mapper resolve as they do for the fixture
@@ -30,6 +31,12 @@ test('fallthrough attributes of a library through its declarations', () => {
 		assert.strictEqual(compile(libraryConfig, '--runExternalCode'), '');
 
 		const packageDirectory = path.join(directory, 'package');
+		// A component names what its attributes fall through to. A root that is an import is named by it: the declaration
+		// has neither the props of the root nor a type that the file of the root does not export.
+		assert.match(
+			fs.readFileSync(path.join(packageDirectory, 'lib/WImport.d.vue.ts'), 'utf8'),
+			/__VLS_fallthrough: Extract<typeof Base, new \(\.\.\.args: any\) => any> \| /,
+		);
 		for (const user of users) {
 			fs.copyFileSync(path.join(repositoryRoot, 'test-workspace', fixture, user), path.join(packageDirectory, user));
 		}
@@ -57,10 +64,40 @@ test('fallthrough attributes of a library through its declarations', () => {
 			files: users.filter(user => user.endsWith('.ts')),
 		});
 		assert.strictEqual(compile(plainConfig), '');
+
+		// No declaration names a type of the generated code that it does not declare: such a name is `any` there without
+		// a diagnostic (`skipLibCheck`). Checked as sources, every name must resolve; the test below reads the result.
+		const declarations = fs.readdirSync(path.join(packageDirectory, 'lib')).filter(name => name.endsWith('.d.vue.ts'));
+		for (const name of declarations) {
+			fs.copyFileSync(
+				path.join(packageDirectory, 'lib', name),
+				path.join(packageDirectory, 'lib', name.slice(0, -'.d.vue.ts'.length) + '.check.ts'),
+			);
+		}
+		const checkConfig = path.join(packageDirectory, 'tsconfig.check.json');
+		writeJson(checkConfig, {
+			compilerOptions: {
+				noEmit: true,
+				skipLibCheck: true,
+				target: 'esnext',
+				module: 'esnext',
+				moduleResolution: 'bundler',
+			},
+			include: ['lib/*.check.ts'],
+		});
+		unresolvedNames = compile(checkConfig).split('\n').filter(line => /'__VLS_/.test(line))
+			.map(line => line.replace(/^.*?\/package\//, ''));
 	}
 	finally {
 		fs.rmSync(directory, { recursive: true, force: true });
 	}
+});
+
+// Known wrong: the declaration of a component of `<script>` and `<script setup>` names the type of the attributes
+// of its root (`__VLS_InheritedAttrs`), which is declared inside its setup function. The mark that says whether the
+// component declares its attributes is `any` with it, and so the component takes any attribute.
+test('open bug: no declaration of the library names a type it does not declare', { expectFailure: true }, () => {
+	assert.deepStrictEqual(unresolvedNames, []);
 });
 
 function compile(project: string, ...args: string[]) {

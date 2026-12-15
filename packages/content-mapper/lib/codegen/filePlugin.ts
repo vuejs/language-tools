@@ -118,7 +118,7 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 	>(
 		key: K,
 	) => computed(() => getPlugins().flatMap(plugin => (read(plugin, key) ?? []).map(toCodes)));
-	const textSlot = <K extends 'componentSlots' | 'fallthroughProps'>(key: K) =>
+	const textSlot = <K extends 'componentSlots' | 'fallthroughProps' | 'fallthroughLink'>(key: K) =>
 		computed(() => getPlugins().flatMap(plugin => [...read(plugin, key) ?? []]));
 	const getTemplateReads = computed(() => getPlugins().map(plugin => read(plugin, 'templateReads') ?? {}));
 	return {
@@ -187,6 +187,7 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 		exposedInstanceTypes: listSlot('exposedInstanceTypes'),
 		componentOptions: listSlot('componentOptions'),
 		fallthroughProps: textSlot('fallthroughProps'),
+		fallthroughLink: textSlot('fallthroughLink'),
 		elements: listSlot('elements'),
 		declarations: listSlot('declarations'),
 		exports: computed(() =>

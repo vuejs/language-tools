@@ -1,5 +1,6 @@
 const raw = {
 	export: '',
+	base: '',
 	components: '',
 	componentsOption: '',
 	ctx: '',
@@ -58,6 +59,8 @@ const raw = {
 	DeclaresAttrs: '',
 	ElementComponent: '',
 	ElementName: '',
+	FtCallOf: '',
+	FtTarget: '',
 	ElementsComponent: '',
 	EmitsToProps: '',
 	EventArgs: '',

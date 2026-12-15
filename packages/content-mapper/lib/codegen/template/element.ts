@@ -71,6 +71,8 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
+	// the import the tag resolved to: the name by which the declaration of this component can refer to its root
+	let importName: string | undefined;
 	const shouldInheritAttrs = hasVBindAttrs(options, node);
 	// The attributes that fall through to a `<component :is>` root are those of what it renders, as Vue's
 	// `resolveDynamicComponent` resolves its value. Elsewhere the value is taken as it is: checking the attributes of
@@ -130,6 +132,11 @@ export function* generateComponent(
 		// referencing it like a template expression keeps navigation and auto import support.
 		const matchedBinding = [...originalNames].find(name => options.setupBindings.has(name));
 		if (matchedBinding) {
+			// only an import: naming another binding would put its declaration, with its inferred type, into the
+			// declaration file
+			if (options.importBindings.has(matchedBinding)) {
+				importName = matchedBinding;
+			}
 			const camelizedTag = matchedBinding[0]! + tag.slice(1);
 			yield `const ${componentVar} = `;
 			yield* generateIdentifier(
@@ -321,6 +328,20 @@ export function* generateComponent(
 		else {
 			ctx.inheritedAttrTypes.add(`typeof ${getPropsVar()} & ${attrsType}`);
 		}
+		// A root that is an import is named by it where the component is declared: a declaration file keeps a written
+		// name, and prints an inferred type member by member. The template passes out only what a name cannot say: the
+		// call of a component that is not a constructor (a generic one, with the type arguments this call inferred).
+		// A `var`: the root may be in the block of a `v-if` branch, which the types of the template are outside of.
+		const targetVar = ctx.getInternalVariable();
+		yield* generateTypedVar('var', targetVar, options.scriptLang, function*() {
+			yield importName
+				? `${names.FtCallOf}<typeof ${componentVar}, typeof ${vnodeVar}, typeof ${importName}>`
+				: `${names.FtTarget}<typeof ${componentVar}, typeof ${vnodeVar}>`;
+		});
+		ctx.fallthroughTargets.set(`typeof ${targetVar}`, {
+			root: isFallthroughRoot(options, node),
+			name: importName && `Extract<typeof ${importName}, new (...args: any) => any>`,
+		});
 	}
 
 	yield* options.slots.elementEnd.get(node) ?? [];
@@ -422,6 +443,9 @@ export function* generateElement(
 
 	if (options.slots.fallthroughAttrs && hasVBindAttrs(options, node)) {
 		ctx.inheritedAttrTypes.add(`typeof ${names.intrinsics}.${node.tag}`);
+		ctx.fallthroughTargets.set(`((props: typeof ${names.intrinsics}.${node.tag}) => void)`, {
+			root: isFallthroughRoot(options, node),
+		});
 	}
 
 	yield* options.slots.elementEnd.get(node) ?? [];
@@ -499,8 +523,12 @@ function* generateFailedExpressions(
 	}
 }
 
+function isFallthroughRoot(options: TemplateCodegenOptions, node: CompilerDOM.ElementNode) {
+	return options.inheritAttrs && options.templateScope.singleRootNodes.has(node);
+}
+
 function hasVBindAttrs(options: TemplateCodegenOptions, node: CompilerDOM.ElementNode) {
-	return (options.inheritAttrs && options.templateScope.singleRootNodes.has(node))
+	return isFallthroughRoot(options, node)
 		|| node.props.some(prop =>
 			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
 			&& prop.name === 'bind'

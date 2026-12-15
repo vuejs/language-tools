@@ -182,6 +182,16 @@ function* generateWorker(
 	// a component whose props declare the attributes that fall through to its root says so: another takes any
 	// attribute and listener besides its props (`__VLS_Attrs`). The props of a generic component take them as they
 	// are; those of `defineComponent` drop an index signature, which a root that does not declare its attributes gives.
+	// A component also names what its attributes fall through to (`__VLS_fallthrough`), which is followed level by
+	// level by what reads them. A generic component names it in what its setup returns (`__VLS_ft`), with its type
+	// parameters. With `<script>` and `<script setup>` the default export is at the top level and the template in the
+	// setup function, whose types the top level does not see: the component the setup function returns names it there.
+	const isGenericSetup = !!scriptSetup && isGeneric(options, scriptSetup);
+	const link = options.slots.fallthroughLink.length
+		? `{ __VLS_fallthrough: ${options.slots.fallthroughLink.join(` | `)} }`
+		: undefined;
+	const linkInSetup = !!link && !isGenericSetup && !!script && !!scriptRanges && !!scriptSetup && !!scriptSetupRanges
+		&& typeof script.src !== 'object';
 	let exportExpression = asType(
 		`typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
 			vueCompilerOptions.fallthroughAttributes
@@ -191,7 +201,7 @@ function* generateWorker(
 						: `string extends keyof (${options.slots.fallthroughProps.join(` & `)}) ? false : true`
 				} }`
 				: ``
-		}`,
+		}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`,
 		options.scriptLang,
 	);
 
@@ -283,8 +293,11 @@ function* generateWorker(
 				scriptSetupRanges,
 				copies,
 				generateTemplate(options, selfType),
-				[`return `],
+				[linkInSetup ? `const ${names.base} = ` : `return `],
 			);
+			if (linkInSetup) {
+				yield `return ${asType(`typeof ${names.base} & ${link}`, options.scriptLang)}${endOfLine}`;
+			}
 			yield `})()${endOfLine}`;
 			yield* generateComponentDeclareEqual(options.ir, scriptSetup, names.export);
 			yield `await ${names.setup}${endOfLine}`;

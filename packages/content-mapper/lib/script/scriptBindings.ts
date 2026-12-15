@@ -8,6 +8,8 @@ export const enum BindingFlag {
 	// Imports and `let`/`var` bindings.
 	Variable,
 	Const = 1 << 1,
+	// An import (also a `Variable`): a name of the top level in every shape of the generated code.
+	Import = 1 << 2,
 }
 
 export function parseBindings(
@@ -45,18 +47,18 @@ export function parseBindings(
 				const { name, namedBindings } = node.importClause;
 
 				if (name) {
-					bindings.set(_getNodeText(name), BindingFlag.Variable);
+					bindings.set(_getNodeText(name), BindingFlag.Variable | BindingFlag.Import);
 				}
 				if (namedBindings) {
 					if (ts.isNamedImports(namedBindings)) {
 						for (const element of namedBindings.elements) {
 							if (!element.isTypeOnly) {
-								bindings.set(_getNodeText(element.name), BindingFlag.Variable);
+								bindings.set(_getNodeText(element.name), BindingFlag.Variable | BindingFlag.Import);
 							}
 						}
 					}
 					else {
-						bindings.set(_getNodeText(namedBindings.name), BindingFlag.Variable);
+						bindings.set(_getNodeText(namedBindings.name), BindingFlag.Variable | BindingFlag.Import);
 					}
 				}
 			}

@@ -14,6 +14,13 @@ export interface TemplateVars {
 	slotVars: ReadonlyMap<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>;
 	/** The types that the attributes that fall through to the root take. */
 	inheritedAttrTypes: ReadonlySet<string>;
+	/**
+	 * What the attributes that fall through are passed to, by the type the template passes out for it. `root`: a root
+	 * of the template, of which one renders (the branches of a `v-if` chain); otherwise an element that binds `$attrs`,
+	 * each of which receives the attributes. `name`: the type that names it where the component is declared, for a
+	 * root that is an import.
+	 */
+	fallthroughTargets: ReadonlyMap<string, { root: boolean; name?: string }>;
 }
 
 export interface TemplateCodegenOptions {
@@ -25,6 +32,8 @@ export interface TemplateCodegenOptions {
 	setupRefs: Set<string>;
 	setupConsts: Set<string>;
 	setupBindings: Set<string>;
+	// The setup bindings that are imports: names of the top level in every shape of the generated code.
+	importBindings: ReadonlySet<string>;
 	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
 	localDirectives: Set<string>;
 	// The keys of the `directives` option that template directives resolve to, by the name the template refers to them by.
@@ -62,6 +71,7 @@ function generate(options: TemplateCodegenOptions) {
 		componentInstanceVars: ctx.componentInstanceVars,
 		slotVars: ctx.slotVars,
 		inheritedAttrTypes: ctx.inheritedAttrTypes,
+		fallthroughTargets: ctx.fallthroughTargets,
 	};
 	return {
 		codes,

@@ -16,6 +16,8 @@ export interface ComponentSlots {
 	 * fall through to its root; the keys of its emit props are omitted from them.
 	 */
 	fallthroughProps: string[];
+	/** Types of what the attributes of the component fall through to, of which one renders. */
+	fallthroughLink: string[];
 }
 
 // Vue 3.6 compiles a Vapor SFC with a <script setup> (a template-only SFC has a virtual one) into a Vapor component.

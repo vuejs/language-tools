@@ -28,6 +28,82 @@ export async function inferComponentProps(
 	}
 }
 
+/** Where following the links of a component stops: more targets than a chain of components has. */
+const maxFallthroughTargets = 64;
+
+/**
+ * What the attributes of a component fall through to, nearest level first: each target with the type of its props.
+ * A component names what receives its attributes (`__VLS_fallthrough`; a generic one in the context its call
+ * returns, `__VLS_ft`), which may name its own in turn. Of the alternatives of a level (a union) one renders; several
+ * receivers (`__VLS_ftAll`) all get the attributes. Type checking never builds this list: a call site looks up the
+ * names it writes.
+ */
+export async function inferFallthroughTargets(
+	checker: Checker,
+	componentType: Type,
+	seen = new Set<Type>(),
+): Promise<{ target: Type; props: Type | undefined }[]> {
+	const result: { target: Type; props: Type | undefined }[] = [];
+	const link = await getFallthroughLink(checker, componentType);
+	for (const target of link ? await getFallthroughTargets(checker, link) : []) {
+		// a component that renders itself names itself
+		if (seen.has(target) || seen.size >= maxFallthroughTargets) {
+			continue;
+		}
+		seen.add(target);
+		result.push({
+			target,
+			props: await inferComponentProps(checker, target) ?? await findContextProperty(checker, target, 'props'),
+		});
+		result.push(...await inferFallthroughTargets(checker, target, seen));
+	}
+	return result;
+}
+
+async function getFallthroughLink(checker: Checker, type: Type) {
+	const link = await findProperty(checker, type, '__VLS_fallthrough');
+	if (link) {
+		return link;
+	}
+	for (const sig of await type.getCallSignatures()) {
+		const ofCall = await findContextProperty(checker, await sig.getReturnType(), '__VLS_ft');
+		if (ofCall) {
+			return ofCall;
+		}
+	}
+	return await findContextProperty(checker, type, '__VLS_ft');
+}
+
+async function findContextProperty(checker: Checker, type: Type, property: string) {
+	const ctx = await findProperty(checker, type, '__ctx');
+	return ctx && await findProperty(checker, await checker.getNonNullableType(ctx), property);
+}
+
+/** The alternatives (a union) and the receivers (`__VLS_ftAll`) of a link, each by itself. */
+async function getFallthroughTargets(checker: Checker, type: Type): Promise<Type[]> {
+	if (type.isUnionType()) {
+		const targets: Type[] = [];
+		for (const member of await type.getTypes()) {
+			targets.push(...await getFallthroughTargets(checker, member));
+		}
+		return targets;
+	}
+	const all = await type.getProperty('__VLS_ftAll');
+	if (all) {
+		const receivers = await checker.getTypeOfSymbol(all);
+		const targets: Type[] = [];
+		for (let i = 0;; i++) {
+			const receiver = await receivers.getProperty(String(i));
+			if (!receiver) {
+				break;
+			}
+			targets.push(...await getFallthroughTargets(checker, await checker.getTypeOfSymbol(receiver)));
+		}
+		return targets;
+	}
+	return [type];
+}
+
 export async function inferComponentSlots(
 	checker: Checker,
 	componentType: Type,

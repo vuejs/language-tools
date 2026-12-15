@@ -86,6 +86,16 @@ export function createScriptAnalysis(
 
 	const getSetupBindings = computedSet(() => new Set(getBindingFlags().keys()));
 
+	const getImportBindings = computedSet(() => {
+		const names = new Set<string>();
+		for (const [name, flags] of getBindingFlags()) {
+			if (flags & BindingFlag.Import) {
+				names.add(name);
+			}
+		}
+		return names;
+	});
+
 	const getSetupConsts = computedSet(() => {
 		const names = new Set<string>();
 		for (const [name, flags] of getBindingFlags()) {
@@ -312,6 +322,7 @@ export function createScriptAnalysis(
 		getScriptRanges,
 		getScriptSetupRanges,
 		getBindingFlags,
+		getImportBindings,
 		getSetupBindings,
 		getSetupConsts,
 		getSetupRefs,
