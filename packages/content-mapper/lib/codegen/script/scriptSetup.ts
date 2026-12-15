@@ -32,7 +32,7 @@ export interface ScriptSetupSlots {
 	/** Object types intersected into what a generic component exposes, after the types of its `defineExpose`. */
 	exposedInstanceTypes: (readonly TsCode[])[];
 	/** Type parameters of the component, after those of its `generic` attribute; with one, the component is generic. */
-	generic: (readonly TsCode[])[];
+	generic: string[];
 	/** Object types intersected into the slots of the component, e.g. what `defineSlots` declares; else any slot. */
 	componentSlots: string[];
 }
@@ -130,22 +130,32 @@ export function isGeneric(options: ScriptCodegenOptions, scriptSetup: IRScriptSe
 		|| (options.vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
 }
 
-function* generatePluginTypeParameters(options: ScriptCodegenOptions): Generator<TsCode> {
-	for (const parameter of options.slots.generic) {
-		yield* parameter;
-		yield `,`;
-	}
+/** The type parameters of the component and `more` as the list of a function, which repeats those of setup as text. */
+function getTypeParameterList(options: ScriptCodegenOptions, ...more: string[]) {
+	const list = [...options.typeParameters.map(({ declaration }) => declaration), ...more];
+	return list.length ? `<${list.join(`, `)},>` : ``;
 }
 
+/**
+ * A generic component: its setup as a function over the type parameters of the component, then the component as a
+ * function over them that reads what setup returns for them. The type parameters are written three times, as
+ * TypeScript has no way to pass on a type parameter list: on setup, where the code of setup reads them and the
+ * `generic` attribute maps to, and as text on the component and on the alias of what setup returns.
+ */
 export function* generateGeneric(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 	body: Iterable<TsCode>,
+	declare: (name: string) => Iterable<TsCode>,
 ): Generator<TsCode> {
 	const { generic } = scriptSetup;
-	yield `(`;
+	const { typeParameters } = options;
+	// `declare` maps both: the declaration emit errors of the component report on the first that has one, which
+	// is setup for a type of setup that the declaration cannot name
+	yield* declare(names.setup);
+	yield `async `;
 	if (typeof generic === 'object') {
 		const boundary = yield* Boundary.start(
 			options.ir,
@@ -158,23 +168,16 @@ export function* generateGeneric(
 		if (!generic.text.trimEnd().endsWith(`,`)) {
 			yield `,`;
 		}
-		yield* generatePluginTypeParameters(options);
+		for (const parameter of options.slots.generic) {
+			yield `${parameter},`;
+		}
 		yield `>`;
 		yield boundary.end();
 	}
 	else if (options.slots.generic.length) {
-		yield `<`;
-		yield* generatePluginTypeParameters(options);
-		yield `>`;
+		yield `<${options.slots.generic.map(parameter => `${parameter},`).join(``)}>`;
 	}
-	// not a name of the generated code: the code of setup may declare its own, which shadows it
-	yield `(${newLine}`
-		+ `	__VLS_props: NonNullable<Awaited<typeof ${names.setup}>>['props'],${newLine}`
-		+ `	${names.ctx}?: ${
-			ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>`)
-		},${newLine}`
-		+ `	${names.exposed}?: NonNullable<Awaited<typeof ${names.setup}>>['expose'],${newLine}`
-		+ `	${names.setup} = (async () => {${newLine}`;
+	yield `() => {${newLine}`;
 
 	yield* body;
 
@@ -239,11 +242,30 @@ export function* generateGeneric(
 	yield endOfLine;
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;
-	yield `})(),${newLine}`; // __VLS_setup = (async () => {
+	yield `}${endOfLine}`; // const __VLS_setup = async () => {
+
+	// What setup returns for the type parameters of the component. An alias, which TypeScript resolves once for each
+	// list of type arguments; `Awaited` in its place costs more than the rest of a component (measured).
+	const typeArguments = typeParameters.length ? `<${typeParameters.map(({ name }) => name).join(`, `)}>` : ``;
+	yield `type ${names.Setup}${
+		typeParameters.length ? `<${typeParameters.map(parameter => parameter.aliasDeclaration).join(`, `)}>` : ``
+	} = typeof ${names.setup}${typeArguments} extends () => Promise<infer R> ? R : never${endOfLine}`;
+	const setup = `${names.Setup}${typeArguments}`;
+
+	yield* declare(names.export);
+	yield `(`;
+	yield getTypeParameterList(options);
+	// not names of the generated code: the fourth is in the place where the component took its setup, which a call
+	// counts its arguments from
+	yield `(${newLine}`
+		+ `	__VLS_props: ${setup}['props'],${newLine}`
+		+ `	${names.ctx}?: ${ctx.localTypes.PrettifyLocal(`Pick<${setup}, 'attrs' | 'emit' | 'slots'>`)},${newLine}`
+		+ `	${names.exposed}?: ${setup}['expose'],${newLine}`
+		+ `	${names.setup}?: Promise<${setup}>,${newLine}`;
 	// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
 	// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
 	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${
-		ctx.localTypes.PrettifyLocal(`NonNullable<Awaited<typeof ${names.setup}>>`)
+		ctx.localTypes.PrettifyLocal(setup)
 	} }))${endOfLine}`;
 }
 

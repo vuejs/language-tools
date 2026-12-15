@@ -3,6 +3,7 @@ import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../m
 import { SpanMapFeature } from '../../protocol';
 import type { ScriptRanges } from '../../script/scriptRanges';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
+import type { TypeParameter } from '../../script/typeParameters';
 import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
 import { getDefaultTypesRoot } from '../../typesRoot';
 import { names } from '../names';
@@ -34,6 +35,8 @@ export interface ScriptCodegenOptions {
 	scriptLang: string;
 	scriptRanges: ScriptRanges | undefined;
 	scriptSetupRanges: ScriptSetupRanges | undefined;
+	/** The type parameters of the component of `<script setup>`: those of its `generic` attribute, then those of the codegen plugins. */
+	typeParameters: readonly TypeParameter[];
 	/** The names of the types that the code of the template declares. */
 	templateGeneratedTypes: ReadonlySet<string>;
 	/** The code of the template, in its scope. */
@@ -256,7 +259,6 @@ function* generateWorker(
 		// <script setup>
 		yield* generateMacros(options);
 		if (isGeneric(options, scriptSetup)) {
-			yield* generateComponentDeclareEqual(options.ir, scriptSetup, names.export);
 			yield* generateGeneric(
 				options,
 				ctx,
@@ -270,6 +272,7 @@ function* generateWorker(
 					copies,
 					generateTemplate(options, selfType),
 				),
+				name => generateComponentDeclareEqual(options.ir, scriptSetup, name),
 			);
 		}
 		else {
@@ -303,7 +306,6 @@ function* generateWorker(
 
 		if (isGeneric(options, scriptSetup)) {
 			yield* generateMacros(options);
-			yield* generateComponentDeclareEqual(options.ir, scriptSetup, names.export);
 			yield* generateGeneric(
 				options,
 				ctx,
@@ -317,6 +319,7 @@ function* generateWorker(
 					copies,
 					generateTemplate(options),
 				),
+				name => generateComponentDeclareEqual(options.ir, scriptSetup, name),
 			);
 		}
 		else {

@@ -1,6 +1,7 @@
 import { computed } from 'alien-signals';
 import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis';
 import type { VueSource } from '../ir/vueSource';
+import { parseTypeParameters } from '../script/typeParameters';
 import type { IR, TypeScript } from '../types';
 import { attribute, type FilePlugin, getPluginOfError, mergeSlots } from './filePlugin';
 import { createPluginNames, names } from './names';
@@ -233,6 +234,13 @@ function useCodegen(
 		});
 	});
 
+	// those of the `generic` attribute, then those of the codegen plugins
+	const getTypeParameters = computed(() => {
+		const generic = ir.scriptSetup?.generic;
+		return [...typeof generic === 'object' ? [generic.text] : [], ...slots.generic()]
+			.flatMap(list => parseTypeParameters(ts, list));
+	});
+
 	const getGeneratedScript = computed(() => {
 		return generateScript({
 			vueCompilerOptions: getResolvedOptions(),
@@ -251,6 +259,7 @@ function useCodegen(
 			scopeBindings: getScopeBindings(),
 			scriptRanges: getScriptRanges(),
 			scriptSetupRanges: getScriptSetupRanges(),
+			typeParameters: getTypeParameters(),
 			templateGeneratedTypes: getGeneratedTemplate()?.generatedTypes ?? new Set(),
 			templateCodes: getGeneratedTemplate()?.codes ?? [],
 			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],
