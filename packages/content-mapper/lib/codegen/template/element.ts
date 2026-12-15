@@ -14,7 +14,13 @@ import { generateStringLiteralKey } from '../writers/stringLiteralKey';
 import type { TemplateCode, TemplateCodegenContext } from './context';
 import { generateElementDirectives } from './elementDirectives';
 import { generateElementEvents } from './elementEvents';
-import { type FailedPropExpressions, generateElementProps } from './elementProps';
+import {
+	type FailedPropExpressions,
+	generateElementProps,
+	generateHyphenatedPropReferences,
+	generateOtherForms,
+	getWrittenNameForms,
+} from './elementProps';
 import type { TemplateCodegenOptions } from './index';
 import { generateIdentifier, generateInterpolation } from './interpolation';
 import { generatePropertyAccess } from './propertyAccess';
@@ -271,21 +277,31 @@ export function* generateComponent(
 	// The names of the attributes that the tag writes, as a union of literals: the component is asked for those it
 	// does not declare, by name. Names that only a type knows (a `v-bind` object, a dynamic argument) are read from
 	// another unmapped copy of the props.
-	const knownNames = [...new Set(writtenNames.filter(name => name !== undefined))];
-	const knownNamesType = knownNames.length ? knownNames.map(name => JSON.stringify(name)).join(` | `) : `never`;
-	// as a type, and as the argument that passes it
+	const { keys, otherForms, formsType: knownFormsType } = getWrittenNameForms(writtenNames);
+	const knownNamesType = keys.length ? keys.map(name => JSON.stringify(name)).join(` | `) : `never`;
+	// as types, and as the arguments that pass them
 	let writtenNamesType = knownNamesType;
-	let writtenNamesArg: string | undefined;
+	let formsType = knownFormsType;
+	let otherFormsType = otherForms.map(name => JSON.stringify(name)).join(` | `);
+	const writtenNamesArgs: string[] = [];
 	if (writtenNames.includes(undefined)) {
-		writtenNamesArg = ctx.getInternalVariable();
-		writtenNamesType = `typeof ${writtenNamesArg}`;
+		const namesVar = ctx.getInternalVariable();
+		const formsVar = ctx.getInternalVariable();
+		writtenNamesArgs.push(namesVar, formsVar);
+		writtenNamesType = `typeof ${namesVar}`;
+		formsType = `typeof ${formsVar}`;
+		otherFormsType = `Exclude<keyof ${formsType}, ${writtenNamesType}>`;
 		yield `// @ts-ignore${newLine}`;
-		yield `const ${writtenNamesArg} = ${names.ftNames}(${
+		yield `const ${namesVar} = ${names.ftNames}(${
 			asType(knownNamesType, options.scriptLang)
 		}, {${newLine}${propsStr}})${endOfLine}`;
+		yield `const ${formsVar} = ${names.ftForms}(${namesVar})${endOfLine}`;
 	}
-	else if (knownNames.length) {
-		writtenNamesArg = asType(knownNamesType, options.scriptLang);
+	else if (keys.length) {
+		writtenNamesArgs.push(asType(knownNamesType, options.scriptLang));
+		if (formsType) {
+			writtenNamesArgs.push(asType(formsType, options.scriptLang));
+		}
 	}
 	// What receives the attributes of the component is asked what it needs from whoever renders it and the tag does
 	// not write: its required props, and what its own root needs. Of those the component may not declare some: they
@@ -317,13 +333,15 @@ export function* generateComponent(
 	}
 	yield `// @ts-ignore${newLine}`;
 	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, ${instanceCode}${
-		writtenNamesArg ? `, ${writtenNamesArg}` : ``
+		writtenNamesArgs.map(arg => `, ${arg}`).join(``)
 	})${endOfLine}`;
 	if (needsVar) {
 		yield* generateTypedVar('var', needsVar, options.scriptLang, function*() {
 			// with an object of the names the tag writes
 			yield `${names.FtNeeds}<typeof ${componentVar}, typeof ${instanceCode}, ${
-				writtenNamesType === `never` ? `{}` : `Record<${writtenNamesType}, any>`
+				writtenNamesType === `never`
+					? `{}`
+					: `Record<${writtenNamesType}${otherFormsType ? ` | ${otherFormsType}` : ``}, any>`
 			}>`;
 		});
 		if (isRoot) {
@@ -371,13 +389,17 @@ export function* generateComponent(
 			)
 		},${newLine}`;
 	}
+	if (formsType) {
+		yield* generateOtherForms(options, props, `${names.FtGivenForms}<typeof ${componentVar}, ${otherFormsType}>`);
+	}
 	yield* propCodes;
 	yield `}`;
 	yield boundary2.end();
 	yield `, ...${names.functionalComponentArgsRest}(${functionalVar}${
-		writtenNamesArg ? `, ${writtenNamesArg}` : ``
+		writtenNamesArgs.map(arg => `, ${arg}`).join(``)
 	}))${endOfLine}`;
 	yield `void ${vnodeVar}${endOfLine}`;
+	yield* generateHyphenatedPropReferences(options, props, componentVar);
 
 	yield* generateFailedExpressions(options, ctx, failedPropExps);
 	yield* generateElementEvents(

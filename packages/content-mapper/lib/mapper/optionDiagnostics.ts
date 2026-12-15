@@ -31,6 +31,8 @@ const removedOptions: Record<string, string> = {
 	extensions: `Set \`extensions\` on the \`contentMappers\` entry instead.`,
 	fallthroughAttributes:
 		`The attributes that a component does not declare always fall through as in Vue and are checked against what receives them, so this option has no equivalent.`,
+	htmlAttributes:
+		`An attribute matches a declared prop in either form (\`aria-label\` or \`ariaLabel\`), and one that a component does not declare is checked against what receives it. To accept names that nothing declares, list them in \`dataAttributes\`.`,
 	skipTemplateCodegen: `The template is always generated and type-checked, so this option has no equivalent.`,
 	resolveStyleImports:
 		`Vue no longer reads CSS imports; \`<style module src>\` is always typed by importing its \`src\`, and CSS files are typed by CSS content mappers or declarations.`,
@@ -39,7 +41,7 @@ const removedOptions: Record<string, string> = {
 const formatMessage = `Option 'format' requires 'sfc', 'vitepress', 'petite-vue' or a format of a plugin.`;
 
 /** Resolved fields computed from other options (e.g. precompiled glob matchers or the template context set by `format: "petite-vue"`); not user-settable. */
-const derivedOptions = new Set(['isDataAttribute', 'isHtmlAttribute', 'globalTemplateContext']);
+const derivedOptions = new Set(['isDataAttribute', 'globalTemplateContext']);
 
 /**
  * Validates the mapper entry's `options` object and returns diagnostics for options the mapper does not

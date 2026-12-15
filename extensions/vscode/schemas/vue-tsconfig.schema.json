@@ -96,11 +96,6 @@
 					"default": ["data-*"],
 					"markdownDescription": "Attribute patterns allowed on native elements and components. Components still check the types of matching declared props."
 				},
-				"htmlAttributes": {
-					"type": "array",
-					"default": ["aria-*"],
-					"markdownDescription": "A glob matcher array that should always be recognizing as HTML Attributes rather than Component props. Attribute name will never convert to camelize case."
-				},
 				"optionsWrapper": {
 					"type": "array",
 					"default": [

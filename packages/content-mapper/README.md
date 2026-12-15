@@ -149,7 +149,6 @@ its `options` gets the same language server behavior.
 | `vapor` | `boolean` | `false` | Enable Vapor mode for all Vue SFCs. |
 | `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
 | `dataAttributes` | `string[]` | `["data-*"]` | Attribute patterns allowed on native elements and components. Components still check the types of matching declared props. |
-| `htmlAttributes` | `string[]` | `['aria-*']` | Patterns of attributes that are HTML attributes on a component: the name keeps its casing, and the attribute is accepted when the component does not declare it. A prop the component declares under that name is still checked. |
 | `resolveStyleClassNames` | `boolean \| 'scoped'` | `'scoped'` | Resolve class names in styles. |
 
 ### Comment options
@@ -168,6 +167,10 @@ in Vue, and is checked against what receives it there: the root of the template 
 that root when it is a component in turn. `<MyButton type="submit" />` is checked against the
 `<button>` that `MyButton` renders, and completion, hover and go to definition of `type` lead there.
 There is nothing to turn on.
+
+As in Vue, `aria-label` and `ariaLabel` are the same prop of a component, whichever of the two it
+declares. An element takes the name as it is written: `ariaLabel` on a component that passes its
+attributes to a `<button>` is an error, and `aria-label` is not.
 
 - When nothing receives the attributes (several roots, a `<slot>` or text as the root, or
   `inheritAttrs: false`, and no `$attrs`), an attribute the component does not declare is an error:

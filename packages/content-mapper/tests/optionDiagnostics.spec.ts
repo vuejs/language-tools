@@ -40,6 +40,15 @@ test('reports options removed in v4 with a migration hint', () => {
 			code: OptionDiagnosticCode.RemovedOption,
 		},
 	]);
+	assert.deepStrictEqual(
+		toOptionDiagnostics({ htmlAttributes: ['aria-*'] }).map(({ path, code }) => ({ path, code })),
+		[
+			{
+				path: ['htmlAttributes'],
+				code: OptionDiagnosticCode.RemovedOption,
+			},
+		],
+	);
 	assert.deepStrictEqual(toOptionDiagnostics({ skipTemplateCodegen: true }).map(({ path, code }) => ({ path, code })), [
 		{
 			path: ['skipTemplateCodegen'],

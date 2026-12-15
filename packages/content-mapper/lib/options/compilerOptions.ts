@@ -99,7 +99,6 @@ export class CompilerOptionsResolver {
 		};
 		// Compiling a glob costs far more than testing it, and codegen tests every prop against these
 		resolvedOptions.isDataAttribute = picomatch(resolvedOptions.dataAttributes);
-		resolvedOptions.isHtmlAttribute = picomatch(resolvedOptions.htmlAttributes);
 		resolvedOptions.macros = resolvePluginMacros(resolvedOptions);
 
 		return resolvedOptions;
@@ -221,7 +220,6 @@ export function getDefaultCompilerOptions(
 	typesRoot?: string,
 ): VueCompilerOptions {
 	const dataAttributes = ['data-*'];
-	const htmlAttributes = ['aria-*'];
 
 	return {
 		target,
@@ -246,9 +244,7 @@ export function getDefaultCompilerOptions(
 			'Suspense',
 		],
 		dataAttributes,
-		htmlAttributes,
 		isDataAttribute: picomatch(dataAttributes),
-		isHtmlAttribute: picomatch(htmlAttributes),
 		optionsWrapper: [`(await import('${lib}')).defineComponent(`, `)`],
 		macros: {
 			defineProps: ['defineProps'],

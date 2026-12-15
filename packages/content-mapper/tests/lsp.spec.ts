@@ -12,6 +12,8 @@ const cssModuleSrc = new LspDocument(path.join(workspace, 'CssModuleSrc.vue'));
 const runtimeProps = new LspDocument(path.join(workspace, 'RuntimeProps.vue'));
 const typeProps = new LspDocument(path.join(workspace, 'TypeProps.vue'));
 const propsParent = new LspDocument(path.join(workspace, 'PropsParent.vue'));
+const kebabProps = new LspDocument(path.join(workspace, 'KebabProps.vue'));
+const kebabPropsParent = new LspDocument(path.join(workspace, 'KebabPropsParent.vue'));
 const model = new LspDocument(path.join(workspace, 'Model.vue'));
 const modelParent = new LspDocument(path.join(workspace, 'ModelParent.vue'));
 const tagHighlights = new LspDocument(path.join(workspace, 'TagHighlights.vue'));
@@ -44,6 +46,8 @@ const documents = [
 	runtimeProps,
 	typeProps,
 	propsParent,
+	kebabProps,
+	kebabPropsParent,
 	model,
 	modelParent,
 	tagHighlights,
@@ -123,6 +127,11 @@ async function rename(doc: LspDocument, position: ReturnType<LspDocument['at']>)
 			edits.flatMap(edit => describe(doc, uri, edit.range).map(text => `${text} -> ${edit.newText}`))
 		)
 		.sort();
+}
+
+async function hover(doc: LspDocument, position: ReturnType<LspDocument['at']>) {
+	const result: any = await server.request('textDocument/hover', { textDocument: { uri: doc.uri }, position });
+	return /\(property\).*/.exec(JSON.stringify(result?.contents ?? '').replaceAll('\\n', '\n'))?.[0];
 }
 
 /** The positions of the additional edits of the `ref` completion at `position`, which imports it. */
@@ -328,6 +337,36 @@ test('runtime props link the declaration and the parent usages like type-based p
 		'1:14 aaaBbb -> NEW',
 		'PropsParent:2:16 aaaBbb -> NEW',
 	]);
+});
+
+test('a prop declared in kebab-case links the declaration and the parent usages in either form', async () => {
+	const usages = ['1:14 ccc-ddd', '2:14 cccDdd', '3:13 ccc-ddd'];
+	assert.deepStrictEqual(await references(kebabProps, kebabProps.at("'ccc-ddd'", 0, 1)), [
+		'1:15 ccc-ddd',
+		...usages.map(usage => `KebabPropsParent:${usage}`),
+	]);
+	// The camelized key of the usage is a property of its own for TypeScript, which leads to itself too.
+	for (
+		const [usage, self] of [[':ccc-ddd', '1:14 ccc-ddd'], [':cccDdd', '2:14 cccDdd'], [' ccc-ddd=', '3:13 ccc-ddd']]
+	) {
+		const position = kebabPropsParent.at(usage!, 0, 1);
+		assert.deepStrictEqual(await definition(kebabPropsParent, position), [self, "KebabProps:1:14 'ccc-ddd'"]);
+		assert.match(await hover(kebabPropsParent, position) ?? '', /^\(property\) .*: string/);
+	}
+	for (const usage of [':aaa-bbb', ':aaaBbb']) {
+		const position = propsParent.at(usage, 0, 1);
+		assert.match(await hover(propsParent, position) ?? '', /^\(property\) .*aaaBbb.*: string/);
+	}
+	// A rename edits the text it starts from, not the other form: a kebab-case usage is left out, as that of a camelCase
+	// prop is.
+	assert.deepStrictEqual(await rename(kebabProps, kebabProps.at("'ccc-ddd'", 0, 1)), ['1:15 ccc-ddd -> NEW']);
+	for (const usage of [':ccc-ddd', ' ccc-ddd=']) {
+		assert.deepStrictEqual(await rename(kebabPropsParent, kebabPropsParent.at(usage, 0, 1)), []);
+	}
+	assert.deepStrictEqual(await rename(kebabPropsParent, kebabPropsParent.at(':cccDdd', 0, 1)), [
+		'2:14 cccDdd -> NEW',
+	]);
+	assert.deepStrictEqual(await rename(propsParent, propsParent.at(':aaa-bbb', 0, 1)), []);
 });
 
 test('event props link the declaration and the parent listeners', async () => {

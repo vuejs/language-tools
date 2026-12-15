@@ -57,6 +57,20 @@ import SelfPasses from './self-passes.vue';
 	<!-- @vue-expect-error -->
 	<RegisteredName label="x" nope="x" />
 
+	<!-- a hyphenated name that goes round, and the declared props beside it -->
+	<SelfAlias :depth="1" aria-label="x" />
+	<!-- @vue-expect-error -->
+	<SelfAlias :depth="1" :aria-label="1" />
+	<!-- @vue-expect-error -->
+	<SelfAlias :depth="'x'" aria-label="x" />
+	<MutualA a="x" aria-label="x" />
+	<!-- @vue-expect-error -->
+	<MutualA :a="1" aria-label="x" />
+	<!-- @vue-expect-error -->
+	<SelfPasses :depth="1" aria-label="x" nope="x" />
+	<!-- @vue-expect-error -->
+	<OnlySelf :depth="1" aria-label="x" />
+
 	<!-- generic, itself by a relative import and by the name of its file -->
 	<GenericSelf item="a" :depth="1" />
 	<GenericSelf item="a" :depth="1" type="submit" />
