@@ -153,7 +153,15 @@ export function* generateElementEvents(
 				);
 			}
 			else {
-				yield `'${propName}': `;
+				const boundary = yield* Boundary.start(
+					'template',
+					offset ?? prop.loc.start.offset,
+					prop.arg?.loc.end.offset ?? prop.loc.start.offset + 'v-model'.length,
+					codeFeatures.verification,
+				);
+				yield `'${propName}'`;
+				yield boundary.end();
+				yield ': ';
 				yield* generateModelEventExpression(options, ctx, prop, argsType);
 			}
 			yield `,${newLine}`;
