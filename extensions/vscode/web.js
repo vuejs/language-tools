@@ -1,7 +1,7 @@
 const vscode = require('vscode');
 
 exports.activate = async function() {
-	if (!vscode.workspace.isTrusted) {
+	if (!vscode.workspace.isTrusted || vscode.workspace.getConfiguration('vue').get('syntaxHighlightingOnly')) {
 		return;
 	}
 	const tsWeb = vscode.extensions.getExtension('johnsoncodehk.vscode-typescript-web');
