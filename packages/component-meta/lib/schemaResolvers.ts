@@ -80,16 +80,16 @@ export function createSchemaResolvers(
 			}
 			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
 				for (const option of decl.initializer.properties) {
-					if (ts.isPropertyAssignment(option)) {
-						const key = option.name.getText();
-						if (key === 'default') {
-							const defaultExp = resolveDefaultOptionExpression(ts, option.initializer);
-							_default = printer.printNode(ts.EmitHint.Expression, defaultExp, decl.getSourceFile());
+					const key = option.name?.getText();
+					if (key === 'default') {
+						const defaultExp = resolveDefaultOptionExpression(ts, option);
+						if (defaultExp) {
+							_default = printer.printNode(ts.EmitHint.Unspecified, defaultExp, decl.getSourceFile());
 						}
-						else if (key === 'required') {
-							if (option.initializer.getText() === 'true') {
-								required = true;
-							}
+					}
+					else if (key === 'required' && ts.isPropertyAssignment(option)) {
+						if (option.initializer.getText() === 'true') {
+							required = true;
 						}
 					}
 				}
