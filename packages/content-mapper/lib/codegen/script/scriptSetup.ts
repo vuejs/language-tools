@@ -210,12 +210,6 @@ export function* generateGeneric(
 	if (emitProps) {
 		propTypes.push(emitProps);
 	}
-	// a declared prop is not also an attribute of the root, which would infer the type parameters against both
-	const declaredProps = propTypes.join(` & `);
-	for (const type of options.slots.fallthroughProps) {
-		propTypes.push(declaredProps ? ctx.localTypes.OmitEach(type, `keyof (${declaredProps})`) : type);
-	}
-
 	// a type alias, not a type literal in the assertion: with the literal, a setup binding whose type depends on the
 	// component itself makes the component's type circular
 	yield `type ${names.SetupResult} = {${newLine}`;

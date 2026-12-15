@@ -289,7 +289,6 @@ function useCodegen(
 				templateTypes: slots.templateTypes(),
 				templateDollars: slots.templateDollars(),
 				componentOptions: slots.componentOptions(),
-				fallthroughProps: slots.fallthroughProps(),
 				fallthroughLink: slots.fallthroughLink(),
 				fallthroughRequired: slots.fallthroughRequired(),
 				setupBody: slots.setupBody(),

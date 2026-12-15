@@ -11,11 +11,6 @@ import { type ComponentProps, getComponentEmits, getComponentProps, getExposeTyp
 export interface ComponentSlots {
 	/** Options of the component, after its props, e.g. `__typeEl: …`. */
 	componentOptions: (readonly TsCode[])[];
-	/**
-	 * Object types of the props that the component takes besides those that it declares, e.g. the attributes that
-	 * fall through to its root; the keys of its emit props are omitted from them.
-	 */
-	fallthroughProps: string[];
 	/** Types of what the attributes of the component fall through to, of which one renders. */
 	fallthroughLink: string[];
 	/** `checkRequiredFallthroughAttributes`: types of the names of the attributes that the user of the component must write. */
@@ -50,9 +45,8 @@ export function* generateComponent(
 		yield `setup: () => ({}),${newLine}`;
 	}
 
-	const emitOptionCodes = [...generateEmitsOption(options)];
-	yield* emitOptionCodes;
-	yield* generatePropsOption(options, ctx, !!emitOptionCodes.length);
+	yield* generateEmitsOption(options);
+	yield* generatePropsOption(options, ctx);
 
 	// without the option, a component takes any slot
 	const slotsType = getSlotsType(options);
@@ -99,17 +93,16 @@ function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> 
 function* generatePropsOption(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
-	hasEmitsOption: boolean,
 ): Generator<TsCode> {
 	const props = getComponentProps(options);
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !props.runtime.length
-		? [...generateTypePropsOption(options, ctx, hasEmitsOption)]
+		? [...generateTypePropsOption(options, ctx)]
 		: [];
 
 	// the instance type of a component gives the props that have defaults through the runtime option, also next to
 	// `__typeProps`
 	const runtimeCodes = props.defaults || !typeCodes.length
-		? [...generateRuntimePropsOption(options, ctx, props, hasEmitsOption, !!typeCodes.length)]
+		? [...generateRuntimePropsOption(options, ctx, props, !!typeCodes.length)]
 		: [];
 
 	if (typeCodes.length) {
@@ -127,11 +120,7 @@ function* generatePropsOption(
 function* generateTypePropsOption(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
-	hasEmitsOption: boolean,
 ): Generator<string> {
-	for (const type of options.slots.fallthroughProps) {
-		yield asType(omitDeclaredProps(options, ctx, type, hasEmitsOption), options.scriptLang);
-	}
 	if (ctx.generatedTypes.has(names.PublicProps)) {
 		yield asType(typeAliasRef(names.PublicProps, options.scriptLang), options.scriptLang);
 	}
@@ -141,17 +130,8 @@ function* generateRuntimePropsOption(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	{ types, runtime, defaults }: ComponentProps,
-	hasEmitsOption: boolean,
 	hasTypeProps: boolean,
 ): Generator<string | readonly TsCode[]> {
-	for (const type of hasTypeProps ? [] : options.slots.fallthroughProps) {
-		const propsType = ctx.localTypes.TypePropsToOption(
-			`${names.PickNotAny}<${
-				ctx.localTypes.OmitIndexSignature(omitDeclaredProps(options, ctx, type, hasEmitsOption))
-			}, {}>`,
-		);
-		yield asType(propsType, options.scriptLang);
-	}
 	// the runtime options alone type the props of a 3.6 component, but not the props of types
 	if (
 		!hasTypeProps
@@ -171,19 +151,4 @@ function* generateRuntimePropsOption(
 			options.scriptLang,
 		);
 	}
-}
-
-// A declared prop or emit is not an attribute. Spread next to the declared props, an optional attribute of the same
-// name would widen the declared prop into a union of both types.
-function omitDeclaredProps(
-	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
-	type: string,
-	hasEmitsOption: boolean,
-) {
-	const declared = [
-		...hasEmitsOption ? [names.EmitProps] : [],
-		...ctx.generatedTypes.has(names.PublicProps) ? [names.PublicProps] : [],
-	].map(name => `keyof ${typeAliasRef(name, options.scriptLang)}`);
-	return declared.length ? ctx.localTypes.OmitEach(type, declared.join(` | `)) : type;
 }

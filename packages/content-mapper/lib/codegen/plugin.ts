@@ -170,12 +170,6 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	/** `<script setup>` only: options of a component that is not generic, after its props, e.g. `__typeEl: …`. */
 	componentOptions?(): readonly VueCodegenSlotCode<Code>[];
 	/**
-	 * `<script setup>` only: object types of the props that the component takes besides those that it declares, e.g.
-	 * the attributes that fall through to its root; the keys of its emit props are omitted from them. Text, as the
-	 * mapper places them in several places.
-	 */
-	fallthroughProps?(): readonly string[];
-	/**
 	 * `<script setup>` or `<script>`: types of what the attributes of the component fall through to, which the
 	 * component names (`__VLS_fallthrough`) for what reads them level by level; of several, one renders. Text, as the
 	 * mapper places them in several places.
@@ -433,7 +427,7 @@ const codeSlots = [
 	'declarations',
 ] as const;
 
-const textSlots = ['componentSlots', 'fallthroughProps', 'fallthroughLink', 'fallthroughRequired'] as const;
+const textSlots = ['componentSlots', 'fallthroughLink', 'fallthroughRequired'] as const;
 
 /**
  * `filePlugin`, which `plugin` gave for a file of `ir`, whose slots throw when they give what is not valid for the

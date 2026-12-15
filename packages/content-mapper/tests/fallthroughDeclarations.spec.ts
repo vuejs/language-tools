@@ -93,9 +93,8 @@ test('fallthrough attributes of a library through its declarations', () => {
 	}
 });
 
-// Known wrong: the declaration of a component of `<script>` and `<script setup>` names the type of the attributes
-// of its root (`__VLS_InheritedAttrs`), which is declared inside its setup function. The mark that says whether the
-// component declares its attributes is `any` with it, and so the component takes any attribute.
+// The declaration of a component of `<script>` and `<script setup>` named the type of the attributes of its root
+// (`__VLS_InheritedAttrs`), which is declared inside its setup function; with it, the component took any attribute.
 test('no declaration of the library names a type it does not declare', () => {
 	assert.deepStrictEqual(unresolvedNames, []);
 });

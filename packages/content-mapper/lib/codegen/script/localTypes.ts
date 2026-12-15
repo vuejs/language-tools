@@ -79,32 +79,6 @@ type __VLS_TypePropsToOption<T> = {
 					`{ [K in keyof T]-?: {} extends Pick<T, K> ? { type: import('${vueCompilerOptions.lib}').PropType<Required<T>[K]> } : { type: import('${vueCompilerOptions.lib}').PropType<T[K]>, required: true } }`,
 				),
 	);
-	const OmitIndexSignature = defineHelper(
-		`__VLS_OmitIndexSignature`,
-		() =>
-			isTs
-				? `type __VLS_OmitIndexSignature<T> = { [K in keyof T as {} extends Record<K, unknown> ? never : K]: T[K]; }${endOfLine}`
-				: jsGenericAlias(
-					`T`,
-					`__VLS_OmitIndexSignature`,
-					`{ [K in keyof T as {} extends Record<K, unknown> ? never : K]: T[K] }`,
-				),
-	);
-	// `Omit` for each member of a union: the attributes that fall through to a root of several possible tags or components
-	// are those of any of them, not only the ones all of them take. The attributes of a root that takes any attribute
-	// have an index signature: `Omit` picks `Exclude<keyof T, K>`, whose `string` would take the place of every declared
-	// key, so their keys are mapped one by one; the others keep `Omit`, which costs less.
-	const OmitEach = defineHelper(
-		`__VLS_OmitEach`,
-		() =>
-			isTs
-				? `type __VLS_OmitEach<T, K extends keyof any> = T extends any ? string extends keyof T ? { [P in keyof T as P extends K ? never : P]: T[P]; } : Omit<T, K> : never${endOfLine}`
-				: jsGenericAlias(
-					`T, K extends keyof any`,
-					`__VLS_OmitEach`,
-					`T extends any ? string extends keyof T ? { [P in keyof T as P extends K ? never : P]: T[P] } : Omit<T, K> : never`,
-				),
-	);
 	// The lookup that a generic component makes in its own signature: the attributes a call site writes that the
 	// component does not declare, through the root that its call instantiates. Local, as every type that a declaration
 	// file prints; the text is that of `__VLS_FtExtraIn` and what it uses in the global helper types.
@@ -117,8 +91,6 @@ type __VLS_TypePropsToOption<T> = {
 		[WithDefaults.name]: WithDefaults,
 		[PropsChildren.name]: PropsChildren,
 		[TypePropsToOption.name]: TypePropsToOption,
-		[OmitIndexSignature.name]: OmitIndexSignature,
-		[OmitEach.name]: OmitEach,
 	};
 	used.clear();
 
@@ -137,12 +109,6 @@ type __VLS_TypePropsToOption<T> = {
 		},
 		get TypePropsToOption(): (props: string) => string {
 			return instantiate(TypePropsToOption.name);
-		},
-		get OmitIndexSignature(): (type: string) => string {
-			return instantiate(OmitIndexSignature.name);
-		},
-		get OmitEach(): (type: string, keys: string) => string {
-			return instantiate(OmitEach.name);
 		},
 		get FtExtraIn(): (setup: string, written: string) => string {
 			return instantiate(FtExtraIn.name);
