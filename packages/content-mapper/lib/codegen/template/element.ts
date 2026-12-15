@@ -71,8 +71,9 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
-	// The tag may be the component itself, by the name of its file: what it is, the types decide (`__VLS_WithComponent`).
-	let maybeSelf = false;
+	// A root that may be the component itself, by the name of its file: what it is, the types decide
+	// (`__VLS_WithComponent`), and the component as it is then is marked as itself (`__VLS_Exported`).
+	let maybeSelfRoot = false;
 	// the import the tag resolved to: the name by which the declaration of this component can refer to its root
 	let importName: string | undefined;
 	// An import of the component's own file by a relative path: what falls through to it arrives at the other roots of
@@ -176,17 +177,21 @@ export function* generateComponent(
 			yield endOfLine;
 		}
 		else {
-			// the component as its users see it, with what its attributes fall through to
-			maybeSelf = originalNames.has(options.componentName);
-			if (maybeSelf) {
+			// The component as its users see it, with what its attributes fall through to. Only a root needs the mark;
+			// elsewhere the tag has the type of the default export, by which the language server knows it.
+			const isSelfName = originalNames.has(options.componentName);
+			maybeSelfRoot = isSelfName && shouldInheritAttrs && !!options.slots.fallthroughAttrs;
+			if (maybeSelfRoot) {
 				ctx.generatedTypes.add(names.Exported);
 			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
 				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
 					typeAliasRef(names.GlobalComponents, options.scriptLang)
 				}`;
-				yield maybeSelf
+				yield maybeSelfRoot
 					? `, ${typeAliasRef(names.Exported, options.scriptLang)}`
+					: isSelfName
+					? `, typeof ${names.export}`
 					: `, void`;
 				for (const name of originalNames) {
 					yield `, '${name}'`;
@@ -387,7 +392,7 @@ export function* generateComponent(
 		yield* generateTypedVar('var', targetVar, options.scriptLang, function*() {
 			yield importName
 				? `${names.FtCallOf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }, typeof ${importName}>`
-				: maybeSelf
+				: maybeSelfRoot
 				? `${names.FtNotSelf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }>`
 				: `${names.FtTarget}<typeof ${componentVar}, typeof ${vnodeVar}>`;
 		});
