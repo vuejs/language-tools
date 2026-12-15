@@ -6,7 +6,7 @@ import DeclaresPropsWithFallthrough from './declares-props-with-fallthrough.vue'
 
 <template>
 	<DeclaresPropsOf label="x" type="submit" />
-	<!-- @vue-expect-error the attributes of the root are props of `button.vue`, which this component declares as its own -->
+	<!-- `ComponentProps` of `button.vue` is what it declares: `type` is an attribute this component does not check -->
 	<DeclaresPropsOf :type="1" />
 	<!-- @vue-expect-error -->
 	<DeclaresPropsOf :label="1" />

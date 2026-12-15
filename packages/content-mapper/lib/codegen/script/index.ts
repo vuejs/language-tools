@@ -187,8 +187,13 @@ function* generateWorker(
 	// parameters. With `<script>` and `<script setup>` the default export is at the top level and the template in the
 	// setup function, whose types the top level does not see: the component the setup function returns names it there.
 	const isGenericSetup = !!scriptSetup && isGeneric(options, scriptSetup);
+	// with it, in the required mode, the names that the user of the component must write
 	const link = options.slots.fallthroughLink.length
-		? `{ __VLS_fallthrough: ${options.slots.fallthroughLink.join(` | `)} }`
+		? `{ __VLS_fallthrough: ${options.slots.fallthroughLink.join(` | `)}${
+			options.slots.fallthroughRequired.length
+				? `; __VLS_ftRequired: ${options.slots.fallthroughRequired.join(` | `)}`
+				: ``
+		} }`
 		: undefined;
 	const linkInSetup = !!link && !isGenericSetup && !!script && !!scriptRanges && !!scriptSetup && !!scriptSetupRanges
 		&& typeof script.src !== 'object';
@@ -199,7 +204,9 @@ function* generateWorker(
 					scriptSetup && isGeneric(options, scriptSetup) || !options.slots.fallthroughProps.length
 						? `true`
 						: `string extends keyof (${options.slots.fallthroughProps.join(` & `)}) ? false : true`
-				} }`
+				}${
+					// a generic component looks the written names up in its own signature, and takes them as an argument
+					link && isGenericSetup ? `; __VLS_written: true` : ``} }`
 				: ``
 		}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`,
 		options.scriptLang,

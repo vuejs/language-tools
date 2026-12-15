@@ -15,9 +15,7 @@ const optInRE = /<!--\s*@fallthroughAttributes\s+true\s*-->/;
 const linkRE = /\b__VLS_(?:fallthrough|ft): /;
 
 /** Known wrong: each fails until its link is right. [path under test-workspace/tsc, what is wrong] */
-const openBugs = [
-	['fallthroughAttributes_definitions/self.vue', 'a component that renders itself has no type'],
-] as const;
+const openBugs: [file: string, bug: string][] = [];
 
 let problems: Map<string, string[]> | undefined;
 
@@ -36,6 +34,9 @@ test('the fallthrough link of every component that opts in', async () => {
 			'fallthroughAttributes_definitions/generic.vue',
 			'fallthroughAttributes_roots/is-with-component.vue',
 			'fallthroughAttributes_roots/two-receivers.vue',
+			// a component that renders itself: its own type was `any`
+			'fallthroughAttributes_definitions/self.vue',
+			'fallthroughAttributes_definitions/self-by-name.vue',
 		]
 	) {
 		assert.deepStrictEqual(problems.get(file), [], file);

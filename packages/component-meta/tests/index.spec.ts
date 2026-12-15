@@ -1121,11 +1121,8 @@ test('a component whose attributes fall through to its root', async () => {
 	const checker = await createChecker(path.join(fixture, 'tsconfig.json'));
 	try {
 		const meta = await checker.getComponentMeta(path.join(fixture, 'button.vue'));
-		const names = declaredProps(meta).map(prop => prop.name);
-		// besides the prop it declares, the attributes and listeners of the `<button>` it renders
-		assert.strictEqual(names.includes('label'), true);
-		assert.strictEqual(names.includes('type'), true);
-		assert.strictEqual(names.includes('onClick'), true);
+		// the prop it declares, not the attributes and listeners of the `<button>` it renders
+		assert.deepStrictEqual(declaredProps(meta).map(prop => prop.name), ['label']);
 	}
 	finally {
 		checker.close();

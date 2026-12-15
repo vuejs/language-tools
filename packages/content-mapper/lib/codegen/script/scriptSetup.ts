@@ -145,6 +145,16 @@ export function* generateGeneric(
 	body: Iterable<TsCode>,
 ): Generator<TsCode> {
 	const { generic } = scriptSetup;
+	// A generic component that falls through takes the names a call site writes as a type parameter, inferred from a
+	// last argument, and adds to its props those it does not declare, looked up through what it falls through to: the
+	// lookup needs the type parameters of the call, which only the signature has.
+	const written = !!options.slots.fallthroughLink.length;
+	const extra = written
+		? (options.slots.fallthroughRequired.length ? ctx.localTypes.FtExtraInReq : ctx.localTypes.FtExtraIn)(
+			`NonNullable<Awaited<typeof ${names.setup}>>`,
+			`__VLS_W`,
+		)
+		: undefined;
 	yield `(`;
 	if (typeof generic === 'object') {
 		const boundary = yield* Boundary.start(
@@ -159,17 +169,19 @@ export function* generateGeneric(
 			yield `,`;
 		}
 		yield* generatePluginTypeParameters(options);
+		yield written ? `__VLS_W extends string = never,` : ``;
 		yield `>`;
 		yield boundary.end();
 	}
-	else if (options.slots.generic.length) {
+	else if (options.slots.generic.length || written) {
 		yield `<`;
 		yield* generatePluginTypeParameters(options);
+		yield written ? `__VLS_W extends string = never,` : ``;
 		yield `>`;
 	}
 	// not a name of the generated code: the code of setup may declare its own, which shadows it
 	yield `(${newLine}`
-		+ `	__VLS_props: NonNullable<Awaited<typeof ${names.setup}>>['props'],${newLine}`
+		+ `	__VLS_props: NonNullable<Awaited<typeof ${names.setup}>>['props']${extra ? ` & ${extra}` : ``},${newLine}`
 		+ `	${names.ctx}?: ${
 			ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>`)
 		},${newLine}`
@@ -240,15 +252,21 @@ export function* generateGeneric(
 	// what the attributes of the component fall through to, with the type parameters of the component
 	if (options.slots.fallthroughLink.length) {
 		yield `	__VLS_ft: ${options.slots.fallthroughLink.join(` | `)}${endOfLine}`;
+		if (options.slots.fallthroughRequired.length) {
+			yield `	__VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}${endOfLine}`;
+		}
 	}
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
+	if (written) {
+		yield `	__VLS_written?: __VLS_W,${newLine}`;
+	}
 	// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
 	// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
 	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${
 		ctx.localTypes.PrettifyLocal(`NonNullable<Awaited<typeof ${names.setup}>>`)
-	} }))${endOfLine}`;
+	}${extra ? ` & { props?: ${extra} }` : ``} }))${endOfLine}`;
 }
 
 export function* generateSetupFunction(

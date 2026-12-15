@@ -21,6 +21,8 @@ export interface TemplateVars {
 	 * root that is an import.
 	 */
 	fallthroughTargets: ReadonlyMap<string, { root: boolean; name?: string }>;
+	/** `checkRequiredFallthroughAttributes`: types of the names that a target requires and the template does not set on it. */
+	fallthroughRequired: ReadonlySet<string>;
 }
 
 export interface TemplateCodegenOptions {
@@ -34,6 +36,8 @@ export interface TemplateCodegenOptions {
 	setupBindings: Set<string>;
 	// The setup bindings that are imports: names of the top level in every shape of the generated code.
 	importBindings: ReadonlySet<string>;
+	/** The setup bindings that import this file itself. */
+	selfImports: ReadonlySet<string>;
 	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
 	localDirectives: Set<string>;
 	// The keys of the `directives` option that template directives resolve to, by the name the template refers to them by.
@@ -72,6 +76,7 @@ function generate(options: TemplateCodegenOptions) {
 		slotVars: ctx.slotVars,
 		inheritedAttrTypes: ctx.inheritedAttrTypes,
 		fallthroughTargets: ctx.fallthroughTargets,
+		fallthroughRequired: ctx.fallthroughRequired,
 	};
 	return {
 		codes,

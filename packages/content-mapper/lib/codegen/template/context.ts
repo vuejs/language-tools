@@ -429,6 +429,7 @@ export function createTemplateCodegenContext(
 	const generatedTypes = new Set<string>();
 	const inheritedAttrTypes = new Set<string>();
 	const fallthroughTargets = new Map<string, { root: boolean; name?: string }>();
+	const fallthroughRequired = new Set<string>();
 	const componentInstanceVars = new Map<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>();
 	const slotVars = new Map<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>();
 
@@ -459,6 +460,7 @@ export function createTemplateCodegenContext(
 		generatedTypes,
 		inheritedAttrTypes,
 		fallthroughTargets,
+		fallthroughRequired,
 		componentInstanceVars,
 		slotVars,
 	};

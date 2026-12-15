@@ -183,6 +183,10 @@ function useCodegen(
 			];
 			return receivers.length > 1 ? `{ __VLS_ftAll: [${receivers.join(`, `)}] }` : receivers[0];
 		},
+		fallthroughRequiredType() {
+			const required = [...getTemplateVars()?.fallthroughRequired ?? []];
+			return required.length ? required.join(` | `) : undefined;
+		},
 		fallthroughAttrsType() {
 			const attrTypes = [...getTemplateVars()?.inheritedAttrTypes ?? []];
 			return attrTypes.length ? attrTypes.join(` & `) : undefined;
@@ -237,6 +241,7 @@ function useCodegen(
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
 			importBindings: analysis.getImportBindings(),
+			selfImports: analysis.getSelfImports(),
 			localDirectives: getLocalDirectives(),
 			optionDirectives: getOptionDirectives().keys,
 			dotValueBindings: getDotValueBindings(),
@@ -286,6 +291,7 @@ function useCodegen(
 				componentOptions: slots.componentOptions(),
 				fallthroughProps: slots.fallthroughProps(),
 				fallthroughLink: slots.fallthroughLink(),
+				fallthroughRequired: slots.fallthroughRequired(),
 				setupBody: slots.setupBody(),
 				props: slots.props(),
 				emits: slots.emits(),

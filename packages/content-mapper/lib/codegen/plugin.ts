@@ -85,6 +85,11 @@ export interface VueCodegenTemplate {
 	 * import is named by it, the others are the entries of `passedOut`, a type of `fallthroughTargetType()`.
 	 */
 	fallthroughLinkType(passedOut: string): string | undefined;
+	/**
+	 * `checkRequiredFallthroughAttributes`: the type of the names that the targets require and the template does not
+	 * set on them, which the user of the component must write; `undefined` when there is no target.
+	 */
+	fallthroughRequiredType(): string | undefined;
 }
 
 /**
@@ -176,6 +181,11 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	 * mapper places them in several places.
 	 */
 	fallthroughLink?(): readonly string[];
+	/**
+	 * `<script setup>` or `<script>`: types of the names of the attributes that the user of the component must write,
+	 * which the component names (`__VLS_ftRequired`). Text, as the mapper places them in several places.
+	 */
+	fallthroughRequired?(): readonly string[];
 	/** Tag → element type maps of native elements; the first of the plugins replaces the DOM one in this file. */
 	elements?(): readonly VueCodegenSlotCode<Code>[];
 	/** Statements at module scope, after the user's code. */
@@ -423,7 +433,7 @@ const codeSlots = [
 	'declarations',
 ] as const;
 
-const textSlots = ['componentSlots', 'fallthroughProps', 'fallthroughLink'] as const;
+const textSlots = ['componentSlots', 'fallthroughProps', 'fallthroughLink', 'fallthroughRequired'] as const;
 
 /**
  * `filePlugin`, which `plugin` gave for a file of `ir`, whose slots throw when they give what is not valid for the

@@ -1,8 +1,11 @@
 import type { VueCompilerOptions } from '../../types';
 import { endOfLine, isTsLang, newLine } from '../writers';
+import { fallthroughLookup } from './fallthroughLookup';
 
 export function getLocalTypesGenerator(vueCompilerOptions: VueCompilerOptions, lang: string) {
 	const used = new Set<string>();
+	// the lookup types this file has declared: two helpers share most of them
+	let lookupTypes: Set<string> | undefined;
 	const isTs = isTsLang(lang);
 
 	// The runtime props option of the props `P` that the defaults `D` give. It maps over `keyof D`, filtering, so each
@@ -102,7 +105,14 @@ type __VLS_TypePropsToOption<T> = {
 					`T extends any ? string extends keyof T ? { [P in keyof T as P extends K ? never : P]: T[P] } : Omit<T, K> : never`,
 				),
 	);
+	// The lookup that a generic component makes in its own signature: the attributes a call site writes that the
+	// component does not declare, through the root that its call instantiates. Local, as every type that a declaration
+	// file prints; the text is that of `__VLS_FtExtraIn` and what it uses in the global helper types.
+	const FtExtraIn = defineHelper(`__VLS_FtExtraInLocal`, () => fallthroughLookupTypes(`__VLS_FtExtraInLocal`));
+	const FtExtraInReq = defineHelper(`__VLS_FtExtraInReqLocal`, () => fallthroughLookupTypes(`__VLS_FtExtraInReqLocal`));
 	const helpers = {
+		[FtExtraIn.name]: FtExtraIn,
+		[FtExtraInReq.name]: FtExtraInReq,
 		[PrettifyLocal.name]: PrettifyLocal,
 		[WithDefaults.name]: WithDefaults,
 		[PropsChildren.name]: PropsChildren,
@@ -134,6 +144,12 @@ type __VLS_TypePropsToOption<T> = {
 		get OmitEach(): (type: string, keys: string) => string {
 			return instantiate(OmitEach.name);
 		},
+		get FtExtraIn(): (setup: string, written: string) => string {
+			return instantiate(FtExtraIn.name);
+		},
+		get FtExtraInReq(): (setup: string, written: string) => string {
+			return instantiate(FtExtraInReq.name);
+		},
 	};
 
 	function* generate() {
@@ -141,6 +157,23 @@ type __VLS_TypePropsToOption<T> = {
 			yield helpers[name]!.generate();
 		}
 		used.clear();
+	}
+
+	// `name` and the types it uses, each once
+	function fallthroughLookupTypes(name: string) {
+		const emitted = lookupTypes ??= new Set<string>();
+		let text = ``;
+		const pending = [name];
+		for (const next of pending) {
+			if (emitted.has(next)) {
+				continue;
+			}
+			emitted.add(next);
+			const type = fallthroughLookup[next]!;
+			text += type + endOfLine;
+			pending.push(...type.match(/\b__VLS_\w+Local\b/g) ?? []);
+		}
+		return text;
 	}
 
 	function instantiate(name: string) {

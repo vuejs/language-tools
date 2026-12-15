@@ -9,7 +9,7 @@ import { normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 // against its declarations, as the users of a published package are: their expectations are the same lines.
 const fixture = 'tsc/fallthroughAttributes_library';
 /** The users of the library that are checked against its declarations. */
-const users = ['main.vue', 'consumer.ts'];
+const users = ['main.vue', 'main-union-member.vue', 'main-options-api.vue', 'consumer.ts'];
 let unresolvedNames: string[] | undefined;
 
 test('fallthrough attributes of a library through its declarations', () => {
@@ -96,7 +96,7 @@ test('fallthrough attributes of a library through its declarations', () => {
 // Known wrong: the declaration of a component of `<script>` and `<script setup>` names the type of the attributes
 // of its root (`__VLS_InheritedAttrs`), which is declared inside its setup function. The mark that says whether the
 // component declares its attributes is `any` with it, and so the component takes any attribute.
-test('open bug: no declaration of the library names a type it does not declare', { expectFailure: true }, () => {
+test('no declaration of the library names a type it does not declare', () => {
 	assert.deepStrictEqual(unresolvedNames, []);
 });
 

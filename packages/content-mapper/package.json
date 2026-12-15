@@ -19,7 +19,8 @@
 		"directory": "packages/content-mapper"
 	},
 	"scripts": {
-		"generate-names": "node scripts/generate-names.js"
+		"generate-names": "node scripts/generate-names.js",
+		"generate-fallthrough-lookup": "node scripts/generate-fallthrough-lookup.js"
 	},
 	"typescript": {
 		"contentMapper": {

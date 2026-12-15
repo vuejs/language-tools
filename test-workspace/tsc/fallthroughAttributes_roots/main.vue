@@ -33,7 +33,7 @@ function onClick(_e: MouseEvent) {}
 
 	<VIfRoots href="x" />
 	<VIfRoots disabled />
-	<!-- @vue-expect-error one of the branches renders: today a name both declare must fit both -->
+	<!-- one of the branches renders: a value fits when a branch that declares the name takes it -->
 	<VIfRoots type="text/html" />
 	<VIfRoots type="submit" />
 	<!-- @vue-expect-error -->

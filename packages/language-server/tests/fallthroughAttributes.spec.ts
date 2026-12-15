@@ -43,7 +43,8 @@ test('hover and definition of an attribute that falls through', async () => {
 	);
 	assert.deepStrictEqual(
 		await hoverAndDefinition(`<template><IsWithComponent |href="/x" /></template>`),
-		{ hover: '(property) href?: string | undefined', definition: 'runtime-dom.d.ts' },
+		// of one of several roots: the property of a union of what each root takes of the name, which prints without `?`
+		{ hover: '(property) href: string', definition: 'runtime-dom.d.ts' },
 	);
 });
 

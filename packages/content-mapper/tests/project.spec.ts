@@ -111,8 +111,9 @@ const count: number = 'wrong';
 		const unset = transform({ target: 99 });
 		const projectWide = transform({ target: 99, fallthroughAttributes: true });
 
-		assert.ok(!unset.plain.includes('InheritedAttrs'));
-		assert.ok(unset.inferred.includes('InheritedAttrs'));
+		// the component names what its attributes fall through to
+		assert.ok(!unset.plain.includes('__VLS_fallthrough'));
+		assert.ok(unset.inferred.includes('__VLS_fallthrough'));
 		assert.strictEqual(projectWide.plain, unset.plain);
 		assert.strictEqual(projectWide.inferred, unset.inferred);
 		assert.deepStrictEqual(projectWide.opened.optionDiagnostics!.map(({ path }) => path), [['fallthroughAttributes']]);

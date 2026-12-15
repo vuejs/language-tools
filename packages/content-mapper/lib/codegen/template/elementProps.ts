@@ -36,6 +36,9 @@ export function* generateElementProps(
 	attrsType?: string,
 	// the DOM properties of a native element (`.prop` bindings), not its attributes
 	isDom = false,
+	// Receives the keys of the props written here, as they are emitted; `undefined` for keys that only the type of an
+	// expression knows (a dynamic argument, a `v-bind` object).
+	writtenNames?: (string | undefined)[],
 ): Generator<TsCode> {
 	const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
 
@@ -63,6 +66,7 @@ export function* generateElementProps(
 					yield `},`;
 				}
 				else {
+					writtenNames?.push(camelize('on-' + prop.arg.loc.source));
 					yield `...{ '${camelize('on-' + prop.arg.loc.source)}': ${asType('any', options.scriptLang)} },`;
 				}
 				yield newLine;
@@ -162,6 +166,16 @@ export function* generateElementProps(
 				prop.loc.end.offset,
 				{ features: 0 },
 			);
+			{
+				const key = shouldCamelizeDomProp && staticArg ? staticArg.loc.source : propName;
+				writtenNames?.push(
+					prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic
+						? undefined
+						: prop.arg && shouldCamelize
+						? camelize(key)
+						: key,
+				);
+			}
 			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
 				yield* generateDynamicObjectProperty(options, ctx, prop.arg, features);
 			}
@@ -224,6 +238,7 @@ export function* generateElementProps(
 
 			const shouldSpread = shouldSpreadProp(prop.name);
 			const shouldCamelize = getShouldCamelize(options, node, prop, prop.name);
+			writtenNames?.push(shouldCamelize ? camelize(prop.name) : prop.name);
 			const features = getPropsCodeFeatures();
 
 			if (shouldSpread) {
@@ -281,6 +296,7 @@ export function* generateElementProps(
 				});
 			}
 			else {
+				writtenNames?.push(undefined);
 				const boundary = yield* Boundary.start(
 					options.template,
 					prop.exp.loc.start.offset,

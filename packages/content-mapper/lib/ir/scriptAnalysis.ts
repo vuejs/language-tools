@@ -96,6 +96,30 @@ export function createScriptAnalysis(
 		return names;
 	});
 
+	// The default imports of this file itself (`import Self from './self.vue'`), by a relative path: a component that
+	// renders itself. Another spelling of the path (an alias) is not seen here.
+	const getSelfImports = computedSet(() => {
+		const names = new Set<string>();
+		const self = path.resolve(fileName);
+		for (const block of [ir.scriptSetup, ir.script]) {
+			if (!block || !validLangs.has(block.lang)) {
+				continue;
+			}
+			block.ast.forEachChild(node => {
+				if (
+					ts.isImportDeclaration(node)
+					&& node.importClause?.name
+					&& ts.isStringLiteral(node.moduleSpecifier)
+					&& node.moduleSpecifier.text.startsWith('.')
+					&& path.resolve(path.dirname(fileName), node.moduleSpecifier.text) === self
+				) {
+					names.add(node.importClause.name.text);
+				}
+			});
+		}
+		return names;
+	});
+
 	const getSetupConsts = computedSet(() => {
 		const names = new Set<string>();
 		for (const [name, flags] of getBindingFlags()) {
@@ -323,6 +347,7 @@ export function createScriptAnalysis(
 		getScriptSetupRanges,
 		getBindingFlags,
 		getImportBindings,
+		getSelfImports,
 		getSetupBindings,
 		getSetupConsts,
 		getSetupRefs,
