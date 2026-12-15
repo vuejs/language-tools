@@ -12,6 +12,10 @@ import None from './none.vue';
 import OverCamelOrButton from './over-camel-or-button.vue';
 import OverCamelRequired from './over-camel-required.vue';
 import OverKebabRequired from './over-kebab-required.vue';
+import OverFunctional from './over-functional.vue';
+import OverGenericFragment from './over-generic-fragment.vue';
+import OverGenericKebab from './over-generic-kebab.vue';
+import OverIs from './over-is.vue';
 import OverNone from './over-none.vue';
 import OverOpen from './over-open.vue';
 import OverSvg from './over-svg.vue';
@@ -237,6 +241,25 @@ function onText(_s: string) {}
 	<!-- @vue-expect-error -->
 	<None v-bind="{ 'aria-label': 1 }" />
 	<OverCamelRequired v-bind="{ 'aria-label': text }" />
+	<!-- a root that is a generic component, a functional component, one of a component and an element -->
+	<OverGenericKebab :item-list="['b']" />
+	<OverGenericKebab :itemList="['b']" />
+	<!-- @vue-expect-error -->
+	<OverGenericKebab :item-list="1" />
+	<!-- @vue-expect-error -->
+	<OverGenericKebab :itemList="1" />
+	<OverGenericFragment foo-bar="x" />
+	<OverGenericFragment fooBar="x" />
+	<!-- @vue-expect-error -->
+	<OverGenericFragment :fooBar="1" />
+	<OverFunctional aria-label="x" />
+	<OverFunctional ariaLabel="x" />
+	<!-- @vue-expect-error -->
+	<OverFunctional :aria-label="1" />
+	<OverIs aria-label="x" />
+	<OverIs ariaLabel="x" />
+	<!-- @vue-expect-error -->
+	<OverIs :aria-label="1" />
 	<!-- a root that takes any attribute -->
 	<OverOpen aria-label="x" foo-bar="x" role="img" />
 	<OverOpen ariaLabel="x" />

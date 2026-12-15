@@ -334,9 +334,11 @@ declare global {
 	// - a function whose call returns a context (a generic component): the result of its call as it is. Reduced to
 	//   its props it would be evaluated again for every instantiation of a generic component that falls through to it;
 	// - any other function (a functional component, whose call returns `any` or what it renders): its props, and
-	//   any attribute besides them, as nothing says where its attributes go;
+	//   any attribute besides them, as nothing says where its attributes go, unless it declares them. Members of a
+	//   union that are assignable to each other (a functional component and an element) are no union to
+	//   `__VLS_IsUnion`: their call returns `any`, and each is such a function, an element taking its attributes only;
 	// - a root of type `any`: any attribute, said as plain data, so that no target is `any` by itself.
-	type __VLS_FtTarget<C, V> = 0 extends 1 & C ? __VLS_FtFunction<{}>
+	type __VLS_FtTarget<C, V> = 0 extends 1 & C ? __VLS_FtFunction<unknown>
 		: true extends __VLS_IsUnion<C> ? (C extends any ? __VLS_FtPlain<C> : never)
 		: C extends new(...args: any) => any
 			? V extends { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C> : never
@@ -344,7 +346,7 @@ declare global {
 		: [V] extends [{ __ctx?: any }]
 			? V & ([C] extends [{ __VLS_ft: infer F }] ? { __ctx?: { __VLS_ft: F } } : __VLS_FtOpen<C>)
 		: __VLS_FtFunction<C>;
-	type __VLS_FtFunction<C> = ((props: __VLS_FtProps<C>) => void) & { __VLS_ftOpen: true };
+	type __VLS_FtFunction<C> = ((props: __VLS_FtProps<C>) => void) & __VLS_FtOpen<C>;
 	// no helper type stays in what is passed out: an element as a component is a function of its attributes
 	type __VLS_FtPlain<C> = C extends new(...args: any) => { $props: infer P } ? ((props: P) => void) & __VLS_FtLink<C>
 		: C extends (...args: any) => { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C>
@@ -497,13 +499,12 @@ declare global {
 	type __VLS_FtLevel<C, N, F> = C extends new(...args: any) => { $props: infer P } ? __VLS_FtLevelIn<P, C, N, F>
 		: unknown extends C ? never
 		: C extends { __VLS_ftAll: infer L } ? __VLS_FtAll<L, N, F>
-		// a function that nothing marks is an element (see `__VLS_FtCallOf`)
-		: __VLS_FtLevelIn<
-			__VLS_FtProps<C>,
-			C,
-			N,
-			C extends { __VLS_ft: unknown } | { __VLS_ftOpen: true } ? F : __VLS_FtWritten<F>
-		>;
+		: __VLS_FtLevelIn<__VLS_FtProps<C>, C, N, __VLS_FtFormsAt<C, F>>;
+	// A function that nothing marks is an element (see `__VLS_FtCallOf`), which takes a name as it is written.
+	type __VLS_FtFormsAt<C, F> = C extends (...args: any) => any
+		? C extends { __VLS_ft: unknown } | { __VLS_ftOpen: true } ? F
+		: { [X in keyof F as 1 extends F[X] ? never : X]: F[X] }
+		: F;
 	type __VLS_FtAll<L, N, F> = L extends [infer H, ...infer R] ? __VLS_FtLevel<H, N, F> & __VLS_FtAll<R, N, F> : {};
 	// The names this level declares are taken, in the form of the key or in the other one (`F`), the others go to the
 	// next level. Nothing here works out a form from a name: a declaration file that prints the type of a component
@@ -514,7 +515,6 @@ declare global {
 			& __VLS_FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F>
 		: never;
 	type __VLS_FtForms<P, N, F> = { [X in keyof F & keyof P as F[X] & N & string]?: P[X] };
-	type __VLS_FtWritten<F> = { [X in keyof F as 1 extends F[X] ? never : X]: F[X] };
 	// One mapped type over the keys of `P` themselves, which keeps their declarations. `Partial<Pick<>>` says the same
 	// with two (measured: up to 6.6 % more instantiations on a chain of generic components).
 	type __VLS_FtTake<P, K extends keyof P> = { [X in K]?: P[X] };

@@ -34,15 +34,17 @@ export function linkTypeScript(directory: string) {
 	);
 }
 
-function spawnCompiler(args: string[]) {
+function spawnCompiler(args: string[], env?: Record<string, string>) {
 	return spawnSync(process.execPath, [...compilerArgs, ...args], {
 		cwd: repositoryRoot,
 		encoding: 'utf8',
+		env: env && { ...process.env, ...env },
 	});
 }
 
-export function runTsc(args: string[]) {
-	return spawnCompiler(args);
+/** Runs tsc; `env` adds to the environment of the compiler and of the content mapper it starts. */
+export function runTsc(args: string[], env?: Record<string, string>) {
+	return spawnCompiler(args, env);
 }
 
 export function normalizeCompilerOutput(output: { stdout: string; stderr: string }) {
