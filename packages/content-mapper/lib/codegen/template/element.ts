@@ -71,13 +71,16 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
+	// The tag may be the component itself, by the name of its file: what it is, the types decide (`__VLS_WithComponent`).
+	let maybeSelf = false;
 	// the import the tag resolved to: the name by which the declaration of this component can refer to its root
 	let importName: string | undefined;
-	// The component itself: an import of its own file, or, with no binding of the name, the name of its file, which
-	// Vue resolves to the component unless a component is registered under it. What falls through to it arrives at
-	// the other roots of the component, so it is no target of its own; its type depends on what the template passes
-	// out, and would be part of that.
-	let isSelf = false;
+	// An import of the component's own file by a relative path: what falls through to it arrives at the other roots of
+	// the component, so it is no target of its own. Known from the spelling, before any type is asked: the type of a
+	// component that renders itself depends on what its template passes out, and a target typed from the component
+	// itself would be part of that (for a generic component, circular). Another spelling (a path alias) is left to the
+	// types, as is the name of the file (`maybeSelf`).
+	let isSelfImport = false;
 	const shouldInheritAttrs = hasVBindAttrs(options, node);
 	// The attributes that fall through to a `<component :is>` root are those of what it renders, as Vue's
 	// `resolveDynamicComponent` resolves its value. Elsewhere the value is taken as it is: checking the attributes of
@@ -142,7 +145,7 @@ export function* generateComponent(
 			if (options.importBindings.has(matchedBinding)) {
 				importName = matchedBinding;
 			}
-			isSelf = options.selfImports.has(matchedBinding);
+			isSelfImport = options.selfImports.has(matchedBinding);
 			const camelizedTag = matchedBinding[0]! + tag.slice(1);
 			yield `const ${componentVar} = `;
 			yield* generateIdentifier(
@@ -173,13 +176,17 @@ export function* generateComponent(
 			yield endOfLine;
 		}
 		else {
-			isSelf = originalNames.has(options.componentName);
+			// the component as its users see it, with what its attributes fall through to
+			maybeSelf = originalNames.has(options.componentName);
+			if (maybeSelf) {
+				ctx.generatedTypes.add(names.Exported);
+			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
 				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
 					typeAliasRef(names.GlobalComponents, options.scriptLang)
 				}`;
-				yield originalNames.has(options.componentName)
-					? `, typeof ${names.export}`
+				yield maybeSelf
+					? `, ${typeAliasRef(names.Exported, options.scriptLang)}`
 					: `, void`;
 				for (const name of originalNames) {
 					yield `, '${name}'`;
@@ -349,7 +356,7 @@ export function* generateComponent(
 		});
 	}
 
-	if (shouldInheritAttrs && options.slots.fallthroughAttrs && !isSelf) {
+	if (shouldInheritAttrs && options.slots.fallthroughAttrs && !isSelfImport) {
 		// the root takes its props, and what it takes besides them: any attribute when its type does not declare them
 		const attrsType = `${names.Attrs}<typeof ${componentVar}>`;
 		// the type of `$attrs`, for a template that reads it
@@ -379,7 +386,9 @@ export function* generateComponent(
 		const targetVar = ctx.getInternalVariable();
 		yield* generateTypedVar('var', targetVar, options.scriptLang, function*() {
 			yield importName
-				? `${names.FtCallOf}<typeof ${componentVar}, typeof ${vnodeVar}, typeof ${importName}>`
+				? `${names.FtCallOf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }, typeof ${importName}>`
+				: maybeSelf
+				? `${names.FtNotSelf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }>`
 				: `${names.FtTarget}<typeof ${componentVar}, typeof ${vnodeVar}>`;
 		});
 		ctx.fallthroughTargets.set(`typeof ${targetVar}`, {

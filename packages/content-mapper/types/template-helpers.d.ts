@@ -27,6 +27,8 @@ declare global {
 	// The members of a component that can be constructed: the instance of a union is the union of their instances.
 	type __VLS_Constructable<T> = T extends new(...args: any) => any ? T : never;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
+	// What a tag that is no binding of the file renders, as Vue's `resolveAsset` resolves it: a component registered
+	// in the file, one registered globally, and only then the component itself by the name of its file (`Self`).
 	type __VLS_WithComponent<
 		N0 extends string,
 		LocalComponents,
@@ -38,10 +40,10 @@ declare global {
 	> = N1 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N1] }
 		: N2 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N2] }
 		: N3 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N3] }
-		: Self extends object ? { [K in N0]: Self }
 		: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 		: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 		: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
+		: Self extends object ? { [K in N0]: Self }
 		: {};
 	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 		'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
@@ -314,7 +316,12 @@ declare global {
 	//
 	// What the template passes out for a root that is an import of type `N`: nothing when the import is a
 	// constructor, which the declaration names (`Extract<typeof Import, new (...args: any) => any>`); else the target.
-	type __VLS_FtCallOf<C, V, N> = [N] extends [new(...args: any) => any] ? never : __VLS_FtTarget<C, V>;
+	type __VLS_FtCallOf<C, V extends { v: unknown }, N> = [N] extends [new(...args: any) => any] ? never
+		: __VLS_FtTarget<C, V['v']>;
+	// For a root that is no binding and has the name of the file: nothing when it is the component itself
+	// (`__VLS_self`, see `__VLS_WithComponent`), which is no root of its own; else the target.
+	type __VLS_FtNotSelf<C, V extends { v: unknown }> = [C] extends [{ __VLS_self: true }] ? never
+		: __VLS_FtTarget<C, V['v']>;
 	// The target that a root of type `C` whose call returns `V` is:
 	// - several possible components (`<component :is>` of a union): each by itself, with its own props; a call of
 	//   the union has one result for all of them, which pairs with none;
@@ -350,8 +357,9 @@ declare global {
 				& __VLS_FtMissing<Exclude<R, W | keyof __VLS_FtInstanceProps<K>>>
 		: __VLS_FtExtraOf<T, Exclude<W, keyof __VLS_FtInstanceProps<K>>>;
 	type __VLS_FtExtraOf<T, U> = [U] extends [never] ? {}
-		: T extends { __VLS_fallthrough: infer F } ? __VLS_FtPick<F, U>
+		: T extends { __VLS_fallthrough: infer F } ? __VLS_FtKnown<__VLS_FtPick<F, U>, U>
 		: {};
+	type __VLS_FtKnown<R, U> = 0 extends 1 & R ? { [K in U & string]?: unknown } : R;
 	type __VLS_FtInstanceProps<K> = K extends { $props: infer P } ? P : {};
 	// `checkRequiredFallthroughAttributes`: the names a root requires that its component neither sets on it nor declares
 	// are a fact of the component (`__VLS_ftRequired`, a union of names); a call site must write those. Their types

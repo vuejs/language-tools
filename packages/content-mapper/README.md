@@ -306,8 +306,8 @@ scope of the template, what the template declares — `instanceType(node)` of a 
 and `fallthroughRequired` slots `fallthroughTargetType()`, `fallthroughLinkType(passedOut)` and
 `fallthroughRequiredType()`. The template declares an instance, the props of the slot outlets and
 the fallthrough attributes only for the plugins that read them by their `templateReads` hook, so
-that a file without them declares nothing that no code reads. The template is open as this data only; its walk, scopes and interpolation stay in the
-mapper.
+that a file without them declares nothing that no code reads. The template is open as this data
+only; its walk, scopes and interpolation stay in the mapper.
 
 The code of a slot is a `VueCodegenPiece` or pieces in order: plain strings, which map nowhere and
 report no diagnostics, and ranges `{ source, start, end, data: { features }, text? }` of a block

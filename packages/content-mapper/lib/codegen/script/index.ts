@@ -9,7 +9,7 @@ import { names } from '../names';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { asType, endOfLine, newLine } from '../writers';
+import { asType, endOfLine, generateTypeAlias, newLine, typeAliasRef } from '../writers';
 import { type ComponentSlots, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import {
@@ -186,26 +186,31 @@ function* generateWorker(
 	// parameters. With `<script>` and `<script setup>` the default export is at the top level and the template in the
 	// setup function, whose types the top level does not see: the component the setup function returns names it there.
 	const isGenericSetup = !!scriptSetup && isGeneric(options, scriptSetup);
-	// with it, in the required mode, the names that the user of the component must write
-	const link = options.slots.fallthroughLink.length
-		? `{ __VLS_fallthrough: ${options.slots.fallthroughLink.join(` | `)}${
-			options.slots.fallthroughRequired.length
-				? `; __VLS_ftRequired: ${options.slots.fallthroughRequired.join(` | `)}`
-				: ``
-		} }`
-		: undefined;
-	const linkInSetup = !!link && !isGenericSetup && !!script && !!scriptRanges && !!scriptSetup && !!scriptSetupRanges
+	// With it, in the required mode, the names that the user of the component must write.
+	// The link is a type of its own that the component refers to by name. Written out in the type of the export, it
+	// would be resolved with that type, which is the type of the component: a root that leads back to the component
+	// (itself, or another whose root it is) would make it circular, and `any`.
+	const hasLink = !!options.slots.fallthroughLink.length;
+	const link = hasLink ? typeAliasRef(names.Fallthrough, options.scriptLang) : undefined;
+	function* generateLink(): Generator<TsCode> {
+		yield* generateTypeAlias(names.Fallthrough, options.scriptLang, function*() {
+			yield `{ __VLS_fallthrough: ${options.slots.fallthroughLink.join(` | `)}`;
+			if (options.slots.fallthroughRequired.length) {
+				yield `; __VLS_ftRequired: ${options.slots.fallthroughRequired.join(` | `)}`;
+			}
+			yield ` }`;
+		});
+	}
+	const linkInSetup = hasLink && !isGenericSetup && !!script && !!scriptRanges && !!scriptSetup && !!scriptSetupRanges
 		&& typeof script.src !== 'object';
-	let exportExpression = asType(
-		`typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
-			vueCompilerOptions.fallthroughAttributes
-				? ` & { readonly __fallthroughAttributes?: true${
-					// a generic component looks the written names up in its own signature, and takes them as an argument
-					link && isGenericSetup ? `; __VLS_written: true` : ``} }`
-				: ``
-		}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`,
-		options.scriptLang,
-	);
+	const exportType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
+		vueCompilerOptions.fallthroughAttributes
+			? ` & { readonly __fallthroughAttributes?: true${
+				// a generic component looks the written names up in its own signature, and takes them as an argument
+				hasLink && isGenericSetup ? `; __VLS_written: true` : ``} }`
+			: ``
+	}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`;
+	let exportExpression = asType(exportType, options.scriptLang);
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
@@ -298,6 +303,7 @@ function* generateWorker(
 				[linkInSetup ? `const ${names.base} = ` : `return `],
 			);
 			if (linkInSetup) {
+				yield* generateLink();
 				yield `return ${asType(`typeof ${names.base} & ${link}`, options.scriptLang)}${endOfLine}`;
 			}
 			yield `})()${endOfLine}`;
@@ -373,6 +379,16 @@ function* generateWorker(
 	}
 
 	yield* generateNamedExports(options, exportExpression);
+	if (hasLink && !isGenericSetup && !linkInSetup) {
+		yield* generateLink();
+	}
+	// The component as its users see it, for a template that may render the component itself by the name of its file;
+	// marked as that (`__VLS_self`): it is no root of its own.
+	if (options.templateGeneratedTypes.has(names.Exported)) {
+		yield* generateTypeAlias(names.Exported, options.scriptLang, function*() {
+			yield `${exportType} & { __VLS_self: true }`;
+		});
+	}
 	yield* ctx.localTypes.generate();
 	// after the user's code, which may start with `/// <reference>` or `// @ts-nocheck`
 	yield* generateDeclarations(options);

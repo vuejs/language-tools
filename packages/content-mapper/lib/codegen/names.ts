@@ -20,6 +20,8 @@ const raw = {
 
 	Elements: '',
 	EmitProps: '',
+	Exported: '',
+	Fallthrough: '',
 	GlobalComponents: '',
 	LocalComponents: '',
 	LocalDirectives: '',
@@ -61,6 +63,7 @@ const raw = {
 	ElementComponent: '',
 	ElementName: '',
 	FtCallOf: '',
+	FtNotSelf: '',
 	FtRequired: '',
 	FtRequiredKeys: '',
 	FtTarget: '',

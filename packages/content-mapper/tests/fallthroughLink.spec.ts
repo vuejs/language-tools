@@ -15,7 +15,17 @@ const optInRE = /<!--\s*@fallthroughAttributes\s+true\s*-->/;
 const linkRE = /\b__VLS_(?:fallthrough|ft): /;
 
 /** Known wrong: each fails until its link is right. [path under test-workspace/tsc, what is wrong] */
-const openBugs: [file: string, bug: string][] = [];
+const openBugs: [file: string, bug: string][] = [
+	// pinned at their users by the open bugs of the same fixtures in `corpus.spec.ts`
+	[
+		'fallthroughAttributes_cycles/generic-self-alias.vue',
+		'a generic component that imports itself through a path alias: its root, its own call, is part of its type',
+	],
+	[
+		'fallthroughAttributes_cycles/is-self.vue',
+		'`<component :is="Self">` as the root: the link copies the link being declared',
+	],
+];
 
 let problems: Map<string, string[]> | undefined;
 
