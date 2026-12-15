@@ -288,6 +288,12 @@
 			"type": "object",
 			"title": "Vue",
 			"properties": {
+				"vue.syntaxHighlightingOnly": {
+					"scope": "window",
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "%configuration.syntaxHighlightingOnly%"
+				},
 				"vue.welcome.show": {
 					"type": "boolean",
 					"default": true,
@@ -475,52 +481,53 @@
 			{
 				"command": "vue.welcome",
 				"title": "%command.welcome%",
-				"category": "Vue"
+				"category": "Vue",
+				"enablement": "!config.vue.syntaxHighlightingOnly"
 			},
 			{
 				"command": "vue.action.restartServer",
 				"title": "%command.action.restartServer%",
 				"category": "Vue",
-				"enablement": "isWorkspaceTrusted"
+				"enablement": "isWorkspaceTrusted && !config.vue.syntaxHighlightingOnly"
 			}
 		],
 		"menus": {
 			"editor/context": [
 				{
 					"command": "typescript.goToSourceDefinition",
-					"when": "tsSupportsSourceDefinition && resourceLangId == vue",
+					"when": "tsSupportsSourceDefinition && resourceLangId == vue && !config.vue.syntaxHighlightingOnly",
 					"group": "navigation@9"
 				}
 			],
 			"explorer/context": [
 				{
 					"command": "typescript.findAllFileReferences",
-					"when": "tsSupportsFileReferences && resourceLangId == vue",
+					"when": "tsSupportsFileReferences && resourceLangId == vue && !config.vue.syntaxHighlightingOnly",
 					"group": "4_search"
 				}
 			],
 			"editor/title/context": [
 				{
 					"command": "typescript.findAllFileReferences",
-					"when": "tsSupportsFileReferences && resourceLangId == vue"
+					"when": "tsSupportsFileReferences && resourceLangId == vue && !config.vue.syntaxHighlightingOnly"
 				}
 			],
 			"commandPalette": [
 				{
 					"command": "typescript.reloadProjects",
-					"when": "editorLangId == vue && typescript.isManagedFile"
+					"when": "editorLangId == vue && typescript.isManagedFile && !config.vue.syntaxHighlightingOnly"
 				},
 				{
 					"command": "typescript.goToProjectConfig",
-					"when": "editorLangId == vue && typescript.isManagedFile"
+					"when": "editorLangId == vue && typescript.isManagedFile && !config.vue.syntaxHighlightingOnly"
 				},
 				{
 					"command": "typescript.sortImports",
-					"when": "supportedCodeAction =~ /(\\s|^)source\\.sortImports\\b/ && editorLangId =~ /^vue$/"
+					"when": "supportedCodeAction =~ /(\\s|^)source\\.sortImports\\b/ && editorLangId =~ /^vue$/ && !config.vue.syntaxHighlightingOnly"
 				},
 				{
 					"command": "typescript.removeUnusedImports",
-					"when": "supportedCodeAction =~ /(\\s|^)source\\.removeUnusedImports\\b/ && editorLangId =~ /^vue$/"
+					"when": "supportedCodeAction =~ /(\\s|^)source\\.removeUnusedImports\\b/ && editorLangId =~ /^vue$/ && !config.vue.syntaxHighlightingOnly"
 				}
 			]
 		}
