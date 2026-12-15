@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import DeclaresPropsOfOpted from './declares-props-of-opted.vue';
 import DeclaresPropsOf from './declares-props-of.vue';
+import DeclaresPropsWithFallthrough from './declares-props-with-fallthrough.vue';
 </script>
 
 <template>
@@ -18,4 +19,11 @@ import DeclaresPropsOf from './declares-props-of.vue';
 	<DeclaresPropsOfOpted :label="1" />
 	<!-- @vue-expect-error -->
 	<DeclaresPropsOfOpted nope="x" />
+
+	<DeclaresPropsWithFallthrough label="x" type="submit" />
+	<!-- @vue-expect-error the attributes of the root are declared as props through `ComponentPropsWithFallthrough` -->
+	<DeclaresPropsWithFallthrough :type="1" />
+	<!-- @vue-expect-error -->
+	<DeclaresPropsWithFallthrough :label="1" />
+	<DeclaresPropsWithFallthrough nope="x" />
 </template>

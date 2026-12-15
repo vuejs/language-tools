@@ -24,3 +24,39 @@ export type ComponentExposed<T> = T extends new(...args: any) => { vapor: true; 
 	: T extends new(...args: any) => infer E ? E
 	: T extends (props: any, ctx: any, expose: (exposed: infer E) => any, ...args: any) => any ? NonNullable<E>
 	: {};
+
+// A component that opts into `fallthroughAttributes` names what receives its attributes: `__VLS_fallthrough` on its
+// type, `__VLS_ft` in the context that the call of a generic component returns. That may name its own in turn. Of a
+// union of them one renders; `{ __VLS_ftAll: [...] }` are several that all receive the attributes.
+
+/**
+ * The attributes that a component passes on: the props of what its attributes fall through to, level by level, each
+ * optional. Of several possible roots one renders, so the result is a union of what each takes; what all of several
+ * receivers get must fit each of them. `{}` for a component that does not say what its attributes fall through to.
+ */
+export type ComponentFallthrough<T> = [FallthroughTarget<T>] extends [never] ? {}
+	: FallthroughLevel<FallthroughTarget<T>>;
+
+/** The props of a component with the attributes that it passes on, which its props do not declare. */
+export type ComponentPropsWithFallthrough<T> =
+	& ComponentProps<T>
+	& OmitEach<ComponentFallthrough<T>, keyof ComponentProps<T>>;
+
+type FallthroughTarget<T> = T extends { __VLS_fallthrough: infer F } ? F
+	: T extends { __ctx?: { __VLS_ft: infer F } } ? F
+	: T extends (...args: any) => { __ctx?: { __VLS_ft: infer F } } ? F
+	: never;
+
+type FallthroughLevel<T> = T extends { __VLS_ftAll: infer L } ? FallthroughAll<L>
+	: T extends any
+		? Partial<FallthroughTargetProps<T>> & OmitEach<ComponentFallthrough<T>, keyof FallthroughTargetProps<T>>
+	: never;
+
+type FallthroughAll<L> = L extends [infer H, ...infer R] ? FallthroughLevel<H> & FallthroughAll<R> : {};
+
+type FallthroughTargetProps<T> = T extends new(...args: any) => { $props: infer P } ? P
+	: T extends { __ctx?: { props?: infer P } } ? NonNullable<P>
+	: T extends (props: infer P, ...args: any) => any ? P
+	: {};
+
+type OmitEach<T, K> = T extends any ? Omit<T, K & keyof T> : never;

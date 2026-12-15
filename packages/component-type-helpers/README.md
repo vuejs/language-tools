@@ -70,6 +70,20 @@ import MyComponent from './MyComponent.vue';
 type Exposed = ComponentExposed<typeof MyComponent>;
 ```
 
+### `ComponentFallthrough<T>` and `ComponentPropsWithFallthrough<T>`
+
+A component that opts into `fallthroughAttributes` (`<!-- @fallthroughAttributes true -->`) passes the attributes it does not declare on to its root. `ComponentFallthrough` is the type of those attributes: the props of the root, of the root of that root, and so on, each optional. `ComponentPropsWithFallthrough` is the props of the component together with them, i.e. everything a template may write on the component.
+
+```typescript
+import type { ComponentFallthrough, ComponentPropsWithFallthrough } from 'vue-component-type-helpers';
+import MyButton from './MyButton.vue'; // declares `label`, renders a `<button>`
+
+type PassedOn = ComponentFallthrough<typeof MyButton>; // { type?: 'button' | 'submit' | 'reset'; disabled?: …; onClick?: …; … }
+type All = ComponentPropsWithFallthrough<typeof MyButton>; // { label?: string } and the above
+```
+
+When one of several roots renders (`v-if` / `v-else` roots, `<component :is>`), the result is a union of what each of them takes. When several elements bind `$attrs`, a value must fit all of them. For a component that did not opt in, `ComponentFallthrough` is `{}`.
+
 ## Example
 
 Given the following component:
