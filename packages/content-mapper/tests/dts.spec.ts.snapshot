@@ -372,6 +372,15 @@ declare const _default: import("vue").DefineComponent<import("vue").ExtractPropT
         };
     };
     /**
+     * Default method Object
+     */
+    objectMethodDefault: {
+        type: ObjectConstructor;
+        default(): {
+            foo: string;
+        };
+    };
+    /**
      * Default function Array
      */
     arrayDefault: {
@@ -405,6 +414,15 @@ declare const _default: import("vue").DefineComponent<import("vue").ExtractPropT
         };
     };
     /**
+     * Default method Object
+     */
+    objectMethodDefault: {
+        type: ObjectConstructor;
+        default(): {
+            foo: string;
+        };
+    };
+    /**
      * Default function Array
      */
     arrayDefault: {
@@ -423,6 +441,7 @@ declare const _default: import("vue").DefineComponent<import("vue").ExtractPropT
 }>, {
     numberDefault: number;
     objectDefault: Record<string, any>;
+    objectMethodDefault: Record<string, any>;
     arrayDefault: unknown[];
     complexDefault: unknown[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
@@ -568,11 +587,24 @@ type __VLS_Props = {
     expression?: number[];
     returned?: number[];
     statements?: number[];
+    method?: number[];
+    functionExpression?: number[];
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+type __VLS_ModelProps = {
+    'model'?: number[];
+};
+type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
+declare const __VLS_export: import("vue").DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    "update:model": (value: number[]) => any;
+}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{
+    "onUpdate:model"?: ((value: number[]) => any) | undefined;
+}>, {
     expression: number[];
     returned: number[];
     statements: number[];
+    method: number[];
+    functionExpression: number[];
+    model: number[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const _default: typeof __VLS_export;
 export default _default;

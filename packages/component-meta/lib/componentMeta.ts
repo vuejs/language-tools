@@ -1,4 +1,4 @@
-import type { Node, PropertyAssignment } from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { MethodDeclaration, Node, PropertyAssignment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
 import {
 	inferComponentEmit,
@@ -157,9 +157,10 @@ export async function getComponentMetaOfType(
 		const isSame = (a: Node, b: Node) =>
 			a.pos === b.pos && a.end === b.end && a.getSourceFile().fileName === b.getSourceFile().fileName;
 		const decl = optionDeclarations.find(decl =>
-			ts.isPropertyAssignment(decl) && !propDeclarations.some(node => isSame(node, decl))
-		) as PropertyAssignment | undefined;
-		return decl && resolveDefaultOptionExpression(ts, decl.initializer).getText();
+			(ts.isPropertyAssignment(decl) || ts.isMethodDeclaration(decl))
+			&& !propDeclarations.some(node => isSame(node, decl))
+		) as PropertyAssignment | MethodDeclaration | undefined;
+		return decl && resolveDefaultOptionExpression(ts, decl)?.getText();
 	}
 
 	function getPropOptions(prop: Symbol, nodes: Node[]) {
@@ -172,14 +173,14 @@ export async function getComponentMetaOfType(
 			}
 			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
 				for (const option of decl.initializer.properties) {
-					if (ts.isPropertyAssignment(option)) {
-						const key = option.name.getText();
-						if (key === 'default') {
-							_default = resolveDefaultOptionExpression(ts, option.initializer).getText();
-						}
-						else if (key === 'required' && option.initializer.getText() === 'true') {
-							required = true;
-						}
+					const key = ts.isPropertyAssignment(option) || ts.isMethodDeclaration(option)
+						? option.name.getText()
+						: undefined;
+					if (key === 'default') {
+						_default = resolveDefaultOptionExpression(ts, option)?.getText();
+					}
+					else if (key === 'required' && ts.isPropertyAssignment(option) && option.initializer.getText() === 'true') {
+						required = true;
 					}
 				}
 			}

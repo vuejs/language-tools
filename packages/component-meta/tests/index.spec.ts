@@ -357,6 +357,9 @@ describe('vue-component-meta', async () => {
 		assert.partialDeepStrictEqual(props(meta).statements, {
 			default: '() => {\n\t\tconst value = [3];\n\t\treturn value;\n\t}',
 		});
+		assert.partialDeepStrictEqual(props(meta).method, { default: '[4]' });
+		assert.partialDeepStrictEqual(props(meta).functionExpression, { default: '[5]' });
+		assert.partialDeepStrictEqual(props(meta).model, { default: '[6]' });
 	});
 
 	test('reference-type-props-js', async () => {
@@ -777,6 +780,13 @@ describe('vue-component-meta', async () => {
 				tags: [],
 				type: { union: ['undefined', '<external Record<string, any> @ lib.es5.d.ts>'] },
 			},
+			objectMethodDefault: {
+				required: false,
+				default: `{\n\t\t\t\t\tfoo: 'bar',\n\t\t\t\t}`,
+				description: 'Default method Object',
+				tags: [],
+				type: { union: ['undefined', '<external Record<string, any> @ lib.es5.d.ts>'] },
+			},
 			arrayDefault: {
 				required: false,
 				default: '[1, 2, 3]',
@@ -800,6 +810,9 @@ describe('vue-component-meta', async () => {
 			numberDefault: component('numberDefault: {\n\t\t\ttype: Number,\n\t\t\tdefault: 42,\n\t\t}'),
 			objectDefault: component(
 				`objectDefault: {\n\t\t\ttype: Object,\n\t\t\tdefault: () => ({\n\t\t\t\tfoo: 'bar',\n\t\t\t}),\n\t\t}`,
+			),
+			objectMethodDefault: component(
+				`objectMethodDefault: {\n\t\t\ttype: Object,\n\t\t\tdefault() {\n\t\t\t\treturn {\n\t\t\t\t\tfoo: 'bar',\n\t\t\t\t};\n\t\t\t},\n\t\t}`,
 			),
 			arrayDefault: component('arrayDefault: {\n\t\t\ttype: Array,\n\t\t\tdefault: () => [1, 2, 3],\n\t\t}'),
 			complexDefault: complexDeclarations,
