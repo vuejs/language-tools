@@ -21,7 +21,7 @@ export type TypeScript = typeof import('typescript/ast', { with: { 'resolution-m
 
 export type RawVueCompilerOptions =
 	& Partial<
-		Omit<VueCompilerOptions, 'target' | 'plugins' | 'isDataAttribute' | 'isHtmlAttribute'>
+		Omit<VueCompilerOptions, 'target' | 'plugins' | 'isDataAttribute'>
 	>
 	& {
 		target?: 'auto' | 3.3 | 3.5 | 3.6 | 99 | number;
@@ -113,9 +113,7 @@ export interface VueCompilerOptions {
 	resolveStyleClassNames: boolean | 'scoped';
 	fallthroughComponentNames: string[];
 	dataAttributes: string[];
-	htmlAttributes: string[];
 	isDataAttribute: (name: string) => boolean;
-	isHtmlAttribute: (name: string) => boolean;
 	optionsWrapper: [string, string] | [];
 	macros: {
 		defineProps: string[];

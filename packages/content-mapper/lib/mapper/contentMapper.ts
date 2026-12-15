@@ -214,7 +214,7 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
  * in the host's cache.
  */
 function createIdentity(params: OpenProjectParams, configuration: ProjectConfiguration) {
-	const { plugins, isDataAttribute, isHtmlAttribute, ...vueOptions } = configuration.vueOptions;
+	const { plugins, isDataAttribute, ...vueOptions } = configuration.vueOptions;
 	return createHash('sha256')
 		.update(JSON.stringify([
 			params.options ?? null,
