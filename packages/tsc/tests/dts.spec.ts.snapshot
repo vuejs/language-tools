@@ -21,6 +21,15 @@ export default _default;
 
 `;
 
+exports[`Input: component-name-description/component-tags-only.ts, Output: component-name-description/component-tags-only.d.ts 1`] = `
+/**
+ * @since 2.0.0
+ */
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
+
+`;
+
 exports[`Input: component-name-description/component-ts.ts, Output: component-name-description/component-ts.d.ts 1`] = `
 /**
  * TypeScript component with description

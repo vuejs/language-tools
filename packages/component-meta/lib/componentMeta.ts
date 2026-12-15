@@ -41,8 +41,7 @@ export function getComponentMeta(
 	}
 
 	let name: string | undefined;
-	let description: string | undefined;
-	let tags: ReturnType<typeof getTags> | undefined;
+	let docs: ReturnType<typeof getDocs> | undefined;
 	let type: ReturnType<typeof getType> | undefined;
 	let props: ReturnType<typeof getProps> | undefined;
 	let events: ReturnType<typeof getEvents> | undefined;
@@ -54,10 +53,10 @@ export function getComponentMeta(
 			return name ?? (name = getName());
 		},
 		get description() {
-			return description ?? (description = getDescription());
+			return (docs ??= getDocs()).description;
 		},
 		get tags() {
-			return tags ?? (tags = getTags());
+			return (docs ??= getDocs()).tags;
 		},
 		get type() {
 			return type ?? (type = getType());
@@ -200,48 +199,45 @@ export function getComponentMeta(
 		return core.parseOptionsFromExtression(ts, decl, componentFile)?.name?.node.text;
 	}
 
-	function getDescription() {
-		// Try to get JSDoc comments from the node using TypeScript API
-		const jsDocComments = ts.getJSDocCommentsAndTags(componentNode);
-		for (const jsDoc of jsDocComments) {
-			if (ts.isJSDoc(jsDoc) && jsDoc.comment) {
-				// Handle both string and array of comment parts
-				if (typeof jsDoc.comment === 'string') {
-					return jsDoc.comment;
-				}
-				else if (Array.isArray(jsDoc.comment)) {
-					return jsDoc.comment.map(part => (part as any).text || '').join('');
-				}
-			}
-		}
-
-		// Fallback to symbol documentation
-		const symbol = typeChecker.getSymbolAtLocation(componentNode);
-		if (symbol) {
-			const description = ts.displayPartsToString(symbol.getDocumentationComment(typeChecker));
-			return description || undefined;
-		}
-	}
-
-	function getTags() {
-		const jsDocTags = ts.getJSDocCommentsAndTags(componentNode)
-			.flatMap(jsDoc => ts.isJSDoc(jsDoc) ? jsDoc.tags ?? [] : [])
+	/**
+	 * The documentation of the component: from the JSDoc of its node when it has one, otherwise from its symbol.
+	 */
+	function getDocs() {
+		const jsDocs = ts.getJSDocCommentsAndTags(componentNode).filter(ts.isJSDoc);
+		const jsDocTags = jsDocs
+			.flatMap(jsDoc => jsDoc.tags ?? [])
 			// `@type` only casts the component in js files
 			.filter(tag => !ts.isJSDocTypeTag(tag));
+		const comment = jsDocs.find(jsDoc => jsDoc.comment)?.comment;
 
-		if (jsDocTags.length) {
-			return jsDocTags.map(tag => ({
-				name: tag.tagName.text,
-				text: ts.getTextOfJSDocComment(tag.comment),
-			}));
+		if (comment || jsDocTags.length) {
+			return {
+				description: typeof comment === 'string'
+					? comment
+					: comment?.map(part => part.text || '').join(''),
+				tags: jsDocTags.map(tag => ({
+					name: tag.tagName.text,
+					text: ts.getTextOfJSDocComment(tag.comment),
+				})),
+			};
 		}
 
-		// Fallback to symbol documentation
 		const symbol = typeChecker.getSymbolAtLocation(componentNode);
-
-		return symbol?.getJsDocTags(typeChecker).map(tag => ({
-			name: tag.name,
-			text: tag.text !== undefined ? ts.displayPartsToString(tag.text) : undefined,
-		})) ?? [];
+		if (!symbol) {
+			return { description: undefined, tags: [] };
+		}
+		const { getJsDocTags } = createSchemaResolvers(
+			ts,
+			typeChecker,
+			printer,
+			language,
+			getSourceScript,
+			options,
+			deprecatedOptions,
+		);
+		return {
+			description: ts.displayPartsToString(symbol.getDocumentationComment(typeChecker)) || undefined,
+			tags: getJsDocTags(symbol),
+		};
 	}
 }

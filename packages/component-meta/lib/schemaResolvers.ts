@@ -393,6 +393,7 @@ export function createSchemaResolvers(
 	}
 
 	return {
+		getJsDocTags,
 		resolveNestedProperties,
 		resolveSlotProperties,
 		resolveEventSignature,

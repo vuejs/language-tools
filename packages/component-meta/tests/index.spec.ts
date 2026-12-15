@@ -1869,6 +1869,20 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			assert.deepStrictEqual(meta.type, TypeMeta.Class);
 		});
 
+		test('component-name-description (tags only)', () => {
+			const componentPath = path.resolve(
+				import.meta.dirname,
+				'../../../test-workspace/component-meta/component-name-description/component-tags-only.ts',
+			);
+			const meta = checker.getComponentMeta(componentPath);
+
+			assert.strictEqual(meta.name, 'TagsOnlyComponent');
+			assert.strictEqual(meta.description, undefined);
+			assert.deepStrictEqual(meta.tags, [
+				{ name: 'since', text: '2.0.0' },
+			]);
+		});
+
 		test('component-no-name (vue)', () => {
 			const componentPath = path.resolve(
 				import.meta.dirname,
