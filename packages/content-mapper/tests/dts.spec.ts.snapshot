@@ -116,6 +116,7 @@ declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_X = __VLS_
 declare const _default: typeof __VLS_export & {
     readonly __fallthroughAttributes?: true;
     __VLS_written: true;
+    __VLS_ftSetup: typeof __VLS_setup;
 };
 export default _default;
 type __VLS_PrettifyLocal<T> = (T extends any ? {
@@ -257,8 +258,10 @@ declare const __VLS_template: () => {
     } & {
         __VLS_ftOpen: true;
     }];
+    __VLS_FallthroughRequired: [never];
 };
 type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
+type __VLS_FallthroughRequired = ReturnType<typeof __VLS_template>['__VLS_FallthroughRequired'];
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 declare const _default: typeof __VLS_export & {
     readonly __fallthroughAttributes?: true;
@@ -266,6 +269,7 @@ declare const _default: typeof __VLS_export & {
 export default _default;
 type __VLS_Fallthrough = {
     __VLS_fallthrough: Extract<typeof Comp, new (...args: any) => any> | (__VLS_FallthroughTarget)[0];
+    __VLS_ftRequired: (__VLS_FallthroughRequired)[0];
 };
 
 `;
@@ -490,6 +494,7 @@ declare const __VLS_export: <Row extends BaseRow, __VLS_W extends string = never
 declare const _default: typeof __VLS_export & {
     readonly __fallthroughAttributes?: true;
     __VLS_written: true;
+    __VLS_ftSetup: typeof __VLS_setup;
 };
 export default _default;
 type __VLS_PrettifyLocal<T> = (T extends any ? {
@@ -1677,6 +1682,7 @@ declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_X = __VLS_
 declare const _default: typeof __VLS_export & {
     readonly __fallthroughAttributes?: true;
     __VLS_written: true;
+    __VLS_ftSetup: typeof __VLS_setup;
 };
 export default _default;
 type __VLS_PropsChildren<S> = {

@@ -1,6 +1,6 @@
 import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import type { IRScriptSetup, TextRange } from '../../types';
+import type { IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
 import { names } from '../names';
 import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, type TsCode } from '../tsCode';
@@ -123,11 +123,19 @@ function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {
  * is typed as a function then.
  */
 export function isGeneric(options: ScriptCodegenOptions, scriptSetup: IRScriptSetup): boolean {
+	return isGenericSetup(scriptSetup, options.slots.generic, options.vueCompilerOptions);
+}
+
+export function isGenericSetup(
+	scriptSetup: IRScriptSetup,
+	genericSlot: readonly unknown[],
+	vueCompilerOptions: VueCompilerOptions,
+): boolean {
 	return !!scriptSetup.generic
-		|| !!options.slots.generic.length
+		|| !!genericSlot.length
 		// Vue before 3.6 has no Vapor and compiles a `vapor` SFC as VDOM: a <script setup vapor> keeps the function type
 		// it was given before Vue had a Vapor component type
-		|| (options.vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
+		|| (vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
 }
 
 /** The type parameters of the component and `more` as the list of a function, which repeats those of setup as text. */

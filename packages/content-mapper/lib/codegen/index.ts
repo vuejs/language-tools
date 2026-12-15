@@ -20,6 +20,7 @@ import { createRefsPlugin } from './plugins/refs';
 import { createRootElPlugin } from './plugins/rootEl';
 import { createSlotsPlugin } from './plugins/slots';
 import { generateScript } from './script';
+import { isGenericSetup } from './script/scriptSetup';
 import { createStylePlugin } from './style';
 import { generateTemplate } from './template';
 import type { TsPiece } from './tsCode';
@@ -184,8 +185,18 @@ function useCodegen(
 			];
 			return receivers.length > 1 ? `{ __VLS_ftAll: [${receivers.join(`, `)}] }` : receivers[0];
 		},
-		fallthroughRequiredType() {
-			const required = [...getTemplateVars()?.fallthroughRequired ?? []];
+		fallthroughNeedsType() {
+			const { roots = [], others = [] } = getTemplateVars()?.fallthroughRequired ?? {};
+			return roots.length || others.length ? `[${[...roots, ...others].join(`, `)}]` : undefined;
+		},
+		fallthroughRequiredType(passedOut) {
+			// Of the roots one renders: a name is the user's to write when each of them needs it. What binds `$attrs`
+			// besides receives the attributes too, and needs its own.
+			const { roots = [], others = [] } = getTemplateVars()?.fallthroughRequired ?? {};
+			const required = [
+				...roots.length ? [roots.map((_, i) => `${passedOut}[${i}]`).join(` & `)] : [],
+				...others.map((_, i) => `${passedOut}[${roots.length + i}]`),
+			];
 			return required.length ? required.join(` | `) : undefined;
 		},
 		fallthroughAttrsType() {
@@ -247,6 +258,7 @@ function useCodegen(
 			optionDirectives: getOptionDirectives().keys,
 			dotValueBindings: getDotValueBindings(),
 			inheritAttrs: getInheritAttrs(),
+			isGeneric: !!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getResolvedOptions()),
 			templateScope: getTemplateScope(),
 			slots: {
 				elementEnd: slots.elementEnd(),

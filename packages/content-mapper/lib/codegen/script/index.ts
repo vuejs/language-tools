@@ -190,7 +190,9 @@ function* generateWorker(
 	// template in the setup function, whose types the top level does not see: the component the setup function
 	// returns names it there.
 	const isGenericSetup = !!scriptSetup && isGeneric(options, scriptSetup);
-	// With it, in the required mode, the names that the user of the component must write.
+	// With it, the names that the user of the component must write (`__VLS_ftRequired`): a member, which is resolved
+	// when a tag of the component asks for it, and by itself, so that a root that leads back to the component makes
+	// that member `any` (nothing is asked) and not the component.
 	// The link is a type of its own that the component refers to by name. Written out in the type of the export, it
 	// would be resolved with that type, which is the type of the component: a root that leads back to the component
 	// (itself, or another whose root it is) would make it circular, and `any`.
@@ -210,8 +212,9 @@ function* generateWorker(
 	const exportType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
 		hasLink
 			? ` & { readonly __fallthroughAttributes?: true${
-				// a generic component looks the written names up in its own signature, and takes them as an argument
-				isGenericSetup ? `; __VLS_written: true` : ``} }`
+				// a generic component looks the written names up in its own signature, and takes them as an argument;
+				// what it needs from its user is read from its setup function, not from that signature
+				isGenericSetup ? `; __VLS_written: true; __VLS_ftSetup: typeof ${names.setup}` : ``} }`
 			: ``
 	}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`;
 	let exportExpression = asType(exportType, options.scriptLang);

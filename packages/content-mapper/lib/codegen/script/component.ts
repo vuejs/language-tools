@@ -13,7 +13,7 @@ export interface ComponentSlots {
 	componentOptions: (readonly TsCode[])[];
 	/** Types of what the attributes of the component fall through to, of which one renders. */
 	fallthroughLink: string[];
-	/** `checkRequiredFallthroughAttributes`: types of the names of the attributes that the user of the component must write. */
+	/** Types of the names of the attributes that the user of the component must write. */
 	fallthroughRequired: string[];
 }
 

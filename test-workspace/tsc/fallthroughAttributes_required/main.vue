@@ -34,7 +34,7 @@ import vIfRoots from './v-if-roots.vue';
 	<generic :item="1" />
 	<generic :item="1" bar="x" />
 
-	<!-- @vue-expect-error -->
+	<!-- one of the two roots is a `<button>`, which requires nothing -->
 	<vIfRoots />
 	<vIfRoots bar="x" disabled />
 	<!-- @vue-expect-error -->
