@@ -147,7 +147,8 @@ export function* generateGeneric(
 	const { generic } = scriptSetup;
 	// A generic component that falls through takes the names a call site writes as a type parameter, inferred from a
 	// last argument, and adds to its props those it does not declare, looked up through what it falls through to: the
-	// lookup needs the type parameters of the call, which only the signature has.
+	// lookup needs the type parameters of the call, which only the signature has. `NoInfer`: nothing is inferred from
+	// the looked-up part of the props, and TypeScript does not walk the lookup while it infers (measured).
 	const written = !!options.slots.fallthroughLink.length;
 	const extra = written
 		? (options.slots.fallthroughRequired.length ? ctx.localTypes.FtExtraInReq : ctx.localTypes.FtExtraIn)(
@@ -181,7 +182,9 @@ export function* generateGeneric(
 	}
 	// not a name of the generated code: the code of setup may declare its own, which shadows it
 	yield `(${newLine}`
-		+ `	__VLS_props: NonNullable<Awaited<typeof ${names.setup}>>['props']${extra ? ` & ${extra}` : ``},${newLine}`
+		+ `	__VLS_props: NonNullable<Awaited<typeof ${names.setup}>>['props']${
+			extra ? ` & NoInfer<${extra}>` : ``
+		},${newLine}`
 		+ `	${names.ctx}?: ${
 			ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>`)
 		},${newLine}`

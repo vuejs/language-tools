@@ -338,12 +338,19 @@ declare global {
 	// A call site that writes nothing looks nothing up, and asks the component one thing: whether it requires names
 	// (`__VLS_ftRequired`). Asking for the root first would make a component that is only ever called without
 	// attributes resolve its members for the question.
+	// The split comes first: which written names the component does not declare is a comparison of two unions of names.
+	// Only a site that has such a name asks the component for its link; asking first made every site that writes a
+	// declared prop resolve the link (measured: 125 instantiations per site).
+	// The required names are asked for before the split and not beside it: two conditional types intersected at the
+	// top of an alias are each distributed over a union `T` (measured: +565 on a union root).
 	type __VLS_FtExtra<T, K, W> = [W] extends [never]
 		? (T extends { __VLS_ftRequired: infer R } ? __VLS_FtMissing<Exclude<R, keyof __VLS_FtInstanceProps<K>>> : {})
-		: T extends { __VLS_fallthrough: infer F } ?
-				& __VLS_FtPick<F, Exclude<W, keyof __VLS_FtInstanceProps<K>>>
-				& (T extends { __VLS_ftRequired: infer R } ? __VLS_FtMissing<Exclude<R, W | keyof __VLS_FtInstanceProps<K>>>
-					: {})
+		: T extends { __VLS_ftRequired: infer R } ?
+				& __VLS_FtExtraOf<T, Exclude<W, keyof __VLS_FtInstanceProps<K>>>
+				& __VLS_FtMissing<Exclude<R, W | keyof __VLS_FtInstanceProps<K>>>
+		: __VLS_FtExtraOf<T, Exclude<W, keyof __VLS_FtInstanceProps<K>>>;
+	type __VLS_FtExtraOf<T, U> = [U] extends [never] ? {}
+		: T extends { __VLS_fallthrough: infer F } ? __VLS_FtPick<F, U>
 		: {};
 	type __VLS_FtInstanceProps<K> = K extends { $props: infer P } ? P : {};
 	// `checkRequiredFallthroughAttributes`: the names a root requires that its component neither sets on it nor declares
@@ -363,48 +370,48 @@ declare global {
 	// so they name nothing but each other.
 	//
 	// For a generic component, from what its setup returns: its props, and its root with the type parameters of the call.
+	// As in `__VLS_FtExtra`, the split comes first and only a call with a name the component does not declare reads
+	// the link (`__VLS_ft`).
 	type __VLS_FtExtraIn<S, W> = [W] extends [never] ? {}
-		: S extends { __VLS_ft: infer F; props: infer P } ? __VLS_FtPick<F, Exclude<W, keyof P>>
+		: S extends { props: infer P } ? __VLS_FtExtraInOf<S, Exclude<W, keyof P>>
 		: {};
-	type __VLS_FtExtraInReq<S, W> = S extends { __VLS_ft: infer F; props: infer P; __VLS_ftReq: infer R }
-		? ([W] extends [never] ? {} : __VLS_FtPick<F, Exclude<W, keyof P>>) & __VLS_FtMissing<Exclude<R, W | keyof P>>
+	type __VLS_FtExtraInReq<S, W> = S extends { props: infer P; __VLS_ftReq: infer R }
+		? __VLS_FtExtraInOf<S, [W] extends [never] ? never : Exclude<W, keyof P>> & __VLS_FtMissing<Exclude<R, W | keyof P>>
 		: {};
+	type __VLS_FtExtraInOf<S, U> = [U] extends [never] ? {} : S extends { __VLS_ft: infer F } ? __VLS_FtPick<F, U> : {};
 	type __VLS_FtMissing<N> = [N] extends [never] ? {} : { [K in N & string]: unknown };
 	// Names that are not literals are no names, and nothing is looked up: `string`, or `any`, which TypeScript puts
 	// for the type parameters of a generic component when it matches its signature, as `ReturnType` does.
 	type __VLS_FtPick<F, N> = [N] extends [never] ? {} : string extends N ? {} : __VLS_FtLevel<F, N>;
 	// Distributes over the members of `C`, of which one renders: an attribute fits one that declares its name. Several
 	// receivers that all get the attributes (`__VLS_ftAll`) are each looked up, and the attribute must fit all of them.
-	// A component that does not declare the attributes that fall through to its root takes any attribute: plain data
-	// says so (`__VLS_ftOpen`), a constructor by not being marked. A root of type `any` takes anything.
-	type __VLS_FtLevel<C, N> = 0 extends 1 & C ? { [K in N & string]?: any }
-		: C extends any ? C extends { __VLS_ftAll: infer L } ? __VLS_FtAll<L, N>
-			: __VLS_FtLevelIn<
-				__VLS_FtProps<C>,
-				__VLS_FtNext<C>,
-				N,
-				C extends { __VLS_ftOpen: true } ? true
-					: C extends new(...args: any) => any
-						? [C] extends [{ readonly __fallthroughAttributes?: true }] ? false : true
-					: false
-			>
-		: never;
+	// Each question costs 8 to 25 instantiations per level and per distinct set of names (measured), so a level asks
+	// the fewest: the constructor first (the usual level; a root of type `any` passes this test too and takes
+	// anything, its other branch being `never`), then the names it takes, and its link only while names are left.
+	type __VLS_FtLevel<C, N> = C extends new(...args: any) => { $props: infer P } ? __VLS_FtLevelIn<P, C, N>
+		: unknown extends C ? never
+		: C extends { __VLS_ftAll: infer L } ? __VLS_FtAll<L, N>
+		: __VLS_FtLevelIn<__VLS_FtProps<C>, C, N>;
 	type __VLS_FtAll<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevel<H, N> & __VLS_FtAll<R, N> : {};
-	// The names this level declares are picked, which keeps their declarations; the others go to the next level, or,
-	// at the last one, are taken as `unknown` by a level that takes any attribute.
-	type __VLS_FtLevelIn<P, Next, N, Open> = P extends any ?
-			& Partial<Pick<P, N & keyof P>>
-			& (
-				[Exclude<N, keyof P>] extends [never] ? {}
-					: [Next] extends [never] ? Open extends true ? { [K in Exclude<N, keyof P> & string]?: unknown } : {}
-					: __VLS_FtLevel<Next, Exclude<N, keyof P>>
-			)
+	// The names this level declares are taken, the others go to the next level.
+	type __VLS_FtLevelIn<P, C, N> = P extends any ? __VLS_FtTake<P, N & keyof P> & __VLS_FtRest<C, Exclude<N, keyof P>>
 		: never;
-	type __VLS_FtNext<C> = C extends { __VLS_fallthrough: infer F } ? F
-		: C extends { __ctx?: { __VLS_ft: infer F } } ? F
-		: never;
-	type __VLS_FtProps<C> = C extends new(...args: any) => { $props: infer P } ? P
-		: C extends { __ctx?: { props?: infer P } } ? NonNullable<P>
+	// One mapped type over the keys of `P` themselves, which keeps their declarations. `Partial<Pick<>>` says the same
+	// with two (measured: up to 6.6 % more instantiations on a chain of generic components).
+	type __VLS_FtTake<P, K extends keyof P> = { [X in K]?: P[X] };
+	type __VLS_FtRest<C, N> = [N] extends [never] ? {}
+		: C extends { __VLS_fallthrough: infer F } ? [F] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<F, N>
+		: C extends { __ctx?: { __VLS_ft: infer F } } ? [F] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<F, N>
+		: __VLS_FtLast<C, N>;
+	// After the last level, the names no level declares: a component that does not declare the attributes that fall
+	// through to its root takes any attribute, as `unknown`. Plain data says so (`__VLS_ftOpen`), a constructor by not
+	// being marked.
+	type __VLS_FtLast<C, N> = 0 extends 1 & C ? {}
+		: C extends { __VLS_ftOpen: true } ? { [K in N & string]?: unknown }
+		: C extends new(...args: any) => any
+			? [C] extends [{ readonly __fallthroughAttributes?: true }] ? {} : { [K in N & string]?: unknown }
+		: {};
+	type __VLS_FtProps<C> = C extends { __ctx?: { props?: infer P } } ? NonNullable<P>
 		: C extends (props: infer P, ...args: any) => any ? P
 		: {};
 	// #endregion
