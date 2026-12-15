@@ -7,7 +7,7 @@ import {
 	inferComponentSlots,
 } from './inferComponentTypes';
 import { resolveDefaultOptionExpression } from './scriptSetup';
-import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, TypeScript } from './types';
+import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types';
 import { createTypeTable, toDeclarations } from './typeTable';
 
 const vnodeEventRE = /^onVnode[A-Z]/;
@@ -82,11 +82,11 @@ export async function getComponentMetaOfType(
 	const declaration = componentNode && await resolveDeclaration(componentNode);
 	const options = declaration && await getOptions(declaration);
 
-	const [events, slots, exposed, description] = await Promise.all([
+	const [events, slots, exposed, docs] = await Promise.all([
 		getEvents(),
 		getSlots(),
 		getExposed(),
-		getDescription(),
+		getComponentDocs(),
 	]);
 	const props = await getProps(events);
 	await table.flush();
@@ -98,7 +98,8 @@ export async function getComponentMetaOfType(
 	}
 	return {
 		name: getName(),
-		description,
+		description: docs.description,
+		tags: docs.tags,
 		props,
 		events,
 		slots,
@@ -378,20 +379,34 @@ export async function getComponentMetaOfType(
 		return initializer && ts.isStringLiteral(initializer) ? initializer.text : undefined;
 	}
 
-	async function getDescription() {
+	/**
+	 * The documentation of the component: from the JSDoc of its declaration when that has any, otherwise from its
+	 * symbol.
+	 */
+	async function getComponentDocs(): Promise<{ description?: string; tags: Tag[] }> {
 		if (!declaration) {
-			return;
+			return { tags: [] };
 		}
-		for (const jsDoc of ts.getJSDocCommentsAndTags(declaration)) {
-			const text = ts.isJSDoc(jsDoc) && jsDoc.comment && ts.getTextOfJSDocComment(jsDoc.comment);
-			if (text) {
-				return text;
-			}
+		const jsDocs = ts.getJSDocCommentsAndTags(declaration).filter(ts.isJSDoc);
+		const tags = jsDocs
+			.flatMap(jsDoc => jsDoc.tags ?? [])
+			// `@type` types the export of a JavaScript file; it is not documentation of the component
+			.filter(tag => !ts.isJSDocTypeTag(tag));
+		const description = jsDocs
+			.map(jsDoc => jsDoc.comment && ts.getTextOfJSDocComment(jsDoc.comment))
+			.find(text => !!text);
+		if (description || tags.length) {
+			return {
+				description,
+				tags: tags.map(tag => ({ name: tag.tagName.text, text: ts.getTextOfJSDocComment(tag.comment) })),
+			};
 		}
 
 		const symbol = await checker.getSymbolAtLocation(declaration);
-		if (symbol) {
-			return await checker.getDocumentationCommentOfSymbol(symbol) || undefined;
+		if (!symbol) {
+			return { tags: [] };
 		}
+		const symbolDocs = await getDocs(symbol);
+		return { description: symbolDocs.description || undefined, tags: symbolDocs.tags };
 	}
 }

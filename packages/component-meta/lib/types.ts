@@ -17,6 +17,8 @@ export type TypeId = number;
 export interface ComponentMeta {
 	name?: string;
 	description?: string;
+	/** The JSDoc tags of the component (`@deprecated`, `@since`, ...), in the shape of the members' tags. */
+	tags: Tag[];
 	props: PropMeta[];
 	events: EventMeta[];
 	slots: SlotMeta[];

@@ -721,6 +721,7 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(meta, {
 			name: undefined,
 			description: undefined,
+			tags: [],
 			props: [],
 			events: [],
 			slots: [],
@@ -870,6 +871,10 @@ describe('vue-component-meta', async () => {
 
 		assert.strictEqual(meta.name, 'MyComponent');
 		assert.strictEqual(meta.description, 'My awesome component description');
+		assert.deepStrictEqual(meta.tags, [
+			{ name: 'since', text: '1.2.0' },
+			{ name: 'example', text: '<MyComponent title="Hello" />' },
+		]);
 		assert.partialDeepStrictEqual(props(meta).title, { required: true, description: 'The title prop' });
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			title: ['component-name-description/component.vue: title: {\n\t\t\ttype: String,\n\t\t\trequired: true,\n\t\t}'],
@@ -881,6 +886,7 @@ describe('vue-component-meta', async () => {
 
 		assert.strictEqual(meta.name, 'TsComponent');
 		assert.strictEqual(meta.description, 'TypeScript component with description');
+		assert.deepStrictEqual(meta.tags, [{ name: 'deprecated', text: 'Use MyComponent instead' }]);
 		assert.partialDeepStrictEqual(props(meta).message, { required: true, description: 'The message prop' });
 	});
 
@@ -894,6 +900,17 @@ describe('vue-component-meta', async () => {
 		const meta = await getMeta('component-name-description/component-js.vue');
 
 		assert.strictEqual(meta.name, 'JsComponent');
+		assert.strictEqual(meta.description, 'JavaScript component with description');
+		// the `@type` tag that types the export of a JavaScript Vue file is not one of the component's tags
+		assert.deepStrictEqual(meta.tags, [{ name: 'since', text: '1.2.0' }]);
+	});
+
+	test('component-name-description (tags only)', async () => {
+		const meta = await getMeta('component-name-description/component-tags-only.ts');
+
+		assert.strictEqual(meta.name, 'TagsOnlyComponent');
+		assert.strictEqual(meta.description, undefined);
+		assert.deepStrictEqual(meta.tags, [{ name: 'since', text: '2.0.0' }]);
 	});
 
 	test('component-name of script setup (vue)', async () => {
@@ -907,6 +924,7 @@ describe('vue-component-meta', async () => {
 
 		assert.strictEqual(meta.name, undefined);
 		assert.strictEqual(meta.description, undefined);
+		assert.deepStrictEqual(meta.tags, []);
 		assert.partialDeepStrictEqual(props(meta).value, { required: true, description: 'The value prop' });
 	});
 
