@@ -5,9 +5,11 @@ import { runInNewContext } from 'node:vm';
 
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-function runEntryPoint(web: boolean, enabled: boolean) {
+function runEntryPoint(web: boolean, enabled: boolean, reply?: string) {
 	const loadedModules: string[] = [];
 	const prompts: string[] = [];
+	const executedCommands: string[] = [];
+	const configurationListeners: ((event: { affectsConfiguration(section: string): boolean }) => unknown)[] = [];
 	const desktopExtension = { activate() {} };
 	const module = { exports: {} as { activate(): void | Promise<void> } };
 
@@ -29,11 +31,21 @@ function runEntryPoint(web: boolean, enabled: boolean) {
 								},
 							};
 						},
+						onDidChangeConfiguration(listener: (typeof configurationListeners)[number]) {
+							configurationListeners.push(listener);
+							return { dispose() {} };
+						},
 					},
 					extensions: { getExtension: () => undefined },
 					window: {
 						async showInformationMessage(message: string) {
 							prompts.push(message);
+							return reply;
+						},
+					},
+					commands: {
+						async executeCommand(command: string) {
+							executedCommands.push(command);
 						},
 					},
 				};
@@ -43,7 +55,16 @@ function runEntryPoint(web: boolean, enabled: boolean) {
 		},
 	});
 
-	return { desktopExtension, extension: module.exports, loadedModules, prompts };
+	async function changeSettings(section: string, value = enabled) {
+		enabled = value;
+		await Promise.all(
+			configurationListeners.map(listener =>
+				listener({ affectsConfiguration: (s: string) => section === s || section.startsWith(s + '.') })
+			),
+		);
+	}
+
+	return { desktopExtension, extension: module.exports, loadedModules, prompts, executedCommands, changeSettings };
 }
 
 test('desktop syntax-highlighting-only mode does not load the language extension', async () => {
@@ -83,4 +104,28 @@ test('syntax-highlighting-only mode is off by default and then offers none of th
 			assert.match(item.when ?? '', off, `${menu} ${item.command}`);
 		}
 	}
+});
+
+for (const initial of [false, true]) {
+	test(`desktop asks to reload the window when the mode is turned ${initial ? 'off' : 'on'}`, async () => {
+		const { prompts, executedCommands, changeSettings } = runEntryPoint(false, initial, 'Reload Window');
+		await changeSettings('vue.syntaxHighlightingOnly', !initial);
+		assert.equal(prompts.length, 1);
+		assert.match(prompts[0], /[Rr]eload the window/);
+		assert.deepEqual(executedCommands, ['workbench.action.reloadWindow']);
+	});
+}
+
+test('desktop does not ask to reload when the mode is unchanged', async () => {
+	const { prompts, changeSettings } = runEntryPoint(false, false, 'Reload Window');
+	await changeSettings('vue.syntaxHighlightingOnly', false);
+	await changeSettings('vue.trace.server');
+	assert.deepEqual(prompts, []);
+});
+
+test('desktop does not reload the window when the prompt is dismissed', async () => {
+	const { prompts, executedCommands, changeSettings } = runEntryPoint(false, false);
+	await changeSettings('vue.syntaxHighlightingOnly', true);
+	assert.equal(prompts.length, 1);
+	assert.deepEqual(executedCommands, []);
 });
