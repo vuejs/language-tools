@@ -1,6 +1,12 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    $translate: (key: string) => string;
+  }
+}
+
 export default defineComponent({
   data() {
     return {

@@ -12,6 +12,11 @@ import { getDefaultsFromScriptSetup } from './scriptSetup';
 import type { ComponentMeta, MetaCheckerSchemaOptions, PropertyMeta } from './types';
 
 const vnodeEventRE = /^onVnode[A-Z]/;
+const publicInstanceInterfaces = new Set([
+	'ComponentPublicInstance',
+	// global properties, augmented by plugins such as vue-router and vue-i18n
+	'ComponentCustomProperties',
+]);
 
 export function getComponentMeta(
 	ts: typeof import('typescript'),
@@ -156,7 +161,7 @@ export function getComponentMeta(
 			const propsProperties = propsType?.getProperties() ?? [];
 			const properties = exposedType.getProperties().filter(prop =>
 				prop.declarations?.length
-				// Vue's own members of the instance (`$el`, `$props`, ...) are not the component's
+				// members of every instance (`$el`, `$props`, global properties such as `$router`) are not the component's
 				&& !prop.declarations.every(isPublicInstanceMember)
 				// Cross-check with props to avoid including props here
 				&& (!propsProperties.length || !propsProperties.some(({ name }) => name === prop.name))
@@ -180,7 +185,7 @@ export function getComponentMeta(
 		let parent = declaration.parent;
 		while (parent) {
 			if (ts.isInterfaceDeclaration(parent) || ts.isTypeAliasDeclaration(parent)) {
-				return parent.name.text === 'ComponentPublicInstance';
+				return publicInstanceInterfaces.has(parent.name.text);
 			}
 			parent = parent.parent;
 		}

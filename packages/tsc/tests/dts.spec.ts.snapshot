@@ -499,6 +499,11 @@ export {};
 `;
 
 exports[`Input: reference-type-exposed/component-options-api-methods.vue, Output: reference-type-exposed/component-options-api-methods.vue.d.ts 1`] = `
+declare module 'vue' {
+    interface ComponentCustomProperties {
+        $translate: (key: string) => string;
+    }
+}
 declare const _default: typeof __VLS_export;
 export default _default;
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {
