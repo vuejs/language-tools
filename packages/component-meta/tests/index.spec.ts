@@ -819,6 +819,9 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 				meta.props.find(prop => prop.name === 'statements')?.default,
 				'() => {\n    const value = [3];\n    return value;\n}',
 			);
+			assert.deepStrictEqual(meta.props.find(prop => prop.name === 'method')?.default, '[4]');
+			assert.deepStrictEqual(meta.props.find(prop => prop.name === 'functionExpression')?.default, '[5]');
+			assert.deepStrictEqual(meta.props.find(prop => prop.name === 'model')?.default, '[6]');
 		});
 
 		test('reference-type-props-quoted-default', () => {

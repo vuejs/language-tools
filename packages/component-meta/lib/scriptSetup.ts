@@ -40,11 +40,9 @@ function collectPropDefaultsFromScriptSetup(
 		const obj = findObjectLiteralExpression(ts, scriptSetupRanges.withDefaults.arg.node);
 		if (obj) {
 			for (const prop of obj.properties) {
-				if (ts.isPropertyAssignment(prop)) {
-					const name = getNameText(prop.name);
-					const expNode = resolveDefaultOptionExpression(ts, prop.initializer);
-					const expText = printer.printNode(ts.EmitHint.Expression, expNode, sourceFile);
-					result.set(name, expText);
+				const expNode = resolveDefaultOptionExpression(ts, prop);
+				if (expNode && prop.name) {
+					result.set(getNameText(prop.name), printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile));
 				}
 			}
 		}
@@ -115,12 +113,10 @@ function resolveModelOption(
 	let _default: string | undefined;
 
 	for (const prop of options.properties) {
-		if (ts.isPropertyAssignment(prop)) {
-			const name = prop.name.getText(sourceFile);
-			if (name === 'default') {
-				const expNode = resolveDefaultOptionExpression(ts, prop.initializer);
-				const expText = printer.printNode(ts.EmitHint.Expression, expNode, sourceFile) ?? expNode.getText(sourceFile);
-				_default = expText;
+		if (prop.name?.getText(sourceFile) === 'default') {
+			const expNode = resolveDefaultOptionExpression(ts, prop);
+			if (expNode) {
+				_default = printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile);
 			}
 		}
 	}
@@ -129,14 +125,25 @@ function resolveModelOption(
 }
 
 /**
- * The value that a default option gives: what an arrow function or method returns when its body is that expression or
- * a block of a single `return` of it, otherwise the option as written.
+ * The value that a default member (`key: value` or `key() {}`) gives: what a function returns when its body is that
+ * expression or a block of a single `return` of it, otherwise the value as written.
  */
 export function resolveDefaultOptionExpression(
 	ts: typeof import('typescript'),
-	_default: ts.Expression | ts.MethodDeclaration,
-): ts.Node {
-	if ((ts.isArrowFunction(_default) || ts.isMethodDeclaration(_default)) && _default.body) {
+	member: ts.ObjectLiteralElementLike,
+): ts.Node | undefined {
+	const _default = ts.isPropertyAssignment(member)
+		? member.initializer
+		: ts.isMethodDeclaration(member)
+		? member
+		: undefined;
+	if (!_default) {
+		return;
+	}
+	if (
+		(ts.isArrowFunction(_default) || ts.isFunctionExpression(_default) || ts.isMethodDeclaration(_default))
+		&& _default.body
+	) {
 		if (ts.isBlock(_default.body)) {
 			const [statement, ...rest] = _default.body.statements;
 			return statement && !rest.length && ts.isReturnStatement(statement) && statement.expression
