@@ -4,7 +4,7 @@ function onText(_s: string) {}
 </script>
 
 <template>
-	<!-- the props of a functional component in a union root keep their types (missed: its call returns `any`) -->
+	<!-- the props of a functional component in a union root keep their types (its call returns `any`) -->
 	<!-- @vue-expect-error -->
 	<WIsFunctional :size="'x'" />
 	<!-- @vue-expect-error -->
