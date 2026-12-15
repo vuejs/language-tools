@@ -256,20 +256,23 @@ function onBool(_b: boolean) {}
 	<!-- @vue-expect-error -->
 	<WComment @nope="onPick" />
 	<!-- a generic SFC (`T extends string | number`: `modelValue?: T`, `update:modelValue` of `T`, `open?: boolean`) -->
-	<!-- written on it directly, for reference: the wrapper lines below give the same answers (the ones that do not are -->
-	<!-- in generic-root-open.vue) -->
+	<!-- written on it directly, for reference -->
 	<GenericSfcRoot :model-value="'a'" @update:model-value="onText" />
 	<!-- @vue-expect-error a listener alone infers nothing: `T` is its constraint -->
 	<GenericSfcRoot @update:model-value="onText" />
-	<!-- under one wrapper -->
+	<!-- under one wrapper. The root's call in the wrapper infers `T` from what the wrapper writes, not from what its -->
+	<!-- user writes, so a function typed by `T` is compared with its parameters in either direction: what the root -->
+	<!-- accepts is accepted, a handler that fits in neither direction is an error, and one narrower than the -->
+	<!-- constraint is accepted where the root itself rejects it (missed, never wrong) -->
 	<WGenericSfc :model-value="'a'" />
-	<!-- @vue-expect-error as on the root itself -->
+	<WGenericSfc :model-value="'a'" @update:model-value="onText" />
+	<!-- missed: the root itself rejects it -->
 	<WGenericSfc @update:model-value="onText" />
 	<!-- @vue-expect-error outside the constraint -->
 	<WGenericSfc :model-value="true" />
 	<!-- @vue-expect-error -->
 	<WGenericSfc @update:model-value="onBool" />
-	<!-- @vue-expect-error -->
+	<!-- missed: the root itself rejects it (`T` is `'a'` there) -->
 	<WGenericSfc :model-value="'a'" @update:model-value="onPick" />
 	<WGenericSfc :open="true" />
 	<!-- @vue-expect-error a prop not typed by the type parameter stays checked -->
@@ -279,9 +282,10 @@ function onBool(_b: boolean) {}
 	<WGenericSfc @update:model-value="v => v.toString()" />
 	<!-- under two wrappers -->
 	<WTwoGenericSfc :model-value="'a'" />
+	<WTwoGenericSfc :model-value="'a'" @update:model-value="onText" />
 	<!-- @vue-expect-error -->
 	<WTwoGenericSfc :model-value="true" />
-	<!-- @vue-expect-error -->
+	<!-- missed: the root itself rejects it -->
 	<WTwoGenericSfc :model-value="'a'" @update:model-value="onPick" />
 	<WTwoGenericSfc :open="true" />
 	<!-- @vue-expect-error -->

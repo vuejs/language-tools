@@ -492,7 +492,21 @@ declare global {
 		: C extends new(...args: any) => any
 			? [C] extends [{ readonly __fallthroughAttributes?: true }] ? {} : { [K in N & string]?: unknown }
 		: {};
-	type __VLS_FtProps<C> = C extends { __ctx?: { props?: infer P } } ? NonNullable<P>
+	// The props of a level. A level whose props are those of a call is the call of a generic component in the component
+	// that renders it (`__ctx.props`; a native element of `<component :is>`, whose call returns a context too, may have
+	// them: `props?`). Its type parameters are inferred from what that component writes, not from what its user writes,
+	// which reaches the level by name only: one inferred from nothing is its constraint. A function typed by it would
+	// reject what the root accepts when the same attributes are written on it (`(v: string) => void` for
+	// `update:modelValue` of `T extends string | number` beside the value `'a'`), so the functions of such a level are
+	// compared as methods are, their parameters in either direction: a handler that fits in neither direction stays an
+	// error, one narrower than the declared parameter is accepted (missed, never wrong). The props are mapped as a whole
+	// and a member is resolved only when a name takes it.
+	type __VLS_FtProps<C> = C extends { __ctx?: { props: infer P } } ? {
+			[X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F
+				? F extends (...args: infer A) => infer R ? { f(...args: A): R }['f'] : F
+				: never;
+		}
+		: C extends { __ctx?: { props?: infer P } } ? NonNullable<P>
 		: C extends (props: infer P, ...args: any) => any ? P
 		: {};
 	// #endregion

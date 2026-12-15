@@ -116,12 +116,6 @@ const openBugs = [
 		'fallthroughAttributes_rootKinds/missed-is-functional.vue',
 		'a wrong value of a prop of a functional component in a union root (`<component :is>`)',
 	],
-	// A false error: the type parameter of a generic root is not inferred from what falls through to it, so a listener
-	// typed by it is checked against its constraint.
-	[
-		'fallthroughAttributes_rootKinds/generic-root-open.vue',
-		'a value and a listener typed by the type parameter of a generic root, through one and two wrappers',
-	],
 ] as const;
 let corpusDiagnostics: string[] | undefined;
 

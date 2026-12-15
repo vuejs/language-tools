@@ -140,6 +140,14 @@ type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & ke
 type __VLS_FtAllLocal<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N> & __VLS_FtAllLocal<R, N> : {};
 type __VLS_FtPropsLocal<C> = C extends {
     __ctx?: {
+        props: infer P;
+    };
+} ? {
+    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+        f(...args: A): R;
+    }['f'] : F : never;
+} : C extends {
+    __ctx?: {
         props?: infer P;
     };
 } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
@@ -517,6 +525,14 @@ type __VLS_FtLevelLocal<C, N> = C extends new (...args: any) => {
 type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtRestLocal<C, Exclude<N, keyof P>> : never;
 type __VLS_FtAllLocal<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N> & __VLS_FtAllLocal<R, N> : {};
 type __VLS_FtPropsLocal<C> = C extends {
+    __ctx?: {
+        props: infer P;
+    };
+} ? {
+    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+        f(...args: A): R;
+    }['f'] : F : never;
+} : C extends {
     __ctx?: {
         props?: infer P;
     };
@@ -1708,6 +1724,14 @@ type __VLS_FtLevelLocal<C, N> = C extends new (...args: any) => {
 type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtRestLocal<C, Exclude<N, keyof P>> : never;
 type __VLS_FtAllLocal<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N> & __VLS_FtAllLocal<R, N> : {};
 type __VLS_FtPropsLocal<C> = C extends {
+    __ctx?: {
+        props: infer P;
+    };
+} ? {
+    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+        f(...args: A): R;
+    }['f'] : F : never;
+} : C extends {
     __ctx?: {
         props?: infer P;
     };

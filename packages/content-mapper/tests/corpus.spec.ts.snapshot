@@ -109,8 +109,6 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/fallthroughAttributes_cycles/round-use.vue(18,2): error TS2578: Unused '@vue-expect-error' directive.",
   "test-workspace/tsc/fallthroughAttributes_cycles/round-use.vue(20,2): error TS2578: Unused '@vue-expect-error' directive.",
   "test-workspace/tsc/fallthroughAttributes_cycles/round-use.vue(22,2): error TS2578: Unused '@vue-expect-error' directive.",
-  "test-workspace/tsc/fallthroughAttributes_rootKinds/generic-root-open.vue(11,35): error TS2322: Type '(_s: string) => void' is not assignable to type '(value: string | number) => any'.\\n  Types of parameters '_s' and 'value' are incompatible.\\n    Type 'string | number' is not assignable to type 'string'.\\n      Type 'number' is not assignable to type 'string'.",
-  "test-workspace/tsc/fallthroughAttributes_rootKinds/generic-root-open.vue(12,38): error TS2322: Type '(_s: string) => void' is not assignable to type '(value: string | number) => any'.\\n  Types of parameters '_s' and 'value' are incompatible.\\n    Type 'string | number' is not assignable to type 'string'.\\n      Type 'number' is not assignable to type 'string'.",
   "test-workspace/tsc/fallthroughAttributes_rootKinds/missed-is-functional.vue(10,2): error TS2578: Unused '@vue-expect-error' directive.",
   "test-workspace/tsc/fallthroughAttributes_rootKinds/missed-is-functional.vue(8,2): error TS2578: Unused '@vue-expect-error' directive.",
   "test-workspace/tsc/noPropertyAccessFromIndexSignature/#2236/main.vue(2,3): error TS2339: Property 'component' does not exist on type '{}'.",
