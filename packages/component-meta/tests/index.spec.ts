@@ -1820,7 +1820,7 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 					['foo', 'string', true],
 				],
 			);
-			assert.deepStrictEqual(meta.events.map(event => event.name), ['change']);
+			assert.deepStrictEqual(meta.events.map(event => event.name), ['change', 'update']);
 		});
 
 		test('component-name-description (vue)', () => {
