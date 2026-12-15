@@ -213,7 +213,7 @@ export function createSchemaResolvers(
 			},
 		};
 	}
-	function resolveEventSignature(call: ts.Signature): EventMeta {
+	function resolveEventSignature(call: ts.Signature, name: string): EventMeta {
 		let schema: PropertyMetaSchema[] | undefined;
 		let declarations: Declaration[] | undefined;
 		let subtype: ts.Type | undefined;
@@ -246,7 +246,7 @@ export function createSchemaResolvers(
 		}
 
 		return {
-			name: (typeChecker.getTypeOfSymbol(call.parameters[0]!) as ts.StringLiteralType).value,
+			name,
 			description: ts.displayPartsToString(call.getDocumentationComment(typeChecker)),
 			tags: getJsDocTags(call),
 			type: subtypeStr,

@@ -126,14 +126,11 @@ export function getComponentMeta(
 				// `emits: ['a', 'b']` puts all event names into one signature as a union
 				const event = typeChecker.getTypeOfSymbol(call.parameters[0]!);
 
-				if (event.isUnion()) {
-					return event.types.map(type =>
-						Object.assign(resolveEventSignature(call), { name: (type as ts.StringLiteralType).value })
-					);
-				}
-
-				return [resolveEventSignature(call)];
-			}).filter(event => event.name);
+				return (event.isUnion() ? event.types : [event])
+					.map(type => (type as ts.StringLiteralType).value)
+					.filter(name => name)
+					.map(name => resolveEventSignature(call, name));
+			});
 		}
 
 		return [];
