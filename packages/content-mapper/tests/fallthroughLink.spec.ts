@@ -30,8 +30,6 @@ const anyRoots = [
 	'#5840/main.vue',
 	'#5899/main.vue',
 	'fallthroughAttributes_rootKinds/w-custom-el.vue',
-	'fallthroughAttributes_rootKinds/w-intrinsic-el.vue',
-	'fallthroughAttributes_rootKinds/w-is-none.vue',
 	'fallthroughAttributes_rootKinds/w-untyped.vue',
 	'fallthroughAttributes_unseen/over-untyped.vue',
 	'unknownComponent/main.vue',
