@@ -110,6 +110,12 @@ const openBugs = [
 		'fallthroughAttributes_cycles/round-use.vue',
 		'an undeclared attribute that the lookup follows round a cycle is checked against the other roots',
 	],
+	// A missed error, not a false one: the call of a `FunctionalComponent` returns `any`, and as a member of a union root
+	// it is taken as a function of `any` props.
+	[
+		'fallthroughAttributes_rootKinds/missed-is-functional.vue',
+		'a wrong value of a prop of a functional component in a union root (`<component :is>`)',
+	],
 ] as const;
 let corpusDiagnostics: string[] | undefined;
 

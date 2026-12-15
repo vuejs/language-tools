@@ -794,6 +794,9 @@
 			"path": "./fallthroughAttributes_required/tsconfig.json"
 		},
 		{
+			"path": "./fallthroughAttributes_rootKinds/tsconfig.json"
+		},
+		{
 			"path": "./fallthroughAttributes_roots/tsconfig.json"
 		},
 		{

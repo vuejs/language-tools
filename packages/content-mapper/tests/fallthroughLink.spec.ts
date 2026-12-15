@@ -29,8 +29,16 @@ const anyRoots = [
 	'#3539/main.vue',
 	'#5840/main.vue',
 	'#5899/main.vue',
+	'fallthroughAttributes_rootKinds/w-custom-el.vue',
+	'fallthroughAttributes_rootKinds/w-intrinsic-el.vue',
+	'fallthroughAttributes_rootKinds/w-is-none.vue',
+	'fallthroughAttributes_rootKinds/w-untyped.vue',
 	'fallthroughAttributes_unseen/over-untyped.vue',
 	'unknownComponent/main.vue',
+];
+/** Components whose root is one of those, one level down. */
+const anyRootsBelow = [
+	'fallthroughAttributes_rootKinds/w-two-untyped.vue',
 ];
 /** Components whose only root is the component itself, by its name: the link is written, and names nothing. */
 const selfRoots = [
@@ -50,13 +58,16 @@ let problems: Map<string, string[]> | undefined;
 
 test('the fallthrough link of every component', async () => {
 	problems = await collectProblems();
-	const listed = new Set<string>([...openBugs.map(([file]) => file), ...anyRoots, ...selfRoots]);
+	const listed = new Set<string>([...openBugs.map(([file]) => file), ...anyRoots, ...anyRootsBelow, ...selfRoots]);
 	assert.deepStrictEqual(
 		Object.fromEntries([...problems].filter(([file, list]) => list.length && !listed.has(file))),
 		{},
 	);
 	for (const file of anyRoots) {
 		assert.deepStrictEqual(problems.get(file), ['target 0 is any'], file);
+	}
+	for (const file of anyRootsBelow) {
+		assert.deepStrictEqual(problems.get(file), ['target 1 is any'], file);
 	}
 	for (const file of selfRoots) {
 		assert.deepStrictEqual(problems.get(file), ['the link is written and not found'], file);
