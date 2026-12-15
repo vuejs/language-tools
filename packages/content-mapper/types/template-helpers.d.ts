@@ -491,7 +491,19 @@ declare global {
 		: C extends { __VLS_ftOpen: true } ? { [K in N & string]?: unknown }
 		: C extends new(...args: any) => any
 			? [C] extends [{ readonly __fallthroughAttributes?: true }] ? {} : { [K in N & string]?: unknown }
-		: {};
+		: __VLS_FtHyphenated<__VLS_FtProps<C>, N>;
+	// An attribute written with hyphens is camelized at the call site, as the prop it may be, but an element takes it as
+	// written, and Vue's element types declare some names that way (`stroke-width`): the names that are left are looked
+	// up hyphenated. Asked last, so that only a name that nothing declares pays for it.
+	type __VLS_FtHyphenated<P, N> = __VLS_FtHyphenatedOf<
+		P,
+		N extends string ? __VLS_FtHyphenate<N> extends keyof P ? N : never : never
+	>;
+	type __VLS_FtHyphenatedOf<P, K extends string> = [K] extends [never] ? {}
+		: { [X in K]?: P[__VLS_FtHyphenate<X> & keyof P] };
+	type __VLS_FtHyphenate<S extends string> = S extends `${infer Head}${infer Tail}`
+		? `${Head extends Lowercase<Head> ? Head : `-${Lowercase<Head>}`}${__VLS_FtHyphenate<Tail>}`
+		: S;
 	// The props of a level. A level whose props are those of a call is the call of a generic component in the component
 	// that renders it (`__ctx.props`; a native element of `<component :is>`, whose call returns a context too, may have
 	// them: `props?`). Its type parameters are inferred from what that component writes, not from what its user writes,

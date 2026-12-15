@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import WSvg from './w-svg.vue';
+import WWSvg from './w-w-svg.vue';
+import WSvgGeneric from './w-svg-generic.vue';
 import WMathml from './w-mathml.vue';
 import WCustomEl from './w-custom-el.vue';
 import WOptions from './w-options.vue';
@@ -51,6 +53,25 @@ function onBool(_b: boolean) {}
 	<WSvg @click="onText" />
 	<!-- @vue-expect-error -->
 	<WSvg @nope="onPick" />
+	<!-- The attributes that Vue's SVG types declare with a hyphen, through one wrapper, two and a generic one -->
+	<WSvg stroke-width="2" />
+	<WSvg :stroke-width="2" />
+	<!-- @vue-expect-error -->
+	<WSvg :stroke-width="{}" />
+	<!-- @vue-expect-error -->
+	<WSvg foo-bar="x" />
+	<WWSvg stroke-width="2" />
+	<WWSvg :stroke-width="2" />
+	<!-- @vue-expect-error -->
+	<WWSvg :stroke-width="{}" />
+	<!-- @vue-expect-error -->
+	<WWSvg foo-bar="x" />
+	<WSvgGeneric stroke-width="2" />
+	<WSvgGeneric :stroke-width="2" />
+	<!-- @vue-expect-error -->
+	<WSvgGeneric :stroke-width="{}" />
+	<!-- @vue-expect-error -->
+	<WSvgGeneric foo-bar="x" />
 	<!-- MathML element: Vue declares no MathML elements, any tag without a type takes anything -->
 	<WMathml display="block" />
 	<WMathml :display="{}" />

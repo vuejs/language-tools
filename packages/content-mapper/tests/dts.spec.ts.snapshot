@@ -216,7 +216,12 @@ type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
     readonly __fallthroughAttributes?: true;
 }] ? {} : {
     [K in N & string]?: unknown;
-} : {};
+} : __VLS_FtHyphenatedLocal<__VLS_FtPropsLocal<C>, N>;
+type __VLS_FtHyphenatedLocal<P, N> = __VLS_FtHyphenatedOfLocal<P, N extends string ? __VLS_FtHyphenateLocal<N> extends keyof P ? N : never : never>;
+type __VLS_FtHyphenatedOfLocal<P, K extends string> = [K] extends [never] ? {} : {
+    [X in K]?: P[__VLS_FtHyphenateLocal<X> & keyof P];
+};
+type __VLS_FtHyphenateLocal<S extends string> = S extends \`\${infer Head}\${infer Tail}\` ? \`\${Head extends Lowercase<Head> ? Head : \`-\${Lowercase<Head>}\`}\${__VLS_FtHyphenateLocal<Tail>}\` : S;
 
 `;
 
@@ -596,7 +601,12 @@ type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
     readonly __fallthroughAttributes?: true;
 }] ? {} : {
     [K in N & string]?: unknown;
-} : {};
+} : __VLS_FtHyphenatedLocal<__VLS_FtPropsLocal<C>, N>;
+type __VLS_FtHyphenatedLocal<P, N> = __VLS_FtHyphenatedOfLocal<P, N extends string ? __VLS_FtHyphenateLocal<N> extends keyof P ? N : never : never>;
+type __VLS_FtHyphenatedOfLocal<P, K extends string> = [K] extends [never] ? {} : {
+    [X in K]?: P[__VLS_FtHyphenateLocal<X> & keyof P];
+};
+type __VLS_FtHyphenateLocal<S extends string> = S extends \`\${infer Head}\${infer Tail}\` ? \`\${Head extends Lowercase<Head> ? Head : \`-\${Lowercase<Head>}\`}\${__VLS_FtHyphenateLocal<Tail>}\` : S;
 
 `;
 
@@ -1826,7 +1836,12 @@ type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
     readonly __fallthroughAttributes?: true;
 }] ? {} : {
     [K in N & string]?: unknown;
-} : {};
+} : __VLS_FtHyphenatedLocal<__VLS_FtPropsLocal<C>, N>;
+type __VLS_FtHyphenatedLocal<P, N> = __VLS_FtHyphenatedOfLocal<P, N extends string ? __VLS_FtHyphenateLocal<N> extends keyof P ? N : never : never>;
+type __VLS_FtHyphenatedOfLocal<P, K extends string> = [K] extends [never] ? {} : {
+    [X in K]?: P[__VLS_FtHyphenateLocal<X> & keyof P];
+};
+type __VLS_FtHyphenateLocal<S extends string> = S extends \`\${infer Head}\${infer Tail}\` ? \`\${Head extends Lowercase<Head> ? Head : \`-\${Lowercase<Head>}\`}\${__VLS_FtHyphenateLocal<Tail>}\` : S;
 
 `;
 
