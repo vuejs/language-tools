@@ -110,7 +110,6 @@ export interface VueCompilerOptions {
 	inferTemplateDollarRefs: boolean;
 	inferTemplateDollarSlots: boolean;
 	vapor: boolean;
-	checkRequiredFallthroughAttributes: boolean;
 	resolveStyleClassNames: boolean | 'scoped';
 	fallthroughComponentNames: string[];
 	dataAttributes: string[];

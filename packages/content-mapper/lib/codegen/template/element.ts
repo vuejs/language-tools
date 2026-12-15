@@ -27,11 +27,8 @@ export interface ElementSlots {
 	elementEnd: Map<CompilerDOM.ElementNode, TsCode[]>;
 	/** The components whose instance a plugin reads, which the template declares, hoisted for a read out of its scope. */
 	instances: ReadonlyMap<CompilerDOM.ElementNode, { hoisted: boolean }>;
-	/**
-	 * Whether a plugin reads the type of the attributes that fall through to the root, which the template declares;
-	 * `'required'` when a plugin requires those that the template does not pass the root from the parent.
-	 */
-	fallthroughAttrs: boolean | 'required';
+	/** Whether a plugin reads the type of the attributes that fall through to the root, which the template declares. */
+	fallthroughAttrs: boolean;
 }
 
 export function* generateComponent(

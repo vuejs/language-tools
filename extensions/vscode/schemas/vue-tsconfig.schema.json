@@ -68,11 +68,6 @@
 					"default": false,
 					"markdownDescription": "Enable Vapor mode for all Vue SFCs."
 				},
-				"checkRequiredFallthroughAttributes": {
-					"type": "boolean",
-					"default": false,
-					"markdownDescription": "Report a required prop of what the attributes of a component fall through to (the root of its template, and each element that binds `$attrs`) that neither the component nor its user passes."
-				},
 				"resolveStyleClassNames": {
 					"type": [
 						"boolean",

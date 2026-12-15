@@ -135,10 +135,10 @@ const acceptedUnread: Record<string, string[]> = {
  * the code that reads what the plugin declares is rejected, as without the declaration.
  */
 const accepted: Record<string, string[]> = {
-	// With required fallthrough attributes, the required props of the root that the parent passes, which the root then
-	// misses. A component that does not say what its attributes fall through to takes any attribute: none is rejected.
+	// The required props of the root that the parent passes, which the root then misses. A component that does not say
+	// what its attributes fall through to takes any attribute: none is rejected.
 	'vue:inherited-attrs': [
-		'RequiredRoot.vue(9,3): error TS2345',
+		'RequiredRoot.vue(7,3): error TS2345',
 	],
 	// `$style`, and the reads of `v-bind()` in CSS
 	'vue:style': ['Refs.vue(14,15): error TS2339', 'Refs.vue(6,7): error TS6133'],

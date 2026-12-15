@@ -20,6 +20,8 @@ const removedOptions: Record<string, string> = {
 	strictTemplates:
 		`Template checking now follows the TypeScript settings for the script's language, so this option has no equivalent.`,
 	strictVModel: `\`v-model\` is always checked strictly, so this option has no equivalent.`,
+	checkRequiredFallthroughAttributes:
+		`A prop that the root of a component requires, and that the component neither passes it nor declares, is always required of whoever uses the component, so this option has no equivalent.`,
 	checkUnknownComponents:
 		`Unknown components are always reported; declare them in the \`GlobalComponents\` interface instead.`,
 	checkUnknownDirectives:
