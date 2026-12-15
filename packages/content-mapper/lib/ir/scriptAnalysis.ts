@@ -44,9 +44,6 @@ export function createScriptAnalysis(
 	fileName: string,
 	ir: IR,
 ) {
-	// `fallthroughAttributes` is turned on only by the comment of the file whose attributes fall through: inferring them
-	// makes type checking slower as the types of a project grow, so a project-wide value does not apply.
-	const projectOptions: VueCompilerOptions = { ...vueCompilerOptions, fallthroughAttributes: false };
 	const getResolvedOptions = computed(() => {
 		const options = parseVueCompilerOptions(ir.comments);
 		if (options) {
@@ -54,9 +51,9 @@ export function createScriptAnalysis(
 			resolver.addConfig(options, path.dirname(fileName));
 			// No plugins, by intent: a file comment must not load or enable plugins. It keeps the macros that the
 			// project's plugins added, as `vueCompilerOptions` gives them, unless it sets their lists.
-			return resolver.build(projectOptions);
+			return resolver.build(vueCompilerOptions);
 		}
-		return projectOptions;
+		return vueCompilerOptions;
 	});
 
 	const getScriptRanges = computed(() =>

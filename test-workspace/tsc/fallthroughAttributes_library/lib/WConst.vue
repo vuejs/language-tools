@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import Base from './Base.vue';
 const Local = Base;

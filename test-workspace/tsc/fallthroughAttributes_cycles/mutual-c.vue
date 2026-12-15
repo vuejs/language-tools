@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import MutualD from './mutual-d.vue';
 

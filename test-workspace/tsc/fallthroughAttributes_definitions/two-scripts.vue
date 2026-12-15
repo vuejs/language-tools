@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script lang="ts">
 export default { props: { foo: String } };
 </script>

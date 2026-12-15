@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script lang="ts">
 import { defineComponent } from 'vue';
 

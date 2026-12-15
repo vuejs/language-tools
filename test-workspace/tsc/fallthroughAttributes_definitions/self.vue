@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import Self from './self.vue';
 

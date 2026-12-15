@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script lang="ts">
 export const answer = 42;
 </script>

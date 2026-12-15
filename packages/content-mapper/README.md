@@ -147,7 +147,7 @@ its `options` gets the same language server behavior.
 | :--- | :--- | :--- | :--- |
 | `lib` | `string` | `'vue'` | Vue package name, used for generating import statements. |
 | `vapor` | `boolean` | `false` | Enable Vapor mode for all Vue SFCs. |
-| `checkRequiredFallthroughAttributes` | `boolean` | `false` | Check required fallthrough attributes, in the components that turn on [`fallthroughAttributes`](#comment-options). |
+| `checkRequiredFallthroughAttributes` | `boolean` | `false` | Report a required prop of what the [attributes of a component fall through to](#fallthrough-attributes) that neither the component nor its user passes. |
 | `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
 | `dataAttributes` | `string[]` | `["data-*"]` | Attribute patterns allowed on native elements and components. Components still check the types of matching declared props. |
 | `htmlAttributes` | `string[]` | `['aria-*']` | Patterns of attributes that are HTML attributes on a component: the name keeps its casing, and the attribute is accepted when the component does not declare it. A prop the component declares under that name is still checked. |
@@ -161,11 +161,28 @@ comment does not set `target`, `typesRoot` or `plugins`; they stay as the entry 
 comment keeps the macro lists that the plugins of the entry add, and a macro list that it sets
 replaces them.
 
-`fallthroughAttributes` is set only by a comment, in the component whose attributes fall through:
-`<!-- @fallthroughAttributes true -->` infers the attributes that fall through to the root of its
-template, which the component then takes as props. Inferring them makes type checking slower as the
-types of a project grow, so the cost falls only on the components that ask for it. Set in the
-options of the entry, it is reported and has no effect.
+### Fallthrough attributes
+
+An attribute or listener that a component of a Vue file does not declare falls through as it does
+in Vue, and is checked against what receives it there: the root of the template (each root of its
+`v-if` branches, of which one renders), every element that binds `v-bind="$attrs"`, and the root of
+that root when it is a component in turn. `<MyButton type="submit" />` is checked against the
+`<button>` that `MyButton` renders, and completion, hover and go to definition of `type` lead there.
+There is nothing to turn on.
+
+- When nothing receives the attributes (several roots, a `<slot>` or text as the root, or
+  `inheritAttrs: false`, and no `$attrs`), an attribute the component does not declare is an error:
+  Vue warns about it or drops it.
+- A component that may use its attributes where its template does not show it takes any attribute:
+  one without a template, one that calls `useAttrs()` or reads `$attrs` in an expression, and one
+  whose options have `render`, a `setup` that takes the context, `mixins` or `extends`. So does a
+  component that is no Vue file (`defineComponent` in a script, a functional component) and one of
+  a library whose declarations do not say what its attributes fall through to.
+- A component that declares no emits and may emit (`$emit` in its template, or a `<script>` with
+  component options) takes any listener, as `emit` calls the listener of an event that is not
+  declared. With `defineEmits` or `emits`, only the listeners of those events and of the root.
+- To pass an attribute that the receiving element or component does not declare, declare it as a
+  prop of the component, or list its name in `dataAttributes` (as `data-*` is).
 
 ## Plugins
 

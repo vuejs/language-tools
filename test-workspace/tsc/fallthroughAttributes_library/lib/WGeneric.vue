@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import GBase from './GBase.vue';
 const names: string[] = [];

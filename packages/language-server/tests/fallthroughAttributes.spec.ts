@@ -9,6 +9,7 @@ const imports = `
 <script setup lang="ts">
 import GenericWrapper from './generic-wrapper.vue';
 import IsWithComponent from './is-with-component.vue';
+import Link from './link.vue';
 import Wrapper from './wrapper.vue';
 </script>
 `;
@@ -43,8 +44,17 @@ test('hover and definition of an attribute that falls through', async () => {
 	);
 	assert.deepStrictEqual(
 		await hoverAndDefinition(`<template><IsWithComponent |href="/x" /></template>`),
-		// of one of several roots, which all end at an `<a>`: its property
+		// of one of several roots: of `<a>`, and of the `<a>` that `Link` renders
 		{ hover: '(property) href?: string | undefined', definition: 'runtime-dom.d.ts' },
+	);
+});
+
+test('attribute names, hover and definition of a component that says nothing of its attributes', async t => {
+	// `link.vue` has no comment and no option: its attributes fall through to its `<a>`
+	await snapshotAttributeNames(t, `<template><Link to="/x" | /></template>`);
+	assert.deepStrictEqual(
+		await hoverAndDefinition(`<template><Link to="/x" |hreflang="en" /></template>`),
+		{ hover: '(property) hreflang?: string | undefined', definition: 'runtime-dom.d.ts' },
 	);
 });
 

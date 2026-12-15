@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 defineProps<{ type?: 'primary' | 'ghost'; label?: string }>();
 </script>

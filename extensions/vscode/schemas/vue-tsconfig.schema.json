@@ -71,7 +71,7 @@
 				"checkRequiredFallthroughAttributes": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Check required fallthrough attributes, in the components that turn on typed fallthrough attributes by the comment `<!-- @fallthroughAttributes true -->` at their top. The inference cannot be turned on for a whole project: it makes type checking slower as the types of a project grow, so it applies only to the components that ask for it."
+					"markdownDescription": "Report a required prop of what the attributes of a component fall through to (the root of its template, and each element that binds `$attrs`) that neither the component nor its user passes."
 				},
 				"resolveStyleClassNames": {
 					"type": [

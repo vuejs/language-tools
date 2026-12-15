@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 defineProps<{ own?: string; link?: boolean }>();
 </script>

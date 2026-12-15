@@ -25,7 +25,7 @@ export type ComponentExposed<T> = T extends new(...args: any) => { vapor: true; 
 	: T extends (props: any, ctx: any, expose: (exposed: infer E) => any, ...args: any) => any ? NonNullable<E>
 	: {};
 
-// A component that opts into `fallthroughAttributes` names what receives its attributes: `__VLS_fallthrough` on its
+// A component of a Vue file names what receives its attributes: `__VLS_fallthrough` on its
 // type, `__VLS_ft` in the context that the call of a generic component returns. That may name its own in turn. Of a
 // union of them one renders; `{ __VLS_ftAll: [...] }` are several that all receive the attributes.
 

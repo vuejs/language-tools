@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import Link from './Link.vue';
 defineProps<{ link?: boolean }>();

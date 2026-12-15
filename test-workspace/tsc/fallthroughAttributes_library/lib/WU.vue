@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import UButton from './UButton.vue';
 defineProps<{ label?: string }>();

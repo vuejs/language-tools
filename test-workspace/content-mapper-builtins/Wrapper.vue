@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <!-- @inferTemplateDollarEl true -->
 
 <script setup lang="ts">

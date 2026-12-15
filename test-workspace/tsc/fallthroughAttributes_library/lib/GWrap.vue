@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts" generic="T">
 import GBase from './GBase.vue';
 defineProps<{ items: T[]; label?: string }>();

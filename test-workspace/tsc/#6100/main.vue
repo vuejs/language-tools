@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import parentDeclared from './parent-declared.vue';
 import parent from './parent.vue';

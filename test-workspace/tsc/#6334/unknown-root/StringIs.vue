@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 const { as = 'div' } = defineProps<{ as?: string; size?: number }>();
 </script>

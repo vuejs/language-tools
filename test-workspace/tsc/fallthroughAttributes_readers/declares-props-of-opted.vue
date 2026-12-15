@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import type { ComponentProps } from 'vue-component-type-helpers';
 import Button from './button.vue';

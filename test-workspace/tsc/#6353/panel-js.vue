@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup>
 import Child from './child.vue';
 

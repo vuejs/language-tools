@@ -48,7 +48,7 @@ const s = 'x';
 
 	<OverNotOpted base="b" />
 	<OverNotOpted base="b" @click="onMouse" />
-	<!-- @vue-expect-error the root did not opt in: it takes any attribute, and its declared props keep their types -->
+	<!-- @vue-expect-error the declared props of the root keep their types -->
 	<OverNotOpted :req="1" />
 
 	<IsTags as="a" href="/x" />

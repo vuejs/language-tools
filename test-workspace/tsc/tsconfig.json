@@ -800,6 +800,9 @@
 			"path": "./fallthroughAttributes_unknownTag/tsconfig.json"
 		},
 		{
+			"path": "./fallthroughAttributes_unseen/tsconfig.json"
+		},
+		{
 			"path": "./input-radio/tsconfig.json"
 		},
 		{

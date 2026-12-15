@@ -3,7 +3,7 @@ import IsWithComponent from './is-with-component.vue';
 </script>
 
 <template>
-	<!-- one member of the union root did not opt in and takes any attribute: the props it declares are still checked -->
+	<!-- the props that a member of the union root declares are checked -->
 	<!-- @vue-expect-error -->
 	<IsWithComponent :replace="'x'" />
 	<!-- @vue-expect-error -->

@@ -95,32 +95,33 @@ const count: number = 'wrong';
 		assert.deepStrictEqual(opened.optionDiagnostics!.map(({ path }) => path), [['skipTemplateCodegen']]);
 	});
 
-	test('infers fallthrough attributes in every file, whatever its comment or the project says', () => {
+	test('infers fallthrough attributes in every file, and reports the removed option of the project', () => {
 		const fileName = path.resolve(import.meta.dirname, 'Fallthrough.vue');
 		const content = `<script setup lang="ts"></script>\n<template><input /></template>\n`;
-		const commented = `<!-- @fallthroughAttributes true -->\n${content}`;
+		// the comment that turned them on is read as any comment of an option that is none: it changes nothing
+		const commented = `<!-- @fallthroughAttributes false -->\n${content}`;
 		const transform = (options: Record<string, unknown>) => {
 			const projectHandle = 'fallthrough-project';
 			const opened = openProject({ configFileName: '', projectHandle, compilerOptions: {}, options });
 			const plain = transformVue({ projectHandle, fileName, content }).text;
-			const inferred = transformVue({ projectHandle, fileName, content: commented }).text;
+			const withComment = transformVue({ projectHandle, fileName, content: commented }).text;
 			closeProject(projectHandle);
-			return { opened, plain, inferred };
+			return { opened, plain, withComment };
 		};
 
 		const unset = transform({ target: 99 });
-		const projectWide = transform({ target: 99, fallthroughAttributes: true });
+		const projectWide = transform({ target: 99, fallthroughAttributes: false });
 
 		// the component names what its attributes fall through to
 		assert.ok(unset.plain.includes('__VLS_fallthrough'));
-		assert.ok(unset.inferred.includes('__VLS_fallthrough'));
+		assert.ok(unset.withComment.includes('__VLS_fallthrough'));
 		assert.strictEqual(projectWide.plain, unset.plain);
-		assert.strictEqual(projectWide.inferred, unset.inferred);
+		assert.strictEqual(projectWide.withComment, unset.withComment);
+		assert.deepStrictEqual(unset.opened.optionDiagnostics, []);
 		assert.deepStrictEqual(projectWide.opened.optionDiagnostics!.map(({ path }) => path), [['fallthroughAttributes']]);
-		assert.ok(projectWide.opened.optionDiagnostics![0]!.messageText.includes('<!-- @fallthroughAttributes true -->'));
 		assert.ok(
 			projectWide.opened.optionDiagnostics![0]!.messageText.startsWith(
-				`Option 'fallthroughAttributes' can only be set per file.`,
+				`Option 'fallthroughAttributes' was removed in v4.`,
 			),
 		);
 	});

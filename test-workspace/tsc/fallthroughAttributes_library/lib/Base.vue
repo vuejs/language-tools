@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 interface Props {
 	size?: 'sm' | 'md';

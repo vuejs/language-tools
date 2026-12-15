@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts" generic="T extends string">
 import GenericSelfAlias from '@/generic-self-alias.vue';
 
