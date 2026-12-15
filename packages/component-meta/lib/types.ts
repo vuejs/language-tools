@@ -10,6 +10,10 @@ export interface Declaration {
 export interface ComponentMeta {
 	name?: string;
 	description?: string;
+	tags: {
+		name: string;
+		text?: string;
+	}[];
 	type: TypeMeta;
 	props: PropertyMeta[];
 	events: EventMeta[];

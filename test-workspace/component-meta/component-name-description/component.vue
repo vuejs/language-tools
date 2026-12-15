@@ -1,6 +1,9 @@
 <script lang="ts">
 /**
  * My awesome component description
+ *
+ * @since 1.2.0
+ * @example <MyComponent title="Hello" />
  */
 export default {
 	name: 'MyComponent',
