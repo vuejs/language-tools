@@ -44,12 +44,16 @@ import WNamespaced from './w-namespaced.vue';
 import WVFor from './w-v-for.vue';
 import WTemplateVIf from './w-template-v-if.vue';
 import WComment from './w-comment.vue';
+import GenericSfcRoot from './generic-sfc-root.vue';
+import WGenericSfc from './w-generic-sfc.vue';
+import WTwoGenericSfc from './w-two-generic-sfc.vue';
 
 function onPick(_n: number) {}
 function onText(_s: string) {}
 function onMouse(_e: MouseEvent) {}
 function onEl(_el: Element) {}
 function onVoid() {}
+function onBool(_b: boolean) {}
 </script>
 
 <template>
@@ -436,4 +440,37 @@ function onVoid() {}
 	<WComment @click="onText" />
 	<!-- @vue-expect-error -->
 	<WComment @nope="onPick" />
+	<!-- a generic SFC (`T extends string | number`: `modelValue?: T`, `update:modelValue` of `T`, `open?: boolean`) -->
+	<!-- written on it directly, for reference: the wrapper lines below give the same answers (the ones that do not are -->
+	<!-- in generic-root-open.vue) -->
+	<GenericSfcRoot :model-value="'a'" @update:model-value="onText" />
+	<!-- @vue-expect-error a listener alone infers nothing: `T` is its constraint -->
+	<GenericSfcRoot @update:model-value="onText" />
+	<!-- under one wrapper -->
+	<WGenericSfc :model-value="'a'" />
+	<!-- @vue-expect-error as on the root itself -->
+	<WGenericSfc @update:model-value="onText" />
+	<!-- @vue-expect-error outside the constraint -->
+	<WGenericSfc :model-value="true" />
+	<!-- @vue-expect-error -->
+	<WGenericSfc @update:model-value="onBool" />
+	<!-- @vue-expect-error -->
+	<WGenericSfc :model-value="'a'" @update:model-value="onPick" />
+	<WGenericSfc :open="true" />
+	<!-- @vue-expect-error a prop not typed by the type parameter stays checked -->
+	<WGenericSfc :open="1" />
+	<!-- @vue-expect-error -->
+	<WGenericSfc nope="x" />
+	<WGenericSfc @update:model-value="v => v.toString()" />
+	<!-- under two wrappers -->
+	<WTwoGenericSfc :model-value="'a'" />
+	<!-- @vue-expect-error -->
+	<WTwoGenericSfc :model-value="true" />
+	<!-- @vue-expect-error -->
+	<WTwoGenericSfc :model-value="'a'" @update:model-value="onPick" />
+	<WTwoGenericSfc :open="true" />
+	<!-- @vue-expect-error -->
+	<WTwoGenericSfc :open="1" />
+	<!-- @vue-expect-error -->
+	<WTwoGenericSfc nope="x" />
 </template>
