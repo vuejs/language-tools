@@ -203,28 +203,36 @@ export async function getComponentMetaOfType(
 		if (!emitType) {
 			return [];
 		}
-		const events = await Promise.all((await emitType.getCallSignatures()).map(async signature => {
-			const [nameSymbol] = await signature.getParameters();
-			const nameType = nameSymbol && await checker.getTypeOfSymbol(nameSymbol);
-			if (!nameType?.isStringLiteralType() || !nameType.value) {
-				return;
-			}
-			const [nodes, type] = await Promise.all([
-				table.resolveNodes(signature.declaration ? [signature.declaration] : []),
-				table.refSignature(signature, 1),
-			]);
-			return {
-				name: nameType.value,
-				// Interim: the documentation of the call signature belongs here, which TS 7.1 does not expose for signatures
-				// (upstream ask TS-5); exit: read it once `Signature` or the checker gives it, and the
-				// 'reference-type-events w/ documentation' test passes.
-				description: '',
-				tags: [],
-				declarations: toDeclarations(ts, nodes),
-				type,
-			};
-		}));
-		return events.filter(event => !!event);
+		const events = await Promise.all(
+			(await emitType.getCallSignatures()).map(async (signature): Promise<EventMeta[]> => {
+				const [nameSymbol] = await signature.getParameters();
+				const nameType = nameSymbol && await checker.getTypeOfSymbol(nameSymbol);
+				if (!nameType) {
+					return [];
+				}
+				// one signature can take several event names: `emits: ['a', 'b']` gives `(event: 'a' | 'b', ...args) => void`
+				const names = (nameType.isUnionType() ? await nameType.getTypes() : [nameType])
+					.flatMap(type => type.isStringLiteralType() && type.value ? [type.value] : []);
+				if (!names.length) {
+					return [];
+				}
+				const [nodes, type] = await Promise.all([
+					table.resolveNodes(signature.declaration ? [signature.declaration] : []),
+					table.refSignature(signature, 1),
+				]);
+				return names.map(name => ({
+					name,
+					// Interim: the documentation of the call signature belongs here, which TS 7.1 does not expose for signatures
+					// (upstream ask TS-5); exit: read it once `Signature` or the checker gives it, and the
+					// 'reference-type-events w/ documentation' test passes.
+					description: '',
+					tags: [],
+					declarations: toDeclarations(ts, nodes),
+					type,
+				}));
+			}),
+		);
+		return events.flat();
 	}
 
 	async function getSlots(): Promise<SlotMeta[]> {

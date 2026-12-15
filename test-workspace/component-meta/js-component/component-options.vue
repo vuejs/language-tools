@@ -6,7 +6,7 @@ export default {
 			required: true
 		}
 	},
-	emits: ['change']
+	emits: ['change', 'update']
 };
 </script>
 

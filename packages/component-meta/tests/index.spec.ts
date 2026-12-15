@@ -831,11 +831,11 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(props(meta), {
 			foo: { required: true, description: '', tags: [], type: 'string' },
 		});
-		assert.deepStrictEqual(meta.events.map(event => event.name), ['change']);
+		assert.deepStrictEqual(meta.events.map(event => event.name), ['change', 'update']);
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: ['js-component/component-options.vue: foo: {\n\t\t\ttype: String,\n\t\t\trequired: true\n\t\t}'],
 		});
-		assert.deepStrictEqual(declarations(meta.events), { change: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), { change: [runtimeCore], update: [runtimeCore] });
 	});
 
 	test('component-name-description (vue)', async () => {
