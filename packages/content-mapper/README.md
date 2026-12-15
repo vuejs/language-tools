@@ -147,7 +147,6 @@ its `options` gets the same language server behavior.
 | :--- | :--- | :--- | :--- |
 | `lib` | `string` | `'vue'` | Vue package name, used for generating import statements. |
 | `vapor` | `boolean` | `false` | Enable Vapor mode for all Vue SFCs. |
-| `checkRequiredFallthroughAttributes` | `boolean` | `false` | Check required fallthrough attributes, in the components that turn on [`fallthroughAttributes`](#comment-options). |
 | `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
 | `dataAttributes` | `string[]` | `["data-*"]` | Attribute patterns allowed on native elements and components. Components still check the types of matching declared props. |
 | `htmlAttributes` | `string[]` | `['aria-*']` | Patterns of attributes that are HTML attributes on a component: the name keeps its casing, and the attribute is accepted when the component does not declare it. A prop the component declares under that name is still checked. |
@@ -161,11 +160,36 @@ comment does not set `target`, `typesRoot` or `plugins`; they stay as the entry 
 comment keeps the macro lists that the plugins of the entry add, and a macro list that it sets
 replaces them.
 
-`fallthroughAttributes` is set only by a comment, in the component whose attributes fall through:
-`<!-- @fallthroughAttributes true -->` infers the attributes that fall through to the root of its
-template, which the component then takes as props. Inferring them makes type checking slower as the
-types of a project grow, so the cost falls only on the components that ask for it. Set in the
-options of the entry, it is reported and has no effect.
+### Fallthrough attributes
+
+An attribute or listener that a component of a Vue file does not declare falls through as it does
+in Vue, and is checked against what receives it there: the root of the template (each root of its
+`v-if` branches, of which one renders), every element that binds `v-bind="$attrs"`, and the root of
+that root when it is a component in turn. `<MyButton type="submit" />` is checked against the
+`<button>` that `MyButton` renders, and completion, hover and go to definition of `type` lead there.
+There is nothing to turn on.
+
+- When nothing receives the attributes (several roots, a `<slot>` or text as the root, or
+  `inheritAttrs: false`, and no `$attrs`), an attribute the component does not declare is an error:
+  Vue warns about it or drops it.
+- A component that may use its attributes where its template does not show it takes any attribute:
+  one without a template, one that calls `useAttrs()` or reads `$attrs` in an expression, and one
+  whose options have `render`, a `setup` that takes the context, `mixins` or `extends`. So does a
+  component that is no Vue file (`defineComponent` in a script, a functional component) and one of
+  a library whose declarations do not say what its attributes fall through to.
+- A prop that the root requires, and that the component neither passes it nor declares, is required
+  of whoever uses the component, through every level of wrapping: with `<BaseInput>`, which requires
+  `modelValue`, as the root of `MyField`, the error is at `<MyField />` and not in `MyField`. A prop
+  that the component declares does not fall through: when the root requires one of that name, the
+  component is to pass it, and the error is at the root. Of several roots of which one renders
+  (`v-if` and `v-else`), what every one of them requires is required of the user. A root that may
+  not render (`v-if` without `v-else`) and `<component :is>` require nothing of the user, and so
+  does a component of the two cases above.
+- A component that declares no emits and may emit (`$emit` in its template, or a `<script>` with
+  component options) takes any listener, as `emit` calls the listener of an event that is not
+  declared. With `defineEmits` or `emits`, only the listeners of those events and of the root.
+- To pass an attribute that the receiving element or component does not declare, declare it as a
+  prop of the component, or list its name in `dataAttributes` (as `data-*` is).
 
 ## Plugins
 
@@ -302,11 +326,12 @@ with `$<n>` when the generated code or a plugin before took it; the same hint gi
 It names only while `codegen` runs, so that each snapshot gives the plugins the same names. Plugins
 never see the names of the generated code: `file.template` gives, as type code that reads in the
 scope of the template, what the template declares — `instanceType(node)` of a component,
-`elementType(tag)`, `slotOutletTypes(node)` and `fallthroughAttrsType()`. The template declares an
-instance, the props of the slot outlets and the fallthrough attributes only for the plugins that
-read them by their `templateReads` hook, so that a file without them declares nothing that no code
-reads. The template is open as this data only; its walk, scopes and interpolation stay in the
-mapper.
+`elementType(tag)`, `slotOutletTypes(node)`, `fallthroughAttrsType()`, and for the `fallthroughLink`
+and `fallthroughRequired` slots `fallthroughTargetType()`, `fallthroughLinkType(passedOut)`,
+`fallthroughNeedsType()` and `fallthroughRequiredType(passedOut)`. The template declares an instance, the props of the slot outlets and
+the fallthrough attributes only for the plugins that read them by their `templateReads` hook, so
+that a file without them declares nothing that no code reads. The template is open as this data
+only; its walk, scopes and interpolation stay in the mapper.
 
 The code of a slot is a `VueCodegenPiece` or pieces in order: plain strings, which map nowhere and
 report no diagnostics, and ranges `{ source, start, end, data: { features }, text? }` of a block
@@ -365,8 +390,9 @@ exports.codegen = ({ ts, ir }) => {
 | `generic` | Text only, `<script setup>` only: type parameters of the component, after those of its `generic` attribute; with one, the component is generic | the module scope |
 | `declaredSlots` | Text only: an expression of the slots that the component declares (e.g. what `defineSlots` returns), which each slot outlet of the template is checked against instead of giving types to infer the slots from | the setup scope |
 | `componentSlots` | Text only: object types intersected into the slots of the component (`defineSlots` form), which a parent's slots are checked against; a component that only `<script>` declares takes them as the `slots` option of its options; without one, the component takes any slot, as in Vue | where the mapper declares the component |
+| `fallthroughLink` | Text only: types of what the attributes of the component fall through to, which the component names on its type (`__VLS_ft`; a generic component in the context that its call returns) for a user of the component to look up the attributes it writes that the component does not declare; of several, one renders | where the mapper declares the component |
+| `fallthroughRequired` | Text only: types of the names of the attributes that a user of the component must write, which the component names with what its attributes fall through to; without a `fallthroughLink` it is not read | where the mapper declares the component |
 | `exposedInstanceTypes`, `componentOptions` | `<script setup>` only: object types intersected into what a generic component exposes, and options of a component that is not generic, after its props | where the mapper declares the component |
-| `fallthroughProps` | `<script setup>` only, text only: object types of the props that the component takes besides its own | where the mapper declares the component |
 | `elements` | The tag → element type map of native elements, which replaces the DOM one in the file | the module scope |
 | `declarations` | Statements at module scope, after the user's code | the module scope |
 | `exports` | `names`: named exports of the component. `default: false`: no synthetic default export (a user `export default` in `<script>` stays). `docComment`: the range of a doc comment (one block comment) of a script block, copied onto the exports of the component | — |

@@ -1160,3 +1160,16 @@ function withoutUndefined(value: unknown): unknown {
 	}
 	return value;
 }
+
+test('a component whose attributes fall through to its root', async () => {
+	const fixture = path.resolve(import.meta.dirname, '../../../test-workspace/tsc/fallthroughAttributes_readers');
+	const checker = await createChecker(path.join(fixture, 'tsconfig.json'));
+	try {
+		const meta = await checker.getComponentMeta(path.join(fixture, 'button.vue'));
+		// the prop it declares, not the attributes and listeners of the `<button>` it renders
+		assert.deepStrictEqual(declaredProps(meta).map(prop => prop.name), ['label']);
+	}
+	finally {
+		checker.close();
+	}
+});

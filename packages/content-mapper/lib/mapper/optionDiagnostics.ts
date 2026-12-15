@@ -20,6 +20,8 @@ const removedOptions: Record<string, string> = {
 	strictTemplates:
 		`Template checking now follows the TypeScript settings for the script's language, so this option has no equivalent.`,
 	strictVModel: `\`v-model\` is always checked strictly, so this option has no equivalent.`,
+	checkRequiredFallthroughAttributes:
+		`A prop that the root of a component requires, and that the component neither passes it nor declares, is always required of whoever uses the component, so this option has no equivalent.`,
 	checkUnknownComponents:
 		`Unknown components are always reported; declare them in the \`GlobalComponents\` interface instead.`,
 	checkUnknownDirectives:
@@ -27,15 +29,11 @@ const removedOptions: Record<string, string> = {
 	checkUnknownEvents: `Unknown events are always reported, so this option has no equivalent.`,
 	checkUnknownProps: `Unknown props are always reported, so this option has no equivalent.`,
 	extensions: `Set \`extensions\` on the \`contentMappers\` entry instead.`,
+	fallthroughAttributes:
+		`The attributes that a component does not declare always fall through as in Vue and are checked against what receives them, so this option has no equivalent.`,
 	skipTemplateCodegen: `The template is always generated and type-checked, so this option has no equivalent.`,
 	resolveStyleImports:
 		`Vue no longer reads CSS imports; \`<style module src>\` is always typed by importing its \`src\`, and CSS files are typed by CSS content mappers or declarations.`,
-};
-
-/** Options that only a file's own comment can set; a project-wide value is reported, not applied. */
-const perFileOptions: Record<string, string> = {
-	fallthroughAttributes:
-		`Write \`<!-- @fallthroughAttributes true -->\` at the top of each component whose attributes fall through. Inferring them makes type checking slower as the types of a project grow, so the cost falls only on the components that ask for it.`,
 };
 
 const formatMessage = `Option 'format' requires 'sfc', 'vitepress', 'petite-vue' or a format of a plugin.`;
@@ -88,14 +86,6 @@ export function toOptionDiagnostics(options: Record<string, unknown> | undefined
 			diagnostics.push({
 				path,
 				messageText: `Option '${key}' was removed in v4. ${removedOptions[key]}`,
-				code: OptionDiagnosticCode.RemovedOption,
-			});
-			continue;
-		}
-		if (key in perFileOptions) {
-			diagnostics.push({
-				path,
-				messageText: `Option '${key}' can only be set per file. ${perFileOptions[key]}`,
 				code: OptionDiagnosticCode.RemovedOption,
 			});
 			continue;

@@ -4,7 +4,7 @@ import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { getModelPropName } from '../../template/elements';
 import { isCompoundExpression } from '../../template/templateExpressions';
-import type { CodeSource, TypeScript, VueCodeMarker } from '../../types';
+import type { CodeSource, TypeScript, VueCodeMarker, VueCompilerOptions } from '../../types';
 import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import { names } from '../names';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
@@ -13,6 +13,28 @@ import { generateCamelized } from '../writers/camelized';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
+
+/**
+ * The key of the update listener that `v-model` passes, as a prop of the tag; none for a tag mapped to another prop,
+ * like a custom element, which has `v-model` write back from that prop as the runtime directives of native elements
+ * do, not from an `update:modelValue` event, and none for a dynamic argument.
+ */
+export function getModelListenerKey(
+	node: CompilerDOM.ElementNode,
+	prop: CompilerDOM.DirectiveNode,
+	vueCompilerOptions: VueCompilerOptions,
+): string | undefined {
+	if (!prop.arg) {
+		const propName = getModelPropName(node, vueCompilerOptions);
+		if (propName !== undefined && propName !== 'modelValue') {
+			return;
+		}
+	}
+	else if (prop.arg.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION || !prop.arg.isStatic) {
+		return;
+	}
+	return camelize('onUpdate:' + (prop.arg?.loc.source ?? 'model-value'));
+}
 
 export function* generateElementEvents(
 	options: TemplateCodegenOptions,
@@ -36,14 +58,12 @@ export function* generateElementEvents(
 	const writeBacks: { prop: CompilerDOM.DirectiveNode; propName: string }[] = [];
 
 	for (const prop of node.props) {
-		if (prop.type === CompilerDOM.NodeTypes.DIRECTIVE && prop.name === 'model' && !prop.arg) {
-			const propName = getModelPropName(node, options.vueCompilerOptions);
-			// a tag mapped to another prop, like a custom element, has `v-model` write back from that prop
-			// as the runtime directives of native elements do, not from an `update:modelValue` event
-			if (propName !== undefined && propName !== 'modelValue') {
-				writeBacks.push({ prop, propName });
-				continue;
-			}
+		if (
+			prop.type === CompilerDOM.NodeTypes.DIRECTIVE && prop.name === 'model' && !prop.arg
+			&& getModelListenerKey(node, prop, options.vueCompilerOptions) === undefined
+		) {
+			writeBacks.push({ prop, propName: getModelPropName(node, options.vueCompilerOptions)! });
+			continue;
 		}
 		if (
 			prop.type === CompilerDOM.NodeTypes.DIRECTIVE

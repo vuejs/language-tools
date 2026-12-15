@@ -12,7 +12,7 @@ import type { AutoImportExport, ComponentPropInfo, ExtractPropsInfo } from '@vue
 import { camelize } from '@vue/shared';
 import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
-import { inferComponentProps } from 'vue-component-meta/lib/inferComponentTypes';
+import { inferComponentProps, inferFallthroughTargets } from 'vue-component-meta/lib/inferComponentTypes';
 
 type ElementNode = Parameters<typeof getElementTagOffsets>[0];
 type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).Node;
@@ -58,7 +58,8 @@ export async function getTagType(
 		}
 	}
 
-	// A Vue file refers to itself by its name, which declares no symbol.
+	// A Vue file refers to itself by its name, which declares no symbol: the tag has the type of the default export,
+	// or, where it is a root of the template, that type marked as the component itself (`__VLS_self`).
 	const moduleSymbol = positions.length ? await checker.getSymbolOfSourceFile(sourceFile.fileName) : undefined;
 	const defaultExport = moduleSymbol && await checker.getMemberInModuleExports(moduleSymbol, 'default');
 	if (!defaultExport) {
@@ -66,7 +67,8 @@ export async function getTagType(
 	}
 	const type = await checker.getTypeOfSymbol(defaultExport);
 	for (const position of positions) {
-		if ((await checker.getTypeAtLocation(getNodeAt(sourceFile, position, false))).id === type.id) {
+		const tagType = await checker.getTypeAtLocation(getNodeAt(sourceFile, position, false));
+		if (tagType.id === type.id || await tagType.getProperty('__VLS_self')) {
 			return { node: await defaultExport.valueDeclaration?.resolve(), type };
 		}
 	}
@@ -484,7 +486,8 @@ export async function getSymbolIds(
 
 /**
  * The props of the component whose tag name starts at `offset` of a Vue file's source text or, given
- * `expressionLength`, of the component that the expression of that length at `offset` evaluates to.
+ * `expressionLength`, of the component that the expression of that length at `offset` evaluates to. After them, the
+ * attributes that the component passes on: the props of what its attributes fall through to, level by level.
  */
 export async function getComponentProps(
 	ts: TypeScript,
@@ -500,27 +503,43 @@ export async function getComponentProps(
 	if (!type) {
 		return;
 	}
+	const levels = [{ props: type, passedOn: false }];
+	for (const { props } of await inferFallthroughTargets(checker, componentType!)) {
+		// the attributes of several possible elements (`<component :is>` of tag names) are a union: each has its own names
+		for (const level of props?.isUnionType() ? await props.getTypes() : props ? [props] : []) {
+			levels.push({ props: level, passedOn: true });
+		}
+	}
 	const props: ComponentPropInfo[] = [];
-	for (const prop of await checker.getPropertiesOfType(type)) {
-		const [documentation, tags, propType] = await Promise.all([
-			checker.getDocumentationCommentOfSymbol(prop),
-			checker.getJsDocTagsOfSymbol(prop),
-			checker.getTypeOfSymbol(prop),
-		]);
-		const info: ComponentPropInfo = {
-			name: prop.name,
-			description: [
-				documentation,
-				...tags.map(tag => `*@${tag.name}*${tag.text ? ` — ${tag.text}` : ''}`),
-			].filter(Boolean).join('\n\n'),
-		};
-		if (prop.flags & ts.SymbolFlags.Optional) {
-			info.optional = true;
+	// a name is listed once, as the level nearest to the component has it
+	const names = new Set<string>();
+	for (const level of levels) {
+		for (const prop of await checker.getPropertiesOfType(level.props)) {
+			if (names.has(prop.name)) {
+				continue;
+			}
+			names.add(prop.name);
+			const [documentation, tags, propType] = await Promise.all([
+				checker.getDocumentationCommentOfSymbol(prop),
+				checker.getJsDocTagsOfSymbol(prop),
+				checker.getTypeOfSymbol(prop),
+			]);
+			const info: ComponentPropInfo = {
+				name: prop.name,
+				description: [
+					documentation,
+					...tags.map(tag => `*@${tag.name}*${tag.text ? ` — ${tag.text}` : ''}`),
+				].filter(Boolean).join('\n\n'),
+			};
+			// what a component passes on is never required of its user: the component may set it itself
+			if (level.passedOn || prop.flags & ts.SymbolFlags.Optional) {
+				info.optional = true;
+			}
+			if (!booleanExceptionProps.has(prop.name) && await hasBooleanType(ts, propType)) {
+				info.boolean = true;
+			}
+			props.push(info);
 		}
-		if (!booleanExceptionProps.has(prop.name) && await hasBooleanType(ts, propType)) {
-			info.boolean = true;
-		}
-		props.push(info);
 	}
 	return props;
 }

@@ -1,6 +1,6 @@
 import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import type { IRScriptSetup, TextRange } from '../../types';
+import type { IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
 import { names } from '../names';
 import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, type TsCode } from '../tsCode';
@@ -123,11 +123,19 @@ function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {
  * is typed as a function then.
  */
 export function isGeneric(options: ScriptCodegenOptions, scriptSetup: IRScriptSetup): boolean {
+	return isGenericSetup(scriptSetup, options.slots.generic, options.vueCompilerOptions);
+}
+
+export function isGenericSetup(
+	scriptSetup: IRScriptSetup,
+	genericSlot: readonly unknown[],
+	vueCompilerOptions: VueCompilerOptions,
+): boolean {
 	return !!scriptSetup.generic
-		|| !!options.slots.generic.length
+		|| !!genericSlot.length
 		// Vue before 3.6 has no Vapor and compiles a `vapor` SFC as VDOM: a <script setup vapor> keeps the function type
 		// it was given before Vue had a Vapor component type
-		|| (options.vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
+		|| (vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
 }
 
 /** The type parameters of the component and `more` as the list of a function, which repeats those of setup as text. */
@@ -201,12 +209,6 @@ export function* generateGeneric(
 	if (emitProps) {
 		propTypes.push(emitProps);
 	}
-	// a declared prop is not also an attribute of the root, which would infer the type parameters against both
-	const declaredProps = propTypes.join(` & `);
-	for (const type of options.slots.fallthroughProps) {
-		propTypes.push(declaredProps ? ctx.localTypes.OmitEach(type, `keyof (${declaredProps})`) : type);
-	}
-
 	// a type alias, not a type literal in the assertion: with the literal, a setup binding whose type depends on the
 	// component itself makes the component's type circular
 	yield `type ${names.SetupResult} = {${newLine}`;
@@ -240,6 +242,13 @@ export function* generateGeneric(
 	yield `	emit: `;
 	yield* emitTypes.length ? intersectTypes(emitTypes) : [`{}`];
 	yield endOfLine;
+	// what the attributes of the component fall through to, with the type parameters of the component
+	if (options.slots.fallthroughLink.length) {
+		yield `	__VLS_ft: ${options.slots.fallthroughLink.join(` | `)}${endOfLine}`;
+		if (options.slots.fallthroughRequired.length) {
+			yield `	__VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}${endOfLine}`;
+		}
+	}
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;
 	yield `}${endOfLine}`; // const __VLS_setup = async () => {
@@ -252,20 +261,43 @@ export function* generateGeneric(
 	} = typeof ${names.setup}${typeArguments} extends () => Promise<infer R> ? R : never${endOfLine}`;
 	const setup = `${names.Setup}${typeArguments}`;
 
+	// A generic component that falls through takes the names a call site writes as a type parameter, inferred from a
+	// last argument, and adds to its props those it does not declare, looked up through what it falls through to: the
+	// lookup needs the type parameters of the call, which only the signature has. The lookup is the default of a type
+	// parameter that nothing infers (`NoInfer`), not a type of the signature: TypeScript walks the types of a
+	// signature, through the levels below, wherever the function type is passed on, and a default only for a call
+	// (measured).
+	const written = !!options.slots.fallthroughLink.length;
 	yield* declare(names.export);
 	yield `(`;
-	yield getTypeParameterList(options);
+	yield getTypeParameterList(
+		options,
+		...written
+			? [
+				`__VLS_W extends string = never`,
+				`__VLS_X = ${
+					(options.slots.fallthroughRequired.length ? ctx.localTypes.FtExtraInReq : ctx.localTypes.FtExtraIn)(
+						setup,
+						`__VLS_W`,
+					)
+				}`,
+			]
+			: [],
+	);
 	// not names of the generated code: the fourth is in the place where the component took its setup, which a call
 	// counts its arguments from
 	yield `(${newLine}`
-		+ `	__VLS_props: ${setup}['props'],${newLine}`
+		+ `	__VLS_props: ${setup}['props']${written ? ` & NoInfer<__VLS_X>` : ``},${newLine}`
 		+ `	${names.ctx}?: ${ctx.localTypes.PrettifyLocal(`Pick<${setup}, 'attrs' | 'emit' | 'slots'>`)},${newLine}`
 		+ `	${names.exposed}?: ${setup}['expose'],${newLine}`
 		+ `	${names.setup}?: Promise<${setup}>,${newLine}`;
+	if (written) {
+		yield `	__VLS_written?: __VLS_W,${newLine}`;
+	}
 	// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
 	// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
-	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${
-		ctx.localTypes.PrettifyLocal(setup)
+	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${ctx.localTypes.PrettifyLocal(setup)}${
+		written ? ` & { props?: __VLS_X }` : ``
 	} }))${endOfLine}`;
 }
 

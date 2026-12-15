@@ -10,7 +10,7 @@ import { names } from '../names';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { asType, endOfLine, newLine } from '../writers';
+import { asType, endOfLine, generateTypeAlias, newLine, typeAliasRef } from '../writers';
 import { type ComponentSlots, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import {
@@ -182,21 +182,42 @@ function* generateWorker(
 	// Vue's Vapor component type has no props parameter to infer type parameters from, so a generic Vapor component
 	// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
 	const isGenericVapor = !!scriptSetup && isGeneric(options, scriptSetup) && isVaporComponent(options);
-	// a component whose props declare the attributes that fall through to its root says so: another takes any
-	// attribute and listener besides its props (`__VLS_Attrs`). The props of a generic component take them as they
-	// are; those of `defineComponent` drop an index signature, which a root that does not declare its attributes gives.
-	let exportExpression = asType(
-		`typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
-			vueCompilerOptions.fallthroughAttributes
-				? ` & { readonly __fallthroughAttributes?: ${
-					scriptSetup && isGeneric(options, scriptSetup) || !options.slots.fallthroughProps.length
-						? `true`
-						: `string extends keyof (${options.slots.fallthroughProps.join(` & `)}) ? false : true`
-				} }`
-				: ``
-		}`,
-		options.scriptLang,
-	);
+	// A component names what its attributes fall through to (`__VLS_ft`; `never` when nothing receives
+	// them), which is followed level by level by what reads them, and says with it that it takes no other attribute
+	// (`__fallthroughAttributes`). One that does not know where they go names nothing, and takes any attribute and
+	// listener besides its props (`__VLS_Attrs`). A generic component names it in what its setup returns (`__VLS_ft`),
+	// with its type parameters. With `<script>` and `<script setup>` the default export is at the top level and the
+	// template in the setup function, whose types the top level does not see: the component the setup function
+	// returns names it there.
+	const isGenericSetup = !!scriptSetup && isGeneric(options, scriptSetup);
+	// With it, the names that the user of the component must write (`__VLS_ftReq`): a member, which is resolved
+	// when a tag of the component asks for it, and by itself, so that a root that leads back to the component makes
+	// that member `any` (nothing is asked) and not the component.
+	// The link is a type of its own that the component refers to by name. Written out in the type of the export, it
+	// would be resolved with that type, which is the type of the component: a root that leads back to the component
+	// (itself, or another whose root it is) would make it circular, and `any`.
+	const hasLink = !!options.slots.fallthroughLink.length;
+	const link = hasLink ? typeAliasRef(names.Fallthrough, options.scriptLang) : undefined;
+	function* generateLink(): Generator<TsCode> {
+		yield* generateTypeAlias(names.Fallthrough, options.scriptLang, function*() {
+			yield `{ __VLS_ft: ${options.slots.fallthroughLink.join(` | `)}`;
+			if (options.slots.fallthroughRequired.length) {
+				yield `; __VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}`;
+			}
+			yield ` }`;
+		});
+	}
+	const linkInSetup = hasLink && !isGenericSetup && !!script && !!scriptRanges && !!scriptSetup && !!scriptSetupRanges
+		&& typeof script.src !== 'object';
+	const exportType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
+		hasLink
+			? ` & { readonly __fallthroughAttributes?: true${
+				// a generic component looks the written names up in its own signature, and takes them as an argument;
+				// what it needs from its user is read from its setup function, not from that signature
+				isGenericSetup ? `; __VLS_ftSetup: typeof ${names.setup}` : ``} }`
+			: ``
+	}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`;
+	let exportExpression = asType(exportType, options.scriptLang);
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
@@ -286,8 +307,12 @@ function* generateWorker(
 				scriptSetupRanges,
 				copies,
 				generateTemplate(options, selfType),
-				[`return `],
+				[linkInSetup ? `const ${names.base} = ` : `return `],
 			);
+			if (linkInSetup) {
+				yield* generateLink();
+				yield `return ${asType(`typeof ${names.base} & ${link}`, options.scriptLang)}${endOfLine}`;
+			}
 			yield `})()${endOfLine}`;
 			yield* generateComponentDeclareEqual(options.ir, scriptSetup, names.export);
 			yield `await ${names.setup}${endOfLine}`;
@@ -361,6 +386,16 @@ function* generateWorker(
 	}
 
 	yield* generateNamedExports(options, exportExpression);
+	if (hasLink && !isGenericSetup && !linkInSetup) {
+		yield* generateLink();
+	}
+	// The component as its users see it, for a template that may render the component itself by the name of its file;
+	// marked as that (`__VLS_self`): it is no root of its own.
+	if (options.templateGeneratedTypes.has(names.Exported)) {
+		yield* generateTypeAlias(names.Exported, options.scriptLang, function*() {
+			yield `${exportType} & { __VLS_self: true }`;
+		});
+	}
 	yield* ctx.localTypes.generate();
 	// after the user's code, which may start with `/// <reference>` or `// @ts-nocheck`
 	yield* generateDeclarations(options);

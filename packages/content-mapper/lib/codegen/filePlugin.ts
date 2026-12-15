@@ -117,8 +117,9 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 	>(
 		key: K,
 	) => computed(() => getPlugins().flatMap(plugin => (read(plugin, key) ?? []).map(toCodes)));
-	const textSlot = <K extends 'generic' | 'componentSlots' | 'fallthroughProps'>(key: K) =>
-		computed(() => getPlugins().flatMap(plugin => [...read(plugin, key) ?? []]));
+	const textSlot = <K extends 'generic' | 'componentSlots' | 'fallthroughLink' | 'fallthroughRequired'>(
+		key: K,
+	) => computed(() => getPlugins().flatMap(plugin => [...read(plugin, key) ?? []]));
 	const getTemplateReads = computed(() => getPlugins().map(plugin => read(plugin, 'templateReads') ?? {}));
 	return {
 		templateContext: listSlot('templateContext'),
@@ -147,10 +148,7 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 			}
 			return merged;
 		}),
-		fallthroughAttrs: computed(() => {
-			const reads = getTemplateReads().map(reads => reads.fallthroughAttrs);
-			return reads.includes('required') ? 'required' : reads.includes(true);
-		}),
+		fallthroughAttrs: computed(() => getTemplateReads().some(reads => !!reads.fallthroughAttrs)),
 		slotOutlets: computed(() => getTemplateReads().some(reads => !!reads.slotOutlets)),
 		setupBody: computed(() => getPlugins().flatMap(plugin => (read(plugin, 'setupBody') ?? []).flatMap(toCodes))),
 		props: computed(() =>
@@ -185,7 +183,8 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 		componentSlots: textSlot('componentSlots'),
 		exposedInstanceTypes: listSlot('exposedInstanceTypes'),
 		componentOptions: listSlot('componentOptions'),
-		fallthroughProps: textSlot('fallthroughProps'),
+		fallthroughLink: textSlot('fallthroughLink'),
+		fallthroughRequired: textSlot('fallthroughRequired'),
 		elements: listSlot('elements'),
 		declarations: listSlot('declarations'),
 		exports: computed(() =>

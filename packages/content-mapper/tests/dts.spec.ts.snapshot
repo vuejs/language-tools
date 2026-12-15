@@ -57,8 +57,16 @@ exports[`content mapper declaration emit: component-meta 10`] = `
  * @since 1.2.0
  * @example <MyComponent title="Hello" />
  */
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
+};
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     /**
      * The title prop
@@ -76,13 +84,25 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
         required: true;
     };
 }>> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+type __VLS_Fallthrough = {
+    __VLS_ft: {
+        __VLS_ftAll: [(__VLS_FallthroughTarget)[0], ((props: {
+            [name: \`on\${Capitalize<string>}\`]: unknown;
+        }) => void)];
+    };
+};
 
 `;
 
 exports[`content mapper declaration emit: component-meta 11`] = `
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 
 `;
 
@@ -131,18 +151,72 @@ declare const __VLS_setup: <T>() => Promise<{
     attrs: any;
     slots: {};
     emit: (event: "update:title", value: string) => void;
+    __VLS_ft: never;
 }>;
 type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
+declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W>>(__VLS_props: __VLS_Setup<T>['props'] & NoInfer<__VLS_X>, __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
+        props?: __VLS_X;
+    };
 };
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ftSetup: typeof __VLS_setup;
+};
 export default _default;
 type __VLS_PrettifyLocal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+type __VLS_FtExtraInLocal<S, W> = [W] extends [never] ? {} : S extends {
+    props: infer P;
+} ? __VLS_FtExtraInOfLocal<S, Exclude<W, keyof P>> : {};
+type __VLS_FtExtraInOfLocal<S, U> = [U] extends [never] ? {} : S extends {
+    __VLS_ft: infer F;
+} ? __VLS_FtPickLocal<F, U> : {};
+type __VLS_FtPickLocal<F, N> = [N] extends [never] ? {} : string extends N ? {} : [F] extends [never] ? {} : __VLS_FtLevelLocal<F, N>;
+type __VLS_FtLevelLocal<C, N> = C extends new (...args: any) => {
+    $props: infer P;
+} ? __VLS_FtLevelInLocal<P, C, N> : unknown extends C ? never : C extends {
+    __VLS_ftAll: infer L;
+} ? __VLS_FtAllLocal<L, N> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N>;
+type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtRestLocal<C, Exclude<N, keyof P>> : never;
+type __VLS_FtAllLocal<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N> & __VLS_FtAllLocal<R, N> : {};
+type __VLS_FtPropsLocal<C> = C extends {
+    __ctx?: {
+        props: infer P;
+    };
+} ? {
+    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+        f(...args: A): R;
+    }['f'] : F : never;
+} : C extends {
+    __ctx?: {
+        props?: infer P;
+    };
+} ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
+type __VLS_FtTakeLocal<P, K extends keyof P> = {
+    [X in K]?: P[X];
+};
+type __VLS_FtRestLocal<C, N> = [N] extends [never] ? {} : C extends {
+    __VLS_ft: infer F;
+} ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : C extends {
+    __ctx?: {
+        __VLS_ft: infer F;
+    };
+} ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : __VLS_FtLastLocal<C, N>;
+type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
+    [K in N & string]?: unknown;
+} : C extends {
+    __VLS_ftOpen: true;
+} ? {
+    [K in N & string]?: unknown;
+} : C extends new (...args: any) => any ? [C] extends [{
+    readonly __fallthroughAttributes?: true;
+}] ? {} : {
+    [K in N & string]?: unknown;
+} : {};
 
 `;
 
@@ -210,14 +284,53 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 `;
 
 exports[`content mapper declaration emit: component-meta 16`] = `
+import Comp from './component.vue';
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+        [key: string]: any;
+    }> & {
+        __ctx?: {
+            props: import('vue').PublicProps & {
+                foo: number;
+                title: string;
+                onBar?: ((data: number) => any) | undefined;
+                "onUpdate:title"?: ((value: string) => any) | undefined;
+            };
+            expose: (exposed: import('vue').ShallowUnwrapRef<{
+                baz: number;
+            }>) => void;
+            attrs: any;
+            slots: {
+                default?: (props: {
+                    foo: number;
+                }) => any;
+            };
+            emit: ((e: 'bar', data: number) => void) & ((event: "update:title", value: string) => void);
+        };
+    } & {
+        __VLS_ftOpen: true;
+    }];
+    __VLS_FallthroughRequired: [never];
+};
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
+type __VLS_FallthroughRequired = ReturnType<typeof __VLS_template>['__VLS_FallthroughRequired'];
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: Extract<typeof Comp, new (...args: any) => any> | (__VLS_FallthroughTarget)[0];
+    __VLS_ftReq: (__VLS_FallthroughRequired)[0];
+};
 
 `;
 
 exports[`content mapper declaration emit: component-meta 17`] = `
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & typeof __VLS_Fallthrough;
 export default _default;
 declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
@@ -237,6 +350,9 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
         count: number;
     }) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+declare var __VLS_Fallthrough: {
+    __VLS_ft: never;
+};
 
 `;
 
@@ -266,12 +382,59 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
         count: number;
     }) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & typeof __VLS_Fallthrough;
 export default _default;
+declare var __VLS_Fallthrough: {
+    __VLS_ft: never;
+};
 
 `;
 
 exports[`content mapper declaration emit: component-meta 19`] = `
+import Child from './component.vue';
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [never];
+    __VLS_TemplateRefs: {
+        child: NonNullable<import("vue").CreateComponentPublicInstanceWithMixins<Readonly<import("vue").ExtractPropTypes<{
+            foo: {
+                type: StringConstructor;
+                required: true;
+            };
+            bar: {
+                type: NumberConstructor;
+                default: number;
+            };
+        }>> & Readonly<{}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, import("vue").PublicProps, {
+            bar: number;
+        }, true, {}, import("vue").SlotsType<{
+            header?: (props: {
+                count: number;
+            }) => any;
+        }>, import("vue").GlobalComponents, import("vue").GlobalDirectives, string, {}, any, import("vue").ComponentProvideOptions, {
+            P: {};
+            B: {};
+            D: {};
+            C: {};
+            M: {};
+            Defaults: {};
+        }, Readonly<import("vue").ExtractPropTypes<{
+            foo: {
+                type: StringConstructor;
+                required: true;
+            };
+            bar: {
+                type: NumberConstructor;
+                default: number;
+            };
+        }>> & Readonly<{}>, {}, {}, {}, {}, {
+            bar: number;
+        }>> | null;
+    };
+};
+declare var __VLS_FallthroughTarget: ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<{}, {
     child: Readonly<import("vue").ShallowRef<NonNullable<import("vue").CreateComponentPublicInstanceWithMixins<Readonly<import("vue").ExtractPropTypes<{
         foo: {
@@ -341,8 +504,13 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {
         bar: number;
     }>> | null>>;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & typeof __VLS_Fallthrough;
 export default _default;
+declare var __VLS_Fallthrough: {
+    __VLS_ft: Extract<typeof Child, new (...args: any) => any> | (typeof __VLS_FallthroughTarget)[0];
+};
 
 `;
 
@@ -363,18 +531,72 @@ declare const __VLS_setup: <Row extends BaseRow>() => Promise<{
         }) => any;
     };
     emit: {};
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
 }>;
 type __VLS_Setup<Row extends BaseRow> = typeof __VLS_setup<Row> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <Row extends BaseRow>(__VLS_props: __VLS_Setup<Row>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<Row>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<Row>['expose'], __VLS_setup?: Promise<__VLS_Setup<Row>>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<Row>>;
+declare const __VLS_export: <Row extends BaseRow, __VLS_W extends string = never, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<Row>, __VLS_W>>(__VLS_props: __VLS_Setup<Row>['props'] & NoInfer<__VLS_X>, __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<Row>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<Row>['expose'], __VLS_setup?: Promise<__VLS_Setup<Row>>, __VLS_written?: __VLS_W) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<Row>> & {
+        props?: __VLS_X;
+    };
 };
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ftSetup: typeof __VLS_setup;
+};
 export default _default;
 type __VLS_PrettifyLocal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+type __VLS_FtExtraInLocal<S, W> = [W] extends [never] ? {} : S extends {
+    props: infer P;
+} ? __VLS_FtExtraInOfLocal<S, Exclude<W, keyof P>> : {};
+type __VLS_FtExtraInOfLocal<S, U> = [U] extends [never] ? {} : S extends {
+    __VLS_ft: infer F;
+} ? __VLS_FtPickLocal<F, U> : {};
+type __VLS_FtPickLocal<F, N> = [N] extends [never] ? {} : string extends N ? {} : [F] extends [never] ? {} : __VLS_FtLevelLocal<F, N>;
+type __VLS_FtLevelLocal<C, N> = C extends new (...args: any) => {
+    $props: infer P;
+} ? __VLS_FtLevelInLocal<P, C, N> : unknown extends C ? never : C extends {
+    __VLS_ftAll: infer L;
+} ? __VLS_FtAllLocal<L, N> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N>;
+type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtRestLocal<C, Exclude<N, keyof P>> : never;
+type __VLS_FtAllLocal<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N> & __VLS_FtAllLocal<R, N> : {};
+type __VLS_FtPropsLocal<C> = C extends {
+    __ctx?: {
+        props: infer P;
+    };
+} ? {
+    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+        f(...args: A): R;
+    }['f'] : F : never;
+} : C extends {
+    __ctx?: {
+        props?: infer P;
+    };
+} ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
+type __VLS_FtTakeLocal<P, K extends keyof P> = {
+    [X in K]?: P[X];
+};
+type __VLS_FtRestLocal<C, N> = [N] extends [never] ? {} : C extends {
+    __VLS_ft: infer F;
+} ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : C extends {
+    __ctx?: {
+        __VLS_ft: infer F;
+    };
+} ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : __VLS_FtLastLocal<C, N>;
+type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
+    [K in N & string]?: unknown;
+} : C extends {
+    __VLS_ftOpen: true;
+} ? {
+    [K in N & string]?: unknown;
+} : C extends new (...args: any) => any ? [C] extends [{
+    readonly __fallthroughAttributes?: true;
+}] ? {} : {
+    [K in N & string]?: unknown;
+} : {};
 
 `;
 
@@ -647,13 +869,24 @@ type __VLS_Props = {
     title: string;
     onCompleted: () => void;
 };
+declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
+};
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     close: () => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{
     onClose?: (() => any) | undefined;
 }>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: (__VLS_FallthroughTarget)[0];
+};
 
 `;
 
@@ -696,8 +929,13 @@ declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {
     foo: number;
     'foo-bar': number[];
 }, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 
 `;
 
@@ -705,11 +943,22 @@ exports[`content mapper declaration emit: component-meta 32`] = `
 type __VLS_Props = {
     text: string;
 };
+declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
+};
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     text: string;
 }, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: (__VLS_FallthroughTarget)[0];
+};
 
 `;
 
@@ -1020,8 +1269,13 @@ export {};
 exports[`content mapper declaration emit: component-meta 39`] = `
 import type { MySlots } from './my-slots';
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<MySlots>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 
 `;
 
@@ -1053,8 +1307,13 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, im
         str: string;
     }) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 
 `;
 
@@ -1075,8 +1334,13 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, im
         str: string;
     }) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 
 `;
 
@@ -1106,11 +1370,27 @@ export interface MySlots {
 `;
 
 exports[`content mapper declaration emit: component-meta 43`] = `
+declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {
+        default?: (props: {}) => any;
+    };
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
+    __VLS_TemplateRefs: {
+        container: HTMLDivElement;
+    };
+};
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
     default?: (props: {}) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: (__VLS_FallthroughTarget)[0];
+};
 
 `;
 
@@ -1238,9 +1518,20 @@ type __VLS_Props = {
      */
     value: string;
 };
+declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
+};
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: (__VLS_FallthroughTarget)[0];
+};
 
 `;
 
@@ -1300,11 +1591,18 @@ exports[`content mapper declaration emit: content-mapper-codegen/dts 1`] = `
 exports[`content mapper declaration emit: content-mapper-codegen/dts 2`] = `
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 /** The doc comment of the component. */
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
 /** The doc comment of the component. */
-declare const DocComment: typeof __VLS_export;
+declare const DocComment: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export { DocComment };
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 
 `;
 
@@ -1329,6 +1627,12 @@ exports[`content mapper declaration emit: dts/js-script-setup 1`] = `
 `;
 
 exports[`content mapper declaration emit: dts/js-script-setup 2`] = `
+declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.button) => void];
+};
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     label: {
         type: StringConstructor;
@@ -1344,12 +1648,23 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
 }>> & Readonly<{
     onGo?: ((...args: any[]) => any) | undefined;
 }>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: (__VLS_FallthroughTarget)[0];
+};
 
 `;
 
 exports[`content mapper declaration emit: dts/js-script-setup 3`] = `
+declare var __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {};
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.button) => void];
+};
+declare var __VLS_FallthroughTarget: ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     label: {
         type: StringConstructor;
@@ -1365,13 +1680,31 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
 }>> & Readonly<{
     onGo?: ((...args: any[]) => any) | undefined;
 }>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & typeof __VLS_Fallthrough;
 export default _default;
+declare var __VLS_Fallthrough: {
+    __VLS_ft: (typeof __VLS_FallthroughTarget)[0];
+};
 
 `;
 
 exports[`content mapper declaration emit: dts/js-script-setup 4`] = `
 declare const model: import("vue").ModelRef<string, string, string, string>;
+declare var __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
+declare const __VLS_template: () => {
+    __VLS_Slots: {
+        footer?: (props: {
+            value: string;
+        }) => any;
+    };
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
+    __VLS_TemplateRefs: {
+        input: HTMLInputElement;
+    };
+};
+declare var __VLS_FallthroughTarget: ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<{
     modelValue?: typeof model['value'];
 }, {
@@ -1389,8 +1722,13 @@ declare const __VLS_export: import("vue").DefineComponent<{
         value: string;
     }) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & typeof __VLS_Fallthrough;
 export default _default;
+declare var __VLS_Fallthrough: {
+    __VLS_ft: (typeof __VLS_FallthroughTarget)[0];
+};
 
 `;
 
@@ -1420,12 +1758,18 @@ declare const __VLS_setup: <T>() => Promise<{
         }) => any;
     };
     emit: {};
+    __VLS_ft: never;
 }>;
 type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
+declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W>>(__VLS_props: __VLS_Setup<T>['props'] & NoInfer<__VLS_X>, __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
+        props?: __VLS_X;
+    };
 };
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ftSetup: typeof __VLS_setup;
+};
 export default _default;
 type __VLS_PropsChildren<S> = {
     [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S;
@@ -1435,6 +1779,54 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+type __VLS_FtExtraInLocal<S, W> = [W] extends [never] ? {} : S extends {
+    props: infer P;
+} ? __VLS_FtExtraInOfLocal<S, Exclude<W, keyof P>> : {};
+type __VLS_FtExtraInOfLocal<S, U> = [U] extends [never] ? {} : S extends {
+    __VLS_ft: infer F;
+} ? __VLS_FtPickLocal<F, U> : {};
+type __VLS_FtPickLocal<F, N> = [N] extends [never] ? {} : string extends N ? {} : [F] extends [never] ? {} : __VLS_FtLevelLocal<F, N>;
+type __VLS_FtLevelLocal<C, N> = C extends new (...args: any) => {
+    $props: infer P;
+} ? __VLS_FtLevelInLocal<P, C, N> : unknown extends C ? never : C extends {
+    __VLS_ftAll: infer L;
+} ? __VLS_FtAllLocal<L, N> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N>;
+type __VLS_FtLevelInLocal<P, C, N> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtRestLocal<C, Exclude<N, keyof P>> : never;
+type __VLS_FtAllLocal<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N> & __VLS_FtAllLocal<R, N> : {};
+type __VLS_FtPropsLocal<C> = C extends {
+    __ctx?: {
+        props: infer P;
+    };
+} ? {
+    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+        f(...args: A): R;
+    }['f'] : F : never;
+} : C extends {
+    __ctx?: {
+        props?: infer P;
+    };
+} ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
+type __VLS_FtTakeLocal<P, K extends keyof P> = {
+    [X in K]?: P[X];
+};
+type __VLS_FtRestLocal<C, N> = [N] extends [never] ? {} : C extends {
+    __VLS_ft: infer F;
+} ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : C extends {
+    __ctx?: {
+        __VLS_ft: infer F;
+    };
+} ? [F] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<F, N> : __VLS_FtLastLocal<C, N>;
+type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
+    [K in N & string]?: unknown;
+} : C extends {
+    __VLS_ftOpen: true;
+} ? {
+    [K in N & string]?: unknown;
+} : C extends new (...args: any) => any ? [C] extends [{
+    readonly __fallthroughAttributes?: true;
+}] ? {} : {
+    [K in N & string]?: unknown;
+} : {};
 
 `;
 
@@ -1448,8 +1840,13 @@ declare const __VLS_template: () => {
 };
 type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
 declare const __VLS_export: import("vue").DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 type __VLS_PropsChildren<S> = {
     [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S;
 };
@@ -1467,8 +1864,13 @@ type __VLS_Slots = {
 };
 type __VLS_PublicProps = __VLS_PropsChildren<__VLS_Slots> & __VLS_Props;
 declare const __VLS_export: import("vue").DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{}>, {}, import("vue").SlotsType<__VLS_Slots>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: never;
+};
 type __VLS_PropsChildren<S> = {
     [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S;
 };
@@ -1477,20 +1879,28 @@ type __VLS_PropsChildren<S> = {
 
 exports[`content mapper declaration emit: dts/jsx-slots 5`] = `
 type __VLS_PublicProps = __VLS_PropsChildren<__VLS_Slots>;
+declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
 declare const __VLS_template: () => {
     __VLS_Slots: {
         default?: (props: {}) => any;
     };
+    __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
     __VLS_TemplateRefs: {
         container: HTMLDivElement;
     };
 };
 type __VLS_Slots = ReturnType<typeof __VLS_template>['__VLS_Slots'];
+type __VLS_FallthroughTarget = ReturnType<typeof __VLS_template>['__VLS_FallthroughTarget'];
 declare const __VLS_export: import("vue").DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{}>, {}, import("vue").SlotsType<{
     default?: (props: {}) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: typeof __VLS_export & {
+    readonly __fallthroughAttributes?: true;
+} & __VLS_Fallthrough;
 export default _default;
+type __VLS_Fallthrough = {
+    __VLS_ft: (__VLS_FallthroughTarget)[0];
+};
 type __VLS_PropsChildren<S> = {
     [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S;
 };

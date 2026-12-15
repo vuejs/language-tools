@@ -1,6 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
+import { hyphenateTag } from '../../names';
 import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
 import { codeToString } from '../../types';
@@ -26,11 +27,8 @@ export interface ElementSlots {
 	elementEnd: Map<CompilerDOM.ElementNode, TsCode[]>;
 	/** The components whose instance a plugin reads, which the template declares, hoisted for a read out of its scope. */
 	instances: ReadonlyMap<CompilerDOM.ElementNode, { hoisted: boolean }>;
-	/**
-	 * Whether a plugin reads the type of the attributes that fall through to the root, which the template declares;
-	 * `'required'` when a plugin requires those that the template does not pass the root from the parent.
-	 */
-	fallthroughAttrs: boolean | 'required';
+	/** Whether a plugin reads the type of the attributes that fall through to the root, which the template declares. */
+	fallthroughAttrs: boolean;
 }
 
 export function* generateComponent(
@@ -71,6 +69,17 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
+	// A root that may be the component itself, by the name of its file: what it is, the types decide
+	// (`__VLS_WithComponent`), and the component as it is then is marked as itself (`__VLS_Exported`).
+	let maybeSelfRoot = false;
+	// the import the tag resolved to: the name by which the declaration of this component can refer to its root
+	let importName: string | undefined;
+	// An import of the component's own file by a relative path: what falls through to it arrives at the other roots of
+	// the component, so it is no target of its own. Known from the spelling, before any type is asked: the type of a
+	// component that renders itself depends on what its template passes out, and a target typed from the component
+	// itself would be part of that (for a generic component, circular). Another spelling (a path alias) is left to the
+	// types, as is the name of the file (`maybeSelf`).
+	let isSelfImport = false;
 	const shouldInheritAttrs = hasVBindAttrs(options, node);
 	// The attributes that fall through to a `<component :is>` root are those of what it renders, as Vue's
 	// `resolveDynamicComponent` resolves its value. Elsewhere the value is taken as it is: checking the attributes of
@@ -130,6 +139,12 @@ export function* generateComponent(
 		// referencing it like a template expression keeps navigation and auto import support.
 		const matchedBinding = [...originalNames].find(name => options.setupBindings.has(name));
 		if (matchedBinding) {
+			// only an import: naming another binding would put its declaration, with its inferred type, into the
+			// declaration file
+			if (options.importBindings.has(matchedBinding)) {
+				importName = matchedBinding;
+			}
+			isSelfImport = options.selfImports.has(matchedBinding);
 			const camelizedTag = matchedBinding[0]! + tag.slice(1);
 			yield `const ${componentVar} = `;
 			yield* generateIdentifier(
@@ -160,11 +175,20 @@ export function* generateComponent(
 			yield endOfLine;
 		}
 		else {
+			// The component as its users see it, with what its attributes fall through to. Only a root needs the mark;
+			// elsewhere the tag has the type of the default export, by which the language server knows it.
+			const isSelfName = originalNames.has(options.componentName);
+			maybeSelfRoot = isSelfName && shouldInheritAttrs && !!options.slots.fallthroughAttrs;
+			if (maybeSelfRoot) {
+				ctx.generatedTypes.add(names.Exported);
+			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
 				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
 					typeAliasRef(names.GlobalComponents, options.scriptLang)
 				}`;
-				yield originalNames.has(options.componentName)
+				yield maybeSelfRoot
+					? `, ${typeAliasRef(names.Exported, options.scriptLang)}`
+					: isSelfName
 					? `, typeof ${names.export}`
 					: `, void`;
 				for (const name of originalNames) {
@@ -220,12 +244,16 @@ export function* generateComponent(
 	const propsVar = ctx.getInternalVariable();
 
 	const failedPropExps: FailedPropExpressions[] = [];
+	const writtenNames: (string | undefined)[] = [];
 	const propCodes = [...generateElementProps(
 		options,
 		ctx,
 		node,
 		props,
 		failedPropExps,
+		undefined,
+		false,
+		writtenNames,
 	)];
 	const propsStr = codeToString(propCodes as TsPiece[]);
 
@@ -240,13 +268,71 @@ export function* generateComponent(
 	// - diagnostics of the copy itself: its expressions have the parameter types of the constructor as contextual
 	//   type (`any` for `DefineComponent`), so function expressions report implicit `any`, and typing it like
 	//   `$props` instead would report every props error a second time. The copy is not mapped to the template.
-	yield `// @ts-ignore${newLine}`;
-	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, new (${
-		asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)
-	})({${newLine}`;
+	// The names of the attributes that the tag writes, as a union of literals: the component is asked for those it
+	// does not declare, by name. Names that only a type knows (a `v-bind` object, a dynamic argument) are read from
+	// another unmapped copy of the props.
+	const knownNames = [...new Set(writtenNames.filter(name => name !== undefined))];
+	const knownNamesType = knownNames.length ? knownNames.map(name => JSON.stringify(name)).join(` | `) : `never`;
+	// as a type, and as the argument that passes it
+	let writtenNamesType = knownNamesType;
+	let writtenNamesArg: string | undefined;
+	if (writtenNames.includes(undefined)) {
+		writtenNamesArg = ctx.getInternalVariable();
+		writtenNamesType = `typeof ${writtenNamesArg}`;
+		yield `// @ts-ignore${newLine}`;
+		yield `const ${writtenNamesArg} = ${names.ftNames}(${
+			asType(knownNamesType, options.scriptLang)
+		}, {${newLine}${propsStr}})${endOfLine}`;
+	}
+	else if (knownNames.length) {
+		writtenNamesArg = asType(knownNamesType, options.scriptLang);
+	}
+	// What receives the attributes of the component is asked what it needs from whoever renders it and the tag does
+	// not write: its required props, and what its own root needs. Of those the component may not declare some: they
+	// are the attributes its user writes, which the call below takes as given, and names for the user. Not asked:
+	// - the component itself, and a component the attributes pass through to its child (`fallthroughComponentNames`):
+	//   they take what the other roots take, and the component itself is given what its user writes;
+	// - a tag that may be the component itself by the name of its file, and `<component :is>`, whose value says what
+	//   renders: what they need is not known here, so nothing is asked of the user, and what the tag misses is
+	//   reported at the tag.
+	const receivesAttrs = shouldInheritAttrs && !!options.slots.fallthroughAttrs;
+	const isRoot = receivesAttrs && isFallthroughRoot(options, node);
+	const passesThrough = isRoot
+		&& options.vueCompilerOptions.fallthroughComponentNames.includes(hyphenateTag(node.tag));
+	const needsVar = receivesAttrs && !isSelfImport && !passesThrough && !maybeSelfRoot && !resolvesIs
+		? ctx.getInternalVariable()
+		: undefined;
+	if (isRoot && (needsVar || isSelfImport || passesThrough)) {
+		ctx.fallthroughRequired.rootCount++;
+	}
 	// unmapped copy for inference only
-	yield propsStr;
-	yield `}))${endOfLine}`;
+	let instanceCode = `new (${
+		asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)
+	})({${newLine}${propsStr}})`;
+	if (needsVar) {
+		const instanceVar = ctx.getInternalVariable();
+		yield `// @ts-ignore${newLine}`;
+		yield `const ${instanceVar} = ${instanceCode}${endOfLine}`;
+		instanceCode = instanceVar;
+	}
+	yield `// @ts-ignore${newLine}`;
+	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, ${instanceCode}${
+		writtenNamesArg ? `, ${writtenNamesArg}` : ``
+	})${endOfLine}`;
+	if (needsVar) {
+		yield* generateTypedVar('var', needsVar, options.scriptLang, function*() {
+			// with an object of the names the tag writes
+			yield `${names.FtNeeds}<typeof ${componentVar}, typeof ${instanceCode}, ${
+				writtenNamesType === `never` ? `{}` : `Record<${writtenNamesType}, any>`
+			}>`;
+		});
+		if (isRoot) {
+			ctx.fallthroughRequired.roots.push(`typeof ${needsVar}`);
+		}
+		else if (options.templateScope.alwaysRendered.has(node)) {
+			ctx.fallthroughRequired.others.push(`typeof ${needsVar}`);
+		}
+	}
 
 	yield* generateExportDeclareEqual(options.template, vnodeVar, node.loc.start.offset, node.loc.end.offset);
 	// a generic call as the argument would infer its type parameters there, not in this call
@@ -271,20 +357,26 @@ export function* generateComponent(
 	const boundary2 = yield* Boundary.start(options.template, startTagOffset, startTagOffset + tag.length, {
 		features: 0,
 	});
-	if (shouldInheritAttrs && options.slots.fallthroughAttrs === 'required') {
-		// the props the parent supplies are reported missing at the start of the object
-		const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
-		yield `{`;
-		yield ignore.end();
+	yield `{${newLine}`;
+	if (needsVar || receivesAttrs && isSelfImport) {
+		// Before the props of the tag, which are checked as they are. The props of a generic component are read from
+		// its setup function: those of the context of its template have its type parameters in their names.
+		const own = `typeof ${options.isGeneric ? names.setup : names.ctx}`;
+		yield `...${
+			asType(
+				needsVar
+					? `${names.FtGiven}<typeof ${needsVar}, ${own}>`
+					: `${names.FtGivenSelf}<typeof ${componentVar}, ${own}>`,
+				options.scriptLang,
+			)
+		},${newLine}`;
 	}
-	else {
-		yield `{`;
-	}
-	yield newLine;
 	yield* propCodes;
 	yield `}`;
 	yield boundary2.end();
-	yield `, ...${names.functionalComponentArgsRest}(${functionalVar}))${endOfLine}`;
+	yield `, ...${names.functionalComponentArgsRest}(${functionalVar}${
+		writtenNamesArg ? `, ${writtenNamesArg}` : ``
+	}))${endOfLine}`;
 	yield `void ${vnodeVar}${endOfLine}`;
 
 	yield* generateFailedExpressions(options, ctx, failedPropExps);
@@ -310,17 +402,29 @@ export function* generateComponent(
 		});
 	}
 
-	if (shouldInheritAttrs && options.slots.fallthroughAttrs) {
+	if (shouldInheritAttrs && options.slots.fallthroughAttrs && !isSelfImport) {
 		// the root takes its props, and what it takes besides them: any attribute when its type does not declare them
 		const attrsType = `${names.Attrs}<typeof ${componentVar}>`;
-		if (options.slots.fallthroughAttrs === 'required') {
-			const restsVar = ctx.getInternalVariable();
-			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {\n${propsStr}})${endOfLine}`;
-			ctx.inheritedAttrTypes.add(`typeof ${restsVar} & ${attrsType}`);
-		}
-		else {
+		// the type of `$attrs`, for a template that reads it
+		if (ctx.dollarVars.has('$attrs')) {
 			ctx.inheritedAttrTypes.add(`typeof ${getPropsVar()} & ${attrsType}`);
 		}
+		// A root that is an import is named by it where the component is declared: a declaration file keeps a written
+		// name, and prints an inferred type member by member. The template passes out only what a name cannot say: the
+		// call of a component that is not a constructor (a generic one, with the type arguments this call inferred).
+		// A `var`: the root may be in the block of a `v-if` branch, which the types of the template are outside of.
+		const targetVar = ctx.getInternalVariable();
+		yield* generateTypedVar('var', targetVar, options.scriptLang, function*() {
+			yield importName
+				? `${names.FtCallOf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }, typeof ${importName}>`
+				: maybeSelfRoot
+				? `${names.FtNotSelf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }>`
+				: `${names.FtTarget}<typeof ${componentVar}, typeof ${vnodeVar}>`;
+		});
+		ctx.fallthroughTargets.set(`typeof ${targetVar}`, {
+			root: isFallthroughRoot(options, node),
+			name: importName && `Extract<typeof ${importName}, new (...args: any) => any>`,
+		});
 	}
 
 	yield* options.slots.elementEnd.get(node) ?? [];
@@ -422,6 +526,9 @@ export function* generateElement(
 
 	if (options.slots.fallthroughAttrs && hasVBindAttrs(options, node)) {
 		ctx.inheritedAttrTypes.add(`typeof ${names.intrinsics}.${node.tag}`);
+		ctx.fallthroughTargets.set(`((props: typeof ${names.intrinsics}.${node.tag}) => void)`, {
+			root: isFallthroughRoot(options, node),
+		});
 	}
 
 	yield* options.slots.elementEnd.get(node) ?? [];
@@ -499,8 +606,12 @@ function* generateFailedExpressions(
 	}
 }
 
+function isFallthroughRoot(options: TemplateCodegenOptions, node: CompilerDOM.ElementNode) {
+	return options.inheritAttrs && options.templateScope.singleRootNodes.has(node);
+}
+
 function hasVBindAttrs(options: TemplateCodegenOptions, node: CompilerDOM.ElementNode) {
-	return (options.inheritAttrs && options.templateScope.singleRootNodes.has(node))
+	return isFallthroughRoot(options, node)
 		|| node.props.some(prop =>
 			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
 			&& prop.name === 'bind'

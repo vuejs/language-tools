@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts" generic="T">
 const { as = 'div' } = defineProps<{ as?: string; items: T[] }>();
 defineEmits<{ pick: [item: T] }>();

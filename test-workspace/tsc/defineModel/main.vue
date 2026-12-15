@@ -24,7 +24,11 @@ const ScriptSetupExact = defineComponent({
 	},
 });
 
-exactType(ScriptSetup, ScriptSetupExact);
+// its template has no element: nothing receives the attributes it does not declare
+exactType(
+	ScriptSetup,
+	{} as typeof ScriptSetupExact & { readonly __fallthroughAttributes?: true } & { __VLS_ft: never },
+);
 </script>
 
 <template>

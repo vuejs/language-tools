@@ -28,7 +28,7 @@ export function createSlotsPlugin(
 		const options = analysis.getScriptRanges()?.exportDefault?.options;
 		if (
 			options?.slots
-			|| options?.rendersSlots
+			|| options?.readsBeyondTemplate
 			|| options?.hasSpread
 			|| (ir.script && !ir.scriptSetup && !options)
 			|| analysis.getScriptRanges()?.usesSlots

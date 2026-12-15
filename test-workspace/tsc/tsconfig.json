@@ -689,6 +689,9 @@
 			"path": "./_failed_expect_error_props_copy/tsconfig.json"
 		},
 		{
+			"path": "./_failed_fallthroughAttributes/tsconfig.json"
+		},
+		{
 			"path": "./_failed_fragment_props/tsconfig.json"
 		},
 		{
@@ -773,6 +776,9 @@
 			"path": "./fallthroughAttributes_checkRequired/tsconfig.json"
 		},
 		{
+			"path": "./fallthroughAttributes_definitions/tsconfig.json"
+		},
+		{
 			"path": "./fallthroughAttributes_duplicateNameEvent/tsconfig.json"
 		},
 		{
@@ -782,7 +788,25 @@
 			"path": "./fallthroughAttributes_generic/tsconfig.json"
 		},
 		{
+			"path": "./fallthroughAttributes_library/tsconfig.json"
+		},
+		{
+			"path": "./fallthroughAttributes_readers/tsconfig.json"
+		},
+		{
+			"path": "./fallthroughAttributes_required/tsconfig.json"
+		},
+		{
+			"path": "./fallthroughAttributes_rootKinds/tsconfig.json"
+		},
+		{
+			"path": "./fallthroughAttributes_roots/tsconfig.json"
+		},
+		{
 			"path": "./fallthroughAttributes_unknownTag/tsconfig.json"
+		},
+		{
+			"path": "./fallthroughAttributes_unseen/tsconfig.json"
 		},
 		{
 			"path": "./input-radio/tsconfig.json"

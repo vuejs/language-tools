@@ -5,8 +5,7 @@
 			"package": "@vue/content-mapper",
 			"extensions": [".vue"],
 			"options": {
-				"languageFeatures": false,
-				"checkRequiredFallthroughAttributes": true
+				"languageFeatures": false
 			}
 		}
 	],

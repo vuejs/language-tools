@@ -135,45 +135,40 @@ const acceptedUnread: Record<string, string[]> = {
  * the code that reads what the plugin declares is rejected, as without the declaration.
  */
 const accepted: Record<string, string[]> = {
-	// the attributes of the root, which the component takes as props, and with required fallthrough attributes, the
-	// required props of the root that the parent passes, which the root then misses
+	// The required props of the root that the parent passes, which the root then misses. A component that does not say
+	// what its attributes fall through to takes any attribute: none is rejected.
 	'vue:inherited-attrs': [
-		'Parent.vue(27,17): error TS2353',
-		'RequiredParent.vue(7,17): error TS2353',
-		'RequiredRoot.vue(10,3): error TS2345',
+		'RequiredRoot.vue(7,3): error TS2345',
 	],
 	// `$style`, and the reads of `v-bind()` in CSS
-	'vue:style': ['Refs.vue(15,15): error TS2339', 'Refs.vue(7,7): error TS6133'],
-	// the events that `defineEmits` declares: their listeners, and `$emit` of one beside the events of a model
+	'vue:style': ['Refs.vue(14,15): error TS2339', 'Refs.vue(6,7): error TS6133'],
+	// the events that `defineEmits` declares: their listeners, and `$emit` of one beside the events of a model; none on
+	// `Child.vue`, whose template reads `$attrs` and binds it to no element: it takes any attribute
 	'vue:emits': [
-		'InferredChild.vue(9,47): error TS2554',
-		'Parent.vue(20,50): error TS2353',
-		'Parent.vue(24,71): error TS2353',
-		'Parent.vue(27,66): error TS2353',
+		'InferredChild.vue(8,47): error TS2554',
+		'Parent.vue(23,71): error TS2353',
+		'Parent.vue(26,66): error TS2353',
 	],
 	// the props that `defineProps` declares: their reads in the template, and the props that a parent passes
 	'vue:props': [
-		'Child.vue(15,30): error TS2339',
-		'Child.vue(15,42): error TS2339',
-		'Child.vue(16,15): error TS2339',
-		'Child.vue(18,39): error TS2339',
-		'GenericChild.vue(11,22): error TS2339',
-		'InferredChild.vue(10,29): error TS2339',
-		'InferredChild.vue(9,22): error TS2339',
-		'InferredChild.vue(9,31): error TS2339',
-		'Parent.vue(20,25): error TS2353',
-		'Parent.vue(24,55): error TS2353',
-		'RequiredParent.vue(7,17): error TS2353',
+		'Child.vue(14,30): error TS2339',
+		'Child.vue(14,42): error TS2339',
+		'Child.vue(15,15): error TS2339',
+		'Child.vue(17,39): error TS2339',
+		'GenericChild.vue(10,22): error TS2339',
+		'InferredChild.vue(8,22): error TS2339',
+		'InferredChild.vue(8,31): error TS2339',
+		'InferredChild.vue(9,29): error TS2339',
+		'Parent.vue(23,55): error TS2353',
 	],
 	// the models that `defineModel` declares, which a parent binds: each `v-model` passes the prop and its update
-	// listener, both reported on `v-model` or its argument
+	// listener, both reported on `v-model` or its argument (none on `Child`, which takes
+	// any attribute, as above)
 	'vue:model': [
-		'Parent.vue(20,9): error TS2353',
-		'Parent.vue(20,9): error TS2353',
-		'Parent.vue(24,36): error TS2353',
-		'Parent.vue(24,36): error TS2353',
-		'Parent.vue(27,39): error TS2353',
-		'Parent.vue(27,39): error TS2353',
+		'Parent.vue(23,36): error TS2353',
+		'Parent.vue(23,36): error TS2353',
+		'Parent.vue(26,39): error TS2353',
+		'Parent.vue(26,39): error TS2353',
 	],
 };
 

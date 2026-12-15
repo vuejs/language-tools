@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue';
 import Child from './Child.vue';

@@ -44,9 +44,6 @@ export function createScriptAnalysis(
 	fileName: string,
 	ir: IR,
 ) {
-	// `fallthroughAttributes` is turned on only by the comment of the file whose attributes fall through: inferring them
-	// makes type checking slower as the types of a project grow, so a project-wide value does not apply.
-	const projectOptions: VueCompilerOptions = { ...vueCompilerOptions, fallthroughAttributes: false };
 	const getResolvedOptions = computed(() => {
 		const options = parseVueCompilerOptions(ir.comments);
 		if (options) {
@@ -54,9 +51,9 @@ export function createScriptAnalysis(
 			resolver.addConfig(options, path.dirname(fileName));
 			// No plugins, by intent: a file comment must not load or enable plugins. It keeps the macros that the
 			// project's plugins added, as `vueCompilerOptions` gives them, unless it sets their lists.
-			return resolver.build(projectOptions);
+			return resolver.build(vueCompilerOptions);
 		}
-		return projectOptions;
+		return vueCompilerOptions;
 	});
 
 	const getScriptRanges = computed(() =>
@@ -85,6 +82,40 @@ export function createScriptAnalysis(
 	});
 
 	const getSetupBindings = computedSet(() => new Set(getBindingFlags().keys()));
+
+	const getImportBindings = computedSet(() => {
+		const names = new Set<string>();
+		for (const [name, flags] of getBindingFlags()) {
+			if (flags & BindingFlag.Import) {
+				names.add(name);
+			}
+		}
+		return names;
+	});
+
+	// The default imports of this file itself (`import Self from './self.vue'`), by a relative path: a component that
+	// renders itself. Another spelling of the path (an alias) is not seen here.
+	const getSelfImports = computedSet(() => {
+		const names = new Set<string>();
+		const self = path.resolve(fileName);
+		for (const block of [ir.scriptSetup, ir.script]) {
+			if (!block || !validLangs.has(block.lang)) {
+				continue;
+			}
+			block.ast.forEachChild(node => {
+				if (
+					ts.isImportDeclaration(node)
+					&& node.importClause?.name
+					&& ts.isStringLiteral(node.moduleSpecifier)
+					&& node.moduleSpecifier.text.startsWith('.')
+					&& path.resolve(path.dirname(fileName), node.moduleSpecifier.text) === self
+				) {
+					names.add(node.importClause.name.text);
+				}
+			});
+		}
+		return names;
+	});
 
 	const getSetupConsts = computedSet(() => {
 		const names = new Set<string>();
@@ -312,6 +343,8 @@ export function createScriptAnalysis(
 		getScriptRanges,
 		getScriptSetupRanges,
 		getBindingFlags,
+		getImportBindings,
+		getSelfImports,
 		getSetupBindings,
 		getSetupConsts,
 		getSetupRefs,

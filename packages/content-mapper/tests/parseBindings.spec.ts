@@ -19,9 +19,9 @@ it('binds imports the same way whatever they are imported from', () => {
 		]
 	) {
 		assert.deepStrictEqual(Object.fromEntries(bindings), {
-			Foo: 1 satisfies BindingFlag.Variable,
-			Doc: 1 satisfies BindingFlag.Variable,
-			Page: 1 satisfies BindingFlag.Variable,
+			Foo: (1 satisfies BindingFlag.Variable) | (4 satisfies BindingFlag.Import),
+			Doc: (1 satisfies BindingFlag.Variable) | (4 satisfies BindingFlag.Import),
+			Page: (1 satisfies BindingFlag.Variable) | (4 satisfies BindingFlag.Import),
 		});
 	}
 });

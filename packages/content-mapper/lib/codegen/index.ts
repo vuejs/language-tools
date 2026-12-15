@@ -20,6 +20,7 @@ import { createRefsPlugin } from './plugins/refs';
 import { createRootElPlugin } from './plugins/rootEl';
 import { createSlotsPlugin } from './plugins/slots';
 import { generateScript } from './script';
+import { isGenericSetup } from './script/scriptSetup';
 import { createStylePlugin } from './style';
 import { generateTemplate } from './template';
 import type { TsPiece } from './tsCode';
@@ -166,6 +167,38 @@ function useCodegen(
 				name: outlet.expVar && `NonNullable<typeof ${outlet.expVar}>`,
 			};
 		},
+		fallthroughTargetType() {
+			const targets = [...getTemplateVars()?.fallthroughTargets ?? []];
+			return targets.length ? `[${targets.map(([type]) => type).join(`, `)}]` : undefined;
+		},
+		fallthroughLinkType(passedOut) {
+			// Of the roots of the template one renders: alternatives, a union. Each element that binds `$attrs` receives
+			// the attributes besides: with several receivers, they must fit all of them.
+			const targets = [...getTemplateVars()?.fallthroughTargets ?? []].map(([, { root, name }], i) => ({
+				root,
+				type: `${name ? `${name} | ` : ``}${passedOut}[${i}]`,
+			}));
+			const roots = targets.filter(({ root }) => root).map(({ type }) => type);
+			const receivers = [
+				...roots.length ? [roots.join(` | `)] : [],
+				...targets.filter(({ root }) => !root).map(({ type }) => type),
+			];
+			return receivers.length > 1 ? `{ __VLS_ftAll: [${receivers.join(`, `)}] }` : receivers[0];
+		},
+		fallthroughNeedsType() {
+			const { roots = [], others = [] } = getTemplateVars()?.fallthroughRequired ?? {};
+			return roots.length || others.length ? `[${[...roots, ...others].join(`, `)}]` : undefined;
+		},
+		fallthroughRequiredType(passedOut) {
+			// Of the roots one renders: a name is the user's to write when each of them needs it. What binds `$attrs`
+			// besides receives the attributes too, and needs its own.
+			const { roots = [], others = [] } = getTemplateVars()?.fallthroughRequired ?? {};
+			const required = [
+				...roots.length ? [roots.map((_, i) => `${passedOut}[${i}]`).join(` & `)] : [],
+				...others.map((_, i) => `${passedOut}[${roots.length + i}]`),
+			];
+			return required.length ? required.join(` | `) : undefined;
+		},
 		fallthroughAttrsType() {
 			const attrTypes = [...getTemplateVars()?.inheritedAttrTypes ?? []];
 			return attrTypes.length ? attrTypes.join(` & `) : undefined;
@@ -219,10 +252,13 @@ function useCodegen(
 			setupRefs: getSetupRefs(),
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
+			importBindings: analysis.getImportBindings(),
+			selfImports: analysis.getSelfImports(),
 			localDirectives: getLocalDirectives(),
 			optionDirectives: getOptionDirectives().keys,
 			dotValueBindings: getDotValueBindings(),
 			inheritAttrs: getInheritAttrs(),
+			isGeneric: !!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getResolvedOptions()),
 			templateScope: getTemplateScope(),
 			slots: {
 				elementEnd: slots.elementEnd(),
@@ -274,7 +310,8 @@ function useCodegen(
 				templateTypes: slots.templateTypes(),
 				templateDollars: slots.templateDollars(),
 				componentOptions: slots.componentOptions(),
-				fallthroughProps: slots.fallthroughProps(),
+				fallthroughLink: slots.fallthroughLink(),
+				fallthroughRequired: slots.fallthroughRequired(),
 				setupBody: slots.setupBody(),
 				props: slots.props(),
 				emits: slots.emits(),

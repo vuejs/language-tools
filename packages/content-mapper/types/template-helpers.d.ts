@@ -27,6 +27,8 @@ declare global {
 	// The members of a component that can be constructed: the instance of a union is the union of their instances.
 	type __VLS_Constructable<T> = T extends new(...args: any) => any ? T : never;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
+	// What a tag that is no binding of the file renders, as Vue's `resolveAsset` resolves it: a component registered
+	// in the file, one registered globally, and only then the component itself by the name of its file (`Self`).
 	type __VLS_WithComponent<
 		N0 extends string,
 		LocalComponents,
@@ -38,10 +40,10 @@ declare global {
 	> = N1 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N1] }
 		: N2 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N2] }
 		: N3 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N3] }
-		: Self extends object ? { [K in N0]: Self }
 		: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 		: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 		: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
+		: Self extends object ? { [K in N0]: Self }
 		: {};
 	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 		'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
@@ -245,13 +247,21 @@ declare global {
 	// A component of several members (`:is="cond ? Comp : 'span'"`) is one function taking the props of any member:
 	// a call of a union of functions would intersect their parameters and require the props of every member. A
 	// component of one member keeps its own signature, with its type parameters.
-	function __VLS_asFunctionalComponent0<T, K>(
+	// `W`: the names of the attributes that the call site writes. Those that the component does not declare are
+	// looked up through what its attributes fall through to (`__VLS_FtExtra`).
+	function __VLS_asFunctionalComponent0<T, K, W extends string = never>(
 		t: T,
 		instance: K,
-	): true extends __VLS_IsUnion<T> ? __VLS_OneSignature<__VLS_AsFunctionalComponent<T, K>>
-		: __VLS_AsFunctionalComponent<T, K>;
+		written?: W,
+	): true extends __VLS_IsUnion<T> ? __VLS_OneSignature<__VLS_AsFunctionalComponent<T, K, W>>
+		: __VLS_AsFunctionalComponent<T, K, W>;
+	// The names a call site writes: those of its attributes and directives, and those of the type of an object it
+	// binds (`v-bind="object"`, a dynamic argument), read from a copy of its props; an index signature has no names.
+	function __VLS_ftNames<A extends string, O>(known: A, copy: O): A | __VLS_LiteralKeys<O>;
+	type __VLS_LiteralKeys<O> = keyof O extends infer K ? K extends string ? string extends K ? never : K : never : never;
 	// Distributes over the members of `T`.
-	type __VLS_AsFunctionalComponent<T, K> = T extends new(...args: any) => any ? __VLS_FunctionalComponent<K>
+	type __VLS_AsFunctionalComponent<T, K, W = never> = T extends new(...args: any) => any
+		? __VLS_FunctionalComponent<K, __VLS_FtExtra<T, K, W>>
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
 		: __VLS_FunctionalComponent<{}>;
@@ -295,6 +305,211 @@ declare global {
 			};
 		})
 		& __VLS_DeclaresAttrs;
+	// What the attributes of a component fall through to is named by the component (`__VLS_ft`; a generic
+	// component in the context its call returns, `__ctx.__VLS_ft`), and followed level by level by what reads them.
+	// A target is one of:
+	// - a component as it is, which the declaration names by its import: its props, and its own link;
+	// - the result of the call of a generic component, with the type arguments that call inferred, and its link;
+	// - plain data, which a declaration file prints: a function of the props, with the link of what it stands for
+	//   (`__VLS_ft`), or the mark of what takes any attribute (`__VLS_ftOpen`).
+	// Of a union of targets one renders. Several receivers that all get the attributes are `{ __VLS_ftAll: [...] }`.
+	//
+	// What the template passes out for a root that is an import of type `N`: nothing when the import is a
+	// constructor, which the declaration names (`Extract<typeof Import, new (...args: any) => any>`); else the target.
+	type __VLS_FtCallOf<C, V extends { v: unknown }, N> = [N] extends [new(...args: any) => any] ? never
+		: __VLS_FtTarget<C, V['v']>;
+	// For a root that is no binding and has the name of the file: nothing when it is the component itself
+	// (`__VLS_self`, see `__VLS_WithComponent`), which is no root of its own; else the target.
+	type __VLS_FtNotSelf<C, V extends { v: unknown }> = [C] extends [{ __VLS_self: true }] ? never
+		: __VLS_FtTarget<C, V['v']>;
+	// The target that a root of type `C` whose call returns `V` is:
+	// - several possible components (`<component :is>` of a union): each by itself, with its own props; a call of
+	//   the union has one result for all of them, which pairs with none;
+	// - one constructor: the props of its call;
+	// - a function whose call returns a context (a generic component): the result of its call as it is. Reduced to
+	//   its props it would be evaluated again for every instantiation of a generic component that falls through to it;
+	// - any other function (a functional component, whose call returns `any` or what it renders): its props, and
+	//   any attribute besides them, as nothing says where its attributes go;
+	// - a root of type `any`: any attribute, said as plain data, so that no target is `any` by itself.
+	type __VLS_FtTarget<C, V> = 0 extends 1 & C ? __VLS_FtFunction<{}>
+		: true extends __VLS_IsUnion<C> ? (C extends any ? __VLS_FtPlain<C> : never)
+		: C extends new(...args: any) => any
+			? V extends { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C> : never
+		: 0 extends 1 & V ? __VLS_FtFunction<C>
+		: [V] extends [{ __ctx?: any }]
+			? V & ([C] extends [{ __VLS_ft: infer F }] ? { __ctx?: { __VLS_ft: F } } : __VLS_FtOpen<C>)
+		: __VLS_FtFunction<C>;
+	type __VLS_FtFunction<C> = ((props: __VLS_FtProps<C>) => void) & { __VLS_ftOpen: true };
+	// no helper type stays in what is passed out: an element as a component is a function of its attributes
+	type __VLS_FtPlain<C> = C extends new(...args: any) => { $props: infer P } ? ((props: P) => void) & __VLS_FtLink<C>
+		: C extends (...args: any) => { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C>
+		: C extends (props: infer P, ...args: any) => any ? ((props: P) => void) & __VLS_FtLink<C>
+		: C extends __VLS_DeclaresAttrs ? C
+		: C & { __VLS_ftOpen: true };
+	type __VLS_FtLink<C> = [C] extends [{ __VLS_ft: infer F }] ? { __VLS_ft: F } : __VLS_FtOpen<C>;
+	type __VLS_FtOpen<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : { __VLS_ftOpen: true };
+	// The attributes a call site writes that the component does not declare, each looked up by name through what the
+	// component falls through to. The props of the component are the ones it declares: nothing of its root is in them.
+	// The split comes first: which written names the component does not declare is a comparison of two unions of names.
+	// Only a site that has such a name asks the component for its link; asking first made every site that writes a
+	// declared prop resolve the link (measured: 125 instantiations per site).
+	// With them, the names the component says its user must write (`__VLS_ftReq`), which a call site that writes
+	// nothing is asked for too. A component that names none is known by one test without inference (measured: 6
+	// instantiations less at each tag of a component over a component). The names are asked for before the split and
+	// not beside it: two conditional types intersected at the top of an alias are each distributed over a union `T`
+	// (measured: +565 on a union root).
+	type __VLS_FtExtra<T, K, W> = [W] extends [never] ? (T extends { __VLS_ftReq: never } ? {}
+			: T extends { __VLS_ftReq: infer N } ? __VLS_FtMissing<N, never, K[keyof K & '$props']>
+			: {})
+		: T extends { __VLS_ftReq: never } ? __VLS_FtExtraOf<T, Exclude<W, keyof __VLS_FtInstanceProps<K>>>
+		: T extends { __VLS_ftReq: infer N } ?
+				& __VLS_FtExtraOf<T, Exclude<W, keyof __VLS_FtInstanceProps<K>>>
+				& __VLS_FtMissing<N, W, K[keyof K & '$props']>
+		: __VLS_FtExtraOf<T, Exclude<W, keyof __VLS_FtInstanceProps<K>>>;
+	type __VLS_FtExtraOf<T, U> = [U] extends [never] ? {}
+		: T extends { __VLS_ft: infer F } ? __VLS_FtKnown<__VLS_FtPick<F, U>, U>
+		: {};
+	type __VLS_FtKnown<R, U> = 0 extends 1 & R ? { [K in U & string]?: unknown } : R;
+	type __VLS_FtInstanceProps<K> = K extends { $props: infer P } ? P : {};
+	// What a component needs from whoever renders it and the tag does not write (`G`), as names: the props it
+	// requires, and besides them the names its own root needs (`__VLS_ftReq`). A component that renders it as what
+	// receives its attributes may not declare some of them: those are attributes its user writes, and it names them in
+	// turn. A root as a tag has it: the component `C` and its instance `K`. Nothing of its call is read: the type of
+	// a call is inferred, and a component whose root leads back to it would lose it (TS7022, and with it every check
+	// of that tag).
+	// The usual root requires nothing and names nothing: that is known by two tests, without inference and without a
+	// walk of its props, which are read from the instance by the key (measured: 22 instantiations for each component
+	// over a component, against 59 with component and instance matched as one tuple).
+	// A component that is no constructor is a function, and its props are those of its first parameter. A generic
+	// component of a Vue file is read from its setup function instead (`__VLS_ftSetup`), with its type parameters as
+	// their constraints, which the names it requires do not depend on: its first parameter has, beside its props, what
+	// its attributes fall through to, and a generic component whose root leads back to it would lose the type of that
+	// root there (TS7022, measured on `fallthroughAttributes_cycles/generic-self-alias.vue`).
+	type __VLS_FtNeeds<C, K, G> = [C] extends [(new(...args: any) => any) & { __VLS_ftReq: never }]
+		? G extends K[keyof K & '$props'] ? never : Exclude<__VLS_FtRequiredKeys<K[keyof K & '$props']>, keyof G>
+		: [C] extends [new(...args: any) => any] ? [C] extends [{ __VLS_ftReq: any }] ?
+					| __VLS_FtRequiredOf<K[keyof K & '$props'], G>
+					| __VLS_FtBeside<C, K[keyof K & '$props'], G>
+			: G extends K[keyof K & '$props'] ? never
+			: Exclude<__VLS_FtRequiredKeys<K[keyof K & '$props']>, keyof G>
+		: C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtNeedsIn<S, G>
+		: C extends (props: infer P, ...args: any) => any ? 0 extends 1 & P ? never : __VLS_FtRequiredOf<P, G>
+		: never;
+	type __VLS_FtNeedsIn<S, G> = S extends { props: infer P } ?
+			| __VLS_FtRequiredOf<P, G>
+			| (S extends { __VLS_ftReq: infer N } ? string extends N ? never : Exclude<N, keyof P | keyof G> : never)
+		: never;
+	// Of several possible components (a binding of a union type) one renders, and which names all of them need is not
+	// worked out: none is asked. A component whose root leads back to it names `any`: none either.
+	type __VLS_FtBeside<C, P, G> = true extends __VLS_IsUnion<C> ? never
+		: C extends { __VLS_ftReq: infer N } ? string extends N ? never : Exclude<N, keyof P | keyof G>
+		: never;
+	// The names that props require and the tag does not write; `G` is an object of the names the tag writes. One test
+	// answers for the usual tag, which writes all that its component requires: that object is all the props need.
+	// Only a tag that leaves one out has the names of the props walked (measured on a generic component over a
+	// generic component that passes its one required prop on: 70 instantiations less at each).
+	type __VLS_FtRequiredOf<P, G> = G extends P ? never : Exclude<__VLS_FtRequiredKeys<P>, keyof G>;
+	// A name is required when the props are assignable to an object that has it: an optional one is not. Asked name
+	// by name, of the props as a whole (`P & {}` is not distributed over a union): of the props of several possible
+	// components, the names all of them require. Props of any name (an index signature) give `string`, which every
+	// reader takes as no name.
+	// Measured on a generic component over a generic component, whose props have 15 names: 70 instantiations, against
+	// 129 with `{} extends Pick<P, X>` in a mapped type, and 112 with `[P] extends [...]`.
+	type __VLS_FtRequiredKeys<P> = keyof P extends infer X
+		? X extends string ? (P & {}) extends { [Y in X]: unknown } ? X : never : never
+		: never;
+	// The names a root needs that the component does not declare, as what the user of the component gives: spread
+	// into the props of the root, so that the root misses, and reports, only what the component itself is to pass.
+	// `X` is where the props of the component are read: the context of its template, or the setup function of a
+	// generic component, whose props are read with its type parameters as their constraints (the names of the props
+	// of the context depend on a type parameter there, and would stay unresolved).
+	type __VLS_FtGiven<N, X> = [N] extends [never] ? {}
+		: string extends N ? {}
+		: { [Y in Exclude<N, keyof __VLS_FtOwnProps<X>> & string]: any };
+	// A root that is the component itself receives what the user of the component writes: it is given the names the
+	// component says its user must write.
+	type __VLS_FtGivenSelf<C, X> = C extends { __VLS_ftReq: infer N } ? __VLS_FtGiven<N, X>
+		: C extends { __VLS_ftSetup: () => Promise<{ __VLS_ftReq: infer N }> } ? __VLS_FtGiven<N, X>
+		: {};
+	type __VLS_FtOwnProps<X> = X extends () => Promise<{ props: infer P }> ? P : X extends { $props: infer P } ? P : {};
+	// #region fallthrough lookup
+	// The lookup, level by level. A generic component makes it in its own signature, which a declaration file prints:
+	// there these types are local types of the file, generated from this text (`scripts/generate-fallthrough-lookup.js`),
+	// so they name nothing but each other.
+	//
+	// For a generic component, from what its setup returns: its props, and its root with the type parameters of the call.
+	// As in `__VLS_FtExtra`, the split comes first and only a call with a name the component does not declare reads
+	// the link (`__VLS_ft`).
+	type __VLS_FtExtraIn<S, W> = [W] extends [never] ? {}
+		: S extends { props: infer P } ? __VLS_FtExtraInOf<S, Exclude<W, keyof P>>
+		: {};
+	// With them, the names that the component says its user must write (`__VLS_ftReq` in what its setup returns), for
+	// a component with a root that can need one. A component that names none is known by one test without inference
+	// (measured: 10 instantiations less at each tag of a generic component over a generic component). Reading them
+	// from the setup function instead, or once in a type of the file, was measured and is not cheaper.
+	type __VLS_FtExtraInReq<S, W> = S extends { __VLS_ftReq: never } ? __VLS_FtExtraIn<S, W>
+		: S extends { props: infer P; __VLS_ftReq: infer N }
+			? __VLS_FtExtraInOf<S, [W] extends [never] ? never : Exclude<W, keyof P>> & __VLS_FtMissing<N, W, P>
+		: {};
+	type __VLS_FtExtraInOf<S, U> = [U] extends [never] ? {} : S extends { __VLS_ft: infer F } ? __VLS_FtPick<F, U> : {};
+	// The names `N` that a component says its user must write, less those the call site writes and those the
+	// component declares (`P`); `any` is what a component whose root leads back to it names: none.
+	type __VLS_FtMissing<N, W, P> = [N] extends [never] ? {}
+		: string extends N ? {}
+		: { [Y in Exclude<N, W | keyof P> & string]: unknown };
+	// Names that are not literals are no names, and nothing is looked up: `string`, or `any`, which TypeScript puts
+	// for the type parameters of a generic component when it matches its signature, as `ReturnType` does. A component
+	// whose attributes fall through to nothing (`never`) takes none of the names.
+	type __VLS_FtPick<F, N> = [N] extends [never] ? {}
+		: string extends N ? {}
+		: [F] extends [never] ? {}
+		: __VLS_FtLevel<F, N>;
+	// Distributes over the members of `C`, of which one renders: an attribute fits one that declares its name. Several
+	// receivers that all get the attributes (`__VLS_ftAll`) are each looked up, and the attribute must fit all of them.
+	// Each question costs 8 to 25 instantiations per level and per distinct set of names (measured), so a level asks
+	// the fewest: the constructor first (the usual level; a root of type `any` passes this test too and takes
+	// anything, its other branch being `never`), then the names it takes, and its link only while names are left.
+	type __VLS_FtLevel<C, N> = C extends new(...args: any) => { $props: infer P } ? __VLS_FtLevelIn<P, C, N>
+		: unknown extends C ? never
+		: C extends { __VLS_ftAll: infer L } ? __VLS_FtAll<L, N>
+		: __VLS_FtLevelIn<__VLS_FtProps<C>, C, N>;
+	type __VLS_FtAll<L, N> = L extends [infer H, ...infer R] ? __VLS_FtLevel<H, N> & __VLS_FtAll<R, N> : {};
+	// The names this level declares are taken, the others go to the next level.
+	type __VLS_FtLevelIn<P, C, N> = P extends any ? __VLS_FtTake<P, N & keyof P> & __VLS_FtRest<C, Exclude<N, keyof P>>
+		: never;
+	// One mapped type over the keys of `P` themselves, which keeps their declarations. `Partial<Pick<>>` says the same
+	// with two (measured: up to 6.6 % more instantiations on a chain of generic components).
+	type __VLS_FtTake<P, K extends keyof P> = { [X in K]?: P[X] };
+	type __VLS_FtRest<C, N> = [N] extends [never] ? {}
+		: C extends { __VLS_ft: infer F } ? [F] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<F, N>
+		: C extends { __ctx?: { __VLS_ft: infer F } } ? [F] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<F, N>
+		: __VLS_FtLast<C, N>;
+	// After the last level, the names no level declares: a component that does not declare the attributes that fall
+	// through to its root takes any attribute, as `unknown`. Plain data says so (`__VLS_ftOpen`), a constructor by not
+	// being marked; a level of type `any` tells nothing, and takes any attribute too.
+	type __VLS_FtLast<C, N> = 0 extends 1 & C ? { [K in N & string]?: unknown }
+		: C extends { __VLS_ftOpen: true } ? { [K in N & string]?: unknown }
+		: C extends new(...args: any) => any
+			? [C] extends [{ readonly __fallthroughAttributes?: true }] ? {} : { [K in N & string]?: unknown }
+		: {};
+	// The props of a level. A level whose props are those of a call is the call of a generic component in the component
+	// that renders it (`__ctx.props`; a native element of `<component :is>`, whose call returns a context too, may have
+	// them: `props?`). Its type parameters are inferred from what that component writes, not from what its user writes,
+	// which reaches the level by name only: one inferred from nothing is its constraint. A function typed by it would
+	// reject what the root accepts when the same attributes are written on it (`(v: string) => void` for
+	// `update:modelValue` of `T extends string | number` beside the value `'a'`), so the functions of such a level are
+	// compared as methods are, their parameters in either direction: a handler that fits in neither direction stays an
+	// error, one narrower than the declared parameter is accepted (missed, never wrong). The props are mapped as a whole
+	// and a member is resolved only when a name takes it.
+	type __VLS_FtProps<C> = C extends { __ctx?: { props: infer P } } ? {
+			[X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F
+				? F extends (...args: infer A) => infer R ? { f(...args: A): R }['f'] : F
+				: never;
+		}
+		: C extends { __ctx?: { props?: infer P } } ? NonNullable<P>
+		: C extends (props: infer P, ...args: any) => any ? P
+		: {};
+	// #endregion
 	type __VLS_Camelize<S extends string> = S extends `${infer Head}-${infer Tail}`
 		? `${Head}${__VLS_Camelize<Capitalize<Tail>>}`
 		: S;
@@ -325,17 +540,18 @@ declare global {
 		? [A1, A2] extends [A2, A1] ? false : true
 		: false;
 	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
-	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any>(
+	// A generic component that falls through (it names its setup function, `__VLS_ftSetup`) takes the names the call
+	// site writes as its last argument: it looks them up in its own signature, where its type parameters are.
+	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any, W extends string = never>(
 		t: T,
-	): __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
+		written?: W,
+	): T extends { __VLS_ftSetup: unknown } ? [any, any, any, W]
+		: __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
 	function __VLS_asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;
 	function __VLS_asFunctionalSlot<S>(
 		slot: S,
 	): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)
 		: (S extends null | undefined ? never : S & ((props: S) => any));
-	// The attributes that a component falls through to `T` with the props `K` already set: an attribute overrides the
-	// prop of the same name, so those props stay accepted, as optional.
-	function __VLS_withSetProps<T, K>(target: T, props: K): Omit<T, keyof K> & Partial<Pick<T, keyof K & keyof T>>;
 	function __VLS_tryAsConstant<const T>(t: T): T;
 	// The `default` of a `defineModel`: a factory takes the props, which are read in a function, as `defineModel` may
 	// come before `defineProps`.

@@ -147,7 +147,7 @@ test('exports what the plugins set, and rejects exports that are not valid', () 
 		() => ({ exports: () => ({ default: 'no' }) }),
 		() => ({ declarations: () => 'declare const x: 1' }),
 		() => ({ componentOptions: () => [{ text: 'x' }] }),
-		() => ({ fallthroughProps: () => [['x']] }),
+		() => ({ fallthroughLink: () => [['x']] }),
 		() => ({ generic: () => [['T']] }),
 		() => ({ props: () => [['{ a?: 1 }']] }),
 		() => ({ props: () => [{ defaults: 'D' }] }),

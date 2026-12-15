@@ -96,6 +96,26 @@ const openBugs = [
 	['#6364/', '#6419: a setup binding that has its own `value` property'],
 	['noPropertyAccessFromIndexSignature/#6388/', '#6389: no TS4111 for slot names and tags'],
 	['script-setup-scope/empty.vue', '#6433: empty SFC blocks are dropped as @vue/compiler-sfc does'],
+	// A component whose root leads back to itself, by a way that is not known from the spelling (an import of the own
+	// file by a relative path is). Each fixture says what the right answer is.
+	[
+		'fallthroughAttributes_cycles/generic-self-alias',
+		'a generic component that imports itself through a path alias: a wrong value beside or of an attribute that goes round',
+	],
+	[
+		'fallthroughAttributes_cycles/is-self',
+		'`<component :is="Self">` as the root: a link that is not circular, undeclared attributes checked',
+	],
+	[
+		'fallthroughAttributes_cycles/round-use.vue',
+		'an undeclared attribute that the lookup follows round a cycle is checked against the other roots',
+	],
+	// A missed error, not a false one: the call of a `FunctionalComponent` returns `any`, and as a member of a union root
+	// it is taken as a function of `any` props.
+	[
+		'fallthroughAttributes_rootKinds/missed-is-functional.vue',
+		'a wrong value of a prop of a functional component in a union root (`<component :is>`)',
+	],
 ] as const;
 let corpusDiagnostics: string[] | undefined;
 

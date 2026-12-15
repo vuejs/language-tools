@@ -25,13 +25,15 @@ export function parseScriptRanges(
 				inheritAttrs: string | undefined;
 				/** The `expose` property, which the syntax tree shows. */
 				expose: TextRange | undefined;
+				/** Whether the options have an `emits` property: the component declares what it emits. */
+				emits: boolean;
 				/** The `slots` property, which declares the slots of the component. */
 				slots: TextRange | undefined;
 				/**
-				 * Whether an option may render slots that the template does not show: `render`, a `setup` that takes the
-				 * context, `mixins` or `extends`.
+				 * Whether an option may render slots or read attributes where the template does not show it: `render`, a
+				 * `setup` that takes the context, `mixins` or `extends`.
 				 */
-				rendersSlots: boolean;
+				readsBeyondTemplate: boolean;
 			};
 		}
 		| undefined;
@@ -54,27 +56,28 @@ export function parseScriptRanges(
 	return {
 		bindings: parseBindings(ts, sourceFile),
 		exportDefault,
-		usesSlots: usesSlots(ts, sourceFile, vueCompilerOptions),
+		usesSlots: reads(ts, sourceFile, '$slots', vueCompilerOptions.composables.useSlots),
+		usesAttrs: reads(ts, sourceFile, '$attrs', vueCompilerOptions.composables.useAttrs),
 	};
 }
 
-/** Whether the code reads the slots of the component: `$slots`, or a `useSlots()` call. */
-function usesSlots(ts: TypeScript, sourceFile: ts.SourceFile, vueCompilerOptions: VueCompilerOptions) {
+/**
+ * Whether the code reads what the component is given under a `$` name: the slots (`$slots`, or a `useSlots()` call)
+ * or the attributes it does not declare (`$attrs`, or a `useAttrs()` call).
+ */
+function reads(ts: TypeScript, sourceFile: ts.SourceFile, dollarName: string, composables: string[]) {
 	const visit = (node: ts.Node): boolean | undefined => {
-		if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name) && node.name.text === '$slots') {
+		if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name) && node.name.text === dollarName) {
 			return true;
 		}
 		if (
 			ts.isElementAccessExpression(node)
 			&& isStringLiteralLike(ts, node.argumentExpression)
-			&& node.argumentExpression.text === '$slots'
+			&& node.argumentExpression.text === dollarName
 		) {
 			return true;
 		}
-		if (
-			ts.isCallExpression(node)
-			&& vueCompilerOptions.composables.useSlots.includes(getNodeText(node.expression, sourceFile))
-		) {
+		if (ts.isCallExpression(node) && composables.includes(getNodeText(node.expression, sourceFile))) {
 			return true;
 		}
 		return node.forEachChild(visit);
@@ -109,7 +112,8 @@ export function parseOptionsFromExtression(
 		let inheritAttrsOption: string | undefined;
 		let exposeProperty: ts.Node | undefined;
 		let slotsProperty: ts.Node | undefined;
-		let rendersSlots = false;
+		let readsBeyondTemplate = false;
+		let emits = false;
 		obj.forEachChild(node => {
 			const name = (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
 					|| ts.isMethodDeclaration(node))
@@ -119,12 +123,15 @@ export function parseOptionsFromExtression(
 			if (name === 'slots') {
 				slotsProperty = node;
 			}
+			else if (name === 'emits') {
+				emits = true;
+			}
 			else if (name === 'render' || name === 'mixins' || name === 'extends') {
-				rendersSlots = true;
+				readsBeyondTemplate = true;
 			}
 			else if (name === 'setup') {
 				const setup = ts.isPropertyAssignment(node) ? node.initializer : node;
-				rendersSlots ||= !isFunctionLike(ts, setup) || setup.parameters.length > 1
+				readsBeyondTemplate ||= !isFunctionLike(ts, setup) || setup.parameters.length > 1
 					|| setup.parameters.some(param => !!param.dotDotDotToken);
 			}
 			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
@@ -173,7 +180,8 @@ export function parseOptionsFromExtression(
 			inheritAttrs: inheritAttrsOption,
 			expose: exposeProperty ? _getStartEnd(exposeProperty) : undefined,
 			slots: slotsProperty ? _getStartEnd(slotsProperty) : undefined,
-			rendersSlots,
+			readsBeyondTemplate,
+			emits,
 		};
 	}
 

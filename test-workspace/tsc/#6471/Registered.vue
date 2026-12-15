@@ -1,4 +1,3 @@
-<!-- @fallthroughAttributes true -->
 <script lang="ts">
 import PlainRoot from './PlainRoot.vue';
 

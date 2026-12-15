@@ -71,10 +71,31 @@ export interface VueCodegenTemplate {
 	slotOutletTypes(node: ElementNode): { props: string; name?: string } | undefined;
 	/**
 	 * The type of the attributes that fall through to the root of the template, when a plugin reads it by
-	 * `templateReads`: the props of the root, or, read as `'required'`, those that the template does not pass it;
-	 * `undefined` when none do.
+	 * `templateReads`: the props of the root; `undefined` when none do.
 	 */
 	fallthroughAttrsType(): string | undefined;
+	/**
+	 * What the attributes that fall through are passed to, as the template passes it out: a tuple type of one entry
+	 * per target; `undefined` when nothing receives them.
+	 */
+	fallthroughTargetType(): string | undefined;
+	/**
+	 * The type that names what receives the attributes, written where the component is declared: a target that is an
+	 * import is named by it, the others are the entries of `passedOut`, a type of `fallthroughTargetType()`.
+	 */
+	fallthroughLinkType(passedOut: string): string | undefined;
+	/**
+	 * The type the template passes out for the names that what receives the attributes needs and the template does
+	 * not set on it; `undefined` when nothing that receives them can need a name (an element), or what it needs is not
+	 * known.
+	 */
+	fallthroughNeedsType(): string | undefined;
+	/**
+	 * The type of the names that the user of the component must write, written where the component is declared, from
+	 * the entries of `passedOut`, a type of `fallthroughNeedsType()`: those that every root of the template needs,
+	 * and those of each component that binds `$attrs` besides.
+	 */
+	fallthroughRequiredType(passedOut: string): string | undefined;
 }
 
 /**
@@ -89,11 +110,8 @@ export interface VueCodegenTemplateReads {
 	instances?: ReadonlyMap<ElementNode, { hoisted: boolean }>;
 	/** Whether the plugin reads `slotOutletTypes`. */
 	slotOutlets?: boolean;
-	/**
-	 * Whether the plugin reads `fallthroughAttrsType`; `'required'` when it requires the props that the template does not
-	 * pass the root from the parent, so that the template does not report them missing at the root.
-	 */
-	fallthroughAttrs?: boolean | 'required';
+	/** Whether the plugin reads `fallthroughAttrsType`. */
+	fallthroughAttrs?: boolean;
 }
 
 /**
@@ -155,11 +173,17 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	/** `<script setup>` only: options of a component that is not generic, after its props, e.g. `__typeEl: …`. */
 	componentOptions?(): readonly VueCodegenSlotCode<Code>[];
 	/**
-	 * `<script setup>` only: object types of the props that the component takes besides those that it declares, e.g.
-	 * the attributes that fall through to its root; the keys of its emit props are omitted from them. Text, as the
+	 * `<script setup>` or `<script>`: types of what the attributes of the component fall through to, which the
+	 * component names (`__VLS_ft`) for what reads them level by level; of several, one renders. Text, as the
 	 * mapper places them in several places.
 	 */
-	fallthroughProps?(): readonly string[];
+	fallthroughLink?(): readonly string[];
+	/**
+	 * `<script setup>` or `<script>`: types of the names of the attributes that the user of the component must write,
+	 * as what receives its attributes needs them and the component neither sets nor declares them, which the component
+	 * names (`__VLS_ftReq`). Text, as the mapper places them in several places.
+	 */
+	fallthroughRequired?(): readonly string[];
 	/** Tag → element type maps of native elements; the first of the plugins replaces the DOM one in this file. */
 	elements?(): readonly VueCodegenSlotCode<Code>[];
 	/** Statements at module scope, after the user's code. */
@@ -406,7 +430,7 @@ const codeSlots = [
 	'declarations',
 ] as const;
 
-const textSlots = ['generic', 'componentSlots', 'fallthroughProps'] as const;
+const textSlots = ['generic', 'componentSlots', 'fallthroughLink', 'fallthroughRequired'] as const;
 
 /**
  * `filePlugin`, which `plugin` gave for a file of `ir`, whose slots throw when they give what is not valid for the
@@ -492,13 +516,8 @@ function checkFilePlugin(
 				if (slotOutlets !== undefined && typeof slotOutlets !== 'boolean') {
 					throw invalid(plugin, 'a `templateReads` whose read of the slot outlets is not a boolean');
 				}
-				if (
-					fallthroughAttrs !== undefined && typeof fallthroughAttrs !== 'boolean' && fallthroughAttrs !== 'required'
-				) {
-					throw invalid(
-						plugin,
-						'a `templateReads` whose read of the fallthrough attributes is not a boolean or `required`',
-					);
+				if (fallthroughAttrs !== undefined && typeof fallthroughAttrs !== 'boolean') {
+					throw invalid(plugin, 'a `templateReads` whose read of the fallthrough attributes is not a boolean');
 				}
 				return reads as VueCodegenTemplateReads;
 			};
