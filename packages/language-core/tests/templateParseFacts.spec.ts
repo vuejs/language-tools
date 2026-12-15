@@ -109,3 +109,15 @@ test('the blocks of a petite-vue page are its elements as the parser reads them'
 	);
 	assert.strictEqual(parse(`<style data-lang="scss">a {}</style>`).styles[0]?.lang, undefined);
 });
+
+test('style imports ignore block comments and keep the active import offsets', () => {
+	const css = `/* @import "./old.css";
+@import url('./unused.css'); */
+@import "./theme.css";
+@import url(https://example.com/font.css);`;
+	const style = getRoot(`<style module>${css}</style>`).ir.styles[0];
+	assert.deepStrictEqual(style.imports, [
+		{ text: './theme.css', offset: css.indexOf('./theme.css') },
+		{ text: 'https://example.com/font.css', offset: css.indexOf('https://example.com/font.css') },
+	]);
+});

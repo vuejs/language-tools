@@ -16,7 +16,7 @@ const plugin: VueLanguagePlugin = () => {
 
 export default plugin;
 
-const cssImportRE = /(?<=@import\s+url\()(["']?).*?\1(?=\))|(?<=@import\b\s*)(["']).*?\2/g;
+const cssImportRE = /\/\*[\s\S]*?\*\/|(?<=@import\s+url\()(["']?).*?\1(?=\))|(?<=@import\b\s*)(["']).*?\2/g;
 const cssBindingRE = /\bv-bind\s*\(/g;
 const cssClassNameRE = /\.[a-z_][-\w]*(?=[\s.,+~>:#)[{])/gi;
 const commentRE = /(?<=\/\*)[\s\S]*?(?=\*\/)|(?<=\/\/)[\s\S]*?(?=\n)/g;
@@ -24,7 +24,9 @@ const fragmentRE = /(?<={)[^{]*(?=(?<!\\);)/g;
 
 function* parseCssImports(css: string) {
 	for (const match of css.matchAll(cssImportRE)) {
-		yield trimQuotes(match[0], match.index);
+		if (!match[0].startsWith('/*')) {
+			yield trimQuotes(match[0], match.index);
+		}
 	}
 }
 
