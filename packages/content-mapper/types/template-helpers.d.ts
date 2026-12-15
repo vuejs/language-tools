@@ -458,9 +458,11 @@ declare global {
 	function __VLS_ftForms<W extends string>(
 		written: W,
 	): { [X in W as __VLS_FtOtherForm<X>]: X } & { [X in W]: __VLS_FtOtherForm<X> };
+	// A word and a listener have none: an object may have all the attributes of an element, and a name is spelled out
+	// letter by letter.
 	type __VLS_FtOtherForm<S extends string> = S extends `${string}-${string}` ? __VLS_FtCamelize<S>
-		: __VLS_FtHyphenate<S> extends infer H ? H extends S ? never : H
-		: never;
+		: S extends Lowercase<S> | `on${Capitalize<string>}` ? never
+		: __VLS_FtHyphenate<S>;
 	type __VLS_FtCamelize<S extends string> = S extends `${infer Head}-${infer Tail}`
 		? `${Head}${__VLS_FtCamelize<Capitalize<Tail>>}`
 		: S;
