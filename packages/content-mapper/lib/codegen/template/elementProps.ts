@@ -454,7 +454,8 @@ function* generateHyphenatedName(
 
 /**
  * The keys of the props of a component as it is written, and the other forms of those names, each with its key
- * (`__VLS_FtLevelIn`). An event is not a prop that a component declares hyphenated.
+ * (`__VLS_FtLevelIn`). An event is not a prop that a component declares hyphenated. The same names give the same type:
+ * TypeScript makes a new type of every object literal type, and each tag would be looked up anew.
  */
 export function getWrittenNameForms(writtenNames: (string | undefined)[]) {
 	const keys = new Set<string>();
@@ -467,10 +468,13 @@ export function getWrittenNameForms(writtenNames: (string | undefined)[]) {
 		const key = hyphenated === name ? camelize(name) : name;
 		keys.add(key);
 		if (hyphenated !== key && !/^on[^a-z]/.test(key)) {
-			forms.set(hyphenated, `'${hyphenated}': ${JSON.stringify(key)}${hyphenated === name ? `` : ` | 1`}`);
+			forms.set(
+				hyphenated,
+				`${names.FtForm}<'${hyphenated}', ${JSON.stringify(key)}${hyphenated === name ? `` : ` | 1`}>`,
+			);
 		}
 	}
-	return { keys: [...keys], forms: [...forms.values()] };
+	return { keys: [...keys], otherForms: [...forms.keys()], formsType: [...forms.values()].sort().join(` & `) };
 }
 
 /**

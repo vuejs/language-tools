@@ -68,6 +68,7 @@ const raw = {
 	FtGiven: '',
 	FtGivenSelf: '',
 	FtNeeds: '',
+	FtForm: '',
 	FtGivenForms: '',
 	FtTarget: '',
 	ElementsComponent: '',

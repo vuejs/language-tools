@@ -277,11 +277,12 @@ export function* generateComponent(
 	// The names of the attributes that the tag writes, as a union of literals: the component is asked for those it
 	// does not declare, by name. Names that only a type knows (a `v-bind` object, a dynamic argument) are read from
 	// another unmapped copy of the props.
-	const { keys, forms } = getWrittenNameForms(writtenNames);
+	const { keys, otherForms, formsType: knownFormsType } = getWrittenNameForms(writtenNames);
 	const knownNamesType = keys.length ? keys.map(name => JSON.stringify(name)).join(` | `) : `never`;
 	// as types, and as the arguments that pass them
 	let writtenNamesType = knownNamesType;
-	let formsType = forms.length ? `{ ${forms.join(`; `)} }` : undefined;
+	let formsType = knownFormsType;
+	let otherFormsType = otherForms.map(name => JSON.stringify(name)).join(` | `);
 	const writtenNamesArgs: string[] = [];
 	if (writtenNames.includes(undefined)) {
 		const namesVar = ctx.getInternalVariable();
@@ -289,6 +290,7 @@ export function* generateComponent(
 		writtenNamesArgs.push(namesVar, formsVar);
 		writtenNamesType = `typeof ${namesVar}`;
 		formsType = `typeof ${formsVar}`;
+		otherFormsType = `Exclude<keyof ${formsType}, ${writtenNamesType}>`;
 		yield `// @ts-ignore${newLine}`;
 		yield `const ${namesVar} = ${names.ftNames}(${
 			asType(knownNamesType, options.scriptLang)
@@ -339,7 +341,7 @@ export function* generateComponent(
 			yield `${names.FtNeeds}<typeof ${componentVar}, typeof ${instanceCode}, ${
 				writtenNamesType === `never`
 					? `{}`
-					: `Record<${writtenNamesType}${formsType ? ` | keyof ${formsType}` : ``}, any>`
+					: `Record<${writtenNamesType}${otherFormsType ? ` | ${otherFormsType}` : ``}, any>`
 			}>`;
 		});
 		if (isRoot) {
@@ -388,7 +390,7 @@ export function* generateComponent(
 		},${newLine}`;
 	}
 	if (formsType) {
-		yield* generateOtherForms(options, props, `${names.FtGivenForms}<typeof ${componentVar}, ${formsType}>`);
+		yield* generateOtherForms(options, props, `${names.FtGivenForms}<typeof ${componentVar}, ${otherFormsType}>`);
 	}
 	yield* propCodes;
 	yield `}`;

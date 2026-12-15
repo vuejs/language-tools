@@ -171,9 +171,9 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 }) & {};
 type __VLS_FtExtraInLocal<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
     props: infer P;
-} ? __VLS_FtFormsLocal<P, W, F> & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F> : {};
-type __VLS_FtFormsLocal<P, N, F> = {
-    [X in keyof F & keyof P as F[X] & N & string]?: P[X];
+} ? ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, W & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F> : {};
+type __VLS_FtTakeFormsLocal<P, K, F> = {
+    [X in K & keyof F]?: P[F[X] & keyof P];
 };
 type __VLS_FtRestLocal<C, N, F> = [N] extends [never] ? {} : C extends {
     __VLS_ft: infer L;
@@ -198,7 +198,7 @@ type __VLS_FtLevelLocal<C, N, F> = C extends new (...args: any) => {
 } ? __VLS_FtLevelInLocal<P, C, N, F> : unknown extends C ? never : C extends {
     __VLS_ftAll: infer L;
 } ? __VLS_FtAllLocal<L, N, F> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N, __VLS_FtFormsAtLocal<C, F>>;
-type __VLS_FtLevelInLocal<P, C, N, F> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtFormsLocal<P, N, F> & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F> : never;
+type __VLS_FtLevelInLocal<P, C, N, F> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, N & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F> : never;
 type __VLS_FtAllLocal<L, N, F> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N, F> & __VLS_FtAllLocal<R, N, F> : {};
 type __VLS_FtPropsLocal<C> = C extends {
     __ctx?: {
@@ -213,13 +213,13 @@ type __VLS_FtPropsLocal<C> = C extends {
         props?: infer P;
     };
 } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
-type __VLS_FtFormsAtLocal<C, F> = C extends (...args: any) => any ? C extends {
+type __VLS_FtFormsAtLocal<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
     __VLS_ft: unknown;
 } | {
     __VLS_ftOpen: true;
-} ? F : {
+}) ? F : C extends (...args: any) => any ? {
     [X in keyof F as 1 extends F[X] ? never : X]: F[X];
-} : F;
+} : F : F;
 type __VLS_FtTakeLocal<P, K extends keyof P> = {
     [X in K]?: P[X];
 };
@@ -557,9 +557,9 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 }) & {};
 type __VLS_FtExtraInLocal<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
     props: infer P;
-} ? __VLS_FtFormsLocal<P, W, F> & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F> : {};
-type __VLS_FtFormsLocal<P, N, F> = {
-    [X in keyof F & keyof P as F[X] & N & string]?: P[X];
+} ? ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, W & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F> : {};
+type __VLS_FtTakeFormsLocal<P, K, F> = {
+    [X in K & keyof F]?: P[F[X] & keyof P];
 };
 type __VLS_FtRestLocal<C, N, F> = [N] extends [never] ? {} : C extends {
     __VLS_ft: infer L;
@@ -584,7 +584,7 @@ type __VLS_FtLevelLocal<C, N, F> = C extends new (...args: any) => {
 } ? __VLS_FtLevelInLocal<P, C, N, F> : unknown extends C ? never : C extends {
     __VLS_ftAll: infer L;
 } ? __VLS_FtAllLocal<L, N, F> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N, __VLS_FtFormsAtLocal<C, F>>;
-type __VLS_FtLevelInLocal<P, C, N, F> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtFormsLocal<P, N, F> & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F> : never;
+type __VLS_FtLevelInLocal<P, C, N, F> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, N & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F> : never;
 type __VLS_FtAllLocal<L, N, F> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N, F> & __VLS_FtAllLocal<R, N, F> : {};
 type __VLS_FtPropsLocal<C> = C extends {
     __ctx?: {
@@ -599,13 +599,13 @@ type __VLS_FtPropsLocal<C> = C extends {
         props?: infer P;
     };
 } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
-type __VLS_FtFormsAtLocal<C, F> = C extends (...args: any) => any ? C extends {
+type __VLS_FtFormsAtLocal<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
     __VLS_ft: unknown;
 } | {
     __VLS_ftOpen: true;
-} ? F : {
+}) ? F : C extends (...args: any) => any ? {
     [X in keyof F as 1 extends F[X] ? never : X]: F[X];
-} : F;
+} : F : F;
 type __VLS_FtTakeLocal<P, K extends keyof P> = {
     [X in K]?: P[X];
 };
@@ -1793,9 +1793,9 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 }) & {};
 type __VLS_FtExtraInLocal<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
     props: infer P;
-} ? __VLS_FtFormsLocal<P, W, F> & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F> : {};
-type __VLS_FtFormsLocal<P, N, F> = {
-    [X in keyof F & keyof P as F[X] & N & string]?: P[X];
+} ? ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, W & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F> : {};
+type __VLS_FtTakeFormsLocal<P, K, F> = {
+    [X in K & keyof F]?: P[F[X] & keyof P];
 };
 type __VLS_FtRestLocal<C, N, F> = [N] extends [never] ? {} : C extends {
     __VLS_ft: infer L;
@@ -1820,7 +1820,7 @@ type __VLS_FtLevelLocal<C, N, F> = C extends new (...args: any) => {
 } ? __VLS_FtLevelInLocal<P, C, N, F> : unknown extends C ? never : C extends {
     __VLS_ftAll: infer L;
 } ? __VLS_FtAllLocal<L, N, F> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N, __VLS_FtFormsAtLocal<C, F>>;
-type __VLS_FtLevelInLocal<P, C, N, F> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & __VLS_FtFormsLocal<P, N, F> & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F> : never;
+type __VLS_FtLevelInLocal<P, C, N, F> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, N & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F> : never;
 type __VLS_FtAllLocal<L, N, F> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N, F> & __VLS_FtAllLocal<R, N, F> : {};
 type __VLS_FtPropsLocal<C> = C extends {
     __ctx?: {
@@ -1835,13 +1835,13 @@ type __VLS_FtPropsLocal<C> = C extends {
         props?: infer P;
     };
 } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
-type __VLS_FtFormsAtLocal<C, F> = C extends (...args: any) => any ? C extends {
+type __VLS_FtFormsAtLocal<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
     __VLS_ft: unknown;
 } | {
     __VLS_ftOpen: true;
-} ? F : {
+}) ? F : C extends (...args: any) => any ? {
     [X in keyof F as 1 extends F[X] ? never : X]: F[X];
-} : F;
+} : F : F;
 type __VLS_FtTakeLocal<P, K extends keyof P> = {
     [X in K]?: P[X];
 };
