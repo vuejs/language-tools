@@ -302,10 +302,11 @@ with `$<n>` when the generated code or a plugin before took it; the same hint gi
 It names only while `codegen` runs, so that each snapshot gives the plugins the same names. Plugins
 never see the names of the generated code: `file.template` gives, as type code that reads in the
 scope of the template, what the template declares — `instanceType(node)` of a component,
-`elementType(tag)`, `slotOutletTypes(node)` and `fallthroughAttrsType()`. The template declares an
-instance, the props of the slot outlets and the fallthrough attributes only for the plugins that
-read them by their `templateReads` hook, so that a file without them declares nothing that no code
-reads. The template is open as this data only; its walk, scopes and interpolation stay in the
+`elementType(tag)`, `slotOutletTypes(node)`, `fallthroughAttrsType()`, and for the `fallthroughLink`
+and `fallthroughRequired` slots `fallthroughTargetType()`, `fallthroughLinkType(passedOut)` and
+`fallthroughRequiredType()`. The template declares an instance, the props of the slot outlets and
+the fallthrough attributes only for the plugins that read them by their `templateReads` hook, so
+that a file without them declares nothing that no code reads. The template is open as this data only; its walk, scopes and interpolation stay in the
 mapper.
 
 The code of a slot is a `VueCodegenPiece` or pieces in order: plain strings, which map nowhere and
@@ -365,6 +366,8 @@ exports.codegen = ({ ts, ir }) => {
 | `generic` | `<script setup>` only: type parameters of the component, after those of its `generic` attribute; with one, the component is generic | the module scope |
 | `declaredSlots` | Text only: an expression of the slots that the component declares (e.g. what `defineSlots` returns), which each slot outlet of the template is checked against instead of giving types to infer the slots from | the setup scope |
 | `componentSlots` | Text only: object types intersected into the slots of the component (`defineSlots` form), which a parent's slots are checked against; a component that only `<script>` declares takes them as the `slots` option of its options; without one, the component takes any slot, as in Vue | where the mapper declares the component |
+| `fallthroughLink` | Text only: types of what the attributes of the component fall through to, which the component names on its type (`__VLS_fallthrough`; a generic component in the context that its call returns) for a user of the component to look up the attributes it writes that the component does not declare; of several, one renders | where the mapper declares the component |
+| `fallthroughRequired` | Text only: types of the names of the attributes that a user of the component must write (`checkRequiredFallthroughAttributes`), which the component names with what its attributes fall through to; without a `fallthroughLink` it is not read | where the mapper declares the component |
 | `exposedInstanceTypes`, `componentOptions` | `<script setup>` only: object types intersected into what a generic component exposes, and options of a component that is not generic, after its props | where the mapper declares the component |
 | `elements` | The tag → element type map of native elements, which replaces the DOM one in the file | the module scope |
 | `declarations` | Statements at module scope, after the user's code | the module scope |
