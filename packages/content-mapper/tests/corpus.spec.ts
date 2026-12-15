@@ -100,7 +100,7 @@ const openBugs = [
 	// file by a relative path is). Each fixture says what the right answer is.
 	[
 		'fallthroughAttributes_cycles/generic-self-alias',
-		'a generic component that imports itself through a path alias: no TS7022 on its root, its users checked',
+		'a generic component that imports itself through a path alias: a wrong value beside or of an attribute that goes round',
 	],
 	[
 		'fallthroughAttributes_cycles/is-self',

@@ -33,6 +33,7 @@ const emptySetupTemplate = new LspDocument(path.join(workspace, 'EmptySetupTempl
 const templateNarrowing = new LspDocument(path.join(workspace, 'TemplateNarrowing.vue'));
 const folding = new LspDocument(path.join(workspace, 'Folding.vue'));
 const expose = new LspDocument(path.join(workspace, 'Expose.vue'));
+const generic = new LspDocument(path.join(workspace, 'Generic.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -62,6 +63,7 @@ const documents = [
 	emptySetupTemplate,
 	folding,
 	expose,
+	generic,
 ];
 
 let server: LspServer;
@@ -512,4 +514,23 @@ test('the members of a component with an expose option link the template and the
 	}
 	assert.deepStrictEqual(await references(expose, expose.at('{ count:', 0, 2)), ['1:32 count', '9:16 count']);
 	assert.deepStrictEqual(await rename(expose, expose.at('{ count:', 0, 2)), ['1:32 count -> NEW', '9:16 count -> NEW']);
+});
+
+// The generated code writes the type parameters of a generic component three times; the attribute maps to those that
+// the code of setup reads.
+test('the type parameters of the `generic` attribute link the attribute and the code of setup', async () => {
+	const declaration = generic.at('generic="T', 0, 9);
+	const use = generic.at('first: T', 0, 7);
+	const all = ['0:33 T', '0:55 T', '1:34 T', '2:13 T'];
+
+	assert.deepStrictEqual(await references(generic, declaration), all);
+	assert.deepStrictEqual(await references(generic, use), all);
+	assert.deepStrictEqual(await definition(generic, use), ['0:33 T']);
+	assert.deepStrictEqual(await rename(generic, use), all.map(location => `${location} -> NEW`));
+	assert.deepStrictEqual(await rename(generic, declaration), all.map(location => `${location} -> NEW`));
+	const hover: { contents: { value: string } } = await server.request('textDocument/hover', {
+		textDocument: { uri: generic.uri },
+		position: declaration,
+	});
+	assert.match(hover.contents.value, /^\(type parameter\) T extends string in /);
 });

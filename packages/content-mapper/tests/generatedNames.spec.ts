@@ -101,7 +101,9 @@ test('no generated code names what is not declared, and no helper type has an er
 		assert.match(output, /error TS2\d{3}: /);
 		// The projects of the corpus are one program here, and their own errors are in the output with those of that. Read
 		// from it: a name of the generated code that does not resolve, and an error inside the helper types, global
-		// (their file) or local (a generic type alias of the generated code, which no source text gives).
+		// (their file) or local (a generic type alias of the generated code, which no source text gives, but for the type
+		// parameters of a generic component, which the alias of what its setup returns repeats: an error there is the
+		// user's, as in `_failed_generic_semantic`).
 		const helperTypes = 'packages/content-mapper/types/template-helpers.d.ts';
 		const unresolved = output.split('\n').filter(line => {
 			if (
@@ -110,7 +112,7 @@ test('no generated code names what is not declared, and no helper type has an er
 			) {
 				return true;
 			}
-			const location = /^(.*)\((\d+),\d+\): error /.exec(line);
+			const location = /^(.*)\((\d+),(\d+)\): error /.exec(line);
 			if (!location) {
 				return false;
 			}
@@ -126,6 +128,15 @@ test('no generated code names what is not declared, and no helper type has an er
 			let start = Number(location[2]) - 1;
 			while (start > 0 && !/^(?:type|var|const|let|function|export|import)\b/.test(lines[start]!)) {
 				start--;
+			}
+			if (/^type __VLS_Setup</.test(lines[start]!)) {
+				let end = start;
+				while (!lines[end]!.includes('> = typeof __VLS_setup')) {
+					end++;
+				}
+				const errorLine = Number(location[2]) - 1;
+				return errorLine > end
+					|| errorLine === end && Number(location[3]) > lines[end]!.indexOf('> = typeof __VLS_setup');
 			}
 			return /^type __VLS_\w+</.test(lines[start]!);
 		});

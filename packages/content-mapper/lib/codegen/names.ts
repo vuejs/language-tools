@@ -30,6 +30,7 @@ const raw = {
 	PluginProps: '',
 	PublicProps: '',
 	Scope: '',
+	Setup: '',
 	SetupResult: '',
 	StyleScopedClasses: '',
 

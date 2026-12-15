@@ -148,6 +148,7 @@ test('exports what the plugins set, and rejects exports that are not valid', () 
 		() => ({ declarations: () => 'declare const x: 1' }),
 		() => ({ componentOptions: () => [{ text: 'x' }] }),
 		() => ({ fallthroughLink: () => [['x']] }),
+		() => ({ generic: () => [['T']] }),
 		() => ({ props: () => [['{ a?: 1 }']] }),
 		() => ({ props: () => [{ defaults: 'D' }] }),
 		() => ({ props: () => [{ type: ['{ a?: 1 }'], local: 'L' }] }),
@@ -293,7 +294,6 @@ test('places the code of each slot of a plugin once, so that a slice in it rende
 		(_, moved) => ({ setupBody: () => [moved()] }),
 		(_, moved) => ({ emits: () => [{ type: ['{ a: [] }', moved()] }] }),
 		(_, moved) => ({ expose: () => [['{ a: 1 }', moved()]] }),
-		(_, moved) => ({ generic: () => [['T', moved()]] }),
 		(_, moved) => ({ elements: () => [['{ div: HTMLDivElement }', moved()]] }),
 		(_, moved) => ({ declarations: () => [moved()] }),
 	];
@@ -655,16 +655,16 @@ test('declares in the template what a plugin reads of it, and nothing that none 
 test('makes the component generic over the type parameters of a plugin, after those of its attribute', () => {
 	const typeParameter = plugin(() => ({ generic: () => ['T extends string'] }));
 	const props = `const props = defineProps<{ a: T }>();`;
-	assert.ok(
-		generateWith(`<script setup lang="ts">\n${props}\n</script>\n`, typeParameter).text.includes(
-			'(<T extends string,>(\n',
-		),
-	);
-	assert.ok(
-		generateWith(`<script setup lang="ts" generic="U">\n${props}\n</script>\n`, typeParameter).text.includes(
-			'(<U,T extends string,>(\n',
-		),
-	);
+	// on setup, on the alias of what setup returns for them, and on the component
+	const alone = generateWith(`<script setup lang="ts">\n${props}\n</script>\n`, typeParameter).text;
+	assert.ok(alone.includes('const __VLS_setup = async <T extends string,>() => {\n'));
+	assert.ok(alone.includes('type __VLS_Setup<T extends string> = typeof __VLS_setup<T> extends '));
+	assert.ok(alone.includes("(<T extends string,>(\n	__VLS_props: __VLS_Setup<T>['props'],\n"));
+	const after = generateWith(`<script setup lang="ts" generic="const U">\n${props}\n</script>\n`, typeParameter).text;
+	assert.ok(after.includes('const __VLS_setup = async <const U,T extends string,>() => {\n'));
+	// a type alias takes no `const` type parameter
+	assert.ok(after.includes('type __VLS_Setup<U, T extends string> = typeof __VLS_setup<U, T> extends '));
+	assert.ok(after.includes("(<const U, T extends string,>(\n	__VLS_props: __VLS_Setup<U, T>['props'],\n"));
 });
 
 test('checks the slot outlets of the template against the slots that a plugin declares, as the slots of the component', () => {

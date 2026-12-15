@@ -3,9 +3,9 @@ import GenericSelfAlias from './generic-self-alias.vue';
 </script>
 
 <template>
-	<!-- A generic component that imports itself through a path alias: TS7022 on its root tag (the component's type is
-	part of its own call); beside an undeclared attribute nothing is checked. Right: no error in the component, the
-	lines below as for a relative import. -->
+	<!-- A generic component that imports itself through a path alias: an undeclared attribute goes round the cycle,
+	and a wrong value of it, or of a declared prop beside it, is accepted (the second and the third error below are
+	missing). Right: the lines below as for a relative import. -->
 	<GenericSelfAlias item="a" :depth="1" />
 	<GenericSelfAlias item="a" :depth="1" type="submit" />
 	<!-- @vue-expect-error -->

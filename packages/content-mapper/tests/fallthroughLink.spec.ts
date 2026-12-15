@@ -18,10 +18,6 @@ const linkRE = /\b__VLS_(?:fallthrough|ft): /;
 const openBugs: [file: string, bug: string][] = [
 	// pinned at their users by the open bugs of the same fixtures in `corpus.spec.ts`
 	[
-		'fallthroughAttributes_cycles/generic-self-alias.vue',
-		'a generic component that imports itself through a path alias: its root, its own call, is part of its type',
-	],
-	[
 		'fallthroughAttributes_cycles/is-self.vue',
 		'`<component :is="Self">` as the root: the link copies the link being declared',
 	],
@@ -47,6 +43,8 @@ test('the fallthrough link of every component that opts in', async () => {
 			// a component that renders itself: its own type was `any`
 			'fallthroughAttributes_definitions/self.vue',
 			'fallthroughAttributes_definitions/self-by-name.vue',
+			// a generic component that imports itself through a path alias: its own call was part of its type
+			'fallthroughAttributes_cycles/generic-self-alias.vue',
 		]
 	) {
 		assert.deepStrictEqual(problems.get(file), [], file);

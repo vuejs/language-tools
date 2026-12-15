@@ -56,7 +56,7 @@ export default _default;
 `;
 
 exports[`content mapper declaration emit: component-meta 11`] = `
-declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>['expose'], __VLS_setup?: Promise<{
+declare const __VLS_setup: <T>() => Promise<{
     props: import('vue').PublicProps & __VLS_PrettifyLocal<({
         foo?: number;
         bar?: T;
@@ -70,8 +70,10 @@ declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_se
     attrs: any;
     slots: Record<string, any>;
     emit: (event: "update:modelValue", value: number) => void;
-}>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
+}>;
+type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
+declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -84,7 +86,7 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 `;
 
 exports[`content mapper declaration emit: component-meta 12`] = `
-declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>['expose'], __VLS_setup?: Promise<{
+declare const __VLS_setup: <T>() => Promise<{
     props: import('vue').PublicProps & __VLS_PrettifyLocal<({
         foo?: number;
         bar?: T;
@@ -98,8 +100,10 @@ declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_se
     attrs: any;
     slots: {};
     emit: (event: "update:title", value: string) => void;
-}>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
+}>;
+type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
+declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -112,7 +116,7 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 `;
 
 exports[`content mapper declaration emit: component-meta 13`] = `
-declare const __VLS_export: (__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>['expose'], __VLS_setup?: Promise<{
+declare const __VLS_setup: () => Promise<{
     props: import('vue').PublicProps & __VLS_PrettifyLocal<{
         foo: number;
     }>;
@@ -122,8 +126,10 @@ declare const __VLS_export: (__VLS_props: NonNullable<Awaited<typeof __VLS_setup
     attrs: any;
     slots: Record<string, any>;
     emit: {};
-}>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
+}>;
+type __VLS_Setup = typeof __VLS_setup extends () => Promise<infer R> ? R : never;
+declare const __VLS_export: (__VLS_props: __VLS_Setup['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup['expose'], __VLS_setup?: Promise<__VLS_Setup>) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup>;
 };
 declare const _default: typeof __VLS_export & {
     __vapor: true;
@@ -138,7 +144,7 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 `;
 
 exports[`content mapper declaration emit: component-meta 14`] = `
-declare const __VLS_export: (__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>['expose'], __VLS_setup?: Promise<{
+declare const __VLS_setup: () => Promise<{
     props: import('vue').PublicProps & __VLS_PrettifyLocal<({
         foo: number;
     } & {
@@ -157,8 +163,10 @@ declare const __VLS_export: (__VLS_props: NonNullable<Awaited<typeof __VLS_setup
         }) => any;
     };
     emit: ((e: 'bar', data: number) => void) & ((event: "update:title", value: string) => void);
-}>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
+}>;
+type __VLS_Setup = typeof __VLS_setup extends () => Promise<infer R> ? R : never;
+declare const __VLS_export: (__VLS_props: __VLS_Setup['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup['expose'], __VLS_setup?: Promise<__VLS_Setup>) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -316,7 +324,7 @@ exports[`content mapper declaration emit: component-meta 2`] = `
 export type BaseRow = {
     value: string;
 };
-declare const __VLS_export: <Row extends BaseRow>(__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>['expose'], __VLS_setup?: Promise<{
+declare const __VLS_setup: <Row extends BaseRow>() => Promise<{
     props: import('vue').PublicProps & __VLS_PrettifyLocal<{
         nonGeneric: string;
         rows: Row[];
@@ -329,8 +337,10 @@ declare const __VLS_export: <Row extends BaseRow>(__VLS_props: NonNullable<Await
         }) => any;
     };
     emit: {};
-}>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
+}>;
+type __VLS_Setup<Row extends BaseRow> = typeof __VLS_setup<Row> extends () => Promise<infer R> ? R : never;
+declare const __VLS_export: <Row extends BaseRow>(__VLS_props: __VLS_Setup<Row>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<Row>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<Row>['expose'], __VLS_setup?: Promise<__VLS_Setup<Row>>) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<Row>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -1321,7 +1331,7 @@ exports[`content mapper declaration emit: dts/jsx-slots 1`] = `
 `;
 
 exports[`content mapper declaration emit: dts/jsx-slots 2`] = `
-declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>['expose'], __VLS_setup?: Promise<{
+declare const __VLS_setup: <T>() => Promise<{
     props: import('vue').PublicProps & __VLS_PrettifyLocal<__VLS_PropsChildren<{
         default?: (props: {
             item: T;
@@ -1337,19 +1347,21 @@ declare const __VLS_export: <T>(__VLS_props: NonNullable<Awaited<typeof __VLS_se
         }) => any;
     };
     emit: {};
-}>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<NonNullable<Awaited<typeof __VLS_setup>>>;
+}>;
+type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
+declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit' | 'slots'>>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
+    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
 };
 declare const _default: typeof __VLS_export;
 export default _default;
+type __VLS_PropsChildren<S> = {
+    [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S;
+};
 type __VLS_PrettifyLocal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
-type __VLS_PropsChildren<S> = {
-    [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S;
-};
 
 `;
 

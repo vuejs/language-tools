@@ -147,9 +147,9 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	expose?(): readonly VueCodegenSlotCode<Code>[];
 	/**
 	 * `<script setup>` only: type parameters of the component, after those of its `generic` attribute; with one, the
-	 * component is generic.
+	 * component is generic. Text, as the mapper places them in several places.
 	 */
-	generic?(): readonly VueCodegenSlotCode<Code>[];
+	generic?(): readonly string[];
 	/**
 	 * An expression of the slots that the component declares, in the scope of setup, e.g. what `defineSlots` returns:
 	 * each slot outlet of the template is checked against it, and gives no types to infer the slots from. One plugin
@@ -420,14 +420,13 @@ const codeSlots = [
 	'templateDollars',
 	'setupBody',
 	'expose',
-	'generic',
 	'exposedInstanceTypes',
 	'componentOptions',
 	'elements',
 	'declarations',
 ] as const;
 
-const textSlots = ['componentSlots', 'fallthroughLink', 'fallthroughRequired'] as const;
+const textSlots = ['generic', 'componentSlots', 'fallthroughLink', 'fallthroughRequired'] as const;
 
 /**
  * `filePlugin`, which `plugin` gave for a file of `ir`, whose slots throw when they give what is not valid for the
