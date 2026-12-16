@@ -67,6 +67,10 @@ export function parse(source: string): VueFormatResult {
 		vapor ||= attrs.has('vapor') && (isEmpty || node.tag === 'template' || node.tag === 'script');
 		switch (node.tag) {
 			case 'template':
+				if (result.template) {
+					errors.push(createRepeatedBlockError(node, 'template'));
+					break;
+				}
 				result.template = block;
 				if (block.lang === 'html') {
 					const insides: TokenInside[] = [];
@@ -86,8 +90,11 @@ export function parse(source: string): VueFormatResult {
 					if (isEmpty) {
 						emptyScriptSetups.push(scriptSetup);
 					}
+					else if (result.scriptSetup) {
+						errors.push(createRepeatedBlockError(node, 'script setup'));
+					}
 					else {
-						result.scriptSetup ??= scriptSetup;
+						result.scriptSetup = scriptSetup;
 					}
 				}
 				else {
@@ -96,8 +103,11 @@ export function parse(source: string): VueFormatResult {
 					if (isEmpty) {
 						emptyScripts.push(script);
 					}
+					else if (result.script) {
+						errors.push(createRepeatedBlockError(node, 'script'));
+					}
 					else {
-						result.script ??= script;
+						result.script = script;
 					}
 				}
 				break;
@@ -147,6 +157,14 @@ function toDroppedScript({ content, offset, lang, element }: VueFormatBlock, set
 /** Whether `@vue/compiler-sfc` drops a block (its `ignoreEmpty`): one that holds only blanks and names no file. */
 function isDroppedEmptyBlock(tag: string, block: VueFormatBlock, attrs: ReadonlyMap<string, unknown>) {
 	return tag !== 'template' && !block.content.trim() && !attrs.has('src');
+}
+
+/** The error of `@vue/compiler-sfc`, which reads the first block of a kind, for another one, at its start tag. */
+function createRepeatedBlockError(node: CompilerDOM.ElementNode, name: string): CompilerDOM.CompilerError {
+	return Object.assign(new SyntaxError(`Single file component can contain only one <${name}> element`), {
+		code: 'repeated-block',
+		loc: { start: node.loc.start, end: node.innerLoc!.start, source: '' },
+	});
 }
 
 const defaultLangs: Record<string, string> = {

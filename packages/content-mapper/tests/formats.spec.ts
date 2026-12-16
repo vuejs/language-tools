@@ -177,6 +177,32 @@ test('parses an SFC again on the edit after a parse with errors, those in the te
 	assert.strictEqual(sfcParser.update!(sfc, { start, end: start + 1, newText: '2' }), undefined);
 });
 
+test('reads the first of repeated SFC blocks, as Vue does, and reports the others', () => {
+	const content = [
+		`<template>first</template>`,
+		`<template lang="pug">second</template>`,
+		`<script>export const a = 1;</script>`,
+		`<script setup>const b = 1;</script>`,
+		`<script setup> </script>`,
+		`<script>export const c = 1;</script>`,
+		`<script setup lang="ts">const d = 1;</script>`,
+	].join('\n');
+	const sfc = sfcParser.parse('/a.vue', content)!;
+
+	assert.strictEqual(sfc.template?.content, 'first');
+	assert.strictEqual(sfc.script?.content, 'export const a = 1;');
+	assert.strictEqual(sfc.scriptSetup?.content, 'const b = 1;');
+	assert.deepStrictEqual(
+		sfc.errors.map(({ message, loc }) => [message, content.slice(loc!.start.offset, loc!.end.offset)]),
+		[
+			['Single file component can contain only one <template> element', '<template lang="pug">'],
+			['Single file component can contain only one <script> element', '<script>'],
+			['Single file component can contain only one <script setup> element', '<script setup lang="ts">'],
+		],
+	);
+	assert.strictEqual(sfc.errors[1]!.loc!.start.offset, content.lastIndexOf('<script>'));
+});
+
 test('reads a VitePress file as a template over the file and its blocks at the offsets of the file', () => {
 	const content =
 		`# {{ title }}\n\n<script setup lang="ts">\nconst title = 1;\n</script>\n\n<style scoped>a {}</style>\n`;
