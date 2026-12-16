@@ -201,11 +201,10 @@ export async function completeRenameChanges(
 			const { sourceFile } = file;
 			const names = getNamesAt(sourceFile, shorthand.start, ts.SpanMapFeature.References)
 				.filter(name => toSourceRange(sourceFile, name)?.end === shorthand.end);
-			const isRenamed = async (nodes: Node[], declares: (newText: string) => boolean) =>
-				(await Promise.all(nodes.map(node => getDeclaredTexts(node)))).flat().some(declares);
+			const isAnyRenamed = async (nodes: Node[]) => (await Promise.all(nodes.map(isRenamed))).includes(true);
 			const [key, value] = await Promise.all([
-				isRenamed(names.filter(isKey), declaresProperty),
-				isRenamed(names.filter(name => !isKey(name)), declaresLocal),
+				isAnyRenamed(names.filter(isKey)),
+				isAnyRenamed(names.filter(name => !isKey(name))),
 			]);
 			return key || value
 				? {
@@ -218,8 +217,8 @@ export async function completeRenameChanges(
 				: undefined;
 		}
 
-		/** What the rename writes at the declarations of what `name` refers to. */
-		async function getDeclaredTexts(name: Node) {
+		/** Whether the rename gives the new name to a declaration of what `name` refers to. */
+		async function isRenamed(name: Node) {
 			const symbols: (Symbol | undefined)[] = [await checker.getSymbolAtLocation(name)];
 			if (ts.isIdentifier(name) && ts.isPropertyAssignment(name.parent) && name.parent.name === name) {
 				// the key of an object literal names a property of the type that the object literal is for
@@ -234,15 +233,15 @@ export async function completeRenameChanges(
 			const declarations = await Promise.all(
 				[...found, ...roots.flat()].flatMap(symbol => symbol.declarations.map(declaration => declaration.resolve())),
 			);
-			return declarations.flatMap(declaration => {
+			return declarations.some(declaration => {
 				const range = toDeclaredRange(declaration);
-				if (!range) {
-					return [];
+				if (!declaration || !range) {
+					return false;
 				}
 				const { line, character } = toPosition(range.file, range.start);
-				return getChanges(range.file.sourceFile)
-					.filter(({ range: { start } }) => start.line === line && start.character === character)
-					.map(({ newText }) => newText);
+				return getChanges(range.file.sourceFile).some(({ range: { start }, newText }) =>
+					start.line === line && start.character === character && declaresNewName(declaration, newText)
+				);
 			});
 		}
 	}
@@ -298,13 +297,15 @@ export async function completeRenameChanges(
 		}
 	}
 
-	// What TypeScript writes at a declaration that stands for both, like `{ foo }`: `NEW: foo`, `foo: NEW`, or with `as`.
-	function declaresLocal(newText: string) {
-		return newText === newName || newText.endsWith(`: ${newName}`) || newText.endsWith(` as ${newName}`);
-	}
-
-	function declaresProperty(newText: string) {
-		return newText === newName || newText.startsWith(`${newName}: `) || newText.startsWith(`${newName} as `);
+	/**
+	 * Whether `newText`, which TypeScript writes at the name of `declaration`, gives the new name to what is declared. A
+	 * name that stands for two becomes `NEW: foo` or `foo: NEW`, with `as` in imports and exports. Only `{ foo }` in an
+	 * object literal declares the first of them, its key.
+	 */
+	function declaresNewName(declaration: Node, newText: string) {
+		return newText === newName || (ts.isShorthandPropertyAssignment(declaration)
+			? newText.startsWith(`${newName}: `)
+			: newText.endsWith(`: ${newName}`) || newText.endsWith(` as ${newName}`));
 	}
 }
 

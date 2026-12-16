@@ -432,6 +432,33 @@ const forms: Form[] = [
 		},
 	},
 	{
+		name: 'OPTIONS setup() { return { count } }, the property',
+		files: {
+			'foo.vue': child,
+			'fixture.vue':
+				`<script lang="ts">\nimport Child from './foo.vue';\nexport default { components: { Child }, setup() { const count = 1; return { count }; } };\n</script>\n<template>\n<Child :count />{{ { count } }}{{ |count }}\n</template>\n`,
+		},
+		renamed: {
+			'foo.vue': child,
+			'fixture.vue':
+				`<script lang="ts">\nimport Child from './foo.vue';\nexport default { components: { Child }, setup() { const count = 1; return { NEW: count }; } };\n</script>\n<template>\n<Child :count="NEW" />{{ { count: NEW } }}{{ NEW }}\n</template>\n`,
+		},
+	},
+	{
+		// the template reads the property, which keeps its name
+		name: 'OPTIONS setup() { return { count } }, the variable',
+		files: {
+			'foo.vue': child,
+			'fixture.vue':
+				`<script lang="ts">\nimport Child from './foo.vue';\nexport default { components: { Child }, setup() { const |count = 1; return { |count }; } };\n</script>\n<template>\n<Child :count />{{ { count } }}{{ count }}\n</template>\n`,
+		},
+		renamed: {
+			'foo.vue': child,
+			'fixture.vue':
+				`<script lang="ts">\nimport Child from './foo.vue';\nexport default { components: { Child }, setup() { const NEW = 1; return { count: NEW }; } };\n</script>\n<template>\n<Child :count />{{ { count } }}{{ count }}\n</template>\n`,
+		},
+	},
+	{
 		name: 'JS, :count and { count }',
 		files: {
 			'foo.vue': child,
