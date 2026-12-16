@@ -20,7 +20,7 @@
 	},
 	"scripts": {
 		"generate-names": "node scripts/generate-names.js",
-		"generate-fallthrough-lookup": "node scripts/generate-fallthrough-lookup.js"
+		"generate-helpers": "node scripts/generate-helpers.js"
 	},
 	"typescript": {
 		"contentMapper": {

@@ -11,6 +11,9 @@ import WU from './lib/WU.vue';
 import WConst from './lib/WConst.vue';
 import WLocal from './lib/WLocal.vue';
 import WScripts from './lib/WScripts.vue';
+import WFunction from './lib/WFunction.vue';
+import WWritten from './lib/WWritten.vue';
+import GIs from './lib/GIs.vue';
 function onClick(_e: MouseEvent) {}
 </script>
 <template>
@@ -59,4 +62,21 @@ function onClick(_e: MouseEvent) {}
 	<WScripts size="sm" />
 	<!-- @vue-expect-error -->
 	<WScripts :size="1" />
+	<WFunction label="x" size="sm" anything="x" />
+	<!-- @vue-expect-error -->
+	<WFunction :size="1" />
+	<WWritten label="x" label2="x" type="reset" :foo-bar="2" :disabled="true" />
+	<WWritten :fooBar="2" />
+	<!-- @vue-expect-error -->
+	<WWritten :type="1" />
+	<!-- @vue-expect-error -->
+	<WWritten foo-bar="x" />
+	<!-- @vue-expect-error -->
+	<WWritten nope="x" />
+	<GIs as="a" href="x" />
+	<GIs as="button" type="submit" />
+	<!-- @vue-expect-error -->
+	<GIs as="button" href="x" />
+	<!-- @vue-expect-error -->
+	<GIs as="a" :href="1" />
 </template>

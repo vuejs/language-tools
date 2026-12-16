@@ -711,11 +711,7 @@ test('a type completes few names of the generated code', async () => {
 	);
 	assert.ok(labels.includes('Partial'));
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
-		// the types that declaration files name
-		'__VLS_FtForm',
-		'__VLS_FtFunction',
-		'__VLS_FtTake',
-		'__VLS_FtTakeForms',
+		// the one that published declaration files name
 		'__VLS_PrettifyGlobal',
 		// of the file itself: what `defineProps` is given
 		'__VLS_Props',

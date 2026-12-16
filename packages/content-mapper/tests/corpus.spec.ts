@@ -16,13 +16,61 @@ test('content mapper full corpus', t => {
 		)
 		.map(entry => entry.name)
 		.sort();
-	corpusDiagnostics = normalizeDiagnostics(buildCorpus(projects));
+	corpusDiagnostics = normalizeDiagnostics(buildCorpus(projects, undefined, checkDeclarations));
 	// recorded in corpus.spec.ts.snapshot (`--test-update-snapshots` rewrites it)
 	t.assert.snapshot(corpusDiagnostics);
 });
 
-/** The output of `tsc -b` over the projects of the corpus; `env` adds to the environment of tsc and its mapper. */
-function buildCorpus(projects: string[], env?: Record<string, string>) {
+// TypeScript writes a type into a declaration file by the name of its alias where the file can reach that name, and the
+// helper types are global in the project that emits. Who reads the file does not have them: the name is an error there,
+// or `any` without a word (`skipLibCheck`), and so is a type that TypeScript cuts because it leads back to itself.
+test('no declaration file of the corpus names a type that it does not declare, or is cut', () => {
+	assert.ok(declarations!.count > 900, `${declarations!.count} declaration files`);
+	assert.deepStrictEqual(declarations!.undeclared, []);
+	assert.deepStrictEqual(declarations!.cut, [
+		// the root is the component itself through an alias, which the type of the root prints in place
+		'fallthroughAttributes_cycles/fallthroughAttributes_cycles/generic-self-alias.d.vue.ts',
+	]);
+});
+let declarations: { count: number; undeclared: string[]; cut: string[] } | undefined;
+
+/** Reads the declaration files that the corpus emitted as a project does that has no content mapper. */
+function checkDeclarations(directory: string) {
+	const files = fs.readdirSync(directory, { recursive: true, encoding: 'utf8' })
+		.filter(file => /\.d\.(?:\w+\.)?[cm]?ts$/.test(file));
+	fs.writeFileSync(
+		path.join(directory, 'tsconfig.json'),
+		JSON.stringify({
+			compilerOptions: {
+				noEmit: true,
+				skipLibCheck: false,
+				allowArbitraryExtensions: true,
+				// the names of the generated code only: an import that is not followed is an error of another kind
+				noResolve: true,
+				types: [],
+			},
+			files,
+		}),
+	);
+	const result = runTsc(['-p', directory, '--pretty', 'false']);
+	declarations = {
+		count: files.length,
+		undeclared: (result.stdout + result.stderr).split('\n')
+			.filter(line => /Cannot find (?:name|namespace) '__VLS_/.test(line)),
+		cut: files.filter(file => fs.readFileSync(path.join(directory, file), 'utf8').includes('/*elided*/'))
+			.map(file => file.replaceAll('\\', '/')),
+	};
+}
+
+/**
+ * The output of `tsc -b` over the projects of the corpus; `env` adds to the environment of tsc and its mapper, and
+ * `readEmitted` is given the directory of the declaration files, with one directory for each project.
+ */
+function buildCorpus(
+	projects: string[],
+	env?: Record<string, string>,
+	readEmitted?: (directory: string) => void,
+) {
 	const sidecarName = `tsconfig.content-mapper-${process.pid}-${randomUUID()}.json`;
 	const createdSidecars: string[] = [];
 	const emitDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'vue-content-mapper-corpus-'));
@@ -40,6 +88,7 @@ function buildCorpus(projects: string[], env?: Record<string, string>) {
 							// rootDir must cover cross-project imports (composite pins it to the project directory)
 							rootDir: corpusRoot,
 							outDir: path.join(emitDirectory, project),
+							...readEmitted && { noEmit: false, declaration: true, emitDeclarationOnly: true },
 						},
 					},
 					undefined,
@@ -84,6 +133,7 @@ function buildCorpus(projects: string[], env?: Record<string, string>) {
 					+ result.stdout + result.stderr,
 			);
 		}
+		readEmitted?.(emitDirectory);
 		return result.stdout + result.stderr;
 	}
 	finally {
