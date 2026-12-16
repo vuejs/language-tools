@@ -1,4 +1,5 @@
 import { camelize } from '@vue/shared';
+import type * as ts from 'typescript';
 import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
@@ -62,7 +63,7 @@ export function* generateGeneric(
 		// a line comment or an unterminated string in the attribute ends here
 		yield newLine;
 		yield endOfAttr;
-		if (!generic.text.trimEnd().endsWith(`,`)) {
+		if (!endsWithComma(options.typescript, generic.text)) {
 			yield `,`;
 			yield endOfAttr;
 		}
@@ -734,4 +735,41 @@ function getRangeText(
 	range: TextRange,
 ) {
 	return scriptSetup.content.slice(range.start, range.end);
+}
+
+/**
+ * Whether the last token of `list`, a type parameter list without its brackets, is a comma: a comma in a comment or
+ * in a string or template literal is not one.
+ */
+function endsWithComma(ts: typeof import('typescript'), list: string) {
+	// the numbers, as `vue-tsc` runs in the `tsc` of TypeScript, which does not have these enums
+	const scanner = ts.createScanner(
+		99 satisfies ts.ScriptTarget.Latest,
+		true,
+		0 satisfies ts.LanguageVariant.Standard,
+		list,
+	);
+	// the brace depths at which the open template literals continue
+	const templates: number[] = [];
+	let depth = 0;
+	let last = ts.SyntaxKind.Unknown;
+	for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+		if (token === ts.SyntaxKind.CloseBraceToken && templates.at(-1) === depth) {
+			token = scanner.reScanTemplateToken(false);
+			if (token === ts.SyntaxKind.TemplateTail) {
+				templates.pop();
+			}
+		}
+		else if (token === ts.SyntaxKind.TemplateHead) {
+			templates.push(depth);
+		}
+		else if (token === ts.SyntaxKind.OpenBraceToken) {
+			depth++;
+		}
+		else if (token === ts.SyntaxKind.CloseBraceToken) {
+			depth--;
+		}
+		last = token;
+	}
+	return last === ts.SyntaxKind.CommaToken;
 }
