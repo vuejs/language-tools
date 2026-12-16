@@ -91,9 +91,11 @@ export function create(
 					const { getSetupBindings, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
 					const { fileName } = info.root;
 					const items: CompletionItem[] = [];
-					// TypeScript answers a shorthand property that a member of the template scope reads from the member, which
-					// lists the template scope without the keys of the object; a keyword is no shorthand property.
-					if (isShorthandMember(getTemplateScope(), template, offset - word.length)) {
+					// TypeScript answers a name that a member of the template scope reads from the member, which lists the template
+					// scope: not the names that the expression declares around it, nor, at a shorthand property, the keys of the
+					// object; a keyword is no shorthand property.
+					const member = getMemberAt(getTemplateScope(), template, offset - word.length);
+					if (member?.isShorthand) {
 						const keys = await getObjectLiteralKeys(fileName, template.offset + offset - word.length) ?? [];
 						const quote = /(['"])\s*$/.exec(document.getText().slice(0, start))?.[1] === "'" ? '"' : "'";
 						for (const { name, optional } of keys) {
@@ -123,7 +125,7 @@ export function create(
 						...keywords,
 						...Object.values(info.root.vueCompilerOptions.macros).flat(),
 					]);
-					for (const name of new Set([...locals, ...bindings])) {
+					for (const name of new Set([...member?.expressionLocals ?? [], ...locals, ...bindings])) {
 						if (!listed.has(name)) {
 							items.push({
 								label: name,
@@ -197,17 +199,21 @@ export function create(
 	};
 }
 
-/** Whether a shorthand property starts at `offset` of the template whose name a member of the template scope reads. */
-function isShorthandMember(templateScope: TemplateScope, template: IRTemplate, offset: number) {
+/**
+ * The reference whose name a member of the template scope reads and that takes `offset` of the template: at the start
+ * of its name, or in the blanks before a missing name.
+ */
+function getMemberAt(templateScope: TemplateScope, template: IRTemplate, offset: number) {
 	for (const [start, { code, references }] of templateScope.expressions.get(template) ?? []) {
-		if (
-			offset >= start && offset <= start + code.length
-			&& references.some(reference => reference.isShorthand && reference.member && start + reference.offset === offset)
-		) {
-			return true;
+		if (offset >= start && offset <= start + code.length) {
+			const reference = references.find(reference =>
+				reference.member && start + reference.offset <= offset && offset <= start + reference.end
+			);
+			if (reference) {
+				return reference;
+			}
 		}
 	}
-	return false;
 }
 
 function isIdentifierStart(ts: TypeScript, textBefore: string) {

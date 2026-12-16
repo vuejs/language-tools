@@ -748,6 +748,37 @@ const unused = 2;
 	assert.ok(!labels.includes('ul>li'));
 });
 
+// TypeScript answers a name being typed from the member of the template scope that it reads, which lists no name that
+// the expression itself declares around it.
+test('Names that a template expression declares complete in it', async () => {
+	const script = `
+<script setup lang="ts">
+const list = [{ id: 1 }];
+function handle(_: number) {}
+</script>
+`;
+	for (
+		const [template, names] of [
+			[`<template>{{ list.map(item => it|) }}</template>`, ['item']],
+			[`<template>{{ list.map(({ id }, index) => index + |) }}</template>`, ['id', 'index']],
+			[`<template><i @click="() => { const xyz = 1; xy| }"></i></template>`, ['xyz']],
+			[`<template><i @click="(ev) => { handle(e|) }"></i></template>`, ['ev']],
+			[`<template><i @click="(ev) => { const f = (g) => g + |; }"></i></template>`, ['ev', 'f', 'g']],
+		] as const
+	) {
+		const labels = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', script + template))
+			.items.map(item => item.label);
+		assert.deepStrictEqual(names.filter(name => labels.includes(name)), names, template);
+	}
+	// outside the function that declares it
+	const labels = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`${script}<template>{{ list.map(item => item) + it| }}</template>`,
+	)).items.map(item => item.label);
+	assert.ok(!labels.includes('item'));
+});
+
 test('Keywords at identifier starts in template expressions', async () => {
 	for (
 		const content of [

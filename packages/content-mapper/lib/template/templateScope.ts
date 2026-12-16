@@ -63,6 +63,8 @@ export interface TemplateReference {
 	local: boolean;
 	/** A member of the nearest block scope. */
 	member: boolean;
+	/** Of a member, the names that the expression declares around it, which the block scope does not list. */
+	expressionLocals?: string[];
 }
 
 /** The identifiers that the code of a template expression, or an identifier like a component tag, references. */
@@ -333,6 +335,12 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		return false;
 	}
 
+	function addExpressionLocals(reference: TemplateReference, depth: number) {
+		if (reference.member && scopes.slice(depth).some(scope => scope.size)) {
+			reference.expressionLocals = [...new Set(scopes.slice(depth).flatMap(scope => [...scope]))];
+		}
+	}
+
 	/**
 	 * `isWriteBack`: the code generation assigns to the expression, like the update of a `v-model`.
 	 * `inNarrowing`: the expression is a narrowing position, like the condition of a `v-if`.
@@ -374,6 +382,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			}
 			return;
 		}
+		const depth = scopes.length;
 		const scope = ctx.scope();
 		const ast = getTypeScriptAST(ts, block, prefix + code + suffix);
 		expression.hasError = (!isBlankValid || !!code.trim())
@@ -415,6 +424,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				local: skipped,
 				member: record(block, name, start + offset, name || code.slice(offset, end)),
 			});
+			addExpressionLocals(references.at(-1)!, depth);
 			if (!skipped) {
 				if (!isEndTag) {
 					operands ??= collectOperands(ts, ast);
@@ -426,7 +436,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				}
 			}
 		}
-		scope.end();
 		if (isHandler) {
 			// The name of a statement being typed after the blanks that end the code, which reads it as is: nothing.
 			// A statement starts at the start of the code and after one that ends with its `;`.
@@ -443,8 +452,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					local: true,
 					member: record(block, '', start + offset, code.slice(offset, cut)),
 				});
+				addExpressionLocals(references.at(-1)!, depth);
 			}
 		}
+		scope.end();
 		if (missingNames.length) {
 			expression.missingNames = missingNames.map(node => node.pos - prefix.length);
 		}
