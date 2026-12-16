@@ -14,6 +14,7 @@ import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../../index.js';
 import { createTestEnvironment } from './environment.ts';
+import { scriptFormatter } from './scriptFormatter.ts';
 
 function createFormatter(
 	languages: LanguagePlugin<URI>[],
@@ -69,7 +70,7 @@ const vueLanguagePlugin: typeof vuePlugin = {
 	createVirtualCode: (uri, languageId, snapshot, ctx) =>
 		languageId === 'vue' ? vuePlugin.createVirtualCode!(uri, languageId, snapshot, ctx) : undefined,
 };
-const vueServicePLugins = createVueLanguageServicePlugins();
+const vueServicePLugins = createVueLanguageServicePlugins(undefined, scriptFormatter);
 const formatter = createFormatter([vueLanguagePlugin], vueServicePLugins);
 
 export function defineFormatTest(options: {
@@ -78,14 +79,9 @@ export function defineFormatTest(options: {
 	output?: string;
 	languageId: string;
 	settings?: any;
-	/**
-	 * The output needs the TypeScript formatter of script blocks and template expressions, which waits on the
-	 * project-free syntactic API of TypeScript 7.1 `typescript/sync`, so the test fails until that API is used.
-	 */
-	formatsTypeScript?: boolean;
 }) {
 	describe(`format: ${options.title}`, () => {
-		it(`format`, { expectFailure: !!options.formatsTypeScript }, async () => {
+		it('format', async () => {
 			formatter.settings = options.settings ?? {};
 
 			const formatted = await formatter.format(

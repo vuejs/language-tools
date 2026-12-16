@@ -24,6 +24,7 @@ import * as path from 'node:path';
 import { URI } from 'vscode-uri';
 import { getElementAt, getTagNameOffset } from './checkerQueries';
 import { createReactivityAnalyzer, getInterpolationRanges, type ReactivityAnalysisParams } from './reactivity';
+import { createScriptFormatter } from './scriptFormatter';
 import {
 	connectTypeScriptProjectResolver,
 	type ContentMapperEntry,
@@ -137,6 +138,15 @@ export function startServer() {
 			return await (await connectTypeScriptApi()).getProject(fileName);
 		}
 	}
+
+	const scriptFormatter = createScriptFormatter(
+		async () => (await connectTypeScriptApi()).packageJsonPath,
+		message => {
+			connection.window.showErrorMessage<MessageActionItem>(
+				`Vue: cannot format scripts and template expressions. ${message}`,
+			).catch(() => {});
+		},
+	);
 
 	connection.onInitialize(params => {
 		const tsconfigProjects = createUriMap<LanguageService>();
@@ -446,7 +456,7 @@ export function startServer() {
 					}
 					catch {}
 				},
-			}),
+			}, scriptFormatter),
 		);
 
 		const packageJson = require('../package.json');
@@ -590,5 +600,8 @@ export function startServer() {
 		]);
 	});
 
-	connection.onShutdown(server.shutdown);
+	connection.onShutdown(() => {
+		scriptFormatter.dispose();
+		server.shutdown();
+	});
 }

@@ -22,20 +22,12 @@ test('script blocks have TypeScript syntactic features', { expectFailure: true }
 		foldingRanges: ['0-5', '1-1', '2-4', '4-4'],
 		outline: [['script setup', ['add', ['sum']]]],
 		jsxClosingTag: '$0</div>',
-		formatted: `<script setup lang="tsx">
-/** */
-function add(a: number) {
-	const sum = a + 1;
-	return <div>{sum}</div>;
-}
-</script>
-`,
 	});
 });
 
 // Pins the wiring to a provisional shape of `SyntacticApi`, not an upstream contract: when TypeScript ships the
 // project-free syntactic API, the interface and this test follow its shape.
-test('the syntactic API gets the parsed AST of each block and the options of the call', async () => {
+test('the syntactic API gets the parsed AST of each block', async () => {
 	const calls: unknown[][] = [];
 	const api: Partial<SyntacticApi> = {
 		getFoldingRanges(sourceFile) {
@@ -46,32 +38,25 @@ test('the syntactic API gets the parsed AST of each block and the options of the
 			calls.push(['getDocumentSymbols', sourceFile]);
 			return [];
 		},
-		formatRange(sourceFile, _range, options) {
-			calls.push(['formatRange', sourceFile.text, options]);
-			return [];
-		},
 	};
 	const { languageService, open } = createTestLanguageService(
 		createVueLanguageServicePlugins().map(plugin =>
 			plugin.name === 'vue-typescript-syntactic' ? createTypeScriptSyntacticPlugin(api) : plugin
 		),
-		{ 'vue.format.script.initialIndent': true },
+		{},
 	);
 	const { uri } = open(
 		'api.vue',
-		`<template>{{ a+1 }}</template>\n<script setup lang="ts">\nconst a = 1;\n</script>\n`,
+		`<script setup lang="ts">\nconst a = 1;\n</script>\n`,
 	);
 	await languageService.getFoldingRanges(uri);
 	await languageService.getDocumentSymbols(uri);
-	await languageService.getDocumentFormattingEdits(uri, { tabSize: 4, insertSpaces: false }, undefined, undefined);
 
 	const { ast } = (languageService.context.language.scripts.get(uri)!.generated!.root as VueVirtualCode).ir
 		.scriptSetup!;
 	assert.deepStrictEqual(calls.map(call => call.map(arg => arg === ast ? 'ir.scriptSetup.ast' : arg)), [
 		['getFoldingRanges', 'ir.scriptSetup.ast'],
 		['getDocumentSymbols', 'ir.scriptSetup.ast'],
-		['formatRange', '\nconst a = 1;\n', { tabSize: 4, insertSpaces: false, baseIndentSize: 4 }],
-		['formatRange', '0 + a+1 + 0;', { tabSize: 4, insertSpaces: false, baseIndentSize: 0 }],
 	]);
 });
 
@@ -90,15 +75,9 @@ return <div>{sum}</div>;
 }
 </script>
 `;
-	const { uri, document } = open('script.vue', content);
+	const { uri } = open('script.vue', content);
 	const foldingRanges = await languageService.getFoldingRanges(uri);
 	const symbols = await languageService.getDocumentSymbols(uri);
-	const edits = await languageService.getDocumentFormattingEdits(
-		uri,
-		{ tabSize: 4, insertSpaces: false },
-		undefined,
-		undefined,
-	);
 
 	const jsxContent = `<script setup lang="tsx">
 const vnode = <div>;
@@ -115,14 +94,6 @@ const vnode = <div>;
 		foldingRanges: foldingRanges?.map(range => `${range.startLine}-${range.endLine}`).sort(),
 		outline: symbols?.map(toOutline),
 		jsxClosingTag,
-		formatted: [...edits ?? []]
-			.sort((a, b) => document.offsetAt(b.range.start) - document.offsetAt(a.range.start))
-			.reduce(
-				(text, edit) =>
-					text.slice(0, document.offsetAt(edit.range.start)) + edit.newText
-					+ text.slice(document.offsetAt(edit.range.end)),
-				content,
-			),
 	};
 }
 

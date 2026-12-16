@@ -2,6 +2,7 @@ export * from '@volar/language-service';
 // for @vue/language-server usage
 export * from '@volar/language-service/lib/utils/featureWorkers';
 export * from './lib/languagePlugin';
+export type { ScriptFormatSettings, ScriptFormatter } from './lib/plugins/typescriptFormat';
 export * from './lib/virtualCode';
 
 import { create as createJsonPlugin } from 'volar-service-json';
@@ -25,6 +26,7 @@ import { create as createVueTemplatePlugin } from './lib/plugins/template';
 import { create as createVueTemplateExpressionsPlugin } from './lib/plugins/templateExpressions';
 import { create as createVueTemplateImportFixPlugin } from './lib/plugins/templateImportFix';
 import { create as createVueTemplateRefLinksPlugin } from './lib/plugins/templateRefLinks';
+import { create as createTypeScriptFormatPlugin, type ScriptFormatter } from './lib/plugins/typescriptFormat';
 import { create as createTypeScriptSyntacticPlugin } from './lib/plugins/typescriptSyntactic';
 import type { Requests } from './lib/requests';
 
@@ -36,6 +38,7 @@ export function createVueLanguageServicePlugins(
 			return noop;
 		},
 	}),
+	scriptFormatter?: ScriptFormatter,
 ) {
 	return [
 		createJsonPlugin(),
@@ -52,6 +55,7 @@ export function createVueLanguageServicePlugins(
 		// TS related plugins
 		createVueSuggestDefineAssignmentPlugin(),
 		createTypeScriptSyntacticPlugin(),
+		...scriptFormatter ? [createTypeScriptFormatPlugin(scriptFormatter)] : [],
 		createVueInlayHintsPlugin(),
 
 		// type aware plugins

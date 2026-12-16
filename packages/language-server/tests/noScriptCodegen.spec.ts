@@ -113,8 +113,7 @@ const vnode = <div>|;
 	);
 });
 
-// Waits on the project-free syntactic API of TypeScript 7.1 `typescript/sync`, see `vue-typescript-syntactic`.
-test('formats the script block', { expectFailure: true }, async () => {
+test('formats the script block', async () => {
 	const content = `<script setup lang="ts">
 function add(a: number) {
 const sum   =  a+1;

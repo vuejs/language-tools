@@ -40,7 +40,8 @@ const plugins = createVueLanguageServicePlugins();
 | `vue-sfc` | SFC structure support, including folding, symbols, document links |
 | `vue-template` | Template language service, supporting HTML and Pug |
 | `vue-format-per-block` | Formatting per block |
-| `vue-typescript-syntactic` | Folding, selection ranges, outline, formatting and JSX closing tags of script blocks and template expressions; provides nothing until TypeScript 7.1 has a project-free syntactic API |
+| `vue-typescript-format` | Formatting of script blocks and template expressions, by the `ScriptFormatter` that the caller passes; `@vue/language-server` passes one that runs the language server of TypeScript 7 |
+| `vue-typescript-syntactic` | Folding, selection ranges, outline and JSX closing tags of script blocks; provides nothing until TypeScript 7.1 has a project-free syntactic API |
 | `vue-compiler-dom-errors` | Vue compiler error diagnostics |
 | `vue-directive-comments` | Directive comment support (`<!-- @vue-skip -->`, etc.) |
 | `vue-inlayhints` | Inlay hints (destructured props, inline handlers, etc.) |
