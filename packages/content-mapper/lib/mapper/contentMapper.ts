@@ -31,13 +31,20 @@ interface ProjectConfiguration {
 	codegenPlugins: CodegenPlugin[];
 	/** Why entries of `plugins`, or the `format`, have no effect. */
 	pluginErrors: VuePluginError[];
-	files: Map<string, FileState>;
 }
 
 interface FileState {
+	project: ProjectState;
+	fileName: string;
 	source: VueSource;
 	getResult: () => TransformResult;
 }
+
+/**
+ * How many files keep what their last transform computed, about 0.4 MB each. The host asks for a file again only when
+ * its text changes, so this only serves the files that are being edited: their next transform computes what changed.
+ */
+const maxFileStates = 16;
 
 interface ProjectState {
 	params: OpenProjectParams;
@@ -68,6 +75,8 @@ export interface ContentMapper {
  */
 export function createContentMapper(frontend: ContentMapperFrontend): ContentMapper {
 	const projects = new Map<string, ProjectState>();
+	/** The states of the files of all projects, the last transformed one at the end. */
+	let fileStates: FileState[] = [];
 
 	function openProject(params: OpenProjectParams): OpenProjectResult {
 		const state: ProjectState = {
@@ -91,7 +100,9 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 	}
 
 	function closeProject(projectHandle: string) {
+		const state = projects.get(projectHandle);
 		projects.delete(projectHandle);
+		fileStates = fileStates.filter(({ project }) => project !== state);
 	}
 
 	function transform(params: TransformParams): TransformResult {
@@ -110,7 +121,9 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 				params.fileName,
 				snapshot,
 			);
-		let file = configuration.files.get(params.fileName);
+		// out of the list during the transform: a transform that throws leaves no state
+		const index = fileStates.findIndex(({ project, fileName }) => project === state && fileName === params.fileName);
+		let [file] = index >= 0 ? fileStates.splice(index, 1) : [];
 		if (file) {
 			file.source.update(snapshot);
 		}
@@ -118,6 +131,8 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 			const source = createSource();
 			const getServiceScript = useServiceScript(configuration.ts, source, configuration.codegenPlugins);
 			file = {
+				project: state,
+				fileName: params.fileName,
 				source,
 				getResult: computed(() =>
 					toTransformResult(
@@ -128,15 +143,18 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 					)
 				),
 			};
-			configuration.files.set(params.fileName, file);
 		}
 		try {
-			return file.getResult();
+			const result = file.getResult();
+			fileStates.push(file);
+			if (fileStates.length > maxFileStates) {
+				fileStates.shift();
+			}
+			return result;
 		}
 		catch (error) {
 			// A computed section that throws throws for each computed that reads it, out of their getters, and then holds
 			// no value until its inputs change: the next transform of the file creates its sections again.
-			configuration.files.delete(params.fileName);
 			const { source, script } = generateAfterFailure(
 				configuration.ts,
 				createSource,
@@ -188,7 +206,6 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 			projectDirectory,
 			codegenPlugins: codegen.plugins,
 			pluginErrors: [...pluginErrors, ...pipeline.errors, ...codegen.errors],
-			files: new Map(),
 		};
 		if (watchedFiles) {
 			for (const fileName of configuration.pluginFiles) {

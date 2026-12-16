@@ -277,3 +277,26 @@ test('takes typing through the content mapper in place, with the output of a fre
 	});
 	assert.strictEqual(hits, '.length'.length);
 });
+
+test('the content mapper keeps the state of the 16 files that it transformed last, of all projects', () => {
+	const mapper = createContentMapper({ name: 'test' });
+	const transform = (i: number, text: string) =>
+		mapper.transform({
+			projectHandle: i % 2 ? 'odd' : 'even',
+			fileName: `/${i}.vue`,
+			content: `<template>{{ ${text} }}</template>`,
+		});
+	for (const projectHandle of ['odd', 'even']) {
+		mapper.openProject({ projectHandle, configFileName: '', compilerOptions: {} });
+	}
+	for (let i = 0; i < 17; i++) {
+		transform(i, 'a');
+	}
+	// a file without state is parsed, not updated in place, and then takes the place of the next one
+	assert.strictEqual(counting(() => transform(0, 'ab')), 0);
+	assert.strictEqual(counting(() => transform(0, 'abc')), 1);
+	for (let i = 2; i < 17; i++) {
+		assert.strictEqual(counting(() => transform(i, 'ab')), 1);
+	}
+	assert.strictEqual(counting(() => transform(1, 'ab')), 0);
+});
