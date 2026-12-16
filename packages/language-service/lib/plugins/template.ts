@@ -411,7 +411,7 @@ export function create(
 				mode: 'completion' | 'hover',
 				fn: () => T,
 			) {
-				const { install, sync } = await provideHtmlData(sourceDocumentUri, root, position, hint, mode);
+				const { install, sync, uninstall } = await provideHtmlData(sourceDocumentUri, root, position, hint, mode);
 
 				const previousLock = htmlDataLock;
 				let unlock!: () => void;
@@ -433,9 +433,7 @@ export function create(
 					};
 				}
 				finally {
-					updateHtmlData([
-						defaultDataProvider,
-					]);
+					uninstall();
 					unlock();
 				}
 			}
@@ -456,6 +454,7 @@ export function create(
 
 				const tasks: Promise<void>[] = [];
 				let version = 0;
+				let uninstalled = false;
 				let components: string[] | undefined;
 
 				const provideTags = createProvider({
@@ -679,6 +678,14 @@ export function create(
 							},
 						};
 					},
+					uninstall() {
+						// The services parse the next document before they read the new data: that parse must not ask TypeScript for
+						// names that nobody waits for.
+						uninstalled = true;
+						updateHtmlData([
+							defaultDataProvider,
+						]);
+					},
 				};
 
 				function createProvider<T extends any[], D, R>(options: {
@@ -689,6 +696,9 @@ export function create(
 					let data: D;
 
 					return (...args: T) => {
+						if (uninstalled) {
+							return [];
+						}
 						if (status === 'idle') {
 							status = 'pending';
 							tasks.push((async () => {
