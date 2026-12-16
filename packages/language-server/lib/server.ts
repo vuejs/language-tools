@@ -746,9 +746,7 @@ export function startServer() {
 				contentMappers: ContentMappers,
 				entry: ContentMapperEntry,
 			): LanguagePlugin<URI> {
-				// Volar formats a document through a copy of it at `<uri>.tmp`, with the plugin of the document.
-				const isContentMapperFile = (uri: URI) =>
-					contentMappers.getEntry(asFileName(uri).replace(/\.tmp$/, '')) === entry;
+				const isContentMapperFile = (uri: URI) => contentMappers.getEntry(asFileName(uri)) === entry;
 				return {
 					...plugin,
 					getLanguageId: uri => isContentMapperFile(uri) ? plugin.getLanguageId(uri) : undefined,
