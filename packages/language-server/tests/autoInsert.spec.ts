@@ -90,6 +90,44 @@ test('.value after a v-for item that is a ref in the template', async () => {
 	);
 });
 
+test('.value after a v-for item with a name of one character in an event handler', async () => {
+	assert.strictEqual(
+		await requestAutoInsert(
+			'tsconfigProject/fixture.vue',
+			`
+			<script setup lang="ts">
+			import { ref } from 'vue';
+			const list = [ref(1), ref(2)];
+			</script>
+
+			<template>
+				<div v-for="i in list" @click="i|"></div>
+			</template>
+			`,
+		),
+		'${1:.value}',
+	);
+});
+
+for (const tag of ['{@link count|}', '@type {typeof obj.count|}']) {
+	test(`No .value after the name of a ref in the comment ${tag} of the script`, async () => {
+		assert.ok(
+			!(await requestAutoInsert(
+				'tsconfigProject/fixture.vue',
+				`
+				<script setup lang="ts">
+				import { ref } from 'vue';
+				const count = ref(1);
+				const obj = { count };
+				/** ${tag} */
+				obj;
+				</script>
+				`,
+			)),
+		);
+	});
+}
+
 test('.value after a ref in an object property in the template', async () => {
 	assert.strictEqual(
 		await requestAutoInsert(

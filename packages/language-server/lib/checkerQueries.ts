@@ -440,8 +440,8 @@ export async function collectExtractProps(
 /** Whether the value that the name ending at `offset` of a Vue file's source text reads is a `Ref`. */
 export async function isRefAtOffset(ts: TypeScript, checker: Checker, sourceFile: SourceFile, offset: number) {
 	const [position] = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Completion);
-	const identifier = position !== undefined ? findIdentifier(ts, sourceFile, position) : undefined;
-	if (!identifier) {
+	const identifier = position !== undefined ? findIdentifier(ts, sourceFile, position, true) : undefined;
+	if (!identifier || isInComment(ts, identifier)) {
 		return false;
 	}
 	const type = await getTypeOfRead(ts, checker, sourceFile, identifier, offset);
@@ -847,9 +847,9 @@ async function getSymbolOfTypeNode(ts: TypeScript, checker: Checker, node: TypeN
 
 /**
  * The type of the value that `identifier` reads, where `offset` of the source text is the end of the name the template
- * reads. Completion maps the end of an identifier of the template to the end of a member access of the scope that the
- * template reads it from, around a stand-in name, and only the end: the value read is the member of that scope named by
- * the source, a setup binding unwrapped, not the binding.
+ * reads. Completion maps the end of an identifier of the template to the end of a member of the scope that the template
+ * reads it from, in the type of a JSDoc or beside a stand-in name: the value read is the member of that scope named by the
+ * source, a setup binding unwrapped, not the binding.
  */
 async function getTypeOfRead(
 	ts: TypeScript,
@@ -859,13 +859,15 @@ async function getTypeOfRead(
 	offset: number,
 ) {
 	const { parent } = identifier;
-	if (
-		sourceFile.spanMap && ts.isIdentifier(identifier) && ts.isPropertyAccessExpression(parent)
-		&& parent.name === identifier
-	) {
+	const scope = ts.isQualifiedName(parent) && parent.right === identifier
+		? parent.left
+		: ts.isPropertyAccessExpression(parent) && parent.name === identifier
+		? parent.expression
+		: undefined;
+	if (sourceFile.spanMap && ts.isIdentifier(identifier) && scope) {
 		const name = getIdentifierEndingAt(ts, sourceFile.originalText, offset);
-		if (name !== identifier.text) {
-			const member = (await (await checker.getTypeAtLocation(parent.expression)).getProperties())
+		if (ts.isQualifiedName(parent) || name !== identifier.text) {
+			const member = (await (await checker.getTypeAtLocation(scope)).getProperties())
 				.find(member => member.name === name);
 			return member && await checker.getTypeOfSymbol(member);
 		}
@@ -890,12 +892,28 @@ function getIdentifierEndingAt(ts: TypeScript, text: string, end: number) {
 	return text.slice(start, end);
 }
 
-function findIdentifier(ts: TypeScript, sourceFile: SourceFile, offset: number) {
+/** The identifier that holds `offset` or ends there, with those in JSDoc comments when `jsDoc` is set. */
+function findIdentifier(ts: TypeScript, sourceFile: SourceFile, offset: number, jsDoc = false) {
 	return findNode(
 		sourceFile,
 		node => ts.isIdentifier(node) && node.getStart(sourceFile) <= offset && offset <= node.end,
 		node => node.pos <= offset && offset <= node.end,
+		jsDoc,
 	);
+}
+
+/** Whether `node` is in a JSDoc comment of the user, not in that of a name of the template. */
+function isInComment(ts: TypeScript, node: Node) {
+	const { parent } = node;
+	if (ts.isQualifiedName(parent) && ts.isIdentifier(parent.left) && parent.left.text === '__VLS_scope') {
+		return false;
+	}
+	for (let current = node; current; current = current.parent) {
+		if (ts.isJSDoc(current)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** The innermost node whose range holds `position`, descending into JSDoc comments when `jsDoc` is set. */
@@ -905,15 +923,28 @@ function getNodeAt(node: Node, position: number, jsDoc: boolean): Node {
 	return child ? getNodeAt(child, position, jsDoc) : node;
 }
 
-/** The first node in pre-order that matches `predicate`, descending only into the nodes `descend` accepts. */
+/**
+ * The first node in pre-order that matches `predicate`, descending only into the nodes `descend` accepts, and into JSDoc
+ * comments when `jsDoc` is set.
+ */
 function findNode(
 	node: Node,
 	predicate: (node: Node) => boolean,
 	descend: (node: Node) => boolean = () => true,
+	jsDoc = false,
 ): Node | undefined {
-	return predicate(node)
-		? node
-		: descend(node)
-		? node.forEachChild(child => findNode(child, predicate, descend))
-		: undefined;
+	if (predicate(node)) {
+		return node;
+	}
+	if (!descend(node)) {
+		return;
+	}
+	const find = (child: Node) => findNode(child, predicate, descend, jsDoc);
+	for (const comment of jsDoc ? (node as { jsDoc?: Node[] }).jsDoc ?? [] : []) {
+		const found = find(comment);
+		if (found) {
+			return found;
+		}
+	}
+	return node.forEachChild(find);
 }
