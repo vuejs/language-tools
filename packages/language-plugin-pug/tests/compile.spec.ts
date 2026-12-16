@@ -134,11 +134,30 @@ describe('pug template compiler', () => {
 		assert.deepStrictEqual(ranges, [[0, 4], [8, 12]]);
 	});
 
-	it('gives an offset of several sources the greatest', () => {
+	it('ends an element with an end tag at the end of its children', () => {
 		// the generated `</div>` maps to the start of the element and to the end of its children
 		const source = `div\n  p x`;
 		const div = element(compile(source).ast, 'div');
 		assert.strictEqual(div.loc.end.offset, source.length);
+	});
+
+	it('ends an element where its content ends, not where the next one starts', () => {
+		const source = `div #[b x] y\np {{ a }}   \n\ni`;
+		const { ast } = compile(source);
+		const texts = [element(ast, 'b'), element(ast, 'p')].map(({ loc }) =>
+			source.slice(loc.start.offset, loc.end.offset)
+		);
+		assert.deepStrictEqual(texts, ['b x', 'p {{ a }}   ']);
+	});
+
+	it('keeps an empty range empty', () => {
+		const source = `p(:a="" b="") {{}}\nb {{}}\ni(:a="")`;
+		const { ast } = compile(source);
+		const empty = ['p', 'b'].map(tag => (element(ast, tag).children[0] as CompilerDOM.InterpolationNode).content.loc);
+		assert.deepStrictEqual(empty.map(loc => [loc.start.offset, loc.end.offset]), [[16, 16], [23, 23]]);
+		for (const [path, start, end] of locations(ast)) {
+			assert.ok(start <= end, path);
+		}
 	});
 
 	for (

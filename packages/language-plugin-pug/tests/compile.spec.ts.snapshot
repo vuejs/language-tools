@@ -9,7 +9,7 @@ exports[`pug template compiler > gives the locations of \"div #[span x] y\" 1`] 
     [
       "root.children.0.children.0.loc",
       6,
-      13
+      12
     ],
     [
       "root.children.0.children.0.innerLoc",
@@ -103,7 +103,7 @@ exports[`pug template compiler > gives the locations of \"div(class=\\\"a\\\" :t
     [
       "root.children.0.children.0.loc",
       42,
-      61
+      58
     ],
     [
       "root.children.0.children.0.innerLoc",

@@ -9,19 +9,25 @@ export function compileTemplateHTML(
 	options: CompilerDOM.CompilerOptions,
 ): CompilerDOM.RootNode {
 	let html = '';
-	/** The greatest template offset of each offset of `html`, if a range covers it. */
-	const templateOffsets: number[] = [];
+	// pieces need not follow the order of the template, as those of a mixin do not: what meets at an offset of `html`
+	// can be of two places of the template
+	/** The template offset of the char after each offset of `html`, if it has one. */
+	const startOffsets: number[] = [];
+	/** The template offset of the end of the char before each offset of `html`, if it has one. */
+	const endOffsets: number[] = [];
 	for (const piece of pieces) {
 		if (typeof piece === 'string') {
 			html += piece;
 			continue;
 		}
 		const text = piece.text ?? template.slice(piece.start, piece.end);
-		for (let i = 0; i <= text.length; i++) {
-			const offset = Math.min(piece.start + i, piece.end);
-			if ((templateOffsets[html.length + i] ?? -1) < offset) {
-				templateOffsets[html.length + i] = offset;
-			}
+		for (let i = 0; i < text.length; i++) {
+			startOffsets[html.length + i] = Math.min(piece.start + i, piece.end);
+			endOffsets[html.length + i + 1] = Math.min(piece.start + i + 1, piece.end);
+		}
+		if (!text) {
+			startOffsets[html.length] = piece.start;
+			endOffsets[html.length] = piece.end;
 		}
 		html += text;
 	}
@@ -48,26 +54,20 @@ export function compileTemplateHTML(
 		}
 	}
 
-	const sourceOffsets = new Map<CompilerDOM.Position, number>();
+	const positions: [CompilerDOM.SourceLocation, CompilerDOM.Position, CompilerDOM.Position][] = [];
 	for (const loc of locs) {
-		for (const position of [loc.start, loc.end]) {
-			if (!sourceOffsets.has(position)) {
-				sourceOffsets.set(position, templateOffsets[position.offset] ?? -1);
-			}
-		}
+		const end = endOffsets[loc.end.offset] ?? startOffsets[loc.end.offset] ?? -1;
+		// an empty range is at one place, the end of what is before it
+		const start = loc.start.offset === loc.end.offset
+			? end
+			: startOffsets[loc.start.offset] ?? endOffsets[loc.start.offset] ?? -1;
+		const located = start !== -1 && end !== -1;
+		// the positions can be shared with other locations
+		positions.push([loc, { ...loc.start, offset: located ? start : -1 }, { ...loc.end, offset: located ? end : -1 }]);
 	}
-	for (const loc of locs) {
-		const start = sourceOffsets.get(loc.start)!;
-		const end = sourceOffsets.get(loc.end)!;
-		if ((start === -1) !== (end === -1)) {
-			// the positions can be shared with locations that have a source
-			loc.start = { ...loc.start, offset: -1 };
-			loc.end = { ...loc.end, offset: -1 };
-		}
-		else {
-			loc.start.offset = start;
-			loc.end.offset = end;
-		}
+	for (const [loc, start, end] of positions) {
+		loc.start = start;
+		loc.end = end;
 	}
 
 	for (const error of errors) {

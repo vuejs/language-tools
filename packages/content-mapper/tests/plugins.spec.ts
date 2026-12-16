@@ -112,6 +112,45 @@ describe('createIRPipeline', () => {
 		assert.deepStrictEqual(errors, [[33, 37]]);
 	});
 
+	it('gives the locations of pieces that do not follow the order of the template', () => {
+		const pipeline = createIRPipeline(
+			ts,
+			withPlugins({
+				lang: {
+					ir: {
+						templateCompilers: {
+							// as of a `b` that is defined at 10 and called at 43, between `a` and `i`
+							lang: () => ({
+								pieces: [
+									{ start: 40, end: 43, text: '<a>' },
+									{ start: 10, end: 13, text: '<b>' },
+									{ start: 13, end: 17, text: '{{}}' },
+									'</b>',
+									{ start: 17, end: 17 },
+									{ start: 45, end: 49, text: '<i/>' },
+									'</a>',
+									{ start: 49, end: 49 },
+								],
+							}),
+						},
+					},
+				},
+			}),
+		);
+		const ast = pipeline.compileTemplate('lang', '', {})!.result.ast;
+		const range = ({ loc }: { loc: CompilerDOM.SourceLocation }) => [loc.start.offset, loc.end.offset];
+		const [a] = ast.children as [CompilerDOM.ElementNode];
+		const [b, i] = a.children as [CompilerDOM.ElementNode, CompilerDOM.ElementNode];
+		const [interpolation] = b.children as [CompilerDOM.InterpolationNode];
+		assert.deepStrictEqual([a, b, interpolation, interpolation.content, i].map(range), [
+			[40, 49],
+			[10, 17],
+			[13, 17],
+			[15, 15],
+			[45, 49],
+		]);
+	});
+
 	it('does not report an error that the template language ignores', () => {
 		const errors: unknown[] = [];
 		const pipeline = createIRPipeline(
