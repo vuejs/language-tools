@@ -41,6 +41,7 @@ const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
 const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vue'));
 const blankInterpolation = new LspDocument(path.join(workspace, 'BlankInterpolation.vue'));
 const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
+const unfinishedExpressionSpill = new LspDocument(path.join(workspace, 'UnfinishedExpressionSpill.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -78,6 +79,7 @@ const documents = [
 	blankExpression,
 	blankInterpolation,
 	unfinishedExpression,
+	unfinishedExpressionSpill,
 ];
 
 // TypeScript reports what an expression being typed misses at the code after it, which maps to the end of the
@@ -102,6 +104,21 @@ test('an expression that does not parse reports where it ends', async () => {
 			'7:9 : 1137',
 			'8:12 : 1002',
 			'9:16 : 1003',
+		],
+	);
+});
+
+test('an expression that does not parse leaves the code after it whole', async () => {
+	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: unfinishedExpressionSpill.uri },
+	});
+	assert.deepStrictEqual(
+		report.items.map(diagnostic => `${unfinishedExpressionSpill.describe(diagnostic.range)}: ${diagnostic.code}`)
+			.sort(),
+		[
+			'10:13 : 1005',
+			'6:17 : 1005',
+			'8:17 : 1005',
 		],
 	);
 });

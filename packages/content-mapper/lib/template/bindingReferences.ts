@@ -148,7 +148,11 @@ export function* forEachDeclarations(
 	else if (ts.isConditionalExpression(node)) {
 		yield* forEachNarrowedBy(ts, node.condition, ast, ctx, scope, function*() {
 			yield* forEachDeclarations(ts, node.whenTrue, ast, ctx, scope, false);
-			yield* forEachDeclarations(ts, node.whenFalse, ast, ctx, scope, false);
+			// without its `:`, TypeScript reads no expression after it, but invents a missing name: an access written
+			// for that name would be the next expression, the one the parse does not take (`a ? b` 'name')
+			if (node.colonToken.end > node.colonToken.pos) {
+				yield* forEachDeclarations(ts, node.whenFalse, ast, ctx, scope, false);
+			}
 		});
 	}
 	else if (ts.isPrefixUnaryExpression(node)) {
