@@ -41,6 +41,7 @@ const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
 const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vue'));
 const blankInterpolation = new LspDocument(path.join(workspace, 'BlankInterpolation.vue'));
 const blankCompletion = new LspDocument(path.join(workspace, 'BlankCompletion.vue'));
+const emptyHandler = new LspDocument(path.join(workspace, 'EmptyHandler.vue'));
 const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
 const unfinishedExpressionSpill = new LspDocument(path.join(workspace, 'UnfinishedExpressionSpill.vue'));
 const documents = [
@@ -80,6 +81,7 @@ const documents = [
 	blankExpression,
 	blankInterpolation,
 	blankCompletion,
+	emptyHandler,
 	unfinishedExpression,
 	unfinishedExpressionSpill,
 ];
@@ -756,4 +758,51 @@ test('the blanks before a missing name complete the names of the template scope'
 		}
 	}
 	assert.deepStrictEqual(results, expected);
+});
+
+// Where an inline handler starts a statement, at the start of its code and after a statement that ends, the list is the
+// one of the template scope and `$event`, as for an expression being typed; there is nothing to report or hover.
+test('an inline handler completes the names of the template scope where a statement starts', async () => {
+	const own = ['$event', 'SlotsChild', 'UnfinishedExpressionChild', 'count', 'handle', 'item'];
+	const names = ['$event', 'SlotsChild', 'UnfinishedExpressionChild', 'count', 'handle'];
+	const cases: [search: string, deltas: number[], names: string[]][] = [
+		['@click=""', [8], names],
+		['@click="   "', [8, 9, 11], names],
+		['@click="handle(); "', [17, 18], names],
+		['@click="/* c"', [8], names],
+		['@click="// c"', [8], names],
+		['v-on:click.stop=""', [17], names],
+		['@update:opts=""', [14], names],
+		['{{ item }}<button @click=""', [26], [...names, 'item']],
+	];
+	const results: string[] = [];
+	const expected: string[] = [];
+	for (const [search, deltas, names] of cases) {
+		for (const delta of deltas) {
+			const position = emptyHandler.at(search, 0, delta);
+			const completion: any = await server.request('textDocument/completion', {
+				textDocument: { uri: emptyHandler.uri },
+				position,
+			});
+			const labels: string[] = (Array.isArray(completion) ? completion : completion?.items ?? []).map((
+				item: any,
+			) => item.label);
+			const hover: any = await server.request('textDocument/hover', {
+				textDocument: { uri: emptyHandler.uri },
+				position,
+			});
+			results.push(
+				`${search}@${delta}: ${labels.filter(label => own.includes(label)).sort().join(',')}`
+					+ ` ours=${labels.filter(label => label.startsWith('__VLS_')).length} hover=${!!hover}`,
+			);
+			expected.push(`${search}@${delta}: ${names.join(',')} ours=0 hover=false`);
+		}
+	}
+	assert.deepStrictEqual(results, expected);
+	const report: { items: unknown[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: emptyHandler.uri },
+	});
+	assert.deepStrictEqual(report.items.map((diagnostic: any) => emptyHandler.describe(diagnostic.range)), [
+		'16:27 h',
+	]);
 });

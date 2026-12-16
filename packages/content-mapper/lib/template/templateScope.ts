@@ -56,7 +56,10 @@ export interface TemplateReference {
 	inTypeQuery: boolean;
 	/** The callee of a `new` expression. */
 	isNewOperand: boolean;
-	/** A local of the expression or of a block scope around it, or a global: the code reads the name as is. */
+	/**
+	 * A local of the expression or of a block scope around it, or a global: the code reads the name as is. The name
+	 * of a statement that an inline handler starts at its end is empty: the code is as written there.
+	 */
 	local: boolean;
 	/** A member of the nearest block scope. */
 	member: boolean;
@@ -335,6 +338,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	 * `inNarrowing`: the expression is a narrowing position, like the condition of a `v-if`.
 	 * `isEndTag`: the expression repeats the start tag at the end tag, and the start tag reports the context accesses.
 	 * `isBlankValid`: code of blanks is no error, as the code generation completes it (an interpolation of blanks).
+	 * `isHandler`: the code is the body of an inline handler, where a statement starts after the last one that ends.
 	 */
 	function visitInterpolation(
 		block: IRBlock,
@@ -342,7 +346,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		start: number,
 		prefix = '',
 		suffix = '',
-		{ isWriteBack = false, inNarrowing = false, isEndTag = false, isBlankValid = false } = {},
+		{ isWriteBack = false, inNarrowing = false, isEndTag = false, isBlankValid = false, isHandler = false } = {},
 	) {
 		const references: TemplateReference[] = [];
 		const expression: TemplateExpression = { code, references, hasError: false };
@@ -423,6 +427,24 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			}
 		}
 		scope.end();
+		if (isHandler) {
+			// The name of a statement being typed after the blanks that end the code, which reads it as is: nothing.
+			// A statement starts at the start of the code and after one that ends with its `;`.
+			const last = ast.statements.at(-1);
+			const offset = last ? last.end - prefix.length : 0;
+			if (offset <= cut && (!last || ast.text[last.end - 1] === ';')) {
+				references.push({
+					name: '',
+					offset,
+					end: cut,
+					isShorthand: false,
+					inTypeQuery: false,
+					isNewOperand: false,
+					local: true,
+					member: record(block, '', start + offset, code.slice(offset, cut)),
+				});
+			}
+		}
 		if (missingNames.length) {
 			expression.missingNames = missingNames.map(node => node.pos - prefix.length);
 		}
@@ -958,7 +980,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			const scope = openScope(new BlockScope());
 			scope.declare('$event');
 			scope.read.add('$event');
-			visitInterpolation(template, prop.exp.content, prop.exp.loc.start.offset);
+			visitInterpolation(template, prop.exp.content, prop.exp.loc.start.offset, '', '', { isHandler: true });
 			closeBlockScope(scope, prop);
 			inlayHints.push({
 				blockName: 'template',

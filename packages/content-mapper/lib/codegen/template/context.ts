@@ -310,39 +310,37 @@ export function createTemplateCodegenContext(
 		}
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
-		for (const codes of [ends, starts]) {
-			codes.push(
-				`{${newLine}`,
-				`const ${names.scope} = ${asType(type, scriptLang)}${endOfLine}`,
-				`[`,
-			);
-			for (const [{ name, block, offset, sourceName }, features] of completionMembers) {
-				// The completion of a member lists the members of the scope whatever its name, so the edge of each
-				// identifier maps beside `constructor`, which resolves on any object without being listed, instead of
-				// a name the scope may not have. A missing name is being typed anywhere in the blanks before it, which
-				// TypeScript takes between the `.` and `constructor` as well: they map whole, with the end after them.
-				if (!name) {
-					if (codes === ends) {
-						codes.push(
-							`${names.scope}.`,
-							...sourceName ? [mapped(sourceName, block, offset, features!)] : [],
-							mapped(``, block, offset + sourceName.length, features!),
-							`constructor,`,
-						);
-					}
-					continue;
-				}
-				codes.push(
+		for (const [{ name, block, offset, sourceName }, features] of completionMembers) {
+			// The completion of a member lists the members of the scope whatever its name, so the edge of each
+			// identifier maps beside `constructor`, which resolves on any object without being listed, instead of a
+			// name the scope may not have. A missing name is being typed anywhere in the blanks before it, which
+			// TypeScript takes between the `.` and `constructor` as well: they map whole, with the end after them, and a
+			// line break ends a line comment that ends them.
+			if (!name) {
+				ends.push(
 					`${names.scope}.`,
-					...codes === starts
-						? [mapped(``, block, offset, features!), `constructor`]
-						: [`constructor`, mapped(``, block, offset + sourceName.length, features!)],
-					`,`,
+					...sourceName ? [mapped(sourceName, block, offset, features!)] : [],
+					mapped(``, block, offset + sourceName.length, features!),
+					`${newLine}constructor,`,
 				);
+				continue;
 			}
-			codes.push(`]${endOfLine}`, `}${newLine}`);
+			ends.push(`${names.scope}.constructor`, mapped(``, block, offset + sourceName.length, features!), `,`);
+			starts.push(`${names.scope}.`, mapped(``, block, offset, features!), `constructor,`);
 		}
-		return { ends, starts };
+		// each list reads the scope it declares, so one with no member declares none
+		const withScope = (codes: TsCode[]): TsCode[] =>
+			codes.length
+				? [
+					`{${newLine}`,
+					`const ${names.scope} = ${asType(type, scriptLang)}${endOfLine}`,
+					`[`,
+					...codes,
+					`]${endOfLine}`,
+					`}${newLine}`,
+				]
+				: [];
+		return { ends: withScope(ends), starts: withScope(starts) };
 	}
 
 	// code slots -----------------------------------------------------------------

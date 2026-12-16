@@ -69,7 +69,7 @@ export function* generateInterpolation(
 		// a missing name and the blanks before it have nothing to show or go to, only the completion of the name being
 		// typed, which its member in the block scope gives first
 		const nameCode = mapped(name, block, start + nameStart, name ? identifierFeatures : memberFeatures);
-		if (!name) {
+		if (!name && !local) {
 			ctx.missingNames.set(nameCode, [0]);
 		}
 		const nameCodes = [
