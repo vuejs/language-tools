@@ -1,4 +1,4 @@
-import type { CompletionItem, CompletionItemKind, TextDocument } from '@volar/language-server';
+import type { CompletionItem, CompletionItemKind, TextDocument, TextEdit } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -309,6 +309,100 @@ test('Auto import into an empty script setup', async () => {
 		`<script setup lang="ts">\nimport { Comp } from './comp';\n</script>\n\n<template><Comp /></template>`,
 	);
 });
+
+const computedImport = `\nimport { computed } from 'vue';\n\n`;
+for (
+	const [name, script, expected] of [
+		['an empty block', `<script setup lang="ts">|</script>`, `<script setup lang="ts">${computedImport}</script>`],
+		[
+			'an empty tsx block',
+			`<script setup lang="tsx">|</script>`,
+			`<script setup lang="tsx">${computedImport}</script>`,
+		],
+		['an empty JavaScript block', `<script setup>|</script>`, `<script setup>${computedImport}</script>`],
+		['an empty <script>', `<script lang="ts">|</script>`, `<script lang="ts">${computedImport}</script>`],
+		[
+			'an empty block beside an empty <script>',
+			`<script lang="ts"></script>\n<script setup lang="ts">|</script>`,
+			`<script lang="ts"></script>\n<script setup lang="ts">${computedImport}</script>`,
+		],
+		[
+			'a block beside an empty <script>',
+			`<script lang="ts"></script>\n<script setup lang="ts">\nconst a = 1;\ncomput|\n</script>`,
+			`<script lang="ts"></script>\n<script setup lang="ts">${computedImport}const a = 1;\ncomput\n</script>`,
+		],
+		[
+			'a block of blanks',
+			`<script setup lang="ts">  |</script>`,
+			`<script setup lang="ts">${computedImport}  </script>`,
+		],
+		[
+			'a block of a line break',
+			`<script setup lang="ts">\n|</script>`,
+			`<script setup lang="ts">${computedImport}</script>`,
+		],
+		[
+			'a block that ends with the name',
+			`<script setup lang="ts">comput|</script>`,
+			`<script setup lang="ts">${computedImport}comput</script>`,
+		],
+	] as const
+) {
+	test(`Auto import of the TypeScript language server into ${name} changes only the block`, async () => {
+		const template = `<template><div /></template>`;
+		for (
+			const [content, result] of [
+				[`${script}\n\n${template}\n`, `${expected}\n\n${template}\n`],
+				[`${template}\n\n${script}\n`, `${template}\n\n${expected}\n`],
+				[`${script}\r\n\r\n${template}\r\n`, `${expected}\r\n\r\n${template}\r\n`],
+			] as const
+		) {
+			const item = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+				.find(item => item.label === 'computed');
+			assert.ok(item?.additionalTextEdits);
+			const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('|', ''));
+			assert.strictEqual(
+				// The TypeScript language server may generate CRLF on Windows
+				applyEdits(
+					document,
+					item.additionalTextEdits.map(edit => ({ ...edit, newText: edit.newText.replace(/\r\n/g, '\n') })),
+				),
+				result,
+			);
+		}
+	});
+}
+
+test('The TypeScript language server completes nothing after a self-closing script block', async () => {
+	assert.deepStrictEqual(
+		await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts" />|\n\n<template><div /></template>\n`,
+		),
+		[],
+	);
+});
+
+for (
+	const [name, script, offsets] of [
+		['without script', '', [0]],
+		// there is no block to import into, and no item that would
+		['whose script block is self-closing', `<script setup lang="ts" />\n\n`, undefined],
+		['whose script block is empty', `<script setup lang="ts"></script>\n\n`, [`<script setup lang="ts">`.length]],
+	] as const
+) {
+	test(`Auto import of the TypeScript language server leaves the template of a file ${name} as it is`, async () => {
+		const content = `${script}<template>{{ String() }}</template>\n`;
+		const item = (await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content.replace('()', '(|)'),
+		)).find(item => item.label === 'computed');
+		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
+		assert.deepStrictEqual(item?.additionalTextEdits?.map(edit => document.offsetAt(edit.range.start)), offsets);
+	});
+}
 
 test('Auto import into a Vue file without script', async () => {
 	assert.strictEqual(
@@ -1824,13 +1918,18 @@ async function applyCompletionItem(fileName: string, content: string, itemLabel:
 	const edits = [item.textEdit!, ...item.additionalTextEdits ?? []]
 		.map(edit => 'range' in edit ? edit : { range: edit.replace, newText: edit.newText })
 		.sort((a, b) => document.offsetAt(b.range.start) - document.offsetAt(a.range.start));
+	// The TypeScript language server may generate CRLF on Windows
+	return applyEdits(document, edits).replace(/\r\n/g, '\n');
+}
+
+/** The text of `document` after `edits`, which are in the order from its end to its start. */
+function applyEdits(document: TextDocument, edits: readonly TextEdit[]) {
 	let text = document.getText();
 	for (const edit of edits) {
 		text = text.slice(0, document.offsetAt(edit.range.start)) + edit.newText
 			+ text.slice(document.offsetAt(edit.range.end));
 	}
-	// The TypeScript language server may generate CRLF on Windows
-	return text.replace(/\r\n/g, '\n');
+	return text;
 }
 
 async function requestCompletionListToVueServer(fileName: string, languageId: string, content: string) {

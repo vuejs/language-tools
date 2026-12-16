@@ -275,7 +275,7 @@ function* generateWorker(
 			}
 		}
 		else {
-			yield* generateWholeScript(script, rewrites.script!);
+			yield* generateWholeScript(options.ir, script, rewrites.script!);
 			yield* generateSyntheticDefaultExport(options, exportExpression);
 		}
 
@@ -375,7 +375,7 @@ function* generateWorker(
 			);
 		}
 		else {
-			yield* generateWholeScript(script, rewrites.script!);
+			yield* generateWholeScript(options.ir, script, rewrites.script!);
 			yield* generateComponentDeclareEqual(options.ir, script, names.export);
 			yield `(await import('${vueCompilerOptions.lib}')).defineComponent({})${endOfLine}`;
 			yield* generateTemplate(options, names.export);
@@ -449,7 +449,7 @@ function* generateScriptWithExportDefault(
 		placeholder: exportExpression,
 	});
 
-	yield generateBlockAnchor(script);
+	yield* generateBlockAnchor(options.ir, script);
 	yield* blockRewrite.render(0, exportDefault.end, true, false);
 	yield endOfLine;
 	if (templateGenerator) {
@@ -515,8 +515,8 @@ function navigationOnly(piece: TsPiece): TsPiece {
 	return piece;
 }
 
-function* generateWholeScript(script: IRScript, blockRewrite: BlockRewrite): Generator<TsCode> {
-	yield generateBlockAnchor(script);
+function* generateWholeScript(ir: IR, script: IRScript, blockRewrite: BlockRewrite): Generator<TsCode> {
+	yield* generateBlockAnchor(ir, script);
 	yield* blockRewrite.render(0, script.content.length);
 }
 
