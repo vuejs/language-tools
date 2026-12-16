@@ -28,7 +28,6 @@ const raw = {
 	BuiltInDirectives: '',
 	PluginEmits: '',
 	PluginProps: '',
-	PublicProps: '',
 	Scope: '',
 	Setup: '',
 	SetupResult: '',

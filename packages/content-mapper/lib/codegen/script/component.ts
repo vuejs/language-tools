@@ -1,11 +1,18 @@
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
 import { names } from '../names';
 import type { TsCode } from '../tsCode';
-import { asType, asTypeCode, intersectTypes, newLine, typeAliasRef } from '../writers';
+import { asType, asTypeCode, intersectTypes, newLine } from '../writers';
 import { generateSpreadMerge } from '../writers/merge';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
-import { type ComponentProps, getComponentEmits, getComponentProps, getExposeTypes, getSlotsType } from './scriptSetup';
+import {
+	type ComponentProps,
+	getComponentEmits,
+	getComponentProps,
+	getExposeTypes,
+	getPublicPropTypes,
+	getSlotsType,
+} from './scriptSetup';
 
 /** The slots of the options of a script setup component. */
 export interface ComponentSlots {
@@ -121,8 +128,9 @@ function* generateTypePropsOption(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 ): Generator<string> {
-	if (ctx.generatedTypes.has(names.PublicProps)) {
-		yield asType(typeAliasRef(names.PublicProps, options.scriptLang), options.scriptLang);
+	const types = getPublicPropTypes(options, ctx);
+	if (types.length) {
+		yield asType(types.join(` & `), options.scriptLang);
 	}
 }
 
@@ -133,15 +141,11 @@ function* generateRuntimePropsOption(
 	hasTypeProps: boolean,
 ): Generator<string | readonly TsCode[]> {
 	// the runtime options alone type the props of a 3.6 component, but not the props of types
-	if (
-		!hasTypeProps
-		&& ctx.generatedTypes.has(names.PublicProps)
-		&& (options.vueCompilerOptions.target < 3.6 || (types.length && runtime.length))
-	) {
-		yield asType(
-			ctx.localTypes.TypePropsToOption(typeAliasRef(names.PublicProps, options.scriptLang)),
-			options.scriptLang,
-		);
+	const publicTypes = !hasTypeProps && (options.vueCompilerOptions.target < 3.6 || (types.length && runtime.length))
+		? getPublicPropTypes(options, ctx)
+		: [];
+	if (publicTypes.length) {
+		yield asType(ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)), options.scriptLang);
 	}
 	yield* runtime;
 	// last, so that a prop with a default takes its option from it

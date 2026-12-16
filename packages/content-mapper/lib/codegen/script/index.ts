@@ -288,7 +288,6 @@ function* generateWorker(
 				generateSetupFunction(
 					options,
 					ctx,
-					scriptSetup,
 					scriptSetupRanges,
 					copies,
 					generateTemplate(options, selfType),
@@ -303,7 +302,6 @@ function* generateWorker(
 			yield* generateSetupFunction(
 				options,
 				ctx,
-				scriptSetup,
 				scriptSetupRanges,
 				copies,
 				generateTemplate(options, selfType),
@@ -339,7 +337,6 @@ function* generateWorker(
 				generateSetupFunction(
 					options,
 					ctx,
-					scriptSetup,
 					scriptSetupRanges,
 					copies,
 					generateTemplate(options),
@@ -352,7 +349,6 @@ function* generateWorker(
 			yield* generateSetupFunction(
 				options,
 				ctx,
-				scriptSetup,
 				scriptSetupRanges,
 				copies,
 				generateTemplate(options),

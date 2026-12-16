@@ -189,13 +189,10 @@ export function* generateGeneric(
 
 	yield* body;
 
-	const propTypes: string[] = [];
+	const propTypes = getPublicPropTypes(options, ctx);
 	const emitTypes = getComponentEmits(options).functions;
 	const { vueCompilerOptions, scriptLang } = options;
 
-	if (ctx.generatedTypes.has(names.PublicProps)) {
-		propTypes.push(typeAliasRef(names.PublicProps, scriptLang));
-	}
 	const { runtime } = getComponentProps(options);
 	if (runtime.length) {
 		yield `const ${names.propsOption} = `;
@@ -306,7 +303,6 @@ export function* generateGeneric(
 export function* generateSetupFunction(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
-	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 	copies: ScriptSetupCopies,
 	body: Iterable<TsCode>,
@@ -321,7 +317,6 @@ export function* generateSetupFunction(
 	}
 	yield* options.slots.setupBody;
 	yield* generatePluginTypes(options);
-	yield* generatePublicProps(options, ctx, scriptSetup);
 	yield* body;
 
 	if (output) {
@@ -588,29 +583,16 @@ function getPluginPropTypes({ slots }: ScriptCodegenOptions): (readonly TsCode[]
 	return slots.props.flatMap(({ type }) => typeof type === 'object' ? [type] : []);
 }
 
-function* generatePublicProps(
-	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
-	scriptSetup: IRScriptSetup,
-): Generator<TsCode> {
-	const { types, runtime } = getComponentProps(options);
-	const propTypes: string[] = [];
+/**
+ * The types of the public props of a script setup component, which the one place that reads them intersects: the
+ * result of setup of a generic component, or the props option of any other.
+ */
+export function getPublicPropTypes(options: ScriptCodegenOptions, ctx: ScriptCodegenContext): string[] {
 	const slotsType = getSlotsType(options);
-	if (options.vueCompilerOptions.jsxSlots && slotsType) {
-		propTypes.push(ctx.localTypes.PropsChildren(slotsType));
-	}
-	propTypes.push(...types);
-	// a runtime option alone types the props of a 3.6 component that is not generic
-	const used = isGeneric(options, scriptSetup)
-		|| options.vueCompilerOptions.target < 3.6
-		|| !runtime.length
-		|| !!types.length;
-	if (propTypes.length && used) {
-		yield* generateTypeAlias(names.PublicProps, options.scriptLang, function*() {
-			yield* intersectTypes(propTypes);
-		});
-		ctx.generatedTypes.add(names.PublicProps);
-	}
+	return [
+		...options.vueCompilerOptions.jsxSlots && slotsType ? [ctx.localTypes.PropsChildren(slotsType)] : [],
+		...getComponentProps(options).types,
+	];
 }
 
 /** The types of what a script setup component exposes, which the codegen plugins add to. */
