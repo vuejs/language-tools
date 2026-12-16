@@ -10,7 +10,7 @@ A Vue language server based on the [Language Server Protocol](https://microsoft.
 ## Installation
 
 ```bash
-npm install @vue/language-server
+npm install @vue/language-server@alpha
 ```
 
 The server works with any Vue Content Mapper of TypeScript 7.1, [`@vue/content-mapper`](https://www.npmjs.com/package/@vue/content-mapper) or another one.

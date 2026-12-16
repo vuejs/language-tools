@@ -17,7 +17,7 @@ through a TypeScript API process that the mapper starts.
 Install the mapper beside TypeScript 7.1 (`typescript@latest` is still 7.0, which has no content mappers):
 
 ```sh
-npm i -D typescript@rc @vue/content-mapper
+npm i -D typescript@rc @vue/content-mapper@alpha
 ```
 
 Then add it to `tsconfig.json`:
