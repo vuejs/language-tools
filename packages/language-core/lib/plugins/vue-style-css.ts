@@ -22,7 +22,7 @@ export default plugin;
 const lineCommentLangs = new Set(['scss', 'sass', 'less', 'stylus', 'styl']);
 const cssImportRE = /(?<=@import\s+url\()(["']?).*?\1(?=\))|(?<=@import\b\s*)(["']).*?\2/g;
 const cssBindingRE = /\bv-bind\s*\(/g;
-const cssClassNameRE = /\.[a-z_][-\w]*(?=[\s.,+~>:#)[{])/gi;
+const cssClassNameRE = /\.(?:[a-z_]|-[-a-z_])[-\w]*(?=[\s.,+~>:#)[{])/gi;
 const fragmentRE = /(?<={)[^{]*(?=(?<!\\);)/g;
 
 function* parseCssImports(css: string) {
