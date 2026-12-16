@@ -1,3 +1,4 @@
+const assert = require('node:assert');
 const path = require('node:path');
 const vscode = require('vscode');
 
@@ -79,6 +80,43 @@ async function waitForResult(doc, command, position, timeoutMs, accept = () => t
 }
 
 /**
+ * Renames as the editor does, without applying the edits, until the answer has edits for `fileName`, and fails unless
+ * these are `expected` (as `line:character text`). TypeScript answers without that file while it loads the project;
+ * an answer with it must be right the first time.
+ */
+async function expectRename(doc, position, newName, fileName, expected, timeoutMs) {
+	const start = Date.now();
+	while (true) {
+		let edits = [];
+		try {
+			const edit = await vscode.commands.executeCommand(
+				'vscode.executeDocumentRenameProvider',
+				doc.uri,
+				position,
+				newName,
+			);
+			edits = edit.entries().filter(([uri]) => uri.path.endsWith(`/${fileName}`)).flatMap(([, edits]) => edits);
+		}
+		catch (error) {
+			// VS Code rejects when no provider can rename, which is so until the server has started
+			console.log(`    no rename after ${Date.now() - start} ms: ${error?.message ?? error}`);
+		}
+		if (edits.length) {
+			const actual = edits
+				.sort((a, b) => a.range.start.compareTo(b.range.start))
+				.map(({ range, newText }) => `${range.start.line + 1}:${range.start.character} ${newText}`);
+			assert.deepStrictEqual(actual, expected);
+			console.log(`    renamed after ${Date.now() - start} ms`);
+			return;
+		}
+		if (Date.now() - start > timeoutMs) {
+			throw new Error(`Timed out after ${timeoutMs} ms waiting for edits in ${fileName}`);
+		}
+		await sleep(200);
+	}
+}
+
+/**
  * Runs `[name, fn]` pairs in order and rejects if any failed, which makes VS Code exit with code 1.
  * Every wait inside a test is bounded, so no per-test timeout is needed here.
  */
@@ -121,5 +159,6 @@ module.exports = {
 	getDiagnostics,
 	waitForDiagnostics,
 	waitForResult,
+	expectRename,
 	runTests,
 };

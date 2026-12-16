@@ -1,4 +1,4 @@
-import type { LanguagePlugin, LanguageServer, MessageActionItem } from '@volar/language-server';
+import type { IScriptSnapshot, LanguagePlugin, LanguageServer, MessageActionItem } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
 import { createConnection, createServer } from '@volar/language-server/node';
 import {
@@ -24,6 +24,7 @@ import * as path from 'node:path';
 import { URI } from 'vscode-uri';
 import { getElementAt, getTagNameOffset } from './checkerQueries';
 import { createReactivityAnalyzer, getInterpolationRanges, type ReactivityAnalysisParams } from './reactivity';
+import type { Position, RenameChanges } from './renameShorthands';
 import {
 	connectTypeScriptProjectResolver,
 	type ContentMapperEntry,
@@ -42,6 +43,17 @@ const moduleSpecifierRE = /\bfrom\s*(['"])(.+?)\1/;
 interface TypeScriptApiConnection {
 	pipe: string;
 	packageJsonPath: string;
+}
+
+/**
+ * Params of the `vue/completeRename` request: those of `textDocument/rename`, and the `changes` with which the
+ * TypeScript language server answered it.
+ */
+interface CompleteRenameParams {
+	textDocument: { uri: string };
+	position: Position;
+	newName: string;
+	changes: RenameChanges;
 }
 
 export function startServer() {
@@ -121,12 +133,17 @@ export function startServer() {
 		return typescriptApi;
 	}
 
-	/** The file's default project in the TypeScript language server; asks the client for a new pipe once if the current one stopped working. */
-	async function getTypeScriptProject(fileName: string) {
+	/** The file's default project in the TypeScript language server. */
+	function getTypeScriptProject(fileName: string) {
+		return askTypeScript(resolver => resolver.getProject(fileName));
+	}
+
+	/** Asks the client for a new pipe once if the current one stopped working. */
+	async function askTypeScript<T>(fn: (resolver: TypeScriptProjectResolver) => Promise<T>) {
 		const current = connectTypeScriptApi();
 		const resolver = await current;
 		try {
-			return await resolver.getProject(fileName);
+			return await fn(resolver);
 		}
 		catch {
 			// the TypeScript language server restarted or went away
@@ -134,7 +151,7 @@ export function startServer() {
 				typescriptApi = undefined;
 				resolver.dispose();
 			}
-			return await (await connectTypeScriptApi()).getProject(fileName);
+			return await fn(await connectTypeScriptApi());
 		}
 	}
 
@@ -205,15 +222,7 @@ export function startServer() {
 						? await getTypeScriptProject(uri.fsPath.replace(/\\/g, '/'))
 						: undefined;
 					const { parser } = await connectTypeScriptApi();
-					if (project?.configFileName) {
-						let languageService = tsconfigProjects.get(URI.file(project.configFileName));
-						if (!languageService) {
-							languageService = createProjectLanguageService(server, parser, project);
-							tsconfigProjects.set(URI.file(project.configFileName), languageService);
-						}
-						return languageService;
-					}
-					return simpleLanguageService ??= createProjectLanguageService(server, parser, undefined);
+					return getProjectLanguageService(parser, project);
 				},
 				getExistingLanguageServices() {
 					const projects = [...tsconfigProjects.values()];
@@ -477,7 +486,65 @@ export function startServer() {
 			return script && getInterpolationRanges(script.virtualCode);
 		});
 
+		connection.onRequest(
+			'vue/completeRename',
+			async ({ textDocument, position, newName, changes }: CompleteRenameParams, token) => {
+				const fileName = URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/');
+				return {
+					changes: await askTypeScript(resolver =>
+						resolver.completeRenameChanges(
+							fileName,
+							position,
+							newName,
+							changes,
+							(project, vueFileName, text) =>
+								getVueCode(getProjectLanguageService(resolver.parser, project), vueFileName, text),
+							() => token.isCancellationRequested,
+						)
+					),
+				};
+			},
+		);
+
 		return result;
+
+		function getProjectLanguageService(parser: CoreTypeScript, project: TypeScriptProject | undefined) {
+			if (project?.configFileName) {
+				let languageService = tsconfigProjects.get(URI.file(project.configFileName));
+				if (!languageService) {
+					languageService = createProjectLanguageService(server, parser, project);
+					tsconfigProjects.set(URI.file(project.configFileName), languageService);
+				}
+				return languageService;
+			}
+			return simpleLanguageService ??= createProjectLanguageService(server, parser, undefined);
+		}
+
+		/** The code of a Vue file for `text`, which is that of its document when the client opened it and nothing changed. */
+		function getVueCode({ context: { language } }: LanguageService, fileName: string, text: string) {
+			const uri = URI.file(fileName);
+			const opened = language.scripts.get(uri)?.generated?.root;
+			if (
+				opened instanceof VueVirtualCode
+				&& opened.snapshot.getText(0, opened.snapshot.getLength()) === text
+			) {
+				return opened;
+			}
+			const snapshot: IScriptSnapshot = {
+				getText: (start, end) => text.slice(start, end),
+				getLength: () => text.length,
+				getChangeRange: () => undefined,
+			};
+			for (const plugin of language.plugins) {
+				const languageId = plugin.getLanguageId(uri);
+				const code = languageId && plugin.createVirtualCode?.(uri, languageId, snapshot, {
+					getAssociatedScript: () => undefined,
+				});
+				if (code instanceof VueVirtualCode) {
+					return code;
+				}
+			}
+		}
 
 		async function getVueScript(fileName: string) {
 			const uri = URI.file(fileName);

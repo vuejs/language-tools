@@ -20,6 +20,7 @@ import * as focusMode from './focusMode';
 import * as interpolationDecorators from './interpolationDecorators';
 import { restrictFormattingEditsToRange } from './rangeFormatting';
 import * as reactivityVisualization from './reactivityVisualization';
+import * as rename from './rename';
 import * as welcome from './welcome';
 
 let serverPath: string | undefined;
@@ -52,7 +53,7 @@ interface TypeScriptSDK {
 	initializeAPIConnection(pipe?: string): Promise<string>;
 }
 
-interface TypeScriptNativePreviewAPI {
+interface TypeScriptNativePreviewAPI extends rename.LspMiddlewareAPI {
 	onLanguageServerInitialized?(listener: (sdk: TypeScriptSDK) => unknown): vscode.Disposable;
 	registerContentMappers(
 		contributorId: string,
@@ -97,7 +98,17 @@ export = defineExtension(() => {
 	let client: lsp.BaseLanguageClient | undefined;
 
 	const context = extensionContext.value!;
-	registerTypeScriptContentMapper(context);
+	const nativePreview = activateNativePreview();
+	if (nativePreview) {
+		registerTypeScriptContentMapper(context, nativePreview);
+		void nativePreview.then(api => {
+			if (api) {
+				context.subscriptions.push(
+					rename.activate(api, () => client, startClient, message => logger.logger.value?.error(message)),
+				);
+			}
+		}, () => {});
+	}
 	const volarLabs = createLabsInfo();
 	const activeTextEditor = useActiveTextEditor();
 	const visibleTextEditors = useVisibleTextEditors();
@@ -114,6 +125,30 @@ export = defineExtension(() => {
 		}
 
 		nextTick(() => stop());
+		if (startClient()) {
+			welcome.activate(context);
+		}
+	}, { immediate: true });
+
+	useCommand('vue.welcome', () => welcome.execute(context));
+	useCommand('vue.action.restartServer', async () => {
+		await vscode.commands.executeCommand('typescript.native-preview.restart').then(undefined, () => {});
+		await client?.stop();
+		client?.outputChannel.clear();
+		await client?.start();
+	});
+
+	onDeactivate(async () => {
+		await client?.stop();
+	});
+
+	return volarLabs.extensionExports;
+
+	/** Starts the Vue language server, once: for the first Vue file that shows, or for a rename that may reach one. */
+	function startClient() {
+		if (client || !isWorkspacePrepared.value) {
+			return client;
+		}
 
 		watch(() => [
 			config.server.path,
@@ -164,22 +199,8 @@ export = defineExtension(() => {
 		focusMode.activate(selectors);
 		interpolationDecorators.activate(selectors, client);
 		reactivityVisualization.activate(selectors, client);
-		welcome.activate(context);
-	}, { immediate: true });
-
-	useCommand('vue.welcome', () => welcome.execute(context));
-	useCommand('vue.action.restartServer', async () => {
-		await vscode.commands.executeCommand('typescript.native-preview.restart').then(undefined, () => {});
-		await client?.stop();
-		client?.outputChannel.clear();
-		await client?.start();
-	});
-
-	onDeactivate(async () => {
-		await client?.stop();
-	});
-
-	return volarLabs.extensionExports;
+		return client;
+	}
 });
 
 function getIncludeLanguages() {
@@ -253,15 +274,17 @@ function launch(serverPath: string) {
 	return client;
 }
 
-function registerTypeScriptContentMapper(context: vscode.ExtensionContext) {
+function activateNativePreview() {
 	const nativePreview = vscode.extensions.getExtension<TypeScriptNativePreviewAPI>(
 		'TypeScriptTeam.native-preview',
 	);
-	if (!nativePreview) {
-		return;
-	}
+	return nativePreview && Promise.resolve(nativePreview.activate());
+}
 
-	const activated = Promise.resolve(nativePreview.activate());
+function registerTypeScriptContentMapper(
+	context: vscode.ExtensionContext,
+	activated: Promise<TypeScriptNativePreviewAPI | undefined>,
+) {
 	typescriptSdk = activated.then(api => {
 		const onLanguageServerInitialized = api?.onLanguageServerInitialized?.bind(api);
 		if (!onLanguageServerInitialized) {

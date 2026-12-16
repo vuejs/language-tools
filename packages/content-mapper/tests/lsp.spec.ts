@@ -313,32 +313,6 @@ test('rename expands object shorthands of const bindings in interpolations', asy
 	assert.deepStrictEqual(await definition(constShorthand, constShorthand.at('{ format }', 0, 2)), ['5:9 format']);
 });
 
-// Waits on TypeScript expanding a shorthand of the source on rename through span maps (upstream ask TS-1): a
-// shorthand maps to a generated `key: value`, whose spans take no rename edit, so TypeScript drops them and returns
-// the other locations only. Exit: these pass once span maps can mark a same-name shorthand and TypeScript expands it.
-test('rename expands object shorthands in interpolations', { expectFailure: true }, async () => {
-	assert.deepStrictEqual(await rename(shorthand, shorthand.at('const foo ', 0, 6)), [
-		'3:6 foo -> foo: NEW',
-		'9:6 foo -> NEW',
-	]);
-});
-
-// Waits on TS-1, as above.
-test('rename expands same-name shorthands', { expectFailure: true }, async () => {
-	assert.deepStrictEqual(await rename(shorthand, shorthand.at('{ fooBar: number', 0, 2)), [
-		'1:8 foo-bar -> NEW="fooBar"',
-		'10:31 fooBar -> NEW',
-		'2:8 fooBar -> NEW="fooBar"',
-		'4:15 fooBar -> NEW: fooBar',
-	]);
-	assert.deepStrictEqual(await rename(shorthand, shorthand.at('const fooBar', 0, 6)), [
-		'1:8 foo-bar -> foo-bar="NEW"',
-		'2:8 fooBar -> fooBar="NEW"',
-		'4:15 fooBar -> fooBar: NEW',
-		'8:6 fooBar -> NEW',
-	]);
-});
-
 test('renaming a default import does not insert text at the top of the imported SFC', async () => {
 	const position = tagHighlights.at('import TypeProps', 0, 7);
 	// the synthetic `export default` of TypeProps.vue maps to its top, and references reach it

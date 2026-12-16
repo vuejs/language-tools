@@ -1,9 +1,18 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
-const { extensionId, getDiagnostics, openDocument, runTests, sleep, waitFor, waitForDiagnostics, waitForResult } =
-	require(
-		'./utils',
-	);
+const {
+	expectRename,
+	extensionId,
+	getDiagnostics,
+	openDocument,
+	runTests,
+	sleep,
+	waitFor,
+	waitForDiagnostics,
+	waitForResult,
+} = require(
+	'./utils',
+);
 
 const serverTimeout = 60_000;
 // smoke.vue has one type error in its script and one compiler error in its template. TypeScript 7 in Native Preview
@@ -58,6 +67,15 @@ exports.run = async () => {
 				serverTimeout,
 				item => (item.label.label ?? item.label) === 'Transition',
 			);
+		}],
+		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
+			const renameDoc = await openDocument('rename.vue');
+			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [
+				'3:6 total',
+				'7:9 size="total"',
+				'8:23 size: total',
+			], serverTimeout);
+			await openDocument('smoke.vue');
 		}],
 		['vue.action.restartServer restarts the Vue language server', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);

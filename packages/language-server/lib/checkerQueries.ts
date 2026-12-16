@@ -917,7 +917,7 @@ function isInComment(ts: TypeScript, node: Node) {
 }
 
 /** The innermost node whose range holds `position`, descending into JSDoc comments when `jsDoc` is set. */
-function getNodeAt(node: Node, position: number, jsDoc: boolean): Node {
+export function getNodeAt(node: Node, position: number, jsDoc: boolean): Node {
 	const holds = (child: Node) => child.pos <= position && position < child.end ? child : undefined;
 	const child = (jsDoc ? (node as { jsDoc?: Node[] }).jsDoc?.find(holds) : undefined) ?? node.forEachChild(holds);
 	return child ? getNodeAt(child, position, jsDoc) : node;
