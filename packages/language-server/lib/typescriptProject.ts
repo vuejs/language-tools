@@ -34,7 +34,13 @@ import {
 	isUnresolvedTag,
 	toCheckedPositions,
 } from './checkerQueries';
-import { completeRenameChanges, type Position, type RenameChanges } from './renameShorthands';
+import {
+	completeRenameChanges,
+	getShorthandRenameStart,
+	type Position,
+	type RenameChanges,
+	type ShorthandRenameStart,
+} from './renameShorthands';
 
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;
@@ -169,6 +175,12 @@ export interface TypeScriptProjectResolver {
 		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
 		isCancelled: () => boolean,
 	): Promise<RenameChanges>;
+	/** Where the rename of the variable starts that a shorthand at `position` of the Vue file `fileName` reads, if any does. */
+	getShorthandRenameStart(
+		fileName: string,
+		position: Position,
+		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
+	): Promise<ShorthandRenameStart | { refused: string } | undefined>;
 	/** Releases the file opened by `getProject`. */
 	closeFile(fileName: string): void;
 	/** Forgets the cached auto-import exports that a change to `fileName`, if it can export components, may affect. */
@@ -435,6 +447,16 @@ export async function connectTypeScriptProjectResolver(
 					return await getSymbolIds(ts, project.checker, sourceFile, offsets);
 				}
 			});
+		},
+		getShorthandRenameStart(fileName, position, getVueCode) {
+			return withSourceFile(fileName, (project, sourceFile) =>
+				getShorthandRenameStart(
+					ts,
+					project,
+					sourceFile,
+					position,
+					(project, vueFileName, text) => getVueCode(toTypeScriptProject(project), vueFileName, text),
+				));
 		},
 		async completeRenameChanges(fileName, position, newName, changes, getVueCode, isCancelled) {
 			// TypeScript has the project of a file that it just renamed in. To open the file would hold that project for as long as

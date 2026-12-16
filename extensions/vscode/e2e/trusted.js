@@ -2,6 +2,7 @@ const assert = require('node:assert');
 const vscode = require('vscode');
 const {
 	expectRename,
+	expectShorthandRenames,
 	extensionId,
 	getDiagnostics,
 	openDocument,
@@ -97,6 +98,10 @@ exports.run = async () => {
 				'7:9 size="total"',
 				'8:23 size: total',
 			], serverTimeout);
+		}],
+		// the restart registered TypeScript's provider again
+		['a rename from a shorthand renames its variable, when TypeScript is asked first', async () => {
+			await expectShorthandRenames('TypeScript', serverTimeout);
 			await openDocument('smoke.vue');
 		}],
 		// Both servers are asked for the outline of a .vue file; VS Code joins what they answer.

@@ -90,7 +90,7 @@ Besides LSP, the client that starts this server must connect it to the editor's 
 1. Start the TypeScript 7 language server (`tsc --lsp --stdio`) with `initializationOptions: { runExternalCode: true }`, so that it loads the `contentMappers` of the project's tsconfig. `tsc --lsp` has no `--runExternalCode` flag.
 2. Answer [`vue/typescriptApiConnection`](#vuetypescriptapiconnection-required).
    The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [Vue compiler options](../content-mapper#vue-compiler-options); so the client should sync only Vue documents (e.g. the `vue` language id).
-3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands of templates with the old name.
+3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands of templates with the old name. Ask [`vue/shorthandRenameStart`](#vueshorthandrenamestart) first, or a rename cannot start on such a shorthand.
 4. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig.
 
 ### `vue/typescriptApiConnection` (required)
@@ -137,6 +137,14 @@ TypeScript 7 renames in scripts and templates, but it leaves out the shorthands 
 
 In VS Code, the Vue extension sends it from the `registerLspMiddleware('textDocument/rename', …)` hook of the TypeScript extension. A rename that involves no Vue file comes back as it was.
 
+### `vue/shorthandRenameStart`
+
+TypeScript 7 refuses a rename that starts on a shorthand of a template, such as `:count` or `{ count }`. This request says where the same rename can start instead: usually at the declaration of `count`, which may be in another file.
+
+- When: for a Vue file, before the client sends `textDocument/prepareRename` or `textDocument/rename` to the TypeScript 7 language server.
+- Request (client → server): `vue/shorthandRenameStart`, with a `textDocument` and a `position`.
+- Response: `{ range, placeholder, start: { uri, position } }`, or `null` when the position is not on such a shorthand, and the rename starts where the user asked. `range` and `placeholder` are what `textDocument/prepareRename` answers (the placeholder of `:foo-bar` is `fooBar`); send `textDocument/rename` and `vue/completeRename` with `start`. The request fails, with a message for the user, when the variable cannot be renamed, e.g. because a library declares it.
+
 Neovim sketch, for the `typescript` and `vue_ls` clients of the sketch above:
 
 ```lua
@@ -144,6 +152,15 @@ local function rename(new_name)
   local typescript = vim.lsp.get_clients({ name = 'typescript' })[1]
   local vue = vim.lsp.get_clients({ name = 'vue_ls' })[1]
   local params = vim.lsp.util.make_position_params(0, typescript.offset_encoding)
+  local shorthand = vue and vim.bo.filetype == 'vue' and vue:request_sync('vue/shorthandRenameStart', params, 10000)
+  if shorthand and shorthand.err then
+    vim.notify(shorthand.err.message, vim.log.levels.WARN)
+    return
+  end
+  if shorthand and shorthand.result and shorthand.result ~= vim.NIL then
+    params.textDocument = { uri = shorthand.result.start.uri }
+    params.position = shorthand.result.start.position
+  end
   params.newName = new_name
   typescript:request('textDocument/rename', params, function(err, edit)
     if err or not edit then

@@ -8,6 +8,13 @@ interface RenameParams {
 	readonly newName: string;
 }
 
+/** The answer to `vue/shorthandRenameStart`. */
+interface ShorthandRenameStart {
+	readonly range: { readonly start: RenameParams['position']; readonly end: RenameParams['position'] };
+	readonly placeholder: string;
+	readonly start: { readonly uri: string; readonly position: RenameParams['position'] };
+}
+
 interface WorkspaceEdit {
 	changes?: Record<string, unknown[]>;
 }
@@ -139,6 +146,49 @@ export function activate(
 			.then(files => files.length > 0)
 			.finally(() => vueFileSearch = undefined);
 	}
+}
+
+/**
+ * Renames from a shorthand of a template, like `:count` and `{ count }`, which TypeScript refuses: the Vue language
+ * server says where TypeScript renames the variable from. On every other name this provider has no answer, and the
+ * editor takes that of TypeScript, whichever of the two it asks first.
+ */
+export function registerShorthandProvider(selector: vscode.DocumentSelector, client: lsp.BaseLanguageClient) {
+	return vscode.languages.registerRenameProvider(selector, {
+		async prepareRename(document, position, token) {
+			const answer = await getStart(document, position, token);
+			return answer ? { range: toRange(answer.range), placeholder: answer.placeholder } : undefined;
+		},
+		async provideRenameEdits(document, position, newName, token) {
+			const answer = await getStart(document, position, token);
+			return answer && vscode.commands.executeCommand<vscode.WorkspaceEdit>(
+				'vscode.executeDocumentRenameProvider',
+				vscode.Uri.parse(answer.start.uri),
+				toPosition(answer.start.position),
+				newName,
+			);
+		},
+	});
+
+	function getStart(
+		document: vscode.TextDocument,
+		{ line, character }: vscode.Position,
+		token: vscode.CancellationToken,
+	) {
+		return client.sendRequest<ShorthandRenameStart | null>(
+			'vue/shorthandRenameStart',
+			{ textDocument: { uri: document.uri.toString() }, position: { line, character } },
+			token,
+		);
+	}
+}
+
+function toPosition({ line, character }: RenameParams['position']) {
+	return new vscode.Position(line, character);
+}
+
+function toRange({ start, end }: ShorthandRenameStart['range']) {
+	return new vscode.Range(toPosition(start), toPosition(end));
 }
 
 function isVueUri(uri: string) {

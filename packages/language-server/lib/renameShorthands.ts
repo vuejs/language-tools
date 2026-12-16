@@ -70,12 +70,7 @@ export async function completeRenameChanges(
 ): Promise<RenameChanges> {
 	const uris = new Map(Object.keys(changes).map(uri => [toFileName(URI.parse(uri)), uri]));
 	const getChanges = (sourceFile: SourceFile) => changes[uris.get(toFileName(URI.file(sourceFile.fileName)))!] ?? [];
-	const files = new Map<SourceFile, CheckedFile>();
-	const nameKinds = new Set<SyntaxKind>([
-		ts.SyntaxKind.Identifier,
-		ts.SyntaxKind.StringLiteral,
-		ts.SyntaxKind.NoSubstitutionTemplateLiteral,
-	]);
+	const { getFile, getNamesAt, isKey, isNameKind, toDeclaredRange, toSourceRange } = createNameReader(ts);
 	const added = new Map<string, Map<number, RenameTextEdit>>();
 
 	const projects = snapshot.getProjects().filter(project => getContentMapperExtensions(project).length);
@@ -152,7 +147,7 @@ export async function completeRenameChanges(
 		for (const handle of references.flatMap(({ references }) => references)) {
 			const { path } = handle;
 			// the `default` of an `export default` is a reference too, whose handle has no node
-			if (nameKinds.has(handle.kind) && extensions.some(extension => path.toLowerCase().endsWith(extension))) {
+			if (isNameKind(handle.kind) && extensions.some(extension => path.toLowerCase().endsWith(extension))) {
 				let fileHandles = handles.get(path);
 				if (!fileHandles) {
 					handles.set(path, fileHandles = []);
@@ -246,6 +241,132 @@ export async function completeRenameChanges(
 		}
 	}
 
+	/**
+	 * Whether `newText`, which TypeScript writes at the name of `declaration`, gives the new name to what is declared. A
+	 * name that stands for two becomes `NEW: foo` or `foo: NEW`, with `as` in imports and exports. Only `{ foo }` in an
+	 * object literal declares the first of them, its key.
+	 */
+	function declaresNewName(declaration: Node, newText: string) {
+		return newText === newName || (ts.isShorthandPropertyAssignment(declaration)
+			? newText.startsWith(`${newName}: `)
+			: newText.endsWith(`: ${newName}`) || newText.endsWith(` as ${newName}`));
+	}
+}
+
+/** A shorthand that a rename starts on, and the place where TypeScript renames its variable from. */
+export interface ShorthandRenameStart {
+	/** The range of the shorthand's name, which holds the position that was asked for. */
+	range: { start: Position; end: Position };
+	/** The name of the variable: `fooBar` for `:foo-bar`. */
+	placeholder: string;
+	fileName: string;
+	position: Position;
+}
+
+/**
+ * Where to start the rename of the variable that the shorthand at `position` of the Vue file `sourceFile` reads, as
+ * TypeScript refuses to start on the shorthand itself. Undefined where no shorthand is, where TypeScript starts by
+ * itself (it reads `{ foo }` as it is written when `foo` is a constant of the script), and for a name that is not
+ * declared. `refused` says what keeps a declared variable from being renamed.
+ */
+export async function getShorthandRenameStart(
+	ts: TypeScript,
+	project: Project,
+	sourceFile: SourceFile,
+	position: Position,
+	getVueCode: VueCodeProvider,
+): Promise<ShorthandRenameStart | { refused: string } | undefined> {
+	const { checker, languageService, program } = project;
+	const { getFile, getNamesAt, getRenamedName, isKey, isNameKind, toDeclaredRange, toSourceRange } = createNameReader(
+		ts,
+	);
+	const file = getFile(sourceFile);
+	const offset = toOffset(file, position);
+	const vueCode = sourceFile.spanMap && getVueCode(project, sourceFile.fileName, file.text);
+	const shorthand = vueCode && [...getShorthands(vueCode)].find(({ start, end }) => start <= offset && offset <= end);
+	if (!shorthand) {
+		return;
+	}
+	if (getRenamedName(sourceFile, shorthand.start)) {
+		return;
+	}
+	const value = getNamesAt(sourceFile, shorthand.start, ts.SpanMapFeature.References)
+		.find(name => !isKey(name) && toSourceRange(sourceFile, name)?.end === shorthand.end);
+	const symbol = value && await checker.getSymbolAtLocation(value);
+	if (!symbol?.declarations.length) {
+		return;
+	}
+
+	const declarations = await Promise.all(symbol.declarations.map(declaration => declaration.resolve()));
+	// what TypeScript says where the name is written out
+	for (const declaration of declarations) {
+		const declarationFile = declaration?.getSourceFile();
+		if (declarationFile && await program.isSourceFileDefaultLibrary(declarationFile)) {
+			return { refused: 'You cannot rename elements that are defined in the standard TypeScript library.' };
+		}
+		if (declarationFile?.fileName.includes('/node_modules/')) {
+			return { refused: "You cannot rename elements that are defined in a 'node_modules' folder." };
+		}
+	}
+
+	const start = await findStart(declarations) ?? await findStart(await getReferences(value!));
+	if (!start) {
+		return {
+			refused: `"${shorthand.valueName}" cannot be renamed from here: TypeScript finds no name to start at. `
+				+ `If a script declares it with the shorthand "{ ${shorthand.valueName} }", write its value out there first.`,
+		};
+	}
+	return {
+		range: { start: toPosition(file, shorthand.start), end: toPosition(file, shorthand.end) },
+		placeholder: shorthand.valueName,
+		fileName: start.file.sourceFile.fileName,
+		position: toPosition(start.file, start.start),
+	};
+
+	/** The first of `nodes` at which TypeScript starts a rename of all that `symbol` is. */
+	async function findStart(nodes: (Node | undefined)[]) {
+		for (const node of nodes) {
+			const range = toDeclaredRange(node);
+			const name = range && getRenamedName(range.file.sourceFile, range.start);
+			if (
+				name
+				// a rename from `{ foo }` is one of the variable `foo`, not of the property that it declares
+				&& !ts.isShorthandPropertyAssignment(name.parent)
+				&& hasDeclarationsOf(await checker.getSymbolAtLocation(name))
+			) {
+				return range;
+			}
+		}
+	}
+
+	/** A property of a union is declared in each of its types, and a rename from one of them leaves the others. */
+	function hasDeclarationsOf(other: Symbol | undefined) {
+		const toKey = ({ sourceFileId, index }: NodeHandle) => `${sourceFileId}:${index}`;
+		const keys = new Set(symbol!.declarations.map(toKey));
+		return other?.declarations.length === keys.size && other.declarations.every(handle => keys.has(toKey(handle)));
+	}
+
+	async function getReferences(name: Node) {
+		const entries = await languageService.getReferencedSymbolsForNode(name, name.getStart(sourceFile));
+		return await Promise.all(
+			entries.flatMap(({ references }) => references).filter(({ kind }) => isNameKind(kind)).map(handle =>
+				handle.resolve()
+			),
+		);
+	}
+}
+
+/** Reads the names of the files that the checker has, and their places in the source texts. */
+function createNameReader(ts: TypeScript) {
+	const files = new Map<SourceFile, CheckedFile>();
+	const nameKinds = new Set<SyntaxKind>([
+		ts.SyntaxKind.Identifier,
+		ts.SyntaxKind.StringLiteral,
+		ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+	]);
+	const isNameKind = (kind: SyntaxKind) => nameKinds.has(kind);
+	return { getFile, getNamesAt, getRenamedName, isKey, isNameKind, toDeclaredRange, toSourceRange };
+
 	function getFile(sourceFile: SourceFile) {
 		let file = files.get(sourceFile);
 		if (!file) {
@@ -266,11 +387,23 @@ export async function completeRenameChanges(
 				toCheckedPositions(sourceFile, offset, feature).map(position => getNodeAt(sourceFile, position, true)),
 			),
 		]
-			.filter(node => isName(node) && toSourceRange(sourceFile, node)?.start === offset);
+			.filter(node => isNameKind(node.kind) && toSourceRange(sourceFile, node)?.start === offset);
 	}
 
-	function isName(node: Node) {
-		return nameKinds.has(node.kind);
+	/** The name that TypeScript renames when asked to at `offset`: the first that the source text is written out in. */
+	function getRenamedName(sourceFile: SourceFile, offset: number) {
+		if (!sourceFile.spanMap) {
+			const node = getNodeAt(sourceFile, offset, true);
+			return isNameKind(node.kind) ? node : undefined;
+		}
+		for (
+			const { position, fidelity } of sourceFile.spanMap.originalToVirtualPositions(offset, ts.SpanMapFeature.Rename)
+		) {
+			const node = getNodeAt(sourceFile, position, true);
+			if (ts.SpanMap.isExact(fidelity) && isNameKind(node.kind) && node.getStart(sourceFile) <= position) {
+				return toSourceRange(sourceFile, node, ts.SpanMap.isExact) && node;
+			}
+		}
 	}
 
 	/** Whether a name at a shorthand is its key: that of the generated property, or the name of a class. */
@@ -278,34 +411,23 @@ export async function completeRenameChanges(
 		return !ts.isIdentifier(node) || ts.isPropertyAssignment(node.parent) && node.parent.name === node;
 	}
 
-	function toSourceRange(sourceFile: SourceFile, node: Node) {
+	function toSourceRange(sourceFile: SourceFile, node: Node, accepts = ts.SpanMap.isSingleSegment) {
 		const quote = ts.isIdentifier(node) ? 0 : 1;
 		const range = { pos: node.getStart(sourceFile) + quote, end: node.end - quote };
 		if (!sourceFile.spanMap) {
 			return { start: range.pos, end: range.end };
 		}
 		const { range: { pos, end }, fidelity } = sourceFile.spanMap.virtualToOriginalSpan(range);
-		return ts.SpanMap.isSingleSegment(fidelity) ? { start: pos, end } : undefined;
+		return accepts(fidelity) ? { start: pos, end } : undefined;
 	}
 
 	function toDeclaredRange(declaration: Node | undefined) {
 		const name = (declaration as { name?: Node } | undefined)?.name ?? declaration;
-		if (name && isName(name)) {
+		if (name && isNameKind(name.kind)) {
 			const sourceFile = name.getSourceFile();
 			const range = toSourceRange(sourceFile, name);
 			return range && { file: getFile(sourceFile), ...range };
 		}
-	}
-
-	/**
-	 * Whether `newText`, which TypeScript writes at the name of `declaration`, gives the new name to what is declared. A
-	 * name that stands for two becomes `NEW: foo` or `foo: NEW`, with `as` in imports and exports. Only `{ foo }` in an
-	 * object literal declares the first of them, its key.
-	 */
-	function declaresNewName(declaration: Node, newText: string) {
-		return newText === newName || (ts.isShorthandPropertyAssignment(declaration)
-			? newText.startsWith(`${newName}: `)
-			: newText.endsWith(`: ${newName}`) || newText.endsWith(` as ${newName}`));
 	}
 }
 

@@ -1,4 +1,4 @@
-import type { Position, TextDocument, TextEdit } from '@volar/language-server';
+import type { Position, Range, TextDocument, TextEdit } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { afterEach, test } from 'node:test';
@@ -47,126 +47,126 @@ const forms: Form[] = [
 	form(
 		':count, ref, component',
 		importChild + importRef + 'const |count = ref(0);',
-		'<Child :count /><p>{{ |count }}</p>',
+		'<Child :|count /><p>{{ |count }}</p>',
 		importChild + importRef + 'const NEW = ref(0);',
 		'<Child :count="NEW" /><p>{{ NEW }}</p>',
 	),
 	form(
 		':foo-bar, ref',
 		importChild + importRef + 'const |fooBar = ref(0);',
-		'<Child :foo-bar /><p>{{ fooBar }}</p>',
+		'<Child :|foo-b|ar /><p>{{ fooBar }}</p>',
 		importChild + importRef + 'const NEW = ref(0);',
 		'<Child :foo-bar="NEW" /><p>{{ NEW }}</p>',
 	),
 	form(
 		':fooBar, const',
 		importChild + 'const |fooBar = 0;',
-		'<Child :fooBar />',
+		'<Child :|fooBar />',
 		importChild + 'const NEW = 0;',
 		'<Child :fooBar="NEW" />',
 	),
 	form(
 		':foo-bar, const',
 		importChild + 'const |fooBar = 0;',
-		'<Child :foo-bar />',
+		'<Child :|foo-bar />',
 		importChild + 'const NEW = 0;',
 		'<Child :foo-bar="NEW" />',
 	),
 	form(
 		'v-bind:count',
 		importChild + importRef + 'const |count = ref(0);',
-		'<Child v-bind:count />',
+		'<Child v-bind:|count />',
 		importChild + importRef + 'const NEW = ref(0);',
 		'<Child v-bind:count="NEW" />',
 	),
 	form(
 		':id, native element',
 		importRef + "const |id = ref('');",
-		'<div :id />',
+		'<div :|id />',
 		importRef + "const NEW = ref('');",
 		'<div :id="NEW" />',
 	),
 	form(
 		':inner-text.prop',
 		importRef + "const |innerText = ref('');",
-		'<div :inner-text.camel />',
+		'<div :|inner-text.camel />',
 		importRef + "const NEW = ref('');",
 		'<div :inner-text.camel="NEW" />',
 	),
 	form(
 		':id.prop',
 		importRef + "const |id = ref('');",
-		'<div :id.prop />',
+		'<div :|id.prop />',
 		importRef + "const NEW = ref('');",
 		'<div :id.prop="NEW" />',
 	),
 	form(
 		'.id',
 		importRef + "const |id = ref('');",
-		'<div .id />',
+		'<div .|id />',
 		importRef + "const NEW = ref('');",
 		'<div .id="NEW" />',
 	),
 	form(
 		':count, destructured defineProps',
 		importChild + 'const { |count } = defineProps<{ count: number }>();',
-		'<Child :count />',
+		'<Child :|count />',
 		importChild + 'const { count: NEW } = defineProps<{ count: number }>();',
 		'<Child :count="NEW" />',
 	),
 	form(
 		':count, defineProps',
 		importChild + 'defineProps<{ |count: number }>();',
-		'<Child :count />',
+		'<Child :|count />',
 		importChild + 'defineProps<{ NEW: number }>();',
 		'<Child :count="NEW" />',
 	),
 	form(
 		'{ count }, defineProps',
 		'defineProps<{ |count: number }>();',
-		'{{ { count } }}',
+		'{{ { |count } }}',
 		'defineProps<{ NEW: number }>();',
 		'{{ { count: NEW } }}',
 	),
 	form(
 		':count, defineModel',
 		importChild + 'const |count = defineModel<number>();',
-		'<Child :count />',
+		'<Child :|count />',
 		importChild + 'const NEW = defineModel<number>();',
 		'<Child :count="NEW" />',
 	),
 	form(
 		'{ count }, defineModel',
 		'const |count = defineModel<number>();',
-		'{{ { count } }}',
+		'{{ { |count } }}',
 		'const NEW = defineModel<number>();',
 		'{{ { count: NEW } }}',
 	),
 	form(
 		':count, import',
 		importChild + "import { |count } from './c';",
-		'<Child :count />',
+		'<Child :|count />',
 		importChild + "import { count as NEW } from './c';",
 		'<Child :count="NEW" />',
 	),
 	form(
 		':count, v-if narrowed',
 		importChild + importRef + 'const |count = ref<number>();',
-		'<Child v-if="|count" :count />',
+		'<Child v-if="|count" :|count />',
 		importChild + importRef + 'const NEW = ref<number>();',
 		'<Child v-if="NEW" :count="NEW" />',
 	),
 	form(
 		'{ count }, v-if narrowed',
 		importRef + 'const |count = ref<number>();',
-		'<p v-if="|count">{{ { count } }}</p>',
+		'<p v-if="|count">{{ { |count } }}</p>',
 		importRef + 'const NEW = ref<number>();',
 		'<p v-if="NEW">{{ { count: NEW } }}</p>',
 	),
 	form(
 		':count, v-for local',
 		importChild,
-		'<Child v-for="|count in 3" :count />',
+		'<Child v-for="|count in 3" :|count />',
 		importChild,
 		'<Child v-for="NEW in 3" :count="NEW" />',
 	),
@@ -180,37 +180,37 @@ const forms: Form[] = [
 	form(
 		'v-for destructuring + :id + { id }',
 		'const list = [{ id: 1 }];',
-		'<p v-for="{ |id } in list" :id>{{ { |id } }}</p>',
+		'<p v-for="{ |id } in list" :|id>{{ { |id } }}</p>',
 		'const list = [{ id: 1 }];',
 		'<p v-for="{ id: NEW } in list" :id="NEW">{{ { id: NEW } }}</p>',
 	),
 	form(
 		'slot props + :count + { item }',
 		importChild,
-		'<Child><template #default="{ |item }">{{ |item }}<p :item>{{ { |item } }}</p></template></Child>',
+		'<Child><template #default="{ |item }">{{ |item }}<p :|item>{{ { |item } }}</p></template></Child>',
 		importChild,
 		'<Child><template #default="{ item: NEW }">{{ NEW }}<p :item="NEW">{{ { item: NEW } }}</p></template></Child>',
 	),
 	form(
 		'{ count }, ref',
 		importRef + 'const |count = ref(0);',
-		'{{ { count } }}',
+		'{{ { |count } }}',
 		importRef + 'const NEW = ref(0);',
 		'{{ { count: NEW } }}',
 	),
-	form('{ count }, const', 'const |count = 0;', '{{ { count } }}', 'const NEW = 0;', '{{ { count: NEW } }}'),
-	form('{ count }, let', 'let |count = 0;', '{{ { count } }}', 'let NEW = 0;', '{{ { count: NEW } }}'),
+	form('{ count }, const', 'const |count = 0;', '{{ { |count } }}', 'const NEW = 0;', '{{ { count: NEW } }}'),
+	form('{ count }, let', 'let |count = 0;', '{{ { |count } }}', 'let NEW = 0;', '{{ { count: NEW } }}'),
 	form(
 		'{ count }, function argument',
 		declareFn + importRef + 'const |count = ref(0);',
-		'{{ fn({ count }) }}',
+		'{{ fn({ |count }) }}',
 		declareFn + importRef + 'const NEW = ref(0);',
 		'{{ fn({ count: NEW }) }}',
 	),
 	form(
 		':class="{ foo }"',
 		importRef + 'const |foo = ref(true);',
-		'<p :class="{ foo }" />',
+		'<p :class="{ |foo }" />',
 		importRef + 'const NEW = ref(true);',
 		'<p :class="{ foo: NEW }" />',
 		'<style scoped>\n.foo { }\n</style>\n',
@@ -218,7 +218,7 @@ const forms: Form[] = [
 	form(
 		':style="{ color }" and v-bind() in style',
 		importRef + "const |color = ref('');",
-		'<p :style="{ color }" />',
+		'<p :style="{ |color }" />',
 		importRef + "const NEW = ref('');",
 		'<p :style="{ color: NEW }" />',
 		'<style>\np { color: v-bind(|color); }\n</style>\n',
@@ -227,21 +227,21 @@ const forms: Form[] = [
 	form(
 		'v-bind="{ count }"',
 		importChild + importRef + 'const |count = ref(0);',
-		'<Child v-bind="{ count }" />',
+		'<Child v-bind="{ |count }" />',
 		importChild + importRef + 'const NEW = ref(0);',
 		'<Child v-bind="{ count: NEW }" />',
 	),
 	form(
 		'handler, inline',
 		declareFn + importRef + 'const |count = ref(0);',
-		'<p @click="fn({ count })" />',
+		'<p @click="fn({ |count })" />',
 		declareFn + importRef + 'const NEW = ref(0);',
 		'<p @click="fn({ count: NEW })" />',
 	),
 	form(
 		'handler, function',
 		declareFn + importRef + 'const |count = ref(0);',
-		'<p @click="() => fn({ count })" />',
+		'<p @click="() => fn({ |count })" />',
 		declareFn + importRef + 'const NEW = ref(0);',
 		'<p @click="() => fn({ count: NEW })" />',
 	),
@@ -262,35 +262,35 @@ const forms: Form[] = [
 	form(
 		'handler, destructuring assignment',
 		importRef + 'const |count = ref(0); const o = { count: 1 };',
-		'<p @click="({ count } = o)" />',
+		'<p @click="({ |count } = o)" />',
 		importRef + 'const NEW = ref(0); const o = { count: 1 };',
 		'<p @click="({ count: NEW } = o)" />',
 	),
 	form(
 		'slot outlet <slot :item>',
 		importRef + 'const |item = ref(0);',
-		'<slot :item />',
+		'<slot :|item />',
 		importRef + 'const NEW = ref(0);',
 		'<slot :item="NEW" />',
 	),
 	form(
 		'<slot :name>',
 		importRef + "const |name = ref<'a'>('a');",
-		'<slot :name />',
+		'<slot :|name />',
 		importRef + "const NEW = ref<'a'>('a');",
 		'<slot :name="NEW" />',
 	),
 	form(
 		'<component :is>',
 		importChild + 'const |is = Child;',
-		'<component :is />',
+		'<component :|is />',
 		importChild + 'const NEW = Child;',
 		'<component :is="NEW" />',
 	),
 	form(
 		':key',
 		importRef + 'const |key = ref(0);',
-		'<p :key />',
+		'<p :|key />',
 		importRef + 'const NEW = ref(0);',
 		'<p :key="NEW" />',
 	),
@@ -423,7 +423,7 @@ const forms: Form[] = [
 		files: {
 			'foo.vue': child,
 			'fixture.vue':
-				`<script lang="ts">\nimport Child from './foo.vue';\nexport default { components: { Child }, setup() { const x = 1; return { |count: x }; } };\n</script>\n<template>\n<Child :count />{{ { count } }}{{ |count }}\n</template>\n`,
+				`<script lang="ts">\nimport Child from './foo.vue';\nexport default { components: { Child }, setup() { const x = 1; return { |count: x }; } };\n</script>\n<template>\n<Child :|count />{{ { count } }}{{ |count }}\n</template>\n`,
 		},
 		renamed: {
 			'foo.vue': child,
@@ -459,10 +459,30 @@ const forms: Form[] = [
 		},
 	},
 	{
+		// as from a use in a script: the module keeps the name that it exports
+		name: 'an import, from the file that imports it',
+		files: {
+			'constants.ts': 'export const count = 1;',
+			'foo.vue': child,
+			'fixture.vue': sfc(
+				importChild + "import { |count } from './constants';\n|count;",
+				'<Child :|count />{{ { |count } }}{{ |count }}',
+			),
+		},
+		renamed: {
+			'constants.ts': 'export const count = 1;',
+			'foo.vue': child,
+			'fixture.vue': sfc(
+				importChild + "import { count as NEW } from './constants';\nNEW;",
+				'<Child :count="NEW" />{{ { count: NEW } }}{{ NEW }}',
+			),
+		},
+	},
+	{
 		name: 'JS, :count and { count }',
 		files: {
 			'foo.vue': child,
-			'fixture.vue': sfc(importChild + importRef + 'const |count = ref(0);', '<Child :count />{{ { count } }}')
+			'fixture.vue': sfc(importChild + importRef + 'const |count = ref(0);', '<Child :|count />{{ { |count } }}')
 				.replace(' lang="ts"', ''),
 		},
 		renamed: {
@@ -478,7 +498,7 @@ const forms: Form[] = [
 			'foo.vue': child,
 			'fixture.vue': `<script setup lang="ts">\n${
 				importChild + importRef
-			}const |count = ref(0);\n</script>\n<template lang="pug">\nChild(:count)\np {{ { count } }}\n</template>\n`,
+			}const |count = ref(0);\n</script>\n<template lang="pug">\nChild(:|count)\np {{ { |count } }}\n</template>\n`,
 		},
 		renamed: {
 			'foo.vue': child,
@@ -506,18 +526,96 @@ for (const { name, directory = 'tsconfigProject', files, renamed } of forms) {
 				for (const [name, text] of Object.entries(files)) {
 					await open(`${directory}/${name}`, text.replaceAll('|', ''));
 				}
-				const changes = await rename(`${directory}/${fileName}`, parts.slice(0, i).join('').length);
+				const from = `${parts.slice(0, i).join('')}|${parts.slice(i).join('')}`;
+				const offset = parts.slice(0, i).join('').length;
+				// an editor asks both servers, in any order, and takes the first answer
+				const answers = await prepareRename(`${directory}/${fileName}`, offset);
+				assert.strictEqual([answers.typescript, answers.vue].filter(answer => answer.range).length, 1, from);
+				const changes = await rename(`${directory}/${fileName}`, offset);
 				const texts = Object.fromEntries(
 					openedDocuments.map((document): [string, string] => [
 						document.uri.slice(document.uri.lastIndexOf('/') + 1),
 						applyEdits(document, changes[document.uri] ?? []),
 					]).filter(([name]) => name in files),
 				);
-				assert.deepStrictEqual(texts, renamed, `from ${parts.slice(0, i).join('')}|${parts.slice(i).join('')}`);
+				assert.deepStrictEqual(texts, renamed, `from ${from}`);
 			}
 		}
 	});
 }
+
+test('the rename of a shorthand offers the name of the variable', async () => {
+	const { uri } = await open('tsconfigProject/fixture.vue', sfc('let fooBar = 1;', '<div :foo-bar />{{ { fooBar } }}'));
+	const text = openedDocuments.find(document => document.uri === uri)!.getText();
+	for (
+		const [offset, range, placeholder] of [
+			[text.indexOf('foo-bar'), '4:6-4:13', 'fooBar'],
+			[text.indexOf('foo-bar') + 'foo-bar'.length, '4:6-4:13', 'fooBar'],
+			[text.lastIndexOf('fooBar'), '4:21-4:27', 'fooBar'],
+		] as const
+	) {
+		const { typescript, vue } = await prepareRename('tsconfigProject/fixture.vue', offset);
+		// an empty message makes VS Code drop the rename and ask no other server
+		assert.ok(typescript.refused);
+		assert.ok(vue.range);
+		assert.strictEqual(formatLocations({ uri, range: vue.range })[0], `tsconfigProject/fixture.vue:${range}`);
+		assert.strictEqual(vue.placeholder, placeholder);
+	}
+});
+
+for (
+	const [name, script, template, expected] of [
+		['a variable of TypeScript', '', '<p :|console />', /defined in the standard TypeScript library/],
+		[
+			'a prop of a library',
+			"import type { TransitionProps } from 'vue';\ndefineProps<TransitionProps>();",
+			'<p :|appear />',
+			/defined in a 'node_modules' folder/,
+		],
+		['a property of the instance', '', '{{ { |$attrs } }}', /defined in a 'node_modules' folder/],
+		['a name that is not declared', '', '<p :|missing />', undefined],
+	] as const
+) {
+	test(`the rename of a shorthand is refused: ${name}`, async () => {
+		const [before, after] = sfc(script, template).split('|') as [string, string];
+		await open('tsconfigProject/fixture.vue', before + after);
+		const { typescript, vue } = await prepareRename('tsconfigProject/fixture.vue', before.length);
+		assert.ok(typescript.refused);
+		if (expected) {
+			assert.match(vue.refused ?? '', expected);
+		}
+		else {
+			assert.deepStrictEqual(vue, {});
+		}
+	});
+}
+
+test('the rename of a shorthand starts at a use of a property that has no declaration to start at', async () => {
+	const options = (returned: string, use: string) =>
+		`<script lang="ts">\nexport default { setup() { const count = 1; ${returned} }, methods: { log() { ${use} } } };\n</script>\n`;
+	for (
+		const [returned, renamed] of [
+			['return { count };', 'return { NEW: count };'],
+			['return count ? { count: 1, a: 1 } : { count: 2 };', 'return count ? { NEW: 1, a: 1 } : { NEW: 2 };'],
+		] as const
+	) {
+		const [before, after] = `${options(returned, 'this.count')}<template><p :|count /></template>\n`.split('|') as [
+			string,
+			string,
+		];
+		const document = await open('tsconfigProject/fixture.vue', before + after);
+		const changes = await rename('tsconfigProject/fixture.vue', before.length);
+		assert.strictEqual(
+			applyEdits(document, changes[document.uri]!),
+			`${options(renamed, 'this.NEW')}<template><p :count="NEW" /></template>\n`,
+		);
+
+		const unused = `${options(returned, '')}<template><p :count /></template>\n`;
+		await open('tsconfigProject/fixture.vue', unused);
+		const { vue } = await prepareRename('tsconfigProject/fixture.vue', unused.indexOf(':count /') + 1);
+		assert.match(vue.refused ?? '', /finds no name to start at/);
+	}
+});
 
 // TypeScript decides what is renamed and where, also in the files that the editor has not opened.
 for (
@@ -616,6 +714,30 @@ async function openDocument(uri: string, languageId: string, text: string) {
 	const index = openedDocuments.findIndex(opened => opened.uri === document.uri);
 	openedDocuments.splice(index < 0 ? openedDocuments.length : index, 1, document);
 	return document;
+}
+
+/** What a server renames, or the message for the user; empty when the server leaves the name to another one. */
+interface PreparedRename {
+	range?: Range;
+	placeholder?: string;
+	refused?: string;
+}
+
+/** What the two servers answer an editor. */
+async function prepareRename(fileName: string, offset: number) {
+	const uri = URI.file(`${testWorkspacePath}/${fileName}`).toString();
+	const document = openedDocuments.find(document => document.uri === uri)!;
+	const params = { textDocument: { uri }, position: document.positionAt(offset) };
+	const server = await getLanguageServer();
+	const settle = (answer: Promise<{ range: Range; placeholder: string } | null>): Promise<PreparedRename> =>
+		answer.then(
+			result => result ? { range: result.range, placeholder: result.placeholder } : {},
+			(error: Error) => ({ refused: error.message }),
+		);
+	return {
+		typescript: await settle(server.typescript('textDocument/prepareRename', params)),
+		vue: await settle(server.vueserver.connection.sendRequest('vue/shorthandRenameStart', params)),
+	};
 }
 
 async function rename(fileName: string, offset: number) {

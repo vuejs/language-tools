@@ -85,7 +85,7 @@ export function* generateInterpolation(
 		}
 		const marker = isShorthand ? { ...identifierFeatures, kind: SpanMapKind.Atom } : identifierFeatures;
 
-		const codes: TsPiece[] = isShorthand ? [mapped(name, block, start + offset, marker), `: `] : [];
+		const codes: TsPiece[] = isShorthand ? [accessEdge, mapped(name, block, start + offset, marker), `: `] : [];
 		codes.push(...generateIdentifier(
 			options,
 			ctx,
@@ -187,6 +187,8 @@ interface IdentifierOptions {
 /**
  * The code between an access and the code around it, on each side where the access does not end with the name: the
  * code around a reference maps up to the name, and the host asks at its end too, which is not next to the access then.
+ * The same goes for the key of a shorthand, at which a rename that starts there would fail without a message, so that
+ * the editor asks no other server.
  */
 const accessEdge = ` `;
 
