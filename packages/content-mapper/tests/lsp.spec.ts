@@ -39,6 +39,7 @@ const generic = new LspDocument(path.join(workspace, 'Generic.vue'));
 const dynamicArgument = new LspDocument(path.join(workspace, 'DynamicArgument.vue'));
 const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
 const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vue'));
+const blankInterpolation = new LspDocument(path.join(workspace, 'BlankInterpolation.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -74,6 +75,7 @@ const documents = [
 	dynamicArgument,
 	vForSource,
 	blankExpression,
+	blankInterpolation,
 ];
 
 let server: LspServer;
@@ -627,4 +629,12 @@ test('a missing name after blanks reports at the end of the blanks', async () =>
 		report.items.map(diagnostic => `${blankExpression.describe(diagnostic.range)}: ${diagnostic.code}`).sort(),
 		['5:13 : 1003', '6:12 : 1003', '7:15 : 1003', '8:26 : 1003'],
 	);
+});
+
+// Vue renders an interpolation of blanks as nothing: it is no error, and it still completes like an access being typed.
+test('a blank interpolation reports nothing', async () => {
+	const report: { items: unknown[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: blankInterpolation.uri },
+	});
+	assert.deepStrictEqual(report.items, []);
 });

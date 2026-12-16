@@ -70,7 +70,10 @@ export function* generateTemplateChild(
 			content,
 			start,
 			`(`,
-			`)${endOfLine}`,
+			// Vue renders an interpolation of blanks as nothing. Its code is the access of the name that it misses,
+			// which ends after the blanks; `constructor`, which resolves on any object, completes that access as one
+			// being typed there.
+			`${content.trim() ? '' : 'constructor'})${endOfLine}`,
 		);
 	}
 	else if (node.type === CompilerDOM.NodeTypes.IF) {
