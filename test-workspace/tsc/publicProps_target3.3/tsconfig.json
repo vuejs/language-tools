@@ -1,0 +1,18 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"include": ["**/*"],
+	"compilerOptions": {
+		"checkJs": true
+	},
+	"contentMappers": [
+		{
+			"package": "@vue/content-mapper",
+			"extensions": [".vue"],
+			"options": {
+				"languageFeatures": false,
+				"target": 3.3,
+				"jsxSlots": true
+			}
+		}
+	]
+}

@@ -189,7 +189,7 @@ export function* generateGeneric(
 
 	yield* body;
 
-	const propTypes = getPublicPropTypes(options, ctx);
+	const propTypes = getPublicPropTypes(options);
 	const emitTypes = getComponentEmits(options).functions;
 	const { vueCompilerOptions, scriptLang } = options;
 
@@ -317,6 +317,7 @@ export function* generateSetupFunction(
 	}
 	yield* options.slots.setupBody;
 	yield* generatePluginTypes(options);
+	yield* generateChildrenProp(options, ctx);
 	yield* body;
 
 	if (output) {
@@ -587,12 +588,27 @@ function getPluginPropTypes({ slots }: ScriptCodegenOptions): (readonly TsCode[]
  * The types of the public props of a script setup component, which the one place that reads them intersects: the
  * result of setup of a generic component, or the props option of any other.
  */
-export function getPublicPropTypes(options: ScriptCodegenOptions, ctx: ScriptCodegenContext): string[] {
-	const slotsType = getSlotsType(options);
+export function getPublicPropTypes(options: ScriptCodegenOptions): string[] {
 	return [
-		...options.vueCompilerOptions.jsxSlots && slotsType ? [ctx.localTypes.PropsChildren(slotsType)] : [],
+		...getChildrenSlotsType(options) !== undefined ? [typeAliasRef(names.ChildrenProp, options.scriptLang)] : [],
 		...getComponentProps(options).types,
 	];
+}
+
+/** The slots that a component takes as its JSX children, with `jsxSlots`. */
+function getChildrenSlotsType(options: ScriptCodegenOptions): string | undefined {
+	return options.vueCompilerOptions.jsxSlots ? getSlotsType(options) : undefined;
+}
+
+// a name, as a declaration file prints the type at each place that reads it, and the slots that the template gives by
+// their structure
+function* generateChildrenProp(options: ScriptCodegenOptions, ctx: ScriptCodegenContext): Generator<string> {
+	const slotsType = getChildrenSlotsType(options);
+	if (slotsType !== undefined) {
+		yield* generateTypeAlias(names.ChildrenProp, options.scriptLang, function*() {
+			yield ctx.localTypes.PropsChildren(slotsType);
+		});
+	}
 }
 
 /** The types of what a script setup component exposes, which the codegen plugins add to. */

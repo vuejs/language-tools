@@ -103,7 +103,7 @@ function* generatePropsOption(
 ): Generator<TsCode> {
 	const props = getComponentProps(options);
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !props.runtime.length
-		? [...generateTypePropsOption(options, ctx)]
+		? [...generateTypePropsOption(options)]
 		: [];
 
 	// the instance type of a component gives the props that have defaults through the runtime option, also next to
@@ -124,11 +124,8 @@ function* generatePropsOption(
 	}
 }
 
-function* generateTypePropsOption(
-	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
-): Generator<string> {
-	const types = getPublicPropTypes(options, ctx);
+function* generateTypePropsOption(options: ScriptCodegenOptions): Generator<string> {
+	const types = getPublicPropTypes(options);
 	if (types.length) {
 		yield asType(types.join(` & `), options.scriptLang);
 	}
@@ -142,7 +139,7 @@ function* generateRuntimePropsOption(
 ): Generator<string | readonly TsCode[]> {
 	// the runtime options alone type the props of a 3.6 component, but not the props of types
 	const publicTypes = !hasTypeProps && (options.vueCompilerOptions.target < 3.6 || (types.length && runtime.length))
-		? getPublicPropTypes(options, ctx)
+		? getPublicPropTypes(options)
 		: [];
 	if (publicTypes.length) {
 		yield asType(ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)), options.scriptLang);

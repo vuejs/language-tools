@@ -854,6 +854,9 @@
 			"path": "./propDefaults_target3.5/tsconfig.json"
 		},
 		{
+			"path": "./publicProps_target3.3/tsconfig.json"
+		},
+		{
 			"path": "./pug/tsconfig.json"
 		},
 		{

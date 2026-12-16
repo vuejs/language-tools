@@ -13,6 +13,9 @@ defineDtsEmitTests('dts/jsx-slots', [], emitted => {
 	const text = emitted.get('template-ref.d.vue.ts')!;
 	assert.ok(text.includes('container: HTMLDivElement;'));
 	assert.ok(!text.includes('__VLS_Elements'));
+	// the children prop of `jsxSlots` has a name: without it, the declaration prints the slots that the template gives
+	// at each place that reads the props, besides the template types and `SlotsType`
+	assert.strictEqual(emitted.get('template-slots.d.vue.ts')!.match(/header\?:/g)?.length, 2);
 });
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
 	// the codegen of a JS component declares only what its `lang="ts"` twin declares; JavaScript has no type alias, so

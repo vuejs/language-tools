@@ -26,6 +26,7 @@ const raw = {
 	LocalComponents: '',
 	LocalDirectives: '',
 	BuiltInDirectives: '',
+	ChildrenProp: '',
 	PluginEmits: '',
 	PluginProps: '',
 	Scope: '',
