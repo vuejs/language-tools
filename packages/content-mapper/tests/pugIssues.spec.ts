@@ -58,6 +58,8 @@ describe('pug issues', () => {
 		['#5921', []],
 		['#5922', []],
 		['#5970', []],
+		// a mixin is checked in the scope of its call
+		['#6369', ['2:28 TS2339']],
 	]);
 	for (const [issue, codes] of expected) {
 		test(issue, () => {

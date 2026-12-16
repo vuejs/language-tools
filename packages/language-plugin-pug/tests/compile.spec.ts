@@ -185,19 +185,22 @@ function toString(pieces: CompileResult['pieces'], pug: string) {
 	);
 }
 
-// Open v4 bug (owner: muggle-pug): a mixin is compiled where it is defined and a call compiles to nothing, so the
-// body is not checked in the scope of its call (#6369).
+// #6369: a mixin is compiled where it is called, so its body is checked in the scope of the call
 describe('mixins', () => {
-	it('expands a mixin where it is called', { expectFailure: true }, () => {
+	it('expands a mixin where it is called', () => {
 		const { ast, errors } = compile(
 			'mixin row\n  span {{ item }}\n\ndiv\n  template(v-for="item in items")\n    +row\n',
 		);
 		assert.deepStrictEqual(errors, []);
 		// the definition itself is not emitted, only the expansion inside the loop
-		assert.strictEqual(shape(ast), '<div><template v-for="item in items"><span>{{item}}</span></template></div>');
+		assert.strictEqual(shape(ast), '<div>[v-for="items"]<template><span>{{item}}</span></template></div>');
+		assert.strictEqual(
+			shape(ast),
+			shape(compile('div\n  template(v-for="item in items")\n    span {{ item }}\n').ast),
+		);
 	});
 
-	it('expands a mixin once per call', { expectFailure: true }, () => {
+	it('expands a mixin once per call', () => {
 		assert.strictEqual(
 			shape(compile('mixin row\n  span a\n\ndiv\n  +row\n  +row\n').ast),
 			'<div><span>a</span><span>a</span></div>',
@@ -208,13 +211,13 @@ describe('mixins', () => {
 		assert.strictEqual(shape(compile('mixin row\n  span {{ item }}\n').ast), '<span>{{item}}</span>');
 	});
 
-	it('places the block of a call where the mixin uses `block`', { expectFailure: true }, () => {
+	it('places the block of a call where the mixin uses `block`', () => {
 		const { ast, errors } = compile('mixin card\n  section\n    block\n\ndiv\n  +card\n    span {{ item }}\n');
 		assert.deepStrictEqual(errors, []);
 		assert.strictEqual(shape(ast), '<div><section><span>{{item}}</span></section></div>');
 	});
 
-	it('does not expand a recursive mixin forever', { expectFailure: true }, () => {
+	it('does not expand a recursive mixin forever', () => {
 		const { ast, errors } = compile('mixin tree\n  li\n    +tree\n\nul\n  +tree\n');
 		assert.deepStrictEqual(errors, []);
 		assert.strictEqual(shape(ast), '<ul><li></li></ul>');

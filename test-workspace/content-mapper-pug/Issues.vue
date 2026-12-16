@@ -104,4 +104,15 @@ span(
   ]`
 )
 //- #5970 end
+
+//- #6369
+mixin row6369
+  p {{ n.toFixed() }} {{ n.wrong }}
+mixin cell6369
+  p {{ slotValue.length }}
+div(v-for="n in 3")
+  +row6369
+Child(msg="a" v-slot="{ slotValue }")
+  +cell6369
+//- #6369 end
 </template>

@@ -141,8 +141,8 @@ importers:
   packages/language-plugin-pug:
     dependencies:
       muggle-pug:
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.2.0
+        version: 0.2.0
     devDependencies:
       '@types/node':
         specifier: ^26.0.1
@@ -1350,6 +1350,10 @@ packages:
     resolution: {integrity: sha512-YA7LTVUWYr0M9W9J/SFC1iLo/XDPKR2uX2MWMxq39cWdtuTaTrkG7QpWNE6vP4dPQ/UKy5pXE7L1uBfJGysVaw==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
+  muggle-pug@0.2.0:
+    resolution: {integrity: sha512-3aU9/IgTELO8yTymVlTk3V0SeluZsuuxi952g/J1gMuRBCITumPZtQ4grrB6Fk3h8L079N42v4sCwnD8tHaCLA==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+
   muggle-string@1.0.6:
     resolution: {integrity: sha512-kB/+YLCZXJP3ippQ1c3NG376og/Qz+pfojyYHKFQYf+2b43HJwGDy9tEY3HQfeAcrwqiuYg/Oe1ICQeNSviDTw==}
     engines: {node: '>=12'}
@@ -2367,6 +2371,12 @@ snapshots:
   ms@2.1.3: {}
 
   muggle-pug@0.1.0:
+    dependencies:
+      muggle-string: 1.0.6
+      pug-lexer: 5.0.1
+      pug-parser: 6.0.0
+
+  muggle-pug@0.2.0:
     dependencies:
       muggle-string: 1.0.6
       pug-lexer: 5.0.1

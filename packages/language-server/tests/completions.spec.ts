@@ -957,6 +957,8 @@ function cfg(o: { alpha: number }) { return o; }
 			['Child(v-slot="{ row }") {{ r| }}', ['typeof', 'row', 'unused']],
 			['p {{ cfg({ al| }) }}', ['alpha', 'unused']],
 			['p(:style="{ col| }")', ['color?', 'unused']],
+			// the body of a mixin is in the scope of its first call
+			['mixin row\n  b {{ i| }}\nul\n  li(v-for="item in list")\n    +row\n+row', ['typeof', 'item', 'unused']],
 		] as const
 	) {
 		const labels = await complete(template);
