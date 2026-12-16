@@ -13,8 +13,10 @@ async function generateNames() {
 
 	for (
 		const [region, declarationRE] of /** @type {const} */ ([
-			['template helper types', /^\ttype __VLS_(\w+)/gm],
-			// the members of `__VLS_helpers`
+			['global template helper types', /^\ttype __VLS_(\w+)/gm],
+			// the types of `__VLS_helpers`
+			['template helper types', /^\t\ttype __VLS_(\w+)/gm],
+			// its values
 			['template helper values', /^\t\t(?:const|function) (\w+)/gm],
 		])
 	) {

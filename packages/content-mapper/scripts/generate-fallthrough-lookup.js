@@ -2,23 +2,25 @@
 const { readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-// The types of `// #region fallthrough lookup` in `types/template-helpers.d.ts` are written once, there. A generic
+// The types of the `// #region fallthrough lookup` regions in `types/template-helpers.d.ts` are written once, there. A generic
 // component uses them in its own signature, which a declaration file prints, so it declares them as local types of
-// its file. This writes that copy: the same text, every name of the region given the suffix `Local`.
+// its file. This writes that copy: the same text, every name of the regions given the suffix `Local`.
 //
 // `node scripts/generate-fallthrough-lookup.js` writes the file; with `--check` it only fails when the file is stale.
 
 const typePath = join(__dirname, '../types/template-helpers.d.ts');
 const outPath = join(__dirname, '../lib/codegen/script/fallthroughLookup.ts');
 
-const region = /\/\/ #region fallthrough lookup\n(.*?)\n\t\/\/ #endregion/s.exec(readFileSync(typePath, 'utf-8'));
-if (!region) {
+const regions = [
+	...readFileSync(typePath, 'utf-8').matchAll(/\/\/ #region fallthrough lookup\n(.*?)\n\t+\/\/ #endregion/gs),
+];
+if (!regions.length) {
 	throw new Error(`no "#region fallthrough lookup" in ${typePath}`);
 }
 
 /** @type {[name: string, text: string][]} */
 const types = [];
-for (const line of region[1].split('\n')) {
+for (const line of regions.flatMap(region => region[1].split('\n'))) {
 	const text = line.trim();
 	if (!text || text.startsWith('//')) {
 		continue;
@@ -53,7 +55,7 @@ ${
 
 if (process.argv.includes('--check')) {
 	if (readFileSync(outPath, 'utf-8') !== output) {
-		console.error(`${outPath} is not what the region of ${typePath} gives: run "npm run generate-fallthrough-lookup"`);
+		console.error(`${outPath} is not what the regions of ${typePath} give: run "npm run generate-fallthrough-lookup"`);
 		process.exit(1);
 	}
 }

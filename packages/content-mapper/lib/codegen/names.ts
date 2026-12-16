@@ -28,7 +28,6 @@ const raw = {
 	Fallthrough: '',
 	GlobalComponents: '',
 	LocalComponents: '',
-	BuiltInDirectives: '',
 	ChildrenProp: '',
 	PluginEmits: '',
 	PluginProps: '',
@@ -37,9 +36,18 @@ const raw = {
 	SetupResult: '',
 	StyleScopedClasses: '',
 
+	// #region global template helper types
+	FtForm: '',
+	PrettifyGlobal: '',
+	// #endregion
+};
+
+/** The types of `__VLS_helpers`. */
+const helperTypes = {
 	// #region template helper types
 	AsFunctionalComponent: '',
 	Attrs: '',
+	BuiltInDirectives: '',
 	Constructable: '',
 	ConstructorOverloads: '',
 	DeclaresAttrs: '',
@@ -51,7 +59,6 @@ const raw = {
 	FtGiven: '',
 	FtGivenSelf: '',
 	FtNeeds: '',
-	FtForm: '',
 	FtGivenForms: '',
 	FtTarget: '',
 	ElementsComponent: '',
@@ -76,7 +83,6 @@ const raw = {
 	OverloadUnion: '',
 	OverloadUnionInner: '',
 	PickNotAny: '',
-	PrettifyGlobal: '',
 	ResolveAssets: '',
 	ResolveComponentName: '',
 	ResolveEmits: '',
@@ -90,7 +96,7 @@ const raw = {
 	// #endregion
 };
 
-/** The members of `__VLS_helpers`. */
+/** The values of `__VLS_helpers`. */
 const helpers = {
 	// #region template helper values
 	asDefaultFactory: '',
@@ -116,8 +122,9 @@ const helpers = {
 
 export const names = Object.fromEntries([
 	...Object.keys(raw).map(key => [key, `__VLS_${key}`]),
+	...Object.keys(helperTypes).map(key => [key, `__VLS_helpers.__VLS_${key}`]),
 	...Object.keys(helpers).map(key => [key, `__VLS_helpers.${key}`]),
-]) as typeof raw & typeof helpers;
+]) as typeof raw & typeof helperTypes & typeof helpers;
 
 /**
  * The names of the identifiers that the codegen plugins of a file declare, for each plugin: `__VLS_<hint>`, or that

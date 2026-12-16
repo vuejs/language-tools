@@ -109,6 +109,9 @@ test('no generated code names what is not declared, and no helper type has an er
 			if (
 				/error TS\d+: (?:Cannot find name(?:space)? |Property |)'__VLS_\w+'(?: does not exist| refers to| only refers to|\.)/
 					.test(line)
+				// a name that `__VLS_helpers` does not declare: a type, then a value
+				|| /error TS\d+: (?:(?:Namespace )?'[^']*__VLS_helpers' has no exported member|.* on type 'typeof __VLS_helpers')/
+					.test(line)
 			) {
 				return true;
 			}
