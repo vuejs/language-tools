@@ -310,23 +310,30 @@ export function createTemplateCodegenContext(
 		}
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
+		// The completion of a member lists the members of the scope whatever its name, so the edge of each identifier
+		// maps beside `constructor`, which resolves on any object without being listed, instead of a name the scope may
+		// not have. A missing name is being typed anywhere in the blanks before it, whose offsets all map to one member:
+		// that of the first identifier, so that they add no code, or else one of their own.
+		const missing: TsCode[] = [];
+		for (const [{ block, blanks }, features] of completionMembers) {
+			for (const offset of blanks ?? []) {
+				missing.push(mapped(``, block, offset, features!));
+			}
+		}
 		for (const [{ name, block, offset, sourceName }, features] of completionMembers) {
-			// The completion of a member lists the members of the scope whatever its name, so the edge of each
-			// identifier maps beside `constructor`, which resolves on any object without being listed, instead of a
-			// name the scope may not have. A missing name is being typed anywhere in the blanks before it, which
-			// TypeScript takes between the `.` and `constructor` as well: they map whole, with the end after them, and a
-			// line break ends a line comment that ends them.
 			if (!name) {
-				ends.push(
-					`${names.scope}.`,
-					...sourceName ? [mapped(sourceName, block, offset, features!)] : [],
-					mapped(``, block, offset + sourceName.length, features!),
-					`${newLine}constructor,`,
-				);
 				continue;
 			}
-			ends.push(`${names.scope}.constructor`, mapped(``, block, offset + sourceName.length, features!), `,`);
+			ends.push(
+				`${names.scope}.constructor`,
+				mapped(``, block, offset + sourceName.length, features!),
+				...missing.splice(0),
+				`,`,
+			);
 			starts.push(`${names.scope}.`, mapped(``, block, offset, features!), `constructor,`);
+		}
+		if (missing.length) {
+			ends.push(`${names.scope}.constructor`, ...missing, `,`);
 		}
 		// each list reads the scope it declares, so one with no member declares none
 		const withScope = (codes: TsCode[]): TsCode[] =>
