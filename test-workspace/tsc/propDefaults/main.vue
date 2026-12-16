@@ -4,6 +4,9 @@ import Destructure from './destructure.vue';
 import DestructureRuntime from './destructure-runtime.vue';
 import Js from './js.vue';
 import Model from './model.vue';
+import ModelMethod from './model-method.vue';
+import ModelMethodJs from './model-method-js.vue';
+import ModelMethodProps from './model-method-props.vue';
 import ModelRuntimeProps from './model-runtime-props.vue';
 import WithDefaults from './with-defaults.vue';
 
@@ -20,6 +23,13 @@ exactType({} as InstanceType<typeof DestructureRuntime>['d'], {} as number | und
 exactType({} as InstanceType<typeof Model>['modelValue'], {} as number);
 exactType({} as InstanceType<typeof Model>['fooBar'], {} as string);
 exactType({} as InstanceType<typeof Model>['o'], {} as number | undefined);
+exactType({} as InstanceType<typeof ModelMethod>['modelValue'], {} as number);
+exactType({} as InstanceType<typeof ModelMethod>['destructured'], {} as number);
+exactType({} as InstanceType<typeof ModelMethod>['fn'], {} as () => void);
+exactType({} as InstanceType<typeof ModelMethodJs>['modelValue'], {} as number);
+exactType({} as InstanceType<typeof ModelMethodJs>['items'], {} as unknown[]);
+exactType({} as InstanceType<typeof ModelMethodProps>['delayed'], {} as Promise<string>);
+exactType({} as InstanceType<typeof ModelMethodProps>['bar'], {} as string);
 exactType({} as InstanceType<typeof ModelRuntimeProps>['a'], {} as number | undefined);
 exactType({} as InstanceType<typeof ModelRuntimeProps>['modelValue'], {} as number);
 exactType({} as InstanceType<typeof ModelRuntimeProps>['o'], {} as number | undefined);
@@ -34,6 +44,13 @@ exactType({} as InstanceType<typeof Js>['modelValue'], {} as number);
 	<Destructure />
 	<DestructureRuntime />
 	<Model />
+	<ModelMethod @update:model-value="value => exactType(value, {} as number)"
+		@update:destructured="value => exactType(value, {} as number)"
+		@update:fn="value => exactType(value, {} as () => void)" />
+	<ModelMethodJs :inferred="[1, 2]" @update:model-value="value => exactType(value, {} as number)"
+		@update:items="value => exactType(value, {} as unknown[])" />
+	<ModelMethodProps foo="x" @update:delayed="value => exactType(value, {} as Promise<string>)"
+		@update:bar="value => exactType(value, {} as string)" />
 	<ModelRuntimeProps />
 	<Js />
 </template>

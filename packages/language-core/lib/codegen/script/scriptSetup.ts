@@ -563,7 +563,7 @@ function* generatePropDefaults(
 		yield `void ${names.defaults}${endOfLine}`;
 		defaults.push(`typeof ${names.defaults}`);
 	}
-	if (defineModel.some(model => model.defaultValue)) {
+	if (defineModel.some(model => model.defaultValue || model.defaultMethod)) {
 		defaults.push(`typeof ${names.defaultModels}`);
 	}
 	if (defaults.length) {
@@ -646,6 +646,10 @@ function* generateModels(
 				},${newLine}`,
 			);
 		}
+		else if (defineModel.defaultMethod) {
+			// WithDefaults only needs the key. Copying the method would lose contextual typing for its parameters.
+			defaultCodes.push(`'${propName}': {},${newLine}`);
+		}
 
 		propCodes.push(generateModelProp(options, scriptSetup, defineModel, propName, modelType));
 		emitCodes.push(generateModelEmit(defineModel, propName, modelType));
@@ -724,7 +728,7 @@ function* generateModelEmit(
 ): Generator<Code> {
 	yield `'update:${propName}': [value: `;
 	yield modelType;
-	if (!defineModel.required && !defineModel.defaultValue) {
+	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
 		yield ` | undefined`;
 	}
 	yield `]${endOfLine}`;
