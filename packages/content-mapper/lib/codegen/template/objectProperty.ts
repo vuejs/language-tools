@@ -1,5 +1,6 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { camelize } from '@vue/shared';
+import { scriptFeatures } from '../../mappings/features';
 import { getDynamicArgExpression } from '../../template/elements';
 import type { VueCodeMarker } from '../../types';
 import { names } from '../names';
@@ -36,12 +37,15 @@ export function* generateObjectProperty(
 	}
 }
 
-/** The computed key of a property named by a dynamic argument, like `:[name]` or `#[name]`. */
+/**
+ * The computed key of a property named by a dynamic argument, like `:[name]` or `#[name]`. The argument is an
+ * expression of the template, whatever the directive: it maps with the features of script code, as the expression of
+ * its value does, not with those of the name of a property.
+ */
 export function* generateDynamicObjectProperty(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	arg: CompilerDOM.SimpleExpressionNode,
-	features: VueCodeMarker,
 	shouldBeConstant = false,
 ): Generator<TsCode> {
 	if (shouldBeConstant) {
@@ -49,7 +53,7 @@ export function* generateDynamicObjectProperty(
 			options,
 			ctx,
 			options.template,
-			features,
+			{ features: scriptFeatures },
 			getDynamicArgExpression(arg),
 			arg.loc.start.offset + 1,
 			`[${names.tryAsConstant}(`,
@@ -61,7 +65,7 @@ export function* generateDynamicObjectProperty(
 			options,
 			ctx,
 			options.template,
-			features,
+			{ features: scriptFeatures },
 			`[${getDynamicArgExpression(arg)}]`,
 			arg.loc.start.offset,
 		);

@@ -36,6 +36,7 @@ const templateNarrowing = new LspDocument(path.join(workspace, 'TemplateNarrowin
 const folding = new LspDocument(path.join(workspace, 'Folding.vue'));
 const expose = new LspDocument(path.join(workspace, 'Expose.vue'));
 const generic = new LspDocument(path.join(workspace, 'Generic.vue'));
+const dynamicArgument = new LspDocument(path.join(workspace, 'DynamicArgument.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -68,6 +69,7 @@ const documents = [
 	folding,
 	expose,
 	generic,
+	dynamicArgument,
 ];
 
 let server: LspServer;
@@ -572,4 +574,14 @@ test('the type parameters of the `generic` attribute link the attribute and the 
 		position: declaration,
 	});
 	assert.match(hover.contents.value, /^\(type parameter\) T extends string in /);
+});
+
+// The dynamic argument of `v-bind` is an expression like the one of `v-on` or of a directive, not the name of a prop.
+test('the dynamic argument of v-bind completes as an expression', async () => {
+	const completion: any = await server.request('textDocument/completion', {
+		textDocument: { uri: dynamicArgument.uri },
+		position: dynamicArgument.at('[mission.', 0, '[mission.'.length),
+	});
+	const labels = (Array.isArray(completion) ? completion : completion?.items ?? []).map((item: any) => item.label);
+	assert.deepStrictEqual(labels, ['crew']);
 });

@@ -181,7 +181,7 @@ export function* generateElementProps(
 			);
 			writtenNames?.push(prop.arg && !staticArg ? undefined : propName);
 			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
-				yield* generateDynamicObjectProperty(options, ctx, prop.arg, features);
+				yield* generateDynamicObjectProperty(options, ctx, prop.arg);
 			}
 			else if (prop.arg) {
 				// the key of a same-name shorthand maps to the name its value maps to

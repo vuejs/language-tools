@@ -32,7 +32,7 @@ export function* generateVSlot(
 				);
 			}
 			else {
-				yield* generateDynamicObjectProperty(options, ctx, slotDir.arg, { features: scriptFeatures }, true);
+				yield* generateDynamicObjectProperty(options, ctx, slotDir.arg, true);
 			}
 		}
 		else {
