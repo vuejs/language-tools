@@ -470,7 +470,7 @@ export function getWrittenNameForms(writtenNames: (string | undefined)[]) {
 		if (hyphenated !== key && !/^on[^a-z]/.test(key)) {
 			forms.set(
 				hyphenated,
-				`${names.FtForm}<'${hyphenated}', ${JSON.stringify(key)}${hyphenated === name ? `` : ` | 1`}>`,
+				`Record<'${hyphenated}', '${key}'${hyphenated === name ? `` : ` | 1`}> & Record<'${key}', '${hyphenated}'>`,
 			);
 		}
 	}

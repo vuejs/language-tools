@@ -17,6 +17,7 @@ import * as vscode from 'vscode';
 import { config } from './config';
 import { createInferredContentMapperContributions, inferredContentMappers } from './contentMappers';
 import * as focusMode from './focusMode';
+import { getUserFormatSettings } from './formatSettings';
 import * as interpolationDecorators from './interpolationDecorators';
 import { restrictFormattingEditsToRange } from './rangeFormatting';
 import * as reactivityVisualization from './reactivityVisualization';
@@ -226,6 +227,20 @@ function launch(serverPath: string) {
 		{
 			middleware: {
 				...middleware,
+				workspace: {
+					async configuration(params, token, next) {
+						const values = await next(params, token);
+						return Array.isArray(values)
+							? params.items.map(({ section, scopeUri }, i) =>
+								section === 'js/ts.format'
+									? getUserFormatSettings(
+										vscode.workspace.getConfiguration(undefined, scopeUri ? vscode.Uri.parse(scopeUri) : undefined),
+									)
+									: values[i]
+							)
+							: values;
+					},
+				},
 				async resolveCodeAction(item, token, next) {
 					if (item.kind?.value === 'refactor.move.newFile.dumb' && config.codeActions.askNewComponentName) {
 						const inputName = await vscode.window.showInputBox({ value: (item as any).data.original.data.newName });

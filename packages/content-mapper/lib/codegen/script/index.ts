@@ -10,9 +10,10 @@ import { names } from '../names';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { asType, endOfLine, generateTypeAlias, newLine, typeAliasRef } from '../writers';
+import { asType, endOfLine, generateTypeAlias, isTsLang, newLine, typeAliasRef } from '../writers';
 import { type ComponentSlots, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
+import { generateLocalHelpers } from './localHelpers';
 import {
 	createScriptSetupCopies,
 	generateGeneric,
@@ -139,6 +140,9 @@ function generate(options: ScriptCodegenOptions) {
 	};
 	const slices = options.rewriteScripts(rewrites);
 	const codes = renderPluginSlices([...generateWorker(options, ctx, rewrites)], slices);
+	if (options.scriptSetup && isGeneric(options, options.scriptSetup) && isTsLang(options.scriptLang)) {
+		codes.push(...generateLocalHelpers(codes));
+	}
 	checkRendered(rewrites, slices);
 	return { ...ctx, codes };
 }

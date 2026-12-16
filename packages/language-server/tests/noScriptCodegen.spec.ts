@@ -102,19 +102,17 @@ const title = 'hello';
 	);
 });
 
-// Waits on the project-free syntactic API of TypeScript 7.1 `typescript/sync`, see `vue-typescript-syntactic`.
-test('closes the JSX tag of the script', { expectFailure: true }, async () => {
-	assert.strictEqual(
-		await requestAutoInsert(`<script setup lang="tsx">
+// The TypeScript extension of VS Code asks the TypeScript language server, and two answers would close the tag twice.
+test('leaves the JSX tag of the script to TypeScript', async () => {
+	assert.ok(
+		!await requestAutoInsert(`<script setup lang="tsx">
 const vnode = <div>|;
 </script>
 `),
-		'$0</div>',
 	);
 });
 
-// Waits on the project-free syntactic API of TypeScript 7.1 `typescript/sync`, see `vue-typescript-syntactic`.
-test('formats the script block', { expectFailure: true }, async () => {
+test('formats the script block', async () => {
 	const content = `<script setup lang="ts">
 function add(a: number) {
 const sum   =  a+1;
@@ -143,8 +141,7 @@ function add(a: number) {
 	}
 });
 
-// Waits on the project-free syntactic API of TypeScript 7.1 `typescript/sync`, see `vue-typescript-syntactic`.
-test('provides the folding ranges and outline of the script blocks', { expectFailure: true }, async () => {
+test('provides the outline of the script blocks', async () => {
 	const content = `<script lang="ts">
 export default {
 	name: 'App',
@@ -163,18 +160,9 @@ function add(a: number) {
 	const uri = URI.file(path.join(testWorkspacePath, 'templateScope', 'structure.vue')).toString();
 	await server.open(uri, 'vue', content);
 	try {
-		const foldingRanges = await server.vueserver.sendFoldingRangesRequest(uri);
-		// the script blocks and, in them, the object literal, the function and the if block
-		assert.deepStrictEqual(foldingRanges?.map(range => `${range.startLine}-${range.endLine}`).sort(), [
-			'0-3',
-			'1-2',
-			'6-11',
-			'7-10',
-			'8-9',
-		]);
 		const symbols = await server.vueserver.sendDocumentSymbolRequest(uri) as DocumentSymbol[] | null;
 		const toOutline = (symbol: DocumentSymbol): unknown[] => [symbol.name, ...symbol.children?.map(toOutline) ?? []];
-		assert.deepStrictEqual(symbols?.map(toOutline), [['script', ['default', ['name']]], ['script setup', ['add']]]);
+		assert.deepStrictEqual(symbols?.map(toOutline), [['script', ['name']], ['script setup', ['add']]]);
 	}
 	finally {
 		await server.close(uri);

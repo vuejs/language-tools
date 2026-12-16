@@ -578,7 +578,8 @@ describe('vue-component-meta', async () => {
 		});
 		assert.deepStrictEqual(declarations(meta.events), {
 			bar: [`generic/component.vue: (e: 'bar', data: number): void`],
-			'update:title': ['template-helpers.d.ts'],
+			// a `defineModel` writes no event: its signature is of a helper type, which a generic component declares itself
+			'update:title': [],
 		});
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: ['generic/component.vue: foo: number'],

@@ -68,6 +68,8 @@ export interface TypeScriptProject {
 export interface TypeScriptProjectResolver {
 	/** The TS 7.1 AST API and parser of the installation that the TypeScript language server runs. */
 	parser: CoreTypeScript;
+	/** The manifest of that installation. */
+	packageJsonPath: string;
 	/** The file's default project in the running TypeScript language server, or undefined when it has none for it. */
 	getProject(fileName: string): Promise<TypeScriptProject | undefined>;
 	/**
@@ -272,6 +274,7 @@ export async function connectTypeScriptProjectResolver(
 
 	return {
 		parser,
+		packageJsonPath,
 		getProject(fileName) {
 			let result = projects.get(fileName);
 			if (!result) {

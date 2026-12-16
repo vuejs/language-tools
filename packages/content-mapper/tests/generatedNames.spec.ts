@@ -150,11 +150,11 @@ test('no generated code names what is not declared, and no helper type has an er
 	}
 });
 
-// The types of the lookup are written once, in the helper types; a generic component declares a copy of them in its
-// file, which `scripts/generate-fallthrough-lookup.js` writes. A lookup changed in one place only answers differently
-// for a generic component than for another.
-test('the local lookup types of a generic component are those of the helper types', () => {
-	const script = path.join(repositoryRoot, 'packages/content-mapper/scripts/generate-fallthrough-lookup.js');
+// The helpers are written once, in `types/template-helpers.d.ts`; a generic component declares a copy of those it reads
+// in its file, from the texts that `scripts/generate-helpers.js` writes. A helper changed in one place only answers
+// differently for a generic component than for another.
+test('the local helpers of a generic component are the global ones', () => {
+	const script = path.join(repositoryRoot, 'packages/content-mapper/scripts/generate-helpers.js');
 	const result = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' });
 	assert.strictEqual(result.stderr, '');
 	assert.strictEqual(result.status, 0);

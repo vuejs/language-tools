@@ -2,8 +2,8 @@ import { completionFeatures, type IR, type IRScript, type IRScriptSetup, SpanMap
 import { embeddedCodeIds, type EmbeddedDocument, structureFeatures } from './embeddedDocument';
 
 /**
- * Each script block verbatim, for the TypeScript syntactic features of the block (structure, formatting, JSX closing
- * tags) and the define assignment suggestions, whichever content mapper serves the file to TypeScript.
+ * Each script block verbatim, for its outline, its formatting and the define assignment suggestions, whichever
+ * content mapper serves the file to TypeScript.
  */
 export function getScriptDocuments(ir: IR): EmbeddedDocument[] {
 	const result: EmbeddedDocument[] = [];

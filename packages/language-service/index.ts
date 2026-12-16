@@ -2,6 +2,7 @@ export * from '@volar/language-service';
 // for @vue/language-server usage
 export * from '@volar/language-service/lib/utils/featureWorkers';
 export * from './lib/languagePlugin';
+export type { ScriptFormatSettings, ScriptFormatter } from './lib/plugins/typescriptFormat';
 export * from './lib/virtualCode';
 
 import { create as createJsonPlugin } from 'volar-service-json';
@@ -19,13 +20,14 @@ import { create as createVueFormatPerBlockPlugin } from './lib/plugins/formatPer
 import { create as createVueInlayHintsPlugin } from './lib/plugins/inlayHints';
 import { create as createVueMissingPropsHintsPlugin } from './lib/plugins/missingPropsHints';
 import { create as createVueScopedClassLinksPlugin } from './lib/plugins/scopedClassLinks';
+import { create as createVueScriptOutlinePlugin } from './lib/plugins/scriptOutline';
 import { create as createVueSfcPlugin } from './lib/plugins/sfc';
 import { create as createVueSuggestDefineAssignmentPlugin } from './lib/plugins/suggestDefineAssignment';
 import { create as createVueTemplatePlugin } from './lib/plugins/template';
 import { create as createVueTemplateExpressionsPlugin } from './lib/plugins/templateExpressions';
 import { create as createVueTemplateImportFixPlugin } from './lib/plugins/templateImportFix';
 import { create as createVueTemplateRefLinksPlugin } from './lib/plugins/templateRefLinks';
-import { create as createTypeScriptSyntacticPlugin } from './lib/plugins/typescriptSyntactic';
+import { create as createTypeScriptFormatPlugin, type ScriptFormatter } from './lib/plugins/typescriptFormat';
 import type { Requests } from './lib/requests';
 
 const noop = () => {};
@@ -36,6 +38,7 @@ export function createVueLanguageServicePlugins(
 			return noop;
 		},
 	}),
+	scriptFormatter?: ScriptFormatter,
 ) {
 	return [
 		createJsonPlugin(),
@@ -51,7 +54,8 @@ export function createVueLanguageServicePlugins(
 
 		// TS related plugins
 		createVueSuggestDefineAssignmentPlugin(),
-		createTypeScriptSyntacticPlugin(),
+		createVueScriptOutlinePlugin(),
+		...scriptFormatter ? [createTypeScriptFormatPlugin(scriptFormatter)] : [],
 		createVueInlayHintsPlugin(),
 
 		// type aware plugins

@@ -20,6 +20,9 @@ const formatBrackets = {
 	// fix https://github.com/vuejs/language-tools/issues/2305
 	curly: ['0 +', '+ 0;'] as [string, string],
 	event: ['() => ', ';'] as [string, string],
+	// an arrow function before a statement is a syntax error, in which the formatter can insert a semicolon (`interface I; {`);
+	// the comment keeps the indent of the first line out of the source
+	statements: ['/**/ ', ';'] as [string, string],
 	generic: ['<', '>() => {};'] as [string, string],
 };
 
@@ -78,7 +81,9 @@ function parse(ts: TypeScript, ir: IR) {
 							addFormatCodes(
 								prop.exp.loc.source,
 								prop.exp.loc.start.offset,
-								formatBrackets.event,
+								ast.statements[0]?.kind === ts.SyntaxKind.ExpressionStatement
+									? formatBrackets.event
+									: formatBrackets.statements,
 							);
 						}
 						else {

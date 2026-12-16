@@ -24,6 +24,11 @@ const scriptCount = new vscode.Position(1, 7);
 const templateTag = new vscode.Position(5, 3);
 const templateCount = new vscode.Position(5, 10);
 const styleProperty = new vscode.Position(9, 6);
+const outlines = [
+	['outline.vue', [['script setup', ['render', ['title']]], ['template', ['p']]]],
+	['outlineTwoBlocks.vue', [['script', ['shared'], ['name']], ['script setup', ['add']]]],
+	['outlineOptions.vue', [['script', ['name'], ['methods', ['open']]]]],
+];
 
 exports.run = async () => {
 	assert.ok(vscode.workspace.isTrusted, 'expected a trusted workspace (launch with --disable-workspace-trust)');
@@ -94,18 +99,47 @@ exports.run = async () => {
 			], serverTimeout);
 			await openDocument('smoke.vue');
 		}],
-		// The Vue language server asks for `typescript.format`; whether the user meant the deprecated
-		// `typescript.format.*` or the unified `js/ts.format.*` is decided in this extension's language
-		// client, so only an editor can show it. Each step's result differs from the previous one, so
-		// waiting for it cannot pass on an answer computed from the previous settings.
-		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', {
-			// v4 formats no script block: the Vue language server's script formatting waits on the syntactic API of
-			// TypeScript 7.1 (`vue-typescript-syntactic` in @vue/language-service), and nothing in it reads `typescript.format`.
-			// The middleware of master (`createConfigurationMiddleware` from `volar-service-typescript/vscode`,
-			// volarjs/services#137) is not installed: v4 does not use volar-service-typescript, and the services submodule
-			// does not contain #137.
-			expectFailure: 'v4 formats no script block yet (waits on the TypeScript 7.1 syntactic API)',
-		}, async () => {
+		// Both servers are asked for the outline of a .vue file; VS Code joins what they answer.
+		...outlines.map((
+			[fileName, expected],
+		) => [`the outline of ${fileName} has each symbol once, in its block`, async () => {
+			const outlineDoc = await openDocument(fileName);
+			const toOutline = symbol => [symbol.name, ...symbol.children.map(toOutline)];
+			let outline;
+			const start = Date.now();
+			do {
+				await sleep(200);
+				const symbols = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', outlineDoc.uri);
+				outline = JSON.stringify(symbols?.map(toOutline));
+			}
+			while (outline !== JSON.stringify(expected) && Date.now() - start < serverTimeout);
+			assert.strictEqual(outline, JSON.stringify(expected));
+		}]),
+		// Native Preview closes the tag, and the Vue extension, which has auto insertions of its own, must not.
+		['a JSX tag typed in a script is closed once, and one undo opens it again', async () => {
+			const jsxDoc = await openDocument('jsx.vue');
+			const editor = vscode.window.activeTextEditor;
+			const code = jsxDoc.lineAt(1).text.replace(';', '');
+			const end = new vscode.Position(1, code.length);
+			editor.selection = new vscode.Selection(end, end);
+			try {
+				await vscode.commands.executeCommand('type', { text: '>' });
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+				await waitFor(() => jsxDoc.lineAt(1).text.includes('</'), 10_000, () => 'the closing tag');
+				// time for a second answer
+				await sleep(2_000);
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}></div>;`);
+				await vscode.commands.executeCommand('undo');
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+			}
+			finally {
+				await vscode.commands.executeCommand('workbench.action.files.revert');
+			}
+		}],
+		// The Vue language server puts `js/ts.format` before `typescript.format`. VS Code adds defaults to both, which this
+		// extension's language client leaves out of the first, so only an editor can show the result. Each step's result
+		// differs from the previous one, so waiting for it cannot pass on an answer computed from the previous settings.
+		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', async () => {
 			const formatDoc = await openDocument('format.vue');
 			const user = vscode.workspace.getConfiguration();
 			const set = (section, value) => user.update(section, value, vscode.ConfigurationTarget.Global);
