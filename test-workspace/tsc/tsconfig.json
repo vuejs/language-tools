@@ -764,6 +764,12 @@
 			"path": "./js-slot-ctx-strict/tsconfig.json"
 		},
 		{
+			"path": "./jsxSlots_noChildrenAttribute/tsconfig.json"
+		},
+		{
+			"path": "./jsxSlots_noChildrenAttribute_target3.5/tsconfig.json"
+		},
+		{
 			"path": "./late-imports/tsconfig.json"
 		},
 		{
