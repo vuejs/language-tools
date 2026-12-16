@@ -102,11 +102,11 @@ export default _default;
 
 exports[`Input: generic/component.vue, Output: generic/component.vue.d.ts 1`] = `
 declare const __VLS_export: (__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>["props"], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, "attrs" | "emit" | "slots">>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>["expose"], __VLS_setup?: Promise<{
-    props: import("vue").PublicProps & __VLS_PrettifyLocal<({
+    props: import("vue").PublicProps & __VLS_PrettifyLocal<{
         foo: number;
     } & {
         title?: string;
-    }) & {
+    } & {
         "onUpdate:title"?: ((value: string | undefined) => any) | undefined;
         onBar?: ((data: number) => any) | undefined;
     }> & (typeof globalThis extends {
@@ -137,11 +137,11 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 
 exports[`Input: generic/custom-extension-component.cext, Output: generic/custom-extension-component.cext.d.ts 1`] = `
 declare const __VLS_export: (__VLS_props: NonNullable<Awaited<typeof __VLS_setup>>["props"], __VLS_ctx?: __VLS_PrettifyLocal<Pick<NonNullable<Awaited<typeof __VLS_setup>>, "attrs" | "emit" | "slots">>, __VLS_exposed?: NonNullable<Awaited<typeof __VLS_setup>>["expose"], __VLS_setup?: Promise<{
-    props: import("vue").PublicProps & __VLS_PrettifyLocal<({
+    props: import("vue").PublicProps & __VLS_PrettifyLocal<{
         foo: number;
     } & {
         title?: string;
-    }) & {
+    } & {
         "onUpdate:title"?: ((value: string | undefined) => any) | undefined;
         onBar?: ((data: number) => any) | undefined;
     }> & (typeof globalThis extends {
@@ -375,8 +375,8 @@ type __VLS_Slots = {
         msg: string;
     }) => any;
 };
-type __VLS_PublicProps = __VLS_PropsChildren<__VLS_Slots> & __VLS_Props;
-declare const __VLS_base: import("vue").DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+type __VLS_ChildrenProp = __VLS_PropsChildren<__VLS_Slots>;
+declare const __VLS_base: import("vue").DefineComponent<__VLS_ChildrenProp & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_ChildrenProp & __VLS_Props> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
 declare const _default: typeof __VLS_export;
 export default _default;
@@ -656,10 +656,9 @@ type __VLS_Props = {
 type __VLS_ModelProps = {
     'model'?: number[];
 };
-type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_PublicProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const __VLS_export: import("vue").DefineComponent<__VLS_Props & __VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     "update:model": (value: number[] | undefined) => any;
-}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{
+}, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
     "onUpdate:model"?: ((value: number[] | undefined) => any) | undefined;
 }>, {
     expression: number[];
@@ -1188,13 +1187,12 @@ type __VLS_Slots = {
 type __VLS_ModelProps = {
     'val'?: string;
 };
-type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
-declare const __VLS_base: import("vue").DefineComponent<__VLS_PublicProps, {
+declare const __VLS_base: import("vue").DefineComponent<__VLS_Props & __VLS_ModelProps, {
     focus(): void;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     ping: (n: number) => any;
     "update:val": (value: string | undefined) => any;
-}, string, import("vue").PublicProps, Readonly<__VLS_PublicProps> & Readonly<{
+}, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
     onPing?: ((n: number) => any) | undefined;
     "onUpdate:val"?: ((value: string | undefined) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
@@ -1217,10 +1215,9 @@ type __VLS_Props = {
 type __VLS_ModelProps = {
     'val'?: string;
 };
-type __VLS_PublicProps = __VLS_Props & __VLS_ModelProps;
 declare const __VLS_export: import("vue").DefineVaporComponent<import("vue").ComponentObjectPropsOptions<{
     [x: string]: unknown;
-}>, string, __VLS_PublicProps, {
+}>, string, __VLS_Props & __VLS_ModelProps, {
     ping: (n: number) => any;
     "update:val": (value: string | undefined) => any;
 }, string, {

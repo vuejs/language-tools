@@ -215,11 +215,8 @@ function* generateTemplateDirectives(
 		}
 	}
 
-	yield* generateTypeAlias(names.LocalDirectives, scriptLang, function*() {
-		yield types.length ? types.join(` & `) : `{}`;
-	});
 	yield* generateTypedVar('let', names.directives, scriptLang, function*() {
-		yield `${typeAliasRef(names.LocalDirectives, scriptLang)} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
+		yield [...types, `import('${vueCompilerOptions.lib}').GlobalDirectives`].join(` & `);
 	});
 }
 

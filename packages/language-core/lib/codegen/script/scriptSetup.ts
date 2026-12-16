@@ -18,7 +18,7 @@ import {
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
-import { generateComponent, getGeneric, hasSlotsType, isVaporComponent } from './component';
+import { generateComponent, getPublicPropTypes, hasSlotsType, isVaporComponent } from './component';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
 
@@ -73,13 +73,10 @@ export function* generateGeneric(
 
 	yield* body;
 
-	const propTypes: string[] = [];
+	const propTypes = getPublicPropTypes(options, scriptSetup, scriptSetupRanges);
 	const emitTypes: string[] = [];
 	const { vueCompilerOptions, scriptLang } = options;
 
-	if (ctx.generatedTypes.has(names.PublicProps)) {
-		propTypes.push(typeAliasRef(names.PublicProps, scriptLang));
-	}
 	if (scriptSetupRanges.defineProps?.arg) {
 		yield `const ${names.propsOption} = `;
 		yield* generateSfcBlockSection(
@@ -391,7 +388,8 @@ export function* generateSetupFunction(
 		(start, end) => generateSfcBlockSectionEnd(scriptSetup, start, end, codeFeatures.all, contentStart),
 	);
 	yield* generateModels(options, scriptSetup, scriptSetupRanges);
-	yield* generatePublicProps(options, ctx, scriptSetup, scriptSetupRanges);
+	yield* generatePropDefaults(options, ctx, scriptSetup, scriptSetupRanges);
+	yield* generateChildrenProp(options, ctx, scriptSetup, scriptSetupRanges);
 	yield* body;
 
 	if (output) {
@@ -518,7 +516,7 @@ function* generateDefineWithTypeTransforms(
 	}
 }
 
-function* generatePublicProps(
+function* generatePropDefaults(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
@@ -570,27 +568,21 @@ function* generatePublicProps(
 		}
 		ctx.propDefaults = { props, defaults };
 	}
+}
 
-	const propTypes: string[] = [];
-	if (options.vueCompilerOptions.jsxSlots && hasSlotsType(options)) {
-		propTypes.push(ctx.localTypes.PropsChildren(typeAliasRef(names.Slots, options.scriptLang)));
-	}
-	if (scriptSetupRanges.defineProps?.typeArg) {
-		propTypes.push(names.Props);
-	}
-	if (scriptSetupRanges.defineModel.length) {
-		propTypes.push(typeAliasRef(names.ModelProps, options.scriptLang));
-	}
-	const target = options.vueCompilerOptions.target;
-	const used = !!getGeneric(options, scriptSetup)
-		|| target < 3.6
-		|| (target >= 3.5 && !scriptSetupRanges.defineProps?.arg)
-		|| !!scriptSetupRanges.defineModel.length;
-	if (propTypes.length && used) {
-		yield* generateTypeAlias(names.PublicProps, options.scriptLang, function*() {
-			yield propTypes.join(` & `);
+// a name, as a declaration file prints the type at each place that reads the props, and the slots that the template
+// gives by their structure
+function* generateChildrenProp(
+	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
+): Generator<Code> {
+	const childrenProp = typeAliasRef(names.ChildrenProp, options.scriptLang);
+	if (getPublicPropTypes(options, scriptSetup, scriptSetupRanges).includes(childrenProp)) {
+		yield* generateTypeAlias(names.ChildrenProp, options.scriptLang, function*() {
+			yield ctx.localTypes.PropsChildren(typeAliasRef(names.Slots, options.scriptLang));
 		});
-		ctx.generatedTypes.add(names.PublicProps);
 	}
 }
 
