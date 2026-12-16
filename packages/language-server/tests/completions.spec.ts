@@ -825,7 +825,7 @@ test('Object keys of an attribute value while typing a key', async () => {
 		const [content, key] of [
 			[`<template><div :style="{ col| }"></div></template>`, 'color?'],
 			[`<template><a v-bind="{ ti| }"></a></template>`, 'title?'],
-		]
+		] as const
 	) {
 		const labels = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
 			.map(item => item.label);
