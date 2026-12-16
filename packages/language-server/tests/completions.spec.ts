@@ -721,6 +721,33 @@ test('Template expression completion keeps unused variables reported', async () 
 	);
 });
 
+// The compiler merges text and interpolations side by side into one compound expression.
+test('Template expression completion in an interpolation beside text', async () => {
+	const script = `
+<script setup lang="ts">
+const used = 1;
+const unused = 2;
+</script>
+`;
+	for (
+		const template of [
+			`<template><p>Hello {{ ty| }}</p></template>`,
+			`<template><p>{{ used }}{{ ty| }}</p></template>`,
+			`<template><p>{{ ty| }} world</p></template>`,
+		]
+	) {
+		const labels = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', script + template))
+			.items.map(item => item.label);
+		assert.ok(labels.includes('typeof') && labels.includes('unused'), template);
+	}
+	const labels = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`${script}<template><p>Hello {{ ul>li| }}</p></template>`,
+	)).items.map(item => item.label);
+	assert.ok(!labels.includes('ul>li'));
+});
+
 test('Keywords at identifier starts in template expressions', async () => {
 	for (
 		const content of [

@@ -8,6 +8,7 @@ import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers
 import type * as CompilerDOM from '@vue/compiler-dom';
 import {
 	collectBindingNames,
+	forEachInterpolationNode,
 	type IRTemplate,
 	parseVForNode,
 	type TemplateScope,
@@ -244,18 +245,23 @@ export function getExpressionStartAt(
 	offset: number,
 	locals: string[],
 ): number | undefined {
-	// The location of a `v-if` or `v-for` node does not cover all its branches or children.
+	// The location of a `v-if` or `v-for` node does not cover all its branches or children, nor that of the text and
+	// interpolations merged into one compound expression.
 	if (
 		node.type !== 9 satisfies CompilerDOM.NodeTypes.IF
 		&& node.type !== 11 satisfies CompilerDOM.NodeTypes.FOR
+		&& node.type !== 8 satisfies CompilerDOM.NodeTypes.COMPOUND_EXPRESSION
 		&& (offset < node.loc.start.offset || offset > node.loc.end.offset)
 	) {
 		return;
 	}
 	switch (node.type) {
-		case 5 satisfies CompilerDOM.NodeTypes.INTERPOLATION: {
-			if (offset >= node.loc.start.offset + 2 && offset <= node.loc.end.offset - 2) {
-				return node.loc.start.offset + 2;
+		case 5 satisfies CompilerDOM.NodeTypes.INTERPOLATION:
+		case 8 satisfies CompilerDOM.NodeTypes.COMPOUND_EXPRESSION: {
+			for (const { loc } of forEachInterpolationNode(node)) {
+				if (offset >= loc.start.offset + 2 && offset <= loc.end.offset - 2) {
+					return loc.start.offset + 2;
+				}
 			}
 			return;
 		}
