@@ -177,17 +177,19 @@ for (
 	});
 }
 
+/** Types `typed` at `offset`, a character at a time, and deletes it again. */
+function typing(offset: number, typed: string) {
+	const edits: Edit[] = [];
+	for (let i = 0; i < typed.length; i++) {
+		edits.push({ start: offset + i, end: offset + i, newText: typed[i]! });
+	}
+	for (let i = typed.length - 1; i >= 0; i--) {
+		edits.push({ start: offset + i, end: offset + i + 1, newText: '' });
+	}
+	return edits;
+}
+
 test('takes typing in an interpolation and in a directive value in place, as a fresh parse does', () => {
-	const typing = (offset: number, typed: string) => {
-		const edits: Edit[] = [];
-		for (let i = 0; i < typed.length; i++) {
-			edits.push({ start: offset + i, end: offset + i, newText: typed[i]! });
-		}
-		for (let i = typed.length - 1; i >= 0; i--) {
-			edits.push({ start: offset + i, end: offset + i + 1, newText: '' });
-		}
-		return edits;
-	};
 	const hits = counting(() => {
 		assertSameAsFresh(sites, typing(at(sites, 'c.d }}', 3), '.toFixed()\n'));
 		assertSameAsFresh(sites, typing(at(sites, 'f(a)', 4), ' + 1'));
@@ -237,6 +239,12 @@ test('takes an edit of a script, a style and a custom block as a fresh parse doe
 		assertSameAsFresh(base, [{ start: offset, end: offset, newText: newText! }]);
 		assertSameAsFresh(base, [{ start: offset, end: offset, newText: 'x' }]);
 	}
+});
+
+test('moves an element with both `v-for` and a `v-if` or `v-else` once for an edit before it', () => {
+	const base = `<template>\n<p>{{ a }}</p>\n<div v-if="b" v-for="c in d">{{ c }}</div>\n`
+		+ `<Comp v-else v-for="e in f" :e="e" />\n</template>\n` + script;
+	assert.strictEqual(counting(() => assertSameAsFresh(base, typing(at(base, '{{ a', 4), 'bc'))), 4);
 });
 
 test('takes typing in the samples of the test workspace as a fresh parse does', () => {

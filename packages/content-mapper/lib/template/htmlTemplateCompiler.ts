@@ -255,7 +255,11 @@ function moveLocations(node: CompilerDOM.Node, move: Move) {
 			const ifNode = node as CompilerDOM.IfNode;
 			moveLoc(ifNode.loc, move);
 			for (const branch of ifNode.branches) {
-				if (!branch.children.some(child => child.loc === branch.loc)) {
+				// the element can have a `v-for` too, which lies between the branch and the element
+				const children = branch.children.flatMap(child =>
+					child.type === CompilerDOM.NodeTypes.FOR ? child.children : [child]
+				);
+				if (!children.some(child => child.loc === branch.loc)) {
 					moveLoc(branch.loc, move);
 				}
 				if (branch.condition) {
