@@ -700,6 +700,29 @@ test('the script block completes few names of the generated code', async () => {
 	]);
 });
 
+// Every file of the project gets the global ones, as the completions of a plain `.ts` file do.
+test('a type completes few names of the generated code', async () => {
+	const completion: any = await server.request('textDocument/completion', {
+		textDocument: { uri: typeProps.uri },
+		position: typeProps.at('string'),
+	});
+	const labels: string[] = (Array.isArray(completion) ? completion : completion?.items ?? []).map((item: any) =>
+		item.label
+	);
+	assert.ok(labels.includes('Partial'));
+	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
+		// the types that declaration files name
+		'__VLS_FtForm',
+		'__VLS_FtFunction',
+		'__VLS_FtTake',
+		'__VLS_FtTakeForms',
+		'__VLS_PrettifyGlobal',
+		// of the file itself: what `defineProps` is given
+		'__VLS_Props',
+		'__VLS_helpers',
+	]);
+});
+
 // The unwritten source is the one error of the directive: its aliases are declared for the children.
 test('a v-for without a source reports the source only', async () => {
 	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
