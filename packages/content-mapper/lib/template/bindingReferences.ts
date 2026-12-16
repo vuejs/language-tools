@@ -584,7 +584,7 @@ function* forEachDeclarationsInClass(
 			|| ts.isSetAccessorDeclaration(member)
 		) {
 			if (member.name && ts.isComputedPropertyName(member.name)) {
-				// A computed name in a class property must be an entity name (grammar rule): no `__VLS_unwrap` call allowed.
+				// A computed name in a class property must be an entity name (grammar rule): no `__VLS_helpers.unwrap` call allowed.
 				yield* forEachDeclarations(ts, member.name.expression, ast, ctx, scope, true);
 			}
 		}

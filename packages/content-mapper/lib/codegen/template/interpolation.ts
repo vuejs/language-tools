@@ -198,7 +198,7 @@ const accessEdge = ` `;
 // - dotValue bindings (narrowed at least once anywhere) → `.value` of the wrapper
 //   that shadows the binding in the template function, at every position;
 //   narrowing then works on the `.value` reference chain
-// - other bindings → `__VLS_unwrap` (plain reads keep the original type)
+// - other bindings → `__VLS_helpers.unwrap` (plain reads keep the original type)
 // - otherwise → `__VLS_ctx.<name>`
 export function* generateIdentifier<Code extends TsCode>(
 	options: IdentifierOptions,
@@ -242,14 +242,14 @@ export function* generateIdentifier<Code extends TsCode>(
 			yield accessEdge;
 		}
 		else {
-			// `new __VLS_unwrap(Foo)()` parses as `new (__VLS_unwrap(Foo)())`,
+			// `new __VLS_helpers.unwrap(Foo)()` parses as `new (__VLS_helpers.unwrap(Foo)())`,
 			// whose target lacks a construct signature; keep the operand parenthesized.
 			yield accessEdge;
 			if (isNewOperand) {
 				yield `(`;
 			}
 			// A diagnostic on the whole call, e.g. as an argument of a wrong type,
-			// starts at `__VLS_unwrap`; map it to the binding.
+			// starts at `__VLS_helpers.unwrap`; map it to the binding.
 			const boundary = yield* Boundary.start(
 				source,
 				start,
