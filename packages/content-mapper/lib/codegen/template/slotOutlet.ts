@@ -1,5 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
+import { SpanMapKind } from '../../protocol';
 import { normalizeAttributeValue } from '../../template/elements';
 import { getWrittenTagOffsets } from '../../template/elementTag';
 import { names } from '../names';
@@ -185,7 +186,7 @@ function* generateSlotNameExp(
 		ctx,
 		options.template,
 		isShortHand
-			? { features: semanticFeatures | navigationFeatures }
+			? { features: semanticFeatures | navigationFeatures, kind: SpanMapKind.Atom }
 			: { features: scriptFeatures },
 		exp.content,
 		exp.loc.start.offset,

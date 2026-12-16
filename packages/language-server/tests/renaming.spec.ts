@@ -856,6 +856,31 @@ test('Setup binding access positions: v-bind shorthand', { expectFailure: true }
 	);
 });
 
+// The name of the argument is part of what a same-name shorthand says: `:NEW` is another argument, or none at all.
+for (
+	const [name, declaration, element] of [
+		['the name of a slot outlet', `const name = ref('foo');`, '<slot :name />'],
+		['the name of a slot outlet, from a constant', `const name = 'foo';`, '<slot :name />'],
+		['the component of <component>', 'const is = shallowRef(Foo);', '<component :is />'],
+	] as const
+) {
+	test(`a rename does not replace the argument of a same-name shorthand: ${name}`, async () => {
+		assert.deepStrictEqual(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<script setup lang="ts">
+import { ref, shallowRef } from 'vue';
+import Foo from './empty.vue';
+${declaration.replace('const ', 'const |')}
+</script>
+<template>${element}</template>`,
+			),
+			[`tsconfigProject/fixture.vue:3:6-3:${declaration.indexOf(' =')} -> NEW`],
+		);
+	});
+}
+
 for (
 	const [name, interpolation, expected] of [
 		['after an operator', '{{ foo +|foo }}', [
