@@ -28,6 +28,13 @@ export interface DeclarationItem {
 	isNewOperand: boolean;
 }
 
+/** The end of the statements of a block, where the next one starts. */
+export interface StatementsEnd {
+	block: ts.Block;
+	/** Before the blanks and comments up to the end of the block. */
+	end: number;
+}
+
 export function* forEachDeclarations(
 	ts: TypeScript,
 	node: ts.Node,
@@ -35,7 +42,7 @@ export function* forEachDeclarations(
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
 	inNarrowing: boolean,
-): Generator<DeclarationItem> {
+): Generator<DeclarationItem | StatementsEnd> {
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -247,6 +254,10 @@ export function* forEachDeclarations(
 		for (const child of forEachNode(node)) {
 			yield* forEachDeclarations(ts, child, ast, ctx, scope, false);
 		}
+		const last = node.statements.at(-1);
+		if (!last || ast.text[last.end - 1] === ';') {
+			yield { block: node, end: node.statements.end };
+		}
 		scope.end();
 	}
 	else if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
@@ -390,8 +401,8 @@ function* forEachNarrowedBy(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-	body: () => Generator<DeclarationItem>,
-): Generator<DeclarationItem> {
+	body: () => Generator<DeclarationItem | StatementsEnd>,
+): Generator<DeclarationItem | StatementsEnd> {
 	// The condition's declarations come first (narrowing positions), then the body.
 	if (condition) {
 		yield* forEachDeclarations(ts, condition, ast, ctx, scope, true);
@@ -418,7 +429,7 @@ function* forEachDeclarationsInAssignmentTarget(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem> {
+): Generator<DeclarationItem | StatementsEnd> {
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -486,7 +497,7 @@ function* forEachDeclarationsInBinding(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem> {
+): Generator<DeclarationItem | StatementsEnd> {
 	if ('propertyName' in node && node.propertyName && ts.isComputedPropertyName(node.propertyName)) {
 		yield* forEachDeclarations(ts, node.propertyName.expression, ast, ctx, scope, true);
 	}
@@ -512,7 +523,7 @@ function* forEachDeclarationsInFunction(
 		| ts.ConstructorDeclaration,
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
-): Generator<DeclarationItem> {
+): Generator<DeclarationItem | StatementsEnd> {
 	const scope = ctx.scope();
 	if (ts.isFunctionExpression(node) && node.name) {
 		scope.declare(getNodeText(node.name, ast));
@@ -543,7 +554,7 @@ function* forEachDeclarationsInClass(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem> {
+): Generator<DeclarationItem | StatementsEnd> {
 	for (const typeParam of node.typeParameters ?? []) {
 		yield* forEachDeclarationsInTypeNode(ts, typeParam, ast, ctx, scope);
 	}
@@ -610,7 +621,7 @@ function* forEachDeclarationsInTypeNode(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem> {
+): Generator<DeclarationItem | StatementsEnd> {
 	if (ts.isTypeQueryNode(node)) {
 		let id = node.exprName;
 		while (!ts.isIdentifier(id)) {
@@ -628,7 +639,9 @@ function* forEachDeclarationsInTypeNode(
 	else if (ts.isComputedPropertyName(node)) {
 		// TS1170: a computed name in a type literal must be an entity-name expression (no calls).
 		for (const item of forEachDeclarations(ts, node.expression, ast, ctx, scope, false)) {
-			item.inTypeQuery = true;
+			if ('id' in item) {
+				item.inTypeQuery = true;
+			}
 			yield item;
 		}
 	}

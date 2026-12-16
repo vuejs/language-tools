@@ -58,7 +58,7 @@ export interface TemplateReference {
 	isNewOperand: boolean;
 	/**
 	 * A local of the expression or of a block scope around it, or a global: the code reads the name as is. The name
-	 * of a statement that an inline handler starts at its end is empty: the code is as written there.
+	 * of a statement that the code may go on with is empty: the code is as written there.
 	 */
 	local: boolean;
 	/** A member of the nearest block scope. */
@@ -88,9 +88,11 @@ export interface TemplateScopeMember {
 	offset: number;
 	/**
 	 * The source that the member takes: its name as written, like the hyphenated `v-my-dir` of `vMyDir`, or the blanks
-	 * and comments before a name that the code misses, where that name is being typed.
+	 * and comments before a name that the code misses.
 	 */
 	sourceName: string;
+	/** Of a name that the code misses, the offsets in the block where it is being typed: its `sourceName` outside comments. */
+	blanks?: number[];
 }
 
 /** The template, a `v-for`, a slot, an inline handler, or the styles. */
@@ -317,7 +319,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	}
 
 	/** The nearest block scope lists the name, unless a local of the expression around it declares the name. */
-	function record(block: IRBlock, name: string, offset: number, sourceName = name) {
+	function record(block: IRBlock, name: string, offset: number, sourceName = name, blanks?: number[]) {
 		if (isLiteralWhitelisted(name) || name === 'require' || name.startsWith('__VLS_')) {
 			return false;
 		}
@@ -325,7 +327,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			const scope = scopes[i]!;
 			if (scope instanceof BlockScope) {
 				if (!scope.members.some(member => member.block === block && member.offset === offset)) {
-					scope.members.push({ name, block, offset, sourceName });
+					scope.members.push({ name, block, offset, sourceName, blanks });
 				}
 				names.add(name);
 				return true;
@@ -399,18 +401,39 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		// the code that TypeScript does not take into the expression is not written
 		const cut = expression.repair?.end ?? code.length;
+		const recordMissing = (offset: number, end: number) =>
+			record(
+				block,
+				'',
+				start + offset,
+				code.slice(offset, end),
+				getBlankOffsets(ts, ast.text, offset + prefix.length, end + prefix.length)
+					.map(blank => start + blank - prefix.length),
+			);
 		let operands: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
-		for (
-			const { id, isShorthand, isNarrowing, skipped, inTypeQuery, isNewOperand } of forEachDeclarations(
-				ts,
-				ast,
-				ast,
-				ctx,
-				scope,
-				inNarrowing,
-			)
-		) {
+		for (const item of forEachDeclarations(ts, ast, ast, ctx, scope, inNarrowing)) {
+			if ('block' in item) {
+				const offset = item.end - prefix.length;
+				const end = Math.min(ts.skipTrivia(ast.text, item.end) - prefix.length, cut);
+				if (offset > end) {
+					continue;
+				}
+				references.push({
+					name: '',
+					offset,
+					end,
+					isShorthand: false,
+					inTypeQuery: false,
+					isNewOperand: false,
+					local: true,
+					member: recordMissing(offset, end),
+					statementStart: getStatementBody(ts, item.block, isHandler),
+				});
+				addExpressionLocals(references.at(-1)!, depth);
+				continue;
+			}
+			const { id, isShorthand, isNarrowing, skipped, inTypeQuery, isNewOperand } = item;
 			const name = getNodeText(id, ast);
 			if (name && getStartEnd(id, ast).start - prefix.length >= cut) {
 				continue;
@@ -427,7 +450,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				inTypeQuery,
 				isNewOperand,
 				local: skipped,
-				member: record(block, name, start + offset, name || code.slice(offset, end)),
+				member: name ? record(block, name, start + offset) : recordMissing(offset, end),
 			});
 			addExpressionLocals(references.at(-1)!, depth);
 			const statementStart = getStatementStart(ts, id, isHandler);
@@ -459,7 +482,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					inTypeQuery: false,
 					isNewOperand: false,
 					local: true,
-					member: record(block, '', start + offset, code.slice(offset, cut)),
+					member: recordMissing(offset, cut),
 					statementStart: 'handler',
 				});
 				addExpressionLocals(references.at(-1)!, depth);
@@ -1077,7 +1100,12 @@ function getStatementStart(ts: TypeScript, id: ts.Node, isHandler: boolean): Tem
 	if (!ts.isExpressionStatement(id.parent) || id.parent.expression !== id) {
 		return;
 	}
-	for (let node = id.parent.parent; !ts.isSourceFile(node); node = node.parent) {
+	return getStatementBody(ts, id.parent.parent, isHandler);
+}
+
+/** The body that holds the statements of `node`. */
+function getStatementBody(ts: TypeScript, node: ts.Node, isHandler: boolean): TemplateReference['statementStart'] {
+	for (; !ts.isSourceFile(node); node = node.parent) {
 		if (ts.isFunctionLikeDeclaration(node)) {
 			return node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.AsyncKeyword)
 				? 'async function'
@@ -1085,6 +1113,29 @@ function getStatementStart(ts: TypeScript, id: ts.Node, isHandler: boolean): Tem
 		}
 	}
 	return isHandler ? 'handler' : undefined;
+}
+
+/** The offsets of the trivia from `start` to `end` that are not in a comment, which a line comment is up to its line break. */
+function getBlankOffsets(ts: TypeScript, text: string, start: number, end: number) {
+	if (start === end) {
+		return [start];
+	}
+	const comments = [
+		...ts.getTrailingCommentRanges(text, start) ?? [],
+		...ts.getLeadingCommentRanges(text, start) ?? [],
+	];
+	const offsets: number[] = [];
+	for (let offset = start; offset <= end; offset++) {
+		if (
+			!comments.some(comment =>
+				offset > comment.pos
+				&& (offset < comment.end || offset === comment.end && comment.kind === ts.SyntaxKind.SingleLineCommentTrivia)
+			)
+		) {
+			offsets.push(offset);
+		}
+	}
+	return offsets;
 }
 
 /** The nodes that are operands of a binary or postfix unary expression. */

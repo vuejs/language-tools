@@ -990,6 +990,46 @@ function cfg(o: { alpha: number }) { return o; }
 	);
 });
 
+test('Template expression completion where a statement is missing in a block', async () => {
+	const script = `
+<script setup lang="ts">
+const lit = () => true;
+</script>
+`;
+	const getTsLabels = async (content: string) =>
+		(await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content)).map(item => item.label);
+	for (
+		const [template, locals, keyword] of [
+			['<p @click="() => { | }"></p>', [], 'return'],
+			['<p @click="(ev) => { const xyz = 1; | }"></p>', ['ev', 'xyz'], 'return'],
+			['<p @click="async () => {\n\tlit();\n\t|\n}"></p>', [], 'await'],
+			['<p @click="if (lit()) { | }"></p>', [], 'throw'],
+			// the block scopes of the handler and of the element around it have no other member
+			['<p v-for="i in 2" @click="() => { | }"></p>', [], 'return'],
+			['<Foo v-slot="{ row }"><p @click="() => { | }"></p></Foo>', ['row'], 'return'],
+		] as const
+	) {
+		const content = `${script}<template>${template}</template>`;
+		const tsLabels = await getTsLabels(content);
+		const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.ok(tsLabels.includes('$attrs') && !tsLabels.includes('window'), template);
+		assert.deepStrictEqual(tsLabels.filter(label => label.startsWith('__VLS_')), [], template);
+		const labels = [...tsLabels, ...items.map(item => item.label)];
+		for (const label of [...locals, keyword, 'lit']) {
+			assert.strictEqual(labels.filter(other => other === label).length, 1, `${template}: ${label}`);
+		}
+	}
+	for (
+		const template of [
+			'<p @click="() => { /* | */ }"></p>',
+			'<p @click="() => { // |\n }"></p>',
+			'<p @click="lit(); /* | */"></p>',
+		]
+	) {
+		assert.deepStrictEqual(await getTsLabels(`${script}<template>${template}</template>`), [], template);
+	}
+});
+
 test('No keywords outside identifier starts in template expressions', async () => {
 	for (
 		const content of [

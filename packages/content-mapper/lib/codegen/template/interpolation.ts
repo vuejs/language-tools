@@ -52,7 +52,8 @@ export function* generateInterpolation(
 		if (member && !omitted) {
 			ctx.setMemberFeatures(block, start + offset, memberFeatures);
 		}
-		if (local && !member) {
+		// the code is as written where a statement may go on
+		if (local && (!member || !name)) {
 			continue;
 		}
 		if (omitted) {
@@ -69,7 +70,7 @@ export function* generateInterpolation(
 		// a missing name and the blanks before it have nothing to show or go to, only the completion of the name being
 		// typed, which its member in the block scope gives first
 		const nameCode = mapped(name, block, start + nameStart, name ? identifierFeatures : memberFeatures);
-		if (!name && !local) {
+		if (!name) {
 			ctx.missingNames.set(nameCode, [0]);
 		}
 		const nameCodes = [
