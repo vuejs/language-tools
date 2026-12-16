@@ -404,26 +404,40 @@ export async function connectTypeScriptProjectResolver(
 		return project.configFileName ? [...getContentMappers(project)?.extensions ?? []] : [...inferredExtensions];
 	}
 
-	async function getAutoImportExports(project: Project, fileName: string) {
-		if (autoImportExports.get(project.id)?.fileName !== fileName) {
-			await findExtensions(project, () => project.program.getSourceFileNames());
+	/**
+	 * The auto-import exports of the project of `fileName`. Those enumerated for it are answered without asking
+	 * TypeScript: a snapshot for each key in a template would make TypeScript drop the index of its own auto imports,
+	 * which it builds after the edit, and build it anew.
+	 */
+	async function getAutoImportExports(fileName: string) {
+		for (const cached of autoImportExports.values()) {
+			if (cached.fileName === fileName) {
+				return cached;
+			}
 		}
-		let cached = autoImportExports.get(project.id);
-		// The requesting file's own exports may have changed since another file's enumeration.
-		if (cached?.fileName !== fileName) {
-			const exports = getProjectValueExports(ts, project.program, project.checker);
-			cached = {
-				fileName,
-				extensions: [...scriptExtensions, ...getContentMapperExtensions(project)],
-				components: exports.then(entries => entries.filter(entry => entry.isComponent)),
-				values: exports.then(entries => entries.filter(entry => entry.exportName !== 'default')),
-			};
-			autoImportExports.set(project.id, cached);
-			exports.catch(() => autoImportExports.delete(project.id));
-			cached.components.catch(() => {});
-			cached.values.catch(() => {});
-		}
-		return cached;
+		return await withProject(fileName, async project => {
+			if (autoImportExports.get(project.id)?.fileName !== fileName) {
+				await findExtensions(project, () => project.program.getSourceFileNames());
+			}
+			let cached = autoImportExports.get(project.id);
+			// The requesting file's own exports may have changed since another file's enumeration.
+			if (cached?.fileName !== fileName) {
+				const exports = getProjectValueExports(ts, project.program, project.checker);
+				cached = {
+					fileName,
+					extensions: [...scriptExtensions, ...getContentMapperExtensions(project)],
+					components: exports.then(entries => entries.filter(entry => entry.isComponent)),
+					values: exports.then(entries => entries.filter(entry => entry.exportName !== 'default')),
+				};
+				autoImportExports.set(project.id, cached);
+				exports.catch(() => autoImportExports.delete(project.id));
+				cached.components.catch(() => {});
+				cached.values.catch(() => {});
+			}
+			// the checker of the snapshot is asked until the exports are known
+			await Promise.all([cached.components, cached.values]);
+			return cached;
+		});
 	}
 
 	function withSourceFile<T>(
@@ -467,11 +481,11 @@ export async function connectTypeScriptProjectResolver(
 				return defaultExport && await project.languageService.getImportEditsForSymbols(fileName, [defaultExport]);
 			});
 		},
-		getAutoImportComponents(fileName) {
-			return withProject(fileName, async project => (await getAutoImportExports(project, fileName)).components);
+		async getAutoImportComponents(fileName) {
+			return await (await getAutoImportExports(fileName))?.components;
 		},
-		getAutoImportValues(fileName) {
-			return withProject(fileName, async project => (await getAutoImportExports(project, fileName)).values);
+		async getAutoImportValues(fileName) {
+			return await (await getAutoImportExports(fileName))?.values;
 		},
 		getComponentImportEdits(fileName, { name, fileName: moduleFileName, exportName }) {
 			return withProject(fileName, async project => {

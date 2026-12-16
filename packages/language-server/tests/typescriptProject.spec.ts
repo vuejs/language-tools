@@ -1,10 +1,11 @@
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
+import { resolveTypeScriptModule } from '@vue/content-mapper/typescript.js';
 import { createVueLanguagePlugin, type VueVirtualCode } from '@vue/language-service';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { after, before, test } from 'node:test';
+import { after, before, mock, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { type LspServer, startLspServer } from '../../content-mapper/tests/lsp.ts';
 import { connectTypeScriptProjectResolver, type TypeScriptProjectResolver } from '../lib/typescriptProject.js';
@@ -171,6 +172,32 @@ test('a change to a file that cannot export components keeps the auto-import com
 		assert.notStrictEqual(await resolver.getAutoImportComponents(toFileName('a.ts')), components);
 	}
 	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the auto-import exports enumerated for a file are answered to it without a snapshot of TypeScript', async () => {
+	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
+	// TypeScript drops the index of its own auto imports, which it builds after an edit, when the session moves on to a snapshot
+	const { API } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const snapshots = mock.method(API.prototype, 'getCurrentLanguageServerSnapshot');
+	try {
+		const file = path.join(dir, 'a.ts').replace(/\\/g, '/');
+		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
+		fs.writeFileSync(file, `import { defineComponent } from 'vue';\nexport const Foo = defineComponent({});\n`);
+		const values = await resolver.getAutoImportValues(file);
+		const components = await resolver.getAutoImportComponents(file);
+		assert.deepStrictEqual(values?.map(value => value.name), ['Foo']);
+		assert.deepStrictEqual(components?.map(component => component.name), ['Foo']);
+
+		snapshots.mock.resetCalls();
+		resolver.fileChanged(file);
+		assert.strictEqual(await resolver.getAutoImportValues(file), values);
+		assert.strictEqual(await resolver.getAutoImportComponents(file), components);
+		assert.strictEqual(snapshots.mock.callCount(), 0);
+	}
+	finally {
+		snapshots.mock.restore();
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
