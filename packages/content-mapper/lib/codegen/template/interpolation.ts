@@ -35,7 +35,7 @@ export function* generateInterpolation(
 		features: features.features & ~completionFeatures,
 	};
 
-	const { references, hasError } = ctx.getExpression(block, start, code);
+	const { references, hasError, endsOpenOnLine } = ctx.getExpression(block, start, code);
 	const expression = { content: code };
 	const rewrite = createSourceRewrite<Source, { data: TsCodeData }>(expression);
 	for (const [omitStart, omitEnd] of omit) {
@@ -112,11 +112,14 @@ export function* generateInterpolation(
 
 	if (hasError) {
 		// TypeScript reports what an expression that does not parse misses at the code after it, which the expression
-		// may also take as its own, like `foo(` the `)` of the suffix: that code maps to the end of the expression, after
-		// a line break that ends a string or a comment that the expression leaves open. The line break is a segment of
-		// its own: no segment may start where the empty name of a missing reference at the end does.
+		// may also take as its own, like `foo(` the `)` of the suffix: that code maps to the end of the expression. A
+		// string or a line comment that the expression leaves open ends at a line break first; no other expression takes
+		// one, as a line break before the suffix would end a statement before a `)` too many (`a)`). The line break is a
+		// segment of its own: no segment may start where the empty name of a missing reference at the end does.
 		const end = start + code.length;
-		yield { source: block, start: end, end, data: { features: 0 }, text: `\n` };
+		if (endsOpenOnLine) {
+			yield { source: block, start: end, end, data: { features: 0 }, text: `\n` };
+		}
 		if (suffix) {
 			yield { source: block, start: end, end, data: { features: 0 }, text: suffix };
 		}

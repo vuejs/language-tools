@@ -99,6 +99,7 @@ test('an expression that does not parse reports where it ends', async () => {
 			'6:11 bar: 2349',
 			'6:16 : 1005',
 			'7:9 : 1137',
+			'7:9 : 1137',
 			'8:12 : 1002',
 			'9:16 : 1003',
 		],
