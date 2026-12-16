@@ -251,12 +251,15 @@ export async function connectTypeScriptProjectResolver(
 	const projects = new Map<string, Promise<TypeScriptProject | undefined>>();
 	/** Per config file, what is known of the `contentMappers` written in it. */
 	const configContentMappers = new Map<string, ConfigContentMappers>();
-	/** Per project id, the auto-import exports, the file they were enumerated for and the extensions of the files they come from. */
+	/**
+	 * Per project id, the auto-import exports, the file they were enumerated for and the extensions of the files they come
+	 * from. The values are enumerated without the components, which take the type of each export.
+	 */
 	const autoImportExports = new Map<string, {
 		fileName: string;
 		extensions: string[];
-		components: Promise<AutoImportComponent[]>;
-		values: Promise<AutoImportExport[]>;
+		components?: Promise<AutoImportComponent[]>;
+		values?: Promise<AutoImportExport[]>;
 	}>();
 	/** The snapshot of the last request, which no request uses any more. */
 	let lastSnapshot: Snapshot | undefined;
@@ -405,14 +408,17 @@ export async function connectTypeScriptProjectResolver(
 	}
 
 	/**
-	 * The auto-import exports of the project of `fileName`. Those enumerated for it are answered without asking
-	 * TypeScript: a snapshot for each key in a template would make TypeScript drop the index of its own auto imports,
+	 * The auto-import `components` or `values` of the project of `fileName`. Those enumerated for it are answered without
+	 * asking TypeScript: a snapshot for each key in a template would make TypeScript drop the index of its own auto imports,
 	 * which it builds after the edit, and build it anew.
 	 */
-	async function getAutoImportExports(fileName: string) {
+	async function getAutoImportExports(
+		fileName: string,
+		kind: 'components' | 'values',
+	): Promise<AutoImportExport[] | undefined> {
 		for (const cached of autoImportExports.values()) {
-			if (cached.fileName === fileName) {
-				return cached;
+			if (cached.fileName === fileName && cached[kind]) {
+				return await cached[kind];
 			}
 		}
 		return await withProject(fileName, async project => {
@@ -422,21 +428,21 @@ export async function connectTypeScriptProjectResolver(
 			let cached = autoImportExports.get(project.id);
 			// The requesting file's own exports may have changed since another file's enumeration.
 			if (cached?.fileName !== fileName) {
-				const exports = getProjectValueExports(ts, project.program, project.checker);
-				cached = {
-					fileName,
-					extensions: [...scriptExtensions, ...getContentMapperExtensions(project)],
-					components: exports.then(entries => entries.filter(entry => entry.isComponent)),
-					values: exports.then(entries => entries.filter(entry => entry.exportName !== 'default')),
-				};
+				cached = { fileName, extensions: [...scriptExtensions, ...getContentMapperExtensions(project)] };
 				autoImportExports.set(project.id, cached);
+			}
+			if (!cached[kind]) {
+				const exports = getProjectValueExports(ts, project.program, project.checker, kind === 'components');
+				if (kind === 'components') {
+					cached.components = exports.then(entries => entries.filter(entry => entry.isComponent));
+				}
+				cached.values ??= exports.then(entries => entries.filter(entry => entry.exportName !== 'default'));
 				exports.catch(() => autoImportExports.delete(project.id));
-				cached.components.catch(() => {});
+				cached.components?.catch(() => {});
 				cached.values.catch(() => {});
 			}
 			// the checker of the snapshot is asked until the exports are known
-			await Promise.all([cached.components, cached.values]);
-			return cached;
+			return await cached[kind];
 		});
 	}
 
@@ -481,11 +487,11 @@ export async function connectTypeScriptProjectResolver(
 				return defaultExport && await project.languageService.getImportEditsForSymbols(fileName, [defaultExport]);
 			});
 		},
-		async getAutoImportComponents(fileName) {
-			return await (await getAutoImportExports(fileName))?.components;
+		getAutoImportComponents(fileName) {
+			return getAutoImportExports(fileName, 'components');
 		},
-		async getAutoImportValues(fileName) {
-			return await (await getAutoImportExports(fileName))?.values;
+		getAutoImportValues(fileName) {
+			return getAutoImportExports(fileName, 'values');
 		},
 		getComponentImportEdits(fileName, { name, fileName: moduleFileName, exportName }) {
 			return withProject(fileName, async project => {

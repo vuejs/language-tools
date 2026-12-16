@@ -202,6 +202,29 @@ test('the auto-import exports enumerated for a file are answered to it without a
 	}
 });
 
+test('the auto-import values are listed without the types that tell components', async () => {
+	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
+	// the types of all exports take more than half of the time of the first list
+	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const types = mock.method(Checker.prototype, 'getTypeOfSymbol');
+	try {
+		const file = path.join(dir, 'a.ts').replace(/\\/g, '/');
+		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
+		fs.writeFileSync(
+			file,
+			`import { defineComponent } from 'vue';\nexport const Foo = defineComponent({});\nexport const bar = 1;\n`,
+		);
+		assert.deepStrictEqual((await resolver.getAutoImportValues(file))?.map(value => value.name), ['Foo', 'bar']);
+		assert.strictEqual(types.mock.callCount(), 0);
+		assert.deepStrictEqual((await resolver.getAutoImportComponents(file))?.map(value => value.name), ['Foo']);
+		assert.notStrictEqual(types.mock.callCount(), 0);
+	}
+	finally {
+		types.mock.restore();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 test('a .vue file no content mapper covers has no project', async () => {
 	assert.strictEqual(await resolver.getProject(fileName('fixture.vue')), undefined);
 });

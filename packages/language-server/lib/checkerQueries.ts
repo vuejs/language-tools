@@ -250,12 +250,14 @@ export interface ProjectValueExport extends AutoImportExport {
 
 /**
  * The value exports of the modules of a program, other than external libraries. A default export is named after its
- * file in PascalCase, as a Vue file refers to itself.
+ * file in PascalCase, as a Vue file refers to itself. Whether an export is a component is known `withComponents`: it
+ * takes the type of each export, which costs more than all the rest.
  */
 export async function getProjectValueExports(
 	ts: TypeScript,
 	program: Program,
 	checker: Checker,
+	withComponents: boolean,
 ): Promise<ProjectValueExport[]> {
 	const modules = await getProjectModules(program, checker);
 	const valueExports = await Promise.all(
@@ -266,8 +268,9 @@ export async function getProjectValueExports(
 					symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol
 				),
 			);
-			const types = await checker.getTypeOfSymbol(targets);
-			const isComponent = await Promise.all(types.map(isComponentType));
+			const isComponent = withComponents
+				? await Promise.all((await checker.getTypeOfSymbol(targets)).map(isComponentType))
+				: [];
 			return exports.flatMap(({ name: exportName }, j): ProjectValueExport[] => {
 				const { flags } = targets[j]!;
 				if (!(flags & ts.SymbolFlags.Value)) {
@@ -285,7 +288,7 @@ export async function getProjectValueExports(
 						: flags & ts.SymbolFlags.Function
 						? 'function'
 						: 'variable',
-					isComponent: isComponent[j]!,
+					isComponent: isComponent[j] ?? false,
 				}];
 			});
 		}),

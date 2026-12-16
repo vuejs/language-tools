@@ -100,6 +100,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** the editor reads each file with the options of the `contentMappers` entry that TypeScript maps it through. With two entries for one extension, such as `docs/` with `format: "vitepress"` and `src/` for components, it read all files with the options of the first.
 - **feat:** hovering a name in the template, or in a `v-bind()` of a style, shows the value that is read there: `(property) count: number` for `const count = ref(0)`, and `string` for a `ref<string>()` inside its `v-if`. The TypeScript language server shows the binding, `const count: Ref<number, number>`, with its documentation, so an editor shows both. The Vue language server says nothing where the two types are the same.
 - **perf:** the auto imports that were listed once for a file are listed again without asking the TypeScript language server for a snapshot. Each such snapshot made TypeScript drop the index of its own auto imports, which it builds after an edit, and start it over at the next key: in a project of 8,700 files that was 1.5 to 3.5 s of CPU for each key typed in a template.
+- **perf:** the first completion in a template expression of a file lists the values that can be imported without the type of each export, which only tells which exports are components: 3 to 4 s instead of 8 to 9 s in a project of 8,700 files. The components are listed at the first completion of a tag, as before.
 
 ### Language service
 
