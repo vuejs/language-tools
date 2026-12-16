@@ -30,7 +30,6 @@ const raw = {
 	GlobalComponents: '',
 	InheritedAttrs: '',
 	LocalComponents: '',
-	LocalDirectives: '',
 	ModelEmit: '',
 	ModelProps: '',
 	Props: '',
