@@ -1,4 +1,6 @@
-import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
+import type { Node, TypeNode } from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { Checker, Type, TypeReference } from 'typescript/async' with { 'resolution-mode': 'import' };
+import type { TypeScript } from './types';
 
 export async function inferComponentType(componentType: Type) {
 	if ((await componentType.getConstructSignatures()).length) {
@@ -154,6 +156,48 @@ export async function inferComponentEmit(
 			}
 		}
 	}
+}
+
+/**
+ * The type that a component declares its events by: the options of its `emits`, or the type argument of `defineEmits`.
+ * The signatures of its `$emit` are computed by Vue from that, and lead to no declaration of an event.
+ *
+ * It is the type argument that the `emits` option of Vue's options interface is declared with: the type of that option
+ * is an intersection, in which TypeScript no longer knows `TypeEmitsToOptions<T>`.
+ */
+export async function inferComponentEmitsOption(
+	ts: TypeScript,
+	checker: Checker,
+	componentType: Type,
+): Promise<Type | undefined> {
+	for (const type of componentType.isIntersectionType() ? await componentType.getTypes() : [componentType]) {
+		const option = type.isTypeReference() ? await type.getProperty('emits') : undefined;
+		const declaration = await option?.valueDeclaration?.resolve();
+		if (!declaration || !ts.isPropertySignatureDeclaration(declaration) || !declaration.type) {
+			continue;
+		}
+		const index = findTypeParameter(ts, declaration.type, declaration.parent);
+		const emits = index >= 0 ? (await checker.getTypeArguments(type as TypeReference))[index] : undefined;
+		if (emits) {
+			const isTypeEmits = (await emits.getAliasSymbol())?.name === 'TypeEmitsToOptions';
+			return isTypeEmits ? (await emits.getAliasTypeArguments())[0] : emits;
+		}
+	}
+}
+
+/** The index of the type parameter of `owner` that `type`, `P` or a union or an intersection with it, names first. */
+function findTypeParameter(ts: TypeScript, type: TypeNode, owner: Node): number {
+	if (ts.isParenthesizedTypeNode(type)) {
+		return findTypeParameter(ts, type.type, owner);
+	}
+	if (ts.isUnionTypeNode(type) || ts.isIntersectionTypeNode(type)) {
+		return type.types.map(type => findTypeParameter(ts, type, owner)).find(index => index >= 0) ?? -1;
+	}
+	if (ts.isTypeReferenceNode(type) && ts.isInterfaceDeclaration(owner)) {
+		const name = type.typeName.getText();
+		return owner.typeParameters?.findIndex(param => param.name.text === name) ?? -1;
+	}
+	return -1;
 }
 
 export async function inferComponentExposed(

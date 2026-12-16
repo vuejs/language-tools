@@ -458,9 +458,7 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(declarations(meta.events), { foo: [runtimeCore], bar: [runtimeCore], baz: [runtimeCore] });
 	});
 
-	// Waits on TypeScript exposing the documentation of signatures in its API (upstream ask TS-5), which the events
-	// read from their call signatures; exit: this passes once `getEvents` reads it.
-	test('reference-type-events w/ documentation', { expectFailure: true }, async () => {
+	test('reference-type-events w/ documentation', async () => {
 		const meta = await getMeta('reference-type-events/component-docs.vue');
 
 		assert.deepStrictEqual(members(meta, meta.events), {
@@ -470,6 +468,48 @@ describe('vue-component-meta', async () => {
 				type: { parameters: {}, returns: 'void' },
 			},
 		});
+	});
+
+	// `$emit` is computed by Vue, so the documentation comes from what the component declares its events by
+	test('reference-type-events w/ documentation of each form of declaration', async () => {
+		const docs = async (form: string) =>
+			(await getMeta(`reference-type-events/component-docs-${form}.vue`)).events
+				.map(event => [event.name, event.description, ...event.tags.map(tag => `@${tag.name} ${tag.text}`)])
+				.sort();
+		const signatures = [
+			['blur', 'Fired by every field.'],
+			['change', 'Fired on a change.', '@deprecated use `input`'],
+			['undocumented', ''],
+			['update', 'Fired on a change.', '@deprecated use `input`'],
+		];
+
+		// Vue computes one signature of the two of `input`
+		assert.deepStrictEqual(
+			await docs('signatures'),
+			[...signatures, ['input', 'Fired on input.\nFired on input of a number.'], ['update:modelValue', '']].sort(),
+		);
+		assert.deepStrictEqual(
+			await docs('generic'),
+			[...signatures, ['input', 'Fired on input.'], ['input', 'Fired on input of a number.']].sort(),
+		);
+		assert.deepStrictEqual(await docs('properties'), [['close', 'Fired on close.'], ['save', 'Fired on save.']]);
+		assert.deepStrictEqual(await docs('runtime'), [
+			['close', 'Fired on close.'],
+			['save', 'Fired on save.', '@since v1.0.0'],
+		]);
+		assert.deepStrictEqual(await docs('names'), [['length', ''], ['save', '']]);
+		assert.deepStrictEqual(await docs('options'), [['save', 'Fired on save.']]);
+		assert.deepStrictEqual(await docs('vapor'), [['save', 'Fired on save.']]);
+		// fails when Vue declares the `emits` option or `TypeEmitsToOptions` otherwise
+		assert.deepStrictEqual(await docs('library'), [['save', 'Fired on save.']]);
+	});
+
+	test('the documentation of an event reads as that of a prop', async () => {
+		const meta = await getMeta('reference-type-events/component-docs-format.vue');
+		const { description, tags } = props(meta).save!;
+
+		assert.ok(description && tags.length);
+		assert.partialDeepStrictEqual(members(meta, meta.events).save, { description, tags });
 	});
 
 	test('reference-type-events w/ tuple syntax', async () => {
