@@ -1,5 +1,38 @@
 # Changelog
 
+## 3.4.2 (2026-12-16)
+
+### component-meta
+
+- **feat:** return the JSDoc tags of the component as `tags` (#6480) ([d56419c](https://github.com/vuejs/language-tools/commit/d56419c59eddddf23728aa972f71fb3cb641ee89))
+- **fix:** read `exposed` of generic components under `strictNullChecks` (#6474) ([29079fd](https://github.com/vuejs/language-tools/commit/29079fd14125854783685f8f92e135eaad710b2e))
+- **fix:** list every event of an `emits` array (#6478) ([9f5e3c3](https://github.com/vuejs/language-tools/commit/9f5e3c3cf9bb4e8d358cc66463c893c5220afde0))
+- **fix:** read prop defaults written as methods (#6481) ([66b8341](https://github.com/vuejs/language-tools/commit/66b8341634eb8940d2905404ce19fae131d1d018))
+- **fix:** list the methods of Options API components without `expose` in `exposed` (#6479) ([777fe0a](https://github.com/vuejs/language-tools/commit/777fe0aac72d8741f89149e1fe682f43c15bca0f))
+
+### language-core
+
+- **fix:** type Vapor SFCs through `defineVaporComponent` (#6465) ([5abeb0f](https://github.com/vuejs/language-tools/commit/5abeb0f0bd4ed366a9e58043b01484b312b3522d))
+- **fix:** keep the slot checks of a Vapor SFC whose slots do not return a block (#6466) ([86508c9](https://github.com/vuejs/language-tools/commit/86508c90c5ea470c66e24f2aeae85bb7a2f8d4f3))
+- **fix:** declare `__vapor` on the type of a generic Vapor SFC (#6467) ([cb6b0f3](https://github.com/vuejs/language-tools/commit/cb6b0f3c4492198627dfc34f9d9af66d2370de32))
+- **fix:** don't match a void element's attributes as its end tag (#6472) ([87aeb95](https://github.com/vuejs/language-tools/commit/87aeb954a8a520c40973550bf7e772c1456660dc))
+- **fix:** read template and SFC facts from the parse result (#6475) ([1141a08](https://github.com/vuejs/language-tools/commit/1141a08e018752934b402fa999b047aa35a9dd7d))
+- **fix:** type the arguments of custom directives in Vapor SFCs as getters (#6477) ([5d974d9](https://github.com/vuejs/language-tools/commit/5d974d9318c15c9ef7656da59e094489bebea5e7))
+- **fix:** report missing update listeners of `v-model` with `strictVModel` (#6484) ([ba28e66](https://github.com/vuejs/language-tools/commit/ba28e662a70adb01062451d75c4abc9521e27ce3))
+- **fix:** ignore CSS imports inside comments, and read style comments as the style language does (#6487) ([750f365](https://github.com/vuejs/language-tools/commit/750f3653514a871678853d7ae28a97511a3bd721))
+- **fix:** report syntax errors of the `generic` attribute (#6492) ([0d5ea71](https://github.com/vuejs/language-tools/commit/0d5ea71e49be532e84c10408a3cbc16687d82760))
+
+### language-server
+
+- **feat:** add the `vue.server.excludeStyleLanguages` setting, which leaves style languages to another server (#6463, #6468) ([17bda01](https://github.com/vuejs/language-tools/commit/17bda0194e9b24edbd0aa253483be5c82bce689d))
+
+### vscode
+
+- **feat:** add the `vue.syntaxHighlightingOnly` setting (#6482) ([300f798](https://github.com/vuejs/language-tools/commit/300f7986aadd638a26eb6d055542324974aadcfe))
+- **fix:** highlight a quote inside an attribute name as part of the name ([f01ca3d](https://github.com/vuejs/language-tools/commit/f01ca3d5dad2e0fa69a0179f0d55774fcb7cc4ac))
+
+Contributors: @johnsoncodehk, @niksy, @ofri-peretz, @ValentinYoushkevich, @distantnative, @SHANNWD, @cexbrayat, @EdAncerys
+
 ## 3.4.1 (2026-12-07)
 
 ### language-core
