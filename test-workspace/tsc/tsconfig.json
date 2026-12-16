@@ -746,6 +746,9 @@
 			"path": "./fallthroughAttributes_unknownTag/tsconfig.json"
 		},
 		{
+			"path": "./generic_comments/tsconfig.json"
+		},
+		{
 			"path": "./input-radio/tsconfig.json"
 		},
 		{
