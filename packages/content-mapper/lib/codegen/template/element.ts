@@ -467,8 +467,13 @@ export function* generateComponent(
 		});
 	}
 
+	// The range of a directive over the tag ends with the code of the tag, as the range of an element does: with the
+	// parameters of its slot, or here. Open any longer, it would take in the branches of a `v-if` that follow.
 	if (hasSlots) {
 		yield* generateVSlot(options, ctx, node, slotDir, ctxVar);
+	}
+	else {
+		yield* ctx.generateDiagnosticDirectiveEnd();
 	}
 	ctx.components.pop();
 }
