@@ -2,6 +2,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { hyphenateTag } from '../../names';
+import { SpanMapKind } from '../../protocol';
 import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
 import { codeToString } from '../../types';
@@ -110,7 +111,7 @@ export function* generateComponent(
 			ctx,
 			options.template,
 			isIsShorthand
-				? { features: semanticFeatures | navigationFeatures }
+				? { features: semanticFeatures | navigationFeatures, kind: SpanMapKind.Atom }
 				: { features: scriptFeatures },
 			tag,
 			startTagOffset,

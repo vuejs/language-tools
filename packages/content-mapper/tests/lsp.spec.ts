@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as path from 'node:path';
 import { after, before, test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import { LspDocument, type LspServer, startLspServer } from './lsp.ts';
 import { repositoryRoot } from './utils.ts';
 
@@ -313,32 +314,6 @@ test('rename expands object shorthands of const bindings in interpolations', asy
 	assert.deepStrictEqual(await definition(constShorthand, constShorthand.at('{ format }', 0, 2)), ['5:9 format']);
 });
 
-// Waits on TypeScript expanding a shorthand of the source on rename through span maps (upstream ask TS-1): a
-// shorthand maps to a generated `key: value`, whose spans take no rename edit, so TypeScript drops them and returns
-// the other locations only. Exit: these pass once span maps can mark a same-name shorthand and TypeScript expands it.
-test('rename expands object shorthands in interpolations', { expectFailure: true }, async () => {
-	assert.deepStrictEqual(await rename(shorthand, shorthand.at('const foo ', 0, 6)), [
-		'3:6 foo -> foo: NEW',
-		'9:6 foo -> NEW',
-	]);
-});
-
-// Waits on TS-1, as above.
-test('rename expands same-name shorthands', { expectFailure: true }, async () => {
-	assert.deepStrictEqual(await rename(shorthand, shorthand.at('{ fooBar: number', 0, 2)), [
-		'1:8 foo-bar -> NEW="fooBar"',
-		'10:31 fooBar -> NEW',
-		'2:8 fooBar -> NEW="fooBar"',
-		'4:15 fooBar -> NEW: fooBar',
-	]);
-	assert.deepStrictEqual(await rename(shorthand, shorthand.at('const fooBar', 0, 6)), [
-		'1:8 foo-bar -> foo-bar="NEW"',
-		'2:8 fooBar -> fooBar="NEW"',
-		'4:15 fooBar -> fooBar: NEW',
-		'8:6 fooBar -> NEW',
-	]);
-});
-
 test('renaming a default import does not insert text at the top of the imported SFC', async () => {
 	const position = tagHighlights.at('import TypeProps', 0, 7);
 	// the synthetic `export default` of TypeProps.vue maps to its top, and references reach it
@@ -599,6 +574,62 @@ test('the code of the script blocks folds', async () => {
 		'2-6',
 		'3-5',
 	]);
+});
+
+test('the selection grows and shrinks through the code of the script blocks', async () => {
+	const ranges = async (text: string) => {
+		const [selection] = await server.request('textDocument/selectionRange', {
+			textDocument: { uri: folding.uri },
+			positions: [folding.at(text)],
+		}) ?? [];
+		const result: string[] = [];
+		for (let range = selection; range; range = range.parent) {
+			const { start, end } = range.range;
+			result.push(`${start.line}:${start.character}-${end.line}:${end.character}`);
+		}
+		return result;
+	};
+	// the name, the statement, the body, the method, the list of methods, the option, and the content of the options
+	assert.deepStrictEqual(await ranges('a;'), [
+		'4:10-4:11',
+		'4:3-4:12',
+		'3:19-5:3',
+		'3:2-5:3',
+		'2:10-6:2',
+		'2:1-6:2',
+		'1:15-7:1',
+	]);
+	assert.deepStrictEqual(await ranges('a) {\n\t\treturn'), [
+		'12:5-12:6',
+		'12:1-14:2',
+		'11:24-15:1',
+		'11:0-15:1',
+	]);
+});
+
+test('TypeScript closes the JSX tags of the script blocks', async () => {
+	const closeTag = async (code: string, lang = 'tsx') => {
+		const offset = code.indexOf('|');
+		const uri = pathToFileURL(path.join(workspace, 'JsxClosingTag.vue')).toString();
+		const text = `<script setup lang="${lang}">\n${code.replace('|', '')}\n</script>\n`;
+		server.notify('textDocument/didOpen', { textDocument: { uri, languageId: 'vue', version: 1, text } });
+		const result = await server.request('textDocument/_vs_onAutoInsert', {
+			_vs_textDocument: { uri },
+			_vs_position: { line: 1, character: offset },
+			_vs_ch: '>',
+		});
+		server.notify('textDocument/didClose', { textDocument: { uri } });
+		return result?._vs_textEdit.newText;
+	};
+	assert.strictEqual(await closeTag('const a = <div>|;'), '$0</div>');
+	assert.strictEqual(await closeTag('const a = <div>|;', 'jsx'), '$0</div>');
+	assert.strictEqual(await closeTag('const a = <>|;'), '$0</>');
+	assert.strictEqual(await closeTag('const a = <p a={1 > 0} b="a>b">|;'), '$0</p>');
+	assert.strictEqual(await closeTag('const a = <p a={1 >| 0}></p>;'), undefined);
+	assert.strictEqual(await closeTag('const a = <div>|</div>;'), undefined);
+	assert.strictEqual(await closeTag('const a = <T,>|(b: T) => b;'), undefined);
+	assert.strictEqual(await closeTag('const a = 1 < 2 >| 3;'), undefined);
+	assert.strictEqual(await closeTag('const a = () =>| 1;'), undefined);
 });
 
 test('narrowed bindings retain script definitions and rename links', async () => {

@@ -34,6 +34,7 @@ import {
 	isUnresolvedTag,
 	toCheckedPositions,
 } from './checkerQueries';
+import { completeRenameChanges, type Position, type RenameChanges } from './renameShorthands';
 
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;
@@ -158,6 +159,19 @@ export interface TypeScriptProjectResolver {
 		text: string,
 		offsets: readonly number[],
 	): Promise<readonly (number | undefined)[] | undefined>;
+	/**
+	 * The edits `changes` with which the TypeScript language server answered the rename of the name at `position` of
+	 * `fileName` to `newName`, and the edits of the shorthands of templates that it leaves out. `getVueCode` gives the
+	 * code of a Vue file of a project for its source text.
+	 */
+	completeRenameChanges(
+		fileName: string,
+		position: Position,
+		newName: string,
+		changes: RenameChanges,
+		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
+		isCancelled: () => boolean,
+	): Promise<RenameChanges>;
 	/** Releases the file opened by `getProject`. */
 	closeFile(fileName: string): void;
 	/** Forgets the cached auto-import exports that a change to `fileName`, if it can export components, may affect. */
@@ -214,6 +228,24 @@ export async function connectTypeScriptProjectResolver(
 		}
 	}
 
+	function toTypeScriptProject(project: Project): TypeScriptProject {
+		return {
+			configFileName: project.configFileName,
+			// The config file's own JSON, not merged with `extends`, except that `contentMappers` is replaced by
+			// the resolved (possibly inherited) array. Undefined for inferred projects.
+			contentMappers: (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)
+				?.contentMappers,
+		};
+	}
+
+	/** The extensions of the files of `project` that a content mapper reads. */
+	function getContentMapperExtensions(project: Project) {
+		const contentMappers = project.configFileName
+			? toTypeScriptProject(project).contentMappers
+			: inferredContentMappers;
+		return contentMappers?.flatMap(entry => entry.extensions ?? []) ?? [];
+	}
+
 	function getAutoImportExports(project: Project, fileName: string) {
 		let cached = autoImportExports.get(project.id);
 		// The requesting file's own exports may have changed since another file's enumeration.
@@ -221,11 +253,7 @@ export async function connectTypeScriptProjectResolver(
 			const exports = getProjectValueExports(ts, project.program, project.checker);
 			cached = {
 				fileName,
-				extensions: getComponentModuleExtensions(
-					project.configFileName
-						? (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)?.contentMappers
-						: inferredContentMappers,
-				),
+				extensions: [...scriptExtensions, ...getContentMapperExtensions(project)],
 				components: exports.then(entries => entries.filter(entry => entry.isComponent)),
 				values: exports.then(entries => entries.filter(entry => entry.exportName !== 'default')),
 			};
@@ -256,13 +284,7 @@ export async function connectTypeScriptProjectResolver(
 				result = openSnapshot(fileName).then(async snapshot => {
 					try {
 						const project = await snapshot.getDefaultProjectForFile(fileName);
-						return project && {
-							configFileName: project.configFileName,
-							// The config file's own JSON, not merged with `extends`, except that `contentMappers` is replaced by
-							// the resolved (possibly inherited) array. Undefined for inferred projects.
-							contentMappers: (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)
-								?.contentMappers,
-						};
+						return project && toTypeScriptProject(project);
 					}
 					finally {
 						await snapshot.dispose();
@@ -416,6 +438,27 @@ export async function connectTypeScriptProjectResolver(
 					return await getSymbolIds(ts, project.checker, sourceFile, offsets);
 				}
 			});
+		},
+		async completeRenameChanges(fileName, position, newName, changes, getVueCode, isCancelled) {
+			// TypeScript has the project of a file that it just renamed in. To open the file would hold that project for as long as
+			// the connection lives, as nothing here closes a file that is no document of this server, such as a `.ts` file.
+			const snapshot = await api.getCurrentLanguageServerSnapshot();
+			try {
+				return await completeRenameChanges(
+					ts,
+					snapshot,
+					fileName,
+					position,
+					newName,
+					changes,
+					getContentMapperExtensions,
+					(project, vueFileName, text) => getVueCode(toTypeScriptProject(project), vueFileName, text),
+					isCancelled,
+				);
+			}
+			finally {
+				await snapshot.dispose();
+			}
 		},
 		closeFile(fileName) {
 			if (projects.delete(fileName)) {

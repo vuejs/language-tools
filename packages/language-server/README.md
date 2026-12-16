@@ -90,7 +90,8 @@ Besides LSP, the client that starts this server must connect it to the editor's 
 1. Start the TypeScript 7 language server (`tsc --lsp --stdio`) with `initializationOptions: { runExternalCode: true }`, so that it loads the `contentMappers` of the project's tsconfig. `tsc --lsp` has no `--runExternalCode` flag.
 2. Answer [`vue/typescriptApiConnection`](#vuetypescriptapiconnection-required).
    The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [Vue compiler options](../content-mapper#vue-compiler-options); so the client should sync only Vue documents (e.g. the `vue` language id).
-3. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig.
+3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands of templates with the old name.
+4. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig.
 
 ### `vue/typescriptApiConnection` (required)
 
@@ -123,6 +124,40 @@ vim.lsp.config('vue_ls', {
     end,
   },
 })
+```
+
+### `vue/completeRename`
+
+TypeScript 7 renames in scripts and templates, but it leaves out the shorthands of templates: after a rename of `count`, `:count` and `{ count }` still have the old name and the template reads a variable that is gone. This request adds their edits, such as `:count="total"` and `{ count: total }`, also in Vue files that are not open.
+
+- When: each time that the TypeScript 7 language server answered `textDocument/rename` with edits, for a file of any language, before the client applies them.
+- Request (client → server): `vue/completeRename`, with the `textDocument`, `position` and `newName` of the rename and the `changes` of TypeScript's answer.
+- Response: `{ changes }`, with all edits of TypeScript and those of the shorthands.
+- The client should drop the answer when a document changed after the rename began. When the request fails, the edits of TypeScript are still valid, but shorthands may keep the old name, so tell the user.
+
+In VS Code, the Vue extension sends it from the `registerLspMiddleware('textDocument/rename', …)` hook of the TypeScript extension. A rename that involves no Vue file comes back as it was.
+
+Neovim sketch, for the `typescript` and `vue_ls` clients of the sketch above:
+
+```lua
+local function rename(new_name)
+  local typescript = vim.lsp.get_clients({ name = 'typescript' })[1]
+  local vue = vim.lsp.get_clients({ name = 'vue_ls' })[1]
+  local params = vim.lsp.util.make_position_params(0, typescript.offset_encoding)
+  params.newName = new_name
+  typescript:request('textDocument/rename', params, function(err, edit)
+    if err or not edit then
+      return
+    end
+    params.changes = edit.changes
+    vue:request('vue/completeRename', params, function(vue_err, completed)
+      if vue_err then
+        vim.notify('Shorthands in templates may still have the old name', vim.log.levels.WARN)
+      end
+      vim.lsp.util.apply_workspace_edit(completed or edit, typescript.offset_encoding)
+    end)
+  end)
+end
 ```
 
 ## Related Packages

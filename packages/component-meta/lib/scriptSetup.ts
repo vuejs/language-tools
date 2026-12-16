@@ -1,30 +1,73 @@
-import type { Node, ObjectLiteralElementLike, SourceFile, Statement } from 'typescript/ast' with {
-	'resolution-mode': 'import',
-};
+import type {
+	CallExpression,
+	Node,
+	ObjectLiteralElementLike,
+	SourceFile,
+	Statement,
+	VariableDeclaration,
+} from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TypeScript } from './types';
 
 /**
  * The variable whose type has the `default` options of the props of the script setup component of a Vue file, if any
- * prop has one. The content mapper declares it beside the code of script setup: at the top level of the generated
- * code, or in the setup function of a component that is generic or has a `<script>` too.
+ * prop has one.
  */
 export function findPropDefaults(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
-	let setup = findVariable(ts, sourceFile.statements, '__VLS_setup')?.initializer;
+	return findVariable(ts, getSetupStatements(ts, sourceFile), isNamed(ts, '__VLS_propDefaults'))?.name;
+}
+
+/** What declares the events in the `defineEmits` of a Vue file: its type argument, otherwise its options. */
+export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
+	// the content mapper declares the macros that the file does not import, under the names of the compiler options
+	const macros = new Set(['defineEmits']);
+	findVariable(ts, sourceFile.statements, ({ name }) => {
+		if (ts.isObjectBindingPattern(name)) {
+			for (const element of name.elements) {
+				if (element.propertyName?.getText() === 'defineEmits') {
+					macros.add(element.name!.getText());
+				}
+			}
+		}
+		return false;
+	});
+	const call = findVariable(
+		ts,
+		getSetupStatements(ts, sourceFile),
+		({ initializer }) =>
+			!!initializer && ts.isCallExpression(initializer) && ts.isIdentifier(initializer.expression)
+			&& macros.has(initializer.expression.text),
+	)?.initializer as CallExpression | undefined;
+	return call?.typeArguments?.[0] ?? call?.arguments[0];
+}
+
+/**
+ * The statements that the content mapper generates for the code of script setup: at the top level of the generated
+ * code, or in the setup function of a component that is generic or has a `<script>` too.
+ */
+function getSetupStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
+	let setup = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_setup'))?.initializer;
 	// `(async () => {})()`
 	while (setup && (ts.isCallExpression(setup) || ts.isParenthesizedExpression(setup))) {
 		setup = setup.expression;
 	}
-	const statements = setup && ts.isArrowFunction(setup) && ts.isBlock(setup.body)
+	return setup && ts.isArrowFunction(setup) && ts.isBlock(setup.body)
 		? setup.body.statements
 		: sourceFile.statements;
-	return findVariable(ts, statements, '__VLS_propDefaults')?.name;
 }
 
-function findVariable(ts: TypeScript, statements: readonly Statement[], name: string) {
+function isNamed(ts: TypeScript, name: string) {
+	return (declaration: VariableDeclaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name;
+}
+
+function findVariable(
+	ts: TypeScript,
+	statements: readonly Statement[],
+	test: (declaration: VariableDeclaration) => boolean,
+) {
 	for (const statement of statements) {
 		if (ts.isVariableStatement(statement)) {
 			for (const declaration of statement.declarationList.declarations) {
-				if (ts.isIdentifier(declaration.name) && declaration.name.text === name) {
+				if (test(declaration)) {
 					return declaration;
 				}
 			}

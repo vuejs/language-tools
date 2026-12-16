@@ -1,5 +1,6 @@
+const assert = require('node:assert');
 const vscode = require('vscode');
-const { extensionId, openDocument, waitFor, waitForDiagnostics } = require('./utils');
+const { expectRename, extensionId, openDocument, waitFor, waitForDiagnostics } = require('./utils');
 
 const typescriptExtensionId = 'TypeScriptTeam.native-preview';
 const serverTimeout = 60_000;
@@ -22,6 +23,16 @@ exports.run = async () => {
 		() => `${typescriptExtensionId} to activate`,
 	);
 	console.log(`  ${extensionId} active: ${vscode.extensions.getExtension(extensionId).isActive}`);
+
+	console.log('  a rename from a TypeScript file reaches the shorthands of a .vue file that is not open');
+	const { volarLabs } = await vscode.extensions.getExtension(extensionId).activate();
+	assert.strictEqual(volarLabs.languageClients.length, 0, 'expected no Vue language server before a .vue file is open');
+	const state = await openDocument('rename/state.ts');
+	await expectRename(state, new vscode.Position(0, 13), 'total', 'rename.vue', [
+		'2:9 total',
+		'8:5 count="total"',
+		'8:16 count: total',
+	], serverTimeout);
 
 	console.log('  both servers report although a TypeScript file was open at startup');
 	const doc = await openDocument('smoke.vue');

@@ -2,9 +2,11 @@ import {
 	ConfigurationRequest,
 	type FileEvent,
 	type InitializeResult,
+	type Position,
 	PublishDiagnosticsNotification,
 	type Range,
 	type TextDocument,
+	type TextEdit,
 } from '@volar/language-server';
 import type { LanguageServerHandle } from '@volar/test-utils';
 import { startLanguageServer } from '@volar/test-utils';
@@ -56,6 +58,8 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 	typescript: <T = any>(method: string, params: unknown) => Promise<T>;
 	open: (uri: string, languageId: string, content: string) => Promise<TextDocument>;
 	close: (uri: string) => Promise<void>;
+	/** The edits of a rename as an editor gets them: those of TypeScript, which the Vue language server completes. */
+	rename: (uri: string, position: Position, newName: string) => Promise<Record<string, TextEdit[]>>;
 	/** What an editor's file watcher reports to its TypeScript language server after files change on disk. */
 	changeWatchedFiles: (changes: FileEvent[]) => Promise<void>;
 }> {
@@ -64,11 +68,24 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 		vueServers.set(serverModule, vueServer = startVueServer(serverModule));
 	}
 	const { handle: serverHandle, initializeResult } = await vueServer;
+	const typescript = async (method: string, params: unknown) =>
+		(await (typescriptServer ??= startLspServer(testWorkspacePath))).request(method, params);
 	return {
 		vueserver: serverHandle,
 		initializeResult,
-		typescript: async (method, params) =>
-			(await (typescriptServer ??= startLspServer(testWorkspacePath))).request(method, params),
+		typescript,
+		rename: async (uri, position, newName) => {
+			const params = { textDocument: { uri }, position, newName };
+			const edit = await typescript('textDocument/rename', params);
+			if (!edit?.changes) {
+				return {};
+			}
+			const completed = await serverHandle.connection.sendRequest<{ changes: Record<string, TextEdit[]> }>(
+				'vue/completeRename',
+				{ ...params, changes: edit.changes },
+			);
+			return completed.changes;
+		},
 		open: async (uri, languageId, content) => {
 			if (uri.startsWith('file://')) {
 				// What an editor does for its TypeScript language server, which the Vue language server's API session reads from.

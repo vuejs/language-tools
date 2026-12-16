@@ -467,10 +467,9 @@ test('Scoped class names in :class from the template', async () => {
 	}
 });
 
-// Waits on TS-1, as for the class name shorthands below: `{ foo }` maps to a generated `foo: foo`.
-test('Scoped Classes', { expectFailure: true }, async () => {
+test('Scoped Classes', async () => {
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
+		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
 			'vue',
 			`
@@ -518,12 +517,9 @@ test('Scoped class names in :class from the style block', async () => {
 	);
 });
 
-// Waits on TypeScript expanding a shorthand of the source on rename through span maps (upstream ask TS-1): the key of
-// `{ foo }` maps to a generated `foo: foo`, whose spans take no rename edit, so TypeScript drops it. Exit: this passes
-// once span maps can mark a same-name shorthand and TypeScript expands it.
-test('Scoped class name shorthands in :class from the style block', { expectFailure: true }, async () => {
+test('Scoped class name shorthands in :class from the style block', async () => {
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
+		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
 			'vue',
 			`
@@ -570,10 +566,10 @@ test('Template Ref', async () => {
 	);
 });
 
-// Waits on TS-1, as for the class name shorthands above: the same-name shorthands map to a generated `key: value`.
+// Waits on a rename that starts on a shorthand, which TypeScript refuses.
 test('Same Name Shorthand', { expectFailure: true }, async () => {
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
+		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
 			'vue',
 			`
@@ -594,7 +590,7 @@ test('Same Name Shorthand', { expectFailure: true }, async () => {
 		],
 	);
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
+		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
 			'vue',
 			`
@@ -832,10 +828,10 @@ test('Setup binding access positions', async () => {
 	);
 });
 
-// Waits on TS-1, as for the same-name shorthands above.
+// Waits on a rename that starts on a shorthand, as above.
 test('Setup binding access positions: v-bind shorthand', { expectFailure: true }, async () => {
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
+		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
 			'vue',
 			`
@@ -855,6 +851,31 @@ test('Setup binding access positions: v-bind shorthand', { expectFailure: true }
 		],
 	);
 });
+
+// The name of the argument is part of what a same-name shorthand says: `:NEW` is another argument, or none at all.
+for (
+	const [name, declaration, element] of [
+		['the name of a slot outlet', `const name = ref('foo');`, '<slot :name />'],
+		['the name of a slot outlet, from a constant', `const name = 'foo';`, '<slot :name />'],
+		['the component of <component>', 'const is = shallowRef(Foo);', '<component :is />'],
+	] as const
+) {
+	test(`a rename does not replace the argument of a same-name shorthand: ${name}`, async () => {
+		assert.deepStrictEqual(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<script setup lang="ts">
+import { ref, shallowRef } from 'vue';
+import Foo from './empty.vue';
+${declaration.replace('const ', 'const |')}
+</script>
+<template>${element}</template>`,
+			),
+			[`tsconfigProject/fixture.vue:3:6-3:${declaration.indexOf(' =')} -> NEW`],
+		);
+	});
+}
 
 for (
 	const [name, interpolation, expected] of [
@@ -930,7 +951,19 @@ async function requestRenameToTsServer(fileName: string, languageId: string, _co
 		position: document.positionAt(offset),
 		newName: 'NEW',
 	});
-	return Object.entries<{ range: Range; newText: string }[]>(edit?.changes ?? {})
+	return formatChanges(edit?.changes ?? {});
+}
+
+/** The edits of TypeScript and those that the Vue language server adds, which an editor applies. */
+async function requestCompletedRename(fileName: string, languageId: string, _content: string) {
+	const offset = _content.indexOf('|');
+	assert.ok(offset >= 0);
+	const document = await prepareDocument(fileName, languageId, _content.slice(0, offset) + _content.slice(offset + 1));
+	return formatChanges(await (await getLanguageServer()).rename(document.uri, document.positionAt(offset), 'NEW'));
+}
+
+function formatChanges(changes: Record<string, { range: Range; newText: string }[]>) {
+	return Object.entries(changes)
 		.flatMap(([uri, edits]) => edits.map(({ range, newText }) => `${formatLocations({ uri, range })[0]} -> ${newText}`))
 		.sort();
 }

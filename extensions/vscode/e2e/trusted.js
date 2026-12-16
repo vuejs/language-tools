@@ -1,9 +1,18 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
-const { extensionId, getDiagnostics, openDocument, runTests, sleep, waitFor, waitForDiagnostics, waitForResult } =
-	require(
-		'./utils',
-	);
+const {
+	expectRename,
+	extensionId,
+	getDiagnostics,
+	openDocument,
+	runTests,
+	sleep,
+	waitFor,
+	waitForDiagnostics,
+	waitForResult,
+} = require(
+	'./utils',
+);
 
 const serverTimeout = 60_000;
 // smoke.vue has one type error in its script and one compiler error in its template. TypeScript 7 in Native Preview
@@ -15,6 +24,11 @@ const scriptCount = new vscode.Position(1, 7);
 const templateTag = new vscode.Position(5, 3);
 const templateCount = new vscode.Position(5, 10);
 const styleProperty = new vscode.Position(9, 6);
+const outlines = [
+	['outline.vue', [['script setup', ['render', ['title']]], ['template', ['p']]]],
+	['outlineTwoBlocks.vue', [['script', ['shared'], ['name']], ['script setup', ['add']]]],
+	['outlineOptions.vue', [['script', ['name'], ['methods', ['open']]]]],
+];
 
 exports.run = async () => {
 	assert.ok(vscode.workspace.isTrusted, 'expected a trusted workspace (launch with --disable-workspace-trust)');
@@ -72,6 +86,54 @@ exports.run = async () => {
 			}
 			finally {
 				listener.dispose();
+			}
+		}],
+		// After the restart: with two Vue files open, the restarted server reports only the last one, as each opened
+		// document cancels the diagnostics of the one before (`updateDiagnosticsBatch` in @volar/language-server).
+		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
+			const renameDoc = await openDocument('rename/rename.vue');
+			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [
+				'3:6 total',
+				'7:9 size="total"',
+				'8:23 size: total',
+			], serverTimeout);
+			await openDocument('smoke.vue');
+		}],
+		// Both servers are asked for the outline of a .vue file; VS Code joins what they answer.
+		...outlines.map((
+			[fileName, expected],
+		) => [`the outline of ${fileName} has each symbol once, in its block`, async () => {
+			const outlineDoc = await openDocument(fileName);
+			const toOutline = symbol => [symbol.name, ...symbol.children.map(toOutline)];
+			let outline;
+			const start = Date.now();
+			do {
+				await sleep(200);
+				const symbols = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', outlineDoc.uri);
+				outline = JSON.stringify(symbols?.map(toOutline));
+			}
+			while (outline !== JSON.stringify(expected) && Date.now() - start < serverTimeout);
+			assert.strictEqual(outline, JSON.stringify(expected));
+		}]),
+		// Native Preview closes the tag, and the Vue extension, which has auto insertions of its own, must not.
+		['a JSX tag typed in a script is closed once, and one undo opens it again', async () => {
+			const jsxDoc = await openDocument('jsx.vue');
+			const editor = vscode.window.activeTextEditor;
+			const code = jsxDoc.lineAt(1).text.replace(';', '');
+			const end = new vscode.Position(1, code.length);
+			editor.selection = new vscode.Selection(end, end);
+			try {
+				await vscode.commands.executeCommand('type', { text: '>' });
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+				await waitFor(() => jsxDoc.lineAt(1).text.includes('</'), 10_000, () => 'the closing tag');
+				// time for a second answer
+				await sleep(2_000);
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}></div>;`);
+				await vscode.commands.executeCommand('undo');
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+			}
+			finally {
+				await vscode.commands.executeCommand('workbench.action.files.revert');
 			}
 		}],
 		// The Vue language server puts `js/ts.format` before `typescript.format`. VS Code adds defaults to both, which this

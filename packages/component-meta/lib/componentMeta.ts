@@ -1,14 +1,16 @@
 import type { Node, ObjectLiteralElementLike, PropertyAssignment } from 'typescript/ast' with {
 	'resolution-mode': 'import',
 };
-import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
+import type { Project, Signature, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
 import {
 	inferComponentEmit,
+	inferComponentEmitsOption,
 	inferComponentExposed,
 	inferComponentProps,
 	inferComponentSlots,
 } from './inferComponentTypes';
-import { findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup';
+import { getDeclarationDocs } from './jsDoc';
+import { findEmitsDeclaration, findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup';
 import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types';
 import { createTypeTable, toDeclarations } from './typeTable';
 
@@ -207,33 +209,74 @@ export async function getComponentMetaOfType(
 		if (!emitType) {
 			return [];
 		}
-		const events = await Promise.all(
-			(await emitType.getCallSignatures()).map(async (signature): Promise<EventMeta[]> => {
-				const [nameSymbol] = await signature.getParameters();
-				const nameType = nameSymbol && await checker.getTypeOfSymbol(nameSymbol);
-				if (!nameType) {
-					return [];
-				}
-				// one signature can take several event names: `emits: ['a', 'b']` gives `(event: 'a' | 'b', ...args) => void`
-				const names = (nameType.isUnionType() ? await nameType.getTypes() : [nameType])
-					.flatMap(type => type.isStringLiteralType() && type.value ? [type.value] : []);
-				if (!names.length) {
-					return [];
-				}
-				const [nodes, type] = await Promise.all([
-					table.resolveNodes(signature.declaration ? [signature.declaration] : []),
-					table.refSignature(signature, 1),
-				]);
-				return names.map(name => ({
+		const signatures = (await Promise.all(
+			(await emitType.getCallSignatures()).map(async signature => ({
+				signature,
+				names: await getEventNames(signature),
+			})),
+		)).filter(({ names }) => names.length);
+		if (!signatures.length) {
+			return [];
+		}
+		const declared = await getDeclaredEvents();
+		const events = await Promise.all(signatures.map(async ({ signature, names }): Promise<EventMeta[]> => {
+			const [nodes, type] = await Promise.all([
+				table.resolveNodes(signature.declaration ? [signature.declaration] : []),
+				table.refSignature(signature, 1),
+			]);
+			return names.map(name => {
+				const sameName = declared.filter(event => event.names.includes(name));
+				// the signature is one of the declared ones itself, or Vue computed it from all of that name
+				const same = sameName.filter(event => event.node && event.node === nodes[0]);
+				const docs = same.length ? same : sameName.length ? sameName : nodes.map(node => getDeclarationDocs(ts, node));
+				return {
 					name,
-					// Interim: the documentation of the call signature belongs here, which TS 7.1 does not expose for signatures
-					// (upstream ask TS-5); exit: read it once `Signature` or the checker gives it, and the
-					// 'reference-type-events w/ documentation' test passes.
-					description: '',
-					tags: [],
+					description: [...new Set(docs.map(doc => doc.description))].filter(text => !!text).join('\n'),
+					tags: docs.flatMap(doc => doc.tags),
 					declarations: toDeclarations(ts, nodes),
 					type,
-				}));
+				};
+			});
+		}));
+		return events.flat();
+	}
+
+	/** The event names that a signature takes: `emits: ['a', 'b']` gives `(event: 'a' | 'b', ...args) => void`. */
+	async function getEventNames(signature: Signature): Promise<string[]> {
+		const [nameSymbol] = await signature.getParameters();
+		const nameType = nameSymbol && await checker.getTypeOfSymbol(nameSymbol);
+		if (!nameType) {
+			return [];
+		}
+		return (nameType.isUnionType() ? await nameType.getTypes() : [nameType])
+			.flatMap(type => type.isStringLiteralType() && type.value ? [type.value] : []);
+	}
+
+	/** The call signatures and the properties that the component declares its events by, with their documentation. */
+	async function getDeclaredEvents(): Promise<{ names: string[]; node?: Node; description: string; tags: Tag[] }[]> {
+		const node = declaration && isVueFileExport(declaration)
+			? findEmitsDeclaration(ts, declaration.getSourceFile())
+			: undefined;
+		const type = node
+			? await checker.getTypeAtLocation(node)
+			: await inferComponentEmitsOption(ts, checker, componentType);
+		// the members of an array of event names are those of `Array`
+		if (!type || await checker.isArrayLikeType(type)) {
+			return [];
+		}
+		const events = await Promise.all(
+			(type.isUnionType() ? await type.getTypes() : [type]).map(async type => {
+				const [signatures, properties] = await Promise.all([type.getCallSignatures(), type.getProperties()]);
+				return await Promise.all([
+					...signatures.map(async signature => {
+						const [names, [node]] = await Promise.all([
+							getEventNames(signature),
+							table.resolveNodes(signature.declaration ? [signature.declaration] : []),
+						]);
+						return { names, node, ...node ? getDeclarationDocs(ts, node) : { description: '', tags: [] } };
+					}),
+					...properties.map(async prop => ({ names: [prop.name], ...await getDocs(prop) })),
+				]);
 			}),
 		);
 		return events.flat();
@@ -385,19 +428,11 @@ export async function getComponentMetaOfType(
 		if (!declaration) {
 			return { tags: [] };
 		}
-		const jsDocs = ts.getJSDocCommentsAndTags(declaration).filter(ts.isJSDoc);
-		const tags = jsDocs
-			.flatMap(jsDoc => jsDoc.tags ?? [])
-			// `@type` types the export of a JavaScript file; it is not documentation of the component
-			.filter(tag => !ts.isJSDocTypeTag(tag));
-		const description = jsDocs
-			.map(jsDoc => jsDoc.comment && ts.getTextOfJSDocComment(jsDoc.comment))
-			.find(text => !!text);
-		if (description || tags.length) {
-			return {
-				description,
-				tags: tags.map(tag => ({ name: tag.tagName.text, text: ts.getTextOfJSDocComment(tag.comment) })),
-			};
+		const docs = getDeclarationDocs(ts, declaration);
+		// `@type` types the export of a JavaScript file; it is not documentation of the component
+		const tags = docs.tags.filter(tag => tag.name !== 'type');
+		if (docs.description || tags.length) {
+			return { description: docs.description || undefined, tags };
 		}
 
 		const symbol = await checker.getSymbolAtLocation(declaration);

@@ -1,0 +1,371 @@
+import { forEachElementNode } from '@vue/content-mapper';
+import type { VueVirtualCode } from '@vue/language-service';
+import { camelize } from '@vue/shared';
+import { URI } from 'vscode-uri';
+import type { TypeScript } from 'vue-component-meta';
+import { getNodeAt, toCheckedPositions } from './checkerQueries';
+
+type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).Node;
+type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
+type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;
+type SyntaxKind = Node['kind'];
+type NodeHandle = import('typescript/async', { with: { 'resolution-mode': 'import' }}).NodeHandle;
+type PathKey = NodeHandle['path'];
+type Snapshot = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Snapshot;
+type Symbol = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Symbol;
+
+export interface Position {
+	line: number;
+	character: number;
+}
+
+export interface RenameTextEdit {
+	range: { start: Position; end: Position };
+	newText: string;
+}
+
+/** The edits of a rename by document URI, which is how the TypeScript language server answers `textDocument/rename`. */
+export type RenameChanges = Record<string, RenameTextEdit[]>;
+
+/** A name of a template that is a key and the value of that key: `:foo-bar`, `{ foo }`. */
+interface Shorthand {
+	/** The range of the name in the source text. */
+	start: number;
+	end: number;
+	/** The range that an edit replaces, up to where the value of an attribute goes. */
+	replacedEnd: number;
+	/** The name of the value. */
+	valueName: string;
+	write(key: string, value: string): string;
+}
+
+/** A file as the checker of a project has it, in the offsets and positions of its source text. */
+interface CheckedFile {
+	sourceFile: SourceFile;
+	text: string;
+	lineOffsets: number[];
+}
+
+/** The template code of the Vue file `fileName` of `project` for its source text `text`. */
+export type VueCodeProvider = (project: Project, fileName: string, text: string) => VueVirtualCode | undefined;
+
+/**
+ * Adds to `changes`, the edits by which the TypeScript language server renames the name at `position` of `fileName`, the
+ * edits of the shorthands of templates. Their generated code is a `key: value` with one place of the source for both,
+ * which no edit of TypeScript can be written to, so that it leaves them out.
+ *
+ * TypeScript decides what is renamed: its references give the places, and a side of a shorthand takes the new name when
+ * the edits give it to a declaration of that side. Every offset is one of the text in `snapshot`.
+ */
+export async function completeRenameChanges(
+	ts: TypeScript,
+	snapshot: Snapshot,
+	fileName: string,
+	position: Position,
+	newName: string,
+	changes: RenameChanges,
+	getContentMapperExtensions: (project: Project) => string[],
+	getVueCode: VueCodeProvider,
+	isCancelled: () => boolean,
+): Promise<RenameChanges> {
+	const uris = new Map(Object.keys(changes).map(uri => [toFileName(URI.parse(uri)), uri]));
+	const getChanges = (sourceFile: SourceFile) => changes[uris.get(toFileName(URI.file(sourceFile.fileName)))!] ?? [];
+	const files = new Map<SourceFile, CheckedFile>();
+	const nameKinds = new Set<SyntaxKind>([
+		ts.SyntaxKind.Identifier,
+		ts.SyntaxKind.StringLiteral,
+		ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+	]);
+	const added = new Map<string, Map<number, RenameTextEdit>>();
+
+	const projects = snapshot.getProjects().filter(project => getContentMapperExtensions(project).length);
+	const defaultProject = projects.length ? await snapshot.getDefaultProjectForFile(fileName) : undefined;
+	const startFile = await defaultProject?.program.getSourceFile(fileName);
+	if (!defaultProject || !startFile) {
+		return changes;
+	}
+	const start = getChanges(startFile).find(({ range }) =>
+		comparePositions(range.start, position) <= 0 && comparePositions(position, range.end) <= 0
+	)?.range;
+	if (!start) {
+		return changes;
+	}
+	const startOffset = toOffset(getFile(startFile), start.start);
+	const endOffset = toOffset(getFile(startFile), start.end);
+	if (
+		!getNamesAt(startFile, startOffset, ts.SpanMapFeature.Rename)
+			.some(name => toSourceRange(startFile, name)?.end === endOffset)
+	) {
+		throw new Error(`${fileName} is not the text that TypeScript renamed in any more.`);
+	}
+	const starts = [{ fileName: startFile.fileName as string, offset: startOffset }];
+	const defaultReferences = await getReferences(defaultProject);
+	if (projects.some(project => project.id !== defaultProject.id)) {
+		// another project may hold the declaration and not the file that the rename starts in
+		for (const definition of await Promise.all(defaultReferences.map(({ definition }) => definition.resolve()))) {
+			const range = toDeclaredRange(definition);
+			if (range) {
+				starts.push({ fileName: range.file.sourceFile.fileName, offset: range.start });
+			}
+		}
+	}
+	for (const project of projects) {
+		if (isCancelled()) {
+			return changes;
+		}
+		await completeProject(
+			project,
+			project.id === defaultProject.id ? defaultReferences : await getReferences(project),
+		);
+	}
+
+	if (!added.size) {
+		return changes;
+	}
+	const completed = { ...changes };
+	for (const [fileName, edits] of added) {
+		const uri = uris.get(toFileName(URI.file(fileName))) ?? URI.file(fileName).toString();
+		completed[uri] = [...completed[uri] ?? [], ...edits.values()];
+	}
+	return completed;
+
+	/** The references to what is renamed, from the first of `starts` that the project has. */
+	async function getReferences(project: Project) {
+		for (const { fileName, offset } of starts) {
+			const sourceFile = await project.program.getSourceFile(fileName);
+			if (!sourceFile) {
+				continue;
+			}
+			const nodes = getNamesAt(sourceFile, offset, ts.SpanMapFeature.Rename);
+			const entries = await Promise.all(
+				nodes.map(node => project.languageService.getReferencedSymbolsForNode(node, node.getStart(sourceFile))),
+			);
+			return entries.flat();
+		}
+		return [];
+	}
+
+	async function completeProject(project: Project, references: Awaited<ReturnType<typeof getReferences>>) {
+		const { checker } = project;
+		const extensions = getContentMapperExtensions(project).map(extension => extension.toLowerCase());
+		const handles = new Map<PathKey, NodeHandle[]>();
+		for (const handle of references.flatMap(({ references }) => references)) {
+			const { path } = handle;
+			// the `default` of an `export default` is a reference too, whose handle has no node
+			if (nameKinds.has(handle.kind) && extensions.some(extension => path.toLowerCase().endsWith(extension))) {
+				let fileHandles = handles.get(path);
+				if (!fileHandles) {
+					handles.set(path, fileHandles = []);
+				}
+				fileHandles.push(handle);
+			}
+		}
+		await Promise.all([...handles].map(([path, handles]) => completeFile(path, handles)));
+
+		async function completeFile(path: PathKey, handles: NodeHandle[]) {
+			// loaded once for all handles, which each load it when it is not there
+			const sourceFile = await project.program.getSourceFileByPath(path);
+			if (!sourceFile?.spanMap || isCancelled()) {
+				return;
+			}
+			const file = getFile(sourceFile);
+			const unwritten = new Set<number>();
+			for (const node of await Promise.all(handles.map(handle => handle.resolve()))) {
+				const range = node && toSourceRange(sourceFile, node);
+				if (range) {
+					unwritten.add(range.start);
+				}
+			}
+			for (const { range } of getChanges(sourceFile)) {
+				unwritten.delete(toOffset(file, range.start));
+			}
+			const vueCode = unwritten.size ? getVueCode(project, sourceFile.fileName, file.text) : undefined;
+			const shorthands: Shorthand[] = [];
+			for (const shorthand of vueCode ? getShorthands(vueCode) : []) {
+				if (unwritten.delete(shorthand.start)) {
+					shorthands.push(shorthand);
+				}
+				if (!unwritten.size) {
+					break;
+				}
+			}
+			const edits = await Promise.all(shorthands.map(shorthand => completeShorthand(file, shorthand)));
+			if (edits.some(edit => !!edit)) {
+				const fileEdits = added.get(sourceFile.fileName) ?? new Map<number, RenameTextEdit>();
+				added.set(sourceFile.fileName, fileEdits);
+				edits.forEach((edit, i) => edit && fileEdits.set(shorthands[i]!.start, edit));
+			}
+		}
+
+		async function completeShorthand(file: CheckedFile, shorthand: Shorthand): Promise<RenameTextEdit | undefined> {
+			const { sourceFile } = file;
+			const names = getNamesAt(sourceFile, shorthand.start, ts.SpanMapFeature.References)
+				.filter(name => toSourceRange(sourceFile, name)?.end === shorthand.end);
+			const isRenamed = async (nodes: Node[], declares: (newText: string) => boolean) =>
+				(await Promise.all(nodes.map(node => getDeclaredTexts(node)))).flat().some(declares);
+			const [key, value] = await Promise.all([
+				isRenamed(names.filter(isKey), declaresProperty),
+				isRenamed(names.filter(name => !isKey(name)), declaresLocal),
+			]);
+			return key || value
+				? {
+					range: { start: toPosition(file, shorthand.start), end: toPosition(file, shorthand.replacedEnd) },
+					newText: shorthand.write(
+						key ? newName : file.text.slice(shorthand.start, shorthand.end),
+						value ? newName : shorthand.valueName,
+					),
+				}
+				: undefined;
+		}
+
+		/** What the rename writes at the declarations of what `name` refers to. */
+		async function getDeclaredTexts(name: Node) {
+			const symbols: (Symbol | undefined)[] = [await checker.getSymbolAtLocation(name)];
+			if (ts.isIdentifier(name) && ts.isPropertyAssignment(name.parent) && name.parent.name === name) {
+				// the key of an object literal names a property of the type that the object literal is for
+				const type = await checker.getContextualType(
+					name.parent.parent as Parameters<typeof checker.getContextualType>[0],
+				);
+				const types = type?.isUnionType() ? await type.getTypes() : type ? [type] : [];
+				symbols.push(...await Promise.all(types.map(type => type.getProperty(name.text))));
+			}
+			const found = symbols.filter(symbol => symbol !== undefined);
+			const roots = await Promise.all(found.map(symbol => checker.getRootSymbols(symbol)));
+			const declarations = await Promise.all(
+				[...found, ...roots.flat()].flatMap(symbol => symbol.declarations.map(declaration => declaration.resolve())),
+			);
+			return declarations.flatMap(declaration => {
+				const range = toDeclaredRange(declaration);
+				if (!range) {
+					return [];
+				}
+				const { line, character } = toPosition(range.file, range.start);
+				return getChanges(range.file.sourceFile)
+					.filter(({ range: { start } }) => start.line === line && start.character === character)
+					.map(({ newText }) => newText);
+			});
+		}
+	}
+
+	function getFile(sourceFile: SourceFile) {
+		let file = files.get(sourceFile);
+		if (!file) {
+			const text = sourceFile.spanMap ? sourceFile.originalText : sourceFile.text;
+			const lineOffsets = [0];
+			for (const { index, 0: lineBreak } of text.matchAll(/\r\n?|\n/g)) {
+				lineOffsets.push(index + lineBreak.length);
+			}
+			files.set(sourceFile, file = { sourceFile, text, lineOffsets });
+		}
+		return file;
+	}
+
+	/** The identifiers and the names in string literals that the source text at `offset` maps to. */
+	function getNamesAt(sourceFile: SourceFile, offset: number, feature: Parameters<typeof toCheckedPositions>[2]) {
+		return [
+			...new Set(
+				toCheckedPositions(sourceFile, offset, feature).map(position => getNodeAt(sourceFile, position, true)),
+			),
+		]
+			.filter(node => isName(node) && toSourceRange(sourceFile, node)?.start === offset);
+	}
+
+	function isName(node: Node) {
+		return nameKinds.has(node.kind);
+	}
+
+	/** Whether a name at a shorthand is its key: that of the generated property, or the name of a class. */
+	function isKey(node: Node) {
+		return !ts.isIdentifier(node) || ts.isPropertyAssignment(node.parent) && node.parent.name === node;
+	}
+
+	function toSourceRange(sourceFile: SourceFile, node: Node) {
+		const quote = ts.isIdentifier(node) ? 0 : 1;
+		const range = { pos: node.getStart(sourceFile) + quote, end: node.end - quote };
+		if (!sourceFile.spanMap) {
+			return { start: range.pos, end: range.end };
+		}
+		const { range: { pos, end }, fidelity } = sourceFile.spanMap.virtualToOriginalSpan(range);
+		return ts.SpanMap.isSingleSegment(fidelity) ? { start: pos, end } : undefined;
+	}
+
+	function toDeclaredRange(declaration: Node | undefined) {
+		const name = (declaration as { name?: Node } | undefined)?.name ?? declaration;
+		if (name && isName(name)) {
+			const sourceFile = name.getSourceFile();
+			const range = toSourceRange(sourceFile, name);
+			return range && { file: getFile(sourceFile), ...range };
+		}
+	}
+
+	// What TypeScript writes at a declaration that stands for both, like `{ foo }`: `NEW: foo`, `foo: NEW`, or with `as`.
+	function declaresLocal(newText: string) {
+		return newText === newName || newText.endsWith(`: ${newName}`) || newText.endsWith(` as ${newName}`);
+	}
+
+	function declaresProperty(newText: string) {
+		return newText === newName || newText.startsWith(`${newName}: `) || newText.startsWith(`${newName} as `);
+	}
+}
+
+/** The shorthands of the template, at their offsets in the source text of the file. */
+function* getShorthands({ ir, scriptAnalysis }: VueVirtualCode): Generator<Shorthand> {
+	const { template } = ir;
+	if (!template?.ast) {
+		return;
+	}
+	for (const { props } of forEachElementNode(template.ast)) {
+		for (const prop of props) {
+			// NodeTypes.DIRECTIVE
+			if (
+				prop.type === 7 && prop.name === 'bind' && prop.arg && prop.exp?.loc.start.offset === prop.arg.loc.start.offset
+			) {
+				const { start, end, source } = prop.arg.loc;
+				const modifiers = template.content.slice(end.offset, prop.loc.end.offset);
+				const valueName = camelize(source);
+				yield {
+					start: template.offset + start.offset,
+					end: template.offset + end.offset,
+					replacedEnd: template.offset + prop.loc.end.offset,
+					valueName,
+					write: (key, value) => camelize(key) === value ? key + modifiers : `${key}${modifiers}="${value}"`,
+				};
+			}
+		}
+	}
+	// the scopes of the whole template are resolved only where the attributes do not have all
+	for (const { expressions } of scriptAnalysis.getTemplateScope().blockScopes.values()) {
+		for (const [expressionStart, { references }] of expressions.get(template) ?? []) {
+			for (const { name, isShorthand, end } of references) {
+				if (isShorthand && name) {
+					const nameEnd = template.offset + expressionStart + end;
+					yield {
+						start: nameEnd - name.length,
+						end: nameEnd,
+						replacedEnd: nameEnd,
+						valueName: name,
+						write: (key, value) => key === value ? key : `${key}: ${value}`,
+					};
+				}
+			}
+		}
+	}
+}
+
+function toOffset({ lineOffsets, text }: CheckedFile, { line, character }: Position) {
+	return Math.min((lineOffsets[line] ?? text.length) + character, text.length);
+}
+
+function toPosition({ lineOffsets }: CheckedFile, offset: number): Position {
+	let line = lineOffsets.findIndex(lineOffset => lineOffset > offset);
+	line = (line < 0 ? lineOffsets.length : line) - 1;
+	return { line, character: offset - lineOffsets[line]! };
+}
+
+function comparePositions(a: Position, b: Position) {
+	return a.line - b.line || a.character - b.character;
+}
+
+function toFileName(uri: URI) {
+	return uri.fsPath.replace(/\\/g, '/');
+}

@@ -20,6 +20,7 @@ import { create as createVueFormatPerBlockPlugin } from './lib/plugins/formatPer
 import { create as createVueInlayHintsPlugin } from './lib/plugins/inlayHints';
 import { create as createVueMissingPropsHintsPlugin } from './lib/plugins/missingPropsHints';
 import { create as createVueScopedClassLinksPlugin } from './lib/plugins/scopedClassLinks';
+import { create as createVueScriptOutlinePlugin } from './lib/plugins/scriptOutline';
 import { create as createVueSfcPlugin } from './lib/plugins/sfc';
 import { create as createVueSuggestDefineAssignmentPlugin } from './lib/plugins/suggestDefineAssignment';
 import { create as createVueTemplatePlugin } from './lib/plugins/template';
@@ -27,7 +28,6 @@ import { create as createVueTemplateExpressionsPlugin } from './lib/plugins/temp
 import { create as createVueTemplateImportFixPlugin } from './lib/plugins/templateImportFix';
 import { create as createVueTemplateRefLinksPlugin } from './lib/plugins/templateRefLinks';
 import { create as createTypeScriptFormatPlugin, type ScriptFormatter } from './lib/plugins/typescriptFormat';
-import { create as createTypeScriptSyntacticPlugin } from './lib/plugins/typescriptSyntactic';
 import type { Requests } from './lib/requests';
 
 const noop = () => {};
@@ -54,7 +54,7 @@ export function createVueLanguageServicePlugins(
 
 		// TS related plugins
 		createVueSuggestDefineAssignmentPlugin(),
-		createTypeScriptSyntacticPlugin(),
+		createVueScriptOutlinePlugin(),
 		...scriptFormatter ? [createTypeScriptFormatPlugin(scriptFormatter)] : [],
 		createVueInlayHintsPlugin(),
 
