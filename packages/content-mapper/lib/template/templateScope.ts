@@ -1072,7 +1072,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	}
 }
 
-/** The nodes that are operands of a binary or postfix unary expression. */
+/** The body whose statement the identifier `id` is the start of, if the identifier is the whole statement. */
 function getStatementStart(ts: TypeScript, id: ts.Node, isHandler: boolean): TemplateReference['statementStart'] {
 	if (!ts.isExpressionStatement(id.parent) || id.parent.expression !== id) {
 		return;
@@ -1087,6 +1087,7 @@ function getStatementStart(ts: TypeScript, id: ts.Node, isHandler: boolean): Tem
 	return isHandler ? 'handler' : undefined;
 }
 
+/** The nodes that are operands of a binary or postfix unary expression. */
 function collectOperands(ts: TypeScript, ast: ts.SourceFile) {
 	const operands = new Set<ts.Node>();
 	ast.forEachChild(function visit(node) {
