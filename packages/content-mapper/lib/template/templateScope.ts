@@ -65,6 +65,8 @@ export interface TemplateReference {
 	member: boolean;
 	/** Of a member, the names that the expression declares around it, which the block scope does not list. */
 	expressionLocals?: string[];
+	/** The body whose statement the reference starts, a statement of its own: an inline handler or a function. */
+	statementStart?: 'handler' | 'function' | 'async function';
 }
 
 /** The identifiers that the code of a template expression, or an identifier like a component tag, references. */
@@ -371,6 +373,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				local,
 				member: record(block, code, start),
 			});
+			if (isHandler) {
+				references[0]!.statementStart = 'handler';
+			}
 			if (!local) {
 				if (!isEndTag) {
 					visitContextAccess(block, code, start, isWriteBack);
@@ -425,6 +430,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				member: record(block, name, start + offset, name || code.slice(offset, end)),
 			});
 			addExpressionLocals(references.at(-1)!, depth);
+			const statementStart = getStatementStart(ts, id, isHandler);
+			if (statementStart) {
+				references.at(-1)!.statementStart = statementStart;
+			}
 			if (!skipped) {
 				if (!isEndTag) {
 					operands ??= collectOperands(ts, ast);
@@ -451,6 +460,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					isNewOperand: false,
 					local: true,
 					member: record(block, '', start + offset, code.slice(offset, cut)),
+					statementStart: 'handler',
 				});
 				addExpressionLocals(references.at(-1)!, depth);
 			}
@@ -1007,7 +1017,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			});
 		}
 		else {
-			visitInterpolation(template, prop.exp.content, prop.exp.loc.start.offset, `(`, `)`);
+			visitInterpolation(template, prop.exp.content, prop.exp.loc.start.offset, `(`, `)`, { isHandler: true });
 		}
 	}
 
@@ -1063,6 +1073,20 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 }
 
 /** The nodes that are operands of a binary or postfix unary expression. */
+function getStatementStart(ts: TypeScript, id: ts.Node, isHandler: boolean): TemplateReference['statementStart'] {
+	if (!ts.isExpressionStatement(id.parent) || id.parent.expression !== id) {
+		return;
+	}
+	for (let node = id.parent.parent; !ts.isSourceFile(node); node = node.parent) {
+		if (ts.isFunctionLikeDeclaration(node)) {
+			return node.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.AsyncKeyword)
+				? 'async function'
+				: 'function';
+		}
+	}
+	return isHandler ? 'handler' : undefined;
+}
+
 function collectOperands(ts: TypeScript, ast: ts.SourceFile) {
 	const operands = new Set<ts.Node>();
 	ast.forEachChild(function visit(node) {

@@ -38,6 +38,31 @@ const keywords = [
 	'void',
 ];
 
+// Keywords that start a statement in the code of an inline handler or in a function body, as TypeScript lists them at a
+// statement, without the declarations that a function body cannot hold, and those that Vue's compiler rejects in the
+// code of a handler, which it parses as a script, not a function body: `return`, `using`, `await`.
+const handlerStatementKeywords = [
+	'break',
+	'class',
+	'const',
+	'continue',
+	'debugger',
+	'do',
+	'for',
+	'if',
+	'let',
+	'switch',
+	'throw',
+	'try',
+	'var',
+	'while',
+];
+const statementKeywords = {
+	'handler': handlerStatementKeywords,
+	'function': [...handlerStatementKeywords, 'return', 'using'],
+	'async function': [...handlerStatementKeywords, 'await', 'return', 'using'],
+};
+
 interface AutoImportData {
 	__vue__autoImportValue: {
 		uri: string;
@@ -110,7 +135,9 @@ export function create(
 						}
 					}
 					else {
-						for (const keyword of keywords) {
+						for (
+							const keyword of [...keywords, ...member?.statementStart ? statementKeywords[member.statementStart] : []]
+						) {
 							items.push({
 								label: keyword,
 								kind: 14 satisfies typeof CompletionItemKind.Keyword,

@@ -779,6 +779,42 @@ function handle(_: number) {}
 	assert.ok(!labels.includes('item'));
 });
 
+// TypeScript answers a name being typed from the member of the template scope that it reads, which lists no keyword.
+test('Statement keywords where a name starts a statement in template expressions', async () => {
+	const script = `
+<script setup lang="ts">
+function handle(_?: number) {}
+const list = [1];
+</script>
+`;
+	for (
+		const [template, expected] of [
+			[`<i @click="i|"></i>`, ['if', 'const']],
+			[`<i @click="handle(); |"></i>`, ['if', 'const']],
+			[`<i @click="() => { re| }"></i>`, ['if', 'const', 'return', 'using']],
+			[`<i @click="async () => { const a = 1; aw| }"></i>`, ['if', 'const', 'return', 'using', 'await']],
+			[`{{ list.map(x => { if (x) re| }) }}`, ['if', 'const', 'return', 'using']],
+			[`{{ i| }}`, []],
+			[`<i :title="i|"></i>`, []],
+			[`<i @click="handle(i|)"></i>`, []],
+			[`<i @click="() => re|"></i>`, []],
+		] as const
+	) {
+		const labels = (await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`${script}<template>${template}</template>`,
+		)).items
+			.filter(item => item.kind === 14 satisfies typeof CompletionItemKind.Keyword)
+			.map(item => item.label);
+		assert.deepStrictEqual(
+			['if', 'const', 'return', 'using', 'await'].filter(keyword => labels.includes(keyword)),
+			expected,
+			template,
+		);
+	}
+});
+
 test('Keywords at identifier starts in template expressions', async () => {
 	for (
 		const content of [
