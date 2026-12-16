@@ -47,6 +47,8 @@ const helperTypes = {
 	Attrs: '',
 	BuiltInDirectives: '',
 	Constructable: '',
+	DeclaredEmits: '',
+	EmitsOption: '',
 	EmitsToProps: '',
 	EventArgs: '',
 	ExtractComponentContext: '',

@@ -1,16 +1,17 @@
 import type { Node, ObjectLiteralElementLike, PropertyAssignment } from 'typescript/ast' with {
 	'resolution-mode': 'import',
 };
-import type { Project, Signature, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
+import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
+import { getComponentExpression, isVueFileExport, resolveComponentDeclaration } from './componentDeclaration';
+import { getDeclaredEvents, getEventNames } from './declaredEvents';
 import {
 	inferComponentEmit,
-	inferComponentEmitsOption,
 	inferComponentExposed,
 	inferComponentProps,
 	inferComponentSlots,
 } from './inferComponentTypes';
 import { getDeclarationDocs } from './jsDoc';
-import { findEmitsDeclaration, findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup';
+import { findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup';
 import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types';
 import { createTypeTable, toDeclarations } from './typeTable';
 
@@ -63,14 +64,6 @@ async function getExports(project: Project, fileName: string) {
 	return moduleSymbol ? await checker.getExportsOfModule(moduleSymbol) : [];
 }
 
-function getComponentExpression(ts: TypeScript, node: Node) {
-	return ts.isExportAssignment(node)
-		? node.expression
-		: ts.isVariableDeclaration(node)
-		? node.initializer
-		: node;
-}
-
 /**
  * The metadata of a component of type `componentType`. `componentNode` is the component's declaration, or a node
  * referring to it, from which the name, description and script setup defaults are read.
@@ -83,7 +76,7 @@ export async function getComponentMetaOfType(
 ): Promise<ComponentMeta> {
 	const { checker } = project;
 	const table = createTypeTable(ts, project);
-	const declaration = componentNode && await resolveDeclaration(componentNode);
+	const declaration = componentNode && await resolveComponentDeclaration(ts, checker, componentType, componentNode);
 	const options = declaration && await getOptions(declaration);
 
 	const [events, slots, exposed, docs] = await Promise.all([
@@ -148,7 +141,7 @@ export async function getComponentMetaOfType(
 	/** The defaults that the script setup of a Vue file gives its props, by prop name. */
 	async function getScriptSetupDefaults() {
 		const result = new Map<string, string>();
-		const node = declaration && isVueFileExport(declaration)
+		const node = declaration && isVueFileExport(ts, declaration)
 			? findPropDefaults(ts, declaration.getSourceFile())
 			: undefined;
 		if (!node) {
@@ -212,13 +205,13 @@ export async function getComponentMetaOfType(
 		const signatures = (await Promise.all(
 			(await emitType.getCallSignatures()).map(async signature => ({
 				signature,
-				names: await getEventNames(signature),
+				names: await getEventNames(checker, signature),
 			})),
 		)).filter(({ names }) => names.length);
 		if (!signatures.length) {
 			return [];
 		}
-		const declared = await getDeclaredEvents();
+		const declared = await getDocumentedEvents();
 		const events = await Promise.all(signatures.map(async ({ signature, names }): Promise<EventMeta[]> => {
 			const [nodes, type] = await Promise.all([
 				table.resolveNodes(signature.declaration ? [signature.declaration] : []),
@@ -241,45 +234,16 @@ export async function getComponentMetaOfType(
 		return events.flat();
 	}
 
-	/** The event names that a signature takes: `emits: ['a', 'b']` gives `(event: 'a' | 'b', ...args) => void`. */
-	async function getEventNames(signature: Signature): Promise<string[]> {
-		const [nameSymbol] = await signature.getParameters();
-		const nameType = nameSymbol && await checker.getTypeOfSymbol(nameSymbol);
-		if (!nameType) {
-			return [];
-		}
-		return (nameType.isUnionType() ? await nameType.getTypes() : [nameType])
-			.flatMap(type => type.isStringLiteralType() && type.value ? [type.value] : []);
-	}
-
 	/** The call signatures and the properties that the component declares its events by, with their documentation. */
-	async function getDeclaredEvents(): Promise<{ names: string[]; node?: Node; description: string; tags: Tag[] }[]> {
-		const node = declaration && isVueFileExport(declaration)
-			? findEmitsDeclaration(ts, declaration.getSourceFile())
-			: undefined;
-		const type = node
-			? await checker.getTypeAtLocation(node)
-			: await inferComponentEmitsOption(ts, checker, componentType);
-		// the members of an array of event names are those of `Array`
-		if (!type || await checker.isArrayLikeType(type)) {
-			return [];
-		}
-		const events = await Promise.all(
-			(type.isUnionType() ? await type.getTypes() : [type]).map(async type => {
-				const [signatures, properties] = await Promise.all([type.getCallSignatures(), type.getProperties()]);
-				return await Promise.all([
-					...signatures.map(async signature => {
-						const [names, [node]] = await Promise.all([
-							getEventNames(signature),
-							table.resolveNodes(signature.declaration ? [signature.declaration] : []),
-						]);
-						return { names, node, ...node ? getDeclarationDocs(ts, node) : { description: '', tags: [] } };
-					}),
-					...properties.map(async prop => ({ names: [prop.name], ...await getDocs(prop) })),
-				]);
-			}),
-		);
-		return events.flat();
+	async function getDocumentedEvents(): Promise<{ names: string[]; node?: Node; description: string; tags: Tag[] }[]> {
+		const events = await getDeclaredEvents(ts, checker, componentType, declaration);
+		return await Promise.all(events.map(async ({ names, signature, property }) => {
+			if (property) {
+				return { names, ...await getDocs(property) };
+			}
+			const [node] = await table.resolveNodes(signature.declaration ? [signature.declaration] : []);
+			return { names, node, ...node ? getDeclarationDocs(ts, node) : { description: '', tags: [] } };
+		}));
 	}
 
 	async function getSlots(): Promise<SlotMeta[]> {
@@ -349,34 +313,12 @@ export async function getComponentMetaOfType(
 		};
 	}
 
-	async function resolveDeclaration(node: Node) {
-		const componentSymbol = await checker.getSymbolAtLocation(node);
-		if (componentSymbol) {
-			const symbol = componentSymbol.flags & ts.SymbolFlags.Alias
-				? await checker.getAliasedSymbol(componentSymbol)
-				: await componentType.getSymbol();
-			node = await (symbol?.valueDeclaration ?? symbol?.declarations[0])?.resolve() ?? node;
-		}
-		return getComponentExpression(ts, node);
-	}
-
-	/** Whether `node` is what the default export of a file that a content mapper maps evaluates to. */
-	function isVueFileExport(node: Node) {
-		const sourceFile = node.getSourceFile();
-		return !!sourceFile.contentMapper && sourceFile.statements.some(statement =>
-			ts.isExportAssignment(statement)
-			&& !statement.isExportEquals
-			&& statement.expression.pos === node.pos
-			&& statement.expression.end === node.end
-		);
-	}
-
 	/** The options object of the component that `node` declares, if it is given as an object literal. */
 	async function getOptions(node: Node) {
 		// a Vue file exports a cast to `typeof <component>`, or the JSDoc type of it in JavaScript, first of an intersection
 		// when the component says more of itself (what its attributes fall through to); the options are in the
 		// initializer of that declaration
-		if (isVueFileExport(node)) {
+		if (isVueFileExport(ts, node)) {
 			const typeExpression = ts.getJSDocTags(node).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
 			const exportType = ts.isAsExpression(node)
 				? node.type

@@ -28,6 +28,7 @@ const optionsDirective = new LspDocument(path.join(workspace, 'OptionsDirective.
 const optionsDirectiveKeys = new LspDocument(path.join(workspace, 'OptionsDirectiveKeys.vue'));
 const typeEmits = new LspDocument(path.join(workspace, 'TypeEmits.vue'));
 const emitsParent = new LspDocument(path.join(workspace, 'EmitsParent.vue'));
+const emitsForms = new LspDocument(path.join(workspace, 'EmitsForms.vue'));
 const styleClassNames = new LspDocument(path.join(workspace, 'StyleClassNames.vue'));
 const unnamedProps = new LspDocument(path.join(workspace, 'UnnamedProps.vue'));
 const emptySetup = new LspDocument(path.join(workspace, 'EmptySetup.vue'));
@@ -70,6 +71,7 @@ const documents = [
 	optionsDirectiveKeys,
 	typeEmits,
 	emitsParent,
+	emitsForms,
 	unnamedProps,
 	emptySetup,
 	emptyScript,
@@ -442,14 +444,7 @@ test('event props link the declaration and the parent listeners', async () => {
 	]);
 });
 
-// Waits on Vue's `TypeEmitsToOptions` keeping the declarations of the events (upstream ask Vue-1): its keys are
-// mapped over `keyof T & string`, which is not homomorphic, so `DefineComponent` exposes a type-based emits only as
-// new symbols, and the parent can read the events by their declarations only once `__VLS_ResolveEmits` reads them
-// from the component type. The `on${Capitalize<K>}` listener props then link them only once TypeScript links the
-// properties of a 1:1 key-remapping mapped type to their source keys (upstream ask TS-2). A marker in the emitted
-// declarations would link them now but no longer matches the type that `defineComponent` gives. Exit: this passes
-// once Vue-1 and TS-2 are in.
-test('type-based defineEmits link the declaration and the parent listeners', { expectFailure: true }, async () => {
+test('type-based defineEmits link the declaration and the parent listeners', async () => {
 	assert.deepStrictEqual(await references(typeEmits, typeEmits.at('fooBar')), [
 		'1:14 fooBar',
 		'EmitsParent:1:13 foo-bar',
@@ -466,6 +461,22 @@ test('type-based defineEmits link the declaration and the parent listeners', { e
 	assert.deepStrictEqual(await definition(emitsParent, emitsParent.at('@fooBar', 0, 1)), [
 		'TypeEmits:1:14 fooBar',
 	]);
+	// a name that the template writes in kebab case is left, as that of a prop is
+	assert.deepStrictEqual(await rename(typeEmits, typeEmits.at('fooBar')), [
+		'1:14 fooBar -> NEW',
+		'EmitsParent:2:13 fooBar -> NEW',
+	]);
+});
+
+test('listeners link the events that a component declares by properties, and no others', async () => {
+	const usage = (tag: string) => emitsForms.at(`<${tag} @foo-bar`, 0, tag.length + 4);
+	assert.deepStrictEqual(await definition(emitsForms, usage('Kebab')), ["12:2 'foo-bar'"]);
+	assert.deepStrictEqual(await definition(emitsForms, emitsForms.at('@update:', 0, 1)), ["13:2 'update:fooBar'"]);
+	// the names of an array are equal strings, not properties
+	for (const [tag, line] of [['Names', 3], ['OtherNames', 4]] as const) {
+		assert.deepStrictEqual(await definition(emitsForms, usage(tag)), []);
+		assert.deepStrictEqual(await references(emitsForms, usage(tag)), [`${line}:${tag.length + 4} foo-bar`]);
+	}
 });
 
 test('defineModel names link to the parent v-model arguments', async () => {

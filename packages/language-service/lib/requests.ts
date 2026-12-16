@@ -156,4 +156,14 @@ export interface Requests {
 		fileName: string,
 		position: number,
 	): Response<DefinitionLocation>;
+	/**
+	 * Where the component of the element at `elementPosition` of the template declares the event of the listener whose
+	 * argument `name` is at `position` of the template, when TypeScript has no definition of it.
+	 */
+	getEventDefinitions(
+		fileName: string,
+		elementPosition: number,
+		position: number,
+		name: string,
+	): Response<DefinitionLocation[]>;
 }

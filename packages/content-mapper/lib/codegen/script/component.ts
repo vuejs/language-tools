@@ -84,8 +84,12 @@ function getVaporSlotsType({ vueCompilerOptions: { lib } }: ScriptCodegenOptions
 function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> {
 	const { types, functions } = getComponentEmits(options);
 	if (options.vueCompilerOptions.target >= 3.5 && types?.length) {
+		const type = intersectTypes(types);
 		yield `__typeEmits: `;
-		yield* asTypeCode(intersectTypes(types), options.scriptLang);
+		yield* asTypeCode(type, options.scriptLang);
+		yield `,${newLine}`;
+		yield `...`;
+		yield* asTypeCode([`${names.EmitsOption}<`, ...type, `>`], options.scriptLang);
 		yield `,${newLine}`;
 	}
 	else if (functions.length) {

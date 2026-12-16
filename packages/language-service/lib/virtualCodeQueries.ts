@@ -77,6 +77,28 @@ export function getComponentTagAt(template: IRTemplate, offset: number) {
 	}
 }
 
+/** The listener with a static argument (`@foo`, `v-on:foo`) of a component tag whose argument holds `offset`. */
+export function getComponentListenerAt(template: IRTemplate, offset: number) {
+	if (!template.ast) {
+		return;
+	}
+	for (const element of forEachElementNode(template.ast)) {
+		// ElementTypes.COMPONENT
+		if (element.tagType !== 1) {
+			continue;
+		}
+		for (const prop of element.props) {
+			// NodeTypes.DIRECTIVE, NodeTypes.SIMPLE_EXPRESSION
+			if (prop.type === 7 && prop.name === 'on' && prop.arg?.type === 4 && prop.arg.isStatic) {
+				const { source, start, end } = prop.arg.loc;
+				if (offset >= start.offset && offset <= end.offset) {
+					return { element, name: source, start: start.offset, end: end.offset };
+				}
+			}
+		}
+	}
+}
+
 /**
  * Whether `offset` in the content of `template` lies inside a start tag, an end tag or a comment, after its first
  * character: a range that starts there cuts it. A template that has no parse result, or an element whose content the

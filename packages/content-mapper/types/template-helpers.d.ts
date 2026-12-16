@@ -242,6 +242,30 @@ declare global {
 			TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 			NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 		> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
+		// The `emits` option of the events `T` that `defineEmits` declares by properties, `{ save: [id: number] }`: what Vue
+		// makes of `__typeEmits`, but mapped from the keys of `T`, so that the events keep their declarations. No option
+		// for events declared by call signatures, whose names are no properties, nor for a union, whose events Vue gives
+		// the keys that all have. The intersection with `{}` takes the name of this type off, which a declaration file
+		// cannot refer to.
+		type __VLS_EmitsOption<T> = [T] extends [(...args: any) => any] ? {}
+			: true extends __VLS_IsUnion<T> ? {}
+			: {
+				emits:
+					& {
+						-readonly [K in keyof T as K extends string ? K : never]-?: T[K] extends [...args: infer Args]
+							? (...args: Args) => any
+							: () => any;
+					}
+					& {};
+			};
+		// The properties that the component `T` declares its events by, for the links of its listeners, or the events `Emits`
+		// that its `$emit` takes where it has no `emits`. None for an array of names: every property of `never` is one symbol,
+		// as is that of an index signature, which would link the events of unrelated components.
+		type __VLS_DeclaredEmits<T, Emits> = T extends { emits?: infer E }
+			? Exclude<E, readonly any[] | undefined> extends infer O
+				? [O] extends [never] ? {} : string extends keyof O ? {} : O
+			: {}
+			: Emits;
 		// the entries that the `K` option of the component `T` registers by name, without the index signature by which
 		// Vue's option types allow any name
 		type __VLS_OptionAssets<T, K extends string> = T extends { [P in K]?: infer A } ? {

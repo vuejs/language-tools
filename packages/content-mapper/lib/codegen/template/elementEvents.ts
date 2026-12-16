@@ -2,6 +2,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, hyphenate } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
+import { SpanMapFeature } from '../../protocol';
 import { getModelPropName } from '../../template/elements';
 import { isCompoundExpression } from '../../template/templateExpressions';
 import type { CodeSource, TypeScript, VueCodeMarker, VueCompilerOptions } from '../../types';
@@ -13,6 +14,12 @@ import { generateCamelized } from '../writers/camelized';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
+
+const definitionOnly: VueCodeMarker = { features: SpanMapFeature.Definition };
+// The name of the key is `onFoo`, where the template writes `foo`.
+const listenerKey: VueCodeMarker = {
+	features: (semanticFeatures | navigationFeatures) & ~(SpanMapFeature.Definition | SpanMapFeature.Rename),
+};
 
 /**
  * The key of the update listener that `v-model` passes, as a prop of the tag; none for a tag mapped to another prop,
@@ -133,7 +140,18 @@ export function* generateElementEvents(
 		yield `${names.ResolveEmits}<typeof ${componentOriginalVar}, typeof ${getCtxVar()}.emit>`;
 	});
 
-	for (const { propPrefix, emitPrefix, propName, emitName, items } of Object.values(definitions)) {
+	const declaredVar = ctx.getInternalVariable();
+	yield* generateTypedVar('let', declaredVar, options.scriptLang, function*() {
+		yield `${names.DeclaredEmits}<typeof ${componentOriginalVar}, typeof ${emitsVar}>`;
+	});
+
+	for (const definition of Object.values(definitions)) {
+		const { propPrefix, emitPrefix, propName, emitName, items } = definition;
+		for (const { prop, source, offset } of items) {
+			if (prop.name === 'on') {
+				yield* generateEventLink(options, declaredVar, getPropsVar(), definition, source, offset!);
+			}
+		}
 		const eventVar = ctx.getInternalVariable();
 		const eventType =
 			`Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${names.Attrs}<typeof ${componentOriginalVar}>, '${propName}', '${emitName}', '${
@@ -148,20 +166,16 @@ export function* generateElementEvents(
 		for (const { prop, source, offset } of items) {
 			const argsType = `${names.EventArgs}<${eventType}, '${propName}'>`;
 			if (prop.name === 'on') {
-				yield `/** @type {typeof ${emitsVar}.`;
-				const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
-				yield* generateEventArg(
-					source,
-					options.template,
-					offset!,
-					emitPrefix.slice(0, -1),
-					{ features: navigationFeatures },
-				);
-				yield ignore.end();
-				yield `} */${newLine}`;
-				// in JS, the JSDoc above types the property, and fails to parse for a non-identifier name
+				if (!isTsLang(options.scriptLang)) {
+					// types the property, and fails to parse for a non-identifier name
+					yield `/** @type {typeof ${emitsVar}.`;
+					const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
+					yield* generateEventArg(source, options.template, offset!, emitPrefix.slice(0, -1), { features: 0 });
+					yield ignore.end();
+					yield `} */${newLine}`;
+				}
 				const emitArgName = getEventArgName(source, emitPrefix.slice(0, -1));
-				yield* generateEventArg(source, options.template, offset!, propPrefix.slice(0, -1));
+				yield* generateEventArg(source, options.template, offset!, propPrefix.slice(0, -1), listenerKey);
 				yield `: `;
 				yield* generateEventExpression(
 					options,
@@ -193,6 +207,46 @@ export function* generateElementEvents(
 		yield `}${endOfLine}`;
 		yield `void ${eventVar}${endOfLine}`;
 	}
+}
+
+/**
+ * Links a listener to where the component declares it, by each name that Vue matches it to: the event `fooBar` or
+ * `foo-bar`, or the prop `onFooBar`. The property that the listener is checked as is none of them when its type renames
+ * the event to `onFooBar`, as TypeScript links no declaration to a renamed property of a mapped type; so that property
+ * does not answer a definition itself. TypeScript does not check the type of a JSDoc on an expression statement: a name
+ * that the component does not declare is no error.
+ */
+function* generateEventLink(
+	{ template }: TemplateCodegenOptions,
+	declaredVar: string,
+	propsVar: string,
+	{ propPrefix, emitPrefix, emitName }: { propPrefix: string; emitPrefix: string; emitName: string },
+	source: string,
+	offset: number,
+): Generator<TsCode> {
+	const camelized = camelize(emitName);
+	const quotedNames = new Set([hyphenate(emitName)]);
+	yield `/** @type {`;
+	if (identifierRE.test(camelized)) {
+		yield `typeof ${declaredVar}.`;
+		yield* generateEventArg(source, template, offset, emitPrefix.slice(0, -1), { features: navigationFeatures });
+		yield ` | typeof ${propsVar}.`;
+		yield* generateEventArg(source, template, offset, propPrefix.slice(0, -1), definitionOnly);
+	}
+	else {
+		// `update:modelValue`
+		quotedNames.add(camelized);
+	}
+	// The name of a property that does not exist is a mere string here, which TypeScript gives every equal string of the
+	// project as a reference of.
+	for (const name of quotedNames) {
+		yield ` | (typeof ${declaredVar})[`;
+		const link = yield* Boundary.start(template, offset, offset + source.length, definitionOnly);
+		yield `'${name}'`;
+		yield link.end();
+		yield `]`;
+	}
+	yield `} */${newLine}${declaredVar}${endOfLine}`;
 }
 
 export function* generateEventArg(

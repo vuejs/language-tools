@@ -1,14 +1,17 @@
-import type { LanguageServicePlugin } from '@volar/language-service';
+import type { LanguageServicePlugin, LocationLink } from '@volar/language-service';
 import { URI } from 'vscode-uri';
 import { embeddedCodeIds } from '../virtualCode';
-import { getComponentTagAt, resolveEmbeddedCode } from '../virtualCodeQueries';
+import { getComponentListenerAt, getComponentTagAt, resolveEmbeddedCode } from '../virtualCodeQueries';
 
 /**
- * Leads a component tag to the declaration of the component in another file, e.g. the Vue file of a global
- * component, where the TypeScript language server stops at its registration.
+ * Leads to the declarations that the TypeScript language server does not reach from a template:
+ * - of a component in another file from its tag, e.g. the Vue file of a global component, where TypeScript stops at its
+ *   registration;
+ * - of an event from a listener, where the component does not declare it by a property that its type keeps, e.g. by the
+ *   call signatures of `defineEmits`.
  */
 export function create(
-	{ getComponentDefinition }: import('../requests').Requests,
+	{ getComponentDefinition, getEventDefinitions }: import('../requests').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-component-definition',
@@ -23,20 +26,34 @@ export function create(
 					if (info?.code.id !== embeddedCodeIds.template || !template) {
 						return;
 					}
-					const tag = getComponentTagAt(template, document.offsetAt(position));
-					const definition = tag && await getComponentDefinition(info.root.fileName, tag.element.loc.start.offset);
-					if (!tag || !definition) {
-						return;
+					const { fileName } = info.root;
+					const offset = document.offsetAt(position);
+					const tag = getComponentTagAt(template, offset);
+					if (tag) {
+						const definition = await getComponentDefinition(fileName, tag.element.loc.start.offset);
+						return definition && [toLink(tag, definition)];
 					}
-					return [{
-						originSelectionRange: {
-							start: document.positionAt(tag.start),
-							end: document.positionAt(tag.end),
-						},
-						targetUri: URI.file(definition.fileName).toString(),
-						targetRange: definition.range,
-						targetSelectionRange: definition.range,
-					}];
+					const listener = getComponentListenerAt(template, offset);
+					if (listener) {
+						const { element, start, name } = listener;
+						const definitions = await getEventDefinitions(fileName, element.loc.start.offset, start, name);
+						return definitions?.map(definition => toLink(listener, definition));
+					}
+
+					function toLink(
+						origin: { start: number; end: number },
+						{ fileName, range }: import('../requests').DefinitionLocation,
+					): LocationLink {
+						return {
+							originSelectionRange: {
+								start: document.positionAt(origin.start),
+								end: document.positionAt(origin.end),
+							},
+							targetUri: URI.file(fileName).toString(),
+							targetRange: range,
+							targetSelectionRange: range,
+						};
+					}
 				},
 			};
 		},

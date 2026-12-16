@@ -16,13 +16,16 @@ import type {
 	ExtractPropsInfo,
 	ObjectLiteralKey,
 } from '@vue/language-service/lib/requests';
-import { camelize } from '@vue/shared';
+import { camelize, hyphenate } from '@vue/shared';
 import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
+import { resolveComponentDeclaration } from 'vue-component-meta/lib/componentDeclaration';
+import { getDeclaredEvents } from 'vue-component-meta/lib/declaredEvents';
 import { inferComponentProps, inferFallthroughTargets } from 'vue-component-meta/lib/inferComponentTypes';
 
 type ElementNode = Parameters<typeof getElementTagOffsets>[0];
 type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).Node;
+type SignatureDeclaration = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SignatureDeclaration;
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type SpanMapFeature = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SpanMapFeature;
 type TypeNode = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).TypeNode;
@@ -343,16 +346,66 @@ export async function getComponentDefinition(
 		return;
 	}
 	const name = (node as { name?: Node }).name;
-	const target = name && ts.isIdentifier(name) ? name : node;
-	let start = target.getStart(declarationFile);
-	let end = target.end;
-	let text = declarationFile.text;
-	if (declarationFile.spanMap) {
-		({ pos: start, end } = declarationFile.spanMap.virtualToOriginalSpan({ pos: start, end }).range);
-		text = declarationFile.originalText;
+	return toDefinitionLocation(name && ts.isIdentifier(name) ? name : node);
+}
+
+/**
+ * Where the component whose tag name starts at `tagOffset` of a Vue file's source text declares the event that the
+ * listener at `offset`, whose argument is `name`, listens to. None when TypeScript leads the listener to a declaration
+ * itself, as it does to a property: the name in a call signature is a string literal, of which it has no symbol, and the
+ * types of a runtime `defineEmits` and of a generic component keep none of the events.
+ */
+export async function getEventDefinitions(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	tagOffset: number,
+	offset: number,
+	name: string,
+) {
+	for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)) {
+		const symbol = await checker.getSymbolAtLocation(getNodeAt(sourceFile, position, true));
+		if (symbol?.declarations.length) {
+			return;
+		}
+	}
+	const component = await getTagType(ts, checker, sourceFile, tagOffset);
+	if (!component) {
+		return;
+	}
+	const { type, node } = component;
+	const declaration = node && await resolveComponentDeclaration(ts, checker, type, node);
+	const matched = new Set([name, camelize(name), hyphenate(name)]);
+	const nodes: Node[] = [];
+	for (const { names, signature, property } of await getDeclaredEvents(ts, checker, type, declaration)) {
+		if (!names.some(name => matched.has(name))) {
+			continue;
+		}
+		for (const handle of property ? property.declarations : [signature.declaration]) {
+			const node = await handle?.resolve();
+			if (node) {
+				const isName = (node: Node) => ts.isStringLiteral(node) && matched.has(node.text);
+				const parameter = signature && (node as SignatureDeclaration).parameters[0];
+				// a name that the signature takes from a type of another place is not in its text
+				nodes.push((parameter ? findNode(parameter, isName) : (node as { name?: Node }).name) ?? node);
+			}
+		}
+	}
+	return nodes.map(toDefinitionLocation);
+}
+
+/** The location of `node` in the source text of its file. */
+function toDefinitionLocation(node: Node) {
+	const sourceFile = node.getSourceFile();
+	let start = node.getStart(sourceFile);
+	let end = node.end;
+	let text = sourceFile.text;
+	if (sourceFile.spanMap) {
+		({ pos: start, end } = sourceFile.spanMap.virtualToOriginalSpan({ pos: start, end }).range);
+		text = sourceFile.originalText;
 	}
 	return {
-		fileName: declarationFile.fileName,
+		fileName: sourceFile.fileName,
 		range: { start: toLineAndCharacter(text, start), end: toLineAndCharacter(text, end) },
 	};
 }
