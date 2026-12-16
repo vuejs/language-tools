@@ -299,13 +299,8 @@ function* generateTemplateDirectives(
 		types.push(`${names.ResolveAssets}<${optionType}, { ${searched.join(', ')} }>`);
 	}
 
-	yield* generateTypeAlias(names.LocalDirectives, scriptLang, function*() {
-		yield types.length ? types.join(` & `) : `{}`;
-	});
 	yield* generateTypedVar('let', names.directives, scriptLang, function*() {
-		yield `${
-			typeAliasRef(names.LocalDirectives, scriptLang)
-		} & ${names.BuiltInDirectives} & import('${vueCompilerOptions.lib}').GlobalDirectives`;
+		yield [...types, names.BuiltInDirectives, `import('${vueCompilerOptions.lib}').GlobalDirectives`].join(` & `);
 	});
 }
 

@@ -24,7 +24,6 @@ const raw = {
 	Fallthrough: '',
 	GlobalComponents: '',
 	LocalComponents: '',
-	LocalDirectives: '',
 	BuiltInDirectives: '',
 	ChildrenProp: '',
 	PluginEmits: '',
