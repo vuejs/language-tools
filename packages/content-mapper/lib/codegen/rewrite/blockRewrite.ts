@@ -8,8 +8,8 @@ import {
 	type RewriteWriter,
 } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
-import type { IRBlock, IRScript, IRScriptSetup } from '../../types';
+import { completionFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
+import type { IR, IRBlock, IRScript, IRScriptSetup } from '../../types';
 import { getStartEnd } from '../../typescript/nodes';
 import type { TsCode, TsCodeData } from '../tsCode';
 import { generateTerminator, newLine } from '../writers';
@@ -54,12 +54,28 @@ export interface BlockRewrite extends BlockWriter {
 
 /**
  * An empty copy of the start of `block`, before its copies, so that an edit of the generated code there (e.g. an auto
- * import) maps back into the block even when it renders no source chars. TS 7.1 places an import at the top of the
- * file past this copy when a later verbatim piece exists, e.g. of the template, so that one misses an empty block;
- * see the expected failure in tests/lsp.spec.ts.
+ * import) maps back into the block even when it renders no source chars.
+ *
+ * TypeScript places an import at the top of the file at the first verbatim piece that has chars. When the script has
+ * none, that would be one of the template, in whose code the import would land. So the anchor of the block that takes the
+ * imports has the char before which they go, in a comment: the `<` of the end tag of the block, or the first char of the
+ * file when there is no block to write in.
  */
-export function generateBlockAnchor(block: ScriptBlock): TsCode {
-	return { source: block, start: 0, end: 0, data: { features: scriptFeatures } };
+export function* generateBlockAnchor(ir: IR, block: ScriptBlock): Generator<TsCode> {
+	const hasEndTag = !!block.element && ir.content.startsWith('</', block.offset + block.content.length);
+	// nothing can be typed in an empty block without an end tag, like a self-closing one
+	const features = block.content || hasEndTag ? scriptFeatures : scriptFeatures & ~completionFeatures;
+	yield { source: block, start: 0, end: 0, data: { features } };
+	if (ir.script?.content || ir.scriptSetup?.content || block !== (ir.scriptSetup ?? ir.script)) {
+		return;
+	}
+	const start = hasEndTag ? block.offset : 0;
+	const char = ir.content.codePointAt(start);
+	if (char !== undefined) {
+		yield `/* `;
+		yield { source: ir, start, end: start + String.fromCodePoint(char).length, data: { features: 0 } };
+		yield ` */${newLine}`;
+	}
 }
 
 /** A rewrite of the content of `block`. */
@@ -98,7 +114,16 @@ function collect(
 	const out: TsCode[] = [];
 	render(piece => {
 		out.push(piece);
-		if (terminate && typeof piece !== 'string' && piece.text === undefined && piece.source === block) {
+		if (typeof piece === 'string' || piece.text !== undefined || piece.source !== block) {
+			return;
+		}
+		// TypeScript takes the end of a piece for a place of the block only where another piece starts, and offers no auto
+		// import outside: the end of the block has an empty one.
+		const { length } = block.content;
+		if (piece.end === length && piece.start < length) {
+			out.push({ source: block, start: length, end: length, data: { features: completionFeatures } });
+		}
+		if (terminate) {
 			out.push(...generateTerminator(block, piece.start, piece.end));
 		}
 	});
