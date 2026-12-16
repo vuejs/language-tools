@@ -99,7 +99,8 @@ test('no lookup comes round by a component that is its own root', () => {
 		for (const project of ['fallthroughAttributes_cycles', 'fallthroughAttributes_selfRoot']) {
 			fs.mkdirSync(path.join(directory, project));
 			for (const name of fs.readdirSync(path.join(corpusRoot, project))) {
-				const fileName = path.join(corpusRoot, project, name);
+				// with the separators of the host, which names the component by its file
+				const fileName = path.join(corpusRoot, project, name).replaceAll('\\', '/');
 				const content = fs.readFileSync(fileName, 'utf8');
 				if (name.endsWith('.vue')) {
 					const { lang, text } = generate(fileName, content);
