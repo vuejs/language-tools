@@ -148,7 +148,6 @@ function buildCorpus(
 // what the content mapper reports for them today, and each of these fails until its fixture is checked without a
 // diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
 const openBugs = [
-	['#6364/', '#6419: a setup binding that has its own `value` property'],
 	// A component whose root leads back to itself, by a way that is not known from the spelling (an import of the own
 	// file by a relative path is). Each fixture says what the right answer is.
 	[

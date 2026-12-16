@@ -8,6 +8,7 @@ const { nested } = { nested: ref(1) };
 </script>
 
 <template>
+	<!-- @vue-expect-error: no property of `obj` is an attribute that the element lists -->
 	<span v-bind="obj" />
 	<b>{{ exactType(obj, {} as { value: string; label: string }) }}</b>
 	<b>{{ exactType(obj.value, {} as string) }}</b>
