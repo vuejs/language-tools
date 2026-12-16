@@ -1,5 +1,36 @@
-import type { Node, ObjectLiteralElementLike } from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { Node, ObjectLiteralElementLike, SourceFile, Statement } from 'typescript/ast' with {
+	'resolution-mode': 'import',
+};
 import type { TypeScript } from './types';
+
+/**
+ * The variable whose type has the `default` options of the props of the script setup component of a Vue file, if any
+ * prop has one. The content mapper declares it beside the code of script setup: at the top level of the generated
+ * code, or in the setup function of a component that is generic or has a `<script>` too.
+ */
+export function findPropDefaults(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
+	let setup = findVariable(ts, sourceFile.statements, '__VLS_setup')?.initializer;
+	// `(async () => {})()`
+	while (setup && (ts.isCallExpression(setup) || ts.isParenthesizedExpression(setup))) {
+		setup = setup.expression;
+	}
+	const statements = setup && ts.isArrowFunction(setup) && ts.isBlock(setup.body)
+		? setup.body.statements
+		: sourceFile.statements;
+	return findVariable(ts, statements, '__VLS_propDefaults')?.name;
+}
+
+function findVariable(ts: TypeScript, statements: readonly Statement[], name: string) {
+	for (const statement of statements) {
+		if (ts.isVariableStatement(statement)) {
+			for (const declaration of statement.declarationList.declarations) {
+				if (ts.isIdentifier(declaration.name) && declaration.name.text === name) {
+					return declaration;
+				}
+			}
+		}
+	}
+}
 
 /**
  * The value that a default member (`key: value` or `key() {}`) gives: what a function returns when its body is that

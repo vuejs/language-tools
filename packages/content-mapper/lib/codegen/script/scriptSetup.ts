@@ -8,6 +8,7 @@ import {
 	asType,
 	endOfLine,
 	generateTypeAlias,
+	generateTypedVar,
 	identifierRE,
 	intersectTypes,
 	isTsLang,
@@ -322,6 +323,7 @@ export function* generateSetupFunction(
 		yield `void ${macroResults.join(`, `)}${endOfLine}`;
 	}
 	yield* options.slots.setupBody;
+	yield* generatePropDefaults(options);
 	yield* generatePluginTypes(options);
 	yield* generateChildrenProp(options, ctx);
 	yield* body;
@@ -330,6 +332,18 @@ export function* generateSetupFunction(
 		yield* output;
 		yield* generateComponent(options, ctx, scriptSetupRanges);
 		yield endOfLine;
+	}
+}
+
+// The props option of a component that is not generic reads it. A generic component has no such option: nothing in its
+// code reads it, and vue-component-meta finds the defaults of the props of both by this name.
+function* generatePropDefaults(options: ScriptCodegenOptions): Generator<string> {
+	const { defaults } = getComponentProps(options);
+	if (defaults) {
+		yield* generateTypedVar('let', names.propDefaults, options.scriptLang, function*() {
+			yield defaults.defaults.join(` & `);
+		});
+		yield `void ${names.propDefaults}${endOfLine}`;
 	}
 }
 
