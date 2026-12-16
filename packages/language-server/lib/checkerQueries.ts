@@ -11,6 +11,7 @@ import type { VueVirtualCode } from '@vue/language-service';
 import type {
 	AutoImportExport,
 	ComponentPropInfo,
+	ExpectedValue,
 	ExtractPropsInfo,
 	ObjectLiteralKey,
 } from '@vue/language-service/lib/requests';
@@ -24,6 +25,7 @@ type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).N
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type SpanMapFeature = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SpanMapFeature;
 type TypeNode = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).TypeNode;
+type LiteralType = import('typescript/async', { with: { 'resolution-mode': 'import' }}).LiteralType;
 type Checker = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Checker;
 type Program = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Program;
 type Symbol = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Symbol;
@@ -518,6 +520,61 @@ export async function getObjectLiteralKeys(
 		}
 	}
 	return [...keys.values()];
+}
+
+/**
+ * The literals, and the enums of the enum members, of the type that the object literal expects of the property value
+ * that is missing at `offset` of the file's source text, right after the `:` before it.
+ */
+export async function getExpectedValues(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	offset: number,
+): Promise<ExpectedValue[]> {
+	const values: ExpectedValue[] = [];
+	for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)) {
+		const types = await getExpectedTypes(ts, checker, sourceFile, position);
+		if (!types) {
+			continue;
+		}
+		const enums = new Set<string>();
+		for (const type of types) {
+			if (type.flags & ts.TypeFlags.EnumLike) {
+				const symbol = await type.getSymbol();
+				const name = symbol && (symbol.flags & ts.SymbolFlags.EnumMember ? await symbol.getParent() : symbol)?.name;
+				if (name) {
+					enums.add(name);
+				}
+			}
+			else if (type.flags & ts.TypeFlags.StringLiteral) {
+				values.push({ kind: 'string', text: String((type as LiteralType).value) });
+			}
+			else if (type.flags & ts.TypeFlags.NumberLiteral) {
+				values.push({ kind: 'number', text: String((type as LiteralType).value) });
+			}
+			else if (type.flags & ts.TypeFlags.BigIntLiteral) {
+				values.push({ kind: 'number', text: `${(type as LiteralType).value}n` });
+			}
+		}
+		values.push(...[...enums].map(text => ({ kind: 'enum' as const, text })));
+		break;
+	}
+	return values;
+}
+
+/** The types of the value that the property assignment whose value starts at `position` expects, or undefined without one. */
+async function getExpectedTypes(ts: TypeScript, checker: Checker, sourceFile: SourceFile, position: number) {
+	const property = findNode(
+		sourceFile,
+		node => ts.isPropertyAssignment(node) && node.initializer.pos === position,
+		node => node.pos <= position && position <= node.end,
+	);
+	if (!property || !ts.isPropertyAssignment(property)) {
+		return;
+	}
+	const type = await checker.getContextualType(property.initializer);
+	return type?.isUnionType() ? await type.getTypes() : type ? [type] : [];
 }
 
 /**

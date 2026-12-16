@@ -1030,6 +1030,48 @@ const lit = () => true;
 	}
 });
 
+test('Values of the type complete where a property value is missing in a template expression', async () => {
+	// after the template, whose `|` is the cursor
+	const script = `
+<script setup lang="ts">
+enum Color { Red }
+type U = 'x' | 'y';
+const opts = (a: { p?: U; q?: Color; r?: 'it\\'s' | 'say "a"'; s?: string; t?: 1 | 10n }) => a;
+</script>
+`;
+	for (
+		const [template, expected] of [
+			['{{ opts({ p: | }) }}', [`'x'`, `'y'`]],
+			['<p @click="opts({ p:| })"></p>', [`'x'`, `'y'`]],
+			[`<p :title='opts({ p: | })'></p>`, ['"x"', '"y"']],
+			['{{ opts({ r: | }) }}', [`'it\\'s'`, `'say "a"'`]],
+			['<p :title="opts({ r: | })"></p>', [`'it\\'s'`, `'say \\x22a\\x22'`]],
+			['{{ opts({ s: | }) }}', []],
+			['{{ opts({ t: | }) }}', ['1', '10n']],
+			[`{{ opts({ p: x| }) }}`, []],
+			['{{ opts + | }}', []],
+		] as const
+	) {
+		const items = (await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<template>${template}</template>${script}`,
+		)).items;
+		assert.deepStrictEqual(
+			items.filter(item => item.kind === 12 satisfies typeof CompletionItemKind.Value).map(item => item.label).sort(),
+			[...expected].sort(),
+			template,
+		);
+		assert.ok(items.some(item => item.label === 'true'), template);
+	}
+	const items = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<template>{{ opts({ q: | }) }}</template>${script}`,
+	)).items;
+	assert.deepStrictEqual(items.filter(item => item.preselect).map(item => item.label), ['Color']);
+});
+
 test('No keywords outside identifier starts in template expressions', async () => {
 	for (
 		const content of [

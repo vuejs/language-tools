@@ -67,6 +67,8 @@ export interface TemplateReference {
 	expressionLocals?: string[];
 	/** The body whose statement the reference starts, a statement of its own: an inline handler or a function. */
 	statementStart?: 'handler' | 'function' | 'async function';
+	/** Whether the name is missing where the value of a property is. */
+	isMissingValue?: boolean;
 }
 
 /** The identifiers that the code of a template expression, or an identifier like a component tag, references. */
@@ -464,6 +466,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			const statementStart = getStatementStart(ts, id, isHandler);
 			if (statementStart) {
 				references.at(-1)!.statementStart = statementStart;
+			}
+			if (!name && ts.isPropertyAssignment(id.parent) && id.parent.initializer === id) {
+				references.at(-1)!.isMissingValue = true;
 			}
 			if (!skipped) {
 				if (!isEndTag) {

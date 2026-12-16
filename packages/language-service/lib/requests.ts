@@ -34,6 +34,12 @@ export interface ObjectLiteralKey {
 	optional: boolean;
 }
 
+/** What a missing property value may be: the text of a string, the code of a number or bigint, or the name of an enum. */
+export interface ExpectedValue {
+	kind: 'string' | 'number' | 'enum';
+	text: string;
+}
+
 /** A quick fix that imports an unresolved name. */
 export interface ImportFix {
 	title: string;
@@ -77,6 +83,14 @@ export interface Requests {
 		fileName: string,
 		position: number,
 	): Response<ObjectLiteralKey[]>;
+	/**
+	 * The literals, and the enums of the enum members, of the type that the object literal expects of the
+	 * property value that is missing at `position` of `fileName`'s source text, right after the `:` before it.
+	 */
+	getExpectedValues(
+		fileName: string,
+		position: number,
+	): Response<ExpectedValue[]>;
 	/** Whether TypeScript renames the code at `position` of `fileName`'s source text. */
 	isRenamedByTypeScript(
 		fileName: string,

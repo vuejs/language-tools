@@ -6,6 +6,7 @@ import type {
 	AutoImportExport,
 	ComponentPropInfo,
 	DefinitionLocation,
+	ExpectedValue,
 	ExtractPropsInfo,
 	ObjectLiteralKey,
 	TextEdit,
@@ -22,6 +23,7 @@ import {
 	getComponentSlots,
 	getElementAttrs,
 	getElementNames,
+	getExpectedValues,
 	getNamedValueExports,
 	getObjectLiteralKeys,
 	getProjectValueExports,
@@ -138,6 +140,8 @@ export interface TypeScriptProjectResolver {
 	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
 	 */
 	getObjectLiteralKeys(fileName: string, offset: number): Promise<ObjectLiteralKey[] | undefined>;
+	/** What the property value may be that is missing at `offset` in the source text of the Vue file `fileName`. */
+	getExpectedValues(fileName: string, offset: number): Promise<ExpectedValue[] | undefined>;
 	/** Whether TypeScript renames the code at `offset` in the source text of the Vue file `fileName`. */
 	isRenamedAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
 	/**
@@ -385,6 +389,12 @@ export async function connectTypeScriptProjectResolver(
 			return withSourceFile(
 				fileName,
 				(project, sourceFile) => getObjectLiteralKeys(ts, project.checker, sourceFile, offset),
+			);
+		},
+		getExpectedValues(fileName, offset) {
+			return withSourceFile(
+				fileName,
+				(project, sourceFile) => getExpectedValues(ts, project.checker, sourceFile, offset),
 			);
 		},
 		isRenamedAtOffset(fileName, offset) {
