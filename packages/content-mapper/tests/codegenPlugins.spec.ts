@@ -673,7 +673,7 @@ test('checks the slot outlets of the template against the slots that a plugin de
 	const declaring = (name?: string) =>
 		plugin(() => ({ declaredSlots: () => 'mySlots', componentSlots: () => ['typeof mySlots'] }), name);
 	const { text } = generateWith(content, declaring());
-	assert.ok(text.includes('__VLS_helpers.asFunctionalSlot(mySlots.a)'));
+	assert.ok(/const { a: __VLS_\d+ } = mySlots;/.test(text));
 	assert.ok(text.includes("slots: null! as import('vue').SlotsType<typeof mySlots>,"));
 	assert.ok(!text.includes('__VLS_Slots'));
 	assert.throws(

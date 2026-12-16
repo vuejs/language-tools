@@ -4,7 +4,7 @@ import { identifierRE } from '../writers';
 import { generateStringLiteralKey } from '../writers/stringLiteralKey';
 import type { TemplateCodegenOptions } from './index';
 
-/** The access of a property whose name the template writes, like a tag name or a static slot name. */
+/** The access of a property whose name the template writes, like a tag name. */
 export function* generatePropertyAccess(
 	options: TemplateCodegenOptions,
 	code: string,

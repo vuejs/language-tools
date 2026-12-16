@@ -77,6 +77,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** component meta gives the declarations in the source of the props of `defineModel` (its name) and of a runtime `defineProps` in script setup, as it already did for type-based props; they had none.
 - **fix:** component meta gives the returned expression as the default of a prop whose default is an arrow function with a block body of a single `return`, as it does for an expression body; it gave the whole function.
 - **fix:** component meta gives the default of a prop whose name is quoted in a props destructure (`'foo-bar': fooBar = 1`) or in the `withDefaults` defaults (`{ 'foo-bar': 1 }`); it gave none.
+- **fix:** with `noPropertyAccessFromIndexSignature`, a tag that the JSX types of Vue do not list (`<math>`) and a `<slot name="header">` whose name `defineSlots` takes from an index signature are no TS4111 errors. The alphas before reported them; 3.4 does not.
 
 ### Language server
 

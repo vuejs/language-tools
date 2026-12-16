@@ -4,13 +4,13 @@ import { SpanMapKind } from '../../protocol';
 import { normalizeAttributeValue } from '../../template/elements';
 import { getWrittenTagOffsets } from '../../template/elementTag';
 import { names } from '../names';
-import { Boundary, type TsCode } from '../tsCode';
-import { endOfLine, newLine } from '../writers';
+import { Boundary, mapped, type TsCode } from '../tsCode';
+import { endOfLine, identifierRE, newLine } from '../writers';
+import { generateStringLiteralKey } from '../writers/stringLiteralKey';
 import type { TemplateCode, TemplateCodegenContext } from './context';
 import { generateElementProps, generatePropExp } from './elementProps';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
-import { generatePropertyAccess } from './propertyAccess';
 import { generateTemplateChild } from './templateChild';
 
 /** The slots of the slot outlets of the template. */
@@ -46,13 +46,38 @@ export function* generateSlotOutlet(
 	});
 
 	if (declaredSlots !== undefined) {
+		const [name, nameOffset] = nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value
+			? normalizeAttributeValue(nameProp.value)
+			: [];
+		// A name that is an identifier is read by a pattern: the source writes a name, and a property access of it is an
+		// error where only an index signature has the name (TS4111). An element access would miss an undeclared name
+		// without `noImplicitAny`.
+		const declaredSlotVar = name !== undefined && identifierRE.test(name) ? ctx.getInternalVariable() : undefined;
+		if (declaredSlotVar) {
+			yield `const { `;
+			const boundary = yield* Boundary.start(
+				options.template,
+				nameProp!.loc.start.offset,
+				nameProp!.loc.end.offset,
+				{ features: 0 },
+			);
+			yield mapped(name!, options.template, nameOffset!, { features: navigationFeatures });
+			yield boundary.end();
+			yield `: ${declaredSlotVar} } = ${declaredSlots}${endOfLine}`;
+		}
 		const slotVar = ctx.getInternalVariable();
 		yield `const ${slotVar} = ${names.asFunctionalSlot}(`;
-		if (nameProp) {
+		if (declaredSlotVar) {
+			yield declaredSlotVar;
+		}
+		else if (nameProp) {
 			let codes: Generator<TsCode> | TsCode[];
-			if (nameProp.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value) {
-				const [content, offset] = normalizeAttributeValue(nameProp.value);
-				codes = generatePropertyAccess(options, content, offset, { features: navigationFeatures });
+			if (name !== undefined) {
+				codes = [
+					`[`,
+					...generateStringLiteralKey(name, options.template, nameOffset!, { features: navigationFeatures }),
+					`]`,
+				];
 			}
 			else if (
 				nameProp.type === CompilerDOM.NodeTypes.DIRECTIVE

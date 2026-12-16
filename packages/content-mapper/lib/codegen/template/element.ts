@@ -9,7 +9,7 @@ import { codeToString } from '../../types';
 import { names } from '../names';
 import { generateExportDeclareEqual } from '../script';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { asType, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../writers';
+import { asType, asTypeCode, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../writers';
 import { generateCamelized } from '../writers/camelized';
 import { generateStringLiteralKey } from '../writers/stringLiteralKey';
 import type { TemplateCode, TemplateCodegenContext } from './context';
@@ -512,27 +512,31 @@ export function* generateElement(
 		? node.props.filter(isDomPropBinding)
 		: [];
 
-	yield `${names.asFunctionalElement0}(${names.intrinsics}`;
-	if (tagOffset === undefined) {
-		yield identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`;
-	}
-	else {
-		yield* generatePropertyAccess(
-			options,
-			node.tag,
-			tagOffset,
-			{ features: semanticFeatures | navigationFeatures },
-		);
-	}
+	// The type of the tag as a type query: the source writes a name, and an access of it as a value is an error where only
+	// an index signature has the name (TS4111), as in the JSX types of Vue for a tag that they do not list.
+	yield `${names.asFunctionalElement0}(`;
+	yield* asTypeCode([
+		`typeof ${names.intrinsics}`,
+		...tagOffset === undefined
+			? [identifierRE.test(node.tag) ? `.${node.tag}` : `[${JSON.stringify(node.tag)}]`]
+			: generatePropertyAccess(
+				options,
+				node.tag,
+				tagOffset,
+				{ features: semanticFeatures | navigationFeatures },
+			),
+	], options.scriptLang);
 	if (endTagOffset !== undefined) {
 		yield `, `;
-		yield names.intrinsics;
-		yield* generatePropertyAccess(
-			options,
-			node.tag,
-			endTagOffset,
-			{ features: semanticFeatures | navigationFeatures },
-		);
+		yield* asTypeCode([
+			`typeof ${names.intrinsics}`,
+			...generatePropertyAccess(
+				options,
+				node.tag,
+				endTagOffset,
+				{ features: semanticFeatures | navigationFeatures },
+			),
+		], options.scriptLang);
 	}
 	yield `)(`;
 	const boundary = yield* Boundary.start(
