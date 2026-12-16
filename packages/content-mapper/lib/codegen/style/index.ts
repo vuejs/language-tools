@@ -65,8 +65,9 @@ export function createStylePlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 		const elementEnd = new Map<CompilerDOM.ElementNode, TsCode[]>();
 		if (ir.template?.ast) {
 			const scriptLang = getScriptLang(ir);
+			const templateScope = analysis.getTemplateScope();
 			for (const node of forEachElementNode(ir.template.ast)) {
-				const codes = [...generateStyleScopedClassReferences(ts, ir.template, scriptLang, node)];
+				const codes = [...generateStyleScopedClassReferences(ts, ir.template, templateScope, scriptLang, node)];
 				if (codes.length) {
 					elementEnd.set(node, codes);
 				}

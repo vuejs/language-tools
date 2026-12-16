@@ -2,9 +2,8 @@ import type * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { collectBindingNames } from '../script/bindingPatterns';
 import { getUnwrappedExpression } from '../script/scriptBindings';
-import type { IRTemplate, TypeScript } from '../types';
+import type { TypeScript } from '../types';
 import { getStartEnd } from '../typescript/nodes';
-import { getTypeScriptAST } from '../typescript/typescriptAST';
 
 export function parseVForNode(node: CompilerDOM.ForNode) {
 	const { value, key, index } = node.parseResult;
@@ -67,27 +66,54 @@ export function isCompoundExpression(ts: TypeScript, ast: ts.SourceFile) {
 }
 
 /**
- * The aliases of a `v-for`: the names they declare, and the ranges in `leftExpressionText` of the default values
- * of their destructuring patterns, in source order.
+ * The code of an inline handler: a `function` or a reference to one, which is the handler itself, or the body of the
+ * handler, which is a single `expression` that it returns or `statements`.
  */
-export function parseVForAliases(ts: TypeScript, template: IRTemplate, node: CompilerDOM.ForNode) {
-	const { leftExpressionRange, leftExpressionText } = parseVForNode(node);
-	let bindingNames: string[] = [];
-	const defaultInitializerRanges: [start: number, end: number][] = [];
-	if (leftExpressionRange && leftExpressionText) {
-		const wrap = `const [`;
-		const ast = getTypeScriptAST(ts, template, `${wrap}${leftExpressionText}]`);
-		bindingNames = collectBindingNames(ts, ast, ast);
-		const declaration = (ast.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
-		const initializers: ts.Expression[] = [];
-		collectDefaultInitializers(ts, declaration.name, initializers);
-		for (const initializer of initializers) {
-			const { start, end } = getStartEnd(initializer, ast);
-			defaultInitializerRanges.push([start - wrap.length, end - wrap.length]);
-		}
-		defaultInitializerRanges.sort((a, b) => a[0] - b[0]);
+export type HandlerForm = 'function' | 'expression' | 'statements';
+
+export function getHandlerForm(ts: TypeScript, ast: ts.SourceFile): HandlerForm {
+	if (!isCompoundExpression(ts, ast)) {
+		return 'function';
 	}
-	return { leftExpressionRange, leftExpressionText, bindingNames, defaultInitializerRanges };
+	return ast.statements.length === 1
+			&& ts.isExpressionStatement(ast.statements[0]!)
+			&& ast.text[ast.endOfFileToken.pos - 1] !== ';'
+		? 'expression'
+		: 'statements';
+}
+
+/** The aliases of a `v-for` with their text, if it has any. */
+export interface VForAliases {
+	text: string;
+	/** The offset of `text` in the template. */
+	start: number;
+	bindingNames: string[];
+	/** The ranges in `text` of the default values of the destructuring patterns, in source order. */
+	defaultInitializerRanges: [start: number, end: number][];
+}
+
+const vForAliasesPrefix = `const [`;
+
+/** The code that declares the aliases `text` of a `v-for`, which `readVForAliases` reads the syntax tree of. */
+export function getVForAliasesCode(text: string) {
+	return `${vForAliasesPrefix}${text}]`;
+}
+
+export function readVForAliases(ts: TypeScript, ast: ts.SourceFile, text: string, start: number): VForAliases {
+	const declaration = (ast.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
+	const initializers: ts.Expression[] = [];
+	collectDefaultInitializers(ts, declaration.name, initializers);
+	return {
+		text,
+		start,
+		bindingNames: collectBindingNames(ts, ast, ast),
+		defaultInitializerRanges: initializers
+			.map((initializer): [number, number] => {
+				const { start, end } = getStartEnd(initializer, ast);
+				return [start - vForAliasesPrefix.length, end - vForAliasesPrefix.length];
+			})
+			.sort((a, b) => a[0] - b[0]),
+	};
 }
 
 /** The default values in the destructuring pattern of a `v-for` alias. */

@@ -25,13 +25,14 @@ export function create(): LanguageServicePlugin {
 					if (!resolveStyleClassNames) {
 						return;
 					}
+					const templateScope = info.root.scriptAnalysis.getTemplateScope();
 					const scopedClasses: [className: string, offset: number][] = [];
 					for (const node of forEachElementNode(template.ast)) {
 						// ElementTypes.ELEMENT, ElementTypes.COMPONENT
 						if (node.tagType !== 0 && node.tagType !== 1) {
 							continue;
 						}
-						for (const [className, offset] of forEachStyleScopedClassReference(info.root.ts, template, node)) {
+						for (const [className, offset] of forEachStyleScopedClassReference(info.root.ts, templateScope, node)) {
 							if (className) {
 								scopedClasses.push([className, offset]);
 							}

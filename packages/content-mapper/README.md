@@ -499,8 +499,9 @@ source.analysis; // what its script blocks declare
 source.update(newSnapshot);
 ```
 
-`ts` is the TypeScript 7 `typescript/ast` module plus a synchronous `createSourceFile`, which
-TypeScript 7 only offers through its API process; `loadTypeScript` from
+`ts` is the TypeScript 7 `typescript/ast` module plus a synchronous `createSourceFile` and
+`createSourceFiles`, which parses several files in one request: TypeScript 7 only offers its parser
+through its API process. `loadTypeScript` from
 `@vue/content-mapper/typescript` builds it from `typescript/sync`, and the mapper and
 `@vue/language-server` use that. `snapshot` is a `SourceSnapshot` (`getText`, `getLength`,
 `getChangeRange`), which a Volar `IScriptSnapshot` is.

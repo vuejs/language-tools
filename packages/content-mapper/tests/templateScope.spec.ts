@@ -5,11 +5,15 @@ import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { after, test } from 'node:test';
 import type { API } from 'typescript/sync' with { 'resolution-mode': 'import' };
-import type { VueSource } from '../lib/ir/vueSource.js';
+import { createIRPipeline } from '../lib/ir/irPipeline.js';
+import { createVueSource, type VueSource } from '../lib/ir/vueSource.js';
 import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
+import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import { readFileIfExists } from '../lib/options/readFileIfExists.js';
 import type { TemplateBlockScope, TemplateExpression, TemplateScope } from '../lib/template/templateScope.js';
-import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
+import type { TypeScript } from '../lib/types.js';
+import { loadTypeScript } from '../typescript.js';
+import { createSnapshot, createSource, generateFromSource, repositoryRoot } from './utils.ts';
 
 const require = createRequire(import.meta.url);
 
@@ -237,4 +241,42 @@ test('the code generation reads the block scopes of the template from the templa
 	forNode.locals.push('extra');
 
 	assert.ok(getText(root).includes(`__VLS_Scope & { item: typeof item; extra: typeof extra }`));
+});
+
+test('the expressions of a template take two requests to the parser, and an edit sends only the changed one', () => {
+	const loaded = loadTypeScript();
+	let requests: string[][] = [];
+	const ts: TypeScript = {
+		...loaded,
+		createSourceFile(fileName, sourceText, _languageVersion, _setParentNodes, scriptKind) {
+			return ts.createSourceFiles([{ fileName, sourceText, scriptKind }])[0]!;
+		},
+		createSourceFiles(files) {
+			requests.push(files.map(file => file.sourceText));
+			return loaded.createSourceFiles(files);
+		},
+	};
+	// each kind of expression that is read from its syntax tree
+	const content = `<script setup lang="ts">const a = { b: 1 }</script>
+<template>
+	<Comp v-if="a.b" :is="a.b" v-model="a.b" v-my-dir:[a.b]="a.b" :[a.b]="a.b" @[a.b]="a.b++">
+		<template #[a.b]="{ c = a.b, d }: { c?: number, d: number }">{{ c + d }}</template>
+	</Comp>
+	<div v-else-if="a['b']" v-for="{ e = a.b + 1 } in [a]" :class="{ foo: a.b }" @click="() => e" @input="a.b++" />
+	<!-- @vue-skip -->
+	<div :class="['bar']" />
+</template>
+<style scoped>.foo { width: v-bind('a.b') }</style>`;
+	const options = getDefaultCompilerOptions();
+	const source = createVueSource(ts, options, createIRPipeline(ts, options), '/a.vue', createSnapshot(content));
+	assert.ok(source.ir.scriptSetup!.ast);
+	requests = [];
+	getText(source);
+	// the second one has what the first one decides: the default of the alias, and the handler that is a function
+	assert.deepStrictEqual(requests.slice(1), [['a.b + 1', '(() => e)']]);
+
+	source.update(createSnapshot(content.replace('c + d', 'c - d')));
+	requests = [];
+	getText(source);
+	assert.deepStrictEqual(requests, [['( c - d );\n']]);
 });

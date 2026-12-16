@@ -1,7 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import { names } from '../names';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
 import { endOfLine, isTsLang, newLine } from '../writers';
@@ -68,8 +66,7 @@ export function* generateVSlot(
 	const memberEnds = new CodeSlot();
 	yield memberEnds;
 	if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-		const slotAst = getTypeScriptAST(options.typescript, options.template, `(${slotDir.exp.content}) => {}`);
-		yield* generateSlotParameters(options, ctx, slotAst, slotDir.exp, slotVar);
+		yield* generateSlotParameters(options, ctx, slotDir, slotDir.exp, slotVar);
 	}
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
@@ -107,30 +104,21 @@ export function* generateVSlot(
 function* generateSlotParameters(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
-	ast: ts.SourceFile,
+	slotDir: CompilerDOM.DirectiveNode,
 	exp: CompilerDOM.SimpleExpressionNode,
 	slotVar: string,
 ): Generator<TsCode> {
-	const { typescript: ts } = options;
-	const statement = ast.statements[0];
-	if (!statement || !ts.isExpressionStatement(statement) || !ts.isArrowFunction(statement.expression)) {
+	const parameters = options.templateScope.slotParameters.get(slotDir);
+	if (!parameters) {
 		return;
 	}
 
-	const { expression } = statement;
-	const startOffset = exp.loc.start.offset - 1;
-	const types: ([number, number] | null)[] = [];
-	const omit: [number, number][] = [[0, `(`.length]];
-	for (const { name, type } of expression.parameters) {
-		if (type) {
-			types.push([name.end, type.end]);
-			omit.push([name.end, type.end]);
-		}
-		else {
-			types.push(null);
-		}
-	}
-	omit.push([ast.text.length - `) => {}`.length, ast.text.length]);
+	const { code, start, types } = parameters;
+	const omit: [number, number][] = [
+		[0, `(`.length],
+		...types.filter(type => type !== undefined),
+		[code.length - `) => {}`.length, code.length],
+	];
 
 	yield `const [`;
 	yield* generateInterpolation(
@@ -138,8 +126,8 @@ function* generateSlotParameters(
 		ctx,
 		options.template,
 		{ features: scriptFeatures },
-		ast.text,
-		startOffset,
+		code,
+		start,
 		undefined,
 		undefined,
 		omit,
@@ -163,11 +151,11 @@ function* generateSlotParameters(
 					ctx,
 					options.template,
 					{ features: scriptFeatures },
-					ast.text,
-					startOffset,
+					code,
+					start,
 					undefined,
 					undefined,
-					[[0, type[0]], [type[1], ast.text.length]],
+					[[0, type[0]], [type[1], code.length]],
 				);
 			}
 			yield `, `;

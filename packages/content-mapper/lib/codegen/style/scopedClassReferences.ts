@@ -2,6 +2,7 @@ import type * as CompilerDOM from '@vue/compiler-dom';
 import { completionFeatures, navigationFeatures } from '../../mappings/features';
 import type { SpanMapKind } from '../../protocol';
 import { forEachStyleScopedClassReference } from '../../style/scopedClassReferences';
+import type { TemplateScope } from '../../template/templateScope';
 import type { IRBlock, TypeScript } from '../../types';
 import { names } from '../names';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
@@ -13,10 +14,11 @@ const classNameEscapeRE = /([\\'])/;
 export function* generateStyleScopedClassReferences(
 	ts: TypeScript,
 	template: IRBlock,
+	templateScope: TemplateScope,
 	scriptLang: string,
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
-	for (const [className, offset, fullStart, kind] of forEachStyleScopedClassReference(ts, template, node)) {
+	for (const [className, offset, fullStart, kind] of forEachStyleScopedClassReference(ts, templateScope, node)) {
 		yield* generateStyleScopedClassReference(template, scriptLang, className, offset, fullStart, kind);
 	}
 }

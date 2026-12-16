@@ -5,7 +5,7 @@ import { hyphenateTag } from '../names';
 import { collectBindingNames } from '../script/bindingPatterns';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types';
 import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes';
-import { getTypeScriptAST } from '../typescript/typescriptAST';
+import { getTypeScriptASTs } from '../typescript/typescriptAST';
 import {
 	type ExpressionScope,
 	forEachDeclarations,
@@ -21,7 +21,16 @@ import {
 } from './elements';
 import { getWrittenTagOffsets } from './elementTag';
 import { type ExpressionRepair, repairExpression } from './expressionRepair';
-import { isCompoundExpression, parseInterpolationNode, parseVForAliases } from './templateExpressions';
+import { forEachElementNode } from './forEachTemplateNode';
+import {
+	getHandlerForm,
+	getVForAliasesCode,
+	type HandlerForm,
+	parseInterpolationNode,
+	parseVForNode,
+	readVForAliases,
+	type VForAliases,
+} from './templateExpressions';
 
 export interface InlayHintInfo {
 	blockName: string;
@@ -81,6 +90,16 @@ export interface TemplateExpression {
 	repair?: ExpressionRepair;
 	/** The offsets in the code where a name is missing that no reference names, like the name of a member. */
 	missingNames?: number[];
+	/** Of a narrowing position, whether the code accesses a property, like `a.b` or `a[b]`. */
+	accessesProperty?: boolean;
+}
+
+/** The parameters of a slot, as the expression `code` at `start` of the template: an arrow function. */
+export interface SlotParameters {
+	code: string;
+	start: number;
+	/** The range in `code` of the type annotation of each parameter, if it has one. */
+	types: ([start: number, end: number] | undefined)[];
 }
 
 export type TemplateExpressions = ReadonlyMap<IRBlock, ReadonlyMap<number, TemplateExpression>>;
@@ -188,6 +207,14 @@ class BlockScope extends Scope {
 	expressions = new Map<IRBlock, Map<number, TemplateExpression>>();
 }
 
+/** A text that the template scope lists to be parsed. */
+interface ListedText {
+	block: IRBlock;
+	text: string;
+	/** Set once the list is parsed, before anything reads it. */
+	ast?: ts.SourceFile;
+}
+
 /**
  * The scope analysis of the template and the style `v-bind()`s, which a TypeScript code generation reads
  * instead of walking the scopes itself: the identifiers that each expression references
@@ -195,6 +222,10 @@ class BlockScope extends Scope {
  * the setup bindings that a narrowing position reads, the template's references to the template context, and the
  * inlay hints of the template. The traversal visits the expressions in the order of the code generation, which
  * reads `blockScopes` by the node of each block scope, and the expressions of a block scope by their offsets.
+ *
+ * The parser is another process, so the expressions are parsed together: the traversal lists their texts (`list`) and
+ * what is to be read from the syntax trees and the scopes, in order (`reads`), which runs once the list is parsed. The
+ * texts that depend on a syntax tree are listed in between (`relists`) and take a second request.
  */
 export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateScopeOptions) {
 	const { vueCompilerOptions, isVapor, setupBindings, setupConsts, setupRefs, localDirectives, hasDefineSlots } =
@@ -222,10 +253,19 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	const alwaysRendered = new Set<CompilerDOM.ElementNode>();
 	let components = 0;
 	let vForDepth = 0;
+	const handlerForms = new Map<CompilerDOM.DirectiveNode, HandlerForm>();
+	const vForAliases = new Map<CompilerDOM.ForNode, VForAliases>();
+	const slotParameters = new Map<CompilerDOM.DirectiveNode, SlotParameters>();
+	const classBindings = new Map<CompilerDOM.DirectiveNode, ts.SourceFile>();
+
+	let listed: ListedText[] = [];
+	const relists: (() => void)[] = [];
+	const reads: (() => void)[] = [];
 
 	if (ir.template) {
 		const template = ir.template;
-		const scope = openScope(new BlockScope());
+		const scope = new BlockScope();
+		reads.push(() => openScope(scope));
 		if (vueCompilerOptions.inferTemplateDollarSlots) {
 			dollarVars.add('$slots');
 		}
@@ -247,19 +287,37 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				alwaysRendered.add(node);
 			}
 			visitTemplateChild(template, isVapor, template.ast);
+			// of the elements that the traversal skips too, whose class names refer to the styles all the same
+			for (const node of forEachElementNode(template.ast)) {
+				for (const prop of node.props) {
+					visitClassBinding(template, prop);
+				}
+			}
 		}
-		closeBlockScope(scope, template);
+		reads.push(() => closeBlockScope(scope, template));
 	}
 
 	if (ir.styles.length) {
-		names = styleNames;
-		const scope = openScope(new BlockScope());
+		const scope = new BlockScope();
+		reads.push(() => {
+			names = styleNames;
+			openScope(scope);
+		});
 		for (const style of ir.styles) {
 			for (const binding of style.bindings) {
 				visitInterpolation(style, binding.text, binding.offset, `(`, `)`);
 			}
 		}
-		closeBlockScope(scope, ir.styles);
+		reads.push(() => closeBlockScope(scope, ir.styles));
+	}
+
+	parseListed();
+	for (const relist of relists) {
+		relist();
+	}
+	parseListed();
+	for (const read of reads) {
+		read();
 	}
 
 	return {
@@ -298,7 +356,33 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		alwaysSingleRoot,
 		/** The elements and components that the template renders whatever its state: under no `v-if`, `v-for` or slot. */
 		alwaysRendered: alwaysRendered as ReadonlySet<CompilerDOM.ElementNode>,
+		/** The form of each inline handler. One that is no function has a block scope. */
+		handlerForms: handlerForms as ReadonlyMap<CompilerDOM.DirectiveNode, HandlerForm>,
+		vForAliases: vForAliases as ReadonlyMap<CompilerDOM.ForNode, VForAliases>,
+		/** The parameters of the slots by their `v-slot`, unless their code does not parse as parameters. */
+		slotParameters: slotParameters as ReadonlyMap<CompilerDOM.DirectiveNode, SlotParameters>,
+		/** The syntax trees of the `:class` bindings, each in parentheses, except those of an identifier. */
+		classBindings: classBindings as ReadonlyMap<CompilerDOM.DirectiveNode, ts.SourceFile>,
 	};
+
+	function list(block: IRBlock, text: string) {
+		const item: ListedText = { block, text };
+		listed.push(item);
+		return item;
+	}
+
+	/** An identifier is read without a syntax tree. */
+	function listExpression(block: IRBlock, code: string, prefix: string, suffix: string) {
+		return identifierRE.test(code) ? undefined : list(block, prefix + code + suffix);
+	}
+
+	function parseListed() {
+		const items = listed;
+		listed = [];
+		getTypeScriptASTs(ts, items).forEach((ast, i) => {
+			items[i]!.ast = ast;
+		});
+	}
 
 	function openScope<T extends Scope>(scope: T) {
 		scope.scopes = scopes;
@@ -374,12 +458,25 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		start: number,
 		prefix = '',
 		suffix = '',
+		options?: Parameters<typeof readInterpolation>[5],
+	) {
+		const item = listExpression(block, code, prefix, suffix);
+		reads.push(() => readInterpolation(block, code, start, prefix, item, options));
+	}
+
+	/** `item`: the code after `prefix`, or `undefined` for an identifier. */
+	function readInterpolation(
+		block: IRBlock,
+		code: string,
+		start: number,
+		prefix: string,
+		item: ListedText | undefined,
 		{ isWriteBack = false, inNarrowing = false, isEndTag = false, isBlankValid = false, isHandler = false } = {},
 	) {
 		const references: TemplateReference[] = [];
 		const expression: TemplateExpression = { code, references, hasError: false };
 		addExpression(block, start, expression);
-		if (identifierRE.test(code)) {
+		if (!item) {
 			const local = shouldIdentifierSkipped(ctx, code);
 			references.push({
 				name: code,
@@ -407,10 +504,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		const depth = scopes.length;
 		const scope = ctx.scope();
-		const ast = getTypeScriptAST(ts, block, prefix + code + suffix);
+		const ast = item.ast!;
 		expression.hasError = (!isBlankValid || !!code.trim())
 			// an unterminated comment at the end is an error of the end of the file
 			&& [...ast.statements, ast.endOfFileToken].some(node => node.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
+		if (inNarrowing) {
+			expression.accessesProperty = accessesProperty(ts, ast);
+		}
 		let missingNames: ts.Node[] = [];
 		if (expression.hasError) {
 			({ repair: expression.repair, missingNames } = repairExpression(ts, ast, prefix, code));
@@ -555,6 +655,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 
 	/** An identifier the code generation references outside of an expression, like a component tag. */
 	function visitIdentifier(block: IRBlock, name: string, start: number, isEndTag = false) {
+		reads.push(() => readIdentifier(block, name, start, isEndTag));
+	}
+
+	function readIdentifier(block: IRBlock, name: string, start: number, isEndTag: boolean) {
 		const reference: TemplateReference = {
 			name,
 			offset: 0,
@@ -701,7 +805,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			if (isBinding) {
 				const { prop, arg, exp } = isBinding;
 				if (arg.loc.end.offset === exp.loc.end.offset) {
-					inlayHints.push(createVBindShorthandInlayHintInfo(exp.loc, 'is'));
+					visitInlayHint(createVBindShorthandInlayHintInfo(exp.loc, 'is'));
 				}
 				isExpression = true;
 				tag = exp.content;
@@ -740,6 +844,25 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			visitVSlot(template, isVapor, node, slotDir);
 		}
 		components--;
+	}
+
+	/** The hints of the handlers are known once these are parsed, and all are in template order. */
+	function visitInlayHint(hint: InlayHintInfo) {
+		reads.push(() => inlayHints.push(hint));
+	}
+
+	function visitClassBinding(template: IRTemplate, prop: CompilerDOM.ElementNode['props'][number]) {
+		if (
+			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
+			&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+			&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+			&& prop.arg.content === 'class'
+		) {
+			const item = listExpression(template, prop.exp.content, `(`, `)`);
+			if (item) {
+				reads.push(() => classBindings.set(prop, item.ast!));
+			}
+		}
 	}
 
 	function visitTemplateRef(node: CompilerDOM.ElementNode) {
@@ -811,7 +934,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				&& nameProp.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
 				if (nameProp.arg?.loc.start.offset === nameProp.exp.loc.start.offset) {
-					inlayHints.push(createVBindShorthandInlayHintInfo(nameProp.exp.loc, 'name'));
+					visitInlayHint(createVBindShorthandInlayHintInfo(nameProp.exp.loc, 'name'));
 				}
 				visitInterpolation(template, nameProp.exp.content, nameProp.exp.loc.start.offset);
 				dynamicSlots.push(node);
@@ -836,42 +959,64 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		) {
 			visitDynamicObjectProperty(template, slotDir.arg, true);
 		}
-		const scope = openScope(new BlockScope());
+		const scope = new BlockScope();
+		reads.push(() => openScope(scope));
 		if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-			const slotAst = getTypeScriptAST(ts, template, `(${slotDir.exp.content}) => {}`);
-			const statement = slotAst.statements[0];
-			if (statement && ts.isExpressionStatement(statement) && ts.isArrowFunction(statement.expression)) {
-				visitInterpolation(template, slotAst.text, slotDir.exp.loc.start.offset - 1);
-			}
-			scope.declare(...collectBindingNames(ts, slotAst, slotAst));
+			const item = list(template, `(${slotDir.exp.content}) => {}`);
+			const start = slotDir.exp.loc.start.offset - 1;
+			reads.push(() => {
+				const ast = item.ast!;
+				const statement = ast.statements[0];
+				if (statement && ts.isExpressionStatement(statement) && ts.isArrowFunction(statement.expression)) {
+					slotParameters.set(slotDir, {
+						code: item.text,
+						start,
+						types: statement.expression.parameters.map(({ name, type }) => type && [name.end, type.end]),
+					});
+					readInterpolation(template, item.text, start, '', item);
+				}
+				scope.declare(...collectBindingNames(ts, ast, ast));
+			});
 		}
 		for (const child of node.children) {
 			visitTemplateChild(template, isVapor, child);
 		}
-		closeBlockScope(scope, node);
+		reads.push(() => closeBlockScope(scope, node));
 	}
 
 	function visitVFor(template: IRTemplate, isVapor: boolean, node: CompilerDOM.ForNode) {
 		const { source } = node.parseResult;
-		const { leftExpressionRange, leftExpressionText, bindingNames, defaultInitializerRanges } = parseVForAliases(
-			ts,
-			template,
-			node,
-		);
+		const { leftExpressionRange, leftExpressionText } = parseVForNode(node);
 		if (source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			visitInterpolation(template, source.content, source.loc.start.offset, `(`, `)`);
 		}
-		const scope = openScope(new BlockScope());
-		scope.declare(...bindingNames);
-		for (const [start, end] of defaultInitializerRanges) {
-			visitInterpolation(template, leftExpressionText!.slice(start, end), leftExpressionRange!.start + start);
+		const scope = new BlockScope();
+		reads.push(() => openScope(scope));
+		if (leftExpressionRange && leftExpressionText) {
+			const item = list(template, getVForAliasesCode(leftExpressionText));
+			const defaults: (() => void)[] = [];
+			relists.push(() => {
+				const aliases = readVForAliases(ts, item.ast!, leftExpressionText, leftExpressionRange.start);
+				vForAliases.set(node, aliases);
+				for (const [start, end] of aliases.defaultInitializerRanges) {
+					const code = leftExpressionText.slice(start, end);
+					const defaultItem = listExpression(template, code, '', '');
+					defaults.push(() => readInterpolation(template, code, aliases.start + start, '', defaultItem));
+				}
+			});
+			reads.push(() => {
+				scope.declare(...vForAliases.get(node)!.bindingNames);
+				for (const read of defaults) {
+					read();
+				}
+			});
 		}
 		vForDepth++;
 		for (const child of node.children) {
 			visitTemplateChild(template, isVapor, child, false, true);
 		}
 		vForDepth--;
-		closeBlockScope(scope, node);
+		reads.push(() => closeBlockScope(scope, node));
 	}
 
 	function visitElementProps(
@@ -975,7 +1120,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			const propVariableName = camelize(exp.loc.source);
 			if (identifierRE.test(propVariableName)) {
 				visitIdentifier(template, propVariableName, exp.loc.start.offset);
-				inlayHints.push(createVBindShorthandInlayHintInfo(prop.loc, propVariableName));
+				visitInlayHint(createVBindShorthandInlayHintInfo(prop.loc, propVariableName));
 			}
 		}
 	}
@@ -1040,16 +1185,30 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		if (prop.exp?.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			return;
 		}
-		const ast = getTypeScriptAST(ts, template, prop.exp.content);
-		if (isCompoundExpression(ts, ast)) {
+		const { content: code, loc: { start: { offset: start } } } = prop.exp;
+		const body = list(template, code);
+		// the form of the handler decides its wrapping
+		let item: ListedText | undefined;
+		relists.push(() => {
+			const form = getHandlerForm(ts, body.ast!);
+			handlerForms.set(prop, form);
+			item = form === 'function'
+				? listExpression(template, code, `(`, `)`)
+				: listExpression(template, code, '', '');
+		});
+		reads.push(() => {
+			if (handlerForms.get(prop) === 'function') {
+				readInterpolation(template, code, start, `(`, item, { isHandler: true });
+				return;
+			}
 			const scope = openScope(new BlockScope());
 			scope.declare('$event');
 			scope.read.add('$event');
-			visitInterpolation(template, prop.exp.content, prop.exp.loc.start.offset, '', '', { isHandler: true });
+			readInterpolation(template, code, start, '', item, { isHandler: true });
 			closeBlockScope(scope, prop);
 			inlayHints.push({
 				blockName: 'template',
-				offset: prop.exp.loc.start.offset,
+				offset: start,
 				setting: 'vue.inlayHints.inlineHandlerLeading',
 				label: '$event =>',
 				paddingRight: true,
@@ -1059,10 +1218,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					'[More info](https://github.com/vuejs/language-tools/issues/2445#issuecomment-1444771420)',
 				].join('\n\n'),
 			});
-		}
-		else {
-			visitInterpolation(template, prop.exp.content, prop.exp.loc.start.offset, `(`, `)`, { isHandler: true });
-		}
+		});
 	}
 
 	function visitModelEventExpression(template: IRTemplate, prop: CompilerDOM.DirectiveNode) {
@@ -1090,7 +1246,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				visitIdentifier(template, directiveName, prop.loc.start.offset);
 			}
 			else if (!isBuiltInDirective(prop.name)) {
-				record(template, directiveName, prop.loc.start.offset, 'v-' + prop.name);
+				reads.push(() => record(template, directiveName, prop.loc.start.offset, 'v-' + prop.name));
 			}
 			const visitValue = () => {
 				if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
@@ -1157,6 +1313,12 @@ function getBlankOffsets(ts: TypeScript, text: string, start: number, end: numbe
 		}
 	}
 	return offsets;
+}
+
+function accessesProperty(ts: TypeScript, ast: ts.SourceFile) {
+	const visit = (node: ts.Node): boolean =>
+		ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node) || !!node.forEachChild(visit);
+	return !!ast.forEachChild(visit);
 }
 
 /** The nodes that are operands of a binary or postfix unary expression. */

@@ -577,7 +577,7 @@ function getClassNameRanges(
 	prop: CompilerDOM.DirectiveNode,
 	start: number,
 ): (readonly [number, number])[] {
-	return [...forEachPropStyleScopedClassReference(options.typescript, options.template, prop)]
+	return [...forEachPropStyleScopedClassReference(options.typescript, options.templateScope, prop)]
 		.map(([className, offset]) => [offset - 1 - start, offset + className.length + 1 - start] as const)
 		.sort((a, b) => a[0] - b[0]);
 }

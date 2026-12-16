@@ -1,9 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { scriptFeatures } from '../../mappings/features';
-import type { TemplateReference } from '../../template/templateScope';
+import type { TemplateExpression, TemplateReference } from '../../template/templateScope';
 import { codeToString } from '../../types';
-import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import type { TsPiece } from '../tsCode';
 import { newLine } from '../writers';
 import type { TemplateCode, TemplateCodegenContext } from './context';
@@ -47,14 +45,14 @@ export function* generateVIf(
 				`)${blockStart}`,
 			)];
 			yield* codes;
-			const { references, hasError } = ctx.getExpression(options.template, loc.start.offset, content);
+			const expression = ctx.getExpression(options.template, loc.start.offset, content);
 			// a condition that does not parse narrows nothing, and a copy of it would repeat its syntax errors
-			if (!hasError) {
+			if (!expression.hasError) {
 				const code = codeToString(codes as TsPiece[]);
 				ctx.addCondition(
 					code.slice(0, code.length - blockStart.length),
-					narrowsPropertyAccess(options, content, references),
-					references.filter(reference => readsByName(options, reference)).map(({ name }) => name),
+					narrowsPropertyAccess(options, expression),
+					expression.references.filter(reference => readsByName(options, reference)).map(({ name }) => name),
 				);
 				addedBlockCondition = true;
 			}
@@ -84,17 +82,9 @@ export function* generateVIf(
  */
 function narrowsPropertyAccess(
 	options: TemplateCodegenOptions,
-	code: string,
-	references: readonly TemplateReference[],
+	{ references, accessesProperty }: TemplateExpression,
 ) {
-	if (references.some(({ name, local }) => !local && !options.setupConsts.has(name))) {
-		return true;
-	}
-	const visit = (node: ts.Node): boolean =>
-		options.typescript.isPropertyAccessExpression(node)
-		|| options.typescript.isElementAccessExpression(node)
-		|| !!node.forEachChild(visit);
-	return !!getTypeScriptAST(options.typescript, options.template, `(${code})`).forEachChild(visit);
+	return accessesProperty || references.some(({ name, local }) => !local && !options.setupConsts.has(name));
 }
 
 /**

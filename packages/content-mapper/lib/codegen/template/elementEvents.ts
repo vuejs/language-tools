@@ -1,12 +1,9 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, hyphenate } from '@vue/shared';
-import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { SpanMapFeature } from '../../protocol';
 import { getModelPropName } from '../../template/elements';
-import { isCompoundExpression } from '../../template/templateExpressions';
-import type { CodeSource, TypeScript, VueCodeMarker, VueCompilerOptions } from '../../types';
-import { getTypeScriptAST } from '../../typescript/typescriptAST';
+import type { CodeSource, VueCodeMarker, VueCompilerOptions } from '../../types';
 import { names } from '../names';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
 import { endOfLine, generateTypedVar, identifierRE, isTsLang, newLine } from '../writers';
@@ -302,10 +299,10 @@ export function* generateEventExpression(
 	argsType: string,
 ): Generator<TsCode> {
 	if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-		const ast = getTypeScriptAST(options.typescript, options.template, prop.exp.content);
-		const isCompound = isCompoundExpression(options.typescript, ast);
+		const form = options.templateScope.handlerForms.get(prop);
+		const isCompound = form !== 'function';
 		// the code of a single expression returns
-		const returns = isCompound && isSingleExpression(options.typescript, ast);
+		const returns = form === 'expression';
 		const interpolation = generateInterpolation(
 			options,
 			ctx,
@@ -376,14 +373,4 @@ export function* generateModelEventExpression(
 	else {
 		yield `() => {}`;
 	}
-}
-
-function isSingleExpression(ts: TypeScript, ast: ts.SourceFile) {
-	if (ast.statements.length === 1 && ast.text[ast.endOfFileToken.pos - 1] !== ';') {
-		const statement = ast.statements[0]!;
-		if (ts.isExpressionStatement(statement)) {
-			return true;
-		}
-	}
-	return false;
 }

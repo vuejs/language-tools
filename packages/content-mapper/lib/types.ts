@@ -6,6 +6,13 @@ import type { SpanMapKind } from './protocol';
 /** The node types of the TypeScript 7 AST API, for packages that do not resolve `typescript` to it. */
 export type { ts };
 
+/** A file to parse that belongs to no program. */
+export interface SourceFileInput {
+	fileName: string;
+	sourceText: string;
+	scriptKind?: ts.ScriptKind;
+}
+
 /**
  * The TypeScript 7 AST API with a synchronous parser.
  */
@@ -17,6 +24,8 @@ export type TypeScript = typeof import('typescript/ast', { with: { 'resolution-m
 		setParentNodes?: boolean,
 		scriptKind?: ts.ScriptKind,
 	): ts.SourceFile;
+	/** The syntax trees of `files`, in their order, for one request to the parser. */
+	createSourceFiles(files: readonly SourceFileInput[]): ts.SourceFile[];
 };
 
 export type RawVueCompilerOptions =

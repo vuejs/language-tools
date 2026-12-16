@@ -14,6 +14,11 @@ export const ts: TypeScript = {
 		retained.dispose();
 		return retained.sourceFile;
 	},
+	createSourceFiles(files) {
+		return files.map(({ fileName, sourceText, scriptKind }) =>
+			ts.createSourceFile(fileName, sourceText, ts.ScriptTarget.Latest, false, scriptKind)
+		);
+	},
 };
 
 export function createSnapshot(text: string) {

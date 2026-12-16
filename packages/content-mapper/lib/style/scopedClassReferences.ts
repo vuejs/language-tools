@@ -2,9 +2,10 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { SpanMapKind } from '../protocol';
 import { normalizeAttributeValue } from '../template/elements';
-import type { IRBlock, TypeScript } from '../types';
+import type { TemplateScope } from '../template/templateScope';
+import type { TypeScript } from '../types';
 import { getNodeText, isStringLiteralLike } from '../typescript/nodes';
-import { forEachNode, getTypeScriptAST } from '../typescript/typescriptAST';
+import { forEachNode } from '../typescript/typescriptAST';
 
 export type StyleScopedClassReference = [
 	className: string,
@@ -20,18 +21,18 @@ export type StyleScopedClassReference = [
  */
 export function* forEachStyleScopedClassReference(
 	ts: TypeScript,
-	template: IRBlock,
+	templateScope: Pick<TemplateScope, 'classBindings'>,
 	node: CompilerDOM.ElementNode,
 ): Generator<StyleScopedClassReference> {
 	for (const prop of node.props) {
-		yield* forEachPropStyleScopedClassReference(ts, template, prop);
+		yield* forEachPropStyleScopedClassReference(ts, templateScope, prop);
 	}
 }
 
 /** The class names that the `class` attribute or the `:class` binding `prop` refers to, at template offsets. */
 export function* forEachPropStyleScopedClassReference(
 	ts: TypeScript,
-	template: IRBlock,
+	templateScope: Pick<TemplateScope, 'classBindings'>,
 	prop: CompilerDOM.ElementNode['props'][number],
 ): Generator<StyleScopedClassReference> {
 	if (
@@ -46,13 +47,11 @@ export function* forEachPropStyleScopedClassReference(
 	}
 	else if (
 		prop.type === CompilerDOM.NodeTypes.DIRECTIVE
-		&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-		&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-		&& prop.arg.content === 'class'
+		&& prop.exp
+		&& templateScope.classBindings.has(prop)
 	) {
-		const content = '(' + prop.exp.content + ')';
 		const startOffset = prop.exp.loc.start.offset - 1;
-		const ast = getTypeScriptAST(ts, template, content);
+		const ast = templateScope.classBindings.get(prop)!;
 		const literals: (ts.StringLiteral | ts.NoSubstitutionTemplateLiteral)[] = [];
 
 		for (const node of forEachNode(ast)) {

@@ -1,7 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { createSourceRewrite } from 'muggle-string';
 import { scriptFeatures } from '../../mappings/features';
-import { parseVForAliases } from '../../template/templateExpressions';
 import type { CodeSource } from '../../types';
 import { names } from '../names';
 import type { TsCode, TsCodeData } from '../tsCode';
@@ -17,11 +16,7 @@ export function* generateVFor(
 	node: CompilerDOM.ForNode,
 ): Generator<TemplateCode> {
 	const { source } = node.parseResult;
-	const { leftExpressionRange, leftExpressionText, defaultInitializerRanges } = parseVForAliases(
-		options.typescript,
-		options.template,
-		node,
-	);
+	const aliases = options.templateScope.vForAliases.get(node);
 
 	// Evaluate the source before the loop bindings enter scope (`v-for="x in x"` reads the outer `x`);
 	// destructuring defaults (`{ a, b = a }`) are interpolated after the declaration to see the sibling aliases.
@@ -60,25 +55,25 @@ export function* generateVFor(
 	yield memberEnds;
 
 	yield `const [`;
-	if (leftExpressionRange && leftExpressionText) {
+	if (aliases) {
 		// the aliases are the text of the template, with the defaults in it as expressions of the template
 		const rewrite = createSourceRewrite<CodeSource, { data: TsCodeData }>(options.template);
-		for (const [start, end] of defaultInitializerRanges) {
-			rewrite.replace(leftExpressionRange.start + start, leftExpressionRange.start + end, [
+		for (const [start, end] of aliases.defaultInitializerRanges) {
+			rewrite.replace(aliases.start + start, aliases.start + end, [
 				...generateInterpolation(
 					options,
 					ctx,
 					options.template,
 					{ features: scriptFeatures },
-					leftExpressionText.slice(start, end),
-					leftExpressionRange.start + start,
+					aliases.text.slice(start, end),
+					aliases.start + start,
 				),
 			]);
 		}
 		const codes: TsCode[] = [];
 		rewrite.render(
-			leftExpressionRange.start,
-			leftExpressionRange.end,
+			aliases.start,
+			aliases.start + aliases.text.length,
 			piece => codes.push(piece),
 			{ data: { features: scriptFeatures } },
 		);
