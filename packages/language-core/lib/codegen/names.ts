@@ -23,6 +23,7 @@ const raw = {
 	src: '',
 	template: '',
 
+	ChildrenProp: '',
 	Elements: '',
 	Emit: '',
 	EmitProps: '',
@@ -33,7 +34,6 @@ const raw = {
 	ModelEmit: '',
 	ModelProps: '',
 	Props: '',
-	PublicProps: '',
 	RootEl: '',
 	SetupResult: '',
 	Slots: '',

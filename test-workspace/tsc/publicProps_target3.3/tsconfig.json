@@ -1,0 +1,12 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"include": ["**/*"],
+	"compilerOptions": {
+		"checkJs": true
+	},
+	"vueCompilerOptions": {
+		"target": 3.3,
+		"jsxSlots": true,
+		"fallthroughAttributes": true
+	}
+}

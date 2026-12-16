@@ -123,7 +123,7 @@ function* generatePropsOption(
 	hasEmitsOption: boolean,
 ): Generator<Code> {
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineProps?.arg
-		? [...generateTypePropsOption(options, ctx, hasEmitsOption)]
+		? [...generateTypePropsOption(options, scriptSetup, scriptSetupRanges, hasEmitsOption)]
 		: [];
 
 	// the instance type of a component gives the props that have defaults through the runtime option, also next to
@@ -146,14 +146,16 @@ function* generatePropsOption(
 
 function* generateTypePropsOption(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
 	hasEmitsOption: boolean,
 ): Generator<Code> {
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
-		yield asType(getInheritedAttrsType(options, ctx, hasEmitsOption), options.scriptLang);
+		yield asType(getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption), options.scriptLang);
 	}
-	if (ctx.generatedTypes.has(names.PublicProps)) {
-		yield asType(typeAliasRef(names.PublicProps, options.scriptLang), options.scriptLang);
+	const publicTypes = getPublicPropTypes(options, scriptSetup, scriptSetupRanges);
+	if (publicTypes.length) {
+		yield asType(publicTypes.join(` & `), options.scriptLang);
 	}
 }
 
@@ -166,25 +168,22 @@ function* generateRuntimePropsOption(
 	hasTypeProps: boolean,
 ): Generator<Code> {
 	if (!hasTypeProps && options.templateAndStyleTypes.has(names.InheritedAttrs)) {
-		const attrsType = getInheritedAttrsType(options, ctx, hasEmitsOption);
+		const attrsType = getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption);
 		const propsType = ctx.localTypes.TypePropsToOption(
 			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
 		);
 		yield asType(propsType, options.scriptLang);
 	}
 	// a runtime `defineProps` argument alone types the props of a 3.6 component, but not its models
-	if (
-		!hasTypeProps
-		&& ctx.generatedTypes.has(names.PublicProps)
-		&& (
-			options.vueCompilerOptions.target < 3.6
-			|| (scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg)
-		)
-	) {
-		yield asType(
-			ctx.localTypes.TypePropsToOption(typeAliasRef(names.PublicProps, options.scriptLang)),
-			options.scriptLang,
-		);
+	const publicTypes = !hasTypeProps
+			&& (
+				options.vueCompilerOptions.target < 3.6
+				|| (scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg)
+			)
+		? getPublicPropTypes(options, scriptSetup, scriptSetupRanges)
+		: [];
+	if (publicTypes.length) {
+		yield asType(ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)), options.scriptLang);
 	}
 	if (scriptSetupRanges.defineProps?.arg) {
 		const { arg } = scriptSetupRanges.defineProps;
@@ -199,12 +198,17 @@ function* generateRuntimePropsOption(
 
 // A declared prop or emit is not an attribute. Merged into the props option next to the declared props, an
 // optional attribute of the same name would otherwise widen the declared prop into a union of both types.
-function getInheritedAttrsType(options: ScriptCodegenOptions, ctx: ScriptCodegenContext, hasEmitsOption: boolean) {
+function getInheritedAttrsType(
+	options: ScriptCodegenOptions,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
+	hasEmitsOption: boolean,
+) {
 	const inheritedAttrs = typeAliasRef(names.InheritedAttrs, options.scriptLang);
 	const declared = [
-		...hasEmitsOption ? [names.EmitProps] : [],
-		...ctx.generatedTypes.has(names.PublicProps) ? [names.PublicProps] : [],
-	].map(name => `keyof ${typeAliasRef(name, options.scriptLang)}`);
+		...hasEmitsOption ? [typeAliasRef(names.EmitProps, options.scriptLang)] : [],
+		...getPublicPropTypes(options, scriptSetup, scriptSetupRanges),
+	].map(type => `keyof ${type}`);
 	return declared.length
 		? `Omit<${inheritedAttrs}, ${declared.join(` | `)}>`
 		: inheritedAttrs;
@@ -219,6 +223,30 @@ function getVaporSlotsType({ vueCompilerOptions, scriptLang }: ScriptCodegenOpti
 	return `${slots} extends Record<string, import('${lib}').VaporSlot> ? ${slots}`
 		+ ` : { [K in keyof ${slots}]: ${slots}[K] extends ((...args: infer A) => any) | undefined`
 		+ ` ? (...args: A) => import('${lib}').Block : ${slots}[K] }`;
+}
+
+/**
+ * The types of the public props of a script setup component, each a name, which its props option or, when it is
+ * generic, the result of its setup intersects. None when its runtime `defineProps` argument alone types the props.
+ */
+export function getPublicPropTypes(
+	options: ScriptCodegenOptions,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
+): string[] {
+	const { vueCompilerOptions, scriptLang } = options;
+	const { defineProps, defineModel } = scriptSetupRanges;
+	// a runtime `defineProps` argument alone types the props of a 3.6 component that is not generic and has no models
+	if (
+		vueCompilerOptions.target >= 3.6 && defineProps?.arg && !defineModel.length && !getGeneric(options, scriptSetup)
+	) {
+		return [];
+	}
+	return [
+		...vueCompilerOptions.jsxSlots && hasSlotsType(options) ? [typeAliasRef(names.ChildrenProp, scriptLang)] : [],
+		...defineProps?.typeArg ? [names.Props] : [],
+		...defineModel.length ? [typeAliasRef(names.ModelProps, scriptLang)] : [],
+	];
 }
 
 export function hasSlotsType(options: ScriptCodegenOptions): boolean {
