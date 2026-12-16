@@ -1,4 +1,5 @@
 import { camelize } from '@vue/shared';
+import type * as ts from 'typescript';
 import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
@@ -741,7 +742,13 @@ function getRangeText(
  * in a string or template literal is not one.
  */
 function endsWithComma(ts: typeof import('typescript'), list: string) {
-	const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, list);
+	// the numbers, as `vue-tsc` runs in the `tsc` of TypeScript, which does not have these enums
+	const scanner = ts.createScanner(
+		99 satisfies ts.ScriptTarget.Latest,
+		true,
+		0 satisfies ts.LanguageVariant.Standard,
+		list,
+	);
 	// the brace depths at which the open template literals continue
 	const templates: number[] = [];
 	let depth = 0;
