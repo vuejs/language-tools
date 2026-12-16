@@ -211,3 +211,43 @@ test('a closed file resolves again when asked later', async () => {
 	resolver.closeFile(fileName('typescriptProject/jsconfig/a.js'));
 	await expectConfigFileName('typescriptProject/jsconfig/a.js', 'typescriptProject/jsconfig/jsconfig.json');
 });
+
+test('the extensions of entries without them are found on the files of the project, also on those never asked for', async () => {
+	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'package-extensions-'));
+	const found: string[] = [];
+	const { pipe } = await server.request<{ pipe: string }>('custom/initializeAPISession', {});
+	const resolver = await connectTypeScriptProjectResolver(
+		pipe,
+		typescriptPackageJsonPath,
+		undefined,
+		extension => found.push(extension),
+	);
+	try {
+		for (const extension of ['.foo', '.bar']) {
+			const packageDir = path.join(dir, 'node_modules', `mapper${extension}`);
+			fs.cpSync(path.join(testWorkspacePath, 'otherContentMapper/stub-vue-mapper'), packageDir, { recursive: true });
+			fs.writeFileSync(
+				path.join(packageDir, 'package.json'),
+				JSON.stringify({
+					name: `mapper${extension}`,
+					typescript: { contentMapper: { exec: ['node', 'server.js'], extensions: [extension] } },
+				}),
+			);
+			fs.writeFileSync(path.join(dir, `a${extension}`), '');
+		}
+		const entries = [{ package: 'mapper.bar' }, { package: 'mapper.foo' }];
+		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*'], contentMappers: entries }));
+		const file = path.join(dir, 'a.foo').replace(/\\/g, '/');
+		assert.deepStrictEqual(
+			(await resolver.getProject(file))?.contentMappers,
+			[entries[0], { ...entries[1], extensions: ['.foo'] }],
+		);
+		assert.deepStrictEqual(found, ['.foo']);
+		await resolver.getAutoImportComponents(file);
+		assert.deepStrictEqual(found, ['.foo', '.bar']);
+	}
+	finally {
+		resolver.dispose();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

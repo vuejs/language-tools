@@ -91,7 +91,7 @@ Besides LSP, the client that starts this server must connect it to the editor's 
 2. Answer [`vue/typescriptApiConnection`](#vuetypescriptapiconnection-required).
    The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [Vue compiler options](../content-mapper#vue-compiler-options); so the client should sync only Vue documents (e.g. the `vue` language id).
 3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands of templates with the old name.
-4. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig.
+4. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig. These entries need `extensions`.
 
 ### `vue/typescriptApiConnection` (required)
 

@@ -11,6 +11,7 @@ import type {
 	ObjectLiteralKey,
 	TextEdit,
 } from '@vue/language-service/lib/requests';
+import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ComponentMeta, TypeScript } from 'vue-component-meta';
 import { getComponentMetaOfType } from 'vue-component-meta/lib/componentMeta';
@@ -45,9 +46,19 @@ const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', 
 /** An entry of the TS 7.1 tsconfig option `contentMappers`, whose API leaves the raw config untyped. */
 export interface ContentMapperEntry {
 	package: string;
-	/** Optional from TypeScript 7.1 RC, which then takes them from the package's manifest. */
+	/**
+	 * Optional in a config from TypeScript 7.1 RC, which then takes them from the package's manifest. `TypeScriptProject`
+	 * has in their place those found on files of the project, and none when it is not known what the entry maps.
+	 */
 	extensions?: string[];
+	/** Patterns, relative to the config, of the files that the entry is for. */
+	include?: string[];
 	options?: Record<string, unknown>;
+}
+
+/** Whether `fileName` is a script module or a file that one of `contentMappers` is known to map. */
+export function isComponentModule(contentMappers: ContentMapperEntry[] | undefined, fileName: string) {
+	return getComponentModuleExtensions(contentMappers).some(extension => fileName.endsWith(extension));
 }
 
 /** The extensions of the files that can export components: script modules and the files of `contentMappers`. */
@@ -61,7 +72,7 @@ export function getComponentModuleExtensions(contentMappers: ContentMapperEntry[
 export interface TypeScriptProject {
 	/** Undefined for the TypeScript language server's inferred project. */
 	configFileName: string | undefined;
-	/** The config's resolved (possibly inherited) `contentMappers`. */
+	/** The config's resolved (possibly inherited) `contentMappers`, with the `extensions` that map the file. */
 	contentMappers: ContentMapperEntry[] | undefined;
 }
 
@@ -185,11 +196,13 @@ export interface TypeScriptProjectResolver {
  * Asks the editor's TypeScript language server which project owns a file, over an API pipe the client opened.
  * `packageJsonPath` is the manifest of the TS 7 installation that server runs, so the client matches it.
  * `inferredContentMappers` are the content mappers the client registers for files outside any config.
+ * `onExtensionFound` is called with each extension found to be mapped by an entry of a config that has no `extensions`.
  */
 export async function connectTypeScriptProjectResolver(
 	pipe: string,
 	packageJsonPath: string,
 	inferredContentMappers?: ContentMapperEntry[],
+	onExtensionFound?: (extension: string) => void,
 ): Promise<TypeScriptProjectResolver> {
 	const parser = loadTypeScript(packageJsonPath);
 	const ts: TypeScript = {
@@ -198,6 +211,11 @@ export async function connectTypeScriptProjectResolver(
 	};
 	const api = await ts.API.fromLSPConnection({ pipe });
 	const projects = new Map<string, Promise<TypeScriptProject | undefined>>();
+	/**
+	 * Per config file, for the `contentMappers` written in it, the index of the entry without `extensions` that maps the
+	 * files of each extension. TypeScript gives such an entry as it is written, but says of every file what mapped it.
+	 */
+	const packageExtensions = new Map<string, { written: string; indexes: Map<string, number> }>();
 	/** Per project id, the auto-import exports, the file they were enumerated for and the extensions of the files they come from. */
 	const autoImportExports = new Map<string, {
 		fileName: string;
@@ -229,13 +247,88 @@ export async function connectTypeScriptProjectResolver(
 	}
 
 	function toTypeScriptProject(project: Project): TypeScriptProject {
+		const { configFileName } = project;
+		const written = getWrittenContentMappers(project);
+		const indexes = written && getPackageExtensions(project, written);
 		return {
-			configFileName: project.configFileName,
-			// The config file's own JSON, not merged with `extends`, except that `contentMappers` is replaced by
-			// the resolved (possibly inherited) array. Undefined for inferred projects.
-			contentMappers: (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)
-				?.contentMappers,
+			configFileName,
+			contentMappers: indexes?.size
+				? written!.map((entry, index) => {
+					const extensions = [...indexes.keys()].filter(extension => indexes.get(extension) === index);
+					return extensions.length ? { ...entry, extensions } : entry;
+				})
+				: written,
 		};
+	}
+
+	/**
+	 * `raw` is the config file's own JSON, not merged with `extends`, except that `contentMappers` is replaced by the
+	 * resolved (possibly inherited) array. Undefined for inferred projects.
+	 */
+	function getWrittenContentMappers(project: Project) {
+		return (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)?.contentMappers;
+	}
+
+	/** What is found so far for the `entries` written in the config of `project`; undefined when all have `extensions`. */
+	function getPackageExtensions({ configFileName }: Project, entries: ContentMapperEntry[]) {
+		if (!configFileName || entries.every(entry => entry.extensions)) {
+			return;
+		}
+		const written = JSON.stringify(entries);
+		let found = packageExtensions.get(configFileName);
+		if (found?.written !== written) {
+			packageExtensions.set(configFileName, found = { written, indexes: new Map() });
+		}
+		return found.indexes;
+	}
+
+	/**
+	 * Finds which entries without `extensions` map the files of `project` that `getFileNames` gives, by one file of each
+	 * extension that no entry is known to map. Asks nothing when all entries have `extensions`.
+	 */
+	async function findPackageExtensions(
+		project: Project,
+		getFileNames: () => readonly string[] | Promise<readonly string[]>,
+	) {
+		const entries = getWrittenContentMappers(project);
+		const indexes = entries && getPackageExtensions(project, entries);
+		if (!indexes) {
+			return;
+		}
+		const { contentMappers } = toTypeScriptProject(project);
+		const samples = new Map<string, string>();
+		for (const fileName of await getFileNames()) {
+			const extension = path.extname(fileName);
+			if (!samples.has(extension) && !isComponentModule(contentMappers, fileName)) {
+				samples.set(extension, fileName);
+			}
+		}
+		await Promise.all([...samples].map(async ([extension, fileName]) => {
+			const contentMapper = (await project.program.getSourceFile(fileName))?.contentMapper;
+			const entry = contentMapper && findEntryWithoutExtensions(entries, contentMapper);
+			if (entry) {
+				indexes.set(extension, entries.indexOf(entry));
+				onExtensionFound?.(extension);
+				// enumerated when changes to the files of this extension were not known to affect them
+				autoImportExports.delete(project.id);
+			}
+		}));
+	}
+
+	/**
+	 * The entry without `extensions` that maps all files of an extension, one of which `contentMapper`, the `name` or
+	 * `name@version` of a manifest, mapped. Undefined when that one file does not tell it.
+	 */
+	function findEntryWithoutExtensions(entries: ContentMapperEntry[], contentMapper: string) {
+		const candidates = entries.filter(entry => !entry.extensions);
+		if (candidates.length === 1) {
+			// its package may be installed under another name than that of the manifest
+			return candidates[0];
+		}
+		// TypeScript lets several entries have one extension when their `include` tells the files apart
+		if (!candidates.some(entry => entry.include)) {
+			return candidates.find(entry => contentMapper === entry.package || contentMapper.startsWith(`${entry.package}@`));
+		}
 	}
 
 	/** The extensions of the files of `project` that a content mapper reads. */
@@ -246,7 +339,10 @@ export async function connectTypeScriptProjectResolver(
 		return contentMappers?.flatMap(entry => entry.extensions ?? []) ?? [];
 	}
 
-	function getAutoImportExports(project: Project, fileName: string) {
+	async function getAutoImportExports(project: Project, fileName: string) {
+		if (autoImportExports.get(project.id)?.fileName !== fileName) {
+			await findPackageExtensions(project, () => project.program.getSourceFileNames());
+		}
 		let cached = autoImportExports.get(project.id);
 		// The requesting file's own exports may have changed since another file's enumeration.
 		if (cached?.fileName !== fileName) {
@@ -284,7 +380,10 @@ export async function connectTypeScriptProjectResolver(
 				result = openSnapshot(fileName).then(async snapshot => {
 					try {
 						const project = await snapshot.getDefaultProjectForFile(fileName);
-						return project && toTypeScriptProject(project);
+						if (project) {
+							await findPackageExtensions(project, () => [fileName]);
+							return toTypeScriptProject(project);
+						}
 					}
 					finally {
 						await snapshot.dispose();
@@ -303,10 +402,10 @@ export async function connectTypeScriptProjectResolver(
 			});
 		},
 		getAutoImportComponents(fileName) {
-			return withProject(fileName, project => getAutoImportExports(project, fileName).components);
+			return withProject(fileName, async project => (await getAutoImportExports(project, fileName)).components);
 		},
 		getAutoImportValues(fileName) {
-			return withProject(fileName, project => getAutoImportExports(project, fileName).values);
+			return withProject(fileName, async project => (await getAutoImportExports(project, fileName)).values);
 		},
 		getComponentImportEdits(fileName, { name, fileName: moduleFileName, exportName }) {
 			return withProject(fileName, async project => {
@@ -444,6 +543,11 @@ export async function connectTypeScriptProjectResolver(
 			// the connection lives, as nothing here closes a file that is no document of this server, such as a `.ts` file.
 			const snapshot = await api.getCurrentLanguageServerSnapshot();
 			try {
+				await Promise.all(
+					snapshot.getProjects().map(project =>
+						findPackageExtensions(project, () => project.program.getSourceFileNames())
+					),
+				);
 				return await completeRenameChanges(
 					ts,
 					snapshot,
@@ -474,10 +578,12 @@ export async function connectTypeScriptProjectResolver(
 		},
 		invalidate() {
 			projects.clear();
+			packageExtensions.clear();
 			autoImportExports.clear();
 		},
 		dispose() {
 			projects.clear();
+			packageExtensions.clear();
 			autoImportExports.clear();
 			api.close().catch(() => {});
 		},
