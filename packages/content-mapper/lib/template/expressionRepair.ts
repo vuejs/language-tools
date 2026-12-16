@@ -1,0 +1,136 @@
+import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { TypeScript } from '../types';
+
+/**
+ * How the code of an expression that does not parse is written so that it parses and stays inside the code around it:
+ * the code up to `end`, then `closers`. Its syntax error is reported by a statement of its own. Offsets are in the code
+ * of the expression.
+ */
+export interface ExpressionRepair {
+	/** The code from here on is not written: TypeScript does not take it into the expression. */
+	end: number;
+	/** What closes the nodes that the code leaves open, innermost first: a closing token, or `:` for a conditional. */
+	closers: string[];
+	/**
+	 * A statement with exactly one syntax error, at `errorOffset` of its text, which reports the error at `at`. A missing
+	 * name that the code keeps reports itself, and there is none then.
+	 */
+	report?: { text: string; errorOffset: number; at: number };
+}
+
+// statements of exactly one syntax error, which leave the code after them whole, and the offset of the error
+const reports = {
+	'(': { text: `(0;`, errorOffset: 2 }, // ')' expected
+	'[': { text: `0[0;`, errorOffset: 3 }, // ']' expected
+	':': { text: `0 ? 0;`, errorOffset: 5 }, // ':' expected
+	'{': { text: `({ , });`, errorOffset: 3 }, // Property assignment expected
+	"'": { text: `'\n`, errorOffset: 1 }, // Unterminated string literal
+	';': { text: `0 0;`, errorOffset: 2 }, // ';' expected
+};
+
+/**
+ * The places in `code`, parsed in `ast` after `prefix`, where a name is missing, which stays missing and reports itself,
+ * and the repair of `code`, unless what is wrong is not at its end: a token missing inside the code keeps it as it is.
+ */
+export function repairExpression(
+	ts: TypeScript,
+	ast: ts.SourceFile,
+	prefix: string,
+	code: string,
+): { missingNames: ts.Node[]; repair?: ExpressionRepair } {
+	const codeStart = prefix.length;
+	const codeEnd = codeStart + code.length;
+
+	// the node that the prefix opens and the code fills
+	let slot: ts.Node = ast;
+	const findSlot = (node: ts.Node): undefined => {
+		if (node.pos < codeStart && node.end >= codeStart && ts.skipTrivia(ast.text, node.pos) < codeStart) {
+			slot = node;
+			node.forEachChild(findSlot);
+		}
+	};
+	ast.forEachChild(findSlot);
+	const contents: ts.Node[] = [];
+	slot.forEachChild(child => {
+		if (child.pos >= codeStart && child.kind !== ts.SyntaxKind.EndOfFile) {
+			contents.push(child);
+		}
+	});
+
+	// TypeScript takes the code up to the end of its nodes; what follows, out of trivia, is surplus
+	const takenEnd = Math.min(Math.max(codeStart, ...contents.map(node => node.end)), codeEnd) - codeStart;
+	const surplus = ts.skipTrivia(code, takenEnd) < code.length;
+	const end = surplus ? takenEnd : code.length;
+
+	const closers: string[] = [];
+	let closerReport: keyof typeof reports | undefined;
+	const missingNames: ts.Node[] = [];
+	let fixable = true;
+	const visit = (node: ts.Node): undefined => {
+		if (node.pos === node.end && node.kind !== ts.SyntaxKind.EndOfFile) {
+			// a node of no text is one that TypeScript makes up for a missing one
+			if (node.pos > codeEnd) {
+				// the parse made it up out of the code after the expression, like `(a ?)` read as arrow parameters
+				fixable = false;
+			}
+			else if (node.pos > codeStart + end) {
+				// in the code that is not written
+			}
+			else if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) {
+				missingNames.push(node);
+			}
+			else {
+				// a token missing inside the code
+				fixable = false;
+			}
+			return;
+		}
+		if (ts.isConditionalExpression(node) && node.colonToken.pos === node.colonToken.end) {
+			// without its `:` at the end of the code, its `whenFalse` is made up, which the closer writes instead
+			visit(node.condition);
+			visit(node.whenTrue);
+			if (ts.skipTrivia(ast.text, node.colonToken.pos) < codeStart + end) {
+				fixable = false;
+			}
+			closers.push(`:`);
+			closerReport ??= ':';
+			return;
+		}
+		node.forEachChild(visit);
+		// a node that takes the code after the expression, or that TypeScript ends where its closer is missing
+		if (node.end > codeEnd || (node.end >= codeStart + end && node.flags & ts.NodeFlags.ThisNodeHasError)) {
+			const closer = getCloser(ts, ast, node);
+			if (closer) {
+				closers.push(closer);
+				closerReport ??= closer === ')' ? '(' : closer === ']' ? '[' : closer === '}' ? '{' : "'";
+			}
+		}
+	};
+	contents.forEach(visit);
+	if (!fixable || (!surplus && !closers.length)) {
+		return { missingNames };
+	}
+	const report = missingNames.length
+		? undefined
+		: surplus
+		? { ...reports[';'], at: ts.skipTrivia(code, end) }
+		: { ...reports[closerReport!], at: code.length };
+	return { missingNames, repair: { end, closers, report } };
+}
+
+/** What closes `node`, by its kind. */
+function getCloser(ts: TypeScript, ast: ts.SourceFile, node: ts.Node) {
+	if (ts.isCallExpression(node) || ts.isNewExpression(node) || ts.isParenthesizedExpression(node)) {
+		return `)`;
+	}
+	if (ts.isArrayLiteralExpression(node) || ts.isElementAccessExpression(node)) {
+		return `]`;
+	}
+	if (ts.isObjectLiteralExpression(node) || ts.isBlock(node)) {
+		return `}`;
+	}
+	if (ts.isStringLiteral(node)) {
+		// the quote that opens it
+		return ast.text[ts.skipTrivia(ast.text, node.pos)];
+	}
+}

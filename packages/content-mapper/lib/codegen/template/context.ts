@@ -10,7 +10,15 @@ import {
 import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types';
 import { names } from '../names';
 import { isSlice } from '../plugin';
-import { Boundary, isSynthesizedIgnore, mapped, OpenRanges, synthesizedIgnore, type TsCode } from '../tsCode';
+import {
+	Boundary,
+	isSynthesizedIgnore,
+	mapped,
+	OpenRanges,
+	synthesizedIgnore,
+	type TsCode,
+	type TsPiece,
+} from '../tsCode';
 import { asType, endOfLine, isTsLang, newLine, typeAliasRef } from '../writers';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
@@ -359,6 +367,10 @@ export function createTemplateCodegenContext(
 
 	// Direct references preserve editor links to the script bindings behind synthetic wrappers.
 	const bindingReferences: TsCode[] = [];
+	/** The statements that report the syntax errors of the expressions that do not parse, at the end of the code. */
+	const syntaxReports: TsCode[] = [];
+	/** The places in the text of a piece where a name is missing, which the unmapped copies of the props name. */
+	const missingNames = new Map<TsPiece, number[]>();
 
 	// conditions -----------------------------------------------------------------
 
@@ -454,6 +466,8 @@ export function createTemplateCodegenContext(
 		fillCodeSlot,
 		renderCodeSlots,
 		bindingReferences,
+		syntaxReports,
+		missingNames,
 		conditions,
 		addCondition,
 		generateConditionGuards,

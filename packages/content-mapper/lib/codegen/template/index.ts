@@ -109,5 +109,6 @@ function* generateWorker(
 	if (template.ast) {
 		yield* generateTemplateChild(options, ctx, template.ast);
 	}
+	yield* ctx.syntaxReports;
 	yield* ctx.generateHoistVariables(options.scriptLang);
 }

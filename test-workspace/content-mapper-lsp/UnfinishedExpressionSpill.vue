@@ -15,4 +15,22 @@ import Child from './UnfinishedExpressionChild.vue';
 	<p :title="foo.bar">{{ foo.bar }}</p>
 	<Child v-bind="foo." />
 	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a :title="a)"></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a :title="a b"></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a :title="a}"></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a v-if="["></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<p>{{ { }}</p>
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a :title="foo("></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<Child :opts="(a" />
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<Child :opts="{" />
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a @click="a ? "></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
 </template>

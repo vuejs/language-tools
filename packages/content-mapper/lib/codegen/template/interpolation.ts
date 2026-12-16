@@ -5,7 +5,7 @@ import type { TemplateReference } from '../../template/templateScope';
 import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types';
 import { names } from '../names';
 import { Boundary, mapped, type TsCode, type TsCodeData, type TsPiece } from '../tsCode';
-import { getRefBrandArgument, isTsLang } from '../writers';
+import { asType, getRefBrandArgument, isTsLang } from '../writers';
 import type { TemplateCodegenContext } from './context';
 
 /**
@@ -35,11 +35,15 @@ export function* generateInterpolation(
 		features: features.features & ~completionFeatures,
 	};
 
-	const { references, hasError, endsOpenOnLine } = ctx.getExpression(block, start, code);
+	const { references, hasError, endsOpenOnLine, repair, missingNames } = ctx.getExpression(block, start, code);
 	const expression = { content: code };
 	const rewrite = createSourceRewrite<Source, { data: TsCodeData }>(expression);
 	for (const [omitStart, omitEnd] of omit) {
 		rewrite.replace(omitStart, omitEnd, '');
+	}
+	// the code that TypeScript does not take into the expression is not written
+	if (repair && repair.end < code.length) {
+		rewrite.replace(repair.end, code.length, '');
 	}
 
 	for (const reference of references) {
@@ -62,9 +66,13 @@ export function* generateInterpolation(
 		// the code before the name, the trivia before a missing name, stays where the code of the expression has it:
 		// TypeScript reports the missing name at the next token, where its empty name maps
 		const nameStart = end - name.length;
+		const nameCode = mapped(name, block, start + nameStart, identifierFeatures);
+		if (!name) {
+			ctx.missingNames.set(nameCode, [0]);
+		}
 		const nameCodes = [
 			...offset < nameStart ? [mapped(code.slice(offset, nameStart), block, start + offset, features)] : [],
-			mapped(name, block, start + nameStart, identifierFeatures),
+			nameCode,
 		];
 		if (local || (isShorthand && options.setupConsts.has(name))) {
 			replaceReference(offset, end, nameCodes);
@@ -86,11 +94,17 @@ export function* generateInterpolation(
 	}
 	const pieces: TsPiece[] = [];
 	const sink = (piece: Piece<RewriteOrigin<Source, { data: TsCodeData }>>) => {
-		pieces.push(
-			typeof piece !== 'string' && piece.source === expression
-				? mapped(code.slice(piece.start, piece.end), block, start + piece.start, piece.data as VueCodeMarker)
-				: piece as TsPiece,
-		);
+		if (typeof piece === 'string' || piece.source !== expression) {
+			pieces.push(piece as TsPiece);
+			return;
+		}
+		const kept = mapped(code.slice(piece.start, piece.end), block, start + piece.start, piece.data as VueCodeMarker);
+		// a name missing after the code of the piece, like the name of a member after its `.`
+		const missing = missingNames?.filter(offset => piece.start < offset && offset <= piece.end);
+		if (missing?.length) {
+			ctx.missingNames.set(kept, missing.map(offset => offset - piece.start));
+		}
+		pieces.push(kept);
 	};
 	// the kept code renders by views, which give the features of its ranges
 	const noRenameFeatures: VueCodeMarker = { ...features, features: features.features & ~SpanMapFeature.Rename };
@@ -110,7 +124,27 @@ export function* generateInterpolation(
 	renderUntil(code.length, features);
 	yield* pieces;
 
-	if (hasError) {
+	if (repair) {
+		// what closes the code maps to its end with the suffix, as a whole: TypeScript reports a name missing at the end at
+		// its first char, which is a token then
+		const end = start + code.length;
+		const text = repair.closers.map(closer => closer === `:` ? `: (${asType(`never`, options.scriptLang)})` : closer)
+			.join(``) + suffix;
+		if (text) {
+			yield { source: block, start: end, end, data: { features: 0 }, text };
+		}
+		// the syntax error, from a statement of its own: a segment of its own, as no segment may start where the empty
+		// name of a missing reference does
+		if (repair.report) {
+			const { text, errorOffset, at } = repair.report;
+			ctx.syntaxReports.push(
+				text.slice(0, errorOffset),
+				{ source: block, start: start + at, end: start + at, data: { features: 0 }, text: text.slice(errorOffset) },
+				`\n`,
+			);
+		}
+	}
+	else if (hasError) {
 		// TypeScript reports what an expression that does not parse misses at the code after it, which the expression
 		// may also take as its own, like `foo(` the `)` of the suffix: that code maps to the end of the expression. A
 		// string or a line comment that the expression leaves open ends at a line break first; no other expression takes

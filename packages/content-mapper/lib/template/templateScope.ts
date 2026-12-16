@@ -20,6 +20,7 @@ import {
 	normalizeAttributeValue,
 } from './elements';
 import { getWrittenTagOffsets } from './elementTag';
+import { type ExpressionRepair, repairExpression } from './expressionRepair';
 import { isCompoundExpression, parseInterpolationNode, parseVForAliases } from './templateExpressions';
 
 export interface InlayHintInfo {
@@ -69,6 +70,10 @@ export interface TemplateExpression {
 	hasError: boolean;
 	/** The code ends in an unterminated string or a line comment, which would take the code after it on its line. */
 	endsOpenOnLine: boolean;
+	/** How the code is written where it does not parse and what is wrong is at its end. */
+	repair?: ExpressionRepair;
+	/** The offsets in the code where a name is missing that no reference names, like the name of a member. */
+	missingNames?: number[];
 }
 
 export interface TemplateScopeMember {
@@ -369,6 +374,12 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		expression.hasError = (!isBlankValid || !!code.trim())
 			&& ast.statements.some(statement => statement.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
 		expression.endsOpenOnLine = expression.hasError && endsOpenOnLine(code);
+		let missingNames: ts.Node[] = [];
+		if (expression.hasError) {
+			({ repair: expression.repair, missingNames } = repairExpression(ts, ast, prefix, code));
+		}
+		// the code that TypeScript does not take into the expression is not written
+		const cut = expression.repair?.end ?? code.length;
 		let operands: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (
@@ -382,12 +393,16 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			)
 		) {
 			const name = getNodeText(id, ast);
-			const offset = getStartEnd(id, ast).start - prefix.length;
+			if (name && getStartEnd(id, ast).start - prefix.length >= cut) {
+				continue;
+			}
+			const offset = Math.min(getStartEnd(id, ast).start - prefix.length, cut);
+			missingNames = missingNames.filter(node => node !== id);
 			references.push({
 				name,
 				offset,
 				// the start of a missing name is before the trivia, which the next token ends
-				end: Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, code.length) + name.length,
+				end: Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, cut) + name.length,
 				isShorthand,
 				inTypeQuery,
 				isNewOperand,
@@ -406,6 +421,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			}
 		}
 		scope.end();
+		if (missingNames.length) {
+			expression.missingNames = missingNames.map(node => node.pos - prefix.length);
+		}
 		if (slotsIds.length) {
 			visitSlotsReads(ast, slotsIds, start - prefix.length);
 		}
