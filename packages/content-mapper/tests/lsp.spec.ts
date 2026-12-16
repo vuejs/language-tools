@@ -38,6 +38,7 @@ const expose = new LspDocument(path.join(workspace, 'Expose.vue'));
 const generic = new LspDocument(path.join(workspace, 'Generic.vue'));
 const dynamicArgument = new LspDocument(path.join(workspace, 'DynamicArgument.vue'));
 const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
+const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -72,6 +73,7 @@ const documents = [
 	generic,
 	dynamicArgument,
 	vForSource,
+	blankExpression,
 ];
 
 let server: LspServer;
@@ -612,5 +614,17 @@ test('a v-for without a source reports the source only', async () => {
 	assert.deepStrictEqual(
 		report.items.map(diagnostic => `${vForSource.describe(diagnostic.range)}: ${diagnostic.code}`).sort(),
 		['5:20 : 1003', '6:25 : 1003', '7:26 : 1003'],
+	);
+});
+
+// A name that an expression misses is reported where TypeScript expects it, after the blanks and comments that end the
+// expression, not at the start of the file or on the name of the attribute.
+test('a missing name after blanks reports at the end of the blanks', async () => {
+	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: blankExpression.uri },
+	});
+	assert.deepStrictEqual(
+		report.items.map(diagnostic => `${blankExpression.describe(diagnostic.range)}: ${diagnostic.code}`).sort(),
+		['5:13 : 1003', '6:12 : 1003', '7:15 : 1003', '8:26 : 1003'],
 	);
 });

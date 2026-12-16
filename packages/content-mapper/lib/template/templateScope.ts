@@ -45,6 +45,11 @@ export interface ContextAccess {
 export interface TemplateReference {
 	name: string;
 	offset: number;
+	/**
+	 * The end of the code that the reference takes, where its name ends. A name that the code misses takes the blanks
+	 * and comments up to the next token, where TypeScript reports it.
+	 */
+	end: number;
 	/** The name of a shorthand property assignment, like `{ name }`. */
 	isShorthand: boolean;
 	inTypeQuery: boolean;
@@ -335,6 +340,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			references.push({
 				name: code,
 				offset: 0,
+				end: code.length,
 				isShorthand: false,
 				inTypeQuery: false,
 				isNewOperand: false,
@@ -371,6 +377,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			references.push({
 				name,
 				offset,
+				// the start of a missing name is before the trivia, which the next token ends
+				end: Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, code.length) + name.length,
 				isShorthand,
 				inTypeQuery,
 				isNewOperand,
@@ -434,6 +442,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const reference: TemplateReference = {
 			name,
 			offset: 0,
+			end: name.length,
 			isShorthand: false,
 			inTypeQuery: false,
 			isNewOperand: false,

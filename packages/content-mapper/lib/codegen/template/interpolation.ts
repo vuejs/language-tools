@@ -42,9 +42,8 @@ export function* generateInterpolation(
 		rewrite.replace(omitStart, omitEnd, '');
 	}
 
-	let prevEnd = 0;
 	for (const reference of references) {
-		const { name, offset, isShorthand, local, member } = reference;
+		const { name, offset, end, isShorthand, local, member } = reference;
 		const omitted = omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd);
 		if (member && !omitted) {
 			ctx.setMemberFeatures(block, start + offset, memberFeatures);
@@ -52,17 +51,23 @@ export function* generateInterpolation(
 		if (local && !member) {
 			continue;
 		}
-		prevEnd = offset + name.length;
 		if (omitted) {
 			if (name) {
-				rewrite.replace(offset, prevEnd, '');
+				rewrite.replace(offset, end, '');
 			}
 			continue;
 		}
 
 		const identifierFeatures = member ? featuresWithoutCompletion : features;
+		// the code before the name, the trivia before a missing name, stays where the code of the expression has it:
+		// TypeScript reports the missing name at the next token, where its empty name maps
+		const nameStart = end - name.length;
+		const nameCodes = [
+			...offset < nameStart ? [mapped(code.slice(offset, nameStart), block, start + offset, features)] : [],
+			mapped(name, block, start + nameStart, identifierFeatures),
+		];
 		if (local || (isShorthand && options.setupConsts.has(name))) {
-			replaceReference(offset, prevEnd, mapped(name, block, start + offset, identifierFeatures));
+			replaceReference(offset, end, nameCodes);
 			continue;
 		}
 		const marker = isShorthand ? { ...identifierFeatures, kind: SpanMapKind.Atom } : identifierFeatures;
@@ -71,13 +76,13 @@ export function* generateInterpolation(
 		codes.push(...generateIdentifier(
 			options,
 			ctx,
-			[mapped(name, block, start + offset, marker)],
+			isShorthand ? [mapped(name, block, start + offset, marker)] : nameCodes,
 			reference,
 			block,
 			start + offset,
-			start + prevEnd,
+			start + end,
 		));
-		replaceReference(offset, prevEnd, codes);
+		replaceReference(offset, end, codes);
 	}
 	const pieces: TsPiece[] = [];
 	const sink = (piece: Piece<RewriteOrigin<Source, { data: TsCodeData }>>) => {
