@@ -85,3 +85,21 @@ test('An end tag closes the element that is open', async () => {
 		}
 	}
 });
+
+test('Auto imports of values are those that the typed word can still find', async () => {
+	const names = ['bar', 'Bar', 'fooBar', 'foo_bar', 'foo$bar', 'HTMLBar', 'BAR', 'foobar', 'rab', 'foo'];
+	const { complete } = createCompleter({
+		getAutoImportValues: () =>
+			names.map(name => ({ name, fileName: '/values.ts', exportName: name, description: 'values', kind: 'variable' })),
+	});
+	const completeNames = async (template: string) =>
+		(await complete(template)).labels.filter(label => names.includes(label));
+
+	// a word of the name starts with the first typed letter, which is where an editor starts to compare
+	const found = ['bar', 'Bar', 'fooBar', 'foo_bar', 'foo$bar', 'HTMLBar', 'BAR'];
+	assert.deepStrictEqual(await completeNames('<p>{{ b¦ }}</p>'), found);
+	assert.deepStrictEqual(await completeNames('<p :title="B¦" />'), found);
+	// the letters after it stay the editor's: it also finds a name whose letters were typed in another order
+	assert.deepStrictEqual(await completeNames('<p>{{ bra¦ }}</p>'), found);
+	assert.deepStrictEqual(await completeNames('<p>{{ $¦ }}</p>'), ['foo$bar']);
+});
