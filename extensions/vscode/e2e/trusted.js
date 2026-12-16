@@ -68,15 +68,6 @@ exports.run = async () => {
 				item => (item.label.label ?? item.label) === 'Transition',
 			);
 		}],
-		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
-			const renameDoc = await openDocument('rename/rename.vue');
-			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [
-				'3:6 total',
-				'7:9 size="total"',
-				'8:23 size: total',
-			], serverTimeout);
-			await openDocument('smoke.vue');
-		}],
 		['vue.action.restartServer restarts the Vue language server', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);
 			let cleared = false;
@@ -91,6 +82,17 @@ exports.run = async () => {
 			finally {
 				listener.dispose();
 			}
+		}],
+		// After the restart: with two Vue files open, the restarted server reports only the last one, as each opened
+		// document cancels the diagnostics of the one before (`updateDiagnosticsBatch` in @volar/language-server).
+		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
+			const renameDoc = await openDocument('rename/rename.vue');
+			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [
+				'3:6 total',
+				'7:9 size="total"',
+				'8:23 size: total',
+			], serverTimeout);
+			await openDocument('smoke.vue');
 		}],
 		// The Vue language server asks for `typescript.format`; whether the user meant the deprecated
 		// `typescript.format.*` or the unified `js/ts.format.*` is decided in this extension's language
