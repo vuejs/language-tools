@@ -4,5 +4,7 @@ defineModel<string>('m', { required: true });
 </script>
 
 <template>
-	<slot name="header" :a="a" />
+	<div>
+		<slot name="header" :a="a" />
+	</div>
 </template>

@@ -55,6 +55,7 @@ export const languages = {
  * Type union of all configs
  */
 export type ConfigKey =
+	| 'vue.syntaxHighlightingOnly'
 	| 'vue.welcome.show'
 	| 'vue.trace.server'
 	| 'vue.editor.focusMode'
@@ -84,6 +85,7 @@ export type ConfigKey =
 	| 'vue.format.wrapAttributes';
 
 export interface ConfigKeyTypeMap {
+	'vue.syntaxHighlightingOnly': boolean;
 	'vue.welcome.show': boolean;
 	'vue.trace.server': 'off' | 'messages' | 'verbose';
 	'vue.editor.focusMode': boolean;
@@ -121,6 +123,7 @@ export interface ConfigKeyTypeMap {
 }
 
 export interface ConfigShorthandMap {
+	syntaxHighlightingOnly: 'vue.syntaxHighlightingOnly';
 	welcomeShow: 'vue.welcome.show';
 	traceServer: 'vue.trace.server';
 	editorFocusMode: 'vue.editor.focusMode';
@@ -151,6 +154,7 @@ export interface ConfigShorthandMap {
 }
 
 export interface ConfigShorthandTypeMap {
+	syntaxHighlightingOnly: boolean;
 	welcomeShow: boolean;
 	traceServer: 'off' | 'messages' | 'verbose';
 	editorFocusMode: boolean;
@@ -196,6 +200,15 @@ export interface ConfigItem<T extends keyof ConfigKeyTypeMap> {
  * Configs map registered by `Vue.volar`
  */
 export const configs = {
+	/**
+	 * @key `vue.syntaxHighlightingOnly`
+	 * @default `false`
+	 * @type `boolean`
+	 */
+	syntaxHighlightingOnly: {
+		key: 'vue.syntaxHighlightingOnly',
+		default: false,
+	} as ConfigItem<'vue.syntaxHighlightingOnly'>,
 	/**
 	 * @key `vue.welcome.show`
 	 * @default `true`
@@ -442,6 +455,7 @@ export const configs = {
 };
 
 export interface ScopedConfigKeyTypeMap {
+	'syntaxHighlightingOnly': boolean;
 	'welcome.show': boolean;
 	'trace.server': 'off' | 'messages' | 'verbose';
 	'editor.focusMode': boolean;
@@ -481,6 +495,7 @@ export interface ScopedConfigKeyTypeMap {
 export const scopedConfigs = {
 	scope: 'vue',
 	defaults: {
+		'syntaxHighlightingOnly': false,
 		'welcome.show': true,
 		'trace.server': 'off',
 		'editor.focusMode': false,
@@ -513,6 +528,7 @@ export const scopedConfigs = {
 
 export interface NestedConfigs {
 	'vue': {
+		'syntaxHighlightingOnly': boolean;
 		'welcome': {
 			'show': boolean;
 		};
@@ -577,6 +593,7 @@ export interface NestedConfigs {
 }
 
 export interface NestedScopedConfigs {
+	'syntaxHighlightingOnly': boolean;
 	'welcome': {
 		'show': boolean;
 	};

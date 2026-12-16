@@ -1,0 +1,18 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"include": ["../publicProps_target3.3/**/*"],
+	"compilerOptions": {
+		"checkJs": true
+	},
+	"contentMappers": [
+		{
+			"package": "@vue/content-mapper",
+			"extensions": [".vue"],
+			"options": {
+				"languageFeatures": false,
+				"target": 99,
+				"jsxSlots": true
+			}
+		}
+	]
+}

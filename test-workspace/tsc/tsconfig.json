@@ -698,6 +698,9 @@
 			"path": "./_failed_fragment_props/tsconfig.json"
 		},
 		{
+			"path": "./_failed_generic_syntax/tsconfig.json"
+		},
+		{
 			"path": "./_failed_modelUpdateListener/tsconfig.json"
 		},
 		{
@@ -852,6 +855,9 @@
 		},
 		{
 			"path": "./propDefaults_target3.5/tsconfig.json"
+		},
+		{
+			"path": "./publicProps_jsxSlots/tsconfig.json"
 		},
 		{
 			"path": "./publicProps_target3.3/tsconfig.json"

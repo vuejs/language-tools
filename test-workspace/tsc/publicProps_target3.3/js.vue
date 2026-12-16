@@ -3,5 +3,7 @@ defineProps({ a: { type: Number, required: true } });
 </script>
 
 <template>
-	<slot :a="a" />
+	<div>
+		<slot :a="a" />
+	</div>
 </template>
