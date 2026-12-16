@@ -494,6 +494,12 @@ export function startServer() {
 					}
 					catch {}
 				},
+				async getReadValue(fileName, position) {
+					try {
+						return await (await connectTypeScriptApi()).getReadValue(fileName, position);
+					}
+					catch {}
+				},
 				async getObjectLiteralKeys(fileName, position) {
 					try {
 						return await (await connectTypeScriptApi()).getObjectLiteralKeys(fileName, position);

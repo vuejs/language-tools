@@ -26,6 +26,7 @@ import { create as createVueSuggestDefineAssignmentPlugin } from './lib/plugins/
 import { create as createVueTemplatePlugin } from './lib/plugins/template';
 import { create as createVueTemplateExpressionsPlugin } from './lib/plugins/templateExpressions';
 import { create as createVueTemplateImportFixPlugin } from './lib/plugins/templateImportFix';
+import { create as createVueTemplateReadHoverPlugin } from './lib/plugins/templateReadHover';
 import { create as createVueTemplateRefLinksPlugin } from './lib/plugins/templateRefLinks';
 import { create as createTypeScriptFormatPlugin, type ScriptFormatter } from './lib/plugins/typescriptFormat';
 import type { Requests } from './lib/requests';
@@ -59,6 +60,7 @@ export function createVueLanguageServicePlugins(
 		createVueInlayHintsPlugin(),
 
 		// type aware plugins
+		createVueTemplateReadHoverPlugin(client),
 		createCssPlugin(client),
 		createVueAutoDotValuePlugin(client),
 		createVueDocumentDropPlugin(client),

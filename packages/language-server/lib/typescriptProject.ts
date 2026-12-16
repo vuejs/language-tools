@@ -9,6 +9,7 @@ import type {
 	ExpectedValue,
 	ExtractPropsInfo,
 	ObjectLiteralKey,
+	ReadValue,
 	TextEdit,
 } from '@vue/language-service/lib/requests';
 import * as path from 'node:path';
@@ -29,6 +30,7 @@ import {
 	getNamedValueExports,
 	getObjectLiteralKeys,
 	getProjectValueExports,
+	getReadValue,
 	getSymbolIds,
 	getTagType,
 	getUnresolvedName,
@@ -47,9 +49,13 @@ import {
 
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;
+type Snapshot = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Snapshot;
 
 const defaultImportRE = /\bimport\s+[\w$]+(?=\s*(?:,|from\b))/;
 const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs'];
+
+/** How long the snapshot of a request waits for the next one, in milliseconds. */
+const snapshotLifetime = 10_000;
 
 /** An entry of the TS 7.1 tsconfig option `contentMappers`, whose API leaves the raw config untyped. */
 export interface ContentMapperEntry {
@@ -171,6 +177,11 @@ export interface TypeScriptProjectResolver {
 	/** Whether the value that the name ending at `offset` in the source text of the Vue file `fileName` reads is a `Ref`. */
 	isRefAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
 	/**
+	 * The values that the template reads by the name at `offset` in the source text of the Vue file `fileName`, where
+	 * TypeScript's own hover does not show them.
+	 */
+	getReadValue(fileName: string, offset: number): Promise<ReadValue | undefined>;
+	/**
 	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
 	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
 	 */
@@ -247,15 +258,44 @@ export async function connectTypeScriptProjectResolver(
 		components: Promise<AutoImportComponent[]>;
 		values: Promise<AutoImportExport[]>;
 	}>();
+	/** The snapshot of the last request, which no request uses any more. */
+	let lastSnapshot: Snapshot | undefined;
+	let lastSnapshotTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function takeLastSnapshot() {
+		const snapshot = lastSnapshot;
+		lastSnapshot = undefined;
+		clearTimeout(lastSnapshotTimer);
+		return snapshot;
+	}
+
+	/**
+	 * Keeps `snapshot` for the next request, to which TypeScript then sends only the files that changed: a generated file
+	 * of 1,000 lines takes longer to send than to answer a hover from. It keeps the program of its time in memory, so it
+	 * is released when no request comes.
+	 */
+	async function keepSnapshot(snapshot: Snapshot) {
+		const previous = takeLastSnapshot();
+		lastSnapshot = snapshot;
+		lastSnapshotTimer = setTimeout(() => {
+			takeLastSnapshot()?.dispose().catch(() => {});
+		}, snapshotLifetime);
+		await previous?.dispose();
+	}
+
 	async function openSnapshot(fileName: string) {
+		const base = takeLastSnapshot();
 		try {
 			// Opening the file makes the TypeScript language server load its default project even if the editor's didOpen has not reached it yet.
-			return await api.getCurrentLanguageServerSnapshot({ openFiles: [fileName] });
+			return await api.getCurrentLanguageServerSnapshot({ openFiles: [fileName] }, base);
 		}
 		catch {
 			// The TypeScript language server refuses to open files no project can hold (e.g. `.vue` without a content mapper); asking the current
 			// snapshot then answers "no project", while a broken connection still throws.
 			return await api.getCurrentLanguageServerSnapshot();
+		}
+		finally {
+			await base?.dispose();
 		}
 	}
 
@@ -269,7 +309,7 @@ export async function connectTypeScriptProjectResolver(
 			return project && await fn(project);
 		}
 		finally {
-			await snapshot.dispose();
+			await keepSnapshot(snapshot);
 		}
 	}
 
@@ -544,6 +584,12 @@ export async function connectTypeScriptProjectResolver(
 				(project, sourceFile) => isRefAtOffset(ts, project.checker, sourceFile, offset),
 			);
 		},
+		getReadValue(fileName, offset) {
+			return withSourceFile(
+				fileName,
+				(project, sourceFile) => getReadValue(ts, project.checker, sourceFile, offset),
+			);
+		},
 		getObjectLiteralKeys(fileName, offset) {
 			return withSourceFile(
 				fileName,
@@ -629,6 +675,7 @@ export async function connectTypeScriptProjectResolver(
 			autoImportExports.clear();
 		},
 		dispose() {
+			takeLastSnapshot();
 			projects.clear();
 			configContentMappers.clear();
 			autoImportExports.clear();

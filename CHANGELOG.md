@@ -98,6 +98,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** Reactivity Visualization resolves the identifiers of a script through the checker of its TS 7.1 project, instead of a classic TypeScript language service that had no default library and resolved no imports, and `@vue/language-server` no longer depends on `laplacenoma`. `counter.n.value` of another `useCounter()` call no longer counts as reading the `n` of `const { n } = useCounter()`, and a call of a variable that holds a named function expression now counts as reading it. While the TypeScript language server has another text of the script, it has no analysis.
 - **feat:** a `contentMappers` entry without `extensions` gets the same editor features as one that lists them; it got none, and a warning.
 - **fix:** the editor reads each file with the options of the `contentMappers` entry that TypeScript maps it through. With two entries for one extension, such as `docs/` with `format: "vitepress"` and `src/` for components, it read all files with the options of the first.
+- **feat:** hovering a name in the template, or in a `v-bind()` of a style, shows the value that is read there: `(property) count: number` for `const count = ref(0)`, and `string` for a `ref<string>()` inside its `v-if`. The TypeScript language server shows the binding, `const count: Ref<number, number>`, with its documentation, so an editor shows both. The Vue language server says nothing where the two types are the same.
 
 ### Language service
 

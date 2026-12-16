@@ -43,6 +43,13 @@ export interface ExpectedValue {
 	text: string;
 }
 
+/** What a name of the template reads. */
+export interface ReadValue {
+	name: string;
+	/** As a hover prints them; several where the generated code reads the value at places that narrow it differently. */
+	types: string[];
+}
+
 /** A quick fix that imports an unresolved name. */
 export interface ImportFix {
 	title: string;
@@ -78,6 +85,14 @@ export interface Requests {
 		fileName: string,
 		position: number,
 	): Response<boolean>;
+	/**
+	 * The values that the template or a `v-bind()` in a style reads by the name at `position` of `fileName`'s source text,
+	 * where the hover of TypeScript, which shows the binding, does not show them.
+	 */
+	getReadValue(
+		fileName: string,
+		position: number,
+	): Response<ReadValue>;
 	/**
 	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
 	 * `position` of `fileName`'s source text, other than those that the literal sets elsewhere.

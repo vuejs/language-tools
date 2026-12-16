@@ -15,6 +15,7 @@ import type {
 	ExpectedValue,
 	ExtractPropsInfo,
 	ObjectLiteralKey,
+	ReadValue,
 } from '@vue/language-service/lib/requests';
 import { camelize, hyphenate } from '@vue/shared';
 import * as path from 'node:path';
@@ -514,6 +515,109 @@ export async function isRefAtOffset(ts: TypeScript, checker: Checker, sourceFile
 		}
 	}
 	return false;
+}
+
+/**
+ * What the template reads by the name that holds `offset` of a Vue file's source text or ends there, where that is not
+ * what TypeScript's own hover shows there: a ref is unwrapped, and a `v-if` narrows. At a shorthand, `:count` or
+ * `{ count }`, that hover has the property beside the binding, so nothing is left to show.
+ */
+export async function getReadValue(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	offset: number,
+): Promise<ReadValue | undefined> {
+	const reads = new Set<Node>();
+	for (const segment of sourceFile.spanMap?.segments ?? []) {
+		// the code that reads a name, without the name, maps to it and takes no feature
+		if (segment.features === 0 && segment.originalStart <= offset && offset <= segment.originalEnd) {
+			const read = findRead(ts, sourceFile, segment.virtualStart, segment.virtualEnd);
+			if (read) {
+				reads.add(read);
+			}
+		}
+	}
+	if (!reads.size) {
+		return;
+	}
+	let name: string | undefined;
+	const shown = new Set<string>();
+	for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Hover)) {
+		const identifier = findIdentifier(ts, sourceFile, position, true);
+		if (!identifier || !ts.isIdentifier(identifier)) {
+			continue;
+		}
+		name ??= identifier.text;
+		const type = await checker.getTypeAtLocation(identifier);
+		if (await hasTypeParameter(ts, type)) {
+			// it may be a ref or not, so TypeScript does not know what is read
+			return;
+		}
+		shown.add(await printType(ts, checker, type, identifier));
+	}
+	if (name === undefined) {
+		return;
+	}
+	const types = new Set<string>();
+	for (const read of reads) {
+		types.add(await printType(ts, checker, await checker.getTypeAtLocation(read), read));
+	}
+	for (const type of shown) {
+		types.delete(type);
+	}
+	return types.size ? { name, types: [...types] } : undefined;
+}
+
+/**
+ * The read of a name, where `start`..`end` of the checked text is code of it out of the name: its end in
+ * `unwrap(count, …)[0]`, the `.value` of a template ref, or all of the `count.value` of a binding that the template narrows.
+ */
+function findRead(ts: TypeScript, sourceFile: SourceFile, start: number, end: number) {
+	return findNode(
+		sourceFile,
+		node =>
+			node.end === end && (
+				ts.isElementAccessExpression(node)
+					? ts.isCallExpression(node.expression)
+						&& node.expression.expression.getText(sourceFile) === '__VLS_helpers.unwrap'
+					: ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && node.name.text === 'value'
+			),
+		node => node.pos <= start && end <= node.end,
+	);
+}
+
+/** Whether `type`, or a member of it, waits for a type argument, like `T` and `T | Ref<T>`, not `Ref<T>`. */
+async function hasTypeParameter(ts: TypeScript, type: Type): Promise<boolean> {
+	if (type.flags & ts.TypeFlags.Instantiable) {
+		return true;
+	}
+	if (type.isUnionType() || type.isIntersectionType()) {
+		for (const member of await type.getTypes()) {
+			if (await hasTypeParameter(ts, member)) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+/** How many characters, without blanks, a type may have to be printed in full, about as many as in TypeScript's hover. */
+const maxTypeLength = 500;
+
+/** The type of `node` as TypeScript's hover prints it. */
+async function printType(ts: TypeScript, checker: Checker, type: Type, node: Node) {
+	const flags = ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope
+		| ts.TypeFormatFlags.UseInstantiationExpressions
+		| ts.TypeFormatFlags.MultilineObjectLiterals;
+	const text = await checker.typeToString(type, node, flags);
+	if (text.includes('...')) {
+		const full = await checker.typeToString(type, node, flags | ts.TypeFormatFlags.NoTruncation);
+		if (full.replace(/\s/g, '').length <= maxTypeLength) {
+			return full;
+		}
+	}
+	return text;
 }
 
 /**
