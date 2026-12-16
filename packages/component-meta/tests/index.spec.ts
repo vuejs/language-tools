@@ -360,6 +360,10 @@ describe('vue-component-meta', async () => {
 		assert.partialDeepStrictEqual(props(meta).method, { default: '[4]' });
 		assert.partialDeepStrictEqual(props(meta).functionExpression, { default: '[5]' });
 		assert.partialDeepStrictEqual(props(meta).model, { default: '[6]' });
+		assert.deepStrictEqual(members(meta, meta.events)['update:model']?.type, {
+			parameters: { value: { array: 'number' } },
+			returns: 'void',
+		});
 	});
 
 	test('reference-type-props-js', async () => {
