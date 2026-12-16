@@ -36,10 +36,10 @@ import {
 } from './checkerQueries';
 import {
 	completeRenameChanges,
-	getShorthandRenameStart,
+	getTemplateRenameStart,
 	type Position,
 	type RenameChanges,
-	type ShorthandRenameStart,
+	type TemplateRenameStart,
 } from './renameShorthands';
 
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
@@ -175,12 +175,12 @@ export interface TypeScriptProjectResolver {
 		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
 		isCancelled: () => boolean,
 	): Promise<RenameChanges>;
-	/** Where the rename of the variable starts that a shorthand at `position` of the Vue file `fileName` reads, if any does. */
-	getShorthandRenameStart(
+	/** Where the rename of what the template name at `position` of the Vue file `fileName` refers to starts, if TypeScript refuses it there. */
+	getTemplateRenameStart(
 		fileName: string,
 		position: Position,
 		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
-	): Promise<ShorthandRenameStart | { refused: string } | undefined>;
+	): Promise<TemplateRenameStart | { refused: string } | undefined>;
 	/** Releases the file opened by `getProject`. */
 	closeFile(fileName: string): void;
 	/** Forgets the cached auto-import exports that a change to `fileName`, if it can export components, may affect. */
@@ -448,9 +448,9 @@ export async function connectTypeScriptProjectResolver(
 				}
 			});
 		},
-		getShorthandRenameStart(fileName, position, getVueCode) {
+		getTemplateRenameStart(fileName, position, getVueCode) {
 			return withSourceFile(fileName, (project, sourceFile) =>
-				getShorthandRenameStart(
+				getTemplateRenameStart(
 					ts,
 					project,
 					sourceFile,

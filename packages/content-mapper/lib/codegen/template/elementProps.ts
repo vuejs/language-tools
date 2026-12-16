@@ -162,12 +162,11 @@ export function* generateElementProps(
 			}
 
 			const shouldSpread = !isDom && shouldSpreadProp(propName);
-			// a DOM property written in kebab-case with `.camel` is named by the source, camelized
-			const shouldCamelizeDomProp = isDom
-				&& !!staticArg
+			// a property written in kebab-case with `.camel` is named by the source, camelized
+			const isCamelModified = !!staticArg
 				&& staticArg.loc.source !== propName
 				&& camelize(staticArg.loc.source) === propName;
-			const shouldCamelize = shouldCamelizeDomProp || getShouldCamelize(node, prop, propName);
+			const shouldCamelize = isCamelModified || getShouldCamelize(node, prop, propName);
 			const features = getPropsCodeFeatures();
 
 			if (shouldSpread) {
@@ -190,7 +189,7 @@ export function* generateElementProps(
 					&& identifierRE.test(propName);
 				yield* generateObjectProperty(
 					options,
-					shouldCamelizeDomProp && staticArg ? staticArg.loc.source : propName,
+					isCamelModified && staticArg ? staticArg.loc.source : propName,
 					prop.arg.loc.start.offset,
 					isShorthandName ? { ...features, kind: SpanMapKind.Atom } : features,
 					shouldCamelize,

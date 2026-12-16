@@ -81,7 +81,7 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 			const shorthand = await serverHandle.connection.sendRequest<
 				{ start: { uri: string; position: Position } } | null
 			>(
-				'vue/shorthandRenameStart',
+				'vue/renameStart',
 				{ textDocument: { uri }, position },
 			);
 			const start = shorthand?.start ?? { uri, position };

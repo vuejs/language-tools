@@ -89,8 +89,8 @@ exports.run = async () => {
 				listener.dispose();
 			}
 		}],
-		// After the restart: with two Vue files open, the restarted server reports only the last one, as each opened
-		// document cancels the diagnostics of the one before (`updateDiagnosticsBatch` in @volar/language-server).
+		// After the restart: with two Vue files open, the test of the restart once waited 60 seconds for the diagnostics of
+		// smoke.vue, for a reason that is not known.
 		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
 			const renameDoc = await openDocument('rename/rename.vue');
 			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [

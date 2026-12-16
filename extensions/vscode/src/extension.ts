@@ -205,7 +205,7 @@ export = defineExtension(() => {
 		void nativePreview?.then(api => {
 			// without the middleware, the edits of TypeScript would leave the shorthand that the rename starts on
 			if (api?.registerLspMiddleware) {
-				context.subscriptions.push(rename.registerShorthandProvider(selectors, renamingClient));
+				context.subscriptions.push(rename.registerTemplateNameProvider(selectors, renamingClient));
 			}
 		}, () => {});
 		return client;

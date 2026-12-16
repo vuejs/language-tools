@@ -58,10 +58,10 @@ interface CompleteRenameParams {
 }
 
 /**
- * Answer to the `vue/shorthandRenameStart` request: that of `textDocument/prepareRename`, and where the client lets the
+ * Answer to the `vue/renameStart` request: that of `textDocument/prepareRename`, and where the client lets the
  * TypeScript language server rename.
  */
-interface ShorthandRenameStartResult {
+interface RenameStartResult {
 	range: { start: Position; end: Position };
 	placeholder: string;
 	start: { uri: string; position: Position };
@@ -507,17 +507,17 @@ export function startServer() {
 		});
 
 		connection.onRequest(
-			'vue/shorthandRenameStart',
+			'vue/renameStart',
 			async (
 				{ textDocument, position }: { textDocument: { uri: string }; position: Position },
-			): Promise<ShorthandRenameStartResult | null> => {
+			): Promise<RenameStartResult | null> => {
 				const uri = URI.parse(textDocument.uri);
 				const document = server.documents.get(uri);
 				if (!document) {
 					return null;
 				}
 				const start = await askTypeScript(resolver =>
-					resolver.getShorthandRenameStart(
+					resolver.getTemplateRenameStart(
 						uri.fsPath.replace(/\\/g, '/'),
 						position,
 						(project, fileName, text) => {

@@ -6,13 +6,14 @@ import { URI } from 'vscode-uri';
 import { LspDocument } from '../../content-mapper/tests/lsp.ts';
 import { formatLocations, getLanguageServer, testWorkspacePath } from './server.ts';
 
-// TypeScript renames and the Vue language server adds the shorthands of templates to its edits, as an editor connects
-// them (`vue/completeRename`).
+// TypeScript renames and the Vue language server adds the shorthands and the hyphenated props of templates to its edits,
+// as an editor connects them (`vue/completeRename`).
 
-/** `|` marks each place in `files` that a rename to `NEW` starts at; `renamed` is their text after any of them. */
+/** `|` marks each place in `files` that a rename to `newName` starts at; `renamed` is their text after any of them. */
 interface Form {
 	name: string;
 	directory?: string;
+	newName?: string;
 	files: Record<string, string>;
 	renamed: Record<string, string>;
 }
@@ -509,6 +510,45 @@ const forms: Form[] = [
 	},
 ];
 
+const hyphenatedProps = (script: string, name: string, hyphenated: string, use: string): Record<string, string> => ({
+	'foo.vue': `<script setup lang="ts">\n${script}\n</script>\n<template>{{ ${use} }}</template>\n`,
+	'fixture.vue': sfc(
+		`${importChild}let x: any;`,
+		[
+			`:${hyphenated}="x"`,
+			`:${name}="x"`,
+			`${hyphenated}="x"`,
+			hyphenated,
+			`v-bind:${hyphenated}="x"`,
+			`:${hyphenated}.camel="x"`,
+			`.${hyphenated}="x"`,
+			`v-model:${hyphenated}="x"`,
+			`v-model:${name}="x"`,
+			`v-bind="{ ${name}: x }"`,
+		].map(attribute => `<Child ${attribute} />`).join('\n'),
+	),
+});
+for (
+	const [name, getScript] of [
+		['a prop of a type', name => `defineProps<{ ${name}?: any }>();`],
+		['a prop in quotes', name => `defineProps<{ '${name}'?: any }>();`],
+		['a runtime prop', name => `defineProps({ ${name}: null });`],
+		['a model', name => `defineModel<any>('${name}');`],
+	] as [string, (name: string) => string][]
+) {
+	// TypeScript does not connect a runtime prop in the template of its component with its uses in other files
+	const getUse = (use: string) => name === 'a runtime prop' ? '0' : use;
+	// `baz-qux` stands for `bazQux` as `foo-bar` does for `fooBar`, and for `NEW` there is no such spelling
+	for (const [newName, hyphenated] of [['bazQux', 'baz-qux'], ['NEW', 'NEW']] as const) {
+		forms.push({
+			name: `the hyphenated uses of ${name}, to ${newName}`,
+			newName,
+			files: hyphenatedProps(getScript('|fooBar'), '|fooBar', '|foo-bar', getUse('|fooBar')),
+			renamed: hyphenatedProps(getScript(newName), newName, hyphenated, getUse(newName)),
+		});
+	}
+}
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {
@@ -518,7 +558,7 @@ afterEach(async () => {
 	}
 });
 
-for (const { name, directory = 'tsconfigProject', files, renamed } of forms) {
+for (const { name, directory = 'tsconfigProject', newName, files, renamed } of forms) {
 	test(`rename: ${name}`, async () => {
 		for (const [fileName, marked] of Object.entries(files)) {
 			const parts = marked.split('|');
@@ -531,7 +571,7 @@ for (const { name, directory = 'tsconfigProject', files, renamed } of forms) {
 				// an editor asks both servers, in any order, and takes the first answer
 				const answers = await prepareRename(`${directory}/${fileName}`, offset);
 				assert.strictEqual([answers.typescript, answers.vue].filter(answer => answer.range).length, 1, from);
-				const changes = await rename(`${directory}/${fileName}`, offset);
+				const changes = await rename(`${directory}/${fileName}`, offset, newName);
 				const texts = Object.fromEntries(
 					openedDocuments.map((document): [string, string] => [
 						document.uri.slice(document.uri.lastIndexOf('/') + 1),
@@ -736,14 +776,14 @@ async function prepareRename(fileName: string, offset: number) {
 		);
 	return {
 		typescript: await settle(server.typescript('textDocument/prepareRename', params)),
-		vue: await settle(server.vueserver.connection.sendRequest('vue/shorthandRenameStart', params)),
+		vue: await settle(server.vueserver.connection.sendRequest('vue/renameStart', params)),
 	};
 }
 
-async function rename(fileName: string, offset: number) {
+async function rename(fileName: string, offset: number, newName = 'NEW') {
 	const uri = URI.file(`${testWorkspacePath}/${fileName}`).toString();
 	const document = openedDocuments.find(document => document.uri === uri)!;
-	return await (await getLanguageServer()).rename(uri, document.positionAt(offset), 'NEW');
+	return await (await getLanguageServer()).rename(uri, document.positionAt(offset), newName);
 }
 
 /** The text after `edits`, which do not overlap. */
