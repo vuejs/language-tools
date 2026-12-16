@@ -28,6 +28,12 @@ export interface ComponentPropInfo {
 	boolean?: boolean;
 }
 
+/** A property that an object literal can set. */
+export interface ObjectLiteralKey {
+	name: string;
+	optional: boolean;
+}
+
 /** A quick fix that imports an unresolved name. */
 export interface ImportFix {
 	title: string;
@@ -63,6 +69,14 @@ export interface Requests {
 		fileName: string,
 		position: number,
 	): Response<boolean>;
+	/**
+	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
+	 * `position` of `fileName`'s source text, other than those that the literal sets elsewhere.
+	 */
+	getObjectLiteralKeys(
+		fileName: string,
+		position: number,
+	): Response<ObjectLiteralKey[]>;
 	/** Whether TypeScript renames the code at `position` of `fileName`'s source text. */
 	isRenamedByTypeScript(
 		fileName: string,

@@ -6,11 +6,20 @@ import {
 } from '@volar/language-service';
 import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { collectBindingNames, parseVForNode, type ts, type TypeScript } from '@vue/content-mapper';
+import {
+	collectBindingNames,
+	type IRTemplate,
+	parseVForNode,
+	type TemplateScope,
+	type ts,
+	type TypeScript,
+} from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests';
 import { embeddedCodeIds } from '../virtualCode';
 import { resolveEmbeddedCode } from '../virtualCodeQueries';
+
+const identifierRE = /^[A-Za-z_$][\w$]*$/;
 
 // Keywords that may appear in a single JavaScript expression
 const keywords = [
@@ -39,10 +48,11 @@ interface AutoImportData {
 /**
  * Completes, at the start of an identifier in template expressions, the JavaScript keywords, the setup bindings and
  * template locals in scope, and the not yet imported value exports of the project. The TypeScript completion of
- * template expressions lists only the template scope, which names a binding or local once the template uses it.
+ * template expressions lists only the template scope, which names a binding or local once the template uses it, and
+ * where a shorthand property is being typed, only the template scope: there the keys of the object come from here.
  */
 export function create(
-	{ getAutoImportValues, getComponentImportEdits }: import('../requests').Requests,
+	{ getAutoImportValues, getComponentImportEdits, getObjectLiteralKeys }: import('../requests').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-template-expressions',
@@ -60,10 +70,11 @@ export function create(
 						return;
 					}
 					const info = resolveEmbeddedCode(context, document.uri);
-					const ast = info?.root.ir.template?.ast;
-					if (info?.code.id !== embeddedCodeIds.template || !ast) {
+					const template = info?.root.ir.template;
+					if (info?.code.id !== embeddedCodeIds.template || !template?.ast) {
 						return;
 					}
+					const { ast } = template;
 					const offset = document.offsetAt(position);
 					const locals: string[] = [];
 					const start = getExpressionStartAt(info.root.ts, ast, offset, locals);
@@ -76,12 +87,34 @@ export function create(
 						return;
 					}
 					const range = { start: document.positionAt(offset - word.length), end: position };
-					const items: CompletionItem[] = keywords.map(keyword => ({
-						label: keyword,
-						kind: 14 satisfies typeof CompletionItemKind.Keyword,
-						textEdit: { range, newText: keyword },
-					}));
 					const { getSetupBindings, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
+					const { fileName } = info.root;
+					const items: CompletionItem[] = [];
+					// TypeScript answers a shorthand property that a member of the template scope reads from the member, which
+					// lists the template scope without the keys of the object; a keyword is no shorthand property.
+					if (isShorthandMember(getTemplateScope(), template, offset - word.length)) {
+						const keys = await getObjectLiteralKeys(fileName, template.offset + offset - word.length) ?? [];
+						const quote = /(['"])\s*$/.exec(document.getText().slice(0, start))?.[1] === "'" ? '"' : "'";
+						for (const { name, optional } of keys) {
+							items.push({
+								label: optional ? `${name}?` : name,
+								kind: 5 satisfies typeof CompletionItemKind.Field,
+								// before the template scope that TypeScript lists, the required keys first, as TypeScript sorts them
+								sortText: optional ? '101' : '10',
+								filterText: name,
+								textEdit: { range, newText: identifierRE.test(name) ? name : quote + name + quote },
+							});
+						}
+					}
+					else {
+						for (const keyword of keywords) {
+							items.push({
+								label: keyword,
+								kind: 14 satisfies typeof CompletionItemKind.Keyword,
+								textEdit: { range, newText: keyword },
+							});
+						}
+					}
 					const bindings = getSetupBindings();
 					const listed = new Set([
 						...getScopeBindings(),
@@ -100,7 +133,6 @@ export function create(
 					}
 					// Like TypeScript's auto imports, exports are listed once a name is being typed.
 					if (word) {
-						const { fileName } = info.root;
 						for (const entry of await getAutoImportValues(fileName) ?? []) {
 							if (bindings.has(entry.name)) {
 								continue;
@@ -162,6 +194,19 @@ export function create(
 			};
 		},
 	};
+}
+
+/** Whether a shorthand property starts at `offset` of the template whose name a member of the template scope reads. */
+function isShorthandMember(templateScope: TemplateScope, template: IRTemplate, offset: number) {
+	for (const [start, { code, references }] of templateScope.expressions.get(template) ?? []) {
+		if (
+			offset >= start && offset <= start + code.length
+			&& references.some(reference => reference.isShorthand && reference.member && start + reference.offset === offset)
+		) {
+			return true;
+		}
+	}
+	return false;
 }
 
 function isIdentifierStart(ts: TypeScript, textBefore: string) {

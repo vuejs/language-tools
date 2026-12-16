@@ -8,7 +8,12 @@ import {
 } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
 import type { VueVirtualCode } from '@vue/language-service';
-import type { AutoImportExport, ComponentPropInfo, ExtractPropsInfo } from '@vue/language-service/lib/requests';
+import type {
+	AutoImportExport,
+	ComponentPropInfo,
+	ExtractPropsInfo,
+	ObjectLiteralKey,
+} from '@vue/language-service/lib/requests';
 import { camelize } from '@vue/shared';
 import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
@@ -453,6 +458,66 @@ export async function isRefAtOffset(ts: TypeScript, checker: Checker, sourceFile
 		}
 	}
 	return false;
+}
+
+/**
+ * The properties that the contextual type of the object literal offers whose shorthand property name starts at
+ * `offset` of the file's source text, other than those that the literal sets elsewhere. Of a union, as TypeScript
+ * completes the keys of an object literal, the properties of the members that an object literal can be.
+ */
+export async function getObjectLiteralKeys(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	offset: number,
+): Promise<ObjectLiteralKey[]> {
+	// The code TypeScript checks writes the name as the key of a property assignment, and again in its value.
+	const property = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)
+		.map(position => getNodeAt(sourceFile, position, false).parent)
+		.find(node =>
+			(ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node))
+			&& ts.isObjectLiteralExpression(node.parent)
+		);
+	if (!property || !ts.isObjectLiteralExpression(property.parent)) {
+		return [];
+	}
+	const literal = property.parent;
+	const type = await checker.getContextualType(literal);
+	if (!type) {
+		return [];
+	}
+	const set = new Set<string>();
+	for (const member of literal.properties) {
+		if (member !== property && !ts.isSpreadAssignment(member) && !ts.isComputedPropertyName(member.name)) {
+			set.add(member.name.text);
+		}
+	}
+	const keys = new Map<string, ObjectLiteralKey>();
+	for (const member of type.isUnionType() ? await type.getTypes() : [type]) {
+		if (
+			member.flags & ts.TypeFlags.Primitive
+			|| await checker.isArrayLikeType(member)
+			|| (await checker.getSignaturesOfType(member, ts.SignatureKind.Call)).length
+			|| (await checker.getSignaturesOfType(member, ts.SignatureKind.Construct)).length
+		) {
+			continue;
+		}
+		for (const prop of await member.getApparentProperties()) {
+			// `__@iterator@12` and the like are the names of symbol-keyed properties
+			if (set.has(prop.name) || prop.name.startsWith('__@') || prop.name.startsWith('__#')) {
+				continue;
+			}
+			const optional = !!(prop.flags & ts.SymbolFlags.Optional);
+			const key = keys.get(prop.name);
+			if (!key) {
+				keys.set(prop.name, { name: prop.name, optional });
+			}
+			else if (optional) {
+				key.optional = true;
+			}
+		}
+	}
+	return [...keys.values()];
 }
 
 /**

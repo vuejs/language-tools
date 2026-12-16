@@ -428,6 +428,12 @@ export function startServer() {
 					}
 					catch {}
 				},
+				async getObjectLiteralKeys(fileName, position) {
+					try {
+						return await (await connectTypeScriptApi()).getObjectLiteralKeys(fileName, position);
+					}
+					catch {}
+				},
 				async isRenamedByTypeScript(fileName, position) {
 					try {
 						return await (await connectTypeScriptApi()).isRenamedAtOffset(fileName, position);

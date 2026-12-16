@@ -7,6 +7,7 @@ import type {
 	ComponentPropInfo,
 	DefinitionLocation,
 	ExtractPropsInfo,
+	ObjectLiteralKey,
 	TextEdit,
 } from '@vue/language-service/lib/requests';
 import { pathToFileURL } from 'node:url';
@@ -22,6 +23,7 @@ import {
 	getElementAttrs,
 	getElementNames,
 	getNamedValueExports,
+	getObjectLiteralKeys,
 	getProjectValueExports,
 	getSymbolIds,
 	getTagType,
@@ -131,6 +133,11 @@ export interface TypeScriptProjectResolver {
 	): Promise<ExtractPropsInfo[] | undefined>;
 	/** Whether the value that the name ending at `offset` in the source text of the Vue file `fileName` reads is a `Ref`. */
 	isRefAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
+	/**
+	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
+	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
+	 */
+	getObjectLiteralKeys(fileName: string, offset: number): Promise<ObjectLiteralKey[] | undefined>;
 	/** Whether TypeScript renames the code at `offset` in the source text of the Vue file `fileName`. */
 	isRenamedAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
 	/**
@@ -372,6 +379,12 @@ export async function connectTypeScriptProjectResolver(
 			return withSourceFile(
 				fileName,
 				(project, sourceFile) => isRefAtOffset(ts, project.checker, sourceFile, offset),
+			);
+		},
+		getObjectLiteralKeys(fileName, offset) {
+			return withSourceFile(
+				fileName,
+				(project, sourceFile) => getObjectLiteralKeys(ts, project.checker, sourceFile, offset),
 			);
 		},
 		isRenamedAtOffset(fileName, offset) {

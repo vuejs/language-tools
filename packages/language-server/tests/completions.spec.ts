@@ -754,6 +754,86 @@ test('Keywords at identifier starts in template expressions', async () => {
 	}
 });
 
+// While a key of an object literal is being typed, TypeScript answers from the template scope member that the
+// shorthand property reads, without the keys; the Vue language server adds the keys that the contextual type offers
+// and that the object does not set yet, with the unused bindings and without the keywords.
+for (
+	const [lang, script] of [
+		[
+			'ts',
+			`<script setup lang="ts">
+const used = 1;
+const unused = 2;
+function cfg(o: { alpha?: number; beta: number }) { return o; }
+function nest(o: { inner: { alpha?: number; beta: number } }) { return o; }
+function list(o: { alpha?: number; beta: number }[]) { return o; }
+function rec(o: Record<string, number>) { return o; }
+</script>`,
+		],
+		[
+			'js',
+			`<script setup>
+const used = 1;
+const unused = 2;
+/** @param {{ alpha?: number, beta: number }} o */
+function cfg(o) { return o; }
+/** @param {{ inner: { alpha?: number, beta: number } }} o */
+function nest(o) { return o; }
+/** @param {{ alpha?: number, beta: number }[]} o */
+function list(o) { return o; }
+/** @param {Record<string, number>} o */
+function rec(o) { return o; }
+</script>`,
+		],
+	] as const
+) {
+	const head = '<i>{{ used }}{{ cfg }}{{ nest }}{{ list }}{{ rec }}</i>';
+	for (
+		const [template, expected] of [
+			['{{ cfg({ al| }) }}', ['alpha?', 'beta', 'unused']],
+			['<div @click="cfg({ al| })"></div>', ['alpha?', 'beta', 'unused']],
+			['<div :title="cfg({ al|, beta: 1 })"></div>', ['alpha?', 'unused']],
+			['{{ cfg({ beta: 1, al| }) }}', ['alpha?', 'unused']],
+			['{{ nest({ inner: { al| } }) }}', ['alpha?', 'beta', 'unused']],
+			['{{ list([{ al| }]) }}', ['alpha?', 'beta', 'unused']],
+			['{{ rec({ al| }) }}', ['unused']],
+		] as const
+	) {
+		test(`Object keys while typing a key in ${lang}: ${template}`, async () => {
+			const content = `${script}\n<template>${head}${template}</template>\n`;
+			const vueItems = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+				// the exports of the project's modules, which an import brings in
+				.filter(item => !item.labelDetails?.description);
+			assert.deepStrictEqual(vueItems.map(item => item.label), expected);
+			const keys = vueItems.filter(item => item.kind === 5 satisfies typeof CompletionItemKind.Field);
+			assert.deepStrictEqual(keys.map(item => item.textEdit?.newText), keys.map(item => item.label.replace('?', '')));
+			const tsItems = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+			assert.ok(tsItems.some(item => item.label === 'used'));
+			// in a JavaScript component TypeScript also lists every word of the code it checks, `beta` among them, as text
+			assert.deepStrictEqual(
+				tsItems.filter(item =>
+					item.kind !== 1 satisfies typeof CompletionItemKind.Text && /^(alpha|beta)\??$/.test(item.label)
+				),
+				[],
+			);
+		});
+	}
+}
+
+test('Object keys of an attribute value while typing a key', async () => {
+	for (
+		const [content, key] of [
+			[`<template><div :style="{ col| }"></div></template>`, 'color?'],
+			[`<template><a v-bind="{ ti| }"></a></template>`, 'title?'],
+		]
+	) {
+		const labels = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+			.map(item => item.label);
+		assert.ok(labels.includes(key), content);
+		assert.ok(!labels.includes('typeof'), content);
+	}
+});
+
 test('No keywords outside identifier starts in template expressions', async () => {
 	for (
 		const content of [
