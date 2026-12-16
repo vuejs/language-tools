@@ -167,7 +167,7 @@ its `options` gets the same language server behavior.
 | `lib` | `string` | `'vue'` | Vue package name, used for generating import statements. |
 | `vapor` | `boolean` | `false` | Enable Vapor mode for all Vue SFCs. |
 | `jsxSlots` | `boolean` | `false` | Use JSX-style slots types. |
-| `dataAttributes` | `string[]` | `["data-*"]` | Attribute patterns allowed on native elements and components. Components still check the types of matching declared props. |
+| `dataAttributes` | `string[]` | `["data-*"]` | Attribute patterns allowed on native elements and components, also as the keys of a `v-bind` object. Components still check the types of matching declared props. |
 | `resolveStyleClassNames` | `boolean \| 'scoped'` | `'scoped'` | Resolve class names in styles. |
 
 ### Comment options

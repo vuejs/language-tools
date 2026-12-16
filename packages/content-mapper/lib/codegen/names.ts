@@ -98,6 +98,7 @@ const helpers = {
 	vFor: '',
 	vSlot: '',
 	withAttrs: '',
+	withDataAttributes: '',
 	// #endregion
 };
 

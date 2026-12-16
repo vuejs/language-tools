@@ -307,12 +307,24 @@ export function* generateElementProps(
 					{ features: 0 },
 				);
 				yield `...`;
+				const dataAttributes = node.tagType === CompilerDOM.ElementTypes.ELEMENT && attrsType
+					&& mayHaveDataAttributes(options, prop.exp.loc.source)
+					&& getDataAttributesType(options.vueCompilerOptions.dataAttributes);
+				// TypeScript resolves a generic to its constraint on a property access, not on a call result; an object
+				// literal in the expression takes its contextual type from the call
+				const isBoxed = dataAttributes && !prop.exp.loc.source.includes('{');
+				if (dataAttributes) {
+					yield `${isBoxed ? `({ value: ` : ``}${names.withDataAttributes}(`;
+				}
 				yield* generatePropExp(
 					options,
 					ctx,
 					prop,
 					prop.exp,
 				);
+				if (dataAttributes) {
+					yield `, ${asType(`[${dataAttributes}, ${attrsType}]`, options.scriptLang)})${isBoxed ? ` }).value` : ``}`;
+				}
 				yield boundary.end();
 				yield `,${newLine}`;
 			}
@@ -324,6 +336,26 @@ export function* generateElementProps(
 		return name === 'style' || name === 'class'
 			|| (isComponent && options.vueCompilerOptions.isDataAttribute(name));
 	}
+}
+
+/**
+ * Whether the object of a `v-bind` may have a name of `dataAttributes`: not an object literal that writes none and
+ * spreads nothing, whose keys the editor then reads as the attributes of the element.
+ */
+function mayHaveDataAttributes(options: TemplateCodegenOptions, source: string) {
+	return !source.trimStart().startsWith('{')
+		|| source.includes('...')
+		|| [...source.matchAll(/(['"`])(.*?)\1/gs)].some(match => options.vueCompilerOptions.isDataAttribute(match[2]!));
+}
+
+/**
+ * The type of the names that the globs of `dataAttributes` match. A glob with more than `*` has no such type: it is
+ * taken for any name, so that no object is reported for a key that the option may accept.
+ */
+function getDataAttributesType(globs: readonly string[]) {
+	return globs.map(glob => /^[\w:.*-]+$/.test(glob) ? `\`${glob.replace(/\*+/g, '${string}')}\`` : 'string').join(
+		' | ',
+	);
 }
 
 export function* generatePropExp(
