@@ -149,7 +149,6 @@ function buildCorpus(
 // diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
 const openBugs = [
 	['#6364/', '#6419: a setup binding that has its own `value` property'],
-	['script-setup-scope/empty.vue', '#6433: empty SFC blocks are dropped as @vue/compiler-sfc does'],
 	// A component whose root leads back to itself, by a way that is not known from the spelling (an import of the own
 	// file by a relative path is). Each fixture says what the right answer is.
 	[

@@ -3,7 +3,7 @@ import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
 import type { IRTemplate, ts, TypeScript } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { getImportScript, resolveEmbeddedCode } from '../virtualCodeQueries';
 
 interface ActionData {
 	uri: string;
@@ -41,7 +41,7 @@ export function create(
 					}
 
 					const { ir } = info.root;
-					const script = ir.scriptSetup ?? ir.script;
+					const script = getImportScript(ir);
 					if (!ir.template || !script) {
 						return;
 					}
@@ -74,7 +74,7 @@ export function create(
 					}
 
 					const { ir } = info.root;
-					const script = ir.scriptSetup ?? ir.script;
+					const script = getImportScript(ir);
 					if (!ir.template || !script) {
 						return codeAction;
 					}
@@ -94,7 +94,7 @@ export function create(
 					const document = context.documents.get(URI.parse(uri), info.code.languageId, info.code.snapshot);
 					const sfcDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
 					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
-					const lastImportNode = getLastImportNode(info.root.ts, script.ast);
+					const lastImportNode = 'ast' in script ? getLastImportNode(info.root.ts, script.ast) : undefined;
 
 					let newFileTags = [];
 

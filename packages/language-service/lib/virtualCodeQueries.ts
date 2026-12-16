@@ -27,11 +27,19 @@ export function placeScriptImportEdits(root: VueVirtualCode, edits: readonly Tex
 }
 
 /**
+ * The script to add imports for the template to: `<script setup>` if the file has one, also one that is dropped as it is
+ * empty, which the import makes a part of the component.
+ */
+export function getImportScript(ir: IR) {
+	return ir.scriptSetup ?? ir.droppedScripts.find(script => script.setup) ?? ir.script;
+}
+
+/**
  * The script element that the file has, to add imports to; the IR fills in an empty `scriptSetup` that is not an
  * element for a file without script.
  */
 export function getWrittenScript(ir: IR) {
-	const block = ir.scriptSetup ?? ir.script;
+	const block = getImportScript(ir);
 	return block?.element ? block : undefined;
 }
 

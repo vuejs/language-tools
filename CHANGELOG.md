@@ -78,6 +78,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** component meta gives the returned expression as the default of a prop whose default is an arrow function with a block body of a single `return`, as it does for an expression body; it gave the whole function.
 - **fix:** component meta gives the default of a prop whose name is quoted in a props destructure (`'foo-bar': fooBar = 1`) or in the `withDefaults` defaults (`{ 'foo-bar': 1 }`); it gave none.
 - **fix:** with `noPropertyAccessFromIndexSignature`, a tag that the JSX types of Vue do not list (`<math>`) and a `<slot name="header">` whose name `defineSlots` takes from an index signature are no TS4111 errors. The alphas before reported them; 3.4 does not.
+- **fix:** an empty block is no part of the component, as `@vue/compiler-sfc` drops it: beside an empty `<script setup>`, a template that reads a variable of `<script>` is an error, `$style` of an empty `<style module>` too, and an empty `<script lang="ts">` beside a JavaScript `<script setup>` does not make the file TypeScript. A `<script setup>` that holds a comment is not empty. Completion, the outline and added imports still work in an empty one.
 
 ### Language server
 

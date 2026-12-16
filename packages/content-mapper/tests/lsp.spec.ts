@@ -34,6 +34,7 @@ const unnamedProps = new LspDocument(path.join(workspace, 'UnnamedProps.vue'));
 const emptySetup = new LspDocument(path.join(workspace, 'EmptySetup.vue'));
 const emptyScript = new LspDocument(path.join(workspace, 'EmptyScript.vue'));
 const emptySetupTemplate = new LspDocument(path.join(workspace, 'EmptySetupTemplate.vue'));
+const emptySetupBesideScript = new LspDocument(path.join(workspace, 'EmptySetupBesideScript.vue'));
 const templateNarrowing = new LspDocument(path.join(workspace, 'TemplateNarrowing.vue'));
 const folding = new LspDocument(path.join(workspace, 'Folding.vue'));
 const expose = new LspDocument(path.join(workspace, 'Expose.vue'));
@@ -76,6 +77,7 @@ const documents = [
 	emptySetup,
 	emptyScript,
 	emptySetupTemplate,
+	emptySetupBesideScript,
 	folding,
 	expose,
 	generic,
@@ -223,11 +225,13 @@ async function hover(doc: LspDocument, position: ReturnType<LspDocument['at']>) 
 }
 
 /** The positions of the additional edits of the `ref` completion at `position`, which imports it. */
-async function refImportEdits(doc: LspDocument, position: ReturnType<LspDocument['at']>) {
+async function completionItems(doc: LspDocument, position: ReturnType<LspDocument['at']>): Promise<any[]> {
 	const completion: any = await server.request('textDocument/completion', { textDocument: { uri: doc.uri }, position });
-	const item = (Array.isArray(completion) ? completion : completion?.items ?? []).find((item: any) =>
-		item.label === 'ref'
-	);
+	return Array.isArray(completion) ? completion : completion?.items ?? [];
+}
+
+async function refImportEdits(doc: LspDocument, position: ReturnType<LspDocument['at']>) {
+	const item = (await completionItems(doc, position)).find(item => item.label === 'ref');
 	if (!item) {
 		return [];
 	}
@@ -571,6 +575,13 @@ test('completions in a wholly empty block import into the block', async () => {
 
 test('completions in a wholly empty block of a component with a template import into the block', async () => {
 	assert.deepStrictEqual(await refImportEdits(emptySetupTemplate, emptySetupTemplate.at('></script>', 0, 1)), ['0:24']);
+});
+
+test('an empty script setup beside a script, which Vue drops, completes as the script setup that it becomes', async () => {
+	const position = emptySetupBesideScript.at('<script setup lang="ts">\n', 0, '<script setup lang="ts">\n'.length);
+	assert.ok((await completionItems(emptySetupBesideScript, position)).some(item => item.label === 'message'));
+	// among the code of the scripts, where `<script setup>` sees it
+	assert.deepStrictEqual(await refImportEdits(emptySetupBesideScript, position), ['0:18']);
 });
 
 test('the code of the script blocks folds', async () => {

@@ -387,6 +387,13 @@ function* generateWorker(
 		}
 	}
 
+	// no code of the component: the places where the editor completes and writes, after the code of the script blocks,
+	// so that TypeScript adds its imports to that
+	for (const block of options.ir.droppedScripts) {
+		yield { source: block, start: 0, end: block.content.length, data: { features: scriptFeatures } };
+		yield newLine;
+	}
+
 	yield* generateNamedExports(options, exportExpression);
 	if (hasLink && !isGenericSetup && !linkInSetup) {
 		yield* generateLink();

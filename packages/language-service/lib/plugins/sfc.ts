@@ -132,6 +132,7 @@ export function create(): LanguageServicePlugin {
 							'style' + (style.scoped ? ' scoped' : '') + (style.module ? ' module' : ''),
 						]),
 						...ir.customBlocks.map((block): [IRBlock, string] => [block, block.type]),
+						...ir.droppedScripts.map((block): [IRBlock, string] => [block, block.setup ? 'script setup' : 'script']),
 					];
 					for (const [block, name] of blocks) {
 						// a block that is not written as an element has no symbol

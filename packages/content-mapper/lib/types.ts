@@ -166,6 +166,11 @@ export interface VueFormatResult {
 	scriptSetup: VueFormatScriptSetup | undefined;
 	styles: VueFormatStyle[];
 	customBlocks: VueFormatCustomBlock[];
+	/**
+	 * The scripts that the file writes and the component does not have, as they hold only blanks. No code is read from
+	 * them; the editor writes into them.
+	 */
+	droppedScripts?: VueFormatDroppedScript[];
 	/** Whether the file is a Vapor component. */
 	vapor?: boolean;
 }
@@ -197,6 +202,11 @@ export interface VueFormatScriptSetup extends VueFormatBlock {
 	generic?: IRAttr;
 	/** Whether the block has the `vapor` attribute. */
 	vapor?: boolean;
+}
+
+export interface VueFormatDroppedScript extends VueFormatBlock {
+	/** Whether it is a `<script setup>`. */
+	setup: boolean;
 }
 
 export interface VueFormatStyle extends VueFormatBlock {
@@ -303,6 +313,8 @@ export interface IR {
 	scriptSetup: IRScriptSetup | undefined;
 	styles: readonly IRStyle[];
 	customBlocks: readonly IRCustomBlock[];
+	/** The `droppedScripts` of the format. */
+	droppedScripts: readonly IRDroppedScript[];
 	/** The `vapor` of the format. */
 	vapor: boolean;
 }
@@ -334,6 +346,10 @@ export interface IRScriptSetup extends IRBlock {
 	/** Whether the block has the `vapor` attribute. */
 	vapor: boolean;
 	ast: ts.SourceFile;
+}
+
+export interface IRDroppedScript extends IRBlock {
+	setup: boolean;
 }
 
 export interface IRStyle extends IRBlock {

@@ -138,7 +138,6 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/fallthroughAttributes_cycles/is-self-use.vue(16,2): error TS2578: Unused '@vue-expect-error' directive.",
   "test-workspace/tsc/noPropertyAccessFromIndexSignature/#2236/main.vue(2,3): error TS2339: Property 'component' does not exist on type '{}'.",
   "test-workspace/tsc/noPropertyAccessFromIndexSignature/#2236/main.vue(5,3): error TS2339: Property 'component' does not exist on type '{}'.",
-  "test-workspace/tsc/script-setup-scope/empty.vue(2,2): error TS2578: Unused '@vue-expect-error' directive.",
   "test-workspace/tsc/templateRef/missing-import.vue(6,3): error TS2339: Property 'TemplateRef' does not exist on type '{}'.",
   "test-workspace/tsc/unknownComponent/main.vue(2,3): error TS2339: Property 'UnknownComponent' does not exist on type '{}'.",
   "test-workspace/tsc/useTemplateRef-dynamic-arg/main.vue(3,8): error TS2464: A computed property name must be of type 'string', 'number', 'symbol', or 'any'.",

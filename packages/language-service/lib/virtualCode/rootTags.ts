@@ -17,6 +17,7 @@ export function getRootTagsDocument(ir: IR): EmbeddedDocument {
 			ir.scriptSetup,
 			...ir.styles,
 			...ir.customBlocks,
+			...ir.droppedScripts,
 		]
 	) {
 		// a block that is not written as an element (the template of a VitePress or petite-vue file) adds nothing

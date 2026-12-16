@@ -12,6 +12,7 @@ export function resolveCodeOffsets<Data>(ir: IR, codes: readonly CodePiece<Data>
 		ir.scriptSetup,
 		...ir.styles,
 		...ir.customBlocks,
+		...ir.droppedScripts,
 	]);
 	return codes.map<CodePiece<Data>>(piece => {
 		if (typeof piece === 'string' || piece.source === ir) {

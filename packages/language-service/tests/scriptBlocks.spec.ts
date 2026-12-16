@@ -48,6 +48,13 @@ defineExpose({ focus, close: 1 });
 	);
 });
 
+test('the outline has a script that the component does not have, as it is empty', async () => {
+	assert.deepStrictEqual(
+		await getOutline(`<script lang="ts">\nconst a = 1;\n</script>\n\n<script setup lang="ts">\n</script>\n`),
+		[['script', ['a']], ['script setup']],
+	);
+});
+
 test('the symbols of JavaScript, of JSX and beside a Pug template', async () => {
 	assert.deepStrictEqual(
 		await getOutline(`<script>\nexport default { computed: { 'a-b'() {} } };\n</script>\n`),

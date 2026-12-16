@@ -1,4 +1,4 @@
-import { completionFeatures, type IR, type IRScript, type IRScriptSetup, SpanMapFeature } from '@vue/content-mapper';
+import { completionFeatures, type IR, type IRBlock, SpanMapFeature } from '@vue/content-mapper';
 import { embeddedCodeIds, type EmbeddedDocument, structureFeatures } from './embeddedDocument';
 
 /**
@@ -13,10 +13,16 @@ export function getScriptDocuments(ir: IR): EmbeddedDocument[] {
 	if (ir.scriptSetup) {
 		result.push(getScriptDocument(embeddedCodeIds.scriptSetupRaw, ir.scriptSetup));
 	}
+	for (const script of ir.droppedScripts) {
+		const id = script.setup ? embeddedCodeIds.scriptSetupRaw : embeddedCodeIds.scriptRaw;
+		if (!result.some(document => document.id === id)) {
+			result.push(getScriptDocument(id, script));
+		}
+	}
 	return result;
 }
 
-function getScriptDocument(id: string, script: IRScript | IRScriptSetup): EmbeddedDocument {
+function getScriptDocument(id: string, script: IRBlock): EmbeddedDocument {
 	return {
 		id,
 		lang: script.lang,

@@ -1,4 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import { parse as parseSFC } from '@vue/compiler-sfc';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { petiteVueParser } from '../lib/formats/petiteVue.js';
@@ -58,15 +59,84 @@ for (
 		['<script vapor></script>', true],
 		['<template vapor></template>', true],
 		['<script vapor></script><script setup></script>', true],
-		['<script setup></script><script setup vapor></script>', false],
+		['<script setup></script><script setup vapor></script>', true],
 		['<script vapor="false"></script>', true],
-		['<style vapor></style><i18n vapor></i18n>', false],
+		// of these, Vue reads the attribute only of a block that it drops as it is empty
+		['<style vapor></style>', true],
+		['<style vapor>a {}</style><i18n vapor>{}</i18n>', false],
 	] as const
 ) {
 	test(`reads whether the SFC ${content} is a Vapor component`, () => {
 		assert.strictEqual(sfcParser.parse('/a.vue', content)!.vapor, vapor);
 	});
 }
+
+const a = '<script>const a = 1;</script>';
+for (
+	const content of [
+		`${a}<script setup></script>`,
+		`${a}<script setup/>`,
+		`${a}<script setup> \n\t\r\n\u00a0\ufeff</script>`,
+		`${a}<script setup>// comment</script>`,
+		`${a}<script setup>/**/</script>`,
+		`${a}<script setup><!-- --></script>`,
+		`${a}<script setup generic="T"></script>`,
+		`<script lang="ts"></script><script setup>a;</script>`,
+		`<script> </script>${a}`,
+		`<script setup> </script>${a}<script setup>a;</script>`,
+		`<script src="./a.js"></script><script setup></script>`,
+		`<script src></script><script setup></script>`,
+	]
+) {
+	test(`reads the scripts of the SFC ${JSON.stringify(content)} that @vue/compiler-sfc does`, () => {
+		const { script, scriptSetup } = parseSFC(content, { sourceMap: false }).descriptor;
+		const sfc = sfcParser.parse('/a.vue', content)!;
+
+		assert.ok(script || scriptSetup);
+		assert.deepStrictEqual([sfc.script?.content, sfc.scriptSetup?.content], [script?.content, scriptSetup?.content]);
+		// each script of the file is read or dropped
+		assert.strictEqual(
+			[sfc.script, sfc.scriptSetup, ...sfc.droppedScripts!].filter(block => block).length,
+			content.match(/<script/g)!.length,
+		);
+	});
+}
+
+test('reads an empty script as the one of an SFC that has no other', () => {
+	for (
+		const [content, script, scriptSetup] of [
+			['<script> </script>', ' ', undefined],
+			['<script setup> </script>', undefined, ' '],
+			['<script>\n</script><script setup> </script>', undefined, ' '],
+			// a Vapor component has to have a `<script setup>` beside `<script>`: Vue 3.6 keeps the empty one
+			['<script>a;</script><script setup vapor> </script>', 'a;', ' '],
+			['<template vapor></template><script>a;</script><script setup> </script>', 'a;', ' '],
+		] as const
+	) {
+		const sfc = sfcParser.parse('/a.vue', content)!;
+		assert.deepStrictEqual([sfc.script?.content, sfc.scriptSetup?.content], [script, scriptSetup], content);
+	}
+});
+
+test('parses an SFC again on an edit that fills or empties a block', () => {
+	const content = `${a}<script setup>\n</script><style module>\n</style>`;
+	const sfc = sfcParser.parse('/a.vue', content)!;
+	const setup = content.indexOf('\n</script>');
+	const style = content.indexOf('\n</style>');
+	const code = content.indexOf('const');
+
+	assert.strictEqual(sfcParser.update!(sfc, { start: setup, end: setup, newText: 'a' }), undefined);
+	assert.strictEqual(sfcParser.update!(sfc, { start: style, end: style, newText: 'a{}' }), undefined);
+	assert.strictEqual(
+		sfcParser.update!(sfc, { start: code, end: code + 'const a = 1;'.length, newText: '' }),
+		undefined,
+	);
+	// another edit moves the block that is dropped
+	assert.deepStrictEqual(
+		sfcParser.update!(sfc, { start: code, end: code, newText: '// b\n' }),
+		sfcParser.parse('/a.vue', content.slice(0, code) + '// b\n' + content.slice(code)),
+	);
+});
 
 test('reads no Vapor component in a petite-vue page', () => {
 	assert.strictEqual(petiteVueParser.parse('/a.html', '<script vapor></script>')!.vapor, undefined);

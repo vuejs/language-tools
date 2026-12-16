@@ -54,6 +54,10 @@ export const sfcParser: VueFormat = {
 		if (newContent === oldContent) {
 			return sfc;
 		}
+		// which blocks the component has depends on the empty ones
+		if (hitBlock !== sfc.template && (!oldContent.trim() || !newContent.trim())) {
+			return;
+		}
 
 		// the blocks end where they ended unless the edit ends a token early or makes one, which in the content of a block
 		// of raw text is its end tag, in a template that Vue parses as HTML any tag, comment or interpolation
@@ -115,6 +119,7 @@ export const sfcParser: VueFormat = {
 				updateBlock(style, style => ({ src: shiftAttr(style.src), module: shiftAttr(style.module) }))
 			),
 			customBlocks: sfc.customBlocks.map(block => updateBlock(block)),
+			droppedScripts: sfc.droppedScripts?.map(script => updateBlock(script)),
 		};
 		const templateInsides = insides ?? templateTokenInsides.get(sfc);
 		if (templateInsides) {

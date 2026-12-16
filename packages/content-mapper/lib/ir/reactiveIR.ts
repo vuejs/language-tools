@@ -5,6 +5,7 @@ import type {
 	IR,
 	IRBlock,
 	IRCustomBlock,
+	IRDroppedScript,
 	IRPipeline,
 	IRScript,
 	IRScriptSetup,
@@ -170,6 +171,19 @@ export function useIR(
 				});
 		},
 	);
+	const droppedScripts = reactiveArray(
+		() => getFormatResult()?.droppedScripts ?? [],
+		(getBlock, i) => {
+			const base = useBlock('dropped_script_' + i, getBlock);
+			const getSetup = computed(() => getBlock().setup);
+			return (): IRDroppedScript =>
+				mergeObject(base, {
+					get setup() {
+						return getSetup();
+					},
+				});
+		},
+	);
 
 	return {
 		get content() {
@@ -195,6 +209,9 @@ export function useIR(
 		},
 		get customBlocks() {
 			return customBlocks;
+		},
+		get droppedScripts() {
+			return droppedScripts;
 		},
 		get vapor() {
 			return getVapor();

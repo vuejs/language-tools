@@ -1,6 +1,13 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { normalizeAttributeValue } from '../template/elements';
-import type { IRAttr, VueFormatBlock, VueFormatResult } from '../types';
+import type {
+	IRAttr,
+	VueFormatBlock,
+	VueFormatDroppedScript,
+	VueFormatResult,
+	VueFormatScript,
+	VueFormatScriptSetup,
+} from '../types';
 
 /**
  * The inside of a token of the content of a template block that Vue parses as HTML: an attribute value in quotes, or
@@ -39,8 +46,9 @@ export function parse(source: string): VueFormatResult {
 		styles: [],
 		customBlocks: [],
 	};
-	let templateVapor = false;
-	let scriptSetupVapor = false;
+	let vapor = false;
+	const emptyScripts: VueFormatScript[] = [];
+	const emptyScriptSetups: VueFormatScriptSetup[] = [];
 	for (const node of ast.children) {
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 			result.comments.push(node.content);
@@ -55,6 +63,8 @@ export function parse(source: string): VueFormatResult {
 				.filter(prop => prop.type === CompilerDOM.NodeTypes.ATTRIBUTE)
 				.map(prop => [prop.name, prop]),
 		);
+		const isEmpty = isDroppedEmptyBlock(node.tag, block, attrs);
+		vapor ||= attrs.has('vapor') && (isEmpty || node.tag === 'template' || node.tag === 'script');
 		switch (node.tag) {
 			case 'template':
 				result.template = block;
@@ -63,28 +73,39 @@ export function parse(source: string): VueFormatResult {
 					collectTokenInsides(node, source, insides);
 					templateTokenInsides.set(result, insides);
 				}
-				templateVapor = attrs.has('vapor');
 				break;
 			case 'script': {
 				const setup = attrs.has('setup') || attrs.has('vapor');
-				if (setup && !result.scriptSetup) {
-					scriptSetupVapor = attrs.has('vapor');
+				if (setup) {
 					const generic = attrs.get('generic');
-					result.scriptSetup = {
+					const scriptSetup: VueFormatScriptSetup = {
 						...block,
 						generic: generic ? parseAttr(generic) : undefined,
-						vapor: scriptSetupVapor,
+						vapor: attrs.has('vapor'),
 					};
+					if (isEmpty) {
+						emptyScriptSetups.push(scriptSetup);
+					}
+					else {
+						result.scriptSetup ??= scriptSetup;
+					}
 				}
-				else if (!setup && !result.script) {
+				else {
 					const src = attrs.get('src');
-					result.script = { ...block, src: src && parseAttr(src) };
+					const script: VueFormatScript = { ...block, src: src && parseAttr(src) };
+					if (isEmpty) {
+						emptyScripts.push(script);
+					}
+					else {
+						result.script ??= script;
+					}
 				}
 				break;
 			}
 			case 'style': {
 				const src = attrs.get('src');
-				const module = attrs.get('module');
+				// the component has no module of a block that is dropped
+				const module = isEmpty ? undefined : attrs.get('module');
 				const moduleName = module && parseAttr(module);
 				result.styles.push({
 					...block,
@@ -102,8 +123,30 @@ export function parse(source: string): VueFormatResult {
 				break;
 		}
 	}
-	result.vapor = scriptSetupVapor || templateVapor;
+	result.vapor = vapor;
+	// A component without a script is the one of an empty script, which is read in its place, so that code can be written
+	// in it. Beside another script, an empty one is no part of the component: with an empty `<script setup>`, the template
+	// does not see the bindings of `<script>`. A Vapor component is the exception, as it has to have a `<script setup>`.
+	if (!result.scriptSetup && (!result.script || vapor)) {
+		result.scriptSetup = emptyScriptSetups.pop();
+	}
+	if (!result.scriptSetup && !result.script) {
+		result.script = emptyScripts.pop();
+	}
+	result.droppedScripts = [
+		...emptyScripts.map(script => toDroppedScript(script, false)),
+		...emptyScriptSetups.map(scriptSetup => toDroppedScript(scriptSetup, true)),
+	];
 	return result;
+}
+
+function toDroppedScript({ content, offset, lang, element }: VueFormatBlock, setup: boolean): VueFormatDroppedScript {
+	return { content, offset, lang, element, setup };
+}
+
+/** Whether `@vue/compiler-sfc` drops a block (its `ignoreEmpty`): one that holds only blanks and names no file. */
+function isDroppedEmptyBlock(tag: string, block: VueFormatBlock, attrs: ReadonlyMap<string, unknown>) {
+	return tag !== 'template' && !block.content.trim() && !attrs.has('src');
 }
 
 const defaultLangs: Record<string, string> = {
