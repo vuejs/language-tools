@@ -19,7 +19,8 @@ const app = '<template>\n\t<div v-></div>\n\t<\n</template>\n<script setup lang=
 
 after(() => {
 	for (const directory of directories) {
-		fs.rmSync(directory, { recursive: true, force: true });
+		// Windows does not remove the directory of a mapper that still runs
+		fs.rmSync(directory, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 	}
 });
 

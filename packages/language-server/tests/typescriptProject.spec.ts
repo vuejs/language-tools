@@ -19,9 +19,15 @@ before(async () => {
 	resolver = await connectTypeScriptProjectResolver(pipe, typescriptPackageJsonPath);
 });
 
+/** Directories with a mapper package, which Windows does not remove while the server runs the mapper in it. */
+const mapperDirectories: string[] = [];
+
 after(() => {
 	resolver?.dispose();
 	server?.close();
+	for (const directory of mapperDirectories) {
+		fs.rmSync(directory, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+	}
 });
 
 /** A workspace file name in the form the language server passes. */
@@ -214,6 +220,7 @@ test('a closed file resolves again when asked later', async () => {
 
 test('the extensions of entries without them are found on the files of the project, also on those never asked for', async () => {
 	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'package-extensions-'));
+	mapperDirectories.push(dir);
 	const found: string[] = [];
 	const { pipe } = await server.request<{ pipe: string }>('custom/initializeAPISession', {});
 	const resolver = await connectTypeScriptProjectResolver(
@@ -248,6 +255,5 @@ test('the extensions of entries without them are found on the files of the proje
 	}
 	finally {
 		resolver.dispose();
-		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
