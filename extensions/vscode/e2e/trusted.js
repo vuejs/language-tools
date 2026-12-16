@@ -69,7 +69,7 @@ exports.run = async () => {
 			);
 		}],
 		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
-			const renameDoc = await openDocument('rename.vue');
+			const renameDoc = await openDocument('rename/rename.vue');
 			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [
 				'3:6 total',
 				'7:9 size="total"',

@@ -27,8 +27,8 @@ exports.run = async () => {
 	console.log('  a rename from a TypeScript file reaches the shorthands of a .vue file that is not open');
 	const { volarLabs } = await vscode.extensions.getExtension(extensionId).activate();
 	assert.strictEqual(volarLabs.languageClients.length, 0, 'expected no Vue language server before a .vue file is open');
-	const other = await openDocument('other.ts');
-	await expectRename(other, new vscode.Position(0, 13), 'total', 'rename.vue', [
+	const state = await openDocument('rename/state.ts');
+	await expectRename(state, new vscode.Position(0, 13), 'total', 'rename.vue', [
 		'2:9 total',
 		'8:5 count="total"',
 		'8:16 count: total',
