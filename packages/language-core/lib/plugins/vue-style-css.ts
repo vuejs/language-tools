@@ -4,11 +4,14 @@ const plugin: VueLanguagePlugin = () => {
 	return {
 		version: 2.2,
 
-		compileSFCStyle(_lang, style) {
+		compileSFCStyle(lang, style) {
+			// what the style language reads as a comment
+			const source = blankComments(style, lineCommentLangs.has(lang));
 			return {
-				imports: [...parseCssImports(style)],
-				bindings: [...parseCssBindings(style)],
-				classNames: [...parseCssClassNames(style)],
+				imports: [...parseCssImports(source)],
+				// the Vue compiler drops `//` lines in every style language
+				bindings: [...parseCssBindings(blankComments(style, true))],
+				classNames: [...parseCssClassNames(source)],
 			};
 		},
 	};
@@ -16,22 +19,19 @@ const plugin: VueLanguagePlugin = () => {
 
 export default plugin;
 
-const cssImportRE = /\/\*[\s\S]*?\*\/|(?<=@import\s+url\()(["']?).*?\1(?=\))|(?<=@import\b\s*)(["']).*?\2/g;
+const lineCommentLangs = new Set(['scss', 'sass', 'less', 'stylus', 'styl']);
+const cssImportRE = /(?<=@import\s+url\()(["']?).*?\1(?=\))|(?<=@import\b\s*)(["']).*?\2/g;
 const cssBindingRE = /\bv-bind\s*\(/g;
 const cssClassNameRE = /\.[a-z_][-\w]*(?=[\s.,+~>:#)[{])/gi;
-const commentRE = /(?<=\/\*)[\s\S]*?(?=\*\/)|(?<=\/\/)[\s\S]*?(?=\n)/g;
 const fragmentRE = /(?<={)[^{]*(?=(?<!\\);)/g;
 
 function* parseCssImports(css: string) {
 	for (const match of css.matchAll(cssImportRE)) {
-		if (!match[0].startsWith('/*')) {
-			yield trimQuotes(match[0], match.index);
-		}
+		yield trimQuotes(match[0], match.index);
 	}
 }
 
 function* parseCssBindings(css: string) {
-	css = fillBlank(css, commentRE);
 	for (const match of css.matchAll(cssBindingRE)) {
 		const start = match.index + match[0].length;
 		const end = lexBinding(css, start);
@@ -90,10 +90,79 @@ function lexBinding(content: string, start: number) {
 }
 
 function* parseCssClassNames(css: string) {
-	css = fillBlank(css, commentRE, fragmentRE);
+	css = fillBlank(css, fragmentRE);
 	for (const match of css.matchAll(cssClassNameRE)) {
 		yield { text: match[0], offset: match.index };
 	}
+}
+
+// Replaces comments with spaces, keeping offsets. Strings and unquoted `url()` hold no comments.
+// https://github.com/vuejs/core/blob/main/packages/compiler-sfc/src/style/cssVars.ts (stripComments)
+function blankComments(css: string, lineComments: boolean) {
+	let out = '';
+	let last = 0;
+	let i = 0;
+	while (i < css.length) {
+		const char = css[i]!;
+		if (char === '/' && (css[i + 1] === '*' || lineComments && css[i + 1] === '/')) {
+			let end: number;
+			if (css[i + 1] === '*') {
+				end = css.indexOf('*/', i + 2);
+				end = end === -1 ? css.length : end + 2;
+			}
+			else {
+				end = i + 2;
+				while (end < css.length && css[end] !== '\n' && css[end] !== '\r') {
+					end++;
+				}
+			}
+			out += css.slice(last, i) + css.slice(i, end).replace(/[^\r\n]/g, ' ');
+			i = last = end;
+		}
+		else if (char === '"' || char === "'") {
+			i = skipString(css, i + 1, char);
+		}
+		else if (char === '\\') {
+			i += 2;
+		}
+		else if (char === '(' && /(?<![\w\\-])url$/i.test(css.slice(Math.max(0, i - 4), i))) {
+			i = skipUrl(css, i + 1);
+		}
+		else {
+			i++;
+		}
+	}
+	return out + css.slice(last);
+}
+
+function skipString(css: string, i: number, quote: string) {
+	while (i < css.length) {
+		const char = css[i];
+		if (char === quote) {
+			return i + 1;
+		}
+		if (char === '\n' || char === '\r') {
+			return i;
+		}
+		i += char === '\\' ? 2 : 1;
+	}
+	return i;
+}
+
+function skipUrl(css: string, i: number) {
+	while (css[i] === ' ' || css[i] === '\t' || css[i] === '\n' || css[i] === '\r' || css[i] === '\f') {
+		i++;
+	}
+	if (css[i] === '"' || css[i] === "'") {
+		return i;
+	}
+	while (i < css.length) {
+		if (css[i] === ')') {
+			return i + 1;
+		}
+		i += css[i] === '\\' ? 2 : 1;
+	}
+	return i;
 }
 
 function fillBlank(css: string, ...patterns: RegExp[]) {
