@@ -35,7 +35,7 @@ export function* generateInterpolation(
 		features: features.features & ~completionFeatures,
 	};
 
-	const { references, hasError, endsOpen, repair, missingNames } = ctx.getExpression(block, start, code);
+	const { references, hasError, repair, missingNames } = ctx.getExpression(block, start, code);
 	const expression = { content: code };
 	const rewrite = createSourceRewrite<Source, { data: TsCodeData }>(expression);
 	for (const [omitStart, omitEnd] of omit) {
@@ -44,18 +44,6 @@ export function* generateInterpolation(
 	// the code that TypeScript does not take into the expression is not written
 	if (repair && repair.end < code.length) {
 		rewrite.replace(repair.end, code.length, '');
-	}
-	// a comment that the code ends in ends first, before the code of a name missing at the end: a segment of its own,
-	// as no segment may start where the empty name of a missing reference at the end does
-	if (endsOpen) {
-		const end = start + code.length;
-		rewrite.writer(0).insertBefore(code.length, {
-			source: block,
-			start: end,
-			end,
-			data: { features: 0 },
-			text: endsOpen,
-		});
 	}
 
 	for (const reference of references) {

@@ -65,7 +65,12 @@ export function repairExpression(
 	// TypeScript takes the code up to the end of its nodes; what follows, out of trivia, is surplus
 	const takenEnd = Math.min(Math.max(codeStart, ...contents.map(node => node.end)), codeEnd) - codeStart;
 	const surplus = ts.skipTrivia(code, takenEnd) < code.length;
-	const end = surplus ? takenEnd : code.length;
+	// a comment that the code ends in, with no line break or `*/` after it, would take the code after it: it is not
+	// written either
+	const comment = ts.getLeadingCommentRanges(code, takenEnd)?.at(-1);
+	const openComment = comment?.end === code.length
+		&& (comment.kind === ts.SyntaxKind.SingleLineCommentTrivia || !code.slice(comment.pos + 2).endsWith(`*/`));
+	const end = surplus ? takenEnd : openComment ? comment.pos : code.length;
 
 	const closers: string[] = [];
 	let closerReport: keyof typeof reports | undefined;
@@ -117,14 +122,16 @@ export function repairExpression(
 		}
 	};
 	contents.forEach(visit);
-	if (!fixable || (!surplus && !closers.length)) {
+	if (!fixable || (end === code.length && !closers.length)) {
 		return { missingNames };
 	}
 	const report = missingNames.length
 		? undefined
 		: surplus
 		? { ...reports[';'], at: ts.skipTrivia(code, end) }
-		: { ...reports[closerReport!], at: code.length };
+		: closerReport
+		? { ...reports[closerReport], at: end }
+		: undefined;
 	return { missingNames, repair: { end, closers, report } };
 }
 
