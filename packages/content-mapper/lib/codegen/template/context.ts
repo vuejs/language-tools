@@ -317,7 +317,7 @@ export function createTemplateCodegenContext(
 		// The completion of a member lists the members of the scope whatever its name, so an edge of an identifier can map
 		// beside `constructor`, which resolves on any object without being listed. An identifier that is written otherwise
 		// than its name, like `v-my-dir`, has only its end. A missing name is being typed anywhere in the blanks before it,
-		// whose offsets all map to one member.
+		// whose offsets all map to one member: that of the first identifier, so that they add no code, or one of their own.
 		const missing: TsCode[] = [];
 		for (const [{ block, blanks }, features] of completionMembers) {
 			for (const offset of blanks ?? []) {
@@ -333,11 +333,17 @@ export function createTemplateCodegenContext(
 				typed.push(
 					`typeof ${names.scope}.${first}`,
 					mapped(name.slice(first.length), block, offset + first.length, features!),
+					...missing.splice(0),
 					`,`,
 				);
 			}
 			else {
-				ends.push(`${names.scope}.constructor`, mapped(``, block, offset + sourceName.length, features!), `,`);
+				ends.push(
+					`${names.scope}.constructor`,
+					mapped(``, block, offset + sourceName.length, features!),
+					...missing.splice(0),
+					`,`,
+				);
 			}
 			starts.push(`${names.scope}.`, mapped(``, block, offset, features!), `constructor,`);
 		}

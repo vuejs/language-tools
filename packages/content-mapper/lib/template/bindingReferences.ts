@@ -2,7 +2,7 @@ import { isGloballyAllowed, makeMap } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { collectBindingNames } from '../script/bindingPatterns';
 import type { TypeScript } from '../types';
-import { getNodeText } from '../typescript/nodes';
+import { getMissingItems, getNodeText } from '../typescript/nodes';
 import { forEachNode } from '../typescript/typescriptAST';
 
 /** The scopes of the locals that template expressions declare around the identifiers they reference. */
@@ -28,11 +28,11 @@ export interface DeclarationItem {
 	isNewOperand: boolean;
 }
 
-/** The end of the statements of a block, where the next one starts. */
-export interface StatementsEnd {
-	block: ts.Block;
-	/** Before the blanks and comments up to the end of the block. */
-	end: number;
+/** A place where the statements of a block may go on, or where an argument or array element is missing. */
+export interface MissingItem {
+	list: ts.Block | ts.CallExpression | ts.NewExpression | ts.ArrayLiteralExpression;
+	/** Before the blanks and comments up to the next token. */
+	pos: number;
 }
 
 export function* forEachDeclarations(
@@ -42,7 +42,7 @@ export function* forEachDeclarations(
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
 	inNarrowing: boolean,
-): Generator<DeclarationItem | StatementsEnd> {
+): Generator<DeclarationItem | MissingItem> {
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -77,9 +77,7 @@ export function* forEachDeclarations(
 				yield* forEachDeclarationsInTypeNode(ts, typeArg, ast, ctx, scope);
 			}
 		}
-		for (const arg of node.arguments) {
-			yield* forEachDeclarations(ts, arg, ast, ctx, scope, inNarrowing);
-		}
+		yield* forEachDeclarationsInList(ts, node, node.arguments, ast, ctx, scope, inNarrowing);
 	}
 	else if (ts.isNewExpression(node)) {
 		if (ts.isIdentifier(node.expression)) {
@@ -100,8 +98,8 @@ export function* forEachDeclarations(
 				yield* forEachDeclarationsInTypeNode(ts, typeArg, ast, ctx, scope);
 			}
 		}
-		for (const arg of node.arguments ?? []) {
-			yield* forEachDeclarations(ts, arg, ast, ctx, scope, inNarrowing);
+		if (node.arguments) {
+			yield* forEachDeclarationsInList(ts, node, node.arguments, ast, ctx, scope, inNarrowing);
 		}
 	}
 	else if (ts.isTaggedTemplateExpression(node)) {
@@ -256,7 +254,7 @@ export function* forEachDeclarations(
 		}
 		const last = node.statements.at(-1);
 		if (!last || ast.text[last.end - 1] === ';') {
-			yield { block: node, end: node.statements.end };
+			yield { list: node, pos: node.statements.end };
 		}
 		scope.end();
 	}
@@ -385,6 +383,9 @@ export function* forEachDeclarations(
 			yield* forEachDeclarations(ts, statement, ast, ctx, scope, inNarrowing);
 		}
 	}
+	else if (ts.isArrayLiteralExpression(node)) {
+		yield* forEachDeclarationsInList(ts, node, node.elements, ast, ctx, scope, false);
+	}
 	else if (ts.isExpressionStatement(node)) {
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, inNarrowing);
 	}
@@ -395,14 +396,31 @@ export function* forEachDeclarations(
 	}
 }
 
+function* forEachDeclarationsInList(
+	ts: TypeScript,
+	list: ts.CallExpression | ts.NewExpression | ts.ArrayLiteralExpression,
+	items: ts.NodeArray<ts.Expression>,
+	ast: ts.SourceFile,
+	ctx: ExpressionScopes,
+	scope: ExpressionScope,
+	inNarrowing: boolean,
+): Generator<DeclarationItem | MissingItem> {
+	for (const item of items) {
+		yield* forEachDeclarations(ts, item, ast, ctx, scope, inNarrowing);
+	}
+	for (const { pos } of getMissingItems(ts, ast, items)) {
+		yield { list, pos };
+	}
+}
+
 function* forEachNarrowedBy(
 	ts: TypeScript,
 	condition: ts.Expression | undefined,
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-	body: () => Generator<DeclarationItem | StatementsEnd>,
-): Generator<DeclarationItem | StatementsEnd> {
+	body: () => Generator<DeclarationItem | MissingItem>,
+): Generator<DeclarationItem | MissingItem> {
 	// The condition's declarations come first (narrowing positions), then the body.
 	if (condition) {
 		yield* forEachDeclarations(ts, condition, ast, ctx, scope, true);
@@ -429,7 +447,7 @@ function* forEachDeclarationsInAssignmentTarget(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | StatementsEnd> {
+): Generator<DeclarationItem | MissingItem> {
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -497,7 +515,7 @@ function* forEachDeclarationsInBinding(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | StatementsEnd> {
+): Generator<DeclarationItem | MissingItem> {
 	if ('propertyName' in node && node.propertyName && ts.isComputedPropertyName(node.propertyName)) {
 		yield* forEachDeclarations(ts, node.propertyName.expression, ast, ctx, scope, true);
 	}
@@ -523,7 +541,7 @@ function* forEachDeclarationsInFunction(
 		| ts.ConstructorDeclaration,
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
-): Generator<DeclarationItem | StatementsEnd> {
+): Generator<DeclarationItem | MissingItem> {
 	const scope = ctx.scope();
 	if (ts.isFunctionExpression(node) && node.name) {
 		scope.declare(getNodeText(node.name, ast));
@@ -554,7 +572,7 @@ function* forEachDeclarationsInClass(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | StatementsEnd> {
+): Generator<DeclarationItem | MissingItem> {
 	for (const typeParam of node.typeParameters ?? []) {
 		yield* forEachDeclarationsInTypeNode(ts, typeParam, ast, ctx, scope);
 	}
@@ -621,7 +639,7 @@ function* forEachDeclarationsInTypeNode(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | StatementsEnd> {
+): Generator<DeclarationItem | MissingItem> {
 	if (ts.isTypeQueryNode(node)) {
 		let id = node.exprName;
 		while (!ts.isIdentifier(id)) {

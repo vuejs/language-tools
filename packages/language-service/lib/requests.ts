@@ -34,7 +34,10 @@ export interface ObjectLiteralKey {
 	optional: boolean;
 }
 
-/** What a missing property value may be: the text of a string, the code of a number or bigint, or the name of an enum. */
+/**
+ * What a missing argument, array element or property value may be: the text of a string, the code of a number or bigint,
+ * or the name of an enum.
+ */
 export interface ExpectedValue {
 	kind: 'string' | 'number' | 'enum';
 	text: string;
@@ -84,8 +87,8 @@ export interface Requests {
 		position: number,
 	): Response<ObjectLiteralKey[]>;
 	/**
-	 * The literals, and the enums of the enum members, of the type that the object literal expects of the
-	 * property value that is missing at `position` of `fileName`'s source text, right after the `:` before it.
+	 * The literals, and the enums of the enum members, of the type that the code expects of the argument, array
+	 * element or property value that is missing at `position` of `fileName`'s source text, right after the token before it.
 	 */
 	getExpectedValues(
 		fileName: string,

@@ -58,7 +58,7 @@ export interface TemplateReference {
 	isNewOperand: boolean;
 	/**
 	 * A local of the expression or of a block scope around it, or a global: the code reads the name as is. The name
-	 * of a statement that the code may go on with is empty: the code is as written there.
+	 * of a statement, argument or array element that the code may go on with is empty: the code is as written there.
 	 */
 	local: boolean;
 	/** A member of the nearest block scope. */
@@ -67,7 +67,7 @@ export interface TemplateReference {
 	expressionLocals?: string[];
 	/** The body whose statement the reference starts, a statement of its own: an inline handler or a function. */
 	statementStart?: 'handler' | 'function' | 'async function';
-	/** Whether the name is missing where the value of a property is. */
+	/** Whether the name is missing where an argument, an array element or the value of a property is. */
 	isMissingValue?: boolean;
 }
 
@@ -429,9 +429,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		let operands: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (const item of forEachDeclarations(ts, ast, ast, ctx, scope, inNarrowing)) {
-			if ('block' in item) {
-				const offset = item.end - prefix.length;
-				const end = Math.min(ts.skipTrivia(ast.text, item.end) - prefix.length, cut);
+			if ('list' in item) {
+				const offset = item.pos - prefix.length;
+				const end = Math.min(ts.skipTrivia(ast.text, item.pos) - prefix.length, cut);
 				if (offset > end) {
 					continue;
 				}
@@ -444,7 +444,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					isNewOperand: false,
 					local: true,
 					member: recordMissing(offset, end),
-					statementStart: getStatementBody(ts, item.block, isHandler),
+					...ts.isBlock(item.list)
+						? { statementStart: getStatementBody(ts, item.list, isHandler) }
+						: { isMissingValue: true },
 				});
 				addExpressionLocals(references.at(-1)!, depth);
 				continue;

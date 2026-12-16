@@ -52,7 +52,7 @@ export function* generateInterpolation(
 		if (member && !omitted) {
 			ctx.setMemberFeatures(block, start + offset, memberFeatures);
 		}
-		// the code is as written where a statement may go on
+		// the code is as written where a statement, an argument or an array element may go on
 		if (local && (!member || !name)) {
 			continue;
 		}

@@ -393,11 +393,12 @@ for (
 	] as const
 ) {
 	test(`Auto import of the TypeScript language server leaves the template of a file ${name} as it is`, async () => {
-		const content = `${script}<template>{{ String() }}</template>\n`;
+		// after a whole argument, where TypeScript lists what it can import
+		const content = `${script}<template>{{ String('' ) }}</template>\n`;
 		const item = (await requestCompletionListToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
-			content.replace('()', '(|)'),
+			content.replace(`'' `, `'' |`),
 		)).find(item => item.label === 'computed');
 		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
 		assert.deepStrictEqual(item?.additionalTextEdits?.map(edit => document.offsetAt(edit.range.start)), offsets);
@@ -1028,6 +1029,7 @@ test('Template expression completion in a pug template', async () => {
 const unused = 1;
 const list = [{ id: 1 }];
 function cfg(o: { alpha: number }) { return o; }
+function lit(o: 'x') { return o; }
 </script>
 `;
 	const complete = async (template: string) =>
@@ -1050,6 +1052,8 @@ function cfg(o: { alpha: number }) { return o; }
 			['ul\n  li(v-for="(item, idx) in list")\n    b {{ i| }}', ['typeof', 'item', 'idx', 'unused']],
 			['Child(v-slot="{ row }") {{ r| }}', ['typeof', 'row', 'unused']],
 			['p {{ cfg({ al| }) }}', ['alpha', 'unused']],
+			['p {{ lit(|) }}', [`'x'`, 'typeof', 'unused']],
+			['p(:title=lit(|))', [`'x'`, 'typeof', 'unused']],
 			['p(:style="{ col| }")', ['color?', 'unused']],
 			// the body of a mixin is in the scope of its first call
 			['mixin row\n  b {{ i| }}\nul\n  li(v-for="item in list")\n    +row\n+row', ['typeof', 'item', 'unused']],
@@ -1167,6 +1171,102 @@ const opts = (a: { p?: U; q?: Color; r?: 'it\\'s' | 'say "a"'; s?: string; t?: 1
 	)).items;
 	assert.deepStrictEqual(items.filter(item => item.preselect).map(item => item.label), ['Color']);
 });
+
+// TypeScript answers from the member of the template scope at an empty place, as where a name is being typed; the values
+// that the type offers there come from the Vue language server.
+for (
+	const [lang, script, cases] of [
+		[
+			'ts',
+			`
+<script setup lang="ts">
+enum Color { Red }
+type U = 'x' | 'y';
+const lit = (a?: U, b?: 1 | 2) => a;
+const enm = (a: Color) => a;
+const str = (a: string) => a;
+const over = (() => {}) as { (a: 'o1'): void; (a: 'o2', b: 'p2'): void };
+const gen = <T extends { k1: 1; k2: 2 }, K extends keyof T>(o: T, k: K) => o[k];
+const rest = (...a: U[]) => a;
+const three = (a: 'a', b: 'b', c: 'c') => a;
+const arr = (a: U[] | 'all') => a;
+const tup = (a: ['t1', ...('t2' | 't3')[]]) => a;
+const iter = (a: Iterable<U> | U[]) => a;
+class Cls { constructor(a: U) {} }
+const two = ['a', 'b'] as ['a', 'b'];
+const unused = 1;
+const emit = defineEmits<{ (e: 'save', id: 'i1' | 'i2'): void; (e: 'close'): void }>();
+</script>
+`,
+			[
+				['{{ lit(|) }}', [`'x'`, `'y'`]],
+				['{{ lit( \n\t| /* a */ ) }}', [`'x'`, `'y'`]],
+				[`{{ lit('x', |) }}`, ['1', '2']],
+				['{{ lit(|, 1) }}', [`'x'`, `'y'`]],
+				[`<p :title='lit(|)'></p>`, ['"x"', '"y"']],
+				['{{ enm(|) }}', []],
+				['{{ str(|) }}', []],
+				['{{ over(|) }}', [`'o1'`, `'o2'`]],
+				[`{{ over('o2', |) }}`, [`'p2'`]],
+				['{{ gen({ k1: 1, k2: 2 }, |) }}', [`'k1'`, `'k2'`]],
+				[`{{ rest('x', |, 'y') }}`, [`'x'`, `'y'`]],
+				['{{ three(...two, |) }}', [`'c'`]],
+				['{{ new Cls(|) }}', [`'x'`, `'y'`]],
+				['{{ arr(|) }}', [`'all'`]],
+				['{{ arr([|]) }}', [`'x'`, `'y'`]],
+				[`{{ arr([|, 'x']) }}`, [`'x'`, `'y'`]],
+				['{{ tup([|]) }}', [`'t1'`]],
+				[`{{ tup(['t1', 't2', |]) }}`, [`'t2'`, `'t3'`]],
+				['{{ iter([|]) }}', [`'x'`, `'y'`]],
+				['<p @click="$emit(|)"></p>', [`'close'`, `'save'`]],
+				[`<p @click="() => emit('save', |)"></p>`, [`'i1'`, `'i2'`]],
+				['<Comp @change="emit(|)" />', [`'close'`, `'save'`]],
+				// the block scope of the `v-for` has no other member
+				['<p v-for="i in 2" :class="[|]"></p>', []],
+			],
+		],
+		[
+			'js',
+			`
+<script setup>
+/** @param {('x' | 'y')[]} a */
+const arr = a => a;
+const unused = 1;
+const emit = defineEmits(['save', 'close']);
+</script>
+`,
+			[
+				['{{ arr([|]) }}', [`'x'`, `'y'`]],
+				['<p @click="$emit(|)"></p>', [`'close'`, `'save'`]],
+			],
+		],
+	] as const
+) {
+	for (const [template, values] of cases) {
+		test(`Empty place of a list in a template expression in ${lang}: ${template}`, async () => {
+			// the script is after the template, whose `|` is the cursor
+			const content = `<template>${template}</template>${script}`;
+			const tsLabels = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+				// in a JavaScript file, TypeScript also lists each word of the file as text
+				.filter(item => item.kind !== 1 satisfies typeof CompletionItemKind.Text)
+				.map(item => item.label);
+			const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+			assert.deepStrictEqual(
+				items.filter(item => item.kind === 12 satisfies typeof CompletionItemKind.Value).map(item => item.label).sort(),
+				values,
+			);
+			const labels = [...tsLabels, ...items.map(item => item.label)];
+			assert.deepStrictEqual(
+				labels.filter((label, i) => label.startsWith('__VLS_') || labels.indexOf(label) !== i),
+				[],
+			);
+			assert.deepStrictEqual(
+				['$attrs', 'unused', 'true', 'window'].filter(label => labels.includes(label)),
+				['$attrs', 'unused', 'true'],
+			);
+		});
+	}
+}
 
 test('No keywords outside identifier starts in template expressions', async () => {
 	for (
