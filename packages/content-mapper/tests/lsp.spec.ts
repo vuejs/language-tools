@@ -40,6 +40,7 @@ const dynamicArgument = new LspDocument(path.join(workspace, 'DynamicArgument.vu
 const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
 const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vue'));
 const blankInterpolation = new LspDocument(path.join(workspace, 'BlankInterpolation.vue'));
+const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -76,7 +77,33 @@ const documents = [
 	vForSource,
 	blankExpression,
 	blankInterpolation,
+	unfinishedExpression,
 ];
+
+// TypeScript reports what an expression being typed misses at the code after it, which maps to the end of the
+// expression: not to the start of the file, nor to the name of the attribute.
+test('an expression that does not parse reports where it ends', async () => {
+	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: unfinishedExpression.uri },
+	});
+	assert.deepStrictEqual(
+		report.items.map(diagnostic => `${unfinishedExpression.describe(diagnostic.range)}: ${diagnostic.code}`).sort(),
+		[
+			'10:14 bar: 2349',
+			'10:18 : 1005',
+			'11:11 item: 6133',
+			'11:23 : 1003',
+			'12:16 bar: 2349',
+			'12:20 : 1005',
+			'5:12 : 1003',
+			'6:11 bar: 2349',
+			'6:16 : 1005',
+			'7:9 : 1137',
+			'8:12 : 1002',
+			'9:16 : 1003',
+		],
+	);
+});
 
 let server: LspServer;
 

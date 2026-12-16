@@ -38,10 +38,8 @@ export function* generateVFor(
 			source.content,
 			source.loc.start.offset,
 			`(`,
-			`)`,
+			`))${endOfLine}`,
 		);
-		yield `)`;
-		yield endOfLine;
 	}
 
 	ctx.enterBlockScope(node);

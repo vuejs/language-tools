@@ -35,6 +35,7 @@ export function* generateVIf(
 
 		if (branch.condition?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			const { content, loc } = branch.condition;
+			const blockStart = ` {${newLine}`;
 			const codes = [...generateInterpolation(
 				options,
 				ctx,
@@ -43,20 +44,25 @@ export function* generateVIf(
 				content,
 				loc.start.offset,
 				`(`,
-				`)`,
+				`)${blockStart}`,
 			)];
 			yield* codes;
-			const { references } = ctx.getExpression(options.template, loc.start.offset, content);
-			ctx.addCondition(
-				codeToString(codes as TsPiece[]),
-				narrowsPropertyAccess(options, content, references),
-				references.filter(reference => readsByName(options, reference)).map(({ name }) => name),
-			);
-			addedBlockCondition = true;
-			yield ` `;
+			const { references, hasError } = ctx.getExpression(options.template, loc.start.offset, content);
+			// a condition that does not parse narrows nothing, and a copy of it would repeat its syntax errors
+			if (!hasError) {
+				const code = codeToString(codes as TsPiece[]);
+				ctx.addCondition(
+					code.slice(0, code.length - blockStart.length),
+					narrowsPropertyAccess(options, content, references),
+					references.filter(reference => readsByName(options, reference)).map(({ name }) => name),
+				);
+				addedBlockCondition = true;
+			}
+		}
+		else {
+			yield `{${newLine}`;
 		}
 
-		yield `{${newLine}`;
 		for (const child of branch.children) {
 			yield* generateTemplateChild(options, ctx, child, i !== 0, true);
 		}

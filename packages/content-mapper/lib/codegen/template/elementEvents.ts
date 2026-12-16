@@ -250,6 +250,8 @@ export function* generateEventExpression(
 	if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		const ast = getTypeScriptAST(options.typescript, options.template, prop.exp.content);
 		const isCompound = isCompoundExpression(options.typescript, ast);
+		// the code of a single expression returns
+		const returns = isCompound && isSingleExpression(options.typescript, ast);
 		const interpolation = generateInterpolation(
 			options,
 			ctx,
@@ -257,8 +259,8 @@ export function* generateEventExpression(
 			{ features: scriptFeatures },
 			prop.exp.content,
 			prop.exp.loc.start.offset,
-			isCompound ? `` : `(`,
-			isCompound ? `` : `)`,
+			returns ? `return (` : isCompound ? `` : `(`,
+			returns ? `)${endOfLine}` : isCompound ? endOfLine : `)`,
 		);
 
 		if (isCompound) {
@@ -271,20 +273,10 @@ export function* generateEventExpression(
 			yield `void $event${endOfLine}`;
 
 			yield* ctx.generateConditionGuards();
-			// the code of a single expression returns
 			const { ends, starts } = ctx.exitBlockScope();
 			yield* ends;
 			yield* starts;
-
-			if (isSingleExpression(options.typescript, ast)) {
-				yield `return (`;
-				yield* codes;
-				yield `)`;
-			}
-			else {
-				yield* codes;
-			}
-			yield endOfLine;
+			yield* codes;
 			yield `}`;
 		}
 		else {

@@ -65,6 +65,8 @@ export interface TemplateReference {
 export interface TemplateExpression {
 	code: string;
 	references: TemplateReference[];
+	/** The code does not parse as the code generation writes it, like `foo.` or `foo(` being typed. */
+	hasError: boolean;
 }
 
 export interface TemplateScopeMember {
@@ -324,6 +326,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	 * `isWriteBack`: the code generation assigns to the expression, like the update of a `v-model`.
 	 * `inNarrowing`: the expression is a narrowing position, like the condition of a `v-if`.
 	 * `isEndTag`: the expression repeats the start tag at the end tag, and the start tag reports the context accesses.
+	 * `isBlankValid`: code of blanks is no error, as the code generation completes it (an interpolation of blanks).
 	 */
 	function visitInterpolation(
 		block: IRBlock,
@@ -331,10 +334,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		start: number,
 		prefix = '',
 		suffix = '',
-		{ isWriteBack = false, inNarrowing = false, isEndTag = false } = {},
+		{ isWriteBack = false, inNarrowing = false, isEndTag = false, isBlankValid = false } = {},
 	) {
 		const references: TemplateReference[] = [];
-		addExpression(block, start, { code, references });
+		const expression: TemplateExpression = { code, references, hasError: false };
+		addExpression(block, start, expression);
 		if (identifierRE.test(code)) {
 			const local = shouldIdentifierSkipped(ctx, code);
 			references.push({
@@ -360,6 +364,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		const scope = ctx.scope();
 		const ast = getTypeScriptAST(ts, block, prefix + code + suffix);
+		expression.hasError = (!isBlankValid || !!code.trim())
+			&& ast.statements.some(statement => statement.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
 		let operands: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (
@@ -449,7 +455,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			local: shouldIdentifierSkipped(ctx, name),
 			member: false,
 		};
-		addExpression(block, start, { code: name, references: [reference] });
+		addExpression(block, start, { code: name, references: [reference], hasError: false });
 		if (setupConsts.has(name) || reference.local || setupRefs.has(name)) {
 			return;
 		}
@@ -545,7 +551,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		else if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {
 			const [content, start] = parseInterpolationNode(node, template.content);
-			visitInterpolation(template, content, start, `(`, `);\n`);
+			visitInterpolation(template, content, start, `(`, `);\n`, { isBlankValid: true });
 		}
 		else if (node.type === CompilerDOM.NodeTypes.IF) {
 			for (let i = 0; i < node.branches.length; i++) {
