@@ -92,9 +92,6 @@ export function create(
 
 			return {
 				async provideCompletionItems(document, position) {
-					if (document.languageId !== 'html') {
-						return;
-					}
 					const info = resolveEmbeddedCode(context, document.uri);
 					const template = info?.root.ir.template;
 					if (info?.code.id !== embeddedCodeIds.template || !template?.ast) {

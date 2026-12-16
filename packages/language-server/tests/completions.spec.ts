@@ -928,6 +928,68 @@ test('Object keys of an attribute value while typing a key', async () => {
 	}
 });
 
+test('Template expression completion in a pug template', async () => {
+	const script = `
+<script setup lang="ts">
+const unused = 1;
+const list = [{ id: 1 }];
+function cfg(o: { alpha: number }) { return o; }
+</script>
+`;
+	const complete = async (template: string) =>
+		(await requestCompletionListToVueServer(
+			'tsconfigPug/fixture.vue',
+			'vue',
+			`${script}<template lang="pug">\n${template}\n</template>`,
+		)).items.map(item => item.label);
+	for (
+		const [template, expected] of [
+			['p Hello {{ ty| }}', ['typeof', 'unused']],
+			['p a #[b {{ ty| }}] c', ['typeof', 'unused']],
+			['.foo\n  section\n    p {{ ty| }}', ['typeof', 'unused']],
+			['p.\n  a {{\n    ty|\n  }}', ['typeof', 'unused']],
+			['p(\n  id="a"\n  :title="ty|"\n)', ['typeof', 'unused']],
+			[`p(:title='ty|')`, ['typeof', 'unused']],
+			['p(:title=ty|)', ['typeof', 'unused']],
+			['p(@click="th|")', ['this', 'throw', 'unused']],
+			['p(@click="(evt) => ev|")', ['typeof', 'evt', 'unused']],
+			['ul\n  li(v-for="(item, idx) in list")\n    b {{ i| }}', ['typeof', 'item', 'idx', 'unused']],
+			['Child(v-slot="{ row }") {{ r| }}', ['typeof', 'row', 'unused']],
+			['p {{ cfg({ al| }) }}', ['alpha', 'unused']],
+			['p(:style="{ col| }")', ['color?', 'unused']],
+		] as const
+	) {
+		const labels = await complete(template);
+		assert.deepStrictEqual(expected.filter(label => !labels.includes(label)), [], template);
+	}
+	// the code of pug, which pug runs while it compiles the template, and what is no expression
+	for (
+		const template of [
+			'p= ty|',
+			'- ty|',
+			'if ty|\n  p a',
+			'p #{ty|}',
+			'p ty|',
+			'p(title="ty|")',
+			`p {{ 'ty|' }}`,
+			'p {{ list.ty| }}',
+		]
+	) {
+		const labels = await complete(template);
+		assert.deepStrictEqual(labels.filter(label => label === 'typeof' || label === 'unused'), [], template);
+	}
+	assert.strictEqual(
+		await applyCompletionItem(
+			'tsconfigPug/fixture.vue',
+			`${script}<template lang="pug">\np(\n  :title="testF|"\n)\n</template>`,
+			'testFn',
+		),
+		`${
+			script.replace('"ts">\n', `"ts">\nimport { testFn } from './functions';\n\n`)
+		}<template lang="pug">\np(\n  :title="testFn"\n)\n</template>`,
+	);
+});
+
 test('No keywords outside identifier starts in template expressions', async () => {
 	for (
 		const content of [
