@@ -15,6 +15,10 @@ const scriptCount = new vscode.Position(1, 7);
 const templateTag = new vscode.Position(5, 3);
 const templateCount = new vscode.Position(5, 10);
 const styleProperty = new vscode.Position(9, 6);
+const outlineExpected = JSON.stringify([
+	['script setup', ['render', ['title']]],
+	['template', ['p']],
+]);
 
 exports.run = async () => {
 	assert.ok(vscode.workspace.isTrusted, 'expected a trusted workspace (launch with --disable-workspace-trust)');
@@ -72,6 +76,41 @@ exports.run = async () => {
 			}
 			finally {
 				listener.dispose();
+			}
+		}],
+		// Both servers are asked for the outline of a .vue file; VS Code joins what they answer.
+		['the outline has the symbols of the script in its block, each once', async () => {
+			const outlineDoc = await openDocument('outline.vue');
+			const toOutline = symbol => [symbol.name, ...symbol.children.map(toOutline)];
+			let outline;
+			const start = Date.now();
+			do {
+				await sleep(200);
+				const symbols = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', outlineDoc.uri);
+				outline = JSON.stringify(symbols?.map(toOutline));
+			}
+			while (outline !== outlineExpected && Date.now() - start < serverTimeout);
+			assert.strictEqual(outline, outlineExpected);
+		}],
+		// Native Preview closes the tag, and the Vue extension, which has auto insertions of its own, must not.
+		['a JSX tag typed in a script is closed once, and one undo opens it again', async () => {
+			const jsxDoc = await openDocument('jsx.vue');
+			const editor = vscode.window.activeTextEditor;
+			const code = jsxDoc.lineAt(1).text.replace(';', '');
+			const end = new vscode.Position(1, code.length);
+			editor.selection = new vscode.Selection(end, end);
+			try {
+				await vscode.commands.executeCommand('type', { text: '>' });
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+				await waitFor(() => jsxDoc.lineAt(1).text.includes('</'), 10_000, () => 'the closing tag');
+				// time for a second answer
+				await sleep(2_000);
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}></div>;`);
+				await vscode.commands.executeCommand('undo');
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+			}
+			finally {
+				await vscode.commands.executeCommand('workbench.action.files.revert');
 			}
 		}],
 		// The Vue language server puts `js/ts.format` before `typescript.format`. VS Code adds defaults to both, which this

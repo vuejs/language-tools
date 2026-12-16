@@ -7,6 +7,8 @@ These tests start a real VS Code with this extension and check only what a VS Co
 - a request the editor sends gets an answer on each route: hover and definition from Native Preview, hover and completion from the Vue language server (that an answer comes back, not what it says);
 - `vue.action.restartServer` restarts the server;
 - `js/ts.format.*` settings win where the user set them, and `typescript.format.*` apply otherwise, although VS Code gives the defaults of both (formatting `format.vue` under each combination of `typescript.format.semicolons` and `js/ts.format.semicolons`);
+- the outline that VS Code joins from both servers has each symbol once, those of a script in its block;
+- a JSX tag typed in a script is closed once, although two extensions watch the typing, and one undo opens it again;
 - in Restricted Mode the extension activates for `.vue` files and starts no server.
 - with a TypeScript file open at startup, which starts Native Preview's server before this extension registers its content mappers, both servers still report.
 
