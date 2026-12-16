@@ -175,7 +175,7 @@ export function* generateGeneric(
 		yield mapped(generic.text, options.ir, generic.offset, { features: scriptFeatures });
 		// a line comment or an unterminated string in the attribute ends here
 		yield newLine;
-		if (!generic.text.trimEnd().endsWith(`,`)) {
+		if (!options.genericEndsWithComma) {
 			yield `,`;
 		}
 		for (const parameter of options.slots.generic) {

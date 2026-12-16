@@ -37,6 +37,8 @@ export interface ScriptCodegenOptions {
 	scriptSetupRanges: ScriptSetupRanges | undefined;
 	/** The type parameters of the component of `<script setup>`: those of its `generic` attribute, then those of the codegen plugins. */
 	typeParameters: readonly TypeParameter[];
+	/** Whether the last token of the `generic` attribute of `<script setup>` is a comma. */
+	genericEndsWithComma: boolean;
 	/** The names of the types that the code of the template declares. */
 	templateGeneratedTypes: ReadonlySet<string>;
 	/** The code of the template, in its scope. */

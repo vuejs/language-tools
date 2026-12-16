@@ -38,3 +38,34 @@ export function parseTypeParameters(ts: TypeScript, list: string): TypeParameter
 	}
 	return typeParameters;
 }
+
+/**
+ * Whether the last token of `list`, a type parameter list without its brackets, is a comma: a comma in a comment or
+ * in a string or template literal is not one.
+ */
+export function endsWithComma(ts: TypeScript, list: string): boolean {
+	const scanner = ts.createScanner(true, ts.LanguageVariant.Standard, list);
+	// the brace depths at which the open template literals continue
+	const templates: number[] = [];
+	let depth = 0;
+	let last = ts.SyntaxKind.Unknown;
+	for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFile; token = scanner.scan()) {
+		if (token === ts.SyntaxKind.CloseBraceToken && templates.at(-1) === depth) {
+			token = scanner.reScanTemplateToken(false);
+			if (token === ts.SyntaxKind.TemplateTail) {
+				templates.pop();
+			}
+		}
+		else if (token === ts.SyntaxKind.TemplateHead) {
+			templates.push(depth);
+		}
+		else if (token === ts.SyntaxKind.OpenBraceToken) {
+			depth++;
+		}
+		else if (token === ts.SyntaxKind.CloseBraceToken) {
+			depth--;
+		}
+		last = token;
+	}
+	return last === ts.SyntaxKind.CommaToken;
+}
