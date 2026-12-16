@@ -441,6 +441,21 @@ export function startServer() {
 					}
 					catch {}
 				},
+				async getEventDefinitions(fileName, elementPosition, position, name) {
+					try {
+						const tagOffset = await getComponentTagNameOffset(fileName, elementPosition);
+						const template = (await getVueScript(fileName))?.virtualCode.ir.template;
+						if (tagOffset !== undefined && template) {
+							return await (await connectTypeScriptApi()).getEventDefinitions(
+								fileName,
+								tagOffset,
+								template.offset + position,
+								name,
+							);
+						}
+					}
+					catch {}
+				},
 				async isRefAtPosition(fileName, position) {
 					try {
 						return await (await connectTypeScriptApi()).isRefAtOffset(fileName, position);

@@ -112,6 +112,17 @@ test('component tags lead to the component of the binding the template checks ag
 	assert.deepStrictEqual(await requestVueDefinitions('ParentCasing.vue', '<loading', 1), ['Child.vue 0:0-0:0']);
 });
 
+test('listeners lead to the events that TypeScript links no declaration to', async () => {
+	const definitions = (search: string) => requestVueDefinitions('ParentEvents.vue', search, search.indexOf('@') + 1);
+	assert.deepStrictEqual(await definitions('<EventsCall @foo-bar'), ['EventsCall.vue 2:5-2:13']);
+	assert.deepStrictEqual(await definitions('@two'), ['EventsCall.vue 3:13-3:18']);
+	assert.deepStrictEqual(await definitions('@unknown'), []);
+	assert.deepStrictEqual(await definitions('<EventsGeneric :value="1" @foo-bar'), ['EventsGeneric.vue 3:1-3:7']);
+	assert.deepStrictEqual(await definitions('<EventsRuntime @foo-bar'), ['EventsRuntime.vue 2:1-2:7']);
+	// the TypeScript language server gives this one
+	assert.deepStrictEqual(await definitions('<EventsProperty @foo-bar'), []);
+});
+
 /** The Vue language server's definitions at `search` + `delta` of a file in `hoverComponentMeta`, as it is on disk. */
 async function requestVueDefinitions(file: string, search: string, delta: number) {
 	const fileName = `${testWorkspacePath}/hoverComponentMeta/${file}`;
