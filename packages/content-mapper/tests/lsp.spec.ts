@@ -37,6 +37,7 @@ const folding = new LspDocument(path.join(workspace, 'Folding.vue'));
 const expose = new LspDocument(path.join(workspace, 'Expose.vue'));
 const generic = new LspDocument(path.join(workspace, 'Generic.vue'));
 const dynamicArgument = new LspDocument(path.join(workspace, 'DynamicArgument.vue'));
+const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -70,6 +71,7 @@ const documents = [
 	expose,
 	generic,
 	dynamicArgument,
+	vForSource,
 ];
 
 let server: LspServer;
@@ -584,4 +586,31 @@ test('the dynamic argument of v-bind completes as an expression', async () => {
 	});
 	const labels = (Array.isArray(completion) ? completion : completion?.items ?? []).map((item: any) => item.label);
 	assert.deepStrictEqual(labels, ['crew']);
+});
+
+// A `v-for` whose source is not written yet completes at the source, as an empty expression does, and its aliases are
+// in scope; `in` without the space after it is still the word being typed.
+test('the source of a v-for being written completes as an expression', async () => {
+	const labelsAt = async (search: string) => {
+		const completion: any = await server.request('textDocument/completion', {
+			textDocument: { uri: vForSource.uri },
+			position: vForSource.at(search, 0, search.length),
+		});
+		return (Array.isArray(completion) ? completion : completion?.items ?? []).map((item: any) => item.label);
+	};
+	for (const search of ['"item in ', '"(item, i) of ', '"{ length } in ']) {
+		assert.ok((await labelsAt(search)).includes('mission'), search);
+	}
+	assert.ok(!(await labelsAt('"item in"')).includes('mission'));
+});
+
+// The unwritten source is the one error of the directive: its aliases are declared for the children.
+test('a v-for without a source reports the source only', async () => {
+	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: vForSource.uri },
+	});
+	assert.deepStrictEqual(
+		report.items.map(diagnostic => `${vForSource.describe(diagnostic.range)}: ${diagnostic.code}`).sort(),
+		['5:20 : 1003', '6:25 : 1003', '7:26 : 1003'],
+	);
 });
