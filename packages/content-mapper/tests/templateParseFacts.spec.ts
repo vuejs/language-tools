@@ -24,7 +24,7 @@ test('an attribute named like a dynamic argument is a static property', () => {
 	for (const template of [`<div [foo]="x"></div>`, `<Comp [foo]="x" />`]) {
 		const { text } = generate('/App.vue', setup + `<template>${template}</template>`);
 
-		assert.ok(!text.includes(`__VLS_unwrap(foo`), template);
+		assert.ok(!text.includes(`__VLS_helpers.unwrap(foo`), template);
 		assert.ok(text.includes(`'[foo]': "x"`), template);
 	}
 });
@@ -35,7 +35,7 @@ test('a static slot name written like a dynamic argument names the slot', () => 
 		setup.replace('</script>', 'defineSlots<{}>();</script>') + `<template><slot name="[foo]"></slot></template>`,
 	);
 
-	assert.ok(!text.includes(`__VLS_unwrap(foo`));
+	assert.ok(!text.includes(`__VLS_helpers.unwrap(foo`));
 	assert.ok(text.includes(`__VLS_slots['[foo]']`));
 });
 
@@ -43,8 +43,8 @@ test('a dynamic argument whose `]` is not typed yet is a computed key of its con
 	const { text } = generate('/App.vue', setup + `<template><div :[foo="x" @[foo="bar"></div></template>`);
 
 	assert.ok(!text.includes(`'[foo=': `));
-	assert.match(text, /\[ __VLS_unwrap\(foo, [^\n]*\)\[0\] \]: /);
-	assert.match(text, /\(\[ __VLS_unwrap\(foo, [^\n]*\)\[0\] \]\);/);
+	assert.match(text, /\[ __VLS_helpers\.unwrap\(foo, [^\n]*\)\[0\] \]: /);
+	assert.match(text, /\(\[ __VLS_helpers\.unwrap\(foo, [^\n]*\)\[0\] \]\);/);
 });
 
 test('a template that ends inside a start tag gets the element of that tag', () => {

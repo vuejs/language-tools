@@ -591,7 +591,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				template,
 				getDynamicArgExpression(arg),
 				arg.loc.start.offset + 1,
-				`[__VLS_tryAsConstant(`,
+				`[__VLS_helpers.tryAsConstant(`,
 				`)]`,
 			);
 		}

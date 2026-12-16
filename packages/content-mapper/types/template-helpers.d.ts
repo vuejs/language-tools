@@ -1,14 +1,126 @@
 declare global {
-	// The binding fields that the template does not write. A directive without a value is not checked against its
-	// value type (libraries document the valueless form while typing the value without `undefined`); a written value
-	// replaces this field and is checked.
-	const __VLS_directiveBindingRestFields: {
-		instance: null;
-		oldValue: null;
-		value: any;
-		modifiers: any;
-		dir: any;
-	};
+	// The values that the generated code reads, under one global name: TypeScript lists every global value in the
+	// completions of every file of the project.
+	namespace __VLS_helpers {
+		// The binding fields that the template does not write. A directive without a value is not checked against its
+		// value type (libraries document the valueless form while typing the value without `undefined`); a written value
+		// replaces this field and is checked.
+		const directiveBindingRestFields: {
+			instance: null;
+			oldValue: null;
+			value: any;
+			modifiers: any;
+			dir: any;
+		};
+		function vFor<const T>(source: T): T extends number ? [number, number][]
+			: T extends string ? [string, number][]
+			: T extends readonly any[] ? (T extends readonly (infer U)[] ? [U, number] : never)[]
+			: T extends Iterable<any> ? (T extends Iterable<infer V> ? [V, number] : never)[]
+			: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
+		function vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
+		function nonNull<T>(value: T): NonNullable<T>;
+		// What `v-model.number` writes back: Vue passes the value through `looseToNumber` from `@vue/shared`, declared
+		// there as `(val: any) => any` (the parsed number, or the value itself when it does not parse).
+		function looseToNumber(val: any): any;
+		function asFunctionalDirective<T, ObjectDirective>(
+			dir: T,
+			od: ObjectDirective,
+		): __VLS_DirectiveHook<
+			T extends ObjectDirective ? NonNullable<
+					T[
+						& keyof T
+						& ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted')
+					]
+				>
+				: T extends (...args: any) => any ? T
+				: (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void
+		>;
+		// the longest rest among a union of hooks
+		function directiveHookArgsRest<F>(
+			hook: F,
+		): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
+			: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
+			: [];
+		// A component of several members (`:is="cond ? Comp : 'span'"`) is one function taking the props of any member:
+		// a call of a union of functions would intersect their parameters and require the props of every member. A
+		// component of one member keeps its own signature, with its type parameters.
+		// `W`: the names of the attributes that the call site writes, as the keys of its props are: camelized, except in an
+		// object it binds. Those that the component does not declare are looked up through what its attributes fall through
+		// to (`__VLS_FtExtra`). `F`: the two forms of these names, each leading to the other (`__VLS_FtForm`).
+		// Vue camelizes the name that a tag writes and the names of the props that a component declares, so either form
+		// reaches a prop declared in either. An element takes a name as it is written: with `| 1`, the other form is not
+		// the written one.
+		function asFunctionalComponent0<T, K, W extends string = never, F = {}>(
+			t: T,
+			instance: K,
+			written?: W,
+			forms?: F,
+		): true extends __VLS_IsUnion<T> ? __VLS_OneSignature<__VLS_AsFunctionalComponent<T, K, W, F>>
+			: __VLS_AsFunctionalComponent<T, K, W, F>;
+		// The names a call site writes: those of its attributes and directives, and those of the type of an object it
+		// binds (`v-bind="object"`, a dynamic argument), read from a copy of its props; an index signature has no names.
+		function ftNames<A extends string, O>(known: A, copy: O): A | __VLS_LiteralKeys<O>;
+		// What a `<component :is>` root renders, as Vue's `resolveDynamicComponent` resolves its value: a string names a
+		// registered component, by itself, camelized or capitalized, else a native element. The elements of all string
+		// members are one target that takes the attributes of any of them, as the one that renders does: not a union of
+		// targets, which a call would check against the attributes of all of them. A string whose element is not known,
+		// such as `string`, makes that target `any`. A component and anything else are left as they are.
+		function resolveDynamicComponent<T, Components, Elements>(
+			components: Components,
+			elements: Elements,
+			value: T,
+		):
+			| __VLS_ResolveComponentName<T, Components, Elements>
+			| __VLS_ElementsComponent<Elements, __VLS_ElementName<T, Components, Elements>>;
+		// Those of names that only a type knows.
+		function ftForms<W extends string>(
+			written: W,
+		): { [X in W as __VLS_FtOtherForm<X>]: X } & { [X in W]: __VLS_FtOtherForm<X> };
+		// The props of a component with what it takes besides them. Overloads, not a conditional type of the function,
+		// so that a generic component keeps its type parameters; one that declares its attributes is left as it is, and so
+		// is one of several call signatures, which the inference of the last overload would reduce to its last one.
+		function withAttrs<F>(component: __VLS_DeclaresAttrs, f: F): F;
+		function withAttrs<F>(
+			component: unknown,
+			f: F & (__VLS_IsOverloaded<F> extends true ? unknown : never),
+		): F;
+		function withAttrs<P, A extends any[], R>(
+			component: unknown,
+			f: (props: P, ...args: A) => R,
+		): (props: P & Record<string, unknown>, ...args: A) => R;
+		// A generic component that falls through (it names its setup function, `__VLS_ftSetup`) takes the names the call
+		// site writes, and their other forms, as its last arguments: it looks them up in its own signature, where its type parameters are.
+		function functionalComponentArgsRest<T extends (...args: any) => any, W extends string = never, F = {}>(
+			t: T,
+			written?: W,
+			forms?: F,
+		): T extends { __VLS_ftSetup: unknown } ? [any, any, any, W, F]
+			: __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
+		function asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;
+		function asFunctionalSlot<S>(
+			slot: S,
+		): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)
+			: (S extends null | undefined ? never : S & ((props: S) => any));
+		function tryAsConstant<const T>(t: T): T;
+		// The `default` of a `defineModel`: a factory takes the props, which are read in a function, as `defineModel` may
+		// come before `defineProps`.
+		function asDefaultFactory<P, R>(factory: (props: P) => R, props: () => P): (props?: any) => R;
+		function asDefaultFactory<T>(value: T, props: unknown): T;
+		// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
+		// the false-branch `T` is the distributed type parameter, which no longer
+		// counts as `T` appearing at the top level of the return type. The result
+		// is boxed and read through `[0]`: TS resolves a generic to its constraint
+		// on an element access, not on a call result.
+		function unwrap<const T, Ref>(t: T, ref: Ref): [__VLS_Unwrap<T, Ref>];
+	}
+
+	type __VLS_ResolveComponentName<T, Components, Elements> = T extends string
+		? T extends keyof Components ? Components[T]
+		: __VLS_FtCamelize<T> extends keyof Components ? Components[__VLS_FtCamelize<T>]
+		: Capitalize<__VLS_FtCamelize<T>> extends keyof Components ? Components[Capitalize<__VLS_FtCamelize<T>>]
+		: T extends keyof Elements ? never
+		: T
+		: T;
 
 	type __VLS_BuiltInDirectives = {
 		// `innerHTML` is not set for `null` and `undefined`
@@ -216,53 +328,6 @@ declare global {
 		? { [K in keyof Rest]: never }
 		: [];
 
-	function __VLS_vFor<const T>(source: T): T extends number ? [number, number][]
-		: T extends string ? [string, number][]
-		: T extends readonly any[] ? (T extends readonly (infer U)[] ? [U, number] : never)[]
-		: T extends Iterable<any> ? (T extends Iterable<infer V> ? [V, number] : never)[]
-		: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
-	function __VLS_vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
-	function __VLS_nonNull<T>(value: T): NonNullable<T>;
-	// What `v-model.number` writes back: Vue passes the value through `looseToNumber` from `@vue/shared`, declared
-	// there as `(val: any) => any` (the parsed number, or the value itself when it does not parse).
-	function __VLS_looseToNumber(val: any): any;
-	function __VLS_asFunctionalDirective<T, ObjectDirective>(
-		dir: T,
-		od: ObjectDirective,
-	): __VLS_DirectiveHook<
-		T extends ObjectDirective ? NonNullable<
-				T[
-					keyof T & ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted')
-				]
-			>
-			: T extends (...args: any) => any ? T
-			: (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void
-	>;
-	// the longest rest among a union of hooks
-	function __VLS_directiveHookArgsRest<F>(
-		hook: F,
-	): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never]
-		: [never] extends __VLS_DirectiveHookArgsRest<F> ? [never]
-		: [];
-	// A component of several members (`:is="cond ? Comp : 'span'"`) is one function taking the props of any member:
-	// a call of a union of functions would intersect their parameters and require the props of every member. A
-	// component of one member keeps its own signature, with its type parameters.
-	// `W`: the names of the attributes that the call site writes, as the keys of its props are: camelized, except in an
-	// object it binds. Those that the component does not declare are looked up through what its attributes fall through
-	// to (`__VLS_FtExtra`). `F`: the two forms of these names, each leading to the other (`__VLS_FtForm`).
-	// Vue camelizes the name that a tag writes and the names of the props that a component declares, so either form
-	// reaches a prop declared in either. An element takes a name as it is written: with `| 1`, the other form is not
-	// the written one.
-	function __VLS_asFunctionalComponent0<T, K, W extends string = never, F = {}>(
-		t: T,
-		instance: K,
-		written?: W,
-		forms?: F,
-	): true extends __VLS_IsUnion<T> ? __VLS_OneSignature<__VLS_AsFunctionalComponent<T, K, W, F>>
-		: __VLS_AsFunctionalComponent<T, K, W, F>;
-	// The names a call site writes: those of its attributes and directives, and those of the type of an object it
-	// binds (`v-bind="object"`, a dynamic argument), read from a copy of its props; an index signature has no names.
-	function __VLS_ftNames<A extends string, O>(known: A, copy: O): A | __VLS_LiteralKeys<O>;
 	type __VLS_LiteralKeys<O> = keyof O extends infer K ? K extends string ? string extends K ? never : K : never : never;
 	// Distributes over the members of `T`.
 	type __VLS_AsFunctionalComponent<T, K, W = never, F = {}> = T extends new(...args: any) => any
@@ -270,25 +335,6 @@ declare global {
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
 		: __VLS_FunctionalComponent<{}>;
-	// What a `<component :is>` root renders, as Vue's `resolveDynamicComponent` resolves its value: a string names a
-	// registered component, by itself, camelized or capitalized, else a native element. The elements of all string
-	// members are one target that takes the attributes of any of them, as the one that renders does: not a union of
-	// targets, which a call would check against the attributes of all of them. A string whose element is not known,
-	// such as `string`, makes that target `any`. A component and anything else are left as they are.
-	function __VLS_resolveDynamicComponent<T, Components, Elements>(
-		components: Components,
-		elements: Elements,
-		value: T,
-	):
-		| __VLS_ResolveComponentName<T, Components, Elements>
-		| __VLS_ElementsComponent<Elements, __VLS_ElementName<T, Components, Elements>>;
-	type __VLS_ResolveComponentName<T, Components, Elements> = T extends string
-		? T extends keyof Components ? Components[T]
-		: __VLS_FtCamelize<T> extends keyof Components ? Components[__VLS_FtCamelize<T>]
-		: Capitalize<__VLS_FtCamelize<T>> extends keyof Components ? Components[Capitalize<__VLS_FtCamelize<T>>]
-		: T extends keyof Elements ? never
-		: T
-		: T;
 	type __VLS_ElementName<T, Components, Elements> = T extends string ? T extends keyof Components ? never
 		: __VLS_FtCamelize<T> extends keyof Components ? never
 		: Capitalize<__VLS_FtCamelize<T>> extends keyof Components ? never
@@ -454,10 +500,6 @@ declare global {
 		: {};
 	// A name in its two forms, each leading to the other: `K` is the key of the props, `H` its hyphenated form.
 	type __VLS_FtForm<H extends string, K> = Record<H, K> & Record<K & string, H>;
-	// Those of names that only a type knows.
-	function __VLS_ftForms<W extends string>(
-		written: W,
-	): { [X in W as __VLS_FtOtherForm<X>]: X } & { [X in W]: __VLS_FtOtherForm<X> };
 	// A word and a listener have none: an object may have all the attributes of an element, and a name is spelled out
 	// letter by letter.
 	type __VLS_FtOtherForm<S extends string> = S extends `${string}-${string}` ? __VLS_FtCamelize<S>
@@ -566,41 +608,11 @@ declare global {
 	// which a file that opts into `fallthroughAttributes` marks on its export.
 	type __VLS_DeclaresAttrs = { readonly __fallthroughAttributes?: true };
 	type __VLS_Attrs<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : Record<string, unknown>;
-	// The props of a component with what it takes besides them. Overloads, not a conditional type of the function,
-	// so that a generic component keeps its type parameters; one that declares its attributes is left as it is, and so
-	// is one of several call signatures, which the inference of the last overload would reduce to its last one.
-	function __VLS_withAttrs<F>(component: __VLS_DeclaresAttrs, f: F): F;
-	function __VLS_withAttrs<F>(
-		component: unknown,
-		f: F & (__VLS_IsOverloaded<F> extends true ? unknown : never),
-	): F;
-	function __VLS_withAttrs<P, A extends any[], R>(
-		component: unknown,
-		f: (props: P, ...args: A) => R,
-	): (props: P & Record<string, unknown>, ...args: A) => R;
 	// Whether `F` has call signatures of different parameters; inferring from two signatures pairs them with its last two.
 	type __VLS_IsOverloaded<F> = F extends { (...args: infer A1): any; (...args: infer A2): any }
 		? [A1, A2] extends [A2, A1] ? false : true
 		: false;
 	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
-	// A generic component that falls through (it names its setup function, `__VLS_ftSetup`) takes the names the call
-	// site writes, and their other forms, as its last arguments: it looks them up in its own signature, where its type parameters are.
-	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any, W extends string = never, F = {}>(
-		t: T,
-		written?: W,
-		forms?: F,
-	): T extends { __VLS_ftSetup: unknown } ? [any, any, any, W, F]
-		: __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
-	function __VLS_asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;
-	function __VLS_asFunctionalSlot<S>(
-		slot: S,
-	): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)
-		: (S extends null | undefined ? never : S & ((props: S) => any));
-	function __VLS_tryAsConstant<const T>(t: T): T;
-	// The `default` of a `defineModel`: a factory takes the props, which are read in a function, as `defineModel` may
-	// come before `defineProps`.
-	function __VLS_asDefaultFactory<P, R>(factory: (props: P) => R, props: () => P): (props?: any) => R;
-	function __VLS_asDefaultFactory<T>(value: T, props: unknown): T;
 	// What the template reads of a setup binding: a ref unwraps to its value.
 	type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
 	// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
@@ -610,12 +622,6 @@ declare global {
 	type __VLS_WithDotValue<T, Ref> = __VLS_WithDotValueOf<T, Ref, Exclude<T, Ref>>;
 	// Distributes over the members of `T`; `NonRef`, its members that are not refs, is taken before distributing.
 	type __VLS_WithDotValueOf<T, Ref, NonRef> = T extends Ref ? T : { value: NonRef };
-	// `const` keeps literal bindings (`const n = 1`) from widening: since TS 7.1
-	// the false-branch `T` is the distributed type parameter, which no longer
-	// counts as `T` appearing at the top level of the return type. The result
-	// is boxed and read through `[0]`: TS resolves a generic to its constraint
-	// on an element access, not on a call result.
-	function __VLS_unwrap<const T, Ref>(t: T, ref: Ref): [__VLS_Unwrap<T, Ref>];
 }
 
 export {};

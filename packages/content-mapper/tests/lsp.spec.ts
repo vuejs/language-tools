@@ -678,6 +678,27 @@ test('the source of a v-for being written completes as an expression', async () 
 	assert.ok(!(await labelsAt('"item in"')).includes('mission'));
 });
 
+// TypeScript lists what is in the scope of the user's code: of the generated code, only what a declaration file names,
+// and the global that holds the helpers.
+test('the script block completes few names of the generated code', async () => {
+	const completion: any = await server.request('textDocument/completion', {
+		textDocument: { uri: vForSource.uri },
+		position: vForSource.at('</script>'),
+	});
+	const labels: string[] = (Array.isArray(completion) ? completion : completion?.items ?? []).map((item: any) =>
+		item.label
+	);
+	assert.ok(labels.includes('defineProps'));
+	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
+		'__VLS_export',
+		'__VLS_helpers',
+		'__VLS_intrinsics',
+		// what the unnamed `defineProps` returns
+		'__VLS_props',
+		'__VLS_template',
+	]);
+});
+
 // The unwritten source is the one error of the directive: its aliases are declared for the children.
 test('a v-for without a source reports the source only', async () => {
 	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
