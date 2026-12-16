@@ -10,6 +10,7 @@ import type {
 	OpenProjectParams,
 	OpenProjectResult,
 	OptionDiagnostic,
+	TransformDiagnostic,
 	TransformParams,
 	TransformResult,
 } from '../protocol';
@@ -17,7 +18,7 @@ import { toTransformResult } from '../result/transformResult';
 import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types';
 import { loadTypeScript, resolveTypeScriptPackageJson } from '../typescript/loadTypeScript';
 import { getProjectDirectory, resolveMapperOptions } from './mapperOptions';
-import { OptionDiagnosticCode } from './optionDiagnostics';
+import { failedGenerationCode, OptionDiagnosticCode } from './optionDiagnostics';
 
 interface ProjectConfiguration {
 	ts: TypeScript;
@@ -155,13 +156,16 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		catch (error) {
 			// A computed section that throws throws for each computed that reads it, out of their getters, and then holds
 			// no value until its inputs change: the next transform of the file creates its sections again.
-			const { source, script } = generateAfterFailure(
+			const { source, script, unreported } = generateAfterFailure(
 				configuration.ts,
 				createSource,
 				configuration.codegenPlugins,
 				error,
 			);
-			return toTransformResult(script, source.ir, source.ir.content, configuration.languageFeatures);
+			const result = toTransformResult(script, source.ir, source.ir.content, configuration.languageFeatures);
+			return unreported.length
+				? { ...result, diagnostics: unreported.map(toFailureDiagnostic) }
+				: result;
 		}
 	}
 
@@ -269,6 +273,11 @@ function toPluginDiagnostic(options: OpenProjectParams['options'], error: VuePlu
 		messageText: `Plugin '${error.plugin}': ${error.message}`,
 		code: OptionDiagnosticCode.InvalidPlugin,
 	};
+}
+
+/** The diagnostic of a code generation that failed, at the start of the file. */
+function toFailureDiagnostic(messageText: string): TransformDiagnostic {
+	return { messageText, start: 0, length: 0, code: failedGenerationCode };
 }
 
 /**

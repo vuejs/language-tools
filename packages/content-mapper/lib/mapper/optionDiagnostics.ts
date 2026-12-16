@@ -15,6 +15,9 @@ export enum OptionDiagnosticCode {
 	// 5 reported a `target` below 3.3; Vue without `jsx-runtime` is now reported where the generated code imports it
 }
 
+/** The code of the diagnostic of a file whose code generation failed, beside the codes of the options. */
+export const failedGenerationCode = 6;
+
 /** Options removed in v4, reported with a migration hint instead of a plain unknown-option message. */
 const removedOptions: Record<string, string> = {
 	strictTemplates:

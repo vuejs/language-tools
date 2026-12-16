@@ -331,8 +331,10 @@ with SFC comment options, and script ranges), `name` and `template`. Walk ASTs w
 the `plugins` entry. A plugin whose `codegen` or hook throws for a file, or gives what is not valid
 for it (e.g. a hook that is not a function or not one of `VueCodegenFilePlugin`), contributes nothing
 to the file, and the failure is reported as a type error at the start of the file. Another failure of
-the code generation of a file is reported there too, with no other code. A JavaScript file reports
-no type error, so there the failure fails the transform of the file.
+the code generation of a file is reported there too, with no other code. TypeScript reports no type
+errors in a JavaScript file without `checkJs`, so there the mapper reports the failure as an error of
+its own. TypeScript treats that as a syntax error: it reports the type errors of the project once the
+failure is gone.
 
 `codegen` and its hooks must be pure functions of `file` and `ctx`: no file system, no environment,
 no cache shared across projects. The mapper hashes the plugin's entry file, its package's

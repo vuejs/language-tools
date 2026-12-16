@@ -537,6 +537,42 @@ const count: number = 'wrong';
 		}
 	});
 
+	test('reports a failure in a JavaScript file, whose type errors may not show, as an error of the mapper', () => {
+		const workspace = createWorkspace();
+		const configFileName = path.join(workspace, 'tsconfig.json');
+		fs.writeFileSync(configFileName, '{}');
+		fs.writeFileSync(
+			pluginEntry(workspace),
+			`exports.codegen = () => ({ declarations() { throw new Error('declarations failed'); } });\n`,
+		);
+		try {
+			openProject({
+				configFileName,
+				projectHandle: 'js-exception-project',
+				compilerOptions: {},
+				options: { plugins: ['vue-test-plugin'] },
+			});
+			const result = transformVue({
+				projectHandle: 'js-exception-project',
+				fileName: path.join(workspace, 'App.vue'),
+				content: `<script setup>const msg = '';</script>\n`,
+			});
+			assert.strictEqual(result.extension, '.js');
+			assert.ok(result.text.includes(`const msg = '';`));
+			assert.ok(!result.text.includes('Failed to generate'));
+			assert.deepStrictEqual(result.diagnostics, [{
+				messageText: 'Failed to generate the virtual code: declarations failed',
+				start: 0,
+				length: 0,
+				code: 6,
+			}]);
+		}
+		finally {
+			closeProject('js-exception-project');
+			fs.rmSync(workspace, { recursive: true, force: true });
+		}
+	});
+
 	test('gives codegen plugins the directory that the options of the project resolve from', () => {
 		const workspace = createWorkspace();
 		const app = path.join(workspace, 'app');

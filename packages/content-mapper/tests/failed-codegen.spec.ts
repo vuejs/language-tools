@@ -34,3 +34,14 @@ test(`a plugin that throws after writing part of its code leaves none of it`, ()
 		},
 	);
 });
+
+test(`a plugin that throws for a JavaScript file is reported without \`checkJs\``, () => {
+	const { output, exitCode } = check('tscCodegenErrorJs');
+
+	assert.deepStrictEqual({ output: output.filter(line => line.includes('error ')), exitCode }, {
+		output: [
+			`test-workspace/tscCodegenErrorJs/failing.vue(1,1): error vue6: Failed to generate the virtual code: plugin failed for this file`,
+		],
+		exitCode: 2,
+	});
+});

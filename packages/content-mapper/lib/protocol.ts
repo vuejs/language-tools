@@ -43,6 +43,18 @@ export interface TransformResult {
 	extension: VirtualExtension;
 	mappings: SpanMapping[];
 	diagnosticDirectives?: DiagnosticDirectives;
+	/**
+	 * Errors of the mapper itself, at positions of the original file. TypeScript takes them as it takes syntax errors:
+	 * it reports no type errors of the project as long as there is one.
+	 */
+	diagnostics?: TransformDiagnostic[];
+}
+
+export interface TransformDiagnostic {
+	messageText: string;
+	start: number;
+	length: number;
+	code: number;
 }
 
 export interface MapperOptions {

@@ -71,29 +71,30 @@ export function useServiceScript(
  * The code of a Vue file whose generation with `plugins` threw `error`, so that the failure reaches the user as an error
  * of the file (#6456): without each plugin that throws, which contributes nothing, as what it gave before it threw
  * cannot be told from what it would have given, and with a statement that reports each failure as a type error at the
- * start of the file. A failure of no plugin, as a value thrown that is not an object, leaves no other code. A
- * JavaScript file reports no type error, so its failure propagates. Each generation runs on a source that `createSource`
- * gives, as a computed section that threw holds no value until its inputs change.
+ * start of the file. A failure of no plugin, as a value thrown that is not an object, leaves no other code. The type
+ * errors of a JavaScript file show with `checkJs` only, so its failures are `unreported`. Each generation runs on a
+ * source that `createSource` gives, as a computed section that threw holds no value until its inputs change.
  */
 export function generateAfterFailure(
 	ts: TypeScript,
 	createSource: () => VueSource,
 	plugins: readonly CodegenPlugin[],
 	error: unknown,
-): { source: VueSource; script: ServiceScript } {
+): { source: VueSource; script: ServiceScript; unreported: readonly string[] } {
 	const allPlugins = [...builtinPlugins, ...plugins];
 	const failed = new Set<CodegenPlugin>();
 	const messages: string[] = [];
 	while (true) {
 		const source = createSource();
 		const lang = getScriptLang(source.ir) as ServiceScript['lang'];
-		if (lang !== 'ts' && lang !== 'tsx') {
-			throw error;
-		}
-		messages.push(error instanceof Error ? error.message : String(error));
+		const withFailures = (codes: readonly TsPiece[]) =>
+			lang === 'ts' || lang === 'tsx'
+				? { source, script: { lang, codes: [...codes, ...generateFailures(source.ir, messages)] }, unreported: [] }
+				: { source, script: { lang, codes: [...codes] }, unreported: messages };
+		messages.push(`Failed to generate the virtual code: ${error instanceof Error ? error.message : String(error)}`);
 		const plugin = getPluginOfError(error);
 		if (!plugin) {
-			return { source, script: { lang, codes: [...generateFailures(source.ir, messages)] } };
+			return withFailures([]);
 		}
 		failed.add(plugin);
 		try {
@@ -104,7 +105,7 @@ export function generateAfterFailure(
 				source.analysis,
 				allPlugins.filter(plugin => !failed.has(plugin)),
 			)();
-			return { source, script: { lang, codes: [...codes, ...generateFailures(source.ir, messages)] } };
+			return withFailures(codes);
 		}
 		catch (next) {
 			error = next;
@@ -121,7 +122,7 @@ function* generateFailures(ir: IR, messages: readonly string[]): Generator<TsPie
 			start: 0,
 			end: 0,
 			data: { features: 0 },
-			text: `${JSON.stringify(`[Vue] Failed to generate the virtual code: ${message}`)} satisfies never`,
+			text: `${JSON.stringify(`[Vue] ${message}`)} satisfies never`,
 		};
 		yield `;\n`;
 	}
