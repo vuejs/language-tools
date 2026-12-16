@@ -49,6 +49,8 @@ type __VLS_WithSlots<T, S> = T & {
 `.trimStart()
 				: jsGenericAlias(`T, S`, `__VLS_WithSlots`, `T & { new(): { $slots: S; } }`),
 	);
+	// Without a `JSX.ElementChildrenAttribute` declaration there is no name for the children prop, and no key: the
+	// keys are those of `{}`, as `keyof never` is every key and would make the props an index signature.
 	const PropsChildren = defineHelper(
 		`__VLS_PropsChildren`,
 		() =>
@@ -62,7 +64,7 @@ type __VLS_PropsChildren<S> = {
 				? true
 				: false
 		)
-			? never
+			? {}
 			// @ts-ignore
 			: JSX.ElementChildrenAttribute
 	)]?: S;
@@ -70,7 +72,7 @@ type __VLS_PropsChildren<S> = {
 `.trimStart()
 				// The single-line form lets the preceding @ts-ignore cover the whole declaration,
 				// mirroring the inline @ts-ignore guards of the TS form.
-				: `// @ts-ignore${newLine}var __VLS_PropsChildren = /** @type {<S>() => { [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? never : JSX.ElementChildrenAttribute)]?: S; }} */ ({})${endOfLine}`,
+				: `// @ts-ignore${newLine}var __VLS_PropsChildren = /** @type {<S>() => { [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? {} : JSX.ElementChildrenAttribute)]?: S; }} */ ({})${endOfLine}`,
 	);
 	const TypePropsToOption = defineHelper(
 		`__VLS_TypePropsToOption`,
