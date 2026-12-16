@@ -9,6 +9,7 @@ const raw = {
 	dotValueBindings: '',
 	dollars: '',
 	exposed: '',
+	helpers: '',
 	internal: '',
 	missing: '',
 	intrinsics: '',
@@ -19,6 +20,7 @@ const raw = {
 	setup: '',
 	src: '',
 	template: '',
+	vForItem: '',
 
 	Elements: '',
 	EmitProps: '',
@@ -35,27 +37,7 @@ const raw = {
 	SetupResult: '',
 	StyleScopedClasses: '',
 
-	// #region template helpers
-	asDefaultFactory: '',
-	asFunctionalComponent0: '',
-	asFunctionalDirective: '',
-	asFunctionalElement0: '',
-	asFunctionalSlot: '',
-	directiveBindingRestFields: '',
-	directiveHookArgsRest: '',
-	ftNames: '',
-	ftForms: '',
-	functionalComponentArgsRest: '',
-	looseToNumber: '',
-	nonNull: '',
-	resolveDynamicComponent: '',
-	tryAsConstant: '',
-	unwrap: '',
-	vFor: '',
-	vForItem: '',
-	vSlot: '',
-	withAttrs: '',
-
+	// #region template helper types
 	AsFunctionalComponent: '',
 	Attrs: '',
 	Constructable: '',
@@ -108,9 +90,34 @@ const raw = {
 	// #endregion
 };
 
-export const names = Object.fromEntries(
-	Object.keys(raw).map(key => [key, `__VLS_${key}`]),
-) as typeof raw;
+/** The members of `__VLS_helpers`. */
+const helpers = {
+	// #region template helper values
+	asDefaultFactory: '',
+	asFunctionalComponent0: '',
+	asFunctionalDirective: '',
+	asFunctionalElement0: '',
+	asFunctionalSlot: '',
+	directiveBindingRestFields: '',
+	directiveHookArgsRest: '',
+	ftNames: '',
+	ftForms: '',
+	functionalComponentArgsRest: '',
+	looseToNumber: '',
+	nonNull: '',
+	resolveDynamicComponent: '',
+	tryAsConstant: '',
+	unwrap: '',
+	vFor: '',
+	vSlot: '',
+	withAttrs: '',
+	// #endregion
+};
+
+export const names = Object.fromEntries([
+	...Object.keys(raw).map(key => [key, `__VLS_${key}`]),
+	...Object.keys(helpers).map(key => [key, `__VLS_helpers.${key}`]),
+]) as typeof raw & typeof helpers;
 
 /**
  * The names of the identifiers that the codegen plugins of a file declare, for each plugin: `__VLS_<hint>`, or that

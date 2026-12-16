@@ -75,7 +75,7 @@ export function typeAliasRef(name: string, lang: string): string {
 }
 
 // The component library's `Ref` brand, which `__VLS_WithDotValue` takes as a type
-// argument and `__VLS_unwrap` as a phantom argument; the helper declarations
+// argument and `__VLS_helpers.unwrap` as a phantom argument; the helper declarations
 // cannot resolve the library import themselves.
 export function getRefBrandType(vueCompilerOptions: VueCompilerOptions): string {
 	return `import('${vueCompilerOptions.lib}').Ref<unknown>`;
