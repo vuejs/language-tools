@@ -85,7 +85,7 @@ export function createScriptSetupCopies(
 		}
 		return {
 			*generateImports() {
-				yield generateBlockAnchor(scriptSetup);
+				yield* generateBlockAnchor(options.ir, scriptSetup);
 				yield* blockRewrite.render(0, length);
 			},
 			*generateBody() {},
@@ -98,7 +98,7 @@ export function createScriptSetupCopies(
 	);
 	return {
 		*generateImports() {
-			yield generateBlockAnchor(scriptSetup);
+			yield* generateBlockAnchor(options.ir, scriptSetup);
 			if (importSectionEnd > 0) {
 				yield* blockRewrite.render(0, importSectionEnd, false);
 			}
