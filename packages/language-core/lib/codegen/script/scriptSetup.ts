@@ -55,15 +55,26 @@ export function* generateGeneric(
 			generic.offset + generic.text.length,
 			codeFeatures.verification,
 		);
+		// An unfinished list is reported on the tokens after it: they all map to the end of the attribute.
+		const endOfAttr: Code = ['', 'main', generic.offset + generic.text.length, boundary.features];
 		yield `<`;
 		yield [generic.text, 'main', generic.offset, codeFeatures.all];
+		// a line comment or an unterminated string in the attribute ends here
+		yield newLine;
+		yield endOfAttr;
 		if (!generic.text.trimEnd().endsWith(`,`)) {
 			yield `,`;
+			yield endOfAttr;
 		}
 		yield `>`;
 		yield boundary.end();
+		yield `(`;
+		yield endOfAttr;
 	}
-	yield `(${newLine}`
+	else {
+		yield `(`;
+	}
+	yield newLine
 		+ `	${names.props}: NonNullable<Awaited<typeof ${names.setup}>>['props'],${newLine}`
 		+ `	${names.ctx}?: ${
 			ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>`)
