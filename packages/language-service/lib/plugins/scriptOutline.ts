@@ -209,15 +209,17 @@ function getSymbols(ts: TypeScript, ast: ts.SourceFile, document: TextDocument) 
 
 /** A property named like a declaration beside it is that declaration, as in `defineExpose({ focus })`. */
 function mergeProperties(symbols: DocumentSymbol[]) {
+	const declarations = new Map<string, DocumentSymbol>();
+	for (const symbol of symbols) {
+		switch (symbol.kind) {
+			case 5 satisfies typeof SymbolKind.Class:
+			case 12 satisfies typeof SymbolKind.Function:
+			case 13 satisfies typeof SymbolKind.Variable:
+				declarations.set(symbol.name, symbol);
+		}
+	}
 	return symbols.filter(symbol => {
-		const declaration = symbol.kind === (7 satisfies typeof SymbolKind.Property)
-			&& symbols.filter(({ name, kind }) =>
-				name === symbol.name && (
-					kind === (5 satisfies typeof SymbolKind.Class)
-					|| kind === (12 satisfies typeof SymbolKind.Function)
-					|| kind === (13 satisfies typeof SymbolKind.Variable)
-				)
-			).at(-1);
+		const declaration = symbol.kind === (7 satisfies typeof SymbolKind.Property) && declarations.get(symbol.name);
 		if (declaration) {
 			declaration.children!.push(...symbol.children!);
 		}
