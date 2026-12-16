@@ -18,9 +18,9 @@ export interface TemplateVars {
 	 * What the attributes that fall through are passed to, by the type the template passes out for it. `root`: a root
 	 * of the template, of which one renders (the branches of a `v-if` chain); otherwise an element that binds `$attrs`,
 	 * each of which receives the attributes. `name`: the type that names it where the component is declared, for a
-	 * root that is an import.
+	 * root that is an import. `maybeSelf`: both are `never` when it turns out to be the component itself.
 	 */
-	fallthroughTargets: ReadonlyMap<string, { root: boolean; name?: string }>;
+	fallthroughTargets: ReadonlyMap<string, { root: boolean; name?: string; maybeSelf?: boolean }>;
 	/**
 	 * Types of the names that what receives the attributes needs and the template does not set on it. `roots`: of the
 	 * roots of the template, of which one renders; empty when one of them needs nothing, or the template may render
@@ -40,8 +40,12 @@ export interface TemplateCodegenOptions {
 	setupBindings: Set<string>;
 	// The setup bindings that are imports: names of the top level in every shape of the generated code.
 	importBindings: ReadonlySet<string>;
-	/** The setup bindings that import this file itself. */
-	selfImports: ReadonlySet<string>;
+	/** The imports that may be the component of this file, by what they are called. */
+	maybeSelfImports: ReadonlyMap<string, string>;
+	/** Whether what is called `name` may be the component of this file, as far as the name tells. */
+	isOwnName: (name: string) => boolean;
+	/** The mark of the component of this file, see `getSelfMark`. */
+	selfMark: string;
 	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
 	localDirectives: Set<string>;
 	// The keys of the `directives` option that template directives resolve to, by the name the template refers to them by.

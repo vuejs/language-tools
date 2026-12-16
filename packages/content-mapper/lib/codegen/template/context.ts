@@ -474,7 +474,7 @@ export function createTemplateCodegenContext(
 	const dollarVars: ReadonlySet<string> = template ? templateScope.dollarVars : new Set();
 	const generatedTypes = new Set<string>();
 	const inheritedAttrTypes = new Set<string>();
-	const fallthroughTargets = new Map<string, { root: boolean; name?: string }>();
+	const fallthroughTargets = new Map<string, { root: boolean; name?: string; maybeSelf?: boolean }>();
 	// What the user of the component must write. Of the roots one renders, and a name is the user's to write when
 	// each of them needs it: `roots` has the names each root that is a component needs, and `rootCount` the roots
 	// that say nothing against it (those, and the ones the attributes only pass through). A root that needs nothing

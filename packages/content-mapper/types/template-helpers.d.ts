@@ -298,10 +298,15 @@ declare global {
 		// constructor, which the declaration names (`Extract<typeof Import, new (...args: any) => any>`); else the target.
 		type __VLS_FtCallOf<C, V extends { v: unknown }, N> = [N] extends [new(...args: any) => any] ? never
 			: __VLS_FtTarget<C, V['v']>;
-		// For a root that is no binding and has the name of the file: nothing when it is the component itself
-		// (`__VLS_self`, see `__VLS_WithComponent`), which is no root of its own; else the target.
-		type __VLS_FtNotSelf<C, V extends { v: unknown }> = [C] extends [{ __VLS_self: true }] ? never
-			: __VLS_FtTarget<C, V['v']>;
+		// The same for a root that may be the component itself, in whatever way the file refers to it: the component has
+		// the mark `S` (`__VLS_self`) then. It is no root of its own: what falls through to it arrives at its other roots.
+		// Asked before anything else of the root, whose call and whose link may be what is being declared. Of several
+		// possible components, the others stay.
+		type __VLS_FtNotSelf<C, V extends { v: unknown }, S, N = void> = [N] extends [new(...args: any) => any] ? never
+			: [Exclude<C, { __VLS_self: S }>] extends [never] ? never
+			: [Extract<C, { __VLS_self: S }>] extends [never] ? __VLS_FtTarget<C, V['v']>
+			: 0 extends 1 & C ? __VLS_FtTarget<C, unknown>
+			: __VLS_FtPlain<Exclude<C, { __VLS_self: S }>>;
 		// The target that a root of type `C` whose call returns `V` is:
 		// - several possible components (`<component :is>` of a union): each by itself, with its own props; a call of
 		//   the union has one result for all of them, which pairs with none;
@@ -344,6 +349,11 @@ declare global {
 			: C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtNeedsIn<S, G>
 			: C extends (props: infer P, ...args: any) => any ? 0 extends 1 & P ? never : __VLS_FtRequiredOf<P, G>
 			: never;
+		// The same for a root that may be the component itself (mark `S`), which needs what the component says its user
+		// must write: `R`, which adds nothing to the needs of the others. Its instance `K` is made from the type of the
+		// component, which these names are part of: only another root is asked for it.
+		type __VLS_FtNeedsNotSelf<C, K extends { v: unknown }, G, S, R> = [C] extends [{ __VLS_self: S }] ? R
+			: __VLS_FtNeeds<C, K['v'], G>;
 		// The names a root needs that the component does not declare, as what the user of the component gives: spread
 		// into the props of the root, so that the root misses, and reports, only what the component itself is to pass.
 		// `X` is where the props of the component are read: the context of its template, or the setup function of a
@@ -357,6 +367,8 @@ declare global {
 		type __VLS_FtGivenSelf<C, X> = C extends { __VLS_ftReq: infer N } ? __VLS_FtGiven<N, X>
 			: C extends { __VLS_ftSetup: () => Promise<{ __VLS_ftReq: infer N }> } ? __VLS_FtGiven<N, X>
 			: {};
+		type __VLS_FtGivenMaybeSelf<C, N, X, S> = [C] extends [{ __VLS_self: S }] ? __VLS_FtGivenSelf<C, X>
+			: __VLS_FtGiven<N, X>;
 		// What the tag writes in one form and the component declares in the other: given in that form (`H`) beside the
 		// written one, whose value is checked.
 		type __VLS_FtGivenForms<C, H> = __VLS_FtGivenFormsOf<__VLS_FtDeclaredProps<C>, H & keyof __VLS_FtDeclaredProps<C>>;

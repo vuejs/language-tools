@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { hyphenateTag } from '../../names';
+import { getAssetKeys, hyphenateTag } from '../../names';
 import { SpanMapKind } from '../../protocol';
 import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
@@ -36,6 +36,26 @@ export interface ElementSlots {
 	instances: ReadonlyMap<CompilerDOM.ElementNode, { hoisted: boolean }>;
 	/** Whether a plugin reads the type of the attributes that fall through to the root, which the template declares. */
 	fallthroughAttrs: boolean;
+}
+
+/**
+ * Whether `tag`, or the value of the expression `tag`, may be the component of the file itself, as far as names tell:
+ * one of them is the name of the component, or an import that may be it. A value that the script computes may be any
+ * import of the file.
+ */
+function mayBeSelf(options: TemplateCodegenOptions, tag: string, isExpression: boolean) {
+	const isImport = (name: string) => options.importBindings.has(name);
+	if (!isExpression) {
+		const binding = getAssetKeys(tag).find(name => options.setupBindings.has(name));
+		return binding === undefined
+			? options.isOwnName(tag)
+			: options.maybeSelfImports.has(binding)
+				|| !isImport(binding) && (options.isOwnName(binding) || options.maybeSelfImports.size > 0);
+	}
+	// the words of the expression: identifiers, names of members, names in strings
+	const names = tag.match(/[\p{ID_Continue}$-]+/gu) ?? [];
+	return names.some(name => options.maybeSelfImports.has(name) || !isImport(name) && options.isOwnName(name))
+		|| options.maybeSelfImports.size > 0 && !names.every(isImport);
 }
 
 export function* generateComponent(
@@ -76,23 +96,23 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
-	// A root that may be the component itself, by the name of its file: what it is, the types decide
-	// (`__VLS_WithComponent`), and the component as it is then is marked as itself (`__VLS_Exported`).
-	let maybeSelfRoot = false;
 	// the import the tag resolved to: the name by which the declaration of this component can refer to its root
 	let importName: string | undefined;
-	// An import of the component's own file by a relative path: what falls through to it arrives at the other roots of
-	// the component, so it is no target of its own. Known from the spelling, before any type is asked: the type of a
-	// component that renders itself depends on what its template passes out, and a target typed from the component
-	// itself would be part of that (for a generic component, circular). Another spelling (a path alias) is left to the
-	// types, as is the name of the file (`maybeSelf`).
-	let isSelfImport = false;
+	// the type by which what the tag needs is asked, without the type of the component itself, which names it
+	let needsType = `typeof ${componentVar}`;
 	const shouldInheritAttrs = hasVBindAttrs(options, node);
+	const receivesAttrs = shouldInheritAttrs && !!options.slots.fallthroughAttrs;
+	const isRoot = receivesAttrs && isFallthroughRoot(options, node);
+	const passesThrough = isRoot
+		&& options.vueCompilerOptions.fallthroughComponentNames.includes(hyphenateTag(node.tag));
+	// Whether what receives the attributes may be the component itself: what falls through to it arrives at the other
+	// roots of the component, so it is no target of its own. The names say who may be (`mayBeSelf`), and of those the
+	// type says who is, by the mark of the component (`getSelfMark`).
+	const maybeSelf = receivesAttrs && !passesThrough && mayBeSelf(options, staticIs ?? tag, isExpression);
 	// The attributes that fall through to a `<component :is>` root are those of what it renders, as Vue's
 	// `resolveDynamicComponent` resolves its value. Elsewhere the value is taken as it is: checking the attributes of
 	// every such element against what it may render costs every file, for a check nobody asked for.
-	const resolvesIs = (isDynamicComponent || staticIs !== undefined) && shouldInheritAttrs
-		&& !!options.slots.fallthroughAttrs;
+	const resolvesIs = (isDynamicComponent || staticIs !== undefined) && receivesAttrs;
 
 	if (staticIs !== undefined) {
 		yield `const ${componentVar} = `;
@@ -151,7 +171,6 @@ export function* generateComponent(
 			if (options.importBindings.has(matchedBinding)) {
 				importName = matchedBinding;
 			}
-			isSelfImport = options.selfImports.has(matchedBinding);
 			const camelizedTag = matchedBinding[0]! + tag.slice(1);
 			yield `const ${componentVar} = `;
 			yield* generateIdentifier(
@@ -182,26 +201,25 @@ export function* generateComponent(
 			yield endOfLine;
 		}
 		else {
-			// The component as its users see it, with what its attributes fall through to. Only a root needs the mark;
-			// elsewhere the tag has the type of the default export, by which the language server knows it.
+			// The component as its users see it, with its mark and what its attributes fall through to, for what may
+			// receive the attributes; elsewhere the component without them.
 			const isSelfName = originalNames.has(options.componentName);
-			maybeSelfRoot = isSelfName && shouldInheritAttrs && !!options.slots.fallthroughAttrs;
-			if (maybeSelfRoot) {
-				ctx.generatedTypes.add(names.Exported);
+			const withComponent = (self: string) =>
+				`${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
+					typeAliasRef(names.GlobalComponents, options.scriptLang)
+				}, ${self}${[...originalNames].map(name => `, '${name}'`).join(``)}>`;
+			if (isSelfName && maybeSelf) {
+				needsType = `${withComponent(`{ __VLS_self: '${options.selfMark}' }`)}['${tag}']`;
 			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
-					typeAliasRef(names.GlobalComponents, options.scriptLang)
-				}`;
-				yield maybeSelfRoot
-					? `, ${typeAliasRef(names.Exported, options.scriptLang)}`
-					: isSelfName
-					? `, typeof ${names.export}`
-					: `, void`;
-				for (const name of originalNames) {
-					yield `, '${name}'`;
-				}
-				yield `>[`;
+				yield withComponent(
+					!isSelfName
+						? `void`
+						: maybeSelf
+						? typeAliasRef(names.Exported, options.scriptLang)
+						: `typeof ${names.export}`,
+				);
+				yield `[`;
 				yield* generateStringLiteralKey(
 					tag,
 					options.template,
@@ -236,6 +254,10 @@ export function* generateComponent(
 				yield `${componentVar}${endOfLine}`;
 			}
 		}
+	}
+
+	if (maybeSelf) {
+		ctx.generatedTypes.add(names.Exported);
 	}
 
 	let isCtxVarUsed = false;
@@ -325,19 +347,14 @@ export function* generateComponent(
 	// What receives the attributes of the component is asked what it needs from whoever renders it and the tag does
 	// not write: its required props, and what its own root needs. Of those the component may not declare some: they
 	// are the attributes its user writes, which the call below takes as given, and names for the user. Not asked:
-	// - the component itself, and a component the attributes pass through to its child (`fallthroughComponentNames`):
-	//   they take what the other roots take, and the component itself is given what its user writes;
-	// - a tag that may be the component itself by the name of its file, and `<component :is>`, whose value says what
-	//   renders: what they need is not known here, so nothing is asked of the user, and what the tag misses is
-	//   reported at the tag.
-	const receivesAttrs = shouldInheritAttrs && !!options.slots.fallthroughAttrs;
-	const isRoot = receivesAttrs && isFallthroughRoot(options, node);
-	const passesThrough = isRoot
-		&& options.vueCompilerOptions.fallthroughComponentNames.includes(hyphenateTag(node.tag));
-	const needsVar = receivesAttrs && !isSelfImport && !passesThrough && !maybeSelfRoot && !resolvesIs
+	// - a component the attributes pass through to its child (`fallthroughComponentNames`): it takes what the other
+	//   roots take, as the component itself does (`__VLS_FtNeedsNotSelf`), which is given what its user writes;
+	// - `<component :is>`, whose value says what renders: what it needs is not known here, so nothing is asked of the
+	//   user, and what the tag misses is reported at the tag.
+	const needsVar = receivesAttrs && !passesThrough && !resolvesIs
 		? ctx.getInternalVariable()
 		: undefined;
-	if (isRoot && (needsVar || isSelfImport || passesThrough)) {
+	if (isRoot && (needsVar || passesThrough)) {
 		ctx.fallthroughRequired.rootCount++;
 	}
 	// unmapped copy for inference only
@@ -355,11 +372,15 @@ export function* generateComponent(
 	if (needsVar) {
 		yield* generateTypedVar('var', needsVar, options.scriptLang, function*() {
 			// with an object of the names the tag writes
-			yield `${names.FtNeeds}<typeof ${componentVar}, typeof ${instanceVar}, ${
-				writtenNamesType === `never`
-					? `{}`
-					: `Record<${writtenNamesType}${otherFormsType ? ` | ${otherFormsType}` : ``}, any>`
-			}>`;
+			const given = writtenNamesType === `never`
+				? `{}`
+				: `Record<${writtenNamesType}${otherFormsType ? ` | ${otherFormsType}` : ``}, any>`;
+			yield maybeSelf
+				// the needs of the roots are intersected, those of the others united
+				? `${names.FtNeedsNotSelf}<${needsType}, { v: typeof ${instanceVar} }, ${given}, '${options.selfMark}', ${
+					isRoot ? `unknown` : `never`
+				}>`
+				: `${names.FtNeeds}<${needsType}, typeof ${instanceVar}, ${given}>`;
 		});
 		if (isRoot) {
 			ctx.fallthroughRequired.roots.push(`typeof ${needsVar}`);
@@ -393,15 +414,15 @@ export function* generateComponent(
 		features: 0,
 	});
 	yield `{${newLine}`;
-	if (needsVar || receivesAttrs && isSelfImport) {
+	if (needsVar) {
 		// Before the props of the tag, which are checked as they are. The props of a generic component are read from
 		// its setup function: those of the context of its template have its type parameters in their names.
 		const own = `typeof ${options.isGeneric ? names.setup : names.ctx}`;
 		yield `...${
 			asType(
-				needsVar
-					? `${names.FtGiven}<typeof ${needsVar}, ${own}>`
-					: `${names.FtGivenSelf}<typeof ${componentVar}, ${own}>`,
+				maybeSelf
+					? `${names.FtGivenMaybeSelf}<typeof ${componentVar}, typeof ${needsVar}, ${own}, '${options.selfMark}'>`
+					: `${names.FtGiven}<typeof ${needsVar}, ${own}>`,
 				options.scriptLang,
 			)
 		},${newLine}`;
@@ -441,7 +462,7 @@ export function* generateComponent(
 		});
 	}
 
-	if (shouldInheritAttrs && options.slots.fallthroughAttrs && !isSelfImport) {
+	if (receivesAttrs) {
 		// the root takes its props, and what it takes besides them: any attribute when its type does not declare them
 		const attrsType = `${names.Attrs}<typeof ${componentVar}>`;
 		// the type of `$attrs`, for a template that reads it
@@ -454,15 +475,20 @@ export function* generateComponent(
 		// A `var`: the root may be in the block of a `v-if` branch, which the types of the template are outside of.
 		const targetVar = ctx.getInternalVariable();
 		yield* generateTypedVar('var', targetVar, options.scriptLang, function*() {
-			yield importName
+			yield maybeSelf
+				? `${names.FtNotSelf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }, '${options.selfMark}'${
+					importName ? `, typeof ${importName}` : ``
+				}>`
+				: importName
 				? `${names.FtCallOf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }, typeof ${importName}>`
-				: maybeSelfRoot
-				? `${names.FtNotSelf}<typeof ${componentVar}, { v: typeof ${vnodeVar} }>`
 				: `${names.FtTarget}<typeof ${componentVar}, typeof ${vnodeVar}>`;
 		});
 		ctx.fallthroughTargets.set(`typeof ${targetVar}`, {
 			root: isFallthroughRoot(options, node),
-			name: importName && `Extract<typeof ${importName}, new (...args: any) => any>`,
+			name: importName && (maybeSelf
+				? `Exclude<Extract<typeof ${importName}, new (...args: any) => any>, { __VLS_self: '${options.selfMark}' }>`
+				: `Extract<typeof ${importName}, new (...args: any) => any>`),
+			maybeSelf,
 		});
 	}
 

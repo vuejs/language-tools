@@ -36,3 +36,15 @@ export function getAssetName(key: string) {
 export function getSelfComponentName(fileName: string) {
 	return capitalize(camelize(getBaseNameWithoutExtension(fileName)));
 }
+
+/** The name a Vue file gives its component: its own, or for an `index` file that of its folder. */
+export function getFileComponentName(fileName: string) {
+	const baseName = path.basename(fileName);
+	const name = path.basename(fileName, path.extname(fileName));
+	return name === 'index' && path.basename(path.dirname(fileName)) || name || baseName;
+}
+
+/** The form in which two names of a component are equal however they are written (`tree-item`, `TreeItem`). */
+export function normalizeComponentName(name: string) {
+	return name.replace(/-/g, '').toLowerCase();
+}

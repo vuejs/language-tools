@@ -70,8 +70,7 @@ export async function getTagType(
 		}
 	}
 
-	// A Vue file refers to itself by its name, which declares no symbol: the tag has the type of the default export,
-	// or, where it is a root of the template, that type marked as the component itself (`__VLS_self`).
+	// A Vue file refers to itself by its name, which declares no symbol: the tag has the type of the default export.
 	const moduleSymbol = positions.length ? await checker.getSymbolOfSourceFile(sourceFile.fileName) : undefined;
 	const defaultExport = moduleSymbol && await checker.getMemberInModuleExports(moduleSymbol, 'default');
 	if (!defaultExport) {
@@ -80,7 +79,7 @@ export async function getTagType(
 	const type = await checker.getTypeOfSymbol(defaultExport);
 	for (const position of positions) {
 		const tagType = await checker.getTypeAtLocation(getNodeAt(sourceFile, position, false));
-		if (tagType.id === type.id || await tagType.getProperty('__VLS_self')) {
+		if (tagType.id === type.id) {
 			return { node: await defaultExport.valueDeclaration?.resolve(), type };
 		}
 	}

@@ -28,8 +28,11 @@ test('no declaration file of the corpus names a type that it does not declare, o
 	assert.ok(declarations!.count > 900, `${declarations!.count} declaration files`);
 	assert.deepStrictEqual(declarations!.undeclared, []);
 	assert.deepStrictEqual(declarations!.cut, [
-		// the root is the component itself through an alias, which the type of the root prints in place
-		'fallthroughAttributes_cycles/fallthroughAttributes_cycles/generic-self-alias.d.vue.ts',
+		// each is the root of the other, and the type of the root is printed in place (an open bug below)
+		'fallthroughAttributes_cycles/fallthroughAttributes_cycles/generic-mutual-a.d.vue.ts',
+		'fallthroughAttributes_cycles/fallthroughAttributes_cycles/generic-mutual-b.d.vue.ts',
+		// the root is the component itself under a name that does not tell (an open bug below)
+		'fallthroughAttributes_cycles/fallthroughAttributes_cycles/generic-self-renamed.d.vue.ts',
 	]);
 });
 let declarations: { count: number; undeclared: string[]; cut: string[] } | undefined;
@@ -148,15 +151,14 @@ function buildCorpus(
 // what the content mapper reports for them today, and each of these fails until its fixture is checked without a
 // diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
 const openBugs = [
-	// A component whose root leads back to itself, by a way that is not known from the spelling (an import of the own
-	// file by a relative path is). Each fixture says what the right answer is.
 	[
-		'fallthroughAttributes_cycles/generic-self-alias',
-		'a generic component that imports itself through a path alias: a wrong value beside or of an attribute that goes round',
+		'fallthroughAttributes_cycles/generic-mutual',
+		"two generic components that are each other's root: a wrong value beside or of an attribute that goes round",
 	],
 	[
-		'fallthroughAttributes_cycles/is-self',
-		'`<component :is="Self">` as the root: a link that is not circular, undeclared attributes checked',
+		'fallthroughAttributes_cycles/generic-self-renamed',
+		'a generic component that imports itself through a module under a name that is nowhere its own: asking the type of every '
+		+ 'root would change the declaration of nearly every component of a library',
 	],
 ] as const;
 let corpusDiagnostics: string[] | undefined;
@@ -214,7 +216,15 @@ const expectedOnlyByLostErrors = [
 		'TS2367 of the condition of the `v-if` replayed in the handler, where `page` is already narrowed by the `v-else`',
 	],
 	[
-		'fallthroughAttributes_cycles/generic-self-alias-use.vue:17',
+		'fallthroughAttributes_cycles/generic-mutual-use.vue:13',
+		'TS5115 of the attribute types of the tag, which the mapper ignores, in place of the error for `a`',
+	],
+	[
+		'fallthroughAttributes_cycles/generic-mutual-use.vue:17',
+		'TS5115 of the attribute types of the tag, which the mapper ignores, in place of the error for `nope`',
+	],
+	[
+		'fallthroughAttributes_cycles/generic-self-renamed-use.vue:17',
 		'TS5115 of the attribute types of the tag, which the mapper ignores, in place of the error for `nope`',
 	],
 ] as const;

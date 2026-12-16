@@ -5,8 +5,8 @@ import SelfAlias from './self-alias.vue';
 </script>
 
 <template>
-	<!-- An attribute nobody declares, which the lookup follows round a cycle that it cannot recognise (an import of the
-	component itself through a path alias, two components that are each other's root). -->
+	<!-- An attribute nobody declares, at a component that imports itself through a path alias, and at two components
+	that are each other's root, round which the lookup follows it. -->
 	<!-- @vue-expect-error -->
 	<SelfAlias :depth="1" :type="1" />
 	<!-- @vue-expect-error -->

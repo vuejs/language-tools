@@ -2,7 +2,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import { computed } from 'alien-signals';
 import * as path from 'path-browserify';
-import { getAssetKeys, getBaseNameWithoutExtension } from '../names';
+import { getAssetKeys, getBaseNameWithoutExtension, getFileComponentName, normalizeComponentName } from '../names';
 import { parseVueCompilerOptions } from '../options/commentOptions';
 import { CompilerOptionsResolver } from '../options/compilerOptions';
 import { BindingFlag } from '../script/scriptBindings';
@@ -93,28 +93,65 @@ export function createScriptAnalysis(
 		return names;
 	});
 
-	// The default imports of this file itself (`import Self from './self.vue'`), by a relative path: a component that
-	// renders itself. Another spelling of the path (an alias) is not seen here.
-	const getSelfImports = computedSet(() => {
-		const names = new Set<string>();
-		const self = path.resolve(fileName);
-		for (const block of [ir.scriptSetup, ir.script]) {
+	const getOwnNames = computedSet(() =>
+		new Set([getFileComponentName(fileName), getComponentName()].map(normalizeComponentName))
+	);
+
+	/** Whether what is called `name` may be the component of this file, as far as the name tells. */
+	const isOwnName = (name: string) => getOwnNames().has(normalizeComponentName(name));
+
+	// The imports that may be the component of this file, by the binding, with the module they name: the binding, the
+	// imported name or the last part of the path is the name of the component. Not the relative path of another file
+	// with the extension of this one. Any other may lead back here: an alias, a package, a module that exports the
+	// component again. An import that has the name nowhere is not seen here, as asking the type of every import would
+	// cost every component of a library.
+	const getMaybeSelfImports = computed(() => {
+		const imports = new Map<string, string>();
+		for (const block of [ir.script, ir.scriptSetup]) {
 			if (!block || !validLangs.has(block.lang)) {
 				continue;
 			}
 			block.ast.forEachChild(node => {
 				if (
-					ts.isImportDeclaration(node)
-					&& node.importClause?.name
-					&& ts.isStringLiteral(node.moduleSpecifier)
-					&& node.moduleSpecifier.text.startsWith('.')
-					&& path.resolve(path.dirname(fileName), node.moduleSpecifier.text) === self
+					!ts.isImportDeclaration(node) || !node.importClause || !ts.isStringLiteral(node.moduleSpecifier)
+					|| node.importClause.phaseModifier === ts.SyntaxKind.TypeKeyword
 				) {
-					names.add(node.importClause.name.text);
+					return;
+				}
+				const specifier = node.moduleSpecifier.text;
+				const isRelative = /^\.\.?(\/|$)/.test(specifier);
+				const target = isRelative ? path.resolve(path.dirname(fileName), specifier) : specifier;
+				if (
+					isRelative
+					&& path.extname(target).toLowerCase() === path.extname(fileName).toLowerCase()
+					// a file system may ignore the case of a name
+					&& target.toLowerCase() !== path.resolve(fileName).toLowerCase()
+				) {
+					return;
+				}
+				const isOwnPath = isOwnName(getFileComponentName(target)) || isOwnName(path.basename(target));
+				const add = (binding: string, importedName = binding) => {
+					if (isOwnPath || isOwnName(binding) || isOwnName(importedName)) {
+						imports.set(binding, specifier);
+					}
+				};
+				const { name, namedBindings } = node.importClause;
+				if (name) {
+					add(name.text);
+				}
+				if (namedBindings && ts.isNamespaceImport(namedBindings)) {
+					add(namedBindings.name.text);
+				}
+				else if (namedBindings) {
+					for (const element of namedBindings.elements) {
+						if (!element.isTypeOnly) {
+							add(element.name.text, element.propertyName?.text);
+						}
+					}
 				}
 			});
 		}
-		return names;
+		return imports;
 	});
 
 	const getSetupConsts = computedSet(() => {
@@ -344,7 +381,8 @@ export function createScriptAnalysis(
 		getScriptSetupRanges,
 		getBindingFlags,
 		getImportBindings,
-		getSelfImports,
+		isOwnName,
+		getMaybeSelfImports,
 		getSetupBindings,
 		getSetupConsts,
 		getSetupRefs,

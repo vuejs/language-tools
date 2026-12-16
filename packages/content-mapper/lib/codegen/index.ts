@@ -21,6 +21,7 @@ import { createRootElPlugin } from './plugins/rootEl';
 import { createSlotsPlugin } from './plugins/slots';
 import { generateScript } from './script';
 import { isGenericSetup } from './script/scriptSetup';
+import { getSelfMark } from './selfMark';
 import { createStylePlugin } from './style';
 import { generateTemplate } from './template';
 import type { TsPiece } from './tsCode';
@@ -174,16 +175,26 @@ function useCodegen(
 		fallthroughLinkType(passedOut) {
 			// Of the roots of the template one renders: alternatives, a union. Each element that binds `$attrs` receives
 			// the attributes besides: with several receivers, they must fit all of them.
-			const targets = [...getTemplateVars()?.fallthroughTargets ?? []].map(([, { root, name }], i) => ({
+			const targets = [...getTemplateVars()?.fallthroughTargets ?? []].map(([, { root, name, maybeSelf }], i) => ({
 				root,
+				maybeSelf,
 				type: `${name ? `${name} | ` : ``}${passedOut}[${i}]`,
 			}));
-			const roots = targets.filter(({ root }) => root).map(({ type }) => type);
+			const roots = targets.filter(({ root }) => root);
 			const receivers = [
-				...roots.length ? [roots.join(` | `)] : [],
-				...targets.filter(({ root }) => !root).map(({ type }) => type),
+				...roots.length
+					? [{ type: roots.map(({ type }) => type).join(` | `), maybeSelf: roots.every(({ maybeSelf }) => maybeSelf) }]
+					: [],
+				...targets.filter(({ root }) => !root),
 			];
-			return receivers.length > 1 ? `{ __VLS_ftAll: [${receivers.join(`, `)}] }` : receivers[0];
+			return receivers.length > 1
+				? `{ __VLS_ftAll: [${
+					receivers.map(({ type, maybeSelf }) =>
+						// the component itself is no target (`never`), which here is one that asks nothing of the attributes
+						maybeSelf ? `[${type}] extends [never] ? ((props: {}) => void) : ${type}` : type
+					).join(`, `)
+				}] }`
+				: receivers[0]?.type;
 		},
 		fallthroughNeedsType() {
 			const { roots = [], others = [] } = getTemplateVars()?.fallthroughRequired ?? {};
@@ -238,6 +249,10 @@ function useCodegen(
 	});
 	const slots = mergeSlots(getFilePlugins, ir);
 
+	const getMark = computed(() =>
+		getSelfMark(fileName, analysis.getMaybeSelfImports().values(), getTemplateScope().singleRootNodes)
+	);
+
 	const getGeneratedTemplate = computed(() => {
 		if (!ir.template) {
 			return;
@@ -253,7 +268,9 @@ function useCodegen(
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
 			importBindings: analysis.getImportBindings(),
-			selfImports: analysis.getSelfImports(),
+			maybeSelfImports: analysis.getMaybeSelfImports(),
+			isOwnName: analysis.isOwnName,
+			selfMark: getMark(),
 			localDirectives: getLocalDirectives(),
 			optionDirectives: getOptionDirectives().keys,
 			unlistedOptionDirectives: getOptionDirectives().unlisted,
@@ -303,6 +320,7 @@ function useCodegen(
 			scriptSetupRanges: getScriptSetupRanges(),
 			typeParameters: getTypeParameters(),
 			genericEndsWithComma: getGenericEndsWithComma(),
+			selfMark: getMark(),
 			templateGeneratedTypes: getGeneratedTemplate()?.generatedTypes ?? new Set(),
 			templateCodes: getGeneratedTemplate()?.codes ?? [],
 			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],

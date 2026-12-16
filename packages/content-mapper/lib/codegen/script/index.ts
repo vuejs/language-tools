@@ -40,6 +40,8 @@ export interface ScriptCodegenOptions {
 	typeParameters: readonly TypeParameter[];
 	/** Whether the last token of the `generic` attribute of `<script setup>` is a comma. */
 	genericEndsWithComma: boolean;
+	/** The mark of the component, see `getSelfMark`. */
+	selfMark: string;
 	/** The names of the types that the code of the template declares. */
 	templateGeneratedTypes: ReadonlySet<string>;
 	/** The code of the template, in its scope. */
@@ -215,15 +217,24 @@ function* generateWorker(
 	}
 	const linkInSetup = hasLink && !isGenericSetup && !!script && !!scriptRanges && !!scriptSetup && !!scriptSetupRanges
 		&& typeof script.src !== 'object';
-	const exportType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
-		hasLink
-			? ` & { readonly __fallthroughAttributes?: true${
-				// a generic component looks the written names up in its own signature, and takes them as an argument;
-				// what it needs from its user is read from its setup function, not from that signature
-				isGenericSetup ? `; __VLS_ftSetup: typeof ${names.setup}` : ``} }`
-			: ``
+	// With them, the mark of the component (`__VLS_self`), where the template asks which of its roots is the component
+	// itself.
+	const selfMark = options.templateGeneratedTypes.has(names.Exported) ? options.selfMark : undefined;
+	const members = [
+		...hasLink ? [`readonly __fallthroughAttributes?: true`] : [],
+		// a generic component looks the written names up in its own signature, and takes them as an argument; what it
+		// needs from its user is read from its setup function, not from that signature
+		...hasLink && isGenericSetup ? [`__VLS_ftSetup: typeof ${names.setup}`] : [],
+		...selfMark !== undefined ? [`__VLS_self: '${selfMark}'`] : [],
+	];
+	const componentType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
+		members.length ? ` & { ${members.join(`; `)} }` : ``
 	}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`;
-	let exportExpression = asType(exportType, options.scriptLang);
+	// one type for the export and for a tag with the name of the file, by which the language server knows such a tag
+	let exportExpression = asType(
+		selfMark === undefined ? componentType : typeAliasRef(names.Exported, options.scriptLang),
+		options.scriptLang,
+	);
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
@@ -398,11 +409,9 @@ function* generateWorker(
 	if (hasLink && !isGenericSetup && !linkInSetup) {
 		yield* generateLink();
 	}
-	// The component as its users see it, for a template that may render the component itself by the name of its file;
-	// marked as that (`__VLS_self`): it is no root of its own.
-	if (options.templateGeneratedTypes.has(names.Exported)) {
+	if (selfMark !== undefined) {
 		yield* generateTypeAlias(names.Exported, options.scriptLang, function*() {
-			yield `${exportType} & { __VLS_self: true }`;
+			yield componentType;
 		});
 	}
 	yield* ctx.localTypes.generate();

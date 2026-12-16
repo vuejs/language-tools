@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { inferFallthroughTargets } from '../../component-meta/lib/inferComponentTypes.js';
 import { resolveVueCompilerOptions } from '../lib/options/compilerOptions.js';
-import { generate, repositoryRoot } from './utils.ts';
+import { generate, normalizeCompilerOutput, repositoryRoot, runTsc } from './utils.ts';
 
 // A component whose attributes fall through names what receives them, and that link is followed level by level.
 // The generated code that names it refers to types of other scopes (the template, the setup function, the block of
@@ -39,25 +39,17 @@ const anyRoots = [
 const anyRootsBelow = [
 	'fallthroughAttributes_rootKinds/w-two-untyped.vue',
 ];
-/** Components whose only root is the component itself, by its name: the link is written, and names nothing. */
+/** Components whose only root is the component itself: the link is written, and names nothing. */
 const selfRoots = [
 	'defineOptions/child.vue',
-];
-
-/** Known wrong: each fails until its link is right. [path under test-workspace/tsc, what is wrong] */
-const openBugs: [file: string, bug: string][] = [
-	// pinned at their users by the open bugs of the same fixtures in `corpus.spec.ts`
-	[
-		'fallthroughAttributes_cycles/is-self.vue',
-		'`<component :is="Self">` as the root: the link copies the link being declared',
-	],
+	'fallthroughAttributes_cycles/only-self.vue',
 ];
 
 let problems: Map<string, string[]> | undefined;
 
 test('the fallthrough link of every component', async () => {
 	problems = await collectProblems();
-	const listed = new Set<string>([...openBugs.map(([file]) => file), ...anyRoots, ...anyRootsBelow, ...selfRoots]);
+	const listed = new Set<string>([...anyRoots, ...anyRootsBelow, ...selfRoots]);
 	assert.deepStrictEqual(
 		Object.fromEntries([...problems].filter(([file, list]) => list.length && !listed.has(file))),
 		{},
@@ -86,17 +78,70 @@ test('the fallthrough link of every component', async () => {
 			'fallthroughAttributes_definitions/self-by-name.vue',
 			// a generic component that imports itself through a path alias: its own call was part of its type
 			'fallthroughAttributes_cycles/generic-self-alias.vue',
+			// the component itself as the value of `:is`: the link copied the link being declared
+			'fallthroughAttributes_cycles/is-self.vue',
 		]
 	) {
 		assert.deepStrictEqual(problems.get(file), [], file);
 	}
 });
 
-for (const [file, bug] of openBugs) {
-	test(`open bug: the fallthrough link of ${file} (${bug})`, { expectFailure: true }, () => {
-		assert.deepStrictEqual(problems!.get(file), []);
-	});
-}
+// A lookup that comes round to where it started is stopped by TypeScript: it reports TS5114 / TS5115 at the tag, where
+// nothing is shown to the user, and takes `any` for the rest. Of a component that is not generic the answers are right
+// (`round-use.vue`, whichever file is checked first), because TypeScript works the type out a second time from what it
+// kept of the first: nothing says that it will. Of a generic one they are not (`generic-mutual-use.vue`).
+let rounds: string[] | undefined;
+
+test('no lookup comes round by a component that is its own root', () => {
+	// beside `tsc`, so that the helper types, which generated code references by a relative path, and `vue` resolve
+	const directory = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.fallthrough-rounds-'));
+	try {
+		for (const project of ['fallthroughAttributes_cycles', 'fallthroughAttributes_selfRoot']) {
+			fs.mkdirSync(path.join(directory, project));
+			for (const name of fs.readdirSync(path.join(corpusRoot, project))) {
+				const fileName = path.join(corpusRoot, project, name);
+				const content = fs.readFileSync(fileName, 'utf8');
+				if (name.endsWith('.vue')) {
+					const { lang, text } = generate(fileName, content);
+					fs.writeFileSync(path.join(directory, project, `${name}.${lang}`), text.replaceAll('// @ts-ignore\n', ''));
+				}
+				else {
+					fs.writeFileSync(path.join(directory, project, name), content);
+				}
+			}
+			fs.writeFileSync(
+				path.join(directory, project, 'tsconfig.json'),
+				JSON.stringify({ compilerOptions: { noEmit: true, skipLibCheck: true, paths: { '@/*': ['./*'] } } }),
+			);
+		}
+		rounds = ['fallthroughAttributes_cycles', 'fallthroughAttributes_selfRoot'].flatMap(project => {
+			const output = normalizeCompilerOutput(runTsc(['-p', path.join(directory, project), '--pretty', 'false']));
+			// the fixtures are read: each has an error on purpose
+			assert.match(output, /error TS2353: /);
+			const files = output.matchAll(/([\w-]+\.vue)\.ts\(\d+,\d+\): error TS(?:5114|5115|2502|4110|7022): /g);
+			return [...new Set([...files].map(match => `${project}/${match[1]}`))];
+		}).sort();
+	}
+	finally {
+		fs.rmSync(directory, { recursive: true, force: true });
+	}
+	// only at the tags of two components that are each other's root, and of one whose name does not tell that it is
+	const known = [
+		'generic-mutual-use.vue',
+		'generic-self-renamed-use.vue',
+		'main.vue',
+		'mutual-c.vue',
+		'mutual-d.vue',
+		'round-use.vue',
+	];
+	assert.deepStrictEqual(rounds.filter(file => !known.includes(path.basename(file))), []);
+});
+
+test("open bug: the lookup comes round two components that are each other's root (TS5115, not shown)", {
+	expectFailure: true,
+}, () => {
+	assert.deepStrictEqual(rounds, []);
+});
 
 async function collectProblems() {
 	const ts = {

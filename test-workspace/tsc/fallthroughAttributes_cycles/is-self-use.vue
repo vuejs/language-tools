@@ -3,8 +3,7 @@ import IsSelf from './is-self.vue';
 </script>
 
 <template>
-	<!-- `<component :is="Self">` as the root: the link copies itself, which is circular (errors inside the generated
-	code, not shown); an undeclared attribute is accepted, an error is right. -->
+	<!-- `<component :is="Self">` as the root: what renders is known from the type of the value only -->
 	<IsSelf :depth="1" />
 	<IsSelf :depth="1" type="submit" />
 	<!-- @vue-expect-error -->
