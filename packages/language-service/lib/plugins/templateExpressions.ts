@@ -277,16 +277,9 @@ export function getExpressionStartAt(
 	offset: number,
 	locals: string[],
 ): number | undefined {
-	// The location of a `v-if` or `v-for` node does not cover all its branches or children, nor that of the text and
-	// interpolations merged into one compound expression.
-	if (
-		node.type !== 9 satisfies CompilerDOM.NodeTypes.IF
-		&& node.type !== 11 satisfies CompilerDOM.NodeTypes.FOR
-		&& node.type !== 8 satisfies CompilerDOM.NodeTypes.COMPOUND_EXPRESSION
-		&& (offset < node.loc.start.offset || offset > node.loc.end.offset)
-	) {
-		return;
-	}
+	// The location of a node does not tell whether the expression is in it: that of a `v-if` or `v-for` does not cover all
+	// its branches or children, and the body of a pug mixin is out of the elements that call it. A body that several
+	// calls have is read at the first one, as TypeScript reads it.
 	switch (node.type) {
 		case 5 satisfies CompilerDOM.NodeTypes.INTERPOLATION:
 		case 8 satisfies CompilerDOM.NodeTypes.COMPOUND_EXPRESSION: {
@@ -338,34 +331,37 @@ export function getExpressionStartAt(
 					return expression.loc.start.offset;
 				}
 			}
-			const localCount = locals.length;
-			if (node.type === 11 satisfies CompilerDOM.NodeTypes.FOR) {
-				const { leftExpressionText } = parseVForNode(node);
-				if (leftExpressionText) {
-					locals.push(...getBindingNames(ts, `const [${leftExpressionText}]`));
-				}
-			}
-			if (node.type === 1 satisfies CompilerDOM.NodeTypes.ELEMENT) {
-				for (const prop of node.props) {
-					if (
-						prop.type === 7 satisfies CompilerDOM.NodeTypes.DIRECTIVE
-						&& prop.name === 'slot'
-						&& prop.exp?.type === 4 satisfies CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-					) {
-						locals.push(...getBindingNames(ts, `(${prop.exp.content}) => {}`));
-					}
-				}
-			}
 			for (const child of node.children) {
 				const start = getExpressionStartAt(ts, child, offset, locals);
 				if (start !== undefined) {
+					locals.unshift(...getDeclaredNames(ts, node));
 					return start;
 				}
 			}
-			locals.length = localCount;
 			return;
 		}
 	}
+}
+
+/** The names that the `v-for` or `v-slot` of `node` declares. */
+function getDeclaredNames(ts: TypeScript, node: CompilerDOM.TemplateChildNode | CompilerDOM.RootNode): string[] {
+	if (node.type === 11 satisfies CompilerDOM.NodeTypes.FOR) {
+		const { leftExpressionText } = parseVForNode(node);
+		return leftExpressionText ? getBindingNames(ts, `const [${leftExpressionText}]`) : [];
+	}
+	const names: string[] = [];
+	if (node.type === 1 satisfies CompilerDOM.NodeTypes.ELEMENT) {
+		for (const prop of node.props) {
+			if (
+				prop.type === 7 satisfies CompilerDOM.NodeTypes.DIRECTIVE
+				&& prop.name === 'slot'
+				&& prop.exp?.type === 4 satisfies CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+			) {
+				names.push(...getBindingNames(ts, `(${prop.exp.content}) => {}`));
+			}
+		}
+	}
+	return names;
 }
 
 function getBindingNames(ts: TypeScript, text: string) {
