@@ -74,18 +74,10 @@ exports.run = async () => {
 				listener.dispose();
 			}
 		}],
-		// The Vue language server asks for `typescript.format`; whether the user meant the deprecated
-		// `typescript.format.*` or the unified `js/ts.format.*` is decided in this extension's language
-		// client, so only an editor can show it. Each step's result differs from the previous one, so
-		// waiting for it cannot pass on an answer computed from the previous settings.
-		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', {
-			// v4 formats no script block: the Vue language server's script formatting waits on the syntactic API of
-			// TypeScript 7.1 (`vue-typescript-syntactic` in @vue/language-service), and nothing in it reads `typescript.format`.
-			// The middleware of master (`createConfigurationMiddleware` from `volar-service-typescript/vscode`,
-			// volarjs/services#137) is not installed: v4 does not use volar-service-typescript, and the services submodule
-			// does not contain #137.
-			expectFailure: 'v4 formats no script block yet (waits on the TypeScript 7.1 syntactic API)',
-		}, async () => {
+		// The Vue language server puts `js/ts.format` before `typescript.format`. VS Code adds defaults to both, which this
+		// extension's language client leaves out of the first, so only an editor can show the result. Each step's result
+		// differs from the previous one, so waiting for it cannot pass on an answer computed from the previous settings.
+		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', async () => {
 			const formatDoc = await openDocument('format.vue');
 			const user = vscode.workspace.getConfiguration();
 			const set = (section, value) => user.update(section, value, vscode.ConfigurationTarget.Global);
