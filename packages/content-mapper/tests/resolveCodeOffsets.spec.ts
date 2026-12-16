@@ -18,6 +18,7 @@ const ir = {
 	scriptSetup,
 	styles: [style],
 	customBlocks: [customBlock],
+	droppedScripts: [],
 } as unknown as IR;
 
 type Piece = CodePiece<VueCodeMarker | undefined>;

@@ -428,7 +428,8 @@ not name, throw.
 
 `rewrite(writers)` runs after the `rewrite` of the plugins before it. `writers.script` and
 `writers.scriptSetup` are the writers of the plugin for the file's script blocks (`undefined` without
-the block): they edit at offsets of the block's content, and cut nodes of the block's AST. Inserted code is `VueCodegenCode`: `VueCodegenPiece`s, slices, or arrays of them.
+the block, as `ir.script` and `ir.scriptSetup` are, so check for it; an empty script beside another one
+is no block of the component, as Vue drops it): they edit at offsets of the block's content, and cut nodes of the block's AST. Inserted code is `VueCodegenCode`: `VueCodegenPiece`s, slices, or arrays of them.
 Inserts and replacements never conflict. `insertBefore(offset, code)` attaches code to the char at
 `offset` (at the end of the block, to the end of the block), `insertAfter(offset, code)` to the char
 before `offset` (at the start of the block, to the start of the block), and the code goes wherever

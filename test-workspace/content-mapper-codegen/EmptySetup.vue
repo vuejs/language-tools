@@ -2,4 +2,4 @@
 export const s = 1;
 </script>
 
-<script setup lang="ts"></script>
+<script setup vapor lang="ts"></script>

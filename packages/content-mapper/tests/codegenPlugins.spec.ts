@@ -125,6 +125,31 @@ test('rejects an edit of a plugin that is not valid for its block', () => {
 	);
 });
 
+test('gives no block and no writer for an empty script that Vue drops, and the code of the other script', () => {
+	for (
+		const [content, expected] of [
+			[`<script lang="ts">\nuseFoo();\n</script>\n<script setup lang="ts">\n</script>\n`, 'script'],
+			[`<script lang="ts">\n</script>\n<script setup lang="ts">\nuseFoo();\n</script>\n`, 'scriptSetup'],
+			// the only script of a file is read when it is empty, too
+			[`<script setup lang="ts">\n</script>\n`, 'scriptSetup'],
+		] as const
+	) {
+		const { text } = generateWith(
+			content,
+			plugin(({ ir }) => ({
+				rewrite(writers) {
+					for (const key of ['script', 'scriptSetup'] as const) {
+						assert.strictEqual(!!ir[key], key === expected);
+						assert.strictEqual(!!writers[key], key === expected);
+						writers[key]?.insertBefore(0, 'inserted;');
+					}
+				},
+			})),
+		);
+		assert.strictEqual(text.split('inserted;').length, 2);
+	}
+});
+
 test('exports what the plugins set, and rejects exports that are not valid', () => {
 	const content = `<script setup lang="ts">\n/** Doc. */\nconst a = 1;\n</script>\n`;
 	const { text } = generateWith(

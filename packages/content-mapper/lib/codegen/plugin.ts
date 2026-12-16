@@ -271,7 +271,10 @@ export interface VueCodegenCutOptions {
 	placeholder?: VueCodegenCode;
 }
 
-/** The writers of the script blocks of the file, for one plugin. */
+/**
+ * The writers of the script blocks of the file, for one plugin: each is there when `ir` has the block. Neither is for
+ * an empty script beside another one, which Vue drops (`ir.droppedScripts`).
+ */
 export interface VueCodegenWriters {
 	script: VueCodegenWriter | undefined;
 	scriptSetup: VueCodegenWriter | undefined;
