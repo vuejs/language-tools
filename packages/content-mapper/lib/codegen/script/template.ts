@@ -268,7 +268,6 @@ function* generateTemplateDirectives(
 	if (localDirectives.size) {
 		types.push(generateExposedType(vueCompilerOptions.lib, localDirectives));
 	}
-	let optionType: string | undefined;
 	if (script && scriptRanges?.exportDefault?.options?.directives) {
 		const { directives } = scriptRanges.exportDefault.options;
 		yield `const ${names.directivesOption} = `;
@@ -280,23 +279,21 @@ function* generateTemplateDirectives(
 			true,
 		);
 		yield endOfLine;
-		optionType = `typeof ${names.directivesOption}`;
 	}
-	else if (unlistedFrom) {
-		optionType = `${names.OptionAssets}<typeof ${unlistedFrom}, 'directives'>`;
+	else if (unlistedFrom && unlistedOptionDirectives.size) {
+		yield* generateTypedVar('let', names.directivesOption, scriptLang, function*() {
+			yield `${names.OptionAssets}<typeof ${unlistedFrom}, 'directives'>`;
+		});
 	}
 	// The template reads the directives that resolve to a listed key of the option by that key; only those whose key
 	// the syntax of the option does not show are resolved by its type, from the keys that the template searches.
-	// Interim: those resolve to the right type but link no declaration, because the type has to rename the keys of
-	// the option to the names of the directives, and TypeScript links no declaration to the properties of a
-	// key-remapping mapped type. The right fix is in TypeScript, linking such a property to the declaration of the
-	// key it maps from; then these resolve through `[K in keyof T as <name of K>]` over the option and the spread
-	// link test in lsp.spec.ts passes.
-	if (optionType && unlistedOptionDirectives.size) {
+	// That type renames the keys of the option to the names of the directives, and TypeScript links no declaration to the
+	// properties of such a type: the template links each of these directives to the keys itself.
+	if (unlistedOptionDirectives.size) {
 		const searched = [...unlistedOptionDirectives].map(([name, keys]) =>
 			`'${name}': [${keys.map(key => `'${key}'`).join(', ')}]`
 		);
-		types.push(`${names.ResolveAssets}<${optionType}, { ${searched.join(', ')} }>`);
+		types.push(`${names.ResolveAssets}<typeof ${names.directivesOption}, { ${searched.join(', ')} }>`);
 	}
 
 	yield* generateTypedVar('let', names.directives, scriptLang, function*() {

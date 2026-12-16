@@ -562,13 +562,12 @@ test('directives of the directives option link their quoted keys and the templat
 	]);
 });
 
-// Waits on TypeScript linking the properties of a key-remapping mapped type to the declarations they map from: the
-// syntax of the option does not show the keys of a spread, so only the type of the option resolves them, under the
-// names of the template, and the checker links such properties to no declaration.
-test('directives that a spread of the directives option registers link their keys and the template usages', {
-	expectFailure: true,
-}, async () => {
+test('directives that a spread of the directives option registers link their keys and the template usages', async () => {
 	assert.deepStrictEqual(await definition(optionsDirectiveKeys, optionsDirectiveKeys.at('v-spread-dir')), [
+		'5:17 spreadDir',
+	]);
+	assert.deepStrictEqual(await references(optionsDirectiveKeys, optionsDirectiveKeys.at('spreadDir:')), [
+		'1:18 v-spread-dir',
 		'5:17 spreadDir',
 	]);
 });

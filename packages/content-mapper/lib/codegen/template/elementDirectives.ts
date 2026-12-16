@@ -27,6 +27,7 @@ export function* generateElementDirectives(
 		) {
 			continue;
 		}
+		yield* generateOptionKeyLinks(options, prop);
 		if (options.isVapor && !isBuiltInDirective(prop.name)) {
 			const boundary = yield* Boundary.start(
 				options.template,
@@ -69,6 +70,35 @@ export function* generateElementDirectives(
 			yield endOfLine;
 		}
 	}
+}
+
+/**
+ * Links a directive that the type of the `directives` option resolves to the keys that the template searches for it: the
+ * type that resolves it names it like the template, and TypeScript links no declaration to the properties of a mapped
+ * type that renames its keys. TypeScript does not check the type of a JSDoc on an expression statement, so a key that the
+ * option does not have is no error.
+ */
+function* generateOptionKeyLinks(
+	options: TemplateCodegenOptions,
+	prop: CompilerDOM.DirectiveNode,
+): Generator<TsCode> {
+	const rawName = 'v-' + prop.name;
+	const keys = options.unlistedOptionDirectives.get(camelize(rawName));
+	if (!keys) {
+		return;
+	}
+	const startOffset = prop.loc.start.offset;
+	yield `/** @type {`;
+	for (const key of keys) {
+		yield ` | typeof ${names.directivesOption}[`;
+		const link = yield* Boundary.start(options.template, startOffset, startOffset + rawName.length, {
+			features: navigationFeatures,
+		});
+		yield mapped(`'${key}'`, options.template, startOffset, undefined);
+		yield link.end();
+		yield `]`;
+	}
+	yield `} */${newLine}${names.directivesOption}${endOfLine}`;
 }
 
 function* generateDirectiveName(

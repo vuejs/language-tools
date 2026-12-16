@@ -46,6 +46,8 @@ export interface TemplateCodegenOptions {
 	localDirectives: Set<string>;
 	// The keys of the `directives` option that template directives resolve to, by the name the template refers to them by.
 	optionDirectives: Map<string, string>;
+	/** The keys searched for each template directive that the `directives` option resolves only by its type. */
+	unlistedOptionDirectives: Map<string, string[]>;
 	// Bindings narrowed at least once anywhere in the template/styles; every
 	// access of these is emitted with `.value`.
 	dotValueBindings: Set<string>;
