@@ -1,10 +1,12 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
 import { hyphenateTag } from '../../names';
 import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
 import { codeToString } from '../../types';
+import { getTypeScriptAST } from '../../typescript/typescriptAST';
 import { names } from '../names';
 import { generateExportDeclareEqual } from '../script';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
@@ -261,7 +263,7 @@ export function* generateComponent(
 		false,
 		writtenNames,
 	)];
-	const propsStr = codeToString(propCodes as TsPiece[]);
+	const propsStr = nameMissingNames(options, props, codeToString(propCodes as TsPiece[]));
 
 	// The instance type comes from a real construct call with a copy of the props: only a call resolves the
 	// overloads of the component and infers its type parameters from the props, including intersections of
@@ -617,6 +619,51 @@ export function* generateFragment(
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);
 	}
+}
+
+/**
+ * The code of the props for the unmapped copies, with a name where TypeScript misses one (`foo.`, `a +`): the syntax
+ * error of a copy has no place in the template (TS18080 at the start of the file), and the call reports the missing
+ * name already. The name is unknown, so it has the error type that the missing name has in the call, and the copy
+ * infers what the call would. The code of other values that do not parse is copied as it is.
+ */
+function nameMissingNames(
+	options: TemplateCodegenOptions,
+	props: CompilerDOM.ElementNode['props'],
+	code: string,
+) {
+	const expressions = options.templateScope.expressions.get(options.template);
+	if (
+		!props.some(prop =>
+			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
+			&& prop.exp
+			&& expressions?.get(prop.exp.loc.start.offset)?.hasError
+		)
+	) {
+		return code;
+	}
+	const prefix = `({`;
+	const offsets: number[] = [];
+	const visit = (node: ts.Node): undefined => {
+		if (options.typescript.isIdentifier(node) && node.pos === node.end) {
+			offsets.push(node.pos - prefix.length);
+		}
+		node.forEachChild(visit);
+	};
+	getTypeScriptAST(options.typescript, options.template, prefix + code + `})`).forEachChild(visit);
+	let named = ``;
+	let last = 0;
+	for (const offset of offsets.sort((a, b) => a - b)) {
+		named += code.slice(last, offset) + names.missing;
+		last = offset;
+	}
+	named += code.slice(last);
+	// a missing name may come with a missing token, like the made-up `c` of `a ? b` with no `:`, where a name would
+	// make a second expression: those are copied as they are
+	const ast = getTypeScriptAST(options.typescript, options.template, prefix + named + `})`);
+	return ast.statements.some(statement => statement.flags & options.typescript.NodeFlags.ThisNodeOrAnySubNodesHasError)
+		? code
+		: named;
 }
 
 function* generateFailedExpressions(

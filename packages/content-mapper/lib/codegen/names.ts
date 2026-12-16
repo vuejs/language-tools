@@ -10,6 +10,7 @@ const raw = {
 	dollars: '',
 	exposed: '',
 	internal: '',
+	missing: '',
 	intrinsics: '',
 	propsOption: '',
 	scope: '',

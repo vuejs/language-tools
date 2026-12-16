@@ -116,9 +116,11 @@ test('an expression that does not parse leaves the code after it whole', async (
 		report.items.map(diagnostic => `${unfinishedExpressionSpill.describe(diagnostic.range)}: ${diagnostic.code}`)
 			.sort(),
 		[
-			'10:13 : 1005',
-			'6:17 : 1005',
-			'8:17 : 1005',
+			'11:13 : 1005',
+			'13:19 : 1003',
+			'15:20 : 1003',
+			'7:17 : 1005',
+			'9:17 : 1005',
 		],
 	);
 });
