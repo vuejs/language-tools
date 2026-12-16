@@ -8,6 +8,13 @@ interface RenameParams {
 	readonly newName: string;
 }
 
+/** The answer to `vue/renameStart`. */
+interface TemplateRenameStart {
+	readonly range: { readonly start: RenameParams['position']; readonly end: RenameParams['position'] };
+	readonly placeholder: string;
+	readonly start: { readonly uri: string; readonly position: RenameParams['position'] };
+}
+
 interface WorkspaceEdit {
 	changes?: Record<string, unknown[]>;
 }
@@ -31,7 +38,7 @@ const vueExtensions = inferredContentMappers.flatMap(({ extensions }) => extensi
 
 /**
  * Lets the Vue language server complete each rename of TypeScript, which cannot write the shorthands of templates, like
- * `:count` and `{ count }`. A rename can start in any file, also before a Vue file was opened: `startClient` then
+ * `:count` and `{ count }`, nor the hyphenated name of a prop, like `foo-bar="x"`. A rename can start in any file, also before a Vue file was opened: `startClient` then
  * starts the server, if the workspace has Vue files.
  */
 export function activate(
@@ -68,7 +75,7 @@ export function activate(
 					const reason = error instanceof Error ? error.message : String(error);
 					reportError(`Rename to ${params.newName}: ${reason}`);
 					void vscode.window.showWarningMessage(
-						`Vue: the rename may have left shorthands in templates, like ":count" and "{ count }", with the old name (${reason}). `
+						`Vue: the rename may have left names in templates, like ":count", "{ count }" and "foo-bar", unchanged (${reason}). `
 							+ 'Undo it and rename again, or check the templates that use the name.',
 					);
 					return edit;
@@ -139,6 +146,49 @@ export function activate(
 			.then(files => files.length > 0)
 			.finally(() => vueFileSearch = undefined);
 	}
+}
+
+/**
+ * Renames from a shorthand of a template, like `:count` and `{ count }`, or the hyphenated name of a prop, which
+ * TypeScript refuses: the Vue language server says where TypeScript renames the variable or the prop from. On every other name this provider has no answer, and the
+ * editor takes that of TypeScript, whichever of the two it asks first.
+ */
+export function registerTemplateNameProvider(selector: vscode.DocumentSelector, client: lsp.BaseLanguageClient) {
+	return vscode.languages.registerRenameProvider(selector, {
+		async prepareRename(document, position, token) {
+			const answer = await getStart(document, position, token);
+			return answer ? { range: toRange(answer.range), placeholder: answer.placeholder } : undefined;
+		},
+		async provideRenameEdits(document, position, newName, token) {
+			const answer = await getStart(document, position, token);
+			return answer && vscode.commands.executeCommand<vscode.WorkspaceEdit>(
+				'vscode.executeDocumentRenameProvider',
+				vscode.Uri.parse(answer.start.uri),
+				toPosition(answer.start.position),
+				newName,
+			);
+		},
+	});
+
+	function getStart(
+		document: vscode.TextDocument,
+		{ line, character }: vscode.Position,
+		token: vscode.CancellationToken,
+	) {
+		return client.sendRequest<TemplateRenameStart | null>(
+			'vue/renameStart',
+			{ textDocument: { uri: document.uri.toString() }, position: { line, character } },
+			token,
+		);
+	}
+}
+
+function toPosition({ line, character }: RenameParams['position']) {
+	return new vscode.Position(line, character);
+}
+
+function toRange({ start, end }: TemplateRenameStart['range']) {
+	return new vscode.Range(toPosition(start), toPosition(end));
 }
 
 function isVueUri(uri: string) {

@@ -200,6 +200,14 @@ export = defineExtension(() => {
 		focusMode.activate(selectors);
 		interpolationDecorators.activate(selectors, client);
 		reactivityVisualization.activate(selectors, client);
+
+		const renamingClient = client;
+		void nativePreview?.then(api => {
+			// without the middleware, the edits of TypeScript would leave the shorthand that the rename starts on
+			if (api?.registerLspMiddleware) {
+				context.subscriptions.push(rename.registerTemplateNameProvider(selectors, renamingClient));
+			}
+		}, () => {});
 		return client;
 	}
 });

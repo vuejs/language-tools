@@ -36,7 +36,13 @@ import {
 	isUnresolvedTag,
 	toCheckedPositions,
 } from './checkerQueries';
-import { completeRenameChanges, type Position, type RenameChanges } from './renameShorthands';
+import {
+	completeRenameChanges,
+	getTemplateRenameStart,
+	type Position,
+	type RenameChanges,
+	type TemplateRenameStart,
+} from './renameShorthands';
 
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;
@@ -194,6 +200,12 @@ export interface TypeScriptProjectResolver {
 		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
 		isCancelled: () => boolean,
 	): Promise<RenameChanges>;
+	/** Where the rename of what the template name at `position` of the Vue file `fileName` refers to starts, if TypeScript refuses it there. */
+	getTemplateRenameStart(
+		fileName: string,
+		position: Position,
+		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
+	): Promise<TemplateRenameStart | { refused: string } | undefined>;
 	/** Releases the file opened by `getProject`. */
 	closeFile(fileName: string): void;
 	/** Forgets the cached auto-import exports that a change to `fileName`, if it can export components, may affect. */
@@ -553,6 +565,18 @@ export async function connectTypeScriptProjectResolver(
 				if (sourceFile.originalText === text) {
 					return await getSymbolIds(ts, project.checker, sourceFile, offsets);
 				}
+			});
+		},
+		getTemplateRenameStart(fileName, position, getVueCode) {
+			return withSourceFile(fileName, async (project, sourceFile) => {
+				await findPackageExtensions(project, () => [fileName]);
+				return await getTemplateRenameStart(
+					ts,
+					project,
+					sourceFile,
+					position,
+					(project, vueFileName, text) => getVueCode(toTypeScriptProject(project), vueFileName, text),
+				);
 			});
 		},
 		async completeRenameChanges(fileName, position, newName, changes, getVueCode, isCancelled) {

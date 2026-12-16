@@ -1,6 +1,8 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
-const { expectRename, extensionId, openDocument, waitFor, waitForDiagnostics } = require('./utils');
+const { expectRename, expectShorthandRenames, extensionId, openDocument, waitFor, waitForDiagnostics } = require(
+	'./utils',
+);
 
 const typescriptExtensionId = 'TypeScriptTeam.native-preview';
 const serverTimeout = 60_000;
@@ -39,5 +41,8 @@ exports.run = async () => {
 	// the diagnostics of trusted.js
 	await waitForDiagnostics(doc, 'ts', ['ts 2322@2'], serverTimeout);
 	await waitForDiagnostics(doc, 'vue', ['vue 23@6'], serverTimeout);
+
+	console.log('  a rename from a shorthand renames its variable, when the Vue extension is asked first');
+	await expectShorthandRenames('Vue', serverTimeout);
 	console.log('  ok');
 };

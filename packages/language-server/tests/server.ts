@@ -58,7 +58,10 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 	typescript: <T = any>(method: string, params: unknown) => Promise<T>;
 	open: (uri: string, languageId: string, content: string) => Promise<TextDocument>;
 	close: (uri: string) => Promise<void>;
-	/** The edits of a rename as an editor gets them: those of TypeScript, which the Vue language server completes. */
+	/**
+	 * The edits of a rename as an editor gets them: those of TypeScript, which the Vue language server completes, and for
+	 * which it gives the start when the rename starts on a shorthand of a template.
+	 */
 	rename: (uri: string, position: Position, newName: string) => Promise<Record<string, TextEdit[]>>;
 	/** What an editor's file watcher reports to its TypeScript language server after files change on disk. */
 	changeWatchedFiles: (changes: FileEvent[]) => Promise<void>;
@@ -75,7 +78,14 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 		initializeResult,
 		typescript,
 		rename: async (uri, position, newName) => {
-			const params = { textDocument: { uri }, position, newName };
+			const shorthand = await serverHandle.connection.sendRequest<
+				{ start: { uri: string; position: Position } } | null
+			>(
+				'vue/renameStart',
+				{ textDocument: { uri }, position },
+			);
+			const start = shorthand?.start ?? { uri, position };
+			const params = { textDocument: { uri: start.uri }, position: start.position, newName };
 			const edit = await typescript('textDocument/rename', params);
 			if (!edit?.changes) {
 				return {};

@@ -1,5 +1,6 @@
 import { getScriptLang } from '../../ir/scriptAnalysis';
-import { navigationFeatures } from '../../mappings/features';
+import { navigationFeatures, scriptBlockFeatures } from '../../mappings/features';
+import { SpanMapFeature } from '../../protocol';
 import { getDefineModelPropName, type ScriptSetupRanges } from '../../script/scriptSetupRanges';
 import type { IRScriptSetup, TextRange } from '../../types';
 import { names } from '../names';
@@ -18,6 +19,20 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 	const modelEmit = name('modelEmit');
 	const getDefineModels = () => analysis.getScriptSetupRanges()?.defineModel ?? [];
 	return {
+		rewrite({ scriptSetup }) {
+			for (const { name } of scriptSetup ? getDefineModels() : []) {
+				if (name) {
+					// a rename of the name is one of the prop: TypeScript starts at the first place that has the feature
+					scriptSetup!.insertAfter(
+						name.start,
+						scriptSetup!.cut(name.node, {
+							data: { features: scriptBlockFeatures & ~SpanMapFeature.Rename },
+							placeholder: '',
+						}),
+					);
+				}
+			}
+		},
 		setupBody: () => {
 			const defineModels = getDefineModels();
 			return defineModels.length ? [[...generateModels(ir.scriptSetup!, defineModels)]] : [];

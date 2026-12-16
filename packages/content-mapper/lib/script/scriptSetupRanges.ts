@@ -17,7 +17,7 @@ export interface CallExpressionRange {
 export interface DefineModel {
 	arg?: TextRange;
 	localName?: TextRange;
-	name?: TextRange;
+	name?: TextRange & { node: ts.Node };
 	type?: TextRange;
 	modifierType?: TextRange;
 	runtimeType?: TextRange;
@@ -247,9 +247,9 @@ export function parseScriptSetupRanges(
 					}
 				}
 
-				let name: TextRange | undefined;
+				let name: DefineModel['name'];
 				if (propName && isStringLiteralLike(ts, propName)) {
-					name = _getStartEnd(propName);
+					name = { ..._getStartEnd(propName), node: propName };
 				}
 
 				defineModel.push({

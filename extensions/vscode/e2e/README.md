@@ -10,6 +10,7 @@ These tests start a real VS Code with this extension and check only what a VS Co
 - the outline that VS Code joins from both servers has each symbol once, those of a script in its block;
 - a JSX tag typed in a script is closed once, although two extensions watch the typing, and one undo opens it again;
 - a rename from a script of a `.vue` file, and from a `.ts` file while no `.vue` file is open and the Vue language server has not started, also changes the shorthands of templates (`:count`, `{ count }`);
+- a rename that starts on such a shorthand renames its variable, both when VS Code asks TypeScript first and when it asks this extension first;
 - in Restricted Mode the extension activates for `.vue` files and starts no server.
 - with a TypeScript file open at startup, which starts Native Preview's server before this extension registers its content mappers, both servers still report.
 

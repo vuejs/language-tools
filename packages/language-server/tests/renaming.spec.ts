@@ -566,8 +566,7 @@ test('Template Ref', async () => {
 	);
 });
 
-// Waits on a rename that starts on a shorthand, which TypeScript refuses.
-test('Same Name Shorthand', { expectFailure: true }, async () => {
+test('Same Name Shorthand', async () => {
 	assert.deepStrictEqual(
 		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
@@ -828,8 +827,7 @@ test('Setup binding access positions', async () => {
 	);
 });
 
-// Waits on a rename that starts on a shorthand, as above.
-test('Setup binding access positions: v-bind shorthand', { expectFailure: true }, async () => {
+test('Setup binding access positions: v-bind shorthand', async () => {
 	assert.deepStrictEqual(
 		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',

@@ -1,6 +1,6 @@
 import type { IScriptSnapshot, LanguagePlugin, LanguageServer, MessageActionItem } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
-import { createConnection, createServer } from '@volar/language-server/node';
+import { createConnection, createServer, LSPErrorCodes, ResponseError } from '@volar/language-server/node';
 import {
 	getComponentIsBinding,
 	type RawVueCompilerOptions,
@@ -56,6 +56,16 @@ interface CompleteRenameParams {
 	position: Position;
 	newName: string;
 	changes: RenameChanges;
+}
+
+/**
+ * Answer to the `vue/renameStart` request: that of `textDocument/prepareRename`, and where the client lets the
+ * TypeScript language server rename.
+ */
+interface RenameStartResult {
+	range: { start: Position; end: Position };
+	placeholder: string;
+	start: { uri: string; position: Position };
 }
 
 export function startServer() {
@@ -523,6 +533,41 @@ export function startServer() {
 			const script = await getVueScript(URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/'));
 			return script && getInterpolationRanges(script.virtualCode);
 		});
+
+		connection.onRequest(
+			'vue/renameStart',
+			async (
+				{ textDocument, position }: { textDocument: { uri: string }; position: Position },
+			): Promise<RenameStartResult | null> => {
+				const uri = URI.parse(textDocument.uri);
+				const document = server.documents.get(uri);
+				if (!document) {
+					return null;
+				}
+				const start = await askTypeScript(resolver =>
+					resolver.getTemplateRenameStart(
+						uri.fsPath.replace(/\\/g, '/'),
+						position,
+						(project, fileName, text) => {
+							if (document.getText() !== text) {
+								throw new Error(`TypeScript has another text of ${fileName}. Try again.`);
+							}
+							return getVueCode(getProjectLanguageService(resolver.parser, project, uri), fileName, text);
+						},
+					)
+				);
+				if (start && 'refused' in start) {
+					throw new ResponseError(LSPErrorCodes.RequestFailed, start.refused);
+				}
+				return start
+					? {
+						range: start.range,
+						placeholder: start.placeholder,
+						start: { uri: URI.file(start.fileName).toString(), position: start.position },
+					}
+					: null;
+			},
+		);
 
 		connection.onRequest(
 			'vue/completeRename',

@@ -245,6 +245,25 @@ testForms('a rename that starts in a script, in a .vue file that is not open', a
 	}
 }, ['count="NEW"']);
 
+testForms('a rename that starts on a shorthand of a template', async (server, entry) => {
+	const text = '<script setup lang="ts">\nimport Child from \'./Child.vue\';\nconst count = 1;\n</script>\n'
+		+ '<template><Child :count /></template>\n';
+	const directory = createProject({
+		'tsconfig.json': { include: ['*'], contentMappers: [entry] },
+		'Child.vue': child,
+		'App.vue': text,
+	});
+	const uri = URI.file(path.join(directory, 'App.vue')).toString();
+	const document = await server.open(uri, 'vue', text);
+	try {
+		const changes = await server.rename(uri, document.positionAt(text.indexOf(':count') + 1), 'NEW');
+		return Object.values(changes).flat().map(edit => edit.newText).sort();
+	}
+	finally {
+		await server.close(uri);
+	}
+}, ['NEW', 'count="NEW"']);
+
 test('extensions are added to the entry and removed from it while the server runs', async () => {
 	const server = await getServer();
 	const config = (entry: Entry) => ({ 'tsconfig.json': { include: ['*'], contentMappers: [entry] } });

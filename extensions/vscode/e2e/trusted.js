@@ -2,6 +2,7 @@ const assert = require('node:assert');
 const vscode = require('vscode');
 const {
 	expectRename,
+	expectShorthandRenames,
 	extensionId,
 	getDiagnostics,
 	openDocument,
@@ -88,8 +89,8 @@ exports.run = async () => {
 				listener.dispose();
 			}
 		}],
-		// After the restart: with two Vue files open, the restarted server reports only the last one, as each opened
-		// document cancels the diagnostics of the one before (`updateDiagnosticsBatch` in @volar/language-server).
+		// After the restart: with two Vue files open, the test of the restart once waited 60 seconds for the diagnostics of
+		// smoke.vue, for a reason that is not known.
 		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
 			const renameDoc = await openDocument('rename/rename.vue');
 			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [
@@ -97,6 +98,10 @@ exports.run = async () => {
 				'7:9 size="total"',
 				'8:23 size: total',
 			], serverTimeout);
+		}],
+		// the restart registered TypeScript's provider again
+		['a rename from a shorthand renames its variable, when TypeScript is asked first', async () => {
+			await expectShorthandRenames('TypeScript', serverTimeout);
 			await openDocument('smoke.vue');
 		}],
 		// Both servers are asked for the outline of a .vue file; VS Code joins what they answer.
