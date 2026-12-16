@@ -18,16 +18,18 @@ export interface ExpressionRepair {
 	report?: { text: string; errorOffset: number; at: number };
 }
 
-// statements of exactly one syntax error, which leave the code after them whole, and the offset of the error
+// statements of exactly one syntax error, which leave the code after them whole, and the offset of the error: each
+// ends in `;`, as a string or a regular expression that a line break ends would go on into the code after it (`/0` and
+// `(0;` read as a division and a call)
 const reports = {
 	')': { text: `(0;`, errorOffset: 2 }, // ')' expected
 	']': { text: `0[0;`, errorOffset: 3 }, // ']' expected
 	':': { text: `0 ? 0;`, errorOffset: 5 }, // ':' expected
 	'}': { text: `({ , });`, errorOffset: 3 }, // Property assignment expected
-	"'": { text: `'\n`, errorOffset: 1 }, // Unterminated string literal
-	'"': { text: `'\n`, errorOffset: 1 },
-	'`': { text: `'\n`, errorOffset: 1 }, // none of one error for a template literal: the one of a string
-	'/': { text: `/0\n`, errorOffset: 0 }, // Unterminated regular expression literal
+	"'": { text: `'\n;`, errorOffset: 1 }, // Unterminated string literal
+	'"': { text: `'\n;`, errorOffset: 1 },
+	'`': { text: `'\n;`, errorOffset: 1 }, // none of one error for a template literal: the one of a string
+	'/': { text: `/0\n;`, errorOffset: 0 }, // Unterminated regular expression literal
 	';': { text: `0 0;`, errorOffset: 2 }, // ';' expected
 };
 

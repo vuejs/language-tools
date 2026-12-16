@@ -39,4 +39,8 @@ import Child from './UnfinishedExpressionChild.vue';
 	<p :title="foo.bar">{{ foo.bar }}</p>
 	<Child :opts="/ab" />
 	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a :title="'abc"></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
+	<a :title="/ab"></a>
+	<p :title="foo.bar">{{ foo.bar }}</p>
 </template>
