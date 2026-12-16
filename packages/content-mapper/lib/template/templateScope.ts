@@ -68,8 +68,11 @@ export interface TemplateExpression {
 	references: TemplateReference[];
 	/** The code does not parse as the code generation writes it, like `foo.` or `foo(` being typed. */
 	hasError: boolean;
-	/** The code ends in an unterminated string or a line comment, which would take the code after it on its line. */
-	endsOpenOnLine: boolean;
+	/**
+	 * What ends a comment that the code ends in, which would take the code after it: a line break, or `*\/`; empty if
+	 * there is none. A string that the code leaves open is closed by the repair.
+	 */
+	endsOpen: string;
 	/** How the code is written where it does not parse and what is wrong is at its end. */
 	repair?: ExpressionRepair;
 	/** The offsets in the code where a name is missing that no reference names, like the name of a member. */
@@ -344,7 +347,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		{ isWriteBack = false, inNarrowing = false, isEndTag = false, isBlankValid = false } = {},
 	) {
 		const references: TemplateReference[] = [];
-		const expression: TemplateExpression = { code, references, hasError: false, endsOpenOnLine: false };
+		const expression: TemplateExpression = { code, references, hasError: false, endsOpen: '' };
 		addExpression(block, start, expression);
 		if (identifierRE.test(code)) {
 			const local = shouldIdentifierSkipped(ctx, code);
@@ -372,14 +375,15 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const scope = ctx.scope();
 		const ast = getTypeScriptAST(ts, block, prefix + code + suffix);
 		expression.hasError = (!isBlankValid || !!code.trim())
-			&& ast.statements.some(statement => statement.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
-		expression.endsOpenOnLine = expression.hasError && endsOpenOnLine(code);
+			// an unterminated comment at the end is an error of the end of the file
+			&& [...ast.statements, ast.endOfFileToken].some(node => node.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
 		let missingNames: ts.Node[] = [];
 		if (expression.hasError) {
 			({ repair: expression.repair, missingNames } = repairExpression(ts, ast, prefix, code));
 		}
 		// the code that TypeScript does not take into the expression is not written
 		const cut = expression.repair?.end ?? code.length;
+		expression.endsOpen = expression.hasError && cut === code.length ? getOpenEnd(code) : '';
 		let operands: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (
@@ -429,7 +433,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 	}
 
-	function endsOpenOnLine(code: string) {
+	function getOpenEnd(code: string) {
 		const scanner = ts.createScanner(false, ts.LanguageVariant.Standard, code);
 		let last = ts.SyntaxKind.Unknown;
 		let unterminated = false;
@@ -439,7 +443,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				unterminated = scanner.isUnterminated();
 			}
 		}
-		return last === ts.SyntaxKind.SingleLineCommentTrivia || (last === ts.SyntaxKind.StringLiteral && unterminated);
+		if (last === ts.SyntaxKind.SingleLineCommentTrivia) {
+			return `\n`;
+		}
+		return last === ts.SyntaxKind.MultiLineCommentTrivia && unterminated ? `*/` : ``;
 	}
 
 	/** Each read of `$slots` by a static name is a slot of the component; any other use leaves its slots unlisted. */
@@ -489,7 +496,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			local: shouldIdentifierSkipped(ctx, name),
 			member: false,
 		};
-		addExpression(block, start, { code: name, references: [reference], hasError: false, endsOpenOnLine: false });
+		addExpression(block, start, { code: name, references: [reference], hasError: false, endsOpen: '' });
 		if (setupConsts.has(name) || reference.local || setupRefs.has(name)) {
 			return;
 		}

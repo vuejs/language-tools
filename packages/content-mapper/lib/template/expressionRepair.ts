@@ -20,11 +20,14 @@ export interface ExpressionRepair {
 
 // statements of exactly one syntax error, which leave the code after them whole, and the offset of the error
 const reports = {
-	'(': { text: `(0;`, errorOffset: 2 }, // ')' expected
-	'[': { text: `0[0;`, errorOffset: 3 }, // ']' expected
+	')': { text: `(0;`, errorOffset: 2 }, // ')' expected
+	']': { text: `0[0;`, errorOffset: 3 }, // ']' expected
 	':': { text: `0 ? 0;`, errorOffset: 5 }, // ':' expected
-	'{': { text: `({ , });`, errorOffset: 3 }, // Property assignment expected
+	'}': { text: `({ , });`, errorOffset: 3 }, // Property assignment expected
 	"'": { text: `'\n`, errorOffset: 1 }, // Unterminated string literal
+	'"': { text: `'\n`, errorOffset: 1 },
+	'`': { text: `'\n`, errorOffset: 1 }, // none of one error for a template literal: the one of a string
+	'/': { text: `/0\n`, errorOffset: 0 }, // Unterminated regular expression literal
 	';': { text: `0 0;`, errorOffset: 2 }, // ';' expected
 };
 
@@ -67,8 +70,8 @@ export function repairExpression(
 	const missingNames: ts.Node[] = [];
 	let fixable = true;
 	const visit = (node: ts.Node): undefined => {
-		if (node.pos === node.end && node.kind !== ts.SyntaxKind.EndOfFile) {
-			// a node of no text is one that TypeScript makes up for a missing one
+		if (node.pos === node.end && node.kind !== ts.SyntaxKind.EndOfFile && !node.forEachChild(() => true)) {
+			// a name or a token of no text is one that TypeScript makes up for a missing one
 			if (node.pos > codeEnd) {
 				// the parse made it up out of the code after the expression, like `(a ?)` read as arrow parameters
 				fixable = false;
@@ -78,6 +81,11 @@ export function repairExpression(
 			}
 			else if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) {
 				missingNames.push(node);
+			}
+			else if (node.kind === ts.SyntaxKind.TemplateTail && node.pos >= codeStart + takenEnd) {
+				// the end of a template literal that the code leaves open in a substitution
+				closers.push('}`');
+				closerReport ??= '`';
 			}
 			else {
 				// a token missing inside the code
@@ -98,11 +106,11 @@ export function repairExpression(
 		}
 		node.forEachChild(visit);
 		// a node that takes the code after the expression, or that TypeScript ends where its closer is missing
-		if (node.end > codeEnd || (node.end >= codeStart + end && node.flags & ts.NodeFlags.ThisNodeHasError)) {
+		if (node.end > codeEnd || (node.end >= codeStart + takenEnd && node.flags & ts.NodeFlags.ThisNodeHasError)) {
 			const closer = getCloser(ts, ast, node);
 			if (closer) {
 				closers.push(closer);
-				closerReport ??= closer === ')' ? '(' : closer === ']' ? '[' : closer === '}' ? '{' : "'";
+				closerReport ??= closer;
 			}
 		}
 	};
@@ -119,7 +127,7 @@ export function repairExpression(
 }
 
 /** What closes `node`, by its kind. */
-function getCloser(ts: TypeScript, ast: ts.SourceFile, node: ts.Node) {
+function getCloser(ts: TypeScript, ast: ts.SourceFile, node: ts.Node): keyof typeof reports | undefined {
 	if (ts.isCallExpression(node) || ts.isNewExpression(node) || ts.isParenthesizedExpression(node)) {
 		return `)`;
 	}
@@ -131,6 +139,12 @@ function getCloser(ts: TypeScript, ast: ts.SourceFile, node: ts.Node) {
 	}
 	if (ts.isStringLiteral(node)) {
 		// the quote that opens it
-		return ast.text[ts.skipTrivia(ast.text, node.pos)];
+		return ast.text[ts.skipTrivia(ast.text, node.pos)] as '"' | "'";
+	}
+	if (ts.isNoSubstitutionTemplateLiteral(node)) {
+		return '`';
+	}
+	if (ts.isRegularExpressionLiteral(node)) {
+		return '/';
 	}
 }
