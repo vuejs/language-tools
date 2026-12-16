@@ -273,9 +273,7 @@ export function* generateEventExpression(
 			yield `void $event${endOfLine}`;
 
 			yield* ctx.generateConditionGuards();
-			const { ends, starts } = ctx.exitBlockScope();
-			yield* ends;
-			yield* starts;
+			yield* ctx.exitBlockScope(false).ends;
 			yield* codes;
 			yield `}`;
 		}
