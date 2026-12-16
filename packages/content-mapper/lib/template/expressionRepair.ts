@@ -66,9 +66,12 @@ export function repairExpression(
 	const takenEnd = Math.min(Math.max(codeStart, ...contents.map(node => node.end)), codeEnd) - codeStart;
 	const surplus = ts.skipTrivia(code, takenEnd) < code.length;
 	// a comment that the code ends in, with no line break or `*/` after it, would take the code after it: it is not
-	// written either
-	const comment = ts.getLeadingCommentRanges(code, takenEnd)?.at(-1);
-	const openComment = comment?.end === code.length
+	// written either (the comments on the line of a position are its trailing ones, those after a line break its leading)
+	const comment = [
+		...ts.getTrailingCommentRanges(code, takenEnd) ?? [],
+		...ts.getLeadingCommentRanges(code, takenEnd) ?? [],
+	].find(comment => comment.end === code.length);
+	const openComment = comment
 		&& (comment.kind === ts.SyntaxKind.SingleLineCommentTrivia || !code.slice(comment.pos + 2).endsWith(`*/`));
 	const end = surplus ? takenEnd : openComment ? comment.pos : code.length;
 

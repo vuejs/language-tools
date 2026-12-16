@@ -143,6 +143,7 @@ test('an expression that does not parse leaves the code after it whole', async (
 			'43:5 title: 2322',
 			'45:15 : 1003',
 			'47:15 : 1003',
+			'49:9 opts: 2322',
 			'7:17 : 1005',
 			'7:5 title: 2322',
 			'9:17 : 1005',
