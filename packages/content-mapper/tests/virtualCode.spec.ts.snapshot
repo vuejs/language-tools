@@ -1,19 +1,33 @@
 exports[`generated code of js components type checks 1`] = `
 [
   "EmptyEventHandlers.vue.js: const __VLS_1",
+  "EmptyEventHandlers.vue.js: const __VLS_5",
   "Main.vue.js: const __VLS_1",
-  "Main.vue.js: const __VLS_9",
+  "Main.vue.js: const __VLS_5",
   "Main.vue.js: const __VLS_1",
+  "Main.vue.js: const __VLS_1",
+  "Main.vue.js: const __VLS_1",
+  "Main.vue.js: const __VLS_2",
   "Main.vue.js: const __VLS_2",
   "Main.vue.js: const __VLS_3",
   "Main.vue.js: const __VLS_3",
+  "Main.vue.js: const __VLS_3",
+  "Main.vue.js: const __VLS_4",
   "Main.vue.js: const __VLS_4",
   "Main.vue.js: const __VLS_4",
   "Main.vue.js: const __VLS_5",
   "Main.vue.js: const __VLS_5",
+  "Main.vue.js: const __VLS_5",
   "Main.vue.js: const __VLS_6",
   "Main.vue.js: const __VLS_6",
-  "Main.vue.js: const __VLS_7"
+  "Main.vue.js: const __VLS_6",
+  "Main.vue.js: const __VLS_7",
+  "Main.vue.js: const __VLS_7",
+  "Main.vue.js: const __VLS_7",
+  "Main.vue.js: const __VLS_8",
+  "Main.vue.js: const __VLS_8",
+  "Main.vue.js: const __VLS_8",
+  "Main.vue.js: const __VLS_9"
 ]
 `;
 
@@ -32,22 +46,39 @@ exports[`generated code of js components type checks 2`] = `
 exports[`generated code of ts components type checks 1`] = `
 [
   "EmptyEventHandlers.vue.ts: const __VLS_1",
+  "EmptyEventHandlers.vue.ts: const __VLS_5",
   "Main.vue.ts: const __VLS_1",
-  "Main.vue.ts: const __VLS_9",
+  "Main.vue.ts: const __VLS_5",
+  "Main.vue.ts: const __VLS_1",
+  "Main.vue.ts: const __VLS_1",
   "Main.vue.ts: const __VLS_1",
   "Main.vue.ts: const __VLS_2",
   "Main.vue.ts: const __VLS_2",
   "Main.vue.ts: const __VLS_3",
+  "Main.vue.ts: const __VLS_3",
+  "Main.vue.ts: const __VLS_3",
+  "Main.vue.ts: const __VLS_4",
   "Main.vue.ts: const __VLS_4",
   "Main.vue.ts: const __VLS_4",
   "Main.vue.ts: const __VLS_5",
+  "Main.vue.ts: const __VLS_5",
+  "Main.vue.ts: const __VLS_5",
+  "Main.vue.ts: const __VLS_6",
   "Main.vue.ts: const __VLS_6",
   "Main.vue.ts: const __VLS_6",
   "Main.vue.ts: const __VLS_7",
   "Main.vue.ts: const __VLS_7",
+  "Main.vue.ts: const __VLS_7",
   "Main.vue.ts: const __VLS_8",
   "Main.vue.ts: const __VLS_8",
-  "Main.vue.ts: const __VLS_9"
+  "Main.vue.ts: const __VLS_8",
+  "Main.vue.ts: const __VLS_9",
+  "Main.vue.ts: const __VLS_9",
+  "Main.vue.ts: const __VLS_9",
+  "Main.vue.ts: const __VLS_1",
+  "Main.vue.ts: const __VLS_1",
+  "Main.vue.ts: const __VLS_1",
+  "Main.vue.ts: const __VLS_1"
 ]
 `;
 

@@ -274,6 +274,11 @@ export function* generateComponent(
 	// - diagnostics of the copy itself: its expressions have the parameter types of the constructor as contextual
 	//   type (`any` for `DefineComponent`), so function expressions report implicit `any`, and typing it like
 	//   `$props` instead would report every props error a second time. The copy is not mapped to the template.
+	// The copies are declared after the code of the tag, where no range of a directive over it or over a node around it
+	// reaches (`copies`), and are read before through `typeof`: an error of a copy has no place in the template, so it
+	// would use up an expect directive without the user seeing any error. After the code of the tag, a copy is still in
+	// the blocks of its `v-if` and `v-for`, and outside of the block of its own slot, whose parameters it does not see.
+	const copies: string[] = [];
 	// The names of the attributes that the tag writes, as a union of literals: the component is asked for those it
 	// does not declare, by name. Names that only a type knows (a `v-bind` object, a dynamic argument) are read from
 	// another unmapped copy of the props.
@@ -287,15 +292,17 @@ export function* generateComponent(
 	if (writtenNames.includes(undefined)) {
 		const namesVar = ctx.getInternalVariable();
 		const formsVar = ctx.getInternalVariable();
-		writtenNamesArgs.push(namesVar, formsVar);
 		writtenNamesType = `typeof ${namesVar}`;
 		formsType = `typeof ${formsVar}`;
 		otherFormsType = `Exclude<keyof ${formsType}, ${writtenNamesType}>`;
-		yield `// @ts-ignore${newLine}`;
-		yield `const ${namesVar} = ${names.ftNames}(${
-			asType(knownNamesType, options.scriptLang)
-		}, {${newLine}${propsStr}})${endOfLine}`;
-		yield `const ${formsVar} = ${names.ftForms}(${namesVar})${endOfLine}`;
+		writtenNamesArgs.push(asType(writtenNamesType, options.scriptLang), asType(formsType, options.scriptLang));
+		copies.push(
+			`// @ts-ignore${newLine}`,
+			`const ${namesVar} = ${names.ftNames}(${
+				asType(knownNamesType, options.scriptLang)
+			}, {${newLine}${propsStr}})${endOfLine}`,
+			`const ${formsVar} = ${names.ftForms}(${namesVar})${endOfLine}`,
+		);
 	}
 	else if (keys.length) {
 		writtenNamesArgs.push(asType(knownNamesType, options.scriptLang));
@@ -322,23 +329,21 @@ export function* generateComponent(
 		ctx.fallthroughRequired.rootCount++;
 	}
 	// unmapped copy for inference only
-	let instanceCode = `new (${
-		asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)
-	})({${newLine}${propsStr}})`;
-	if (needsVar) {
-		const instanceVar = ctx.getInternalVariable();
-		yield `// @ts-ignore${newLine}`;
-		yield `const ${instanceVar} = ${instanceCode}${endOfLine}`;
-		instanceCode = instanceVar;
-	}
+	const instanceVar = ctx.getInternalVariable();
+	copies.push(
+		`// @ts-ignore${newLine}`,
+		`const ${instanceVar} = new (${
+			asType(`${names.Constructable}<typeof ${componentVar}>`, options.scriptLang)
+		})({${newLine}${propsStr}})${endOfLine}`,
+	);
 	yield `// @ts-ignore${newLine}`;
-	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, ${instanceCode}${
-		writtenNamesArgs.map(arg => `, ${arg}`).join(``)
-	})${endOfLine}`;
+	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, ${
+		asType(`typeof ${instanceVar}`, options.scriptLang)
+	}${writtenNamesArgs.map(arg => `, ${arg}`).join(``)})${endOfLine}`;
 	if (needsVar) {
 		yield* generateTypedVar('var', needsVar, options.scriptLang, function*() {
 			// with an object of the names the tag writes
-			yield `${names.FtNeeds}<typeof ${componentVar}, typeof ${instanceCode}, ${
+			yield `${names.FtNeeds}<typeof ${componentVar}, typeof ${instanceVar}, ${
 				writtenNamesType === `never`
 					? `{}`
 					: `Record<${writtenNamesType}${otherFormsType ? ` | ${otherFormsType}` : ``}, any>`
@@ -475,6 +480,7 @@ export function* generateComponent(
 	else {
 		yield* ctx.generateDiagnosticDirectiveEnd();
 	}
+	yield* copies;
 	ctx.components.pop();
 }
 

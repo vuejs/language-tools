@@ -163,10 +163,6 @@ function isDiagnosticStart(line: string) {
 // [the directive, path under test-workspace/tsc and line, the error it takes]
 const expectedOnlyByLostErrors = [
 	[
-		'_failed_expect_error_props_copy/main.vue:7',
-		'TS7006 of the inference-only copy of the props, where `n` is not typed by the prop',
-	],
-	[
 		'_failed_expect_error_guard_replay/main.vue:13',
 		'TS2367 of the condition of the `v-if` replayed in the handler, where `page` is already narrowed by the `v-else`',
 	],
