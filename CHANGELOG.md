@@ -104,6 +104,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 
 - **breaking:** twoslash queries (`// ^?` in script blocks and `<!-- ^? -->` in the template, shown as inlay hints) are removed. TS 7.1 gives no twoslash queries in TypeScript files either, so the same comment would act differently in `.vue` and `.ts` files, and the template form was a convention of this project only; twoslash queries belong to the tools that implement the convention for every language.
 - **fix:** dropping a component into the template, or extracting one, adds it to the Options API `components` by inserting the new property after the last one, instead of reprinting the object. The formatting, comments and trailing comma of the object are kept.
+- **fix:** `</` after an element without an end tag, such as `<img src="x">`, closes the element around it instead of `img`, in the completion and when it is typed. A component whose name differs from such an element only in case, like `<Input>`, still has an end tag.
 
 ## 3.4.2 (2026-12-16)
 

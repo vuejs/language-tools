@@ -60,3 +60,28 @@ for (
 		}
 	});
 }
+
+test('An end tag closes the element that is open', async () => {
+	for (
+		const [template, expected] of [
+			// elements without an end tag
+			['<section><img src="x"></¦</section>', '/section'],
+			['<section><br>text<input></¦</section>', '/section'],
+			// components that have the name of one
+			['<section><Input></¦</section>', '/Input'],
+			['<section><Input><br></¦</section>', '/Input'],
+		] as const
+	) {
+		const { complete } = createCompleter({
+			getComponentNames: () => ['Input'],
+			getElementNames: () => ['section', 'br'],
+		});
+		// the same after a completion of tags
+		for (const before of [undefined, '<d¦']) {
+			if (before) {
+				await complete(before);
+			}
+			assert.deepStrictEqual((await complete(template)).labels, [expected], template);
+		}
+	}
+});
