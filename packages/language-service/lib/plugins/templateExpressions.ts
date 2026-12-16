@@ -225,16 +225,18 @@ export function create(
 
 /**
  * The reference whose name a member of the template scope reads and that takes `offset` of the template: at the start
- * of its name, or in the blanks before a missing name.
+ * of its name, or in the blanks before a missing name. It is the same in each block scope that has the expression.
  */
 function getMemberAt(templateScope: TemplateScope, template: IRTemplate, offset: number) {
-	for (const [start, { code, references }] of templateScope.expressions.get(template) ?? []) {
-		if (offset >= start && offset <= start + code.length) {
-			const reference = references.find(reference =>
-				reference.member && start + reference.offset <= offset && offset <= start + reference.end
-			);
-			if (reference) {
-				return reference;
+	for (const { expressions } of templateScope.blockScopes.values()) {
+		for (const [start, { code, references }] of expressions.get(template) ?? []) {
+			if (offset >= start && offset <= start + code.length) {
+				const reference = references.find(reference =>
+					reference.member && start + reference.offset <= offset && offset <= start + reference.end
+				);
+				if (reference) {
+					return reference;
+				}
 			}
 		}
 	}

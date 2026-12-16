@@ -256,7 +256,7 @@ export function createTemplateCodegenContext(
 
 	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
 	function getExpression(block: IRBlock, start: number, code: string) {
-		const expression = templateScope.expressions.get(block)?.get(start);
+		const expression = blockScopes.at(-1)?.expressions.get(block)?.get(start);
 		if (expression?.code !== code) {
 			throw new Error(`The template scope has no expression \`${code}\` at offset ${start} of ${block.name}.`);
 		}

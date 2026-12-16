@@ -81,8 +81,8 @@ function generateWithReads(root: VueSource) {
 			},
 		});
 	};
-	templateScope.expressions.forEach(track);
 	track(templateScope.blockScopes);
+	templateScope.blockScopes.forEach(scope => scope.expressions.forEach(track));
 	const text = getText(root);
 	return { templateScope, reads, text };
 }
@@ -93,9 +93,11 @@ function getText(root: VueSource) {
 
 function getEntries(templateScope: TemplateScope) {
 	return [
-		...[...templateScope.expressions].flatMap(([block, expressions]) =>
-			[...expressions].map(([offset, expression]) =>
-				[`${block.name}@${offset} ${expression.code}`, expression] as const
+		...[...templateScope.blockScopes.values()].flatMap(scope =>
+			[...scope.expressions].flatMap(([block, expressions]) =>
+				[...expressions].map(([offset, expression]) =>
+					[`${block.name}@${offset} ${expression.code}`, expression] as const
+				)
 			)
 		),
 		...[...templateScope.blockScopes].map(([owner, scope]) =>
@@ -147,13 +149,53 @@ function createSourceRoot(name: string) {
 	);
 }
 
+/** The expressions of each block scope of the template, by their offsets. */
+function getExpressions(root: VueSource) {
+	return [...root.analysis.getTemplateScope().blockScopes.values()].flatMap(scope =>
+		(scope.expressions.get(root.ir.template!) ?? []) as Map<number, TemplateExpression>
+	);
+}
+
+// as the body of a pug mixin that is called in a `v-for` and after it
+test('an expression that the HTML of a template language has twice is analyzed in the scope of each', () => {
+	const { vueOptions } = resolveMapperOptions(readFileIfExists, undefined, undefined);
+	const root = createSource(
+		'/twice.vue',
+		`<script setup lang="ts"></script>\n<template lang="twice"><p v-for="item in [1]">{{ item }}</p></template>`,
+		{
+			...vueOptions,
+			plugins: [{
+				name: 'twice',
+				file: '/twice.js',
+				config: {},
+				module: {
+					ir: {
+						templateCompilers: {
+							twice: (template: string) => ({
+								pieces: [
+									{ start: 0, end: template.length },
+									{ start: template.indexOf('{{'), end: template.indexOf('</p>') },
+								],
+							}),
+						},
+					},
+				},
+			}],
+		},
+	);
+	assert.deepStrictEqual(
+		getExpressions(root).flatMap(expressions => [...expressions.values()])
+			.filter(expression => expression.code.includes('item'))
+			.map(({ references }) => references.map(({ name, local }) => [name, local])),
+		[[['item', true]], [['item', false]]],
+	);
+	assert.match(getText(root), /\( item \);[^]*\(  __VLS_ctx\.item \);/);
+});
+
 test('the code generation fails for an expression that the template scope does not walk', () => {
 	const root = createSourceRoot('missing');
 	const start = source.indexOf('value + item') - root.ir.template!.offset;
-	const expressions = root.analysis.getTemplateScope().expressions.get(root.ir.template!) as Map<
-		number,
-		TemplateExpression
-	>;
+	const expressions = getExpressions(root).find(expressions => expressions.has(start))!;
 	assert.strictEqual(expressions.delete(start), true);
 
 	assert.throws(
@@ -169,7 +211,7 @@ test('the code generation reads the locals and the members of a template express
 
 	const root = createSourceRoot('changedReferences');
 	const start = source.indexOf('value + item') - root.ir.template!.offset;
-	const { references } = root.analysis.getTemplateScope().expressions.get(root.ir.template!)!.get(start)!;
+	const { references } = getExpressions(root).find(expressions => expressions.has(start))!.get(start)!;
 	const [value, item] = references;
 	assert.deepStrictEqual([value!.name, value!.local, item!.name, item!.local], ['value', false, 'item', true]);
 	value!.local = true;

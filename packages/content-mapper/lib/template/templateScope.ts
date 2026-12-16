@@ -81,6 +81,8 @@ export interface TemplateExpression {
 	missingNames?: number[];
 }
 
+export type TemplateExpressions = ReadonlyMap<IRBlock, ReadonlyMap<number, TemplateExpression>>;
+
 export interface TemplateScopeMember {
 	name: string;
 	/** The block that references the member. */
@@ -101,6 +103,11 @@ export interface TemplateBlockScope {
 	declared: ReadonlySet<string>;
 	/** The references that the block scope lists, in the order of their first reference. */
 	members: TemplateScopeMember[];
+	/**
+	 * The expressions that have no nearer block scope, by their offset in the block. Another block scope can have the
+	 * same source with other references: the body of a pug mixin is in the scope of each of its calls.
+	 */
+	expressions: TemplateExpressions;
 	/**
 	 * The declared names of the block scope and the block scopes around it that their members reference when the
 	 * block scope ends, and the names that the code of the block scope always reads, like `$event`.
@@ -174,6 +181,7 @@ class Scope extends Set<string> implements ExpressionScope {
 class BlockScope extends Scope {
 	read = new Set<string>();
 	members: TemplateScopeMember[] = [];
+	expressions = new Map<IRBlock, Map<number, TemplateExpression>>();
 }
 
 /**
@@ -182,7 +190,7 @@ class BlockScope extends Scope {
  * and whether they are locals or members of a block scope, the block scopes, the names that the block scopes list,
  * the setup bindings that a narrowing position reads, the template's references to the template context, and the
  * inlay hints of the template. The traversal visits the expressions in the order of the code generation, which
- * reads `expressions` and `blockScopes` by the offset of each expression and by the node of each block scope.
+ * reads `blockScopes` by the node of each block scope, and the expressions of a block scope by their offsets.
  */
 export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateScopeOptions) {
 	const { vueCompilerOptions, isVapor, setupBindings, setupConsts, setupRefs, localDirectives, hasDefineSlots } =
@@ -192,7 +200,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	const contextAccesses: ContextAccess[] = [];
 	const inlayHints: InlayHintInfo[] = [];
 	const dotValueBindings = new Set<string>();
-	const expressions = new Map<IRBlock, Map<number, TemplateExpression>>();
 	const blockScopes = new Map<TemplateBlockScopeOwner, TemplateBlockScope>();
 
 	let names = templateNames;
@@ -257,7 +264,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		contextAccesses,
 		inlayHints,
 		dotValueBindings,
-		expressions: expressions as ReadonlyMap<IRBlock, ReadonlyMap<number, TemplateExpression>>,
 		blockScopes: blockScopes as ReadonlyMap<TemplateBlockScopeOwner, TemplateBlockScope>,
 		/** The `$` names that the template reads from the variable of the code generation rather than the context. */
 		dollarVars: dollarVars as ReadonlySet<string>,
@@ -306,11 +312,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		blockScopes.set(owner, {
 			declared: new Set(scope),
 			members: scope.members,
+			expressions: scope.expressions,
 			locals: [...new Set([...scope.read, ...memberNames.filter(isDeclared)])],
 		});
 	}
 
 	function addExpression(block: IRBlock, start: number, expression: TemplateExpression) {
+		const { expressions } = [...scopes].reverse().find(scope => scope instanceof BlockScope)!;
 		let blockExpressions = expressions.get(block);
 		if (!blockExpressions) {
 			expressions.set(block, blockExpressions = new Map());
