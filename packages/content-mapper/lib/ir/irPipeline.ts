@@ -76,8 +76,8 @@ export function createIRPipeline(
 		compileScript(lang, script) {
 			return compileScript(ts, lang, script);
 		},
-		compileStyle(_lang, style) {
-			return compileStyle(style);
+		compileStyle(lang, style) {
+			return compileStyle(lang, style);
 		},
 	};
 }

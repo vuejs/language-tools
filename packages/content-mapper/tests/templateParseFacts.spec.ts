@@ -58,3 +58,25 @@ test('a template that ends inside a start tag gets the element of that tag', () 
 		assert.strictEqual(htmlTemplateCompiler.compile(template, { onError() {} })!.addedSuffix, false, template);
 	}
 });
+
+test('style class names read comments as the style language does', () => {
+	const classNames = (lang: string, css: string) =>
+		createSource('/App.vue', `<style module lang="${lang}">${css}</style>`).ir.styles[0]!.classNames.map(c => c.text);
+	// `//` in a url() is no comment
+	assert.deepStrictEqual(classNames('css', `.a { background: url(//cdn/img) } .b { }\n`), ['.a', '.b']);
+	// `/*` in a string is no comment
+	assert.deepStrictEqual(classNames('scss', `.a::after { content: "/*" }\n.b { }\n/* end */\n`), ['.a', '.b']);
+	// plain CSS has no line comments: postcss reads `// .x` as the selector of a rule
+	assert.deepStrictEqual(classNames('css', `// .x { }\n`), ['.x']);
+	assert.deepStrictEqual(classNames('scss', `// .x { }\n.y { }\n`), ['.y']);
+});
+
+test('style bindings skip comments as the Vue compiler does', () => {
+	const bindings = (lang: string, css: string) =>
+		createSource('/App.vue', `<style lang="${lang}">${css}</style>`).ir.styles[0]!.bindings.map(b => b.text);
+	assert.deepStrictEqual(bindings('css', `.a { content: "//"; color: v-bind(foo) }\n`), ['foo']);
+	assert.deepStrictEqual(bindings('css', `.a { background: url(//x/y.png); color: v-bind(foo) }\n`), ['foo']);
+	// the Vue compiler drops `//` lines in every style language
+	assert.deepStrictEqual(bindings('css', `// color: v-bind(foo)\n.a { color: v-bind(bar) }\n`), ['bar']);
+	assert.deepStrictEqual(bindings('scss', `/* v-bind(foo) */ .a { color: v-bind(bar) }\n`), ['bar']);
+});
