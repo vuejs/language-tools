@@ -20,6 +20,40 @@ export function getNodeText(
 	return ast.text.slice(start, end);
 }
 
+/**
+ * The places in `items`, the arguments or array elements of `ast`, where an item is missing: where there is none, after
+ * the last comma, and before a comma with no item before it, like the first of `[, a]`. `pos` is before the blanks and
+ * comments up to the next token.
+ */
+export function* getMissingItems(
+	ts: Pick<TypeScript, 'isOmittedExpression' | 'skipTrivia'>,
+	ast: ts.SourceFile,
+	items: ts.NodeArray<ts.Expression>,
+): Generator<{ index: number; pos: number }> {
+	const getPosAfterComma = (pos: number) => {
+		const end = ts.skipTrivia(ast.text, pos);
+		return ast.text[end] === ',' ? end + 1 : Infinity;
+	};
+	let index = 0;
+	let { pos } = items;
+	for (const item of items) {
+		// arguments have no node for a missing one, as array elements do
+		if (ts.isOmittedExpression(item)) {
+			continue;
+		}
+		while (pos < item.pos) {
+			yield { index: index++, pos };
+			pos = getPosAfterComma(pos);
+		}
+		index++;
+		pos = getPosAfterComma(item.end);
+	}
+	while (pos <= items.end) {
+		yield { index: index++, pos };
+		pos = getPosAfterComma(pos);
+	}
+}
+
 // The type guards below are missing in the TypeScript 7 AST API.
 
 export function isStringLiteralLike(

@@ -1,6 +1,7 @@
 import {
 	forEachElementNode,
 	getAssetName,
+	getMissingItems,
 	getSelfComponentName,
 	getStartEnd,
 	type IRTemplate,
@@ -15,13 +16,16 @@ import type {
 	ExtractPropsInfo,
 	ObjectLiteralKey,
 } from '@vue/language-service/lib/requests';
-import { camelize } from '@vue/shared';
+import { camelize, hyphenate } from '@vue/shared';
 import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
+import { resolveComponentDeclaration } from 'vue-component-meta/lib/componentDeclaration';
+import { getDeclaredEvents } from 'vue-component-meta/lib/declaredEvents';
 import { inferComponentProps, inferFallthroughTargets } from 'vue-component-meta/lib/inferComponentTypes';
 
 type ElementNode = Parameters<typeof getElementTagOffsets>[0];
 type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).Node;
+type SignatureDeclaration = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SignatureDeclaration;
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type SpanMapFeature = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SpanMapFeature;
 type TypeNode = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).TypeNode;
@@ -30,6 +34,7 @@ type Checker = import('typescript/async', { with: { 'resolution-mode': 'import' 
 type Program = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Program;
 type Symbol = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Symbol;
 type Type = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Type;
+type TupleTypeReference = import('typescript/async', { with: { 'resolution-mode': 'import' }}).TupleTypeReference;
 
 const directiveRE = /^v[A-Z]/;
 
@@ -341,16 +346,66 @@ export async function getComponentDefinition(
 		return;
 	}
 	const name = (node as { name?: Node }).name;
-	const target = name && ts.isIdentifier(name) ? name : node;
-	let start = target.getStart(declarationFile);
-	let end = target.end;
-	let text = declarationFile.text;
-	if (declarationFile.spanMap) {
-		({ pos: start, end } = declarationFile.spanMap.virtualToOriginalSpan({ pos: start, end }).range);
-		text = declarationFile.originalText;
+	return toDefinitionLocation(name && ts.isIdentifier(name) ? name : node);
+}
+
+/**
+ * Where the component whose tag name starts at `tagOffset` of a Vue file's source text declares the event that the
+ * listener at `offset`, whose argument is `name`, listens to. None when TypeScript leads the listener to a declaration
+ * itself, as it does to a property: the name in a call signature is a string literal, of which it has no symbol, and the
+ * types of a runtime `defineEmits` and of a generic component keep none of the events.
+ */
+export async function getEventDefinitions(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	tagOffset: number,
+	offset: number,
+	name: string,
+) {
+	for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)) {
+		const symbol = await checker.getSymbolAtLocation(getNodeAt(sourceFile, position, true));
+		if (symbol?.declarations.length) {
+			return;
+		}
+	}
+	const component = await getTagType(ts, checker, sourceFile, tagOffset);
+	if (!component) {
+		return;
+	}
+	const { type, node } = component;
+	const declaration = node && await resolveComponentDeclaration(ts, checker, type, node);
+	const matched = new Set([name, camelize(name), hyphenate(name)]);
+	const nodes: Node[] = [];
+	for (const { names, signature, property } of await getDeclaredEvents(ts, checker, type, declaration)) {
+		if (!names.some(name => matched.has(name))) {
+			continue;
+		}
+		for (const handle of property ? property.declarations : [signature.declaration]) {
+			const node = await handle?.resolve();
+			if (node) {
+				const isName = (node: Node) => ts.isStringLiteral(node) && matched.has(node.text);
+				const parameter = signature && (node as SignatureDeclaration).parameters[0];
+				// a name that the signature takes from a type of another place is not in its text
+				nodes.push((parameter ? findNode(parameter, isName) : (node as { name?: Node }).name) ?? node);
+			}
+		}
+	}
+	return nodes.map(toDefinitionLocation);
+}
+
+/** The location of `node` in the source text of its file. */
+function toDefinitionLocation(node: Node) {
+	const sourceFile = node.getSourceFile();
+	let start = node.getStart(sourceFile);
+	let end = node.end;
+	let text = sourceFile.text;
+	if (sourceFile.spanMap) {
+		({ pos: start, end } = sourceFile.spanMap.virtualToOriginalSpan({ pos: start, end }).range);
+		text = sourceFile.originalText;
 	}
 	return {
-		fileName: declarationFile.fileName,
+		fileName: sourceFile.fileName,
 		range: { start: toLineAndCharacter(text, start), end: toLineAndCharacter(text, end) },
 	};
 }
@@ -523,8 +578,8 @@ export async function getObjectLiteralKeys(
 }
 
 /**
- * The literals, and the enums of the enum members, of the type that the object literal expects of the property value
- * that is missing at `offset` of the file's source text, right after the `:` before it.
+ * The literals, and the enums of the enum members, of the type that the code expects of the argument, array element or
+ * property value that is missing at `offset` of the file's source text, right after the token before it.
  */
 export async function getExpectedValues(
 	ts: TypeScript,
@@ -563,17 +618,88 @@ export async function getExpectedValues(
 	return values;
 }
 
-/** The types of the value that the property assignment whose value starts at `position` expects, or undefined without one. */
+/**
+ * The types that the code expects of the argument, array element or property value that is missing at `position`, or
+ * undefined without one.
+ */
 async function getExpectedTypes(ts: TypeScript, checker: Checker, sourceFile: SourceFile, position: number) {
-	const property = findNode(
+	const getMissingIndex = (node: Node) => {
+		const items = ts.isArrayLiteralExpression(node)
+			? node.elements
+			: ts.isCallExpression(node) || ts.isNewExpression(node)
+			? node.arguments
+			: undefined;
+		return items && [...getMissingItems(ts, sourceFile, items)].find(({ pos }) => pos === position)?.index;
+	};
+	const node = findNode(
 		sourceFile,
-		node => ts.isPropertyAssignment(node) && node.initializer.pos === position,
+		node =>
+			ts.isPropertyAssignment(node)
+				? node.initializer.pos === position
+				: getMissingIndex(node) !== undefined,
 		node => node.pos <= position && position <= node.end,
 	);
-	if (!property || !ts.isPropertyAssignment(property)) {
+	if (!node) {
 		return;
 	}
-	const type = await checker.getContextualType(property.initializer);
+	if (ts.isPropertyAssignment(node)) {
+		return await getUnionMembers(await checker.getContextualType(node.initializer));
+	}
+	let index = getMissingIndex(node)!;
+	if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+		// a spread before the argument gives the arguments that it has for sure, as TypeScript counts them
+		for (const argument of node.arguments ?? []) {
+			if (ts.isSpreadElement(argument) && argument.pos < position) {
+				const type = await checker.getTypeAtLocation(argument.expression);
+				const target = await checker.isTupleType(type) ? await (type as TupleTypeReference).getTarget() : undefined;
+				const optional = target?.elementFlags.findIndex(flags => !(flags & ts.ElementFlags.Required)) ?? 0;
+				index += (optional < 0 ? target!.fixedLength : optional) - 1;
+			}
+		}
+		return await getUnionMembers(await checker.getContextualTypeForArgumentAtIndex(node, index));
+	}
+	if (!ts.isArrayLiteralExpression(node)) {
+		return;
+	}
+	// the array types of a union can have elements of the same type
+	const types = new Map<Type['id'], Type>();
+	const add = async (element: Type | undefined) => {
+		for (const type of await getUnionMembers(element)) {
+			types.set(type.id, type);
+		}
+	};
+	for (const type of await getUnionMembers(await checker.getContextualType(node))) {
+		if (!await checker.isTupleType(type)) {
+			await add(await getElementType(ts, checker, type));
+			continue;
+		}
+		const elements = await checker.getTypeArguments(type as TupleTypeReference);
+		// the place of an element after a spread, or after the elements of a fixed place, is one of the rest
+		const spread = node.elements.findIndex(ts.isSpreadElement);
+		const { fixedLength } = await (type as TupleTypeReference).getTarget();
+		const fixed = spread < 0 ? fixedLength : Math.min(fixedLength, spread);
+		for (const element of index < fixed ? [elements[index]!] : elements.slice(fixed)) {
+			await add(element);
+		}
+	}
+	return [...types.values()];
+}
+
+/** The type of the elements of an array literal of `type`: what its indexes have, or what iterating it gives. */
+async function getElementType(ts: TypeScript, checker: Checker, type: Type) {
+	const element = await checker.getIndexTypeOfType(type, ts.IndexKind.Number);
+	if (element) {
+		return element;
+	}
+	const method = (await checker.getPropertiesOfType(type)).find(({ name }) => name.startsWith('__@iterator@'));
+	const [signature] = method
+		? await checker.getSignaturesOfType(await checker.getTypeOfSymbol(method), ts.SignatureKind.Call)
+		: [];
+	const iterator = signature && await checker.getReturnTypeOfSignature(signature);
+	return iterator?.isTypeReference() ? (await checker.getTypeArguments(iterator))[0] : undefined;
+}
+
+async function getUnionMembers(type: Type | undefined) {
 	return type?.isUnionType() ? await type.getTypes() : type ? [type] : [];
 }
 

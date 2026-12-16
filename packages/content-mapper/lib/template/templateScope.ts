@@ -58,7 +58,7 @@ export interface TemplateReference {
 	isNewOperand: boolean;
 	/**
 	 * A local of the expression or of a block scope around it, or a global: the code reads the name as is. The name
-	 * of a statement that the code may go on with is empty: the code is as written there.
+	 * of a statement, argument or array element that the code may go on with is empty: the code is as written there.
 	 */
 	local: boolean;
 	/** A member of the nearest block scope. */
@@ -67,7 +67,7 @@ export interface TemplateReference {
 	expressionLocals?: string[];
 	/** The body whose statement the reference starts, a statement of its own: an inline handler or a function. */
 	statementStart?: 'handler' | 'function' | 'async function';
-	/** Whether the name is missing where the value of a property is. */
+	/** Whether the name is missing where an argument, an array element or the value of a property is. */
 	isMissingValue?: boolean;
 }
 
@@ -183,6 +183,8 @@ class Scope extends Set<string> implements ExpressionScope {
 class BlockScope extends Scope {
 	read = new Set<string>();
 	members: TemplateScopeMember[] = [];
+	memberNames = new Set<string>();
+	memberOffsets = new Map<IRBlock, Set<number>>();
 	expressions = new Map<IRBlock, Map<number, TemplateExpression>>();
 }
 
@@ -308,9 +310,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		scope.end();
 		const isDeclared = (name: string) =>
 			scope.has(name) || scopes.some(scope => scope instanceof BlockScope && scope.has(name));
-		const memberNames = [scope, ...scopes].flatMap(scope =>
-			scope instanceof BlockScope ? scope.members.map(({ name }) => name) : []
-		);
+		const memberNames = [scope, ...scopes].flatMap(scope => scope instanceof BlockScope ? [...scope.memberNames] : []);
 		blockScopes.set(owner, {
 			declared: new Set(scope),
 			members: scope.members,
@@ -336,7 +336,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		for (let i = scopes.length - 1; i >= 0; i--) {
 			const scope = scopes[i]!;
 			if (scope instanceof BlockScope) {
-				if (!scope.members.some(member => member.block === block && member.offset === offset)) {
+				let offsets = scope.memberOffsets.get(block);
+				if (!offsets) {
+					scope.memberOffsets.set(block, offsets = new Set());
+				}
+				if (!offsets.has(offset)) {
+					offsets.add(offset);
+					scope.memberNames.add(name);
 					scope.members.push({ name, block, offset, sourceName, blanks });
 				}
 				names.add(name);
@@ -423,9 +429,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		let operands: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (const item of forEachDeclarations(ts, ast, ast, ctx, scope, inNarrowing)) {
-			if ('block' in item) {
-				const offset = item.end - prefix.length;
-				const end = Math.min(ts.skipTrivia(ast.text, item.end) - prefix.length, cut);
+			if ('list' in item) {
+				const offset = item.pos - prefix.length;
+				const end = Math.min(ts.skipTrivia(ast.text, item.pos) - prefix.length, cut);
 				if (offset > end) {
 					continue;
 				}
@@ -438,7 +444,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					isNewOperand: false,
 					local: true,
 					member: recordMissing(offset, end),
-					statementStart: getStatementBody(ts, item.block, isHandler),
+					...ts.isBlock(item.list)
+						? { statementStart: getStatementBody(ts, item.list, isHandler) }
+						: { isMissingValue: true },
 				});
 				addExpressionLocals(references.at(-1)!, depth);
 				continue;

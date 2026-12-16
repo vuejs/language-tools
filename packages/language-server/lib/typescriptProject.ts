@@ -23,6 +23,7 @@ import {
 	getComponentSlots,
 	getElementAttrs,
 	getElementNames,
+	getEventDefinitions,
 	getExpectedValues,
 	getNamedValueExports,
 	getObjectLiteralKeys,
@@ -106,6 +107,16 @@ export interface TypeScriptProjectResolver {
 	 * Vue file `fileName`.
 	 */
 	getComponentDefinition(fileName: string, offset: number): Promise<DefinitionLocation | undefined>;
+	/**
+	 * Where the component whose tag name starts at `tagOffset` in the source text of the Vue file `fileName` declares the
+	 * event of the listener at `offset`, whose argument is `name`, when TypeScript has no definition of it.
+	 */
+	getEventDefinitions(
+		fileName: string,
+		tagOffset: number,
+		offset: number,
+		name: string,
+	): Promise<DefinitionLocation[] | undefined>;
 	/** The metadata of the component whose tag name starts at `offset` in the source text of the Vue file `fileName`. */
 	getComponentMeta(fileName: string, offset: number): Promise<ComponentMeta | undefined>;
 	/** The intrinsic element names available in the template of the Vue file `fileName`. */
@@ -149,7 +160,10 @@ export interface TypeScriptProjectResolver {
 	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
 	 */
 	getObjectLiteralKeys(fileName: string, offset: number): Promise<ObjectLiteralKey[] | undefined>;
-	/** What the property value may be that is missing at `offset` in the source text of the Vue file `fileName`. */
+	/**
+	 * What the argument, array element or property value may be that is missing at `offset` in the source text of the
+	 * Vue file `fileName`.
+	 */
 	getExpectedValues(fileName: string, offset: number): Promise<ExpectedValue[] | undefined>;
 	/** Whether TypeScript renames the code at `offset` in the source text of the Vue file `fileName`. */
 	isRenamedAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
@@ -365,6 +379,12 @@ export async function connectTypeScriptProjectResolver(
 			return withSourceFile(
 				fileName,
 				(project, sourceFile) => getComponentDefinition(ts, project.checker, sourceFile, offset),
+			);
+		},
+		getEventDefinitions(fileName, tagOffset, offset, name) {
+			return withSourceFile(
+				fileName,
+				(project, sourceFile) => getEventDefinitions(ts, project.checker, sourceFile, tagOffset, offset, name),
 			);
 		},
 		getComponentMeta(fileName, offset) {
