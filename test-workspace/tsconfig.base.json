@@ -1,5 +1,10 @@
 {
 	"compilerOptions": {
+		// the defaults of TypeScript 6 and 7, written out for the fixtures to be checked the same way on TypeScript 5
+		"strict": true,
+		"target": "esnext",
+		"module": "esnext",
+		"moduleResolution": "bundler",
 		"lib": [
 			"esnext",
 			"dom"

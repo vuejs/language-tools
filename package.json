@@ -16,6 +16,8 @@
 		"@tsslint/cli": "latest",
 		"@tsslint/config": "latest",
 		"dprint": "latest",
-		"typescript": "latest"
+		"typescript": "latest",
+		"typescript-5": "npm:typescript@^5.9.3",
+		"typescript-6": "npm:typescript@^6.0.3"
 	}
 }

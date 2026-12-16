@@ -23,6 +23,12 @@ importers:
       typescript:
         specifier: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
         version: typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
+      typescript-5:
+        specifier: npm:typescript@^5.9.3
+        version: typescript@5.9.3
+      typescript-6:
+        specifier: npm:typescript@^6.0.3
+        version: typescript@6.0.3
 
   extensions/vscode:
     devDependencies:
@@ -1021,6 +1027,16 @@ packages:
     engines: {node: '>=20.19'}
     hasBin: true
 
+  typescript@5.9.3:
+    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   undici-types@8.3.0:
     resolution: {integrity: sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==}
 
@@ -1804,6 +1820,10 @@ snapshots:
       '@typescript-native-bridge/linux-x64': 6.0.3-bridge.23.tsgo.7.0.2
       '@typescript-native-bridge/win32-arm64': 6.0.3-bridge.23.tsgo.7.0.2
       '@typescript-native-bridge/win32-x64': 6.0.3-bridge.23.tsgo.7.0.2
+
+  typescript@5.9.3: {}
+
+  typescript@6.0.3: {}
 
   undici-types@8.3.0: {}
 

@@ -25,3 +25,33 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: npm run test
+
+  # vue-tsc runs in the `tsc` of the TypeScript the user installs, of which the bundle has less of the API than the
+  # TypeScript of this repository (no `ts.ScriptTarget`, for one); ubuntu only, as `tsc` is the same file everywhere
+  stock-typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        typescript: [typescript-5, typescript-6]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: npm run build
+
+      # time -v: the peak memory of the run
+      - run: /usr/bin/time -v node --test --test-isolation=none --import ./scripts/strip-node-modules-types.mjs packages/tsc/tests/typecheck.spec.ts
+        env:
+          VUE_TSC_TEST_TYPESCRIPT: ${{ matrix.typescript }}

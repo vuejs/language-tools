@@ -4,7 +4,11 @@ import { run } from '../index.js';
 
 const require = createRequire(import.meta.url);
 
-export function runTsc(projectName: string) {
+/**
+ * @param typescript the package that provides `tsc`: `typescript`, or an alias of the `typescript` of npm, which the
+ * override of `typescript` in `pnpm-workspace.yaml` does not reach
+ */
+export function runTsc(projectName: string, typescript = 'typescript') {
 	const consoleOutput: string[] = [];
 	const originalConsoleLog = process.stdout.write;
 	const originalArgv = process.argv;
@@ -30,7 +34,7 @@ export function runTsc(projectName: string) {
 	];
 	try {
 		const tscPath = require.resolve(
-			`typescript/lib/tsc`,
+			`${typescript}/lib/tsc`,
 			{ paths: [path.resolve(import.meta.dirname, '../../../test-workspace')] },
 		);
 		run(tscPath);
