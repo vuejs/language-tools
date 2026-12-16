@@ -256,6 +256,7 @@ function useCodegen(
 			selfImports: analysis.getSelfImports(),
 			localDirectives: getLocalDirectives(),
 			optionDirectives: getOptionDirectives().keys,
+			unlistedOptionDirectives: getOptionDirectives().unlisted,
 			dotValueBindings: getDotValueBindings(),
 			inheritAttrs: getInheritAttrs(),
 			isGeneric: !!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getResolvedOptions()),

@@ -287,13 +287,13 @@ export function createTemplateCodegenContext(
 
 	/**
 	 * A block scope gathers the template identifiers within it as members of `__VLS_scope`; completion is mapped only
-	 * on those members, at the edges of each identifier. The code of the block maps up to both edges too, and the host
-	 * asks the first code that maps an offset: `ends`, the code of the ends of the identifiers, goes before the code of
-	 * the block, so that the completion at the end of a name is the one of the scope, and `starts` after it, so that
-	 * the completion at the start of a name is the one of the code before the name. A block whose code does not reach
-	 * its end, like an inline handler that returns, has both before its code.
+	 * on those members, from the start to the end of each identifier. The code of the block maps up to both edges too,
+	 * and the host asks the first code that maps an offset: `ends`, the code of the identifiers after their starts, goes
+	 * before the code of the block, so that the completion in and at the end of a name is the one of the scope, and
+	 * `starts` after it, so that the completion at the start of a name is the one of the code before the name. A block
+	 * whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
 	 */
-	function exitBlockScope(): { ends: TsCode[]; starts: TsCode[] } {
+	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
 		const scope = blockScopes.pop()!;
 		const completionMembers = scope.members
 			.map(member => [member, memberFeatures.get(member.block)?.get(member.offset)] as const)
@@ -308,12 +308,16 @@ export function createTemplateCodegenContext(
 		if (scope.locals.length) {
 			type += ` & { ${scope.locals.map(name => `${name}: typeof ${name}`).join(`; `)} }`;
 		}
+		// The cursor can be anywhere in an identifier, and an offset in it maps only to the same character: it has a member
+		// of its own name. That is in a JSDoc type, which TypeScript completes in but does not check: the scope may not have
+		// the name, and resolving the type of every member takes time. Its first edge is in `starts`.
+		const typed: TsCode[] = [];
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
-		// The completion of a member lists the members of the scope whatever its name, so the edge of each identifier
-		// maps beside `constructor`, which resolves on any object without being listed, instead of a name the scope may
-		// not have. A missing name is being typed anywhere in the blanks before it, whose offsets all map to one member:
-		// that of the first identifier, so that they add no code, or else one of their own.
+		// The completion of a member lists the members of the scope whatever its name, so an edge of an identifier can map
+		// beside `constructor`, which resolves on any object without being listed. An identifier that is written otherwise
+		// than its name, like `v-my-dir`, has only its end. A missing name is being typed anywhere in the blanks before it,
+		// whose offsets all map to one member.
 		const missing: TsCode[] = [];
 		for (const [{ block, blanks }, features] of completionMembers) {
 			for (const offset of blanks ?? []) {
@@ -324,30 +328,37 @@ export function createTemplateCodegenContext(
 			if (!name) {
 				continue;
 			}
-			ends.push(
-				`${names.scope}.constructor`,
-				mapped(``, block, offset + sourceName.length, features!),
-				...missing.splice(0),
-				`,`,
-			);
+			if (name === sourceName) {
+				const first = String.fromCodePoint(name.codePointAt(0)!);
+				typed.push(
+					`typeof ${names.scope}.${first}`,
+					mapped(name.slice(first.length), block, offset + first.length, features!),
+					`,`,
+				);
+			}
+			else {
+				ends.push(`${names.scope}.constructor`, mapped(``, block, offset + sourceName.length, features!), `,`);
+			}
 			starts.push(`${names.scope}.`, mapped(``, block, offset, features!), `constructor,`);
 		}
 		if (missing.length) {
 			ends.push(`${names.scope}.constructor`, ...missing, `,`);
 		}
-		// each list reads the scope it declares, so one with no member declares none
-		const withScope = (codes: TsCode[]): TsCode[] =>
-			codes.length
+		// each block reads the scope it declares, so one with no member declares none
+		const withScope = (typed: TsCode[], list: TsCode[]): TsCode[] =>
+			typed.length || list.length
 				? [
 					`{${newLine}`,
 					`const ${names.scope} = ${asType(type, scriptLang)}${endOfLine}`,
-					`[`,
-					...codes,
-					`]${endOfLine}`,
+					...typed.length ? [`/** @type {[`, ...typed, `]} */${newLine}`] : [],
+					...list.length ? [`[`, ...list, `]`] : [names.scope],
+					endOfLine,
 					`}${newLine}`,
 				]
 				: [];
-		return { ends: withScope(ends), starts: withScope(starts) };
+		return reachesEnd
+			? { ends: withScope(typed, ends), starts: withScope([], starts) }
+			: { ends: withScope(typed, [...ends, ...starts]), starts: [] };
 	}
 
 	// code slots -----------------------------------------------------------------

@@ -110,7 +110,12 @@ export function create(
 					if (!isIdentifierStart(info.root.ts, text.slice(0, text.length - word.length))) {
 						return;
 					}
-					const range = { start: document.positionAt(offset - word.length), end: position };
+					// The edits of TypeScript's items are the editor's own: the name up to the cursor or, where the user chose it, all
+					// of it.
+					const insert = { start: document.positionAt(offset - word.length), end: position };
+					const { length: rest } = /^[\w$]*/.exec(document.getText().slice(offset))![0];
+					const replace = { start: insert.start, end: document.positionAt(offset + rest) };
+					const getTextEdit = (newText: string) => rest ? { insert, replace, newText } : { range: insert, newText };
 					const { getSetupBindings, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
 					const { fileName } = info.root;
 					const items: CompletionItem[] = [];
@@ -130,7 +135,7 @@ export function create(
 								// before the template scope that TypeScript lists, the required keys first, as TypeScript sorts them
 								sortText: optional ? '101' : '10',
 								filterText: name,
-								textEdit: { range, newText: identifierRE.test(name) ? name : quote + name + quote },
+								textEdit: getTextEdit(identifierRE.test(name) ? name : quote + name + quote),
 							});
 						}
 					}
@@ -141,7 +146,7 @@ export function create(
 							items.push({
 								label: keyword,
 								kind: 14 satisfies typeof CompletionItemKind.Keyword,
-								textEdit: { range, newText: keyword },
+								textEdit: getTextEdit(keyword),
 							});
 						}
 					}
@@ -157,7 +162,7 @@ export function create(
 								kind: 12 satisfies typeof CompletionItemKind.Value,
 								// before the template scope that TypeScript lists
 								sortText: '10',
-								textEdit: { range, newText: label },
+								textEdit: getTextEdit(label),
 							});
 						}
 					}
@@ -173,7 +178,7 @@ export function create(
 							items.push({
 								label: name,
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
-								textEdit: { range, newText: name },
+								textEdit: getTextEdit(name),
 								...enums.has(name) && { preselect: true },
 							});
 						}
@@ -192,7 +197,7 @@ export function create(
 									? 3 satisfies typeof CompletionItemKind.Function
 									: 6 satisfies typeof CompletionItemKind.Variable,
 								labelDetails: { description: entry.description },
-								textEdit: { range, newText: entry.name },
+								textEdit: getTextEdit(entry.name),
 								data: {
 									__vue__autoImportValue: { uri: document.uri, fileName, entry },
 								} satisfies AutoImportData,

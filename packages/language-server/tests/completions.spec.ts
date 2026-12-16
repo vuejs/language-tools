@@ -659,28 +659,53 @@ for (
 	});
 }
 
-// Completion in the template answers from the members of the template scope, which lists the bindings the template
-// refers to, at the two ends of the stand-in for an identifier: inside an identifier there is no position to answer
-// from, and a binding the template does not refer to (`counter`, `item`) is not a member. Listing every binding would
-// mark it used and offer the globals, against the two tests above on the template scope and on unused variables.
-for (const expression of ['cou|nt', 'count|']) {
-	test(`setup binding completion at ${expression}`, { expectFailure: true }, async () => {
-		const completions = await requestCompletionListToTsServer(
-			'tsconfigProject/fixture.vue',
-			'vue',
-			`<script setup lang="ts">
+// An editor joins the items of both servers: the TypeScript language server lists the template scope, which has the
+// names that the template uses, and the Vue language server those that it does not use yet (`counter`, `item`, `ref`),
+// as listing them in the scope would mark them used.
+for (
+	const [template, unused] of [
+		['{{ cou|nt }}', ['counter']],
+		['{{ c|ount }}', ['counter']],
+		['{{ count| }}', ['counter']],
+		['<span v-for="item in [1]">{{ cou|nt }}</span>', ['counter', 'item']],
+		['{{ [1].map(item => cou|nt) }}', ['counter', 'item']],
+		['<span :title="String(cou|nt)" />', ['counter']],
+		['<span @click="cou|nt++" />', ['counter']],
+	] as const
+) {
+	test(`setup binding completion in ${template}`, async () => {
+		const content = `<script setup lang="ts">
 import { ref } from 'vue';
 const count = ref(1);
 const counter = ref(2);
 </script>
-<template>{{ ${expression} }}</template>`,
-		);
-		const names = completions.map(item => item.label);
-		assert.ok(names.includes('count'));
-		assert.ok(names.includes('counter'));
-		assert.ok(!names.includes('value'));
+<template>${template}</template>`;
+		const typescript = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+			.map(item => item.label);
+		const vue = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+			.map(item => item.label);
+		// the globals of the template scope, as at the end of the name
+		const atEnd = (await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content.replace('|', '').replace(/(?<=<template>.*)count/, 'count|'),
+		)).map(item => item.label);
+		assert.deepStrictEqual(typescript, atEnd);
+		const variables = ['count', 'counter', 'item', 'ref', 'value', 'window'];
+		const joined = [...typescript, ...vue];
+		assert.deepStrictEqual(joined.filter(label => variables.includes(label)).sort(), ['count', ...unused, 'ref']);
+		assert.deepStrictEqual(joined.filter((label, index) => joined.indexOf(label) !== index), []);
 	});
 }
+
+test('A completion inside a name of a template expression replaces as the editor does in a script', async () => {
+	const content = `<script setup lang="ts">\nconst counter = 2;\n</script>\n<template>{{ cou|nt }}</template>`;
+	// the client of the tests takes no insert and replace ranges, so the server answers the insert range
+	assert.strictEqual(
+		await applyCompletionItem('tsconfigProject/fixture.vue', content, 'counter'),
+		content.replace('cou|nt', 'counternt'),
+	);
+});
 
 test('setup binding completion at |count', async () => {
 	const expression = '|count';
@@ -699,31 +724,6 @@ const counter = ref(2);
 	assert.ok(names.includes('counter'));
 	assert.ok(!names.includes('value'));
 });
-
-for (
-	const template of [
-		'<span v-for="item in [1]">{{ cou|nt }}</span>',
-		'{{ [1].map(item => cou|nt) }}',
-	]
-) {
-	test(`setup binding completion retains local scope in ${template}`, { expectFailure: true }, async () => {
-		const completions = await requestCompletionListToTsServer(
-			'tsconfigProject/fixture.vue',
-			'vue',
-			`<script setup lang="ts">
-import { ref } from 'vue';
-const count = ref(1);
-const counter = ref(2);
-</script>
-<template>${template}</template>`,
-		);
-		const names = completions.map(item => item.label);
-		assert.ok(names.includes('count'));
-		assert.ok(names.includes('counter'));
-		assert.ok(names.includes('item'));
-		assert.ok(!names.includes('value'));
-	});
-}
 
 test('$event argument', async () => {
 	await requestCompletionItemToTsServer(
