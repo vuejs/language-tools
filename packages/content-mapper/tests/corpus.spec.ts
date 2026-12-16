@@ -156,14 +156,23 @@ function isDiagnosticStart(line: string) {
 	);
 }
 
-// An expect directive is used by any error under it, and TypeScript does not tell an error that has a place in the
-// template from one that has none, which the user is never shown. A directive used only by such errors stays quiet
-// while the user sees no error and no unused directive: each one here is a fixture that cannot see what it tests.
+// An expect directive is used by any error under it, and TypeScript does not tell an error that the user is shown from
+// one in code that the mapper otherwise ignores or that has no place in the template. A directive used only by such
+// errors stays quiet while the user sees no error and no unused directive: each one here is a fixture that cannot see
+// what it tests.
 // [the directive, path under test-workspace/tsc and line, the error it takes]
 const expectedOnlyByLostErrors = [
 	[
 		'_failed_expect_error_props_copy/main.vue:7',
 		'TS7006 of the inference-only copy of the props, where `n` is not typed by the prop',
+	],
+	[
+		'_failed_expect_error_guard_replay/main.vue:13',
+		'TS2367 of the condition of the `v-if` replayed in the handler, where `page` is already narrowed by the `v-else`',
+	],
+	[
+		'fallthroughAttributes_cycles/generic-self-alias-use.vue:17',
+		'TS5115 of the attribute types of the tag, which the mapper ignores, in place of the error for `nope`',
 	],
 ] as const;
 let directivesOnlyLost: string[] | undefined;
@@ -186,7 +195,7 @@ test('a used @vue-expect-error of the corpus has an error under it that the user
 			NODE_OPTIONS: `--require ${JSON.stringify(path.join(import.meta.dirname, 'fixtures/dropExpectDirectives.cjs'))}`,
 			VUE_CONTENT_MAPPER_EXPECT_LOG: log,
 		});
-		directivesOnlyLost = findDirectivesOnlyLost(output, fs.readFileSync(log, 'utf8'));
+		directivesOnlyLost = findDirectivesOnlyLost(output, fs.readFileSync(log, 'utf8'), corpusDiagnostics!);
 	}
 	finally {
 		fs.rmSync(logDirectory, { recursive: true, force: true });
@@ -204,11 +213,12 @@ for (const [directive, error] of expectedOnlyByLostErrors) {
 }
 
 /**
- * The expect directives, as `path:line`, with an error under them and none of those in the template. `output` is of a
- * build whose mapper took the directives out and logged them (`fixtures/dropExpectDirectives.cjs`): an error with a
- * place in the template is reported there, one without at its place in the virtual code.
+ * The expect directives, as `path:line`, that are used in the corpus (`diagnostics`, which reports an unused one) and
+ * have no error under them that the user is shown. `output` is of a build whose mapper took the directives out and
+ * logged them (`fixtures/dropExpectDirectives.cjs`): an error with a place in the template is reported there, one
+ * without at its place in the virtual code.
  */
-function findDirectivesOnlyLost(output: string, log: string) {
+function findDirectivesOnlyLost(output: string, log: string, diagnostics: string[]) {
 	interface Logged {
 		fileName: string;
 		content: string;
@@ -247,8 +257,12 @@ function findDirectivesOnlyLost(output: string, log: string) {
 				const offset = toOffset(content, error.line, error.column);
 				return segments.some(([, , start, length]) => offset >= start && offset <= start + length);
 			});
-			if (under.length && under.every(error => error.lost)) {
-				result.push(`${file}:${content.slice(0, originalStart).split('\n').length}`);
+			const line = content.slice(0, originalStart).split('\n').length;
+			const unused = diagnostics.some(diagnostic =>
+				diagnostic.startsWith(`test-workspace/tsc/${file}(${line},`) && diagnostic.includes(' error TS2578:')
+			);
+			if (!unused && under.every(error => error.lost)) {
+				result.push(`${file}:${line}`);
 			}
 		}
 	}

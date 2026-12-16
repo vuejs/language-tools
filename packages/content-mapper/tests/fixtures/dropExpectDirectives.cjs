@@ -1,7 +1,7 @@
 // Preloaded through `NODE_OPTIONS` into the mapper process that tsc starts; takes the expect directives out of every
 // transform result and logs them to `VUE_CONTENT_MAPPER_EXPECT_LOG`, with what is needed to place an error under one.
-// Without them an error under a directive is reported: at its place in the template, or, when it has none there, at
-// its place in the virtual code, which is what TypeScript cannot tell an expect directive apart from.
+// The other directives are those of the file without its expect directives, so that what the build reports is what the
+// user is shown without them: an expect directive also takes in the code that the mapper otherwise ignores.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -25,7 +25,14 @@ if (path.basename(main) === 'server.js' && path.basename(path.dirname(main)) ===
 					expects,
 				}) + '\n',
 			);
-			result.diagnosticDirectives.directives = directives.filter(directive => !expects.includes(directive));
+			const without = transform.call(this, {
+				...params,
+				content: params.content.replaceAll('@vue-expect-error', '@vue-expect-xxxxx'),
+			});
+			if (without.text !== result.text) {
+				throw new Error(`The code of ${params.fileName} depends on its expect directives.`);
+			}
+			result.diagnosticDirectives.directives = without.diagnosticDirectives.directives;
 		}
 		return result;
 	};
