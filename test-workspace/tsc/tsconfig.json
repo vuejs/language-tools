@@ -653,6 +653,9 @@
 			"path": "./_failed_fragment_props/tsconfig.json"
 		},
 		{
+			"path": "./_failed_generic_syntax/tsconfig.json"
+		},
+		{
 			"path": "./_failed_noPropertyAccessFromIndexSignature/tsconfig.json"
 		},
 		{
