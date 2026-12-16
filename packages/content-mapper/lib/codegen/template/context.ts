@@ -316,10 +316,22 @@ export function createTemplateCodegenContext(
 				`const ${names.scope} = ${asType(type, scriptLang)}${endOfLine}`,
 				`[`,
 			);
-			for (const [{ block, offset, sourceName }, features] of completionMembers) {
+			for (const [{ name, block, offset, sourceName }, features] of completionMembers) {
 				// The completion of a member lists the members of the scope whatever its name, so the edge of each
 				// identifier maps beside `constructor`, which resolves on any object without being listed, instead of
-				// a name the scope may not have.
+				// a name the scope may not have. A missing name is being typed anywhere in the blanks before it, which
+				// TypeScript takes between the `.` and `constructor` as well: they map whole, with the end after them.
+				if (!name) {
+					if (codes === ends) {
+						codes.push(
+							`${names.scope}.`,
+							...sourceName ? [mapped(sourceName, block, offset, features!)] : [],
+							mapped(``, block, offset + sourceName.length, features!),
+							`constructor,`,
+						);
+					}
+					continue;
+				}
 				codes.push(
 					`${names.scope}.`,
 					...codes === starts

@@ -79,7 +79,10 @@ export interface TemplateScopeMember {
 	/** The block that references the member. */
 	block: IRBlock;
 	offset: number;
-	/** The name in the source, like the hyphenated `v-my-dir` of `vMyDir`. */
+	/**
+	 * The source that the member takes: its name as written, like the hyphenated `v-my-dir` of `vMyDir`, or the blanks
+	 * and comments before a name that the code misses, where that name is being typed.
+	 */
 	sourceName: string;
 }
 
@@ -395,17 +398,18 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				continue;
 			}
 			const offset = Math.min(getStartEnd(id, ast).start - prefix.length, cut);
+			// the start of a missing name is before the trivia, which the next token ends
+			const end = Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, cut) + name.length;
 			missingNames = missingNames.filter(node => node !== id);
 			references.push({
 				name,
 				offset,
-				// the start of a missing name is before the trivia, which the next token ends
-				end: Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, cut) + name.length,
+				end,
 				isShorthand,
 				inTypeQuery,
 				isNewOperand,
 				local: skipped,
-				member: record(block, name, start + offset),
+				member: record(block, name, start + offset, name || code.slice(offset, end)),
 			});
 			if (!skipped) {
 				if (!isEndTag) {

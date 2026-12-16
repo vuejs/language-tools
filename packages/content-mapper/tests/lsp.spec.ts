@@ -40,6 +40,7 @@ const dynamicArgument = new LspDocument(path.join(workspace, 'DynamicArgument.vu
 const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
 const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vue'));
 const blankInterpolation = new LspDocument(path.join(workspace, 'BlankInterpolation.vue'));
+const blankCompletion = new LspDocument(path.join(workspace, 'BlankCompletion.vue'));
 const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
 const unfinishedExpressionSpill = new LspDocument(path.join(workspace, 'UnfinishedExpressionSpill.vue'));
 const documents = [
@@ -78,6 +79,7 @@ const documents = [
 	vForSource,
 	blankExpression,
 	blankInterpolation,
+	blankCompletion,
 	unfinishedExpression,
 	unfinishedExpressionSpill,
 ];
@@ -710,4 +712,48 @@ test('a blank interpolation reports nothing', async () => {
 		textDocument: { uri: blankInterpolation.uri },
 	});
 	assert.deepStrictEqual(report.items, []);
+});
+
+// A name being typed after blanks is the name the expression misses, wherever the cursor is in the blanks: the list is
+// the one of the template scope, with the locals of a `v-for` or slot around it, and there is nothing to hover.
+// (The scope lists the names the template references.)
+test('the blanks before a missing name complete the names of the template scope', async () => {
+	const own = ['SlotsChild', 'count', 'handle', 'item', 'slotProps'];
+	const cases: [search: string, deltas: number[], names: string[]][] = [
+		['{{ }}', [2, 3], ['SlotsChild', 'count', 'handle']],
+		['{{   }}', [2, 3, 4, 5], ['SlotsChild', 'count', 'handle']],
+		['{{\n\t}}', [2, 3, 4], ['SlotsChild', 'count', 'handle']],
+		[':title=" "', [8, 9], ['SlotsChild', 'count', 'handle']],
+		['v-if=" "', [6, 7], ['SlotsChild', 'count', 'handle']],
+		['{{ count + }}', [10, 11], ['SlotsChild', 'count', 'handle']],
+		['"item">{{ }}', [9, 10], ['SlotsChild', 'count', 'handle', 'item']],
+		['{{ item + }}', [9, 10], ['SlotsChild', 'count', 'handle', 'item']],
+		// the source of a `v-for` is read outside of the loop
+		['item in   "', [10], ['SlotsChild', 'count', 'handle']],
+		['slotProps">{{ }}', [13, 14], ['SlotsChild', 'count', 'handle', 'slotProps']],
+	];
+	const results: string[] = [];
+	const expected: string[] = [];
+	for (const [search, deltas, names] of cases) {
+		for (const delta of deltas) {
+			const position = blankCompletion.at(search, 0, delta);
+			const completion: any = await server.request('textDocument/completion', {
+				textDocument: { uri: blankCompletion.uri },
+				position,
+			});
+			const labels: string[] = (Array.isArray(completion) ? completion : completion?.items ?? []).map((
+				item: any,
+			) => item.label);
+			const hover: any = await server.request('textDocument/hover', {
+				textDocument: { uri: blankCompletion.uri },
+				position,
+			});
+			results.push(
+				`${search}@${delta}: ${labels.filter(label => own.includes(label)).sort().join(',')}`
+					+ ` ours=${labels.filter(label => label.startsWith('__VLS_')).length} hover=${!!hover}`,
+			);
+			expected.push(`${search}@${delta}: ${names.join(',')} ours=0 hover=false`);
+		}
+	}
+	assert.deepStrictEqual(results, expected);
 });

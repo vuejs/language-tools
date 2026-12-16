@@ -66,12 +66,16 @@ export function* generateInterpolation(
 		// the code before the name, the trivia before a missing name, stays where the code of the expression has it:
 		// TypeScript reports the missing name at the next token, where its empty name maps
 		const nameStart = end - name.length;
-		const nameCode = mapped(name, block, start + nameStart, identifierFeatures);
+		// a missing name and the blanks before it have nothing to show or go to, only the completion of the name being
+		// typed, which its member in the block scope gives first
+		const nameCode = mapped(name, block, start + nameStart, name ? identifierFeatures : memberFeatures);
 		if (!name) {
 			ctx.missingNames.set(nameCode, [0]);
 		}
 		const nameCodes = [
-			...offset < nameStart ? [mapped(code.slice(offset, nameStart), block, start + offset, features)] : [],
+			...offset < nameStart
+				? [mapped(code.slice(offset, nameStart), block, start + offset, memberFeatures)]
+				: [],
 			nameCode,
 		];
 		if (local || (isShorthand && options.setupConsts.has(name))) {
