@@ -661,7 +661,7 @@ test('makes the component generic over the type parameters of a plugin, after th
 	assert.ok(alone.includes('type __VLS_Setup<T extends string> = typeof __VLS_setup<T> extends '));
 	assert.ok(alone.includes("(<T extends string,>(\n	__VLS_props: __VLS_Setup<T>['props'],\n"));
 	const after = generateWith(`<script setup lang="ts" generic="const U">\n${props}\n</script>\n`, typeParameter).text;
-	assert.ok(after.includes('const __VLS_setup = async <const U,T extends string,>() => {\n'));
+	assert.ok(after.includes('const __VLS_setup = async <const U\n,T extends string,>() => {\n'));
 	// a type alias takes no `const` type parameter
 	assert.ok(after.includes('type __VLS_Setup<U, T extends string> = typeof __VLS_setup<U, T> extends '));
 	assert.ok(after.includes("(<const U, T extends string,>(\n	__VLS_props: __VLS_Setup<U, T>['props'],\n"));

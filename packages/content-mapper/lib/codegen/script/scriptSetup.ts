@@ -173,19 +173,25 @@ export function* generateGeneric(
 		);
 		yield `<`;
 		yield mapped(generic.text, options.ir, generic.offset, { features: scriptFeatures });
+		// a line comment or an unterminated string in the attribute ends here
+		yield newLine;
 		if (!generic.text.trimEnd().endsWith(`,`)) {
 			yield `,`;
 		}
 		for (const parameter of options.slots.generic) {
 			yield `${parameter},`;
 		}
-		yield `>`;
+		// an unfinished list is reported on the tokens after it, up to the body: they map to the attribute
+		yield `>() => {`;
 		yield boundary.end();
+		yield newLine;
 	}
-	else if (options.slots.generic.length) {
-		yield `<${options.slots.generic.map(parameter => `${parameter},`).join(``)}>`;
+	else {
+		if (options.slots.generic.length) {
+			yield `<${options.slots.generic.map(parameter => `${parameter},`).join(``)}>`;
+		}
+		yield `() => {${newLine}`;
 	}
-	yield `() => {${newLine}`;
 
 	yield* body;
 
