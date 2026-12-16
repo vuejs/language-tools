@@ -36,6 +36,7 @@ import {
 	isUnresolvedTag,
 	toCheckedPositions,
 } from './checkerQueries';
+import { findContentMapperEntries } from './contentMapperEntries';
 import {
 	completeRenameChanges,
 	getTemplateRenameStart,
@@ -53,34 +54,37 @@ const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', 
 /** An entry of the TS 7.1 tsconfig option `contentMappers`, whose API leaves the raw config untyped. */
 export interface ContentMapperEntry {
 	package: string;
-	/**
-	 * Optional in a config from TypeScript 7.1 RC, which then takes them from the package's manifest. `TypeScriptProject`
-	 * has in their place those found on files of the project, and none when it is not known what the entry maps.
-	 */
+	/** Optional in a config from TypeScript 7.1 RC, which then takes them from the package's manifest. */
 	extensions?: string[];
 	/** Patterns, relative to the config, of the files that the entry is for. */
 	include?: string[];
 	options?: Record<string, unknown>;
 }
 
-/** Whether `fileName` is a script module or a file that one of `contentMappers` is known to map. */
-export function isComponentModule(contentMappers: ContentMapperEntry[] | undefined, fileName: string) {
-	return getComponentModuleExtensions(contentMappers).some(extension => fileName.endsWith(extension));
+/** The `contentMappers` of a project, and what is known of the files that they map. */
+export interface ContentMappers {
+	readonly entries: readonly ContentMapperEntry[];
+	/** The extensions of the files that the entries map: those written in them and those found on files of the project. */
+	readonly extensions: ReadonlySet<string>;
+	/** The entry that maps `fileName`, a file that one of them maps; undefined when it is not known which. */
+	getEntry(fileName: string): ContentMapperEntry | undefined;
+	/** Whether several entries may map `fileName`, and it is not known which does. */
+	isUnknown(fileName: string): boolean;
 }
 
 /** The extensions of the files that can export components: script modules and the files of `contentMappers`. */
-export function getComponentModuleExtensions(contentMappers: ContentMapperEntry[] | undefined) {
-	return [
-		...scriptExtensions,
-		...contentMappers?.flatMap(entry => entry.extensions ?? []) ?? [],
-	];
+export function getComponentModuleExtensions(contentMappers: ContentMappers | undefined) {
+	return [...scriptExtensions, ...contentMappers?.extensions ?? []];
 }
 
 export interface TypeScriptProject {
 	/** Undefined for the TypeScript language server's inferred project. */
 	configFileName: string | undefined;
-	/** The config's resolved (possibly inherited) `contentMappers`, with the `extensions` that map the file. */
-	contentMappers: ContentMapperEntry[] | undefined;
+	/**
+	 * The config's resolved (possibly inherited) `contentMappers`, which know the entry of the file that the project was
+	 * asked for. The same object until the entries change or the resolver is invalidated.
+	 */
+	contentMappers: ContentMappers | undefined;
 }
 
 export interface TypeScriptProjectResolver {
@@ -218,13 +222,13 @@ export interface TypeScriptProjectResolver {
 /**
  * Asks the editor's TypeScript language server which project owns a file, over an API pipe the client opened.
  * `packageJsonPath` is the manifest of the TS 7 installation that server runs, so the client matches it.
- * `inferredContentMappers` are the content mappers the client registers for files outside any config.
+ * `inferredExtensions` are those of the content mappers the client registers for files outside any config.
  * `onExtensionFound` is called with each extension found to be mapped by an entry of a config that has no `extensions`.
  */
 export async function connectTypeScriptProjectResolver(
 	pipe: string,
 	packageJsonPath: string,
-	inferredContentMappers?: ContentMapperEntry[],
+	inferredExtensions: readonly string[] = [],
 	onExtensionFound?: (extension: string) => void,
 ): Promise<TypeScriptProjectResolver> {
 	const parser = loadTypeScript(packageJsonPath);
@@ -234,11 +238,8 @@ export async function connectTypeScriptProjectResolver(
 	};
 	const api = await ts.API.fromLSPConnection({ pipe });
 	const projects = new Map<string, Promise<TypeScriptProject | undefined>>();
-	/**
-	 * Per config file, for the `contentMappers` written in it, the index of the entry without `extensions` that maps the
-	 * files of each extension. TypeScript gives such an entry as it is written, but says of every file what mapped it.
-	 */
-	const packageExtensions = new Map<string, { written: string; indexes: Map<string, number> }>();
+	/** Per config file, what is known of the `contentMappers` written in it. */
+	const configContentMappers = new Map<string, ConfigContentMappers>();
 	/** Per project id, the auto-import exports, the file they were enumerated for and the extensions of the files they come from. */
 	const autoImportExports = new Map<string, {
 		fileName: string;
@@ -258,7 +259,10 @@ export async function connectTypeScriptProjectResolver(
 		}
 	}
 
-	async function withProject<T>(fileName: string, fn: (project: Project) => Promise<T | undefined>) {
+	async function withProject<T>(
+		fileName: string,
+		fn: (project: Project) => Promise<T | undefined>,
+	) {
 		const snapshot = await openSnapshot(fileName);
 		try {
 			const project = await snapshot.getDefaultProjectForFile(fileName);
@@ -270,67 +274,50 @@ export async function connectTypeScriptProjectResolver(
 	}
 
 	function toTypeScriptProject(project: Project): TypeScriptProject {
-		const { configFileName } = project;
-		const written = getWrittenContentMappers(project);
-		const indexes = written && getPackageExtensions(project, written);
-		return {
-			configFileName,
-			contentMappers: indexes?.size
-				? written!.map((entry, index) => {
-					const extensions = [...indexes.keys()].filter(extension => indexes.get(extension) === index);
-					return extensions.length ? { ...entry, extensions } : entry;
-				})
-				: written,
-		};
+		return { configFileName: project.configFileName, contentMappers: getContentMappers(project) };
 	}
 
 	/**
 	 * `raw` is the config file's own JSON, not merged with `extends`, except that `contentMappers` is replaced by the
 	 * resolved (possibly inherited) array. Undefined for inferred projects.
 	 */
-	function getWrittenContentMappers(project: Project) {
-		return (project.parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)?.contentMappers;
-	}
-
-	/** What is found so far for the `entries` written in the config of `project`; undefined when all have `extensions`. */
-	function getPackageExtensions({ configFileName }: Project, entries: ContentMapperEntry[]) {
-		if (!configFileName || entries.every(entry => entry.extensions)) {
+	function getContentMappers({ configFileName, parsedCommandLine }: Project) {
+		const entries = (parsedCommandLine.raw as { contentMappers?: ContentMapperEntry[] } | undefined)?.contentMappers;
+		if (!configFileName || !entries) {
 			return;
 		}
 		const written = JSON.stringify(entries);
-		let found = packageExtensions.get(configFileName);
-		if (found?.written !== written) {
-			packageExtensions.set(configFileName, found = { written, indexes: new Map() });
+		let contentMappers = configContentMappers.get(configFileName);
+		if (contentMappers?.written !== written) {
+			contentMappers = new ConfigContentMappers(written, entries, fileName => api.getCanonicalFileName(fileName));
+			configContentMappers.set(configFileName, contentMappers);
 		}
-		return found.indexes;
+		return contentMappers;
 	}
 
 	/**
-	 * Finds which entries without `extensions` map the files of `project` that `getFileNames` gives, by one file of each
-	 * extension that no entry is known to map. Asks nothing when all entries have `extensions`.
+	 * Finds the extensions of the files of `project` that `getFileNames` gives, by one file of each extension that no
+	 * entry is known to map. Asks nothing when all entries have `extensions`.
 	 */
-	async function findPackageExtensions(
+	async function findExtensions(
 		project: Project,
 		getFileNames: () => readonly string[] | Promise<readonly string[]>,
 	) {
-		const entries = getWrittenContentMappers(project);
-		const indexes = entries && getPackageExtensions(project, entries);
-		if (!indexes) {
+		const contentMappers = getContentMappers(project);
+		if (!contentMappers || contentMappers.entries.every(entry => entry.extensions)) {
 			return;
 		}
-		const { contentMappers } = toTypeScriptProject(project);
+		const known = getComponentModuleExtensions(contentMappers);
 		const samples = new Map<string, string>();
 		for (const fileName of await getFileNames()) {
 			const extension = path.extname(fileName);
-			if (!samples.has(extension) && !isComponentModule(contentMappers, fileName)) {
+			if (!samples.has(extension) && !known.some(extension => fileName.endsWith(extension))) {
 				samples.set(extension, fileName);
 			}
 		}
 		await Promise.all([...samples].map(async ([extension, fileName]) => {
-			const contentMapper = (await project.program.getSourceFile(fileName))?.contentMapper;
-			const entry = contentMapper && findEntryWithoutExtensions(entries, contentMapper);
-			if (entry) {
-				indexes.set(extension, entries.indexOf(entry));
+			if ((await project.program.getSourceFile(fileName))?.contentMapper) {
+				contentMappers.extensions.add(extension);
 				onExtensionFound?.(extension);
 				// enumerated when changes to the files of this extension were not known to affect them
 				autoImportExports.delete(project.id);
@@ -339,32 +326,47 @@ export async function connectTypeScriptProjectResolver(
 	}
 
 	/**
-	 * The entry without `extensions` that maps all files of an extension, one of which `contentMapper`, the `name` or
-	 * `name@version` of a manifest, mapped. Undefined when that one file does not tell it.
+	 * Finds the entry that maps `fileName`, a file of `project`, when several may. Files that are asked for
+	 * while a question to TypeScript is open are in the next one together. The answer is a matter of the name of the file
+	 * and the configs: it holds until a config changes, and a new or moved file has a name not asked for yet.
 	 */
-	function findEntryWithoutExtensions(entries: ContentMapperEntry[], contentMapper: string) {
-		const candidates = entries.filter(entry => !entry.extensions);
-		if (candidates.length === 1) {
-			// its package may be installed under another name than that of the manifest
-			return candidates[0];
+	async function findEntry(project: Project, fileName: string) {
+		const contentMappers = getContentMappers(project);
+		if (!contentMappers?.isUnknown(fileName)) {
+			return;
 		}
-		// TypeScript lets several entries have one extension when their `include` tells the files apart
-		if (!candidates.some(entry => entry.include)) {
-			return candidates.find(entry => contentMapper === entry.package || contentMapper.startsWith(`${entry.package}@`));
-		}
+		const { asked } = contentMappers;
+		asked.add(fileName);
+		const finding = contentMappers.finding.then(async () => {
+			if (asked.has(fileName)) {
+				const fileNames = [...asked];
+				asked.clear();
+				try {
+					const entries = await findContentMapperEntries(api, project, contentMappers.entries, fileNames);
+					entries.forEach((entry, i) => entry && contentMappers.setEntry(fileNames[i]!, entry));
+				}
+				catch {
+					// the entries stay unknown
+				}
+			}
+			if (contentMappers.isUnknown(fileName)) {
+				// The server reports a TypeScript that does not tell the entry. But a connection that is gone throws here, and is
+				// made anew.
+				await (await api.getCurrentLanguageServerSnapshot()).dispose();
+			}
+		});
+		contentMappers.finding = finding.catch(() => {});
+		await finding;
 	}
 
 	/** The extensions of the files of `project` that a content mapper reads. */
 	function getContentMapperExtensions(project: Project) {
-		const contentMappers = project.configFileName
-			? toTypeScriptProject(project).contentMappers
-			: inferredContentMappers;
-		return contentMappers?.flatMap(entry => entry.extensions ?? []) ?? [];
+		return project.configFileName ? [...getContentMappers(project)?.extensions ?? []] : [...inferredExtensions];
 	}
 
 	async function getAutoImportExports(project: Project, fileName: string) {
 		if (autoImportExports.get(project.id)?.fileName !== fileName) {
-			await findPackageExtensions(project, () => project.program.getSourceFileNames());
+			await findExtensions(project, () => project.program.getSourceFileNames());
 		}
 		let cached = autoImportExports.get(project.id);
 		// The requesting file's own exports may have changed since another file's enumeration.
@@ -404,7 +406,8 @@ export async function connectTypeScriptProjectResolver(
 					try {
 						const project = await snapshot.getDefaultProjectForFile(fileName);
 						if (project) {
-							await findPackageExtensions(project, () => [fileName]);
+							await findExtensions(project, () => [fileName]);
+							await findEntry(project, fileName);
 							return toTypeScriptProject(project);
 						}
 					}
@@ -569,13 +572,15 @@ export async function connectTypeScriptProjectResolver(
 		},
 		getTemplateRenameStart(fileName, position, getVueCode) {
 			return withSourceFile(fileName, async (project, sourceFile) => {
-				await findPackageExtensions(project, () => [fileName]);
 				return await getTemplateRenameStart(
 					ts,
 					project,
 					sourceFile,
 					position,
-					(project, vueFileName, text) => getVueCode(toTypeScriptProject(project), vueFileName, text),
+					async (project, vueFileName, text) => {
+						await findEntry(project, vueFileName);
+						return getVueCode(toTypeScriptProject(project), vueFileName, text);
+					},
 				);
 			});
 		},
@@ -585,9 +590,7 @@ export async function connectTypeScriptProjectResolver(
 			const snapshot = await api.getCurrentLanguageServerSnapshot();
 			try {
 				await Promise.all(
-					snapshot.getProjects().map(project =>
-						findPackageExtensions(project, () => project.program.getSourceFileNames())
-					),
+					snapshot.getProjects().map(project => findExtensions(project, () => project.program.getSourceFileNames())),
 				);
 				return await completeRenameChanges(
 					ts,
@@ -597,7 +600,10 @@ export async function connectTypeScriptProjectResolver(
 					newName,
 					changes,
 					getContentMapperExtensions,
-					(project, vueFileName, text) => getVueCode(toTypeScriptProject(project), vueFileName, text),
+					async (project, vueFileName, text) => {
+						await findEntry(project, vueFileName);
+						return getVueCode(toTypeScriptProject(project), vueFileName, text);
+					},
 					isCancelled,
 				);
 			}
@@ -619,14 +625,54 @@ export async function connectTypeScriptProjectResolver(
 		},
 		invalidate() {
 			projects.clear();
-			packageExtensions.clear();
+			configContentMappers.clear();
 			autoImportExports.clear();
 		},
 		dispose() {
 			projects.clear();
-			packageExtensions.clear();
+			configContentMappers.clear();
 			autoImportExports.clear();
 			api.close().catch(() => {});
 		},
 	};
+}
+
+/** The `contentMappers` written in a config file. */
+class ConfigContentMappers implements ContentMappers {
+	readonly extensions: Set<string>;
+	/** Per canonical file name, the entry that maps the file where several may. */
+	private readonly fileEntries = new Map<string, ContentMapperEntry>();
+	/** The files whose entries the next question to TypeScript is about. */
+	readonly asked = new Set<string>();
+	/** Settled when no question about the entries is open. */
+	finding: Promise<void> = Promise.resolve();
+
+	constructor(
+		readonly written: string,
+		readonly entries: readonly ContentMapperEntry[],
+		private readonly getCanonicalFileName: (fileName: string) => string,
+	) {
+		this.extensions = new Set(entries.flatMap(entry => entry.extensions ?? []));
+	}
+
+	getEntry(fileName: string) {
+		const candidates = this.getCandidates(fileName);
+		return candidates.length === 1 ? candidates[0] : this.fileEntries.get(this.getCanonicalFileName(fileName));
+	}
+
+	setEntry(fileName: string, entry: ContentMapperEntry) {
+		this.fileEntries.set(this.getCanonicalFileName(fileName), entry);
+	}
+
+	isUnknown(fileName: string) {
+		return [...this.extensions].some(extension => fileName.endsWith(extension))
+			&& this.getCandidates(fileName).length > 1
+			&& !this.getEntry(fileName);
+	}
+
+	private getCandidates(fileName: string) {
+		return this.entries.filter(({ extensions }) =>
+			!extensions || extensions.some(extension => fileName.endsWith(extension))
+		);
+	}
 }

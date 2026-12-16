@@ -1,6 +1,7 @@
-import type { DocumentSymbol } from '@volar/language-server';
+import { type DocumentSymbol, TextDocument } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { after, test } from 'node:test';
 import { URI } from 'vscode-uri';
@@ -24,8 +25,8 @@ after(() => {
 	}
 });
 
-async function getServer() {
-	const server = await getLanguageServer();
+async function getServer(serverModule?: string) {
+	const server = await getLanguageServer(serverModule);
 	server.vueserver.connection.onRequest('window/showMessageRequest', ({ message }: { message: string }) => {
 		messages.push(message);
 		return null;
@@ -306,34 +307,144 @@ test('the packages of two entries exchange their extensions while the server run
 	assert.deepStrictEqual((await getFeatures(server, directory, 'App.vue')).blocks, ['template']);
 });
 
-// TypeScript accepts two entries of one package, and tells only the package that mapped a file. An entry found by the
-// first file opened would give its options to the files of the other one.
-for (const files of [['docs/App.vue', 'src/App.vue'], ['src/App.vue', 'docs/App.vue']]) {
-	test(`entries without extensions that include tells apart are reported, ${files[0]} first`, async () => {
-		const server = await getServer();
-		const entry: Entry = { package: '@vue/content-mapper' };
+// Two entries of one package that `include` tells apart, each with its own options.
+const markdown = '# Title\n\n<div v-></div>\n';
+const page = { blocks: ['div'], directives: true, tags: [] };
+
+for (const order of ['docs first', 'src first']) {
+	testForms(`entries that include tells apart, ${order}`, async (server, entry) => {
+		const entries = [
+			{ ...entry, include: ['docs'], options: { format: 'vitepress' } },
+			{ ...entry, include: ['src'] },
+		];
 		const directory = createProject({
 			'tsconfig.json': {
 				include: ['**/*'],
-				contentMappers: [{ ...entry, include: ['docs'], options: { target: 3.3 } }, { ...entry, include: ['src'] }],
+				contentMappers: order === 'docs first' ? entries : entries.reverse(),
 			},
-			'docs/App.vue': app,
+			'docs/Page.vue': markdown,
 			'src/App.vue': app,
+			'src/Child.vue': child,
 		});
-		messages.length = 0;
-		for (const file of files) {
-			assert.deepStrictEqual(await getFeatures(server, directory, file), { blocks: [], directives: false, tags: [] });
+		const features = [];
+		for (const file of ['docs/Page.vue', 'src/App.vue', 'docs/Page.vue']) {
+			features.push(await getFeatures(server, directory, file, file === 'src/App.vue' ? app : markdown));
 		}
-		assert.strictEqual(messages.length, 1);
-		const [, configFileName, rest] = messages[0]!.match(
-			/^Vue: the content mapper entry "@vue\/content-mapper" in (.+?) (has no .*)$/,
-		)!;
-		assert.strictEqual(path.relative(configFileName!, path.join(directory, 'tsconfig.json')), '');
-		assert.strictEqual(
-			rest,
-			'has no "extensions", and the Vue language server cannot tell which files TypeScript maps through it and which '
-				+ 'through the other entries without "extensions", so it provides no features for its files. '
-				+ 'Add "extensions": [".vue"] (or the extensions you use) to the entry.',
-		);
-	});
+		// a name that TypeScript was not asked for yet, as of a new or a moved file
+		await change(server, directory, { 'docs/New.vue': markdown, 'src/New.vue': app });
+		features.push(await getFeatures(server, directory, 'docs/New.vue', markdown));
+		features.push(await getFeatures(server, directory, 'src/New.vue'));
+		return features;
+	}, [page, all, page, page, all]);
 }
+
+testForms('an entry with include after one for all files', async (server, entry) => {
+	const directory = createProject({
+		'tsconfig.json': {
+			include: ['**/*'],
+			contentMappers: [entry, { ...entry, include: ['docs'], options: { format: 'vitepress' } }],
+		},
+		'docs/Page.vue': markdown,
+		'App.vue': app,
+		'Child.vue': child,
+	});
+	const before = await getFeatures(server, directory, 'docs/Page.vue', markdown);
+	const features = await getFeatures(server, directory, 'App.vue');
+	await change(server, directory, {
+		'tsconfig.json': {
+			include: ['**/*'],
+			contentMappers: [entry, { ...entry, include: ['*'], options: { format: 'vitepress' } }],
+		},
+	});
+	return [before, features, (await getFeatures(server, directory, 'docs/Page.vue')).blocks];
+}, [page, all, ['template', 'script setup']]);
+
+testForms('a rename in files that include tells apart', async (server, entry) => {
+	const main = 'export const count = 1;\n';
+	const script =
+		"<script setup lang=\"ts\">\nimport Child from '../src/Child.vue';\nimport { count } from '../main';\n</script>\n";
+	const directory = createProject({
+		'tsconfig.json': {
+			include: ['**/*'],
+			contentMappers: [{ ...entry, include: ['docs'], options: { format: 'vitepress' } }, {
+				...entry,
+				include: ['src'],
+			}],
+		},
+		'main.ts': main,
+		'src/Child.vue': child,
+		'src/App.vue': `${script}<template><Child :count /></template>\n`,
+		// the code of a template block is no code in Markdown, and that outside of it is none in a component
+		'docs/Page.vue': `${script}\n<Child :count />\n`,
+	});
+	const uri = URI.file(path.join(directory, 'main.ts')).toString();
+	const document = await server.open(uri, 'typescript', main);
+	try {
+		const changes = await server.rename(uri, document.positionAt(main.indexOf('count')), 'NEW');
+		return Object.entries(changes)
+			.filter(([, edits]) => edits.some(edit => edit.newText === 'count="NEW"'))
+			.map(([uri]) => path.posix.basename(uri))
+			.sort();
+	}
+	finally {
+		await server.close(uri);
+	}
+}, ['App.vue', 'Page.vue']);
+
+testForms('the format of a file that include tells apart', async (server, entry) => {
+	const directory = createProject({
+		'tsconfig.json': {
+			include: ['**/*'],
+			contentMappers: [{ ...entry, include: ['docs'], options: { format: 'vitepress' } }, {
+				...entry,
+				include: ['src'],
+			}],
+		},
+		'src/App.vue': '',
+		'docs/Page.vue': '',
+	});
+	const uri = URI.file(path.join(directory, 'src/App.vue')).toString();
+	const text = '<template>\n<div   ></div>\n</template>\n';
+	await server.open(uri, 'vue', text);
+	try {
+		const edits = await server.vueserver.sendDocumentFormattingRequest(uri, { tabSize: 2, insertSpaces: true });
+		return TextDocument.applyEdits(TextDocument.create(uri, 'vue', 1, text), edits ?? []);
+	}
+	finally {
+		await server.close(uri);
+	}
+}, '<template>\n  <div></div>\n</template>\n');
+
+test('a TypeScript that does not tell the entry of a file is reported, and no entry is taken for it', async () => {
+	const server = await getServer(createRequire(import.meta.url).resolve('./noContentMapperEntriesServer.cjs'));
+	const entry: Entry = { package: '@vue/content-mapper', extensions: ['.vue'] };
+	const contentMappers = [{ ...entry, include: ['docs'], options: { format: 'vitepress' } }, {
+		...entry,
+		include: ['src'],
+	}];
+	const directory = createProject({
+		'tsconfig.json': { include: ['**/*'], contentMappers },
+		'docs/Page.vue': markdown,
+		'src/App.vue': app,
+		'one/tsconfig.json': { include: ['*'], contentMappers: [entry] },
+		'one/App.vue': app,
+		'one/Child.vue': child,
+	});
+	messages.length = 0;
+	for (const file of ['docs/Page.vue', 'src/App.vue']) {
+		assert.deepStrictEqual(await getFeatures(server, directory, file), { blocks: [], directives: false, tags: [] });
+	}
+	assert.strictEqual(messages.length, 1);
+	const [, configFileName, rest] = messages[0]!.match(
+		/^Vue: several entries of "contentMappers" in (.+?) (may map .*)$/,
+	)!;
+	assert.strictEqual(path.relative(configFileName!, path.join(directory, 'tsconfig.json')), '');
+	assert.strictEqual(
+		rest,
+		'may map the same files, and this version of TypeScript does not tell the Vue language server which one does, so it '
+			+ 'provides no features for these files. Update TypeScript, or give each entry its own tsconfig.',
+	);
+	// what the message says to do
+	assert.deepStrictEqual(await getFeatures(server, directory, 'one/App.vue'), all);
+	assert.strictEqual(messages.length, 1);
+});

@@ -38,10 +38,9 @@ From TypeScript 7.1 RC, an entry without `extensions` is for the `.vue` files, w
 `package.json` declares, in `tsc` and in the editor. Listing `extensions` replaces that default, and
 TypeScript 7.1 beta requires it.
 
-When several entries of a config have no `extensions`, the Vue language server, which gives the editor
-features of the Vue extension, tells them apart by the package that TypeScript names for a file. It
-cannot when one of these entries has an `include`, or when a package is installed under another name than
-its own: it then provides no features for the files, and a warning says to add `extensions`.
+When several entries can map a file, as two for `.vue` files that `include` tells apart, the Vue language
+server, which gives the editor features of the Vue extension, reads the file with the options of the entry
+that TypeScript maps it through.
 
 Run TypeScript with external plugins enabled:
 
@@ -91,6 +90,23 @@ can provide more formats, which `format` selects by name. Register the same pack
 ```
 
 Both entries share one mapper process; each keeps its own options.
+
+Entries may have the same extension when their `include` tells the files apart. An entry with `include`
+wins over one without:
+
+```jsonc
+{
+	"contentMappers": [
+		{ "package": "@vue/content-mapper", "extensions": [".vue"] },
+		{
+			"package": "@vue/content-mapper",
+			"extensions": [".vue"],
+			"include": ["docs"],
+			"options": { "format": "vitepress" }
+		}
+	]
+}
+```
 
 For CLI-only projects, `"options": { "languageFeatures": false }` skips
 language-feature flags while preserving source spans used for diagnostics.

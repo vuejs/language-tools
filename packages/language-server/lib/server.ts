@@ -29,8 +29,8 @@ import { createScriptFormatter } from './scriptFormatter';
 import {
 	connectTypeScriptProjectResolver,
 	type ContentMapperEntry,
+	type ContentMappers,
 	getComponentModuleExtensions,
-	isComponentModule,
 	type TypeScriptProject,
 	type TypeScriptProjectResolver,
 } from './typescriptProject';
@@ -74,12 +74,12 @@ export function startServer() {
 
 	let typescriptApi: Promise<TypeScriptProjectResolver> | undefined;
 	// The content mappers the client registers for files outside any tsconfig.
-	let inferredContentMappers: ContentMapperEntry[] | undefined;
+	let inferredContentMappers: ContentMappers | undefined;
 	const watchedExtensions = new Set<string>();
 	const watchedPluginFiles = new Set<string>();
-	const reportedEntriesWithoutExtensions = new Set<string>();
+	const warnings = new Set<string>();
 	/** The `contentMappers` that each project's language service was created for. */
-	const projectContentMappers = new WeakMap<LanguageService, ContentMapperEntry[] | undefined>();
+	const projectContentMappers = new WeakMap<LanguageService, ContentMappers | undefined>();
 	/** The files of the `plugins` of each project's language service, which it is created again for when they change. */
 	const projectPluginFiles = new WeakMap<LanguageService, Set<string>>();
 	let initialized = false;
@@ -109,24 +109,33 @@ export function startServer() {
 		}
 	}
 
-	/** Tells the user, once per entry of a config file, why this server has no Vue language features for files of it. */
-	function reportEntryWithoutExtensions(configFileName: string | undefined, packageName: string) {
-		const key = `${configFileName}\0${packageName}`;
-		if (reportedEntriesWithoutExtensions.has(key)) {
+	/** Tells the user once why this server has no Vue language features for files. */
+	function warn(message: string) {
+		if (warnings.has(message)) {
 			return;
 		}
-		reportedEntriesWithoutExtensions.add(key);
+		warnings.add(message);
 		// a client may fail to answer it, and an unhandled rejection would end the server
-		connection.window.showWarningMessage<MessageActionItem>(
-			`Vue: the content mapper entry "${packageName}" in ${configFileName ?? 'the initialization options'} has no `
-				+ '"extensions", and the Vue language server '
-				+ (configFileName
-					? 'cannot tell which files TypeScript maps through it and which through the other entries without '
-						+ '"extensions"'
-					: 'needs them there')
-				+ ', so it provides no features for its files. '
-				+ 'Add "extensions": [".vue"] (or the extensions you use) to the entry.',
-		).catch(() => {});
+		connection.window.showWarningMessage<MessageActionItem>(message).catch(() => {});
+	}
+
+	/** The content mappers of the client, which, unlike a config, has to give the extensions. */
+	function toInferredContentMappers(entries: ContentMapperEntry[]): ContentMappers {
+		for (const entry of entries) {
+			if (!entry.extensions) {
+				warn(
+					`Vue: the content mapper entry "${entry.package}" in the initialization options has no "extensions", and the `
+						+ 'Vue language server needs them there, so it provides no features for its files. '
+						+ 'Add "extensions": [".vue"] (or the extensions you use) to the entry.',
+				);
+			}
+		}
+		return {
+			entries,
+			extensions: new Set(entries.flatMap(entry => entry.extensions ?? [])),
+			getEntry: fileName => entries.find(entry => entry.extensions?.some(extension => fileName.endsWith(extension))),
+			isUnknown: () => false,
+		};
 	}
 
 	/** A failed acquisition is reported once and not cached, so the next request asks the client again. */
@@ -137,7 +146,7 @@ export function startServer() {
 					connectTypeScriptProjectResolver(
 						pipe,
 						packageJsonPath,
-						inferredContentMappers,
+						[...inferredContentMappers?.extensions ?? []],
 						extension => watchExtensions([extension]),
 					),
 			);
@@ -190,7 +199,7 @@ export function startServer() {
 
 	connection.onInitialize(params => {
 		const tsconfigProjects = createUriMap<LanguageService>();
-		inferredContentMappers = params.initializationOptions?.contentMappers;
+		inferredContentMappers = toInferredContentMappers(params.initializationOptions?.contentMappers ?? []);
 		watchExtensions(getComponentModuleExtensions(inferredContentMappers));
 
 		// Any JSON file may be a config or one it extends. The rebuilt services ask again with `openFiles`, which
@@ -598,24 +607,22 @@ export function startServer() {
 		/** The language service of `project`, the project of the file `uri`. */
 		function getProjectLanguageService(parser: CoreTypeScript, project: TypeScriptProject | undefined, uri: URI) {
 			if (project?.configFileName) {
-				const isMapped = (contentMappers: ContentMapperEntry[] | undefined) =>
-					isComponentModule(contentMappers, uri.fsPath);
-				let languageService = tsconfigProjects.get(URI.file(project.configFileName));
-				if (!isMapped(project.contentMappers)) {
-					for (const entry of project.contentMappers ?? []) {
-						if (!entry.extensions) {
-							reportEntryWithoutExtensions(project.configFileName, entry.package);
-						}
-					}
+				const { configFileName, contentMappers } = project;
+				if (contentMappers?.isUnknown(uri.fsPath.replace(/\\/g, '/'))) {
+					warn(
+						`Vue: several entries of "contentMappers" in ${configFileName} may map the same files, and this version of `
+							+ 'TypeScript does not tell the Vue language server which one does, so it provides no features for these '
+							+ 'files. Update TypeScript, or give each entry its own tsconfig.',
+					);
 				}
-				else if (languageService && !isMapped(projectContentMappers.get(languageService))) {
-					// the first file of its extension that TypeScript maps through an entry without `extensions`
+				let languageService = tsconfigProjects.get(URI.file(configFileName));
+				if (languageService && projectContentMappers.get(languageService) !== contentMappers) {
 					languageService.dispose();
 					languageService = undefined;
 				}
 				if (!languageService) {
 					languageService = createProjectLanguageService(server, parser, project);
-					tsconfigProjects.set(URI.file(project.configFileName), languageService);
+					tsconfigProjects.set(URI.file(configFileName), languageService);
 				}
 				return languageService;
 			}
@@ -681,17 +688,8 @@ export function startServer() {
 			const pluginFiles: string[] = [];
 			// Whichever Content Mapper an entry names, its files that the client syncs to this server, which it
 			// selects by Vue language ids, are Vue files.
-			const vuePlugins = (contentMappers ?? []).flatMap(entry => {
-				// TypeScript, which takes them from the package's manifest, does not give the extensions of such an entry, but
-				// `project` has those found on its files. Reading the manifest here would be a second implementation of
-				// TypeScript's rule that can disagree with it. Without them, the entry serves no file here.
-				if (!entry.extensions) {
-					if (!configFileName) {
-						reportEntryWithoutExtensions(configFileName, entry.package);
-					}
-					return [];
-				}
-				return [routeByExtensions(
+			const vuePlugins = contentMappers?.entries.map(entry =>
+				routeByEntry(
 					createVueLanguagePlugin(
 						parser,
 						resolveVueCompilerOptions(
@@ -702,9 +700,10 @@ export function startServer() {
 						),
 						asFileName,
 					),
-					entry.extensions,
-				)];
-			});
+					contentMappers,
+					entry,
+				)
+			) ?? [];
 			const normalizedPluginFiles = new Set(pluginFiles.map(fileName => fileName.replace(/\\/g, '/')));
 			watchPluginFiles(normalizedPluginFiles);
 			const language = createLanguage<URI>(
@@ -735,13 +734,15 @@ export function startServer() {
 			projectContentMappers.set(languageService, contentMappers);
 			return languageService;
 
-			/** Like the TypeScript host, hands the Vue plugin only the files matching `extensions`. */
-			function routeByExtensions(plugin: LanguagePlugin<URI>, extensions: string[]): LanguagePlugin<URI> {
-				const isContentMapperFile = (uri: URI) => {
-					// Volar formats a document through a copy of it at `<uri>.tmp`, with the plugin of the document.
-					const fileName = asFileName(uri).replace(/\.tmp$/, '');
-					return extensions.some(extension => fileName.endsWith(extension));
-				};
+			/** Like the TypeScript host, hands the Vue plugin of `entry` only the files that it maps. */
+			function routeByEntry(
+				plugin: LanguagePlugin<URI>,
+				contentMappers: ContentMappers,
+				entry: ContentMapperEntry,
+			): LanguagePlugin<URI> {
+				// Volar formats a document through a copy of it at `<uri>.tmp`, with the plugin of the document.
+				const isContentMapperFile = (uri: URI) =>
+					contentMappers.getEntry(asFileName(uri).replace(/\.tmp$/, '')) === entry;
 				return {
 					...plugin,
 					getLanguageId: uri => isContentMapperFile(uri) ? plugin.getLanguageId(uri) : undefined,

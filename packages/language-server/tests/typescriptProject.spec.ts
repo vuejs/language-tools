@@ -65,7 +65,7 @@ test('an own contentMappers array replaces the inherited one', async () => {
 
 test('a project carries the contentMappers inherited through extends', async () => {
 	const project = await resolver.getProject(fileName('tsconfigContentMappers/fixture.vue.md'));
-	assert.deepStrictEqual(project?.contentMappers, [
+	assert.deepStrictEqual(project?.contentMappers?.entries, [
 		{ package: '@vue/content-mapper', extensions: ['.vue'] },
 		{ package: '@vue/content-mapper', extensions: ['.vue.md'], options: { format: 'vitepress' } },
 	]);
@@ -95,8 +95,7 @@ test('after invalidate, a config change the TypeScript language server was told 
 				JSON.stringify({ include: ['*.ts'], contentMappers: [{ package: 'example-mapper', extensions: [extension] }] }),
 			);
 		const getExtensions = async () =>
-			((await resolver.getProject(file.replace(/\\/g, '/')))?.contentMappers as { extensions: string[] }[])
-				.map(entry => entry.extensions);
+			(await resolver.getProject(file.replace(/\\/g, '/')))?.contentMappers?.entries.map(entry => entry.extensions);
 		writeConfig('.a');
 		fs.writeFileSync(file, 'export {};');
 		assert.deepStrictEqual(await getExtensions(), [['.a']]);
@@ -245,10 +244,9 @@ test('the extensions of entries without them are found on the files of the proje
 		const entries = [{ package: 'mapper.bar' }, { package: 'mapper.foo' }];
 		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*'], contentMappers: entries }));
 		const file = path.join(dir, 'a.foo').replace(/\\/g, '/');
-		assert.deepStrictEqual(
-			(await resolver.getProject(file))?.contentMappers,
-			[entries[0], { ...entries[1], extensions: ['.foo'] }],
-		);
+		const contentMappers = (await resolver.getProject(file))!.contentMappers!;
+		assert.deepStrictEqual(contentMappers.getEntry(file), entries[1]);
+		assert.deepStrictEqual([...contentMappers.extensions], ['.foo']);
 		assert.deepStrictEqual(found, ['.foo']);
 		await resolver.getAutoImportComponents(file);
 		assert.deepStrictEqual(found, ['.foo', '.bar']);

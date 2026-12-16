@@ -51,7 +51,11 @@ interface CheckedFile {
 }
 
 /** The template code of the Vue file `fileName` of `project` for its source text `text`. */
-export type VueCodeProvider = (project: Project, fileName: string, text: string) => VueVirtualCode | undefined;
+export type VueCodeProvider = (
+	project: Project,
+	fileName: string,
+	text: string,
+) => Promise<VueVirtualCode | undefined>;
 
 /**
  * Adds to `changes`, the edits by which the TypeScript language server renames the name at `position` of `fileName`, the
@@ -177,7 +181,7 @@ export async function completeRenameChanges(
 			for (const { range } of getChanges(sourceFile)) {
 				unwritten.delete(toOffset(file, range.start));
 			}
-			const vueCode = unwritten.size ? getVueCode(project, sourceFile.fileName, file.text) : undefined;
+			const vueCode = unwritten.size ? await getVueCode(project, sourceFile.fileName, file.text) : undefined;
 			const names: TemplateName[] = [];
 			for (const name of vueCode ? getTemplateNames(vueCode) : []) {
 				if (unwritten.delete(name.start)) {
@@ -293,7 +297,7 @@ export async function getTemplateRenameStart(
 	);
 	const file = getFile(sourceFile);
 	const offset = toOffset(file, position);
-	const vueCode = sourceFile.spanMap && getVueCode(project, sourceFile.fileName, file.text);
+	const vueCode = sourceFile.spanMap && await getVueCode(project, sourceFile.fileName, file.text);
 	const templateName = vueCode
 		&& [...getTemplateNames(vueCode)].find(({ start, end }) => start <= offset && offset <= end);
 	if (!templateName || getRenamedNames(sourceFile, templateName.start).length) {
