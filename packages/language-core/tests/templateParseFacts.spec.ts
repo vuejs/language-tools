@@ -109,3 +109,45 @@ test('the blocks of a petite-vue page are its elements as the parser reads them'
 	);
 	assert.strictEqual(parse(`<style data-lang="scss">a {}</style>`).styles[0]?.lang, undefined);
 });
+
+test('style imports ignore block comments and keep the active import offsets', () => {
+	const css = `/* @import "./old.css";
+@import url('./unused.css'); */
+@import "./theme.css";
+@import url(https://example.com/font.css);`;
+	const style = getRoot(`<style module>${css}</style>`).ir.styles[0];
+	assert.deepStrictEqual(style.imports, [
+		{ text: './theme.css', offset: css.indexOf('./theme.css') },
+		{ text: 'https://example.com/font.css', offset: css.indexOf('https://example.com/font.css') },
+	]);
+});
+
+test('style imports skip the line comments of the languages that have them', () => {
+	const imports = (lang: string, css: string) =>
+		getRoot(`<style lang="${lang}">${css}</style>`).ir.styles[0].imports.map((i: any) => i.text);
+	assert.deepStrictEqual(imports('scss', `// @import "./old.scss";\n@import "./new.scss";\n`), ['./new.scss']);
+	assert.deepStrictEqual(imports('less', `// see src/*\n@import "./real.less";\n/* end */\n`), ['./real.less']);
+	assert.deepStrictEqual(imports('stylus', `// @import "./old.styl"\n@import "./new.styl"\n`), ['./new.styl']);
+});
+
+test('style class names read comments as the style language does', () => {
+	const classNames = (lang: string, css: string) =>
+		getRoot(`<style module lang="${lang}">${css}</style>`).ir.styles[0].classNames.map((c: any) => c.text);
+	// `//` in a url() is no comment
+	assert.deepStrictEqual(classNames('css', `.a { background: url(//cdn/img) } .b { }\n`), ['.a', '.b']);
+	// `/*` in a string is no comment
+	assert.deepStrictEqual(classNames('scss', `.a::after { content: "/*" }\n.b { }\n/* end */\n`), ['.a', '.b']);
+	// plain CSS has no line comments: postcss reads `// .x` as the selector of a rule
+	assert.deepStrictEqual(classNames('css', `// .x { }\n`), ['.x']);
+	assert.deepStrictEqual(classNames('scss', `// .x { }\n.y { }\n`), ['.y']);
+});
+
+test('style bindings skip comments as the Vue compiler does', () => {
+	const bindings = (lang: string, css: string) =>
+		getRoot(`<style lang="${lang}">${css}</style>`).ir.styles[0].bindings.map((b: any) => b.text);
+	assert.deepStrictEqual(bindings('css', `.a { content: "//"; color: v-bind(foo) }\n`), ['foo']);
+	assert.deepStrictEqual(bindings('css', `.a { background: url(//x/y.png); color: v-bind(foo) }\n`), ['foo']);
+	// the Vue compiler drops `//` lines in every style language
+	assert.deepStrictEqual(bindings('css', `// color: v-bind(foo)\n.a { color: v-bind(bar) }\n`), ['bar']);
+	assert.deepStrictEqual(bindings('scss', `/* v-bind(foo) */ .a { color: v-bind(bar) }\n`), ['bar']);
+});
