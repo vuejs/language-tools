@@ -12,6 +12,7 @@ const raw = {
 	internal: '',
 	missing: '',
 	intrinsics: '',
+	propDefaults: '',
 	propsOption: '',
 	scope: '',
 	self: '',

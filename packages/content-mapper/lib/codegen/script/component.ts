@@ -148,7 +148,7 @@ function* generateRuntimePropsOption(
 	// last, so that a prop with a default takes its option from it
 	if (defaults) {
 		yield asType(
-			ctx.localTypes.WithDefaults(defaults.props.join(' & '), defaults.defaults.join(' & ')),
+			ctx.localTypes.WithDefaults(defaults.props.join(' & '), `typeof ${names.propDefaults}`),
 			options.scriptLang,
 		);
 	}

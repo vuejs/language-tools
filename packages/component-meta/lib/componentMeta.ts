@@ -1,4 +1,6 @@
-import type { MethodDeclaration, Node, PropertyAssignment } from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { Node, ObjectLiteralElementLike, PropertyAssignment } from 'typescript/ast' with {
+	'resolution-mode': 'import',
+};
 import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
 import {
 	inferComponentEmit,
@@ -6,7 +8,7 @@ import {
 	inferComponentProps,
 	inferComponentSlots,
 } from './inferComponentTypes';
-import { resolveDefaultOptionExpression } from './scriptSetup';
+import { findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup';
 import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types';
 import { createTypeTable, toDeclarations } from './typeTable';
 
@@ -116,16 +118,16 @@ export async function getComponentMetaOfType(
 			events.map(event => `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`),
 		);
 		const properties = (await propsType.getProperties()).filter(prop => !eventProps.has(prop.name));
-		const [types, optionDeclarations] = await Promise.all([
+		const [types, defaults] = await Promise.all([
 			properties.length ? checker.getTypeOfSymbol(properties) : [],
-			getPropsOptionDeclarations(),
+			getScriptSetupDefaults(),
 		]);
 
 		return await Promise.all(properties.map(async (prop, i): Promise<PropMeta> => {
 			let name = prop.escapedName as string;
 			const [nodes, docs] = await Promise.all([table.resolveNodes(prop.declarations), getDocs(prop)]);
 			const options = getPropOptions(prop, nodes);
-			const _default = options.default ?? getDefault(optionDeclarations.get(name) ?? [], nodes);
+			const _default = options.default ?? defaults.get(name);
 			if (vnodeEventRE.test(name)) {
 				name = 'onVue:' + name['onVnode'.length]?.toLowerCase() + name.slice('onVnode'.length + 1);
 			}
@@ -141,32 +143,26 @@ export async function getComponentMetaOfType(
 		}));
 	}
 
-	/** The declarations of the properties of the type of the props option, by property name. */
-	async function getPropsOptionDeclarations() {
-		const result = new Map<string, Node[]>();
-		const initializer = getOption('props')?.initializer;
-		if (!initializer) {
+	/** The defaults that the script setup of a Vue file gives its props, by prop name. */
+	async function getScriptSetupDefaults() {
+		const result = new Map<string, string>();
+		const node = declaration && isVueFileExport(declaration)
+			? findPropDefaults(ts, declaration.getSourceFile())
+			: undefined;
+		if (!node) {
 			return result;
 		}
-		const type = await checker.getTypeAtLocation(initializer);
+		const type = await checker.getTypeAtLocation(node);
 		await Promise.all((await type.getProperties()).map(async prop => {
-			result.set(prop.escapedName as string, await table.resolveNodes(prop.declarations));
+			const decl = (await table.resolveNodes(prop.declarations)).find(decl =>
+				ts.isPropertyAssignment(decl) || ts.isMethodDeclaration(decl)
+			);
+			const value = decl && resolveDefaultOptionExpression(ts, decl as ObjectLiteralElementLike)?.getText();
+			if (value !== undefined) {
+				result.set(prop.escapedName as string, value);
+			}
 		}));
 		return result;
-	}
-
-	/**
-	 * The default that the props option gives a prop: script setup defaults reach the type of the props option as
-	 * declarations of its properties, `name: value`, that are not declarations of the prop itself.
-	 */
-	function getDefault(optionDeclarations: Node[], propDeclarations: Node[]) {
-		const isSame = (a: Node, b: Node) =>
-			a.pos === b.pos && a.end === b.end && a.getSourceFile().fileName === b.getSourceFile().fileName;
-		const decl = optionDeclarations.find(decl =>
-			(ts.isPropertyAssignment(decl) || ts.isMethodDeclaration(decl))
-			&& !propDeclarations.some(node => isSame(node, decl))
-		) as PropertyAssignment | MethodDeclaration | undefined;
-		return decl && resolveDefaultOptionExpression(ts, decl)?.getText();
 	}
 
 	function getPropOptions(prop: Symbol, nodes: Node[]) {

@@ -495,10 +495,7 @@ describe('vue-component-meta', async () => {
 		});
 	});
 
-	// Waits on Vue's types giving a generic component its defaults: the function form of Vue's `defineComponent` fixes
-	// `Defaults` to `{}`, and the defaults of a generic component stay inside its setup function, out of reach of the
-	// checker. Passes once Vue's types carry the defaults of a generic component.
-	test('generic withDefaults and defineModel defaults', { expectFailure: true }, async () => {
+	test('generic withDefaults and defineModel defaults', async () => {
 		const meta = await getMeta('generic/component-defaults.vue');
 
 		assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: '1' });
@@ -507,8 +504,7 @@ describe('vue-component-meta', async () => {
 		assert.partialDeepStrictEqual(props(meta).modelValue, { required: false, default: '3' });
 	});
 
-	// Waits on Vue's types giving a generic component its defaults, as above.
-	test('generic destructure and defineModel defaults', { expectFailure: true }, async () => {
+	test('generic destructure and defineModel defaults', async () => {
 		const meta = await getMeta('generic/component-destructure.vue');
 
 		assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: '1' });
@@ -516,10 +512,44 @@ describe('vue-component-meta', async () => {
 		assert.partialDeepStrictEqual(props(meta).title, { required: false, default: `'x'` });
 	});
 
-	// Waits on Vue's types giving a generic component its defaults, as above.
-	test('defaults of quoted prop names of generic components', { expectFailure: true }, async () => {
+	test('defaults of quoted prop names of generic components', async () => {
 		assert.partialDeepStrictEqual(props(await getMeta('generic/component-destructure.vue'))['foo-bar'], {
 			default: '[2]',
+		});
+	});
+
+	/** Whether each declared prop is required, and its default. */
+	const defaults = (meta: ComponentMeta) =>
+		Object.fromEntries(declaredProps(meta).map(prop => [prop.name, [prop.required, prop.default]]));
+
+	test('forms of the defaults of generic components', async () => {
+		assert.deepStrictEqual(defaults(await getMeta('generic/component-default-forms.vue')), {
+			plain: [false, undefined],
+			list: [false, '[]'],
+			'foo-bar': [false, '[2]'],
+			size: [false, 'size'],
+			method: [false, '() => 1'],
+			required: [true, undefined],
+			names: [false, '[]'],
+			kind: [false, undefined],
+		});
+		assert.deepStrictEqual(defaults(await getMeta('generic/component-destructure-alias.vue')), {
+			count: [false, '1'],
+			list: [false, '[]'],
+			size: [false, 'size'],
+			bar: [false, undefined],
+		});
+		assert.deepStrictEqual(defaults(await getMeta('generic/component-runtime-props.vue')), {
+			foo: [false, '1'],
+			bar: [true, undefined],
+		});
+	});
+
+	test('defaults of a component with `<script>` and `<script setup>`', async () => {
+		assert.deepStrictEqual(defaults(await getMeta('reference-type-props/component-default-script.vue')), {
+			foo: [false, '1'],
+			bar: [false, undefined],
+			modelValue: [false, '3'],
 		});
 	});
 
@@ -1171,5 +1201,18 @@ test('a component whose attributes fall through to its root', async () => {
 	}
 	finally {
 		checker.close();
+	}
+});
+
+test('defaults that a codegen plugin gives', async () => {
+	const fixture = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta-plugin');
+	await using checker = await createChecker(path.join(fixture, 'tsconfig.json'));
+	for (const name of ['component.vue', 'generic.vue']) {
+		const meta = await checker.getComponentMeta(path.join(fixture, name));
+		assert.deepStrictEqual(Object.fromEntries(declaredProps(meta).map(prop => [prop.name, prop.default])), {
+			foo: '2',
+			bar: undefined,
+			contributed: '1',
+		});
 	}
 });
