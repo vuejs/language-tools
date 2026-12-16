@@ -73,6 +73,8 @@ function mapperPackages(directory: string, manifests: string[][]) {
 }
 
 const files = ['docs/App.vue', 'src/App.vue', 'src/deep/x/App.vue', 'Src/Case.vue', 'top.vue'];
+/** Whether the patterns tell `Src` from `src`, as they do where the file system does. */
+const isCaseSensitive = !fs.existsSync(testWorkspacePath.toUpperCase());
 const vue = ['.vue'];
 
 interface Case {
@@ -92,7 +94,7 @@ interface Case {
 const cases: Record<string, Case> = {
 	'directories': {
 		entries: [{ extensions: vue, include: ['docs'] }, { extensions: vue, include: ['src', 'top.vue'] }],
-		expected: [0, 1, 1, undefined, 1],
+		expected: [0, 1, 1, isCaseSensitive ? undefined : 1, 1],
 		derived: 1,
 	},
 	'wildcards': {
@@ -128,13 +130,13 @@ const cases: Record<string, Case> = {
 	},
 	'the project directory in a pattern': {
 		entries: [{ extensions: vue }, { extensions: vue, include: ['${configDir}/src'] }],
-		expected: [0, 1, 1, 0, 0],
+		expected: [0, 1, 1, isCaseSensitive ? 0 : 1, 0],
 		derived: 1,
 	},
 	'entries inherited from another directory': {
 		base: 'base/',
 		entries: [{ include: ['../app/docs'] }, { include: ['../app/src', '${configDir}/top.vue'] }],
-		expected: [0, 1, 1, undefined, 1],
+		expected: [0, 1, 1, isCaseSensitive ? undefined : 1, 1],
 		// and one for the manifest of each entry without `extensions`
 		derived: 3,
 	},
