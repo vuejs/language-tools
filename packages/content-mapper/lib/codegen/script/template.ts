@@ -52,18 +52,26 @@ export function* generateTemplate(
 	// The options that the syntax tree of `<script>` does not show are read from the type of the component, which every
 	// default export that may set them gives as `selfType`.
 	const unlistedFrom = options.unlistedOptions ? selfType : undefined;
-	yield* generateTemplateCtx(options, selfType);
-	yield* generateTemplateComponents(options, unlistedFrom);
-	yield* generateTemplateDirectives(options, unlistedFrom);
-	yield* generateTemplateScope(options);
-
-	yield `void ${names.ctx}, ${names.components}, ${names.intrinsics}, ${names.directives}${endOfLine}`;
+	const { scriptLang } = options;
+	// In the scope of the user's code, where TypeScript lists them in a completion, only what is read there or has to
+	// be there: a generic component reads the props of its emits, a declaration file names the types of the native
+	// elements, and the options may `await`.
+	yield* generateEmitProps(options);
+	const componentsOption = yield* generateAssetsOption(options, 'components', names.componentsOption);
+	const directivesOption = yield* generateAssetsOption(options, 'directives', names.directivesOption);
+	yield* generateIntrinsics(options);
+	yield `void ${names.intrinsics}${endOfLine}`;
 
 	// The template renders after setup, so it runs in its own function: the bindings
 	// it reads take their render-time types, not the narrowing at the end of setup.
 	// The types setup and the export need from it are passed out through its return type.
-	const { scriptLang } = options;
 	const exportedTypes = options.slots.templateTypes.map(({ name }) => name);
+	yield `const ${names.template} = () => {${newLine}`;
+	yield* generateTemplateCtx(options, selfType);
+	yield* generateTemplateComponents(options, componentsOption, unlistedFrom);
+	yield* generateTemplateDirectives(options, directivesOption, unlistedFrom);
+	yield* generateTemplateScope(options);
+	yield `void ${names.ctx}, ${names.components}, ${names.directives}${endOfLine}`;
 	yield* options.templateBindingReferences;
 
 	// Bindings the template narrows are read through `.value` wrappers. The wrappers keep the
@@ -77,7 +85,8 @@ export function* generateTemplate(
 		}
 		yield `})${endOfLine}`;
 	}
-	yield `const ${names.template} = () => {${newLine}`;
+	// a scope of its own, as these bindings shadow those that the declarations above read
+	yield `{${newLine}`;
 	if (dotValueBindings.length) {
 		yield `const { ${dotValueBindings.join(`, `)} } = ${names.dotValueBindings}()${endOfLine}`;
 	}
@@ -111,6 +120,7 @@ export function* generateTemplate(
 		yield `${name},${newLine}`;
 	}
 	yield `}${endOfLine}`;
+	yield `}${newLine}`;
 	yield `}${endOfLine}`;
 
 	// Consumed only by the parts of setup and the export that apply.
@@ -166,6 +176,34 @@ function* generateElementsType({ slots, scriptLang }: ScriptCodegenOptions): Gen
 	});
 }
 
+/** The props of the emits, which the template and what the setup of a generic component returns read. */
+function* generateEmitProps(options: ScriptCodegenOptions): Generator<TsCode> {
+	const emitTypes = getComponentEmits(options).functions;
+	if (emitTypes.length) {
+		yield* generateTypeAlias(names.EmitProps, options.scriptLang, function*() {
+			yield `${names.EmitsToProps}<${names.NormalizeEmits}<`;
+			yield* intersectTypes(emitTypes);
+			yield `>>`;
+		});
+	}
+}
+
+/** A copy of the `option` of the component of `<script>` as `name`; returns its type, if there is one. */
+function* generateAssetsOption(
+	{ script, scriptRanges }: ScriptCodegenOptions,
+	option: 'components' | 'directives',
+	name: string,
+): Generator<TsCode, string | undefined> {
+	const range = scriptRanges?.exportDefault?.options?.[option];
+	if (!script || !range) {
+		return;
+	}
+	yield `const ${name} = `;
+	yield* generateSfcBlockSection(script, range.start, range.end, { features: navigationFeatures }, true);
+	yield endOfLine;
+	return `typeof ${name}`;
+}
+
 function* generateTemplateCtx(
 	options: ScriptCodegenOptions,
 	selfType: string | undefined,
@@ -188,11 +226,6 @@ function* generateTemplateCtx(
 	}
 
 	if (emitTypes.length) {
-		yield* generateTypeAlias(names.EmitProps, scriptLang, function*() {
-			yield `${names.EmitsToProps}<${names.NormalizeEmits}<`;
-			yield* intersectTypes(emitTypes);
-			yield `>>`;
-		});
 		exps.push(asTypeCode([`{ $emit: `, ...intersectTypes(emitTypes), ` }`], scriptLang));
 	}
 
@@ -211,7 +244,8 @@ function* generateTemplateCtx(
 }
 
 function* generateTemplateComponents(
-	{ vueCompilerOptions, ir, script, scriptRanges, localComponents, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, localComponents, scriptLang }: ScriptCodegenOptions,
+	optionType: string | undefined,
 	unlistedFrom: string | undefined,
 ): Generator<TsCode> {
 	const types: string[] = [];
@@ -219,18 +253,8 @@ function* generateTemplateComponents(
 	if (localComponents.size) {
 		types.push(generateExposedType(vueCompilerOptions.lib, localComponents));
 	}
-	if (script && scriptRanges?.exportDefault?.options?.components) {
-		const { components } = scriptRanges.exportDefault.options;
-		yield `const ${names.componentsOption} = `;
-		yield* generateSfcBlockSection(
-			script,
-			components.start,
-			components.end,
-			{ features: navigationFeatures },
-			true,
-		);
-		yield endOfLine;
-		types.push(`typeof ${names.componentsOption}`);
+	if (optionType) {
+		types.push(optionType);
 	}
 	else if (unlistedFrom) {
 		types.push(`${names.OptionAssets}<typeof ${unlistedFrom}, 'components'>`);
@@ -247,6 +271,9 @@ function* generateTemplateComponents(
 	yield* generateTypedVar('let', names.components, scriptLang, function*() {
 		yield `${typeAliasRef(names.LocalComponents, scriptLang)} & ${typeAliasRef(names.GlobalComponents, scriptLang)}`;
 	});
+}
+
+function* generateIntrinsics({ vueCompilerOptions, ir, scriptLang }: ScriptCodegenOptions): Generator<TsCode> {
 	yield* generateTypedVar('let', names.intrinsics, scriptLang, function*() {
 		// Native elements take their types from this module of the project's Vue, which Vue before 3.3, a `lib`
 		// without it, or a project without Vue do not provide. Its specifier maps to the start of the template, so
@@ -259,8 +286,8 @@ function* generateTemplateComponents(
 }
 
 function* generateTemplateDirectives(
-	{ vueCompilerOptions, script, scriptRanges, localDirectives, unlistedOptionDirectives, scriptLang }:
-		ScriptCodegenOptions,
+	{ vueCompilerOptions, localDirectives, unlistedOptionDirectives, scriptLang }: ScriptCodegenOptions,
+	optionType: string | undefined,
 	unlistedFrom: string | undefined,
 ): Generator<TsCode> {
 	const types: string[] = [];
@@ -268,21 +295,7 @@ function* generateTemplateDirectives(
 	if (localDirectives.size) {
 		types.push(generateExposedType(vueCompilerOptions.lib, localDirectives));
 	}
-	let optionType: string | undefined;
-	if (script && scriptRanges?.exportDefault?.options?.directives) {
-		const { directives } = scriptRanges.exportDefault.options;
-		yield `const ${names.directivesOption} = `;
-		yield* generateSfcBlockSection(
-			script,
-			directives.start,
-			directives.end,
-			{ features: navigationFeatures },
-			true,
-		);
-		yield endOfLine;
-		optionType = `typeof ${names.directivesOption}`;
-	}
-	else if (unlistedFrom) {
+	if (!optionType && unlistedFrom) {
 		optionType = `${names.OptionAssets}<typeof ${unlistedFrom}, 'directives'>`;
 	}
 	// The template reads the directives that resolve to a listed key of the option by that key; only those whose key
