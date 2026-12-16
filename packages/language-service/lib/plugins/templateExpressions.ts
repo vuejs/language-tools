@@ -78,7 +78,8 @@ interface AutoImportData {
  * where a shorthand property is being typed, only the template scope: there the keys of the object come from here.
  */
 export function create(
-	{ getAutoImportValues, getComponentImportEdits, getObjectLiteralKeys }: import('../requests').Requests,
+	{ getAutoImportValues, getComponentImportEdits, getExpectedValues, getObjectLiteralKeys }:
+		import('../requests').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-template-expressions',
@@ -117,9 +118,11 @@ export function create(
 					// scope: not the names that the expression declares around it, nor, at a shorthand property, the keys of the
 					// object; a keyword is no shorthand property.
 					const member = getMemberAt(getTemplateScope(), template, offset - word.length);
+					const attributeQuote = /(['"])\s*$/.exec(document.getText().slice(0, start))?.[1];
+					const quote = attributeQuote === "'" ? '"' : "'";
+					const enums = new Set<string>();
 					if (member?.isShorthand) {
 						const keys = await getObjectLiteralKeys(fileName, template.offset + offset - word.length) ?? [];
-						const quote = /(['"])\s*$/.exec(document.getText().slice(0, start))?.[1] === "'" ? '"' : "'";
 						for (const { name, optional } of keys) {
 							items.push({
 								label: optional ? `${name}?` : name,
@@ -142,6 +145,22 @@ export function create(
 							});
 						}
 					}
+					if (member?.isMissingValue && !word) {
+						for (const { kind, text } of await getExpectedValues(fileName, template.offset + member.start) ?? []) {
+							if (kind === 'enum') {
+								enums.add(text);
+								continue;
+							}
+							const label = kind === 'string' ? toStringLiteral(text, quote, attributeQuote) : text;
+							items.push({
+								label,
+								kind: 12 satisfies typeof CompletionItemKind.Value,
+								// before the template scope that TypeScript lists
+								sortText: '10',
+								textEdit: { range, newText: label },
+							});
+						}
+					}
 					const bindings = getSetupBindings();
 					const listed = new Set([
 						...getScopeBindings(),
@@ -155,6 +174,7 @@ export function create(
 								label: name,
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
 								textEdit: { range, newText: name },
+								...enums.has(name) && { preselect: true },
 							});
 						}
 					}
@@ -223,9 +243,16 @@ export function create(
 	};
 }
 
+/** The code of a string in an attribute value, in whose code its quote cannot stand. */
+function toStringLiteral(text: string, quote: string, attributeQuote: string | undefined) {
+	const code = JSON.stringify(text).slice(1, -1).replace(/\\"/g, '"').replaceAll(quote, `\\${quote}`);
+	return quote + (attributeQuote ? code.replaceAll(attributeQuote, attributeQuote === '"' ? '\\x22' : '\\x27') : code)
+		+ quote;
+}
+
 /**
  * The reference whose name a member of the template scope reads and that takes `offset` of the template: at the start
- * of its name, or in the blanks before a missing name.
+ * of its name, or in the blanks before a missing name. Its `start` is its offset in the template.
  */
 function getMemberAt(templateScope: TemplateScope, template: IRTemplate, offset: number) {
 	for (const [start, { code, references }] of templateScope.expressions.get(template) ?? []) {
@@ -234,7 +261,7 @@ function getMemberAt(templateScope: TemplateScope, template: IRTemplate, offset:
 				reference.member && start + reference.offset <= offset && offset <= start + reference.end
 			);
 			if (reference) {
-				return reference;
+				return { ...reference, start: start + reference.offset };
 			}
 		}
 	}

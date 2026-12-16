@@ -434,6 +434,12 @@ export function startServer() {
 					}
 					catch {}
 				},
+				async getExpectedValues(fileName, position) {
+					try {
+						return await (await connectTypeScriptApi()).getExpectedValues(fileName, position);
+					}
+					catch {}
+				},
 				async isRenamedByTypeScript(fileName, position) {
 					try {
 						return await (await connectTypeScriptApi()).isRenamedAtOffset(fileName, position);
