@@ -1015,8 +1015,8 @@ type __VLS_Fallthrough = {
 
 exports[`content mapper declaration emit: component-meta 30`] = `
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    close: () => any;
     save: (id: number) => any;
+    close: () => any;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onClose?: (() => any) | undefined;
     onSave?: ((id: number) => any) | undefined;
@@ -1253,9 +1253,9 @@ type __VLS_ModelProps = {
     'barModifiers'?: Partial<Record<'lazy' | 'trim', true>>;
 };
 declare const __VLS_export: import("vue").DefineComponent<__VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    "update:bar": (value: string | undefined) => any;
-    "update:foo": (value: boolean) => any;
-    "update:modelValue": (value: number) => any;
+    'update:modelValue': (value: number) => any;
+    'update:foo': (value: boolean) => any;
+    'update:bar': (value: string | undefined) => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_ModelProps> & Readonly<{
     "onUpdate:bar"?: ((value: string | undefined) => any) | undefined;
     "onUpdate:foo"?: ((value: boolean) => any) | undefined;
@@ -1280,7 +1280,7 @@ type __VLS_ModelProps = {
     'model'?: number[];
 };
 declare const __VLS_export: import("vue").DefineComponent<__VLS_Props & __VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    "update:model": (value: number[]) => any;
+    'update:model': (value: number[]) => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
     "onUpdate:model"?: ((value: number[]) => any) | undefined;
 }>, {
@@ -1306,7 +1306,7 @@ declare const __VLS_export: import("vue").DefineComponent<{
 } & {
     modelValue?: number;
 }, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    "update:modelValue": (value: number) => any;
+    'update:modelValue': (value: number) => any;
 }, string, import("vue").PublicProps, Readonly<{
     foo?: number;
     bar?: string;
@@ -1883,7 +1883,7 @@ declare const __VLS_export: import("vue").DefineComponent<__VLS_Props & __VLS_Mo
     focus(): void;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     ping: (n: number) => any;
-    "update:val": (value: string | undefined) => any;
+    'update:val': (value: string | undefined) => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
     onPing?: ((n: number) => any) | undefined;
     "onUpdate:val"?: ((value: string | undefined) => any) | undefined;
@@ -1905,7 +1905,7 @@ declare const __VLS_export: import("vue").DefineVaporComponent<import("vue").Com
     [x: string]: unknown;
 }>, string, __VLS_Props & __VLS_ModelProps, {
     ping: (n: number) => any;
-    "update:val": (value: string | undefined) => any;
+    'update:val': (value: string | undefined) => any;
 }, string, {
     default: (p: {
         x: number;
@@ -2099,7 +2099,7 @@ declare const __VLS_export: import("vue").DefineComponent<{
 }, {
     input: Readonly<import("vue").ShallowRef<HTMLInputElement | null, HTMLInputElement | null>>;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    "update:modelValue": (value: string) => any;
+    'update:modelValue': (value: string) => any;
 }, string, import("vue").PublicProps, Readonly<{
     modelValue?: typeof model['value'];
 }> & Readonly<{
