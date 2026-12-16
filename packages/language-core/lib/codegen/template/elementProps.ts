@@ -5,7 +5,7 @@ import { hyphenateAttr, hyphenateTag, normalizeAttributeValue } from '../../util
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
-import { asType, identifierRE, newLine } from '../utils';
+import { asType, generateSatisfies, identifierRE, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { generateUnicode } from '../utils/unicode';
@@ -15,6 +15,9 @@ import { generateEventArg, generateEventExpression, getEventArgName } from './el
 import type { TemplateCodegenOptions } from './index';
 import { generateIdentifier, generateInterpolation } from './interpolation';
 import { generateDynamicObjectProperty, generateObjectProperty, getDynamicArgExpression } from './objectProperty';
+
+const starGlobRE = /^[-\w:.*]+$/;
+const starsRE = /\*+/g;
 
 /** An expression whose code is generated after the element, where it takes no type from it: its code and offset. */
 export interface FailedPropExpressions {
@@ -276,12 +279,18 @@ export function* generateElementProps(
 					codeFeatures.verification,
 				);
 				yield `...`;
-				yield* generatePropExp(
-					options,
-					ctx,
-					prop,
-					prop.exp,
-				);
+				const exp = generatePropExp(options, ctx, prop, prop.exp);
+				if (
+					checkUnknownProps
+					&& attrsType
+					&& node.tagType === CompilerDOM.ElementTypes.ELEMENT
+					&& options.vueCompilerOptions.dataAttributes.length
+				) {
+					yield* generateWithDataAttributes(options, exp, attrsType);
+				}
+				else {
+					yield* exp;
+				}
 				yield boundary.end();
 				yield `,${newLine}`;
 			}
@@ -293,6 +302,25 @@ export function* generateElementProps(
 	function isFallthroughAttribute(name: string) {
 		return isComponent && options.vueCompilerOptions.isHtmlAttribute(name);
 	}
+}
+
+/**
+ * The object of a `v-bind`, whose names of `dataAttributes` count as attributes of the element. The attributes stay its
+ * contextual type, from which the editor reads the keys of an object literal.
+ */
+function* generateWithDataAttributes(
+	{ vueCompilerOptions, scriptLang }: TemplateCodegenOptions,
+	exp: Iterable<Code>,
+	attrsType: string,
+): Generator<Code> {
+	// a glob with more than `*` has no type: it stands for any name, so that no name it matches is reported
+	const dataAttributes = vueCompilerOptions.dataAttributes
+		.map(glob => starGlobRE.test(glob) ? `\`${glob.replace(starsRE, '${string}')}\`` : 'string')
+		.join(' | ');
+	yield `${names.withDataAttributes}(${asType(dataAttributes, scriptLang)}, `;
+	// spread as without the helper, so that the same type is inferred
+	yield* generateSatisfies([`{ ...`, ...exp, ` }`], `{} | ${attrsType}`, scriptLang);
+	yield `)`;
 }
 
 export function* generatePropExp(
