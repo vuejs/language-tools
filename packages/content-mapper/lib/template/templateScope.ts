@@ -183,6 +183,8 @@ class Scope extends Set<string> implements ExpressionScope {
 class BlockScope extends Scope {
 	read = new Set<string>();
 	members: TemplateScopeMember[] = [];
+	memberNames = new Set<string>();
+	memberOffsets = new Map<IRBlock, Set<number>>();
 	expressions = new Map<IRBlock, Map<number, TemplateExpression>>();
 }
 
@@ -308,9 +310,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		scope.end();
 		const isDeclared = (name: string) =>
 			scope.has(name) || scopes.some(scope => scope instanceof BlockScope && scope.has(name));
-		const memberNames = [scope, ...scopes].flatMap(scope =>
-			scope instanceof BlockScope ? scope.members.map(({ name }) => name) : []
-		);
+		const memberNames = [scope, ...scopes].flatMap(scope => scope instanceof BlockScope ? [...scope.memberNames] : []);
 		blockScopes.set(owner, {
 			declared: new Set(scope),
 			members: scope.members,
@@ -336,7 +336,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		for (let i = scopes.length - 1; i >= 0; i--) {
 			const scope = scopes[i]!;
 			if (scope instanceof BlockScope) {
-				if (!scope.members.some(member => member.block === block && member.offset === offset)) {
+				let offsets = scope.memberOffsets.get(block);
+				if (!offsets) {
+					scope.memberOffsets.set(block, offsets = new Set());
+				}
+				if (!offsets.has(offset)) {
+					offsets.add(offset);
+					scope.memberNames.add(name);
 					scope.members.push({ name, block, offset, sourceName, blanks });
 				}
 				names.add(name);
