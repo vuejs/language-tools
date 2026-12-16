@@ -334,7 +334,7 @@ export async function getComponentMetaOfType(
 
 	/** The options object of the component that `node` declares, if it is given as an object literal. */
 	async function getOptions(node: Node) {
-		// a Vue file exports `{} as typeof <component>`, or the JSDoc type of it in JavaScript, first of an intersection
+		// a Vue file exports a cast to `typeof <component>`, or the JSDoc type of it in JavaScript, first of an intersection
 		// when the component says more of itself (what its attributes fall through to); the options are in the
 		// initializer of that declaration
 		if (isVueFileExport(node)) {

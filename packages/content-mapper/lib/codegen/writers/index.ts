@@ -9,10 +9,15 @@ export function isTsLang(lang: string): boolean {
 	return lang === 'ts' || lang === 'tsx';
 }
 
-// `{} as T` in TS; `/** @type {T} */ ({})` in JS. The JSDoc cast keeps the
-// same assertion semantics under checkJs, and requires no type-only syntax.
+// `null! as T` in TS; `/** @type {T} */ (/** @type {any} */ (null))` in JS. The JSDoc cast keeps the same
+// assertion semantics under checkJs, and requires no type-only syntax. The value cast is `never` or `any`, never
+// `{}`: each `{}` literal is a new object type for the checker (three types per cast), and a value of `never` or
+// `any` converts to any type without an error, with or without `strictNullChecks`.
+const tsEmptyValue = `null!`;
+const jsEmptyValue = `/** @type {any} */ (null)`;
+
 export function asType(type: string, lang: string): string {
-	return isTsLang(lang) ? `{} as ${type}` : `/** @type {${type}} */ ({})`;
+	return isTsLang(lang) ? `${tsEmptyValue} as ${type}` : `/** @type {${type}} */ (${jsEmptyValue})`;
 }
 
 /** The intersection of `types`, the codes of each parenthesized. */
@@ -25,10 +30,10 @@ export function intersectTypes(types: readonly (string | readonly TsCode[])[]): 
 
 /** `asType` of the type that `type` generates. */
 export function asTypeCode(type: readonly TsCode[], lang: string): TsCode[] {
-	return isTsLang(lang) ? [`{} as `, ...type] : [`/** @type {`, ...type, `} */ ({})`];
+	return isTsLang(lang) ? [`${tsEmptyValue} as `, ...type] : [`/** @type {`, ...type, `} */ (${jsEmptyValue})`];
 }
 
-// `let name!: T;` in TS; `var name = /** @type {T} */ ({});` in JS.
+// `let name!: T;` in TS; `var name = asType(T);` in JS.
 export function* generateTypedVar<T = never>(
 	kind: 'let' | 'var',
 	name: string,
@@ -43,11 +48,11 @@ export function* generateTypedVar<T = never>(
 	else {
 		yield `var ${name} = /** @type {`;
 		yield* type();
-		yield `} */ ({})${endOfLine}`;
+		yield `} */ (${jsEmptyValue})${endOfLine}`;
 	}
 }
 
-// `type name = T;` in TS; `var name = /** @type {T} */ ({});` in JS, where every
+// `type name = T;` in TS; `var name = asType(T);` in JS, where every
 // top-level `@typedef` is an export of the module and would leak into the emitted
 // declarations. Refer to the alias through `typeAliasRef`.
 export function* generateTypeAlias<T = never>(
