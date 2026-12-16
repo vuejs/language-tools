@@ -179,7 +179,12 @@ function insert(root: IntervalNode | undefined, node: IntervalNode): IntervalNod
 	if (!root) {
 		return node;
 	}
-	if (compareIntervals(node, root) < 0) {
+	const order = compareIntervals(node, root);
+	if (!order) {
+		// zero-length intervals at one place, which can be many: one says it all
+		return root;
+	}
+	if (order < 0) {
 		root.left = insert(root.left, node);
 		if (root.left.priority < root.priority) {
 			root = rotateRight(root);

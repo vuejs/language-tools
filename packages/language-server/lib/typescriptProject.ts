@@ -154,7 +154,10 @@ export interface TypeScriptProjectResolver {
 	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
 	 */
 	getObjectLiteralKeys(fileName: string, offset: number): Promise<ObjectLiteralKey[] | undefined>;
-	/** What the property value may be that is missing at `offset` in the source text of the Vue file `fileName`. */
+	/**
+	 * What the argument, array element or property value may be that is missing at `offset` in the source text of the
+	 * Vue file `fileName`.
+	 */
 	getExpectedValues(fileName: string, offset: number): Promise<ExpectedValue[] | undefined>;
 	/** Whether TypeScript renames the code at `offset` in the source text of the Vue file `fileName`. */
 	isRenamedAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
