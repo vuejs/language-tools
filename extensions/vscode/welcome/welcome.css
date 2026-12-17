@@ -1439,6 +1439,11 @@ main :is(h1, h2, h3, p, a, code, kbd, button, input, textarea, label, nav, #play
 	position: relative;
 }
 
+/* It only holds the filter of the liquid, so it takes no room on the page. */
+#sponsors > svg {
+	position: absolute;
+}
+
 /* The button's body is liquid: a bubble swells out of it, stretches, and pinches off. Shapes inside this
    layer are blurred and then sharpened again, which makes two that are close flow into each other. */
 #goo {

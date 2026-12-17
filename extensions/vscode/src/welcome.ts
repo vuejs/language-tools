@@ -1,7 +1,35 @@
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { config } from './config';
+
+/**
+ * A piece of the page's HTML. The `html` tag escapes every value put into it as text, unless the value is a piece
+ * of HTML itself, so that text from the workspace can only ever be text on the page.
+ */
+class Html {
+	text: string;
+	constructor(text: string) {
+		this.text = text;
+	}
+}
+
+function html(strings: TemplateStringsArray, ...values: unknown[]) {
+	return new Html(strings.reduce((page, string, i) => page + toHtml(values[i - 1]) + string));
+}
+
+function toHtml(value: unknown): string {
+	if (value instanceof Html) {
+		return value.text;
+	}
+	if (Array.isArray(value)) {
+		return value.map(toHtml).join('');
+	}
+	return String(value).replace(/[&<>"']/g, char => escapes[char]!);
+}
+
+const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 // The minor version whose news the page shows, as "major.minor". The page opens by itself after an upgrade to
 // this version, not after a downgrade to it.
@@ -18,44 +46,49 @@ const releaseNotes = {
 			picture: 'grammar.png',
 			title: 'Highlighting that parses instead of guessing',
 			text:
-				'An <code>as</code> or <code>instanceof</code> in a directive no longer breaks the colors after it. The grammar is now a recursive-descent TextMate grammar, generated with Monogram: of 154 test files, 65 are highlighted better and none worse.',
+				html`An <code>as</code> or <code>instanceof</code> in a directive no longer breaks the colors after it. The grammar is now a recursive-descent TextMate grammar, generated with Monogram: of 154 test files, 65 are highlighted better and none worse.`,
 		},
 		{
 			picture: 'hover-vscode.png',
 			title: 'Rich hover, redesigned',
 			text:
-				'The component hover has a clearer layout, and now also works in editors that cannot show HTML. Still opt-in: <code>vue.hover.rich</code>.',
+				html`The component hover has a clearer layout, and now also works in editors that cannot show HTML. Still opt-in: <code>vue.hover.rich</code>.`,
 		},
 		{
 			picture: 'restricted.png',
 			title: 'Colors in Restricted Mode',
 			text:
-				'A <code>.vue</code> file is highlighted before you trust the workspace. The language server still waits for your trust.',
+				html`A <code>.vue</code> file is highlighted before you trust the workspace. The language server still waits for your trust.`,
 		},
 	],
 	told: [
 		{
-			title: '<code>vModelPropName</code>',
-			text: 'Tell the type checker which prop <code>v-model</code> binds for a tag. Made for custom elements.',
+			title: html`<code>vModelPropName</code>`,
+			text: html`Tell the type checker which prop <code>v-model</code> binds for a tag. Made for custom elements.`,
 		},
 		{
-			title: '<code>.prop</code> bindings are checked',
-			text: 'A <code>.prop</code> binding on a native element is checked against the DOM type of that property.',
+			title: html`<code>.prop</code> bindings are checked`,
+			text: html`A <code>.prop</code> binding on a native element is checked against the DOM type of that property.`,
 		},
 		{
 			title: 'Incremental builds you can trust',
-			text: '<code>vue-tsc</code> discards build info written by another version or with other options.',
+			text: html`<code>vue-tsc</code> discards build info written by another version or with other options.`,
 		},
 	],
 };
 
 const createProjectCommand = 'npm create vue@latest';
 
+// What the page loads from the network; its policy allows these and nothing else.
 // The page's live example runs this exact build of Vue; the hash makes the webview refuse any other file.
 const vueRuntime = {
 	url: 'https://cdn.jsdelivr.net/npm/vue@3.5.40/dist/vue.global.prod.js',
 	integrity: 'sha384-yjSqnKX+01fhYzLUMRlCkMrHMTdKxwYcGIk5HZ6ug+4nfJn10+F7YsKRuGR5kQac',
 };
+// The picture of the video tour.
+const tourPicture = 'https://i.ytimg.com/vi/RcPcO4_Ct_U/maxresdefault.jpg';
+// The sponsors, as the picture sponsorkit draws of them; `welcome/sponsors.js` reads it.
+const sponsorsFile = 'https://cdn.jsdelivr.net/gh/johnsoncodehk/sponsors/sponsors.svg';
 
 const sampleComponent = `<script setup lang="ts">
 // Welcome! This file is a sandbox: nothing is saved until you save it.
@@ -143,9 +176,6 @@ export async function execute(context: vscode.ExtensionContext, firstRun = false
 		switch (message.command) {
 			case 'toggleShowUpdates':
 				context.globalState.update('vue.showUpdates', message.value);
-				break;
-			case 'openUrl':
-				vscode.env.openExternal(vscode.Uri.parse(message.url));
 				break;
 			case 'next':
 				if (workspace.state === 'empty') {
@@ -246,12 +276,24 @@ async function exists(uri: vscode.Uri) {
 }
 
 function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, workspace: Workspace) {
-	// The page's style and scripts are files of their own, in `welcome/`; they are put into the page as text.
-	const asset = (name: string) => fs.readFileSync(path.join(context.extensionPath, 'welcome', name), 'utf8');
+	// The page's style and scripts are files of their own, in `welcome/`; they are put into the page as they are.
+	const asset = (name: string) => new Html(fs.readFileSync(path.join(context.extensionPath, 'welcome', name), 'utf8'));
 	// Pictures go in as data, so the page needs neither the network nor access to local files for them.
 	const picture = (name: string) =>
 		'data:image/png;base64,' + fs.readFileSync(path.join(context.extensionPath, 'welcome', name)).toString('base64');
 	const { version, displayName } = context.extension.packageJSON;
+
+	// The page's policy: of scripts and styles, only its own apply, as only they carry this nonce, and it loads
+	// nothing but the files named above. Vue compiles the live example's template into a function while it is
+	// typed, which needs 'unsafe-eval'.
+	const nonce = crypto.randomBytes(16).toString('base64');
+	const policy = [
+		`default-src 'none'`,
+		`script-src 'nonce-${nonce}' 'unsafe-eval'`,
+		`style-src 'nonce-${nonce}'`,
+		`img-src data: ${tourPicture}`,
+		`connect-src ${sponsorsFile}`,
+	].join('; ');
 
 	const workspaceStatus = workspace.state === 'ready'
 		? { ok: true, text: `Vue ${workspace.version} found in this project. Everything is working.` }
@@ -266,30 +308,32 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		? workspace.component
 			? {
 				title: 'Open your component',
-				text: 'Opens <code>' + escapeHtml(vscode.workspace.asRelativePath(workspace.component))
-					+ '</code>. Type <code>&lt;</code> inside the template and watch the suggestions appear.',
+				text: html`Opens <code>${
+					vscode.workspace.asRelativePath(workspace.component)
+				}</code>. Type <code>&lt;</code> inside the template and watch the suggestions appear.`,
 				button: 'Open it',
 			}
 			: {
 				title: 'Open a sample component',
-				text: 'A small commented <code>.vue</code> file opens next to this page. Nothing is saved until you save it.',
+				text:
+					html`A small commented <code>.vue</code> file opens next to this page. Nothing is saved until you save it.`,
 				button: 'Open the sample',
 			}
 		: workspace.state === 'notInstalled'
 		? {
 			title: 'Install the packages',
-			text: 'Red underlines everywhere? That is why. This puts <code>' + workspace.install
-				+ '</code> into a terminal. Press Enter to run it.',
+			text:
+				html`Red underlines everywhere? That is why. This puts <code>${workspace.install}</code> into a terminal. Press Enter to run it.`,
 			button: 'Put it in a terminal',
 		}
 		: {
 			title: 'Create your first project',
-			text: 'This puts <code>' + createProjectCommand
-				+ '</code> into a terminal. Press Enter and answer the questions. It needs <a href="https://nodejs.org/" target="_blank">Node.js</a>. When it is done, open the new folder with File &gt; Open Folder.',
+			text:
+				html`This puts <code>${createProjectCommand}</code> into a terminal. Press Enter and answer the questions. It needs <a href="https://nodejs.org/" target="_blank">Node.js</a>. When it is done, open the new folder with File &gt; Open Folder.`,
 			button: 'Put it in a terminal',
 		};
 
-	const start = /* HTML */ `
+	const start = html`
 	<section id="stage">
 		<div id="playground">
 			<div class="pane">
@@ -329,18 +373,18 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	<section>
 		<h2>Now do it in your own editor</h2>
 		<div class="window">
-		<div class="bar"><i></i><i></i><i></i><span>${escapeHtml(file)}</span><b>your editor</b></div>
+		<div class="bar"><i></i><i></i><i></i><span>${file}</span><b>your editor</b></div>
 		<div class="action">
 			<div>
 				<h3>${next.title}</h3>
 				<p>${next.text}</p>
 			</div>
 			<div class="buttons">
-				<button onclick="send('next')">${next.button}</button>
+				<button data-send="next">${next.button}</button>
 				${
 		workspace.state === 'ready' && !workspace.component
 			? ''
-			: '<a class="button ghost" href="#" onclick="event.preventDefault(); send(\'sample\')">Or open a sample file</a>'
+			: html`<a class="button ghost" href="#" data-send="sample">Or open a sample file</a>`
 	}
 			</div>
 		</div>
@@ -374,7 +418,7 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		</div>
 		<a class="tour" href="https://www.youtube.com/watch?v=RcPcO4_Ct_U" target="_blank">
 			<div class="shot play">
-				<img src="https://i.ytimg.com/vi/RcPcO4_Ct_U/maxresdefault.jpg" alt="" loading="lazy">
+				<img src="${tourPicture}" alt="" loading="lazy">
 			</div>
 			<div class="caption">
 				<h3>There is much more. Watch the tour.</h3>
@@ -385,7 +429,7 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		</a>
 	</section>`;
 
-	const onward = /* HTML */ `
+	const onward = html`
 	<section>
 		<h2>Where to go from here</h2>
 		<div class="doors">
@@ -420,34 +464,32 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		</div>
 	</section>`;
 
-	const news = /* HTML */ `
+	const news = html`
 	<section>
 		<h2>What is new in ${releaseNotes.version}</h2>
 		<div class="shown">
 			${
 		releaseNotes.shown.map(item =>
-			'<figure><img src="' + picture(item.picture) + '" alt=""><figcaption><h3>'
-			+ item.title + '</h3><p>' + item.text + '</p></figcaption></figure>'
-		).join('')
+			html`<figure><img src="${
+				picture(item.picture)
+			}" alt=""><figcaption><h3>${item.title}</h3><p>${item.text}</p></figcaption></figure>`
+		)
 	}
 		</div>
 		<div class="told">
-			${releaseNotes.told.map(item => '<div><h3>' + item.title + '</h3><p>' + item.text + '</p></div>').join('')}
+			${releaseNotes.told.map(item => html`<div><h3>${item.title}</h3><p>${item.text}</p></div>`)}
 		</div>
 		<a class="onward" href="${releaseNotes.url}" target="_blank">Read the full release notes</a>
 		<p class="note left aside">New here? <a href="https://www.youtube.com/watch?v=RcPcO4_Ct_U" target="_blank">Watch the
 				video tour</a> of the extension.</p>
 	</section>`;
 
-	const example = /* HTML */ `
-	<script>${asset('playground.js')}</script>
-	<script src="${vueRuntime.url}" integrity="${vueRuntime.integrity}" crossorigin="anonymous"
-		onload="startPlayground()" onerror="playgroundUnavailable()"></script>`;
+	const example = html`
+	<script nonce="${nonce}">${asset('playground.js')}</script>
+	<script nonce="${nonce}" src="${vueRuntime.url}" integrity="${vueRuntime.integrity}" crossorigin="anonymous"></script>`;
 
-	const status = /* HTML */ `<div class="status ${
-		workspaceStatus.ok ? '' : 'warn'
-	}"><i></i>${workspaceStatus.text}</div>`;
-	const startHeader = /* HTML */ `
+	const status = html`<div class="status ${workspaceStatus.ok ? '' : 'warn'}"><i></i>${workspaceStatus.text}</div>`;
+	const startHeader = html`
 		<header>
 			<h1>Hello, <span id="greet">world</span>.</h1>
 			<input id="who" placeholder="Type your name" autocomplete="off" spellcheck="false" maxlength="24"
@@ -455,32 +497,31 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 			<p class="lead">Welcome to Vue. Type your name, and watch the code below.</p>
 			${status}
 		</header>`;
-	const newsHeader = /* HTML */ `
+	const newsHeader = html`
 		<header>
 			<h1>Vue, <span>updated</span>.</h1>
-			<p class="lead">Here is what changed. <a href="#" onclick="event.preventDefault(); show('start')">New to
+			<p class="lead">Here is what changed. <a href="#" data-show="start">New to
 					Vue? Start here.</a></p>
 			${status}
 		</header>`;
 
-	return /* HTML */ `
+	return html`
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
 	<meta charset="UTF-8">
+	<meta http-equiv="Content-Security-Policy" content="${policy}">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>${displayName}</title>
-	<script>${asset('page.js')}</script>
-	<style>${asset('welcome.css')}</style>
+	<script nonce="${nonce}">${asset('page.js')}</script>
+	<style nonce="${nonce}">${asset('welcome.css')}</style>
 </head>
 
 <body data-view="${firstRun ? 'start' : 'news'}">
 	<div id="bubbles" aria-hidden="true"></div>
 	<nav id="menu">
-		<a class="home" href="#" title="${
-		escapeHtml(displayName)
-	} ${version}" onclick="event.preventDefault(); show()"><svg role="img" aria-label="Vue logo" width="22" height="22" version="1.1" viewBox="0 0 261.76 226.69"
+		<a class="home" href="#" title="${displayName} ${version}" data-show><svg role="img" aria-label="Vue logo" width="22" height="22" version="1.1" viewBox="0 0 261.76 226.69"
 			xmlns="http://www.w3.org/2000/svg">
 			<g transform="matrix(1.3333 0 0 -1.3333 -76.311 313.34)">
 				<g transform="translate(178.06 235.01)">
@@ -491,8 +532,8 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				</g>
 			</g>
 		</svg></a>
-		<a href="#" data-show="start" onclick="event.preventDefault(); show('start')">Get started</a>
-		<a href="#" data-show="news" onclick="event.preventDefault(); show('news')">What is new</a>
+		<a href="#" data-show="start">Get started</a>
+		<a href="#" data-show="news">What is new</a>
 	</nav>
 	<main>
 		<div class="view" data-view="start">
@@ -506,7 +547,7 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		${onward}
 
 		<section id="sponsors">
-			<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+			<svg width="0" height="0" aria-hidden="true">
 				<filter id="liquid">
 					<feGaussianBlur in="SourceGraphic" stdDeviation="11" />
 					<feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" />
@@ -517,12 +558,12 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 				Become a sponsor</a>
 			<h2 id="sponsors-title">Our sponsors</h2>
 			<p id="sponsors-text">This project is made possible thanks to our generous sponsors.</p>
-			<div id="sponsors-container" class="sponsors-card" hidden></div>
+			<div id="sponsors-container" class="sponsors-card" data-file="${sponsorsFile}" hidden></div>
 		</section>
 
 		<footer>
 			<label>
-				<input type="checkbox" onchange="send('toggleShowUpdates', this.checked)" ${
+				<input type="checkbox" id="show-updates" ${
 		context.globalState.get<boolean>('vue.showUpdates', true) ? 'checked' : ''
 	}>
 				Show this page on update
@@ -536,13 +577,9 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		</footer>
 	</main>
 
-	<script>${asset('sponsors.js')}</script>
+	<script nonce="${nonce}">${asset('sponsors.js')}</script>
 	${example}
 </body>
 
-</html>`;
-}
-
-function escapeHtml(text: string) {
-	return text.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
+</html>`.text;
 }

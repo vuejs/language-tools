@@ -19,26 +19,35 @@ async function startBubbles() {
 	const wall = document.getElementById('sponsors-container');
 	let svg;
 	try {
-		svg = await (await fetch('https://cdn.jsdelivr.net/gh/johnsoncodehk/sponsors/sponsors.svg')).text();
+		svg = await (await fetch(wall.dataset.file)).text();
 	}
 	catch {
 		return;
 	}
+	// The file is a picture of the sponsors. What the page takes from it is, for each sponsor, a name, a link, a
+	// face, a size and a place; nothing else of it goes into the page. A link is kept only if it is a web address.
+	const picture = new DOMParser().parseFromString(svg, 'image/svg+xml');
 	const sponsors = [];
-	for (const link of new DOMParser().parseFromString(svg, 'image/svg+xml').querySelectorAll('a')) {
+	for (const link of picture.querySelectorAll('a')) {
 		const image = link.querySelector('image');
-		if (image) {
+		const url = webAddress(link.getAttribute('href'));
+		if (image && url) {
 			sponsors.push({
 				name: link.id,
-				url: link.getAttribute('href'),
+				url,
 				src: image.getAttribute('href'),
 				size: Number(image.getAttribute('width')) || 50,
+				x: Number(image.getAttribute('x')) || 0,
+				y: Number(image.getAttribute('y')) || 0,
 			});
 		}
 	}
-	if (calm || !sponsors.length) {
-		// No motion wanted: show them standing still instead.
-		wall.innerHTML = svg;
+	if (!sponsors.length) {
+		return;
+	}
+	if (calm) {
+		// No motion wanted: show them standing still instead, where the picture puts them.
+		wall.append(stillWall(sponsors, picture.documentElement.getAttribute('viewBox')));
 		wall.hidden = false;
 		return;
 	}
@@ -459,5 +468,45 @@ async function startBubbles() {
 		clearTimeout(settle);
 		settle = setTimeout(restart, 250);
 	});
+}
+// The address, if it is one on the web; a link to anything else (a file, a command, a script) is not kept.
+function webAddress(text) {
+	try {
+		const url = new URL(text);
+		if (url.protocol === 'https:' || url.protocol === 'http:') {
+			return url.href;
+		}
+	}
+	catch {}
+}
+// The sponsors as a picture that stands still: each face cut round, in its place, and a link.
+function stillWall(sponsors, viewBox) {
+	const make = (name, attributes) => {
+		const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+		for (const [key, value] of Object.entries(attributes)) {
+			element.setAttribute(key, value);
+		}
+		return element;
+	};
+	const wall = make('svg', viewBox ? { viewBox } : {});
+	sponsors.forEach((sponsor, i) => {
+		const r = sponsor.size / 2;
+		const round = make('clipPath', { id: 'sponsor-face-' + i });
+		round.append(make('circle', { cx: sponsor.x + r, cy: sponsor.y + r, r }));
+		const link = make('a', { href: sponsor.url, target: '_blank' });
+		link.append(
+			round,
+			make('image', {
+				x: sponsor.x,
+				y: sponsor.y,
+				width: sponsor.size,
+				height: sponsor.size,
+				href: sponsor.src,
+				'clip-path': 'url(#sponsor-face-' + i + ')',
+			}),
+		);
+		wall.append(link);
+	});
+	return wall;
 }
 startBubbles();
