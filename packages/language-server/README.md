@@ -27,6 +27,8 @@ vue-language-server --stdio
 vue-language-server --version
 ```
 
+The server turns on the compile cache of Node.js, which keeps the compiled code in the temp directory so that the next start is faster; `NODE_DISABLE_COMPILE_CACHE=1` turns it off.
+
 ## Settings
 
 The server reads settings from the client with the LSP `workspace/configuration` request when a request needs them, so a change applies to the next request without a restart. It keeps an answer only until the client sends `workspace/didChangeConfiguration`.

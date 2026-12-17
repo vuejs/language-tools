@@ -8,7 +8,7 @@ export default defineConfig({
 	input: {
 		'extension': './src/extension.ts',
 		'language-server': './node_modules/@vue/language-server/index.ts',
-		'content-mapper-server': '../../packages/content-mapper/server.ts',
+		'content-mapper-server': '../../packages/content-mapper/start.ts',
 	},
 	output: {
 		format: 'cjs',

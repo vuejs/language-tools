@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const main = process.argv[1] ?? '';
-if (path.basename(main) === 'server.js' && path.basename(path.dirname(main)) === 'content-mapper') {
+if (['start.js', 'server.js'].includes(path.basename(main)) && path.basename(path.dirname(main)) === 'content-mapper') {
 	const { vueContentMapper } = require(path.join(path.dirname(main), 'lib/mapper/vueContentMapper.js'));
 	const { DiagnosticDirectivePolicy } = require(path.join(path.dirname(main), 'lib/protocol.js'));
 	const transform = vueContentMapper.transform;

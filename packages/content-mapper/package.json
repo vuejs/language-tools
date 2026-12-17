@@ -27,7 +27,8 @@
 		"README.md"
 	],
 	"sideEffects": [
-		"./server.js"
+		"./server.js",
+		"./start.js"
 	],
 	"repository": {
 		"type": "git",
@@ -42,7 +43,7 @@
 		"contentMapper": {
 			"exec": [
 				"node",
-				"server.js"
+				"start.js"
 			],
 			"extensions": [
 				".vue"

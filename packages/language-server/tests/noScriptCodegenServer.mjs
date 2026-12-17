@@ -13,6 +13,7 @@ const blocked = [
 	path.join(contentMapperRoot, 'lib', 'server') + path.sep,
 	path.join(contentMapperRoot, 'mapper.js'),
 	path.join(contentMapperRoot, 'server.js'),
+	path.join(contentMapperRoot, 'start.js'),
 	path.join(contentMapperRoot, 'stdio.js'),
 ];
 
