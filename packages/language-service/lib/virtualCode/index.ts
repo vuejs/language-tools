@@ -3,6 +3,7 @@ import {
 	allFeatures,
 	createVueSource,
 	type IRPipeline,
+	type ScriptAnalysis,
 	type TypeScript,
 	type VueCompilerOptions,
 	type VueSource,
@@ -49,7 +50,7 @@ export class VueVirtualCode implements VirtualCode {
 	get mappings() {
 		return this._mappings();
 	}
-	get scriptAnalysis() {
+	get scriptAnalysis(): ScriptAnalysis {
 		return this.source.analysis;
 	}
 

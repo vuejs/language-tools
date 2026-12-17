@@ -31,12 +31,19 @@ export default defineConfig({
 			},
 		},
 		{
-			name: 'copy-types',
+			// the bundles read these beside `dist/`, as the modules of the packages read them beside their own directory
+			name: 'copy-files',
 			buildEnd() {
-				const sourceDir = path.resolve(__dirname, '../../packages/content-mapper/types');
-				const targetDir = path.resolve(__dirname, './types');
-				fs.rmSync(targetDir, { recursive: true, force: true });
-				fs.cpSync(sourceDir, targetDir, { recursive: true });
+				for (
+					const [source, target] of [
+						['../../packages/content-mapper/types', './types'],
+						['../../packages/language-service/data', './data'],
+					]
+				) {
+					const targetDir = path.resolve(__dirname, target);
+					fs.rmSync(targetDir, { recursive: true, force: true });
+					fs.cpSync(path.resolve(__dirname, source), targetDir, { recursive: true });
+				}
 			},
 		},
 		{

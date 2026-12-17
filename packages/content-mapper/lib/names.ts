@@ -1,5 +1,5 @@
 import { camelize, capitalize, hyphenate } from '@vue/shared';
-import * as path from 'path-browserify';
+import path from 'path-browserify';
 
 export { hyphenate as hyphenateTag } from '@vue/shared';
 

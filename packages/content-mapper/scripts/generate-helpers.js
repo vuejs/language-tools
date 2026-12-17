@@ -1,6 +1,6 @@
 // @ts-check
-const { readFileSync, writeFileSync } = require('node:fs');
-const { join } = require('node:path');
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // The helpers of the generated code are written once, in `types/template-helpers.d.ts`. A generic component declares
 // those it reads in its own file, for the types of its declaration file that depend on its type parameters. This
@@ -8,8 +8,8 @@ const { join } = require('node:path');
 //
 // `node scripts/generate-helpers.js` writes the file; with `--check` it only fails when the file is stale.
 
-const typePath = join(__dirname, '../types/template-helpers.d.ts');
-const outPath = join(__dirname, '../lib/codegen/script/helpers.ts');
+const typePath = join(import.meta.dirname, '../types/template-helpers.d.ts');
+const outPath = join(import.meta.dirname, '../lib/codegen/script/helpers.ts');
 
 /** @type {Map<string, string>} */
 const helpers = new Map();

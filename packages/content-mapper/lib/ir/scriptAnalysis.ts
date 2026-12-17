@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import { computed } from 'alien-signals';
-import * as path from 'path-browserify';
+import path from 'path-browserify';
 import { getAssetKeys, getBaseNameWithoutExtension, getFileComponentName, normalizeComponentName } from '../names.js';
 import { parseVueCompilerOptions } from '../options/commentOptions.js';
 import { CompilerOptionsResolver } from '../options/compilerOptions.js';

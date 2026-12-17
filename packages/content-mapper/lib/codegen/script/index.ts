@@ -1,4 +1,4 @@
-import * as path from 'path-browserify';
+import path from 'path-browserify';
 import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
 import type { ScriptRanges } from '../../script/scriptRanges.js';

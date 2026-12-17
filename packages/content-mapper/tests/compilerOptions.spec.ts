@@ -144,6 +144,23 @@ describe('CompilerOptionsResolver', () => {
 		assert.deepStrictEqual(templateLangs(vueCompilerOptions), ['first', 'second']);
 	});
 
+	it('loads a plugin that is an ES module as the options resolve', () => {
+		tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vue-plugin-esm-'));
+		const packageDir = path.join(tmpDir, 'node_modules', '@fixture/esm');
+		fs.mkdirSync(packageDir, { recursive: true });
+		fs.writeFileSync(path.join(packageDir, 'package.json'), JSON.stringify({ name: '@fixture/esm', type: 'module' }));
+		fs.writeFileSync(
+			path.join(packageDir, 'index.js'),
+			`export const ir = { templateCompilers: { esm: () => undefined } };`,
+		);
+
+		const resolver = new CompilerOptionsResolver(() => undefined);
+		resolver.addConfig({ plugins: ['@fixture/esm'] }, tmpDir);
+
+		assert.deepStrictEqual(resolver.pluginErrors, []);
+		assert.deepStrictEqual(templateLangs(resolver.build()), ['esm']);
+	});
+
 	it('passes the entry without its name to the `ir` export as its config', () => {
 		tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vue-plugin-config-'));
 		const packageDir = path.join(tmpDir, 'node_modules', '@fixture/config');

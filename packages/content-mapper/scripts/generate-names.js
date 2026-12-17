@@ -1,14 +1,14 @@
 // @ts-check
-const { readFile, writeFile } = require('node:fs/promises');
-const { join } = require('node:path');
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 
 generateNames();
 
 async function generateNames() {
-	const typePath = join(__dirname, '../types/template-helpers.d.ts');
+	const typePath = join(import.meta.dirname, '../types/template-helpers.d.ts');
 	const typeText = await readFile(typePath, 'utf-8');
 
-	const namesPath = join(__dirname, '../lib/codegen/names.ts');
+	const namesPath = join(import.meta.dirname, '../lib/codegen/names.ts');
 	let namesText = await readFile(namesPath, 'utf-8');
 
 	for (

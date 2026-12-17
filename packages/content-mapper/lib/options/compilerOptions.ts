@@ -1,5 +1,5 @@
 import { camelize } from '@vue/shared';
-import { posix as path } from 'path-browserify';
+import path from 'path-browserify';
 import picomatch from 'picomatch';
 import { hyphenateTag } from '../names.js';
 import type {
@@ -162,14 +162,15 @@ export function resolveVuePlugins(
 	const plugins: ResolvedVuePlugin[] = [];
 	const files: string[] = [];
 	const errors: VuePluginError[] = [];
+	const require = getRequire();
 	for (const raw of list) {
 		const { name, ...config } = typeof raw === 'string' ? { name: raw } : raw;
 		let file: string | undefined;
 		try {
-			file = (require as NodeJS.Require | undefined)?.resolve(name, { paths: [rootDir] });
+			file = require?.resolve(name, { paths: [rootDir] });
 		}
 		catch {}
-		if (!file) {
+		if (!require || !file) {
 			errors.push({ plugin: name, message: `Cannot find the plugin from '${rootDir}'.` });
 			continue;
 		}
@@ -181,7 +182,7 @@ export function resolveVuePlugins(
 		try {
 			// Loaded again on every resolve, so a host that resolves again after the file changes gets its new exports;
 			// the modules that it requires are still cached
-			delete (require as NodeJS.Require | undefined)?.cache[file];
+			delete require.cache[file];
 			plugins.push({ name, file, packageJson, config, module: require(file) });
 		}
 		catch (error) {
@@ -189,6 +190,16 @@ export function resolveVuePlugins(
 		}
 	}
 	return { plugins, files, errors };
+}
+
+/**
+ * The `require` that loads plugins, CommonJS or ES modules, synchronously as the options resolve. Outside Node.js, where
+ * `node:module` is not built in (as in a browser), there is none, and no plugin is found: this module, which the main
+ * entry exports, imports nothing of Node.js.
+ */
+function getRequire(): NodeJS.Require | undefined {
+	return (globalThis as { process?: Partial<NodeJS.Process> }).process?.getBuiltinModule?.('node:module')
+		.createRequire(import.meta.url);
 }
 
 /** The `package.json` of the package that a bare specifier `name` names, found up from `file`. */

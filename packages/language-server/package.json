@@ -2,6 +2,16 @@
 	"name": "@vue/language-server",
 	"version": "4.0.0-alpha.13",
 	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./index.js",
+		"./index.js": "./index.js",
+		"./bin/vue-language-server.js": "./bin/vue-language-server.js",
+		"./lib/server": "./lib/server.js",
+		"./lib/server.js": "./lib/server.js",
+		"./lib/reactivity": "./lib/reactivity/index.js",
+		"./package.json": "./package.json"
+	},
 	"files": [
 		"bin",
 		"index.d.ts",

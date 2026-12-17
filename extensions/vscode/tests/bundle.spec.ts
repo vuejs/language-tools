@@ -39,7 +39,7 @@ process.exit(0);`,
 		const bundle = await rolldown({
 			input: entry,
 			external: config.external,
-			plugins: (config.plugins as Plugin[]).filter(plugin => plugin.name !== 'clean' && plugin.name !== 'copy-types'),
+			plugins: (config.plugins as Plugin[]).filter(plugin => plugin.name !== 'clean' && plugin.name !== 'copy-files'),
 			logLevel: 'silent',
 		});
 		const output = path.join(extensionDir, 'dist', 'entry.js');

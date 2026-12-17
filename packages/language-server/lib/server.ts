@@ -22,6 +22,7 @@ import { placeScriptImportEdits } from '@vue/language-service/lib/virtualCodeQue
 import { camelize, capitalize } from '@vue/shared';
 import * as path from 'node:path';
 import { URI } from 'vscode-uri';
+import packageJson from '../package.json' with { type: 'json' };
 import { getElementAt, getTagNameOffset } from './checkerQueries.js';
 import { createReactivityAnalyzer, getInterpolationRanges, type ReactivityAnalysisParams } from './reactivity/index.js';
 import type { Position, RenameChanges } from './renameShorthands.js';
@@ -521,7 +522,6 @@ export function startServer() {
 			}, scriptFormatter),
 		);
 
-		const packageJson = require('../package.json');
 		result.serverInfo = {
 			name: packageJson.name,
 			version: packageJson.version,

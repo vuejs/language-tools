@@ -1,5 +1,5 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import * as path from 'path-browserify';
+import path from 'path-browserify';
 import { fnv1a } from '../hash.js';
 import { getFileComponentName } from '../names.js';
 import { getComponentIsBinding } from '../template/elements.js';

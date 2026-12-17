@@ -5,6 +5,9 @@ import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { RetainedSourceFile } from 'typescript/sync' with { 'resolution-mode': 'import' };
 import type { TypeScript } from '../types.js';
 
+// The parse is synchronous, so the ES modules of TS 7.1 are loaded with `require`
+const require = createRequire(import.meta.url);
+
 const loaded = new Map<string | undefined, TypeScript>();
 
 /** The leases that are kept at most before a file is parsed alone, and the milliseconds without a parse. */

@@ -473,7 +473,8 @@ TypeScript content-mapper diagnostic directive mappings.
 
 TS 7.1 starts the mapper as `node server.js`, as `typescript.contentMapper` of `package.json`
 declares; `server.js` is the only module with side effects, and is not meant to be imported. The
-other entries are for code that builds on the mapper. None of them depends on Volar.
+other entries are for code that builds on the mapper. None of them depends on Volar. They are ES
+modules, which CommonJS code can `require` on the Node.js versions that the mapper needs.
 
 | Entry | Exports | For |
 | :--- | :--- | :--- |

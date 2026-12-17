@@ -1,6 +1,5 @@
 import type { DocumentSymbol, LanguageServicePlugin, SymbolKind, TextDocument } from '@volar/language-service';
-import type { ts, TypeScript } from '@vue/content-mapper';
-import { isStringLiteralLike } from '@vue/content-mapper/lib/typescript/nodes';
+import { isStringLiteralLike, type ts, type TypeScript } from '@vue/content-mapper';
 import { embeddedCodeIds } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 

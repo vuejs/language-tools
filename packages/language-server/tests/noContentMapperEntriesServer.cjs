@@ -9,5 +9,5 @@ import(pathToFileURL(path.join(path.dirname(packageJsonPath), 'dist/api/async/ap
 	API.prototype.createSnapshot = async () => {
 		throw new Error('unknown method');
 	};
-	require('../index.js');
+	return import('../index.js');
 });

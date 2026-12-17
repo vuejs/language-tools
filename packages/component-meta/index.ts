@@ -1,4 +1,4 @@
-import { posix as path } from 'path-browserify';
+import path from 'path-browserify';
 import type { Project } from 'typescript/async' with { 'resolution-mode': 'import' };
 import { getComponentMeta, getExportNames } from './lib/componentMeta.js';
 

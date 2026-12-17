@@ -2,6 +2,11 @@
 	"name": "@vue/language-plugin-pug",
 	"version": "4.0.0-alpha.13",
 	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./index.js",
+		"./package.json": "./package.json"
+	},
 	"files": [
 		"index.d.ts",
 		"index.js"
