@@ -59,6 +59,15 @@ test('a template that ends inside a start tag gets the element of that tag', () 
 	}
 });
 
+test('style class names include leading hyphens and keep their source offsets', () => {
+	const css = `.-active, .--wide:hover, .-_item { opacity: .5 }`;
+	const source = `<style module>${css}</style>`;
+	assert.deepStrictEqual(
+		createSource('/App.vue', source).ir.styles[0]!.classNames,
+		['.-active', '.--wide', '.-_item'].map(text => ({ text, offset: css.indexOf(text) })),
+	);
+});
+
 test('style class names read comments as the style language does', () => {
 	const classNames = (lang: string, css: string) =>
 		createSource('/App.vue', `<style module lang="${lang}">${css}</style>`).ir.styles[0]!.classNames.map(c => c.text);

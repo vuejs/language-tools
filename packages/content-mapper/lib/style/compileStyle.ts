@@ -12,7 +12,7 @@ export function compileStyle(lang: string, style: string): Pick<IRStyle, 'bindin
 const lineCommentLangs = new Set(['scss', 'sass', 'less', 'stylus', 'styl']);
 
 const cssBindingRE = /\bv-bind\s*\(/g;
-const cssClassNameRE = /\.[a-z_][-\w]*(?=[\s.,+~>:#)[{])/gi;
+const cssClassNameRE = /\.(?:[a-z_]|-[-a-z_])[-\w]*(?=[\s.,+~>:#)[{])/gi;
 const fragmentRE = /(?<={)[^{]*(?=(?<!\\);)/g;
 
 function* parseCssBindings(css: string) {
