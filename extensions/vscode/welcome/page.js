@@ -21,8 +21,29 @@ function show(view) {
 	}
 }
 function send(command, value) {
-	vscode.postMessage({ command, value, url: value });
+	vscode.postMessage({ command, value });
 }
+// What a link or a button does is written on it: `data-show` is the view it changes to (without one, the top of
+// the page), `data-send` the command it sends to the extension. One listener serves them all, already while the
+// rest of the page is loading.
+addEventListener('click', event => {
+	const target = event.target.closest('[data-show], [data-send]');
+	if (!target) {
+		return;
+	}
+	event.preventDefault();
+	if (target.dataset.send) {
+		send(target.dataset.send);
+	}
+	else {
+		show(target.dataset.show);
+	}
+});
+addEventListener('change', event => {
+	if (event.target.id === 'show-updates') {
+		send('toggleShowUpdates', event.target.checked);
+	}
+});
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function celebrate(element) {
 	if (calm) {
@@ -87,10 +108,5 @@ addEventListener('DOMContentLoaded', () => {
 	for (const demo of document.querySelectorAll('.demo')) {
 		seen.observe(demo);
 		demo.addEventListener('pointerenter', () => play(demo));
-	}
-});
-window.addEventListener('message', event => {
-	if (event.data.url) {
-		vscode.postMessage({ command: 'openUrl', url: event.data.url });
 	}
 });
