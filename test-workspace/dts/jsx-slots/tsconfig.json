@@ -7,7 +7,8 @@
 			"options": {
 				"languageFeatures": false,
 				"target": 99,
-				"jsxSlots": true
+				"jsxSlots": true,
+				"inferComponentDollarRefs": true
 			}
 		}
 	],

@@ -743,6 +743,9 @@ test('the script block completes few names of the generated code', async () => {
 	);
 	assert.ok(labels.includes('defineProps'));
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
+		// the slots that the template passes out, which the type of the export reads: the type of a value, so that a
+		// declaration file writes that type and not the template function (#6503)
+		'__VLS_Slots',
 		'__VLS_export',
 		'__VLS_helpers',
 		'__VLS_intrinsics',

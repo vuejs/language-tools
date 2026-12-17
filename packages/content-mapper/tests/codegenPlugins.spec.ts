@@ -618,14 +618,20 @@ test('declares a template type of a plugin at the end of the template, for setup
 		content,
 		plugin(file => {
 			const Foo = file.name('Foo');
+			const Bar = file.name('Bar');
 			return {
-				templateTypes: () => [{ name: Foo, code: '{ foo: 1 }' }],
+				templateTypes: () => [{ name: Foo, code: '{ foo: 1 }' }, { name: Bar, code: '{ bar: 1 }' }],
 				declarations: () => [`declare const foo: ${Foo};`],
+				setupBody: () => [`null! as ${Bar};`],
 			};
 		}),
 	);
 	assert.ok(text.includes('type __VLS_Foo = { foo: 1 };\n'));
-	assert.ok(text.includes(`type __VLS_Foo = ReturnType<typeof __VLS_template>['__VLS_Foo'];`));
+	// what the module scope reads, where the export may read it, is the type of a value, which a declaration file writes
+	// in place of the template function (#6503); what only setup reads adds no value to the scope of the user's code
+	assert.ok(text.includes(`const __VLS_Foo = __VLS_template().__VLS_Foo;\ntype __VLS_Foo = typeof __VLS_Foo;`));
+	assert.ok(text.includes(`type __VLS_Bar = ReturnType<typeof __VLS_template>['__VLS_Bar'];`));
+	assert.ok(!text.includes(`const __VLS_Bar`));
 	assert.throws(
 		() => generateWith(content, plugin(() => ({ templateTypes: () => [{ name: '__VLS_ctx', code: '{}' }] }))),
 		(error: Error) => error.message.includes(`'test-plugin'`),

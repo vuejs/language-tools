@@ -64,7 +64,7 @@ export function* generateTemplate(
 
 	// The template renders after setup, so it runs in its own function: the bindings
 	// it reads take their render-time types, not the narrowing at the end of setup.
-	// The types setup and the export need from it are passed out through its return type.
+	// The types setup and the export need from it are passed out through what it returns.
 	const exportedTypes = options.slots.templateTypes.map(({ name }) => name);
 	yield `const ${names.template} = () => {${newLine}`;
 	yield* generateTemplateCtx(options, selfType);
@@ -123,13 +123,27 @@ export function* generateTemplate(
 	yield `}${newLine}`;
 	yield `}${endOfLine}`;
 
-	// Consumed only by the parts of setup and the export that apply.
+	// Consumed only by the parts of setup and the export that apply. A type that the export reads is the type of a value
+	// of its own, which TypeScript infers: a declaration file writes the type of each value that the export reads, and
+	// only that. An alias of the return type of the template would make it write the template function, with every type
+	// that the template passes out, of which one that the declaration cannot name fails the declaration (#6503). A type
+	// that only setup reads stays such an alias, as TypeScript lists each value of the scope of the user's code in a
+	// completion. JavaScript has no type alias: the value is read by its type there, as an alias of `generateTypeAlias`
+	// is; a value that the template passes out is such a value in any case.
+	const readByExport = getNamesReadByExport(options);
 	const used = [names.template];
-	const returnType = `ReturnType<typeof ${names.template}>`;
 	for (const name of exportedTypes) {
-		yield* generateTypeAlias(name, scriptLang, function*() {
-			yield `${returnType}['${name}']`;
-		});
+		if (readByExport.has(name)) {
+			yield `const ${name} = ${names.template}().${name}${endOfLine}`;
+			if (isTsLang(scriptLang)) {
+				yield `type ${name} = typeof ${name}${endOfLine}`;
+			}
+		}
+		else {
+			yield* generateTypeAlias(name, scriptLang, function*() {
+				yield `ReturnType<typeof ${names.template}>['${name}']`;
+			});
+		}
 	}
 	if (exportedTypes.length) {
 		if (isTsLang(scriptLang)) {
@@ -140,12 +154,33 @@ export function* generateTemplate(
 		}
 	}
 	for (const name of exportedValues) {
-		yield* generateTypedVar('let', name, scriptLang, function*() {
-			yield `${returnType}['${name}']`;
-		});
+		yield `const ${name} = ${names.template}().${name}${endOfLine}`;
 		used.push(name);
 	}
 	yield `void [${used.join(`, `)}]${endOfLine}`;
+}
+
+/**
+ * The names in the code that the type of the export is made of: the link of the component, its slots, what it exposes,
+ * its options, and the statements at module scope, which it may read. Its props, emits and type parameters are not of
+ * them, as the template reads those.
+ */
+function getNamesReadByExport({ slots }: ScriptCodegenOptions): Set<string> {
+	const codes = [
+		...slots.fallthroughLink,
+		...slots.fallthroughRequired,
+		...slots.componentSlots,
+		...slots.expose,
+		...slots.exposedInstanceTypes,
+		...slots.componentOptions,
+		...slots.declarations,
+	];
+	return new Set(
+		codes.flatMap(code =>
+			(typeof code === 'string' ? code : codeToString(code.filter((code): code is TsPiece => !isSlice(code))))
+				.match(/[\w$]+/g) ?? []
+		),
+	);
 }
 
 /**

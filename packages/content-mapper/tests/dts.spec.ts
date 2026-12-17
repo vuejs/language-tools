@@ -8,7 +8,7 @@ import { repositoryRoot, runTsc } from './utils.ts';
 defineDtsEmitTests('component-meta', ['**/*.tsx']);
 // #6351: the declaration names the element type of a template ref itself, not an alias of the generated code, which a
 // consumer of the declaration does not have; the template types are in the declaration where a type of the component
-// names its slots, as its JSX children do
+// names its slots, as its JSX children do, or its template refs, as its `$refs` does with `inferComponentDollarRefs`
 defineDtsEmitTests('dts/jsx-slots', [], emitted => {
 	const text = emitted.get('template-ref.d.vue.ts')!;
 	assert.ok(text.includes('container: HTMLDivElement;'));
@@ -19,15 +19,19 @@ defineDtsEmitTests('dts/jsx-slots', [], emitted => {
 });
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
 	// the codegen of a JS component declares only what its `lang="ts"` twin declares; JavaScript has no type alias, so
-	// what the twin declares as a type is a variable there, referred to by its type
+	// what the twin declares as a type is a variable there, and what the twin names by an alias of the type of a
+	// variable is that variable there, both referred to by their type
 	assert.strictEqual(
 		emitted.get('runtime-props.d.vue.ts')!
-			.replace(/^declare var (__VLS_Fallthrough(?:Target)?): /gm, 'type $1 = ')
+			.replace(/^declare var (__VLS_Fallthrough): /gm, 'type $1 = ')
 			.replace(/\btypeof (__VLS_Fallthrough(?:Target)?)\b/g, '$1')
 			.replace('declare var __VLS_intrinsics:', 'declare let __VLS_intrinsics:'),
-		emitted.get('runtime-props-ts.d.vue.ts'),
+		emitted.get('runtime-props-ts.d.vue.ts')!.replace(/^type (__VLS_\w+) = typeof \1;\n/gm, ''),
 	);
 });
+// #6503: the parent has a template ref to a child whose props and emits are interfaces that the child does not export;
+// the declaration of the parent writes what its type reads of the template, not the refs, which name those interfaces
+defineDtsEmitTests('dts/template-ref-private-types');
 defineDtsEmitTests('content-mapper-codegen/dts', [], emitted => {
 	// the doc comment that the codegen plugin copies onto the export of the component
 	assert.match(
