@@ -2053,6 +2053,86 @@ defineProps<DepProps>();
 	});
 });
 
+describe('prop names with leading underscores', () => {
+	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': ['empty-component/**/*'],
+		},
+		checkerOptions,
+	);
+	const componentPath = path.join(rootDir, 'empty-component/leading-underscores.vue');
+
+	function getMeta(source: string) {
+		checker.updateFile(componentPath, source);
+		const { props, events } = checker.getComponentMeta(componentPath);
+		const defaults = Object.fromEntries(props.filter(prop => !prop.global).map(prop => [prop.name, prop.default]));
+		return { props, events, defaults };
+	}
+
+	const propsType = '{ __typename?: string; __id?: number; ___triple?: number; _single?: boolean }';
+	const expectedDefaults = { __typename: '"User"', __id: '1', ___triple: '3', _single: 'true' };
+
+	test('withDefaults', () => {
+		const { defaults } = getMeta(`<script setup lang="ts">
+withDefaults(defineProps<${propsType}>(), { __typename: 'User', __id: 1, ___triple: 3, _single: true });
+</script>`);
+
+		assert.deepStrictEqual(defaults, expectedDefaults);
+	});
+
+	test('reactive props destructuring', () => {
+		const { defaults } = getMeta(`<script setup lang="ts">
+const { __typename = 'User', __id = 1, ___triple = 3, _single = true } = defineProps<${propsType}>();
+</script>`);
+
+		assert.deepStrictEqual(defaults, expectedDefaults);
+	});
+
+	test('defineModel', () => {
+		const { defaults, events } = getMeta(`<script setup lang="ts">
+defineModel<string>('__value', { default: 'ok' });
+</script>`);
+
+		assert.deepStrictEqual(defaults, { __value: '"ok"' });
+		assert.deepStrictEqual(events.map(event => event.name), ['update:__value']);
+	});
+
+	test('nested object schema', () => {
+		const { props } = getMeta(`<script setup lang="ts">
+defineProps<{ item: { __typename: string; ___triple: number; _single: boolean; __proto__: string } }>();
+</script>`);
+
+		const schema = props.find(prop => prop.name === 'item')?.schema;
+		assert.ok(typeof schema === 'object');
+		assert.strictEqual(schema.kind, 'object');
+		assert.ok(schema.schema);
+		const names = ['__typename', '___triple', '_single', '__proto__'];
+		assert.deepStrictEqual(Object.keys(schema.schema), names);
+		assert.ok(Object.hasOwn(schema.schema, '__proto__'));
+		assert.strictEqual(Object.getPrototypeOf(schema.schema), Object.prototype);
+		const descriptor = Object.getOwnPropertyDescriptor(schema.schema, '__proto__');
+		assert.strictEqual(descriptor?.enumerable, true);
+		assert.strictEqual(descriptor?.writable, true);
+		assert.strictEqual(descriptor?.configurable, true);
+		for (const name of names) {
+			assert.strictEqual(schema.schema[name]?.name, name);
+		}
+	});
+
+	test('Options API', () => {
+		const { defaults } = getMeta(`<script lang="ts">
+export default {
+	props: { __id: { type: String, default: 'opt' } },
+};
+</script>`);
+
+		assert.deepStrictEqual(defaults, { __id: "'opt'" });
+	});
+});
+
 // the snapshots these assertions replace printed every function as `[Function]`: compare the same way
 function markFunctions(value: unknown): unknown {
 	if (typeof value === 'function') {
