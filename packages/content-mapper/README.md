@@ -11,8 +11,9 @@ language server (see [Using the package from code](#using-the-package-from-code)
 
 ## Configuration
 
-The mapper needs TypeScript 7.1 or later and Node.js 20.19 or 22.12 and later. It parses scripts
-through a TypeScript API process that the mapper starts.
+The mapper needs TypeScript 7.1 or later and Node.js 20.19 or 22.12 and later, as the `engines`
+of its `package.json` declares (the other packages of version 4 declare the same). It parses
+scripts through a TypeScript API process that the mapper starts.
 
 Install the mapper beside TypeScript 7.1 (`typescript@latest` is still 7.0, which has no content mappers):
 
