@@ -59,6 +59,10 @@ export function parse(source: string): SFCParseResult {
 		}
 		switch (node.tag) {
 			case 'template':
+				if (descriptor.template) {
+					errors.push(createRepeatedBlockError(node, 'template'));
+					break;
+				}
 				descriptor.template = block as SFCTemplateBlock;
 				descriptor.vapor ||= !!block.attrs.vapor;
 				break;
@@ -74,6 +78,7 @@ export function parse(source: string): SFCParseResult {
 					descriptor.script = scriptBlock;
 					break;
 				}
+				errors.push(createRepeatedBlockError(node, isSetup ? 'script setup' : 'script'));
 				break;
 			case 'style':
 				descriptor.styles.push(block as SFCStyleBlock);
@@ -96,6 +101,14 @@ export function parse(source: string): SFCParseResult {
  */
 export function isIgnoredEmptyBlock(block: SFCBlock) {
 	return block.type !== 'template' && !block.content.trim() && !('src' in block.attrs);
+}
+
+/** The error of `@vue/compiler-sfc`, which reads the first block of a kind, for another one, at its start tag. */
+function createRepeatedBlockError(node: ElementNode, name: string): CompilerError {
+	return Object.assign(new SyntaxError(`Single file component can contain only one <${name}> element`), {
+		code: 'repeated-block',
+		loc: { start: node.loc.start, end: node.innerLoc!.start, source: '' },
+	});
 }
 
 function createBlock(node: ElementNode, source: string) {

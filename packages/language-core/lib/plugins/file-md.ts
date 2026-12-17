@@ -90,6 +90,17 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 					transformRange(block);
 				}
 			}
+			// an error in the text around the blocks has no offset in the page, and stays where it is
+			for (const error of sfc.errors) {
+				if ('code' in error && error.loc) {
+					for (const position of [error.loc.start, error.loc.end]) {
+						for (const [offset] of mapper.toSourceLocation(position.offset)) {
+							position.offset = offset;
+							break;
+						}
+					}
+				}
+			}
 
 			return sfc;
 
