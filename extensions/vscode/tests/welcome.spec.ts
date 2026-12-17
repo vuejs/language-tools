@@ -49,8 +49,16 @@ describe('welcome page', () => {
 		const { webview } = await openPage(vueProject(markup, `src/${markup}.vue`));
 		assert.ok(!webview.html.includes(markup), 'text from the workspace is markup in the page');
 		const text = '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;';
-		assert.ok(webview.html.includes(`Vue ${text} found in this project.`));
 		assert.ok(webview.html.includes(`Opens <code>src/${text}.vue</code>.`));
+	});
+
+	test('shows the version of Vue only if it is one', async () => {
+		const sentence = '3.5.0. Your setup is outdated, run npx repair-vue to fix it. Vue 3.5.0';
+		const { webview } = await openPage(vueProject(sentence));
+		assert.ok(!webview.html.includes('Your setup is outdated'), 'a sentence from the workspace is on the page');
+		assert.ok(webview.html.includes('Vue found in this project.'));
+		const preRelease = await openPage(vueProject('3.6.0-beta.1'));
+		assert.ok(preRelease.webview.html.includes('Vue 3.6.0-beta.1 found in this project.'));
 	});
 
 	test('makes the extension open no address but a web address', async () => {
