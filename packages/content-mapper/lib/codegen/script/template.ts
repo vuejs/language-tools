@@ -7,6 +7,7 @@ import {
 	asType,
 	asTypeCode,
 	endOfLine,
+	generateLocalTypeAlias,
 	generateSfcBlockSection,
 	generateTypeAlias,
 	generateTypedVar,
@@ -94,8 +95,11 @@ export function* generateTemplate(
 	yield* options.slots.templateBody;
 	yield* options.templateCodes;
 	yield* generateElementsType(options);
+	// Aliases in either language: what the template returns is resolved as a whole, with the slots that the export
+	// reads, and a type that leads back to the component through its instance (a root of the fallthrough link that
+	// binds its state) is resolved only once it is read, after the component (#6508).
 	for (const { name, code } of options.slots.templateTypes) {
-		yield* generateTypeAlias(name, scriptLang, function*() {
+		yield* generateLocalTypeAlias(name, scriptLang, function*() {
 			yield* code;
 		});
 	}
@@ -128,8 +132,8 @@ export function* generateTemplate(
 	// only that. An alias of the return type of the template would make it write the template function, with every type
 	// that the template passes out, of which one that the declaration cannot name fails the declaration (#6503). A type
 	// that only setup reads stays such an alias, as TypeScript lists each value of the scope of the user's code in a
-	// completion. JavaScript has no type alias: the value is read by its type there, as an alias of `generateTypeAlias`
-	// is; a value that the template passes out is such a value in any case.
+	// completion. In JavaScript the value is read by its type there, as an alias of `generateTypeAlias` is; a value that
+	// the template passes out is such a value in any case.
 	const readByExport = getNamesReadByExport(options);
 	const used = [names.template];
 	for (const name of exportedTypes) {

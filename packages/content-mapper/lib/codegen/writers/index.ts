@@ -61,7 +61,7 @@ export function* generateTypedVar<T = never>(
 
 // `type name = T;` in TS; `var name = asType(T);` in JS, where every
 // top-level `@typedef` is an export of the module and would leak into the emitted
-// declarations. Refer to the alias through `typeAliasRef`.
+// declarations (in a function, `generateLocalTypeAlias`). Refer to the alias through `typeAliasRef`.
 export function* generateTypeAlias<T = never>(
 	name: string,
 	lang: string,
@@ -74,6 +74,27 @@ export function* generateTypeAlias<T = never>(
 	}
 	else {
 		yield* generateTypedVar('var', name, lang, type);
+	}
+}
+
+// A type alias in a function, which a `@typedef` is in JS too: TypeScript resolves it as the alias of TS, e.g. the
+// elements of a tuple once they are read, where a variable typed with `T` resolves all of `T` with the variable. A
+// variable of the alias's type by the same name keeps the one form of `typeAliasRef` in JS.
+export function* generateLocalTypeAlias<T = never>(
+	name: string,
+	lang: string,
+	type: () => Generator<string | T>,
+): Generator<string | T> {
+	if (isTsLang(lang)) {
+		yield* generateTypeAlias(name, lang, type);
+	}
+	else {
+		yield `/** @typedef {`;
+		yield* type();
+		yield `} ${name} */${newLine}`;
+		yield* generateTypedVar('var', name, lang, function*() {
+			yield name;
+		});
 	}
 }
 
