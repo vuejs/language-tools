@@ -130,6 +130,15 @@ test('style imports skip the line comments of the languages that have them', () 
 	assert.deepStrictEqual(imports('stylus', `// @import "./old.styl"\n@import "./new.styl"\n`), ['./new.styl']);
 });
 
+test('style class names include leading hyphens and keep their source offsets', () => {
+	const css = `.-active, .--wide:hover, .-_item { opacity: .5 }`;
+	const style = getRoot(`<style module>${css}</style>`).ir.styles[0];
+	assert.deepStrictEqual(
+		style.classNames,
+		['.-active', '.--wide', '.-_item'].map(text => ({ text, offset: css.indexOf(text) })),
+	);
+});
+
 test('style class names read comments as the style language does', () => {
 	const classNames = (lang: string, css: string) =>
 		getRoot(`<style module lang="${lang}">${css}</style>`).ir.styles[0].classNames.map((c: any) => c.text);
