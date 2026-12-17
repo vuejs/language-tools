@@ -55,7 +55,13 @@ export function createSchemaResolvers(
 	}
 
 	function reducer(acc: any, cur: any) {
-		acc[cur.name] = cur;
+		// A property named `__proto__` would otherwise invoke the inherited setter.
+		Object.defineProperty(acc, cur.name, {
+			value: cur,
+			enumerable: true,
+			configurable: true,
+			writable: true,
+		});
 		return acc;
 	}
 
@@ -97,7 +103,7 @@ export function createSchemaResolvers(
 		}
 
 		return {
-			name: propSymbol.getEscapedName().toString(),
+			name: propSymbol.getName(),
 			global,
 			default: _default,
 			description: ts.displayPartsToString(propSymbol.getDocumentationComment(typeChecker)),
