@@ -104,7 +104,7 @@ child.on('exit', () => {
 	);
 	const errors: string[] = [];
 	const formatter = createScriptFormatter(
-		async () => path.join(packageDirectory, 'package.json'),
+		() => Promise.resolve(path.join(packageDirectory, 'package.json')),
 		message => errors.push(message),
 		idleTimeout,
 	);
