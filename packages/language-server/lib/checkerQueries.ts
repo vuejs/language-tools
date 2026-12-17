@@ -249,6 +249,29 @@ export interface ProjectValueExport extends AutoImportExport {
 }
 
 /**
+ * The value exports of one module of a program, and what they were read from. Only an update asks what they were read
+ * from: it is worked out then, from the symbols kept until then.
+ */
+export interface ModuleValueExports {
+	readonly exports: readonly ProjectValueExport[];
+	/** Whether module augmentations of other files are merged into the module. */
+	readonly augmented: boolean;
+	/** The identity of the module's AST, which the programs that reuse the AST share. */
+	readonly sourceFileId: string | undefined;
+	/** The ASTs of other files that declare the module's exports or their targets. */
+	readonly dependencies: readonly string[];
+	/** The names of all exports of the module, types included, each with its kind if it is a value. */
+	readonly table: string;
+}
+
+export interface ProjectValueExports {
+	/** The names of the files of the program, sorted. */
+	fileNames: readonly string[];
+	/** By file name, sorted, the modules of the program other than external libraries. */
+	modules: ReadonlyMap<string, ModuleValueExports>;
+}
+
+/**
  * The value exports of the modules of a program, other than external libraries. A default export is named after its
  * file in PascalCase, as a Vue file refers to itself. Whether an export is a component is known `withComponents`: it
  * takes the type of each export, which costs more than all the rest.
@@ -258,47 +281,190 @@ export async function getProjectValueExports(
 	program: Program,
 	checker: Checker,
 	withComponents: boolean,
-): Promise<ProjectValueExport[]> {
-	const modules = await getProjectModules(program, checker);
-	const valueExports = await Promise.all(
-		modules.map(async ({ fileName, moduleSymbol }): Promise<ProjectValueExport[]> => {
-			const exports = await checker.getExportsOfModule(moduleSymbol);
-			const targets = await Promise.all(
-				exports.map(async symbol =>
-					symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol
-				),
-			);
-			const isComponent = withComponents
-				? await Promise.all((await checker.getTypeOfSymbol(targets)).map(isComponentType))
-				: [];
-			return exports.flatMap(({ name: exportName }, j): ProjectValueExport[] => {
-				const { flags } = targets[j]!;
-				if (!(flags & ts.SymbolFlags.Value)) {
-					return [];
-				}
-				return [{
-					name: exportName === 'default'
-						? getSelfComponentName(fileName)
-						: exportName,
-					fileName,
-					exportName,
-					description: path.posix.relative(program.getCurrentDirectory(), fileName),
-					kind: flags & ts.SymbolFlags.Class
-						? 'class'
-						: flags & ts.SymbolFlags.Function
-						? 'function'
-						: 'variable',
-					isComponent: isComponent[j] ?? false,
-				}];
-			});
-		}),
+): Promise<ProjectValueExports> {
+	const { fileNames, modules } = await getProjectModules(program, checker);
+	return { fileNames, modules: await readModules(ts, program, checker, modules, withComponents) };
+}
+
+/**
+ * The value exports, without whether they are components, of the modules of `program`, from `previous`, those of an
+ * earlier program of the same project, and `changedFiles`, the files known to have changed since.
+ *
+ * A module is read again when its AST is another one, when other files augment it, or when one of its exports or their
+ * targets is declared in a changed AST or in a file that is not a module of the project. The exports of any other
+ * module are what they were: they are made of its own AST and of the exports of the modules it re-exports, and all
+ * exports, types included, of each module read again are compared with those read before. All modules are read again
+ * when these differ, when files are added or removed, and when a changed file is in the program but not a module of
+ * the project, as a re-export may pass through it without any declaration showing it.
+ */
+export async function updateProjectValueExports(
+	ts: TypeScript,
+	program: Program,
+	checker: Checker,
+	previous: ProjectValueExports,
+	changedFiles: ReadonlySet<string>,
+): Promise<ProjectValueExports> {
+	const { fileNames, modules } = await getProjectModules(program, checker);
+	const sourceFileIds = modules.map(({ moduleSymbol }) => getSourceFileId(ts, moduleSymbol));
+	const readAll = async (read?: ReadonlyMap<string, ModuleValueExports>) => ({
+		fileNames,
+		modules: await readModules(ts, program, checker, modules, false, read),
+	});
+	if (
+		fileNames.length !== previous.fileNames.length
+		|| fileNames.some((fileName, i) => fileName !== previous.fileNames[i])
+		|| modules.length !== previous.modules.size
+		|| modules.some(({ fileName }, i) => !previous.modules.get(fileName)?.sourceFileId || !sourceFileIds[i])
+		|| [...changedFiles].some(fileName =>
+			!previous.modules.has(fileName) && fileNames.some(programFileName => programFileName === fileName)
+		)
+	) {
+		return await readAll();
+	}
+	const previousIds = new Set<string>();
+	const changedIds = new Set<string>();
+	for (const [i, { fileName }] of modules.entries()) {
+		const id = previous.modules.get(fileName)!.sourceFileId!;
+		previousIds.add(id);
+		if (id !== sourceFileIds[i]) {
+			changedIds.add(id);
+		}
+	}
+	const reread = modules.filter(({ fileName, moduleSymbol }, i) => {
+		const { sourceFileId, augmented, dependencies } = previous.modules.get(fileName)!;
+		return sourceFileId !== sourceFileIds[i]
+			|| augmented
+			|| isAugmented(ts, moduleSymbol)
+			|| dependencies.some(id => changedIds.has(id) || !previousIds.has(id));
+	});
+	const read = new Map(
+		await Promise.all(
+			reread.map(async module => [module.fileName, await readModule(ts, program, checker, module, false)] as const),
+		),
 	);
-	return valueExports.flat();
+	for (const [fileName, { table }] of read) {
+		if (table !== previous.modules.get(fileName)!.table) {
+			return await readAll(read);
+		}
+	}
+	return {
+		fileNames,
+		modules: new Map(modules.map(({ fileName }) => [fileName, read.get(fileName) ?? previous.modules.get(fileName)!])),
+	};
+}
+
+type ProjectModule = Awaited<ReturnType<typeof getProjectModules>>['modules'][number];
+
+async function readModules(
+	ts: TypeScript,
+	program: Program,
+	checker: Checker,
+	modules: readonly ProjectModule[],
+	withComponents: boolean,
+	read?: ReadonlyMap<string, ModuleValueExports>,
+) {
+	return new Map(
+		await Promise.all(modules.map(async module =>
+			[
+				module.fileName,
+				read?.get(module.fileName) ?? await readModule(ts, program, checker, module, withComponents),
+			] as const
+		)),
+	);
+}
+
+async function readModule(
+	ts: TypeScript,
+	program: Program,
+	checker: Checker,
+	{ fileName, moduleSymbol }: ProjectModule,
+	withComponents: boolean,
+): Promise<ModuleValueExports> {
+	const exports = await checker.getExportsOfModule(moduleSymbol);
+	const targets = await Promise.all(
+		exports.map(async symbol => symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol),
+	);
+	const isComponent = withComponents
+		? await Promise.all((await checker.getTypeOfSymbol(targets)).map(isComponentType))
+		: [];
+	const kinds = targets.map(({ flags }) =>
+		!(flags & ts.SymbolFlags.Value)
+			? undefined
+			: flags & ts.SymbolFlags.Class
+			? 'class' as const
+			: flags & ts.SymbolFlags.Function
+			? 'function' as const
+			: 'variable' as const
+	);
+	let symbols: { moduleSymbol: Symbol; exports: readonly Symbol[]; targets: readonly Symbol[] } | undefined = {
+		moduleSymbol,
+		exports,
+		targets,
+	};
+	let description: { sourceFileId: string | undefined; dependencies: readonly string[]; table: string } | undefined;
+	// Reading the declarations of every export takes a tenth of a second in a project of thousands of modules, which only an
+	// update needs.
+	const describe = () => {
+		if (!description) {
+			const { moduleSymbol, exports, targets } = symbols!;
+			const sourceFileId = getSourceFileId(ts, moduleSymbol);
+			const dependencies = new Set<string>();
+			for (const symbol of [...exports, ...targets]) {
+				for (const declaration of symbol.declarations) {
+					if (declaration.sourceFileId !== sourceFileId) {
+						dependencies.add(declaration.sourceFileId);
+					}
+				}
+			}
+			const table = exports.map(({ name }, j) => `${name} ${kinds[j] ?? ''}`).sort().join('\n');
+			description = { sourceFileId, dependencies: [...dependencies], table };
+			symbols = undefined;
+		}
+		return description;
+	};
+	return {
+		augmented: isAugmented(ts, moduleSymbol),
+		get sourceFileId() {
+			return describe().sourceFileId;
+		},
+		get dependencies() {
+			return describe().dependencies;
+		},
+		get table() {
+			return describe().table;
+		},
+		exports: exports.flatMap(({ name: exportName }, j): ProjectValueExport[] => {
+			const kind = kinds[j];
+			if (!kind) {
+				return [];
+			}
+			return [{
+				name: exportName === 'default'
+					? getSelfComponentName(fileName)
+					: exportName,
+				fileName,
+				exportName,
+				description: path.posix.relative(program.getCurrentDirectory(), fileName),
+				kind,
+				isComponent: isComponent[j] ?? false,
+			}];
+		}),
+	};
+}
+
+/** The identity of the AST of a module, which the programs that reuse the AST share. */
+function getSourceFileId(ts: TypeScript, moduleSymbol: Symbol) {
+	return moduleSymbol.declarations.find(declaration => declaration.kind === ts.SyntaxKind.SourceFile)?.sourceFileId;
+}
+
+/** Whether module augmentations of other files are merged into a module: its symbol is then a merged one of the checker. */
+function isAugmented(ts: TypeScript, moduleSymbol: Symbol) {
+	return !!(moduleSymbol.flags & ts.SymbolFlags.Transient);
 }
 
 /** The named value exports called `name` of the modules of a program, other than external libraries. */
 export async function getNamedValueExports(ts: TypeScript, program: Program, checker: Checker, name: string) {
-	const modules = await getProjectModules(program, checker);
+	const { modules } = await getProjectModules(program, checker);
 	const exports = await Promise.all(modules.map(async ({ fileName, moduleSymbol }) => {
 		let symbol = await checker.getMemberInModuleExports(moduleSymbol, name);
 		const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol;
@@ -310,19 +476,22 @@ export async function getNamedValueExports(ts: TypeScript, program: Program, che
 	return exports.filter(entry => !!entry);
 }
 
-/** The modules of a program, other than external libraries, sorted by file name. */
+/** The files of a program, and its modules other than external libraries, both sorted by file name. */
 async function getProjectModules(program: Program, checker: Checker) {
 	// The program's order depends on which files are open.
-	const allFileNames = [...await program.getSourceFileNames()].sort();
-	const metadata = await Promise.all(allFileNames.map(fileName => program.getSourceFileMetadata(fileName)));
-	const fileNames = allFileNames.filter((_, i) =>
+	const fileNames = [...await program.getSourceFileNames()].sort();
+	const metadata = await Promise.all(fileNames.map(fileName => program.getSourceFileMetadata(fileName)));
+	const ownFileNames = fileNames.filter((_, i) =>
 		metadata[i] && !metadata[i].isFromExternalLibrary && !metadata[i].isDefaultLibrary
 	);
-	const moduleSymbols = await checker.getSymbolOfSourceFile(fileNames);
-	return fileNames.flatMap((fileName, i) => {
-		const moduleSymbol = moduleSymbols[i];
-		return moduleSymbol ? [{ fileName, moduleSymbol }] : [];
-	});
+	const moduleSymbols = await checker.getSymbolOfSourceFile(ownFileNames);
+	return {
+		fileNames,
+		modules: ownFileNames.flatMap((fileName, i) => {
+			const moduleSymbol = moduleSymbols[i];
+			return moduleSymbol ? [{ fileName, moduleSymbol }] : [];
+		}),
+	};
 }
 
 /** The name of the identifier at `offset`, a position of the text TypeScript checks, when it resolves to no symbol. */

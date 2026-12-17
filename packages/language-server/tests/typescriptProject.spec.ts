@@ -1,6 +1,7 @@
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { resolveTypeScriptModule } from '@vue/content-mapper/typescript.js';
 import { createVueLanguagePlugin, type VueVirtualCode } from '@vue/language-service';
+import type { AutoImportExport } from '@vue/language-service/lib/requests';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -222,6 +223,248 @@ test('the auto-import values are listed without the types that tell components',
 	finally {
 		types.mock.restore();
 		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+/** A folder of the test workspace with a project of its own, whose changes the TypeScript language server is told about. */
+function createProjectFolder() {
+	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
+	const toFileName = (file: string) => path.join(dir, file).replace(/\\/g, '/');
+	return {
+		dir,
+		toFileName,
+		async write(files: Record<string, string | undefined>, { toResolver = true } = {}) {
+			const changes = Object.entries(files).map(([file, text]) => {
+				const filePath = path.join(dir, file);
+				// FileChangeType: 1 created, 2 changed, 3 deleted
+				const type = text === undefined ? 3 : fs.existsSync(filePath) ? 2 : 1;
+				if (text === undefined) {
+					fs.rmSync(filePath);
+				}
+				else {
+					fs.writeFileSync(filePath, text);
+				}
+				return { uri: pathToFileURL(filePath).href, type };
+			});
+			server.notify('workspace/didChangeWatchedFiles', { changes });
+			// a round trip on the same connection guarantees the notification was read before the API is asked
+			await server.request('vue/sync', {}).catch(() => {});
+			for (const file of toResolver ? Object.keys(files) : []) {
+				resolver.fileChanged(toFileName(file));
+			}
+		},
+	};
+}
+
+/**
+ * A project folder with `files` and an `a.ts`, and its auto-import values: as `resolver` brings them up to date,
+ * asserted to equal those that a resolver of its own enumerates anew.
+ */
+async function createComparedProjectFolder(files: Record<string, string>) {
+	const folder = createProjectFolder();
+	const { pipe } = await server.request<{ pipe: string }>('custom/initializeAPISession', {});
+	const enumerator = await connectTypeScriptProjectResolver(pipe, typescriptPackageJsonPath);
+	const toEntries = (values: AutoImportExport[] | undefined) =>
+		values?.map(({ name, fileName, exportName, kind }) => `${name} ${path.basename(fileName)} ${exportName} ${kind}`);
+	await folder.write({ 'a.ts': 'export {};\n', ...files });
+	return {
+		...folder,
+		async getValues(step: string, requester = 'a.ts') {
+			const file = folder.toFileName(requester);
+			const values = toEntries(await resolver.getAutoImportValues(file));
+			enumerator.invalidate();
+			assert.deepStrictEqual(values, toEntries(await enumerator.getAutoImportValues(file)), step);
+			return values;
+		},
+		dispose() {
+			enumerator.dispose();
+			fs.rmSync(folder.dir, { recursive: true, force: true });
+		},
+	};
+}
+
+test('after another file changed, the auto-import values are read again only from the modules that changed', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	// to read each module again takes seconds in a project of thousands of modules
+	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const exportsOfModule = mock.method(Checker.prototype, 'getExportsOfModule');
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
+			'a.ts': 'export const a = 1;\n',
+			'b.ts': 'export const b = 1;\n',
+			'c.ts': 'export const c = 1;\n',
+		});
+		const getNames = async () => (await resolver.getAutoImportValues(toFileName('a.ts')))?.map(value => value.name);
+		assert.deepStrictEqual(await getNames(), ['a', 'b', 'c']);
+
+		exportsOfModule.mock.resetCalls();
+		await write({ 'b.ts': 'export const b = 2;\n' });
+		assert.deepStrictEqual(await getNames(), ['a', 'b', 'c']);
+		assert.strictEqual(exportsOfModule.mock.callCount(), 1);
+	}
+	finally {
+		exportsOfModule.mock.restore();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the auto-import values brought up to date are those of an enumeration of all modules', async () => {
+	const folder = await createComparedProjectFolder({
+		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
+		'a.ts': 'export const a = 1;\n',
+		'b.ts': 'export const b = 1;\n',
+		'barrel.ts': `export * from './middle';\nexport * from './empty';\n`,
+		'middle.ts': `export { x } from './one';\n`,
+		'one.ts': 'export class x {}\n',
+		'two.ts': 'export function x() {}\n',
+		'empty.ts': 'export {};\n',
+		'augment.ts': 'export {};\n',
+	});
+	const { write, getValues } = folder;
+	try {
+		assert.deepStrictEqual(await getValues('start'), [
+			'a a.ts a variable',
+			'b b.ts b variable',
+			'x barrel.ts x class',
+			'x middle.ts x class',
+			'x one.ts x class',
+			'x two.ts x function',
+		]);
+		await write({ 'b.ts': 'export const b = 1;\nexport function added() {}\n' });
+		await getValues('an export added to a module');
+		await write({ 'b.ts': 'export const b = 1;\n' });
+		await getValues('an export removed from a module');
+		await write({ 'b.ts': 'export const b = 2;\n' });
+		await getValues('a module changed without a change of its exports');
+		await write({ 'new.ts': 'export const created = 1;\n' });
+		await getValues('a module added');
+		await write({ 'new.ts': undefined });
+		await getValues('a module removed');
+		await write({ 'augment.ts': `export {};\ndeclare module './b' {\n\texport const augmented: number;\n}\n` });
+		await getValues('a module augmented by another');
+		await write({ 'augment.ts': 'export {};\n' });
+		await getValues('a module augmentation removed');
+		await write({ 'middle.ts': `export { x } from './two';\n` });
+		await getValues('the target of a re-export changed');
+		await write({ 'empty.ts': 'export const fromEmpty = 1;\n' });
+		await getValues('an export added to a module that a module re-exported without showing it');
+	}
+	finally {
+		folder.dispose();
+	}
+});
+
+test('a type that wins a name of two `export *` over a value takes the value from the auto-import values', async () => {
+	const folder = await createComparedProjectFolder({
+		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
+		'barrel.ts': `export * from './types';\nexport * from './values';\n`,
+		'types.ts': 'export {};\n',
+		'values.ts': 'export const y = 1;\n',
+	});
+	try {
+		assert.deepStrictEqual(await folder.getValues('start'), ['y barrel.ts y variable', 'y values.ts y variable']);
+		// the first `export *` wins the name, and the value exports of `types.ts` stay none
+		await folder.write({ 'types.ts': 'export type y = number;\n' });
+		assert.deepStrictEqual(await folder.getValues('a type export added'), ['y values.ts y variable']);
+	}
+	finally {
+		folder.dispose();
+	}
+});
+
+test('a re-export resolved by a new file that is not a module shows in the auto-import values', async () => {
+	const folder = await createComparedProjectFolder({
+		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
+		'chain.ts': `export { v } from 'virtual-pkg';\n`,
+	});
+	try {
+		assert.deepStrictEqual(await folder.getValues('start'), ['v chain.ts v variable']);
+		// as when packages are installed, which only TypeScript watches
+		await folder.write({ 'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport function v(): void;\n}\n` }, {
+			toResolver: false,
+		});
+		assert.deepStrictEqual(await folder.getValues('the re-export resolved', 'chain.ts'), ['v chain.ts v function']);
+	}
+	finally {
+		folder.dispose();
+	}
+});
+
+test('a re-export through a changed file that is not a module shows in the auto-import values', async () => {
+	const folder = await createComparedProjectFolder({
+		'tsconfig.json': JSON.stringify({
+			include: ['*.ts'],
+			compilerOptions: { paths: { 'proj-one': ['./one.ts'], 'proj-two': ['./two.ts'] } },
+		}),
+		'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-one';\n}\n`,
+		'chain.ts': `export { v } from 'virtual-pkg';\n`,
+		'one.ts': 'export class x {}\n',
+		'two.ts': 'export function x() {}\n',
+	});
+	try {
+		assert.deepStrictEqual(await folder.getValues('start'), [
+			'v chain.ts v class',
+			'x one.ts x class',
+			'x two.ts x function',
+		]);
+		await folder.write({ 'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-two';\n}\n` });
+		assert.deepStrictEqual(await folder.getValues('the re-export goes elsewhere'), [
+			'v chain.ts v function',
+			'x one.ts x class',
+			'x two.ts x function',
+		]);
+	}
+	finally {
+		folder.dispose();
+	}
+});
+
+test('a change of the requesting file that is not a module shows in the auto-import values of another file', async () => {
+	const folder = await createComparedProjectFolder({
+		'tsconfig.json': JSON.stringify({
+			include: ['*.ts'],
+			compilerOptions: { paths: { 'proj-one': ['./one.ts'], 'proj-two': ['./two.ts'] } },
+		}),
+		'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-one';\n}\n`,
+		'chain.ts': `export { v } from 'virtual-pkg';\n`,
+		'one.ts': 'export class x {}\n',
+		'two.ts': 'export function x() {}\n',
+	});
+	try {
+		await folder.getValues('start', 'ambient.d.ts');
+		await folder.write({ 'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-two';\n}\n` });
+		assert.deepStrictEqual(await folder.getValues('the requester changed the re-export', 'chain.ts'), [
+			'v chain.ts v function',
+			'x one.ts x class',
+			'x two.ts x function',
+		]);
+	}
+	finally {
+		folder.dispose();
+	}
+});
+
+test('an alias of a namespace member that changed shows in the auto-import values', async () => {
+	const folder = await createComparedProjectFolder({
+		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
+		'member.ts': `import { ns } from './space';\nexport import inner = ns.inner;\n`,
+		'space.ts': 'export namespace ns {\n\texport const inner = 1;\n}\n',
+	});
+	try {
+		assert.deepStrictEqual(await folder.getValues('start'), [
+			'inner member.ts inner variable',
+			'ns space.ts ns variable',
+		]);
+		// the exports of `space.ts` stay the same
+		await folder.write({ 'space.ts': 'export namespace ns {\n\texport function inner() {}\n}\n' });
+		assert.deepStrictEqual(await folder.getValues('the member changed'), [
+			'inner member.ts inner function',
+			'ns space.ts ns variable',
+		]);
+	}
+	finally {
+		folder.dispose();
 	}
 });
 

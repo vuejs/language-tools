@@ -36,7 +36,9 @@ import {
 	getUnresolvedName,
 	isRefAtOffset,
 	isUnresolvedTag,
+	type ProjectValueExports,
 	toCheckedPositions,
+	updateProjectValueExports,
 } from './checkerQueries.js';
 import { findContentMapperEntries } from './contentMapperEntries.js';
 import {
@@ -110,7 +112,10 @@ export interface TypeScriptProjectResolver {
 	 * project for `fileName` until another file changes, so edits to `fileName` itself reuse the answer.
 	 */
 	getAutoImportComponents(fileName: string): Promise<AutoImportComponent[] | undefined>;
-	/** The named value exports of the modules of `fileName`'s project, other than external libraries. Cached like `getAutoImportComponents`. */
+	/**
+	 * The named value exports of the modules of `fileName`'s project, other than external libraries. Cached like
+	 * `getAutoImportComponents`; after another file changed or for another file, only the modules that changed are read again.
+	 */
 	getAutoImportValues(fileName: string): Promise<AutoImportExport[] | undefined>;
 	/** The TypeScript language server's edits that import `component` into `fileName` under `component.name`. */
 	getComponentImportEdits(fileName: string, component: AutoImportComponent): Promise<readonly TextEdit[] | undefined>;
@@ -253,13 +258,17 @@ export async function connectTypeScriptProjectResolver(
 	const configContentMappers = new Map<string, ConfigContentMappers>();
 	/**
 	 * Per project id, the auto-import exports, the file they were enumerated for and the extensions of the files they come
-	 * from. The values are enumerated without the components, which take the type of each export.
+	 * from. The values are enumerated without the components, which take the type of each export. `modules` are the
+	 * exports of each module as last read and `changedFiles` the files known to have changed since, kept when another
+	 * file changes or asks, which brings them up to date.
 	 */
 	const autoImportExports = new Map<string, {
 		fileName: string;
 		extensions: string[];
 		components?: Promise<AutoImportComponent[]>;
 		values?: Promise<AutoImportExport[]>;
+		modules?: Promise<ProjectValueExports>;
+		changedFiles: Set<string>;
 	}>();
 	/** The snapshot of the last request, which no request uses any more. */
 	let lastSnapshot: Snapshot | undefined;
@@ -428,11 +437,26 @@ export async function connectTypeScriptProjectResolver(
 			let cached = autoImportExports.get(project.id);
 			// The requesting file's own exports may have changed since another file's enumeration.
 			if (cached?.fileName !== fileName) {
-				cached = { fileName, extensions: [...scriptExtensions, ...getContentMapperExtensions(project)] };
+				cached = {
+					fileName,
+					extensions: [...scriptExtensions, ...getContentMapperExtensions(project)],
+					modules: cached?.modules,
+					changedFiles: cached?.changedFiles ?? new Set(),
+				};
 				autoImportExports.set(project.id, cached);
 			}
 			if (!cached[kind]) {
-				const exports = getProjectValueExports(ts, project.program, project.checker, kind === 'components');
+				const previous = kind === 'values' ? cached.modules : undefined;
+				const { changedFiles } = cached;
+				cached.changedFiles = new Set();
+				const modules = previous
+					? previous.then(
+						previous => updateProjectValueExports(ts, project.program, project.checker, previous, changedFiles),
+						() => getProjectValueExports(ts, project.program, project.checker, false),
+					)
+					: getProjectValueExports(ts, project.program, project.checker, kind === 'components');
+				const exports = modules.then(({ modules }) => [...modules.values()].flatMap(module => module.exports));
+				cached.modules = modules;
 				if (kind === 'components') {
 					cached.components = exports.then(entries => entries.filter(entry => entry.isComponent));
 				}
@@ -683,9 +707,22 @@ export async function connectTypeScriptProjectResolver(
 			}
 		},
 		fileChanged(fileName) {
-			for (const [id, { fileName: requester, extensions }] of autoImportExports) {
-				if (requester !== fileName && extensions.some(extension => fileName.endsWith(extension))) {
-					autoImportExports.delete(id);
+			for (const [id, cached] of autoImportExports) {
+				const { fileName: requester, extensions, modules, changedFiles } = cached;
+				if (!extensions.some(extension => fileName.endsWith(extension))) {
+					continue;
+				}
+				// The requester keeps its answer, but the next update of another file must know that it changed.
+				if (requester === fileName) {
+					changedFiles.add(fileName);
+				}
+				else {
+					autoImportExports.set(id, {
+						fileName: requester,
+						extensions,
+						modules,
+						changedFiles: new Set(changedFiles).add(fileName),
+					});
 				}
 			}
 		},
