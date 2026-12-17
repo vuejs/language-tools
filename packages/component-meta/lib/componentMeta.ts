@@ -119,7 +119,7 @@ export async function getComponentMetaOfType(
 		]);
 
 		return await Promise.all(properties.map(async (prop, i): Promise<PropMeta> => {
-			let name = prop.escapedName as string;
+			let name = prop.name;
 			const [nodes, docs] = await Promise.all([table.resolveNodes(prop.declarations), getDocs(prop)]);
 			const options = getPropOptions(prop, nodes);
 			const _default = options.default ?? defaults.get(name);
@@ -154,7 +154,7 @@ export async function getComponentMetaOfType(
 			);
 			const value = decl && resolveDefaultOptionExpression(ts, decl as ObjectLiteralElementLike)?.getText();
 			if (value !== undefined) {
-				result.set(prop.escapedName as string, value);
+				result.set(prop.name, value);
 			}
 		}));
 		return result;
