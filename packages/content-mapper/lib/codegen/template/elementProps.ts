@@ -8,7 +8,7 @@ import { getDynamicArgExpression, getModelPropName, normalizeAttributeValue } fr
 import type { IRTemplate, VueCodeMarker } from '../../types';
 import { names } from '../names';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
-import { asType, endOfLine, identifierRE, isTsLang, newLine } from '../writers';
+import { asType, endOfLine, generateSatisfies, identifierRE, isTsLang, newLine } from '../writers';
 import { generateCamelized } from '../writers/camelized';
 import { generateStringLiteralKey } from '../writers/stringLiteralKey';
 import { generateUnicode } from '../writers/unicode';
@@ -18,6 +18,9 @@ import { generateEventArg, generateEventExpression, getEventArgName, getModelLis
 import type { TemplateCodegenOptions } from './index';
 import { generateIdentifier, generateInterpolation } from './interpolation';
 import { generateDynamicObjectProperty, generateObjectProperty } from './objectProperty';
+
+const starGlobRE = /^[-\w:.*]+$/;
+const starsRE = /\*+/g;
 
 /** An expression whose code is generated after the element, where it takes no type from it: its code and offset. */
 export interface FailedPropExpressions {
@@ -307,23 +310,16 @@ export function* generateElementProps(
 					{ features: 0 },
 				);
 				yield `...`;
-				const dataAttributes = node.tagType === CompilerDOM.ElementTypes.ELEMENT && attrsType
-					&& mayHaveDataAttributes(options, prop.exp.loc.source)
-					&& getDataAttributesType(options.vueCompilerOptions.dataAttributes);
-				// TypeScript resolves a generic to its constraint on a property access, not on a call result; an object
-				// literal in the expression takes its contextual type from the call
-				const isBoxed = dataAttributes && !prop.exp.loc.source.includes('{');
-				if (dataAttributes) {
-					yield `${isBoxed ? `({ value: ` : ``}${names.withDataAttributes}(`;
+				const exp = generatePropExp(options, ctx, prop, prop.exp);
+				if (
+					attrsType
+					&& node.tagType === CompilerDOM.ElementTypes.ELEMENT
+					&& options.vueCompilerOptions.dataAttributes.length
+				) {
+					yield* generateWithDataAttributes(options, exp, attrsType);
 				}
-				yield* generatePropExp(
-					options,
-					ctx,
-					prop,
-					prop.exp,
-				);
-				if (dataAttributes) {
-					yield `, ${asType(`[${dataAttributes}, ${attrsType}]`, options.scriptLang)})${isBoxed ? ` }).value` : ``}`;
+				else {
+					yield* exp;
 				}
 				yield boundary.end();
 				yield `,${newLine}`;
@@ -339,23 +335,22 @@ export function* generateElementProps(
 }
 
 /**
- * Whether the object of a `v-bind` may have a name of `dataAttributes`: not an object literal that writes none and
- * spreads nothing, whose keys the editor then reads as the attributes of the element.
+ * The object of a `v-bind`, whose names of `dataAttributes` count as attributes of the element. The attributes stay its
+ * contextual type, from which the editor reads the keys of an object literal.
  */
-function mayHaveDataAttributes(options: TemplateCodegenOptions, source: string) {
-	return !source.trimStart().startsWith('{')
-		|| source.includes('...')
-		|| [...source.matchAll(/(['"`])(.*?)\1/gs)].some(match => options.vueCompilerOptions.isDataAttribute(match[2]!));
-}
-
-/**
- * The type of the names that the globs of `dataAttributes` match. A glob with more than `*` has no such type: it is
- * taken for any name, so that no object is reported for a key that the option may accept.
- */
-function getDataAttributesType(globs: readonly string[]) {
-	return globs.map(glob => /^[\w:.*-]+$/.test(glob) ? `\`${glob.replace(/\*+/g, '${string}')}\`` : 'string').join(
-		' | ',
-	);
+function* generateWithDataAttributes(
+	{ vueCompilerOptions, scriptLang }: TemplateCodegenOptions,
+	exp: Iterable<TsCode>,
+	attrsType: string,
+): Generator<TsCode> {
+	// a glob with more than `*` has no type: it stands for any name, so that no name it matches is reported
+	const dataAttributes = vueCompilerOptions.dataAttributes
+		.map(glob => starGlobRE.test(glob) ? `\`${glob.replace(starsRE, '${string}')}\`` : 'string')
+		.join(' | ');
+	yield `${names.withDataAttributes}(${asType(dataAttributes, scriptLang)}, `;
+	// spread as without the helper, so that the same type is inferred
+	yield* generateSatisfies([`{ ...`, ...exp, ` }`], `{} | ${attrsType}`, scriptLang);
+	yield `)`;
 }
 
 export function* generatePropExp(

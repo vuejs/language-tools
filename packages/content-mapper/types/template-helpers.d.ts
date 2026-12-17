@@ -98,13 +98,13 @@ declare global {
 		): T extends { __VLS_ftSetup: unknown } ? [any, any, any, W, F]
 			: __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
 		function asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;
-		// The object of a `v-bind` on an element, whose attributes (`Attrs`) do not list the `data-*` ones (`Names`).
-		// TypeScript reports an object that shares no property with the attributes, as all are optional: one with a
-		// `data-*` key gets a property in common. The keys of an object literal complete from `Attrs`.
-		function withDataAttributes<T, Names, Attrs>(
-			props: T | Attrs,
-			types: [names: Names, attrs: Attrs],
-		): T extends unknown ? [Extract<keyof T, Names>] extends [never] ? T : T & { ref_key?: undefined } : never;
+		// The object of a `v-bind` on an element, whose attributes do not list the names of `dataAttributes` (`Names`).
+		// As all the attributes are optional, TypeScript reports an object that has none of them: one with a key of `Names`
+		// gets `ref_key`, which every element has.
+		function withDataAttributes<Names, T>(
+			names: Names,
+			props: T,
+		): T extends unknown ? T & { [K in keyof T as K extends Names ? 'ref_key' : never]?: never } : never;
 		function asFunctionalSlot<S>(
 			slot: S,
 		): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)

@@ -33,6 +33,13 @@ export function asTypeCode(type: readonly TsCode[], lang: string): TsCode[] {
 	return isTsLang(lang) ? [`${tsEmptyValue} as `, ...type] : [`/** @type {`, ...type, `} */ (${jsEmptyValue})`];
 }
 
+// `(exp) satisfies T` in TS; `/** @satisfies {T} */ (exp)` in JS.
+export function* generateSatisfies(exp: Iterable<TsCode>, type: string, lang: string): Generator<TsCode> {
+	yield isTsLang(lang) ? `(` : `/** @satisfies {${type}} */ (`;
+	yield* exp;
+	yield isTsLang(lang) ? `) satisfies ${type}` : `)`;
+}
+
 // `let name!: T;` in TS; `var name = asType(T);` in JS.
 export function* generateTypedVar<T = never>(
 	kind: 'let' | 'var',
