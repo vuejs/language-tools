@@ -1,5 +1,32 @@
 # Changelog
 
+## 3.4.3 (2026-12-17)
+
+### language-core
+
+- **fix:** accept a comment after the trailing comma of `generic` (#6494) ([40e063e](https://github.com/vuejs/language-tools/commit/40e063e458b41eb363cbf039a6625b035f1e4e39))
+- **fix:** keep the props of a component when `jsxSlots` has no children attribute (#6495) ([139756f](https://github.com/vuejs/language-tools/commit/139756fc611d555121aee2b7f707322f62396512))
+- **fix:** treat `defineModel` `default()` methods as prop defaults (#6496) ([2cf70dd](https://github.com/vuejs/language-tools/commit/2cf70ddcf6d6983fbb040efb4923a2e56485b96a))
+- **fix:** recognize CSS class names starting with a hyphen (#6497) ([bb41f02](https://github.com/vuejs/language-tools/commit/bb41f02ab972126314082a3b5f498ee872d2cea9))
+- **fix:** accept a `v-bind` object with names of `dataAttributes` on an element (#6499) ([037ecbe](https://github.com/vuejs/language-tools/commit/037ecbe72bb73c39bbbd17c38cacbfb7db27b89b))
+- **fix:** read the first of repeated SFC blocks and report the others (#6500) ([4a7f46d](https://github.com/vuejs/language-tools/commit/4a7f46dd5fd428c89c8e7200a8a20c34ace18467))
+- **fix:** keep the return type of a generic component from becoming `any` (#6501) ([3df6775](https://github.com/vuejs/language-tools/commit/3df67752671e615b2370d21111e3e795489f7cdf))
+
+### language-server
+
+- **fix:** send the diagnostics of every file that opens at once, as after a restart, not only those of the last one, to editors that receive pushed diagnostics (#6505) ([52e3c37](https://github.com/vuejs/language-tools/commit/52e3c37637068caa0c8a87c3de975973a4ba85b8))
+
+### tsc
+
+- **fix:** free the memory of each project once `vue-tsc -b` no longer needs it, instead of keeping every project until the build ends (#6504, #6505) ([a640041](https://github.com/vuejs/language-tools/commit/a640041722e9ea3dff9f2817353d20ee59a1af6e))
+- **fix:** apply a change of the Vue options in a tsconfig to the next rebuild of `vue-tsc --watch` (#6505) ([52e3c37](https://github.com/vuejs/language-tools/commit/52e3c37637068caa0c8a87c3de975973a4ba85b8))
+
+### vscode
+
+- **fix:** escape workspace text and restrict links on the welcome page (#6502) ([ea5a6a0](https://github.com/vuejs/language-tools/commit/ea5a6a027d660a2dfb4463d3f4cfec95b8a36b97))
+
+Contributors: @johnsoncodehk, @dielenol, @EdAncerys, @elevatebart
+
 ## 3.4.2 (2026-12-16)
 
 ### component-meta
