@@ -126,7 +126,11 @@ button {
 type Workspace =
 	| { state: 'empty' }
 	| { state: 'notInstalled'; folder: vscode.Uri; install: string }
-	| { state: 'ready'; version: string; component: vscode.Uri | undefined };
+	| { state: 'ready'; version: string | undefined; component: vscode.Uri | undefined };
+
+// A version as semver writes it: three numbers, then optionally a pre-release part after `-` and a build part
+// after `+`.
+const versionShape = /^\d+\.\d+\.\d+(?:-[\dA-Za-z-]+(?:\.[\dA-Za-z-]+)*)?(?:\+[\dA-Za-z-]+(?:\.[\dA-Za-z-]+)*)?$/;
 
 let panel: vscode.WebviewPanel | undefined;
 
@@ -233,7 +237,10 @@ async function inspectWorkspace(): Promise<Workspace> {
 					...await vscode.workspace.findFiles(new vscode.RelativePattern(folder, 'src/App.vue'), null, 1),
 					...await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*.vue'), '**/node_modules/**', 1),
 				];
-				return { state: 'ready', version: installed.version, component };
+				// Any text can stand there; the page shows it only if it is a version, so that a folder cannot
+				// write its own sentences into the page.
+				const version = versionShape.test(installed.version) ? installed.version : undefined;
+				return { state: 'ready', version, component };
 			}
 			if (dir.path.length <= root.path.length) {
 				break;
@@ -296,7 +303,10 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	].join('; ');
 
 	const workspaceStatus = workspace.state === 'ready'
-		? { ok: true, text: `Vue ${workspace.version} found in this project. Everything is working.` }
+		? {
+			ok: true,
+			text: (workspace.version ? `Vue ${workspace.version}` : 'Vue') + ' found in this project. Everything is working.',
+		}
 		: workspace.state === 'notInstalled'
 		? { ok: false, text: 'This is a Vue project, but its packages are not installed yet.' }
 		: { ok: true, text: 'The extension is installed and working. There is no Vue project open yet.' };
