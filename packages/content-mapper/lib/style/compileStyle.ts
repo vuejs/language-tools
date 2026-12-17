@@ -1,4 +1,4 @@
-import type { IRStyle } from '../types';
+import type { IRStyle } from '../types.js';
 
 /** The `v-bind()` bindings and the class names of a style block, outside what its `lang` reads as a comment. */
 export function compileStyle(lang: string, style: string): Pick<IRStyle, 'bindings' | 'classNames'> {

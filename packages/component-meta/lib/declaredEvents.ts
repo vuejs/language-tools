@@ -1,9 +1,9 @@
 import type { Node } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Checker, Signature, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
-import { isVueFileExport } from './componentDeclaration';
-import { inferComponentEmitsOption } from './inferComponentTypes';
-import { findEmitsDeclaration } from './scriptSetup';
-import type { TypeScript } from './types';
+import { isVueFileExport } from './componentDeclaration.js';
+import { inferComponentEmitsOption } from './inferComponentTypes.js';
+import { findEmitsDeclaration } from './scriptSetup.js';
+import type { TypeScript } from './types.js';
 
 /** What a component declares events by: a call signature, or a property. */
 export type DeclaredEvent =

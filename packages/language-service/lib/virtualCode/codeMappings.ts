@@ -1,6 +1,6 @@
 import { SpanMapKind, type SpanMapSegment } from '@volar/language-service';
 import { rewritePieceText } from 'muggle-string';
-import type { Code } from './embeddedDocument';
+import type { Code } from './embeddedDocument.js';
 
 /** One span map segment per piece with a marker, from the piece's text to its range. */
 export function buildMappings(chunks: Code[]): SpanMapSegment[] {

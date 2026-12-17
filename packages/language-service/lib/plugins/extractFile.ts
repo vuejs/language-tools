@@ -2,8 +2,8 @@ import type { CreateFile, LanguageServicePlugin, TextDocumentEdit, TextEdit } fr
 import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
 import type { IRTemplate, ts, TypeScript } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
-import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode';
-import { getImportScript, resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
+import { getImportScript, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 interface ActionData {
 	uri: string;
@@ -12,7 +12,7 @@ interface ActionData {
 }
 
 export function create(
-	{ collectExtractProps }: import('../requests').Requests,
+	{ collectExtractProps }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-extract-file',

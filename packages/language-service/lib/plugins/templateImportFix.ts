@@ -1,9 +1,9 @@
 import type { CodeAction, LanguageServicePlugin } from '@volar/language-service';
-import { embeddedCodeIds } from '../virtualCode';
-import { getComponentTagAt, resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { getComponentTagAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(
-	{ getImportFixes }: import('../requests').Requests,
+	{ getImportFixes }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-template-import-fix',

@@ -1,8 +1,8 @@
-import type { VueCodeMarker } from '../../types';
-import { mapped, type TsCode } from '../tsCode';
-import { identifierRE } from '../writers';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey';
-import type { TemplateCodegenOptions } from './index';
+import type { VueCodeMarker } from '../../types.js';
+import { mapped, type TsCode } from '../tsCode.js';
+import { identifierRE } from '../writers/index.js';
+import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import type { TemplateCodegenOptions } from './index.js';
 
 /** The access of a property whose name the template writes, like a tag name. */
 export function* generatePropertyAccess(

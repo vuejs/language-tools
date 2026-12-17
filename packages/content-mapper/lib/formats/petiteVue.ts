@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { setInnerLocs } from '../template/compileTemplate';
-import { forEachElementNode } from '../template/forEachTemplateNode';
-import type { VueFormat, VueFormatBlock, VueFormatResult } from '../types';
+import { setInnerLocs } from '../template/compileTemplate.js';
+import { forEachElementNode } from '../template/forEachTemplateNode.js';
+import type { VueFormat, VueFormatBlock, VueFormatResult } from '../types.js';
 
 /**
  * Treats a file as a petite-vue HTML page: `<script>` / `<style>` blocks are lifted out and the

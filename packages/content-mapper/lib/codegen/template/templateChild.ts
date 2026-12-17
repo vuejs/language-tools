@@ -1,15 +1,15 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { scriptFeatures } from '../../mappings/features';
-import { parseInterpolationNode } from '../../template/templateExpressions';
-import { endOfLine } from '../writers';
-import type { TemplateCode, TemplateCodegenContext } from './context';
-import { generateComponent, generateElement, generateFragment } from './element';
-import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
-import { generateSlotOutlet } from './slotOutlet';
-import { generateVFor } from './vFor';
-import { generateVIf } from './vIf';
-import { generateVSlot } from './vSlot';
+import { scriptFeatures } from '../../mappings/features.js';
+import { parseInterpolationNode } from '../../template/templateExpressions.js';
+import { endOfLine } from '../writers/index.js';
+import type { TemplateCode, TemplateCodegenContext } from './context.js';
+import { generateComponent, generateElement, generateFragment } from './element.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateInterpolation } from './interpolation.js';
+import { generateSlotOutlet } from './slotOutlet.js';
+import { generateVFor } from './vFor.js';
+import { generateVIf } from './vIf.js';
+import { generateVSlot } from './vSlot.js';
 
 export function* generateTemplateChild(
 	options: TemplateCodegenOptions,

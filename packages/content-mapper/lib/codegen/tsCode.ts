@@ -1,6 +1,6 @@
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../protocol';
-import type { CodePiece, CodeSource, VueCodeMarker } from '../types';
-import type { PluginSlice } from './plugin';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../protocol.js';
+import type { CodePiece, CodeSource, VueCodeMarker } from '../types.js';
+import type { PluginSlice } from './plugin.js';
 
 /**
  * The data of an empty piece bounding a range of generated code. A start carries what the range is: the span

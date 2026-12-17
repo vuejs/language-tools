@@ -1,19 +1,19 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { computed } from 'alien-signals';
-import { getScriptLang } from '../../ir/scriptAnalysis';
-import { completionFeatures, navigationFeatures, scriptFeatures } from '../../mappings/features';
-import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import { forEachElementNode } from '../../template/forEachTemplateNode';
-import type { TemplateScope } from '../../template/templateScope';
-import type { IR, IRScriptSetup, IRStyle, TextRange, TypeScript, VueCompilerOptions } from '../../types';
-import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenWriter } from '../plugin';
-import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context';
-import { generateInterpolation } from '../template/interpolation';
-import type { TsCode } from '../tsCode';
-import { asType, endOfLine, generateTypeAlias, isTsLang, typeAliasRef } from '../writers';
-import { generateStyleModuleImports, generateStyleModulesType, type StyleModuleImport } from './modules';
-import { generateStyleScopedClasses } from './scopedClassNames';
-import { generateStyleScopedClassReferences } from './scopedClassReferences';
+import { getScriptLang } from '../../ir/scriptAnalysis.js';
+import { completionFeatures, navigationFeatures, scriptFeatures } from '../../mappings/features.js';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import { forEachElementNode } from '../../template/forEachTemplateNode.js';
+import type { TemplateScope } from '../../template/templateScope.js';
+import type { IR, IRScriptSetup, IRStyle, TextRange, TypeScript, VueCompilerOptions } from '../../types.js';
+import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenWriter } from '../plugin.js';
+import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context.js';
+import { generateInterpolation } from '../template/interpolation.js';
+import type { TsCode } from '../tsCode.js';
+import { asType, endOfLine, generateTypeAlias, isTsLang, typeAliasRef } from '../writers/index.js';
+import { generateStyleModuleImports, generateStyleModulesType, type StyleModuleImport } from './modules.js';
+import { generateStyleScopedClasses } from './scopedClassNames.js';
+import { generateStyleScopedClassReferences } from './scopedClassReferences.js';
 
 export interface StyleCodegenOptions {
 	typescript: TypeScript;

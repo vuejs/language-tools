@@ -1,6 +1,6 @@
 import type { LanguageServicePlugin, LanguageServicePluginInstance, TextDocument } from '@volar/language-service';
 import { URI } from 'vscode-uri';
-import { embeddedCodeIds } from '../virtualCode';
+import { embeddedCodeIds } from '../virtualCode/index.js';
 
 export function create(): LanguageServicePlugin {
 	return {

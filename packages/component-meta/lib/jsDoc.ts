@@ -1,5 +1,5 @@
 import type { JSDoc, JSDocTag, Node } from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { Tag, TypeScript } from './types';
+import type { Tag, TypeScript } from './types.js';
 
 /**
  * The documentation that the JSDoc of `declaration` gives, as the checker gives that of a symbol.

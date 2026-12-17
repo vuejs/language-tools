@@ -1,7 +1,7 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TextRange, TypeScript, VueCompilerOptions } from '../types';
-import { getNodeText, getStartEnd, isFunctionLike, isStringLiteralLike } from '../typescript/nodes';
-import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './scriptBindings';
+import type { TextRange, TypeScript, VueCompilerOptions } from '../types.js';
+import { getNodeText, getStartEnd, isFunctionLike, isStringLiteralLike } from '../typescript/nodes.js';
+import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './scriptBindings.js';
 
 export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
 

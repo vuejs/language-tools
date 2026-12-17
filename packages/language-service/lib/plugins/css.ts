@@ -1,11 +1,11 @@
 import type { LanguageServicePlugin, LanguageServicePluginInstance, TextDocument } from '@volar/language-service';
 import { create as baseCreate, type Provide } from 'volar-service-css';
 import type * as css from 'vscode-css-languageservice';
-import { embeddedCodeIds } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(
-	{ isRenamedByTypeScript }: import('../requests').Requests,
+	{ isRenamedByTypeScript }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	const baseService = baseCreate({
 		scssDocumentSelector: ['scss', 'postcss'],

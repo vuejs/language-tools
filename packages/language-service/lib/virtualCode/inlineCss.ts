@@ -6,7 +6,7 @@ import {
 	normalizeAttributeValue,
 	scriptFeatures,
 } from '@vue/content-mapper';
-import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
+import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument.js';
 
 /** The `style` attributes of the template elements, as CSS rules. */
 export function getTemplateInlineCssDocument(ir: IR): EmbeddedDocument | undefined {

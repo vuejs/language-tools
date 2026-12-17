@@ -8,9 +8,9 @@ import {
 	type VueSource,
 } from '@vue/content-mapper';
 import { computed } from 'alien-signals';
-import { useEmbeddedCodes } from './embeddedCodes';
+import { useEmbeddedCodes } from './embeddedCodes.js';
 
-export * from './embeddedDocument';
+export * from './embeddedDocument.js';
 
 const rootLanguageIds: Record<string, string> = {
 	sfc: 'vue',

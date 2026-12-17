@@ -1,16 +1,16 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, hyphenate } from '@vue/shared';
-import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { SpanMapFeature } from '../../protocol';
-import { getModelPropName } from '../../template/elements';
-import type { CodeSource, VueCodeMarker, VueCompilerOptions } from '../../types';
-import { names } from '../names';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
-import { endOfLine, generateTypedVar, identifierRE, isTsLang, newLine } from '../writers';
-import { generateCamelized } from '../writers/camelized';
-import type { TemplateCodegenContext } from './context';
-import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
+import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
+import { SpanMapFeature } from '../../protocol.js';
+import { getModelPropName } from '../../template/elements.js';
+import type { CodeSource, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import { names } from '../names.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { generateCamelized } from '../writers/camelized.js';
+import { endOfLine, generateTypedVar, identifierRE, isTsLang, newLine } from '../writers/index.js';
+import type { TemplateCodegenContext } from './context.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateInterpolation } from './interpolation.js';
 
 const definitionOnly: VueCodeMarker = { features: SpanMapFeature.Definition };
 // The name of the key is `onFoo`, where the template writes `foo`.

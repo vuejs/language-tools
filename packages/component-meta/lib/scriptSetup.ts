@@ -6,7 +6,7 @@ import type {
 	Statement,
 	VariableDeclaration,
 } from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TypeScript } from './types';
+import type { TypeScript } from './types.js';
 
 /**
  * The variable whose type has the `default` options of the props of the script setup component of a Vue file, if any

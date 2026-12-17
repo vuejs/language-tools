@@ -1,6 +1,6 @@
-import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
-import { addDefineWithTypeTransforms } from '../script/scriptSetup';
-import type { TsCode } from '../tsCode';
+import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import { addDefineWithTypeTransforms } from '../script/scriptSetup.js';
+import type { TsCode } from '../tsCode.js';
 
 /**
  * The emits that `defineEmits` declares: its type argument, which the component checks against from Vue 3.5 unless it

@@ -1,5 +1,5 @@
 import { isFunctionLike, isStringLiteralLike, type ts, type TypeScript } from '@vue/content-mapper';
-import { type Access, callAccess, type Rule } from './rules';
+import { type Access, callAccess, type Rule } from './rules.js';
 
 export interface SignalNode {
 	pos: number;

@@ -1,13 +1,13 @@
-import { getScriptLang } from '../../ir/scriptAnalysis';
-import { navigationFeatures, scriptBlockFeatures } from '../../mappings/features';
-import { SpanMapFeature } from '../../protocol';
-import { getDefineModelPropName, type ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import type { IRScriptSetup, TextRange } from '../../types';
-import { names } from '../names';
-import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
-import { endOfLine, generateTypeAlias, generateTypedVar, isTsLang, newLine, typeAliasRef } from '../writers';
-import { generateCamelized } from '../writers/camelized';
+import { getScriptLang } from '../../ir/scriptAnalysis.js';
+import { navigationFeatures, scriptBlockFeatures } from '../../mappings/features.js';
+import { SpanMapFeature } from '../../protocol.js';
+import { getDefineModelPropName, type ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import type { IRScriptSetup, TextRange } from '../../types.js';
+import { names } from '../names.js';
+import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { generateCamelized } from '../writers/camelized.js';
+import { endOfLine, generateTypeAlias, generateTypedVar, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
 
 type DefineModel = ScriptSetupRanges['defineModel'][number];
 

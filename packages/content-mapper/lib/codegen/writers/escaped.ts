@@ -1,5 +1,5 @@
-import type { CodeSource } from '../../types';
-import { mapped, type TsCode } from '../tsCode';
+import type { CodeSource } from '../../types.js';
+import { mapped, type TsCode } from '../tsCode.js';
 
 /** The parts map only as part of the enclosing boundary. */
 export function* generateEscaped(

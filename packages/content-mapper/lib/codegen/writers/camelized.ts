@@ -1,6 +1,6 @@
 import { capitalize } from '@vue/shared';
-import type { CodeSource, VueCodeMarker } from '../../types';
-import { Boundary, mapped, type TsCode } from '../tsCode';
+import type { CodeSource, VueCodeMarker } from '../../types.js';
+import { Boundary, mapped, type TsCode } from '../tsCode.js';
 
 /** Without features, the parts map only as part of the enclosing boundary. */
 export function* generateCamelized(

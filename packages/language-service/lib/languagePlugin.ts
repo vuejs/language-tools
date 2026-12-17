@@ -1,6 +1,6 @@
 import type { LanguagePlugin } from '@volar/language-service';
 import { createIRPipeline, type TypeScript, type VueCompilerOptions } from '@vue/content-mapper';
-import { getRootLanguageId, VueVirtualCode } from './virtualCode';
+import { getRootLanguageId, VueVirtualCode } from './virtualCode/index.js';
 
 export function createVueLanguagePlugin<T>(
 	ts: TypeScript,

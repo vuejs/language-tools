@@ -1,13 +1,13 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { scriptFeatures } from '../../mappings/features';
-import type { TemplateExpression, TemplateReference } from '../../template/templateScope';
-import { codeToString } from '../../types';
-import type { TsPiece } from '../tsCode';
-import { newLine } from '../writers';
-import type { TemplateCode, TemplateCodegenContext } from './context';
-import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
-import { generateTemplateChild } from './templateChild';
+import { scriptFeatures } from '../../mappings/features.js';
+import type { TemplateExpression, TemplateReference } from '../../template/templateScope.js';
+import { codeToString } from '../../types.js';
+import type { TsPiece } from '../tsCode.js';
+import { newLine } from '../writers/index.js';
+import type { TemplateCode, TemplateCodegenContext } from './context.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateInterpolation } from './interpolation.js';
+import { generateTemplateChild } from './templateChild.js';
 
 export function* generateVIf(
 	options: TemplateCodegenOptions,

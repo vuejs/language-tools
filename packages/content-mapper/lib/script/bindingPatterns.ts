@@ -1,6 +1,6 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TypeScript } from '../types';
-import { getNodeText, getStartEnd } from '../typescript/nodes';
+import type { TypeScript } from '../types.js';
+import { getNodeText, getStartEnd } from '../typescript/nodes.js';
 
 export function collectBindingNames(
 	ts: TypeScript,

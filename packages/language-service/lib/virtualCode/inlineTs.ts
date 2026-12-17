@@ -8,7 +8,7 @@ import {
 	type TypeScript,
 } from '@vue/content-mapper';
 import { getTypeScriptAST } from '@vue/content-mapper/lib/typescript/typescriptAST';
-import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument';
+import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument.js';
 
 const formatBrackets = {
 	normal: ['`${', '}`;'] as [string, string],

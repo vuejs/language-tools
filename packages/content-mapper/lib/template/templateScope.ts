@@ -1,27 +1,27 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { hyphenateTag } from '../names';
-import { collectBindingNames } from '../script/bindingPatterns';
-import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types';
-import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes';
-import { getTypeScriptASTs } from '../typescript/typescriptAST';
+import { hyphenateTag } from '../names.js';
+import { collectBindingNames } from '../script/bindingPatterns.js';
+import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
+import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
+import { getTypeScriptASTs } from '../typescript/typescriptAST.js';
 import {
 	type ExpressionScope,
 	forEachDeclarations,
 	isLiteralWhitelisted,
 	shouldIdentifierSkipped,
-} from './bindingReferences';
+} from './bindingReferences.js';
 import {
 	getComponentIsBinding,
 	getDynamicArgExpression,
 	getModelPropName,
 	getTemplateRef,
 	normalizeAttributeValue,
-} from './elements';
-import { getWrittenTagOffsets } from './elementTag';
-import { type ExpressionRepair, repairExpression } from './expressionRepair';
-import { forEachElementNode } from './forEachTemplateNode';
+} from './elements.js';
+import { getWrittenTagOffsets } from './elementTag.js';
+import { type ExpressionRepair, repairExpression } from './expressionRepair.js';
+import { forEachElementNode } from './forEachTemplateNode.js';
 import {
 	getHandlerForm,
 	getVForAliasesCode,
@@ -30,7 +30,7 @@ import {
 	parseVForNode,
 	readVForAliases,
 	type VForAliases,
-} from './templateExpressions';
+} from './templateExpressions.js';
 
 export interface InlayHintInfo {
 	blockName: string;

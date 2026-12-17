@@ -17,8 +17,8 @@ import type {
 	TypeScript,
 	VueFormatBlock,
 	VueFormatResult,
-} from '../types';
-import { computedArray, reactiveArray } from './signals';
+} from '../types.js';
+import { computedArray, reactiveArray } from './signals.js';
 
 export function useIR(
 	ts: TypeScript,

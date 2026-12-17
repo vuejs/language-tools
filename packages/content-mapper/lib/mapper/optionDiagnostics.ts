@@ -1,5 +1,5 @@
-import { getDefaultCompilerOptions } from '../options/compilerOptions';
-import type { OptionDiagnostic } from '../protocol';
+import { getDefaultCompilerOptions } from '../options/compilerOptions.js';
+import type { OptionDiagnostic } from '../protocol.js';
 
 /**
  * Stable codes for the diagnostics reported through `optionDiagnostics`. The host renders them against

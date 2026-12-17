@@ -1,7 +1,7 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
 import { forEachElementNode, getTemplateRef } from '@vue/content-mapper';
-import { embeddedCodeIds } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(): LanguageServicePlugin {
 	return {

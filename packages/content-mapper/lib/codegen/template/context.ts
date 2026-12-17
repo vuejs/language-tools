@@ -1,15 +1,15 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { completionFeatures } from '../../mappings/features';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol';
+import { completionFeatures } from '../../mappings/features.js';
+import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol.js';
 import {
 	directiveCommentRE,
 	type TemplateBlockScope,
 	type TemplateBlockScopeOwner,
 	type TemplateScope,
-} from '../../template/templateScope';
-import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types';
-import { names } from '../names';
-import { isSlice } from '../plugin';
+} from '../../template/templateScope.js';
+import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types.js';
+import { names } from '../names.js';
+import { isSlice } from '../plugin.js';
 import {
 	Boundary,
 	isSynthesizedIgnore,
@@ -18,8 +18,8 @@ import {
 	synthesizedIgnore,
 	type TsCode,
 	type TsPiece,
-} from '../tsCode';
-import { asType, endOfLine, isTsLang, newLine, typeAliasRef } from '../writers';
+} from '../tsCode.js';
+import { asType, endOfLine, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 

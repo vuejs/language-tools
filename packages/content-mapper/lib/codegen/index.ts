@@ -1,31 +1,31 @@
 import { computed } from 'alien-signals';
-import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis';
-import type { VueSource } from '../ir/vueSource';
-import { endsWithComma, parseTypeParameters } from '../script/typeParameters';
-import type { IR, TypeScript } from '../types';
-import { attribute, type FilePlugin, getPluginOfError, mergeSlots } from './filePlugin';
-import { createPluginNames, names } from './names';
+import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis.js';
+import type { VueSource } from '../ir/vueSource.js';
+import { endsWithComma, parseTypeParameters } from '../script/typeParameters.js';
+import type { IR, TypeScript } from '../types.js';
+import { attribute, type FilePlugin, getPluginOfError, mergeSlots } from './filePlugin.js';
+import { createPluginNames, names } from './names.js';
 import {
 	type CodegenPlugin,
 	recordEdits,
 	rewriteScripts,
 	type VueCodegenFile,
 	type VueCodegenTemplate,
-} from './plugin';
-import { createEmitsPlugin } from './plugins/emits';
-import { createInheritedAttrsPlugin } from './plugins/inheritedAttrs';
-import { createModelPlugin } from './plugins/model';
-import { createPropsPlugin } from './plugins/props';
-import { createRefsPlugin } from './plugins/refs';
-import { createRootElPlugin } from './plugins/rootEl';
-import { createSlotsPlugin } from './plugins/slots';
-import { generateScript } from './script';
-import { isGenericSetup } from './script/scriptSetup';
-import { getSelfMark } from './selfMark';
-import { createStylePlugin } from './style';
-import { generateTemplate } from './template';
-import type { TsPiece } from './tsCode';
-import { typeAliasRef } from './writers';
+} from './plugin.js';
+import { createEmitsPlugin } from './plugins/emits.js';
+import { createInheritedAttrsPlugin } from './plugins/inheritedAttrs.js';
+import { createModelPlugin } from './plugins/model.js';
+import { createPropsPlugin } from './plugins/props.js';
+import { createRefsPlugin } from './plugins/refs.js';
+import { createRootElPlugin } from './plugins/rootEl.js';
+import { createSlotsPlugin } from './plugins/slots.js';
+import { generateScript } from './script/index.js';
+import { isGenericSetup } from './script/scriptSetup.js';
+import { getSelfMark } from './selfMark.js';
+import { createStylePlugin } from './style/index.js';
+import { generateTemplate } from './template/index.js';
+import type { TsPiece } from './tsCode.js';
+import { typeAliasRef } from './writers/index.js';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
 export interface ServiceScript {

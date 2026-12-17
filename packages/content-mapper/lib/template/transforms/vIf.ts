@@ -11,7 +11,7 @@ import {
 	type SimpleExpressionNode,
 	traverseNode,
 } from '@vue/compiler-dom';
-import { cloneLoc, createStructuralDirectiveTransform } from './structuralDirective';
+import { cloneLoc, createStructuralDirectiveTransform } from './structuralDirective.js';
 
 export const transformIf = createStructuralDirectiveTransform(
 	/^(?:if|else-if|else)$/,

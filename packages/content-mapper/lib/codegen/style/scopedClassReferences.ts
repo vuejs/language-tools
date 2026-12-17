@@ -1,13 +1,13 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { completionFeatures, navigationFeatures } from '../../mappings/features';
-import type { SpanMapKind } from '../../protocol';
-import { forEachStyleScopedClassReference } from '../../style/scopedClassReferences';
-import type { TemplateScope } from '../../template/templateScope';
-import type { IRBlock, TypeScript } from '../../types';
-import { names } from '../names';
-import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
-import { endOfLine, typeAliasRef } from '../writers';
-import { generateEscaped } from '../writers/escaped';
+import { completionFeatures, navigationFeatures } from '../../mappings/features.js';
+import type { SpanMapKind } from '../../protocol.js';
+import { forEachStyleScopedClassReference } from '../../style/scopedClassReferences.js';
+import type { TemplateScope } from '../../template/templateScope.js';
+import type { IRBlock, TypeScript } from '../../types.js';
+import { names } from '../names.js';
+import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { generateEscaped } from '../writers/escaped.js';
+import { endOfLine, typeAliasRef } from '../writers/index.js';
 
 const classNameEscapeRE = /([\\'])/;
 

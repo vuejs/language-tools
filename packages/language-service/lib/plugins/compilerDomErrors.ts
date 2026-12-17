@@ -1,6 +1,6 @@
 import type { Diagnostic, DiagnosticSeverity, LanguageServicePlugin } from '@volar/language-service';
-import { embeddedCodeIds } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(): LanguageServicePlugin {
 	return {

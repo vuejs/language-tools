@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { RetainedSourceFile } from 'typescript/sync' with { 'resolution-mode': 'import' };
-import type { TypeScript } from '../types';
+import type { TypeScript } from '../types.js';
 
 const loaded = new Map<string | undefined, TypeScript>();
 

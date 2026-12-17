@@ -1,5 +1,5 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TypeScript } from '../types';
+import type { TypeScript } from '../types.js';
 
 /** A type parameter of a component. */
 export interface TypeParameter {

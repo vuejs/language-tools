@@ -1,9 +1,9 @@
 import { posix as path } from 'path-browserify';
 import type { Project } from 'typescript/async' with { 'resolution-mode': 'import' };
-import { getComponentMeta, getExportNames } from './lib/componentMeta';
+import { getComponentMeta, getExportNames } from './lib/componentMeta.js';
 
 export { getComponentMeta, getExportNames };
-export * from './lib/types';
+export * from './lib/types.js';
 
 /**
  * Runs the TypeScript 7 API in a child process for the project of `tsconfig`. Every query reads the files from disk

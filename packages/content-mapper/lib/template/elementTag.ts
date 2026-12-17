@@ -1,5 +1,5 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import type { IRTemplate } from '../types';
+import type { IRTemplate } from '../types.js';
 
 // as the parser reads an end tag: its name may follow whitespace and runs to a whitespace or `>`, so `</div/>` names
 // `div/`

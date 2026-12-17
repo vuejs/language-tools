@@ -3,7 +3,7 @@ import type { VueVirtualCode } from '@vue/language-service';
 import { camelize, hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
 import type { TypeScript } from 'vue-component-meta';
-import { getNodeAt, toCheckedPositions } from './checkerQueries';
+import { getNodeAt, toCheckedPositions } from './checkerQueries.js';
 
 type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).Node;
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;

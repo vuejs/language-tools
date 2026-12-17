@@ -1,5 +1,5 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { IRBlock, TypeScript } from '../types';
+import type { IRBlock, TypeScript } from '../types.js';
 
 const cacheMaps = new WeakMap<IRBlock, [content: string, Map<string, [ts.SourceFile, usages: number]>]>();
 

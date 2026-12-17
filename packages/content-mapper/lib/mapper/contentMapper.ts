@@ -1,11 +1,11 @@
 import { computed } from 'alien-signals';
 import { createHash } from 'node:crypto';
 import * as path from 'node:path';
-import { generateAfterFailure, useServiceScript } from '../codegen';
-import { type CodegenPlugin, loadCodegenPlugins } from '../codegen/plugin';
-import { createIRPipeline } from '../ir/irPipeline';
-import { createVueSource, type VueSource } from '../ir/vueSource';
-import { readFileIfExists } from '../options/readFileIfExists';
+import { generateAfterFailure, useServiceScript } from '../codegen/index.js';
+import { type CodegenPlugin, loadCodegenPlugins } from '../codegen/plugin.js';
+import { createIRPipeline } from '../ir/irPipeline.js';
+import { createVueSource, type VueSource } from '../ir/vueSource.js';
+import { readFileIfExists } from '../options/readFileIfExists.js';
 import type {
 	OpenProjectParams,
 	OpenProjectResult,
@@ -13,12 +13,12 @@ import type {
 	TransformDiagnostic,
 	TransformParams,
 	TransformResult,
-} from '../protocol';
-import { toTransformResult } from '../result/transformResult';
-import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types';
-import { loadTypeScript, resolveTypeScriptPackageJson } from '../typescript/loadTypeScript';
-import { getProjectDirectory, resolveMapperOptions } from './mapperOptions';
-import { failedGenerationCode, OptionDiagnosticCode } from './optionDiagnostics';
+} from '../protocol.js';
+import { toTransformResult } from '../result/transformResult.js';
+import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types.js';
+import { loadTypeScript, resolveTypeScriptPackageJson } from '../typescript/loadTypeScript.js';
+import { getProjectDirectory, resolveMapperOptions } from './mapperOptions.js';
+import { failedGenerationCode, OptionDiagnosticCode } from './optionDiagnostics.js';
 
 interface ProjectConfiguration {
 	ts: TypeScript;

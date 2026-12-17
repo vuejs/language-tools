@@ -2,18 +2,18 @@ import type { Node, ObjectLiteralElementLike, PropertyAssignment } from 'typescr
 	'resolution-mode': 'import',
 };
 import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
-import { getComponentExpression, isVueFileExport, resolveComponentDeclaration } from './componentDeclaration';
-import { getDeclaredEvents, getEventNames } from './declaredEvents';
+import { getComponentExpression, isVueFileExport, resolveComponentDeclaration } from './componentDeclaration.js';
+import { getDeclaredEvents, getEventNames } from './declaredEvents.js';
 import {
 	inferComponentEmit,
 	inferComponentExposed,
 	inferComponentProps,
 	inferComponentSlots,
-} from './inferComponentTypes';
-import { getDeclarationDocs } from './jsDoc';
-import { findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup';
-import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types';
-import { createTypeTable, toDeclarations } from './typeTable';
+} from './inferComponentTypes.js';
+import { getDeclarationDocs } from './jsDoc.js';
+import { findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup.js';
+import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types.js';
+import { createTypeTable, toDeclarations } from './typeTable.js';
 
 const vnodeEventRE = /^onVnode[A-Z]/;
 const publicPropsInterfaces = new Set([

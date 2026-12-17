@@ -1,5 +1,5 @@
 import { completionFeatures, type IR, type IRBlock, SpanMapFeature } from '@vue/content-mapper';
-import { embeddedCodeIds, type EmbeddedDocument, structureFeatures } from './embeddedDocument';
+import { embeddedCodeIds, type EmbeddedDocument, structureFeatures } from './embeddedDocument.js';
 
 /**
  * Each script block verbatim, for its outline, its formatting and the define assignment suggestions, whichever

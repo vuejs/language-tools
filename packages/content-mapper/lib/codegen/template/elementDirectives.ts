@@ -1,16 +1,16 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, isBuiltInDirective } from '@vue/shared';
-import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { names } from '../names';
-import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
-import { asType, endOfLine, identifierRE, newLine } from '../writers';
-import { generateCamelized } from '../writers/camelized';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey';
-import type { TemplateCodegenContext } from './context';
-import { generatePropExp } from './elementProps';
-import type { TemplateCodegenOptions } from './index';
-import { generateIdentifier, generateInterpolation } from './interpolation';
-import { generateObjectProperty } from './objectProperty';
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
+import { names } from '../names.js';
+import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { generateCamelized } from '../writers/camelized.js';
+import { asType, endOfLine, identifierRE, newLine } from '../writers/index.js';
+import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import type { TemplateCodegenContext } from './context.js';
+import { generatePropExp } from './elementProps.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateIdentifier, generateInterpolation } from './interpolation.js';
+import { generateObjectProperty } from './objectProperty.js';
 
 export function* generateElementDirectives(
 	options: TemplateCodegenOptions,

@@ -13,32 +13,32 @@ export type {
 	VueCodegenTemplate,
 	VueCodegenWriter,
 	VueCodegenWriters,
-} from './lib/codegen/plugin';
-export * from './lib/protocol';
+} from './lib/codegen/plugin.js';
+export * from './lib/protocol.js';
 
-export * from './lib/formats/parseSfc';
-export * from './lib/ir/irPipeline';
-export * from './lib/ir/vueSource';
+export * from './lib/formats/parseSfc.js';
+export * from './lib/ir/irPipeline.js';
+export * from './lib/ir/vueSource.js';
 export {
 	allFeatures,
 	completionFeatures,
 	navigationFeatures,
 	scriptFeatures,
 	semanticFeatures,
-} from './lib/mappings/features';
-export * from './lib/mappings/resolveCodeOffsets';
-export * from './lib/names';
-export * from './lib/options/compilerOptions';
-export * from './lib/script/bindingPatterns';
-export * from './lib/script/scriptRanges';
-export * from './lib/script/scriptSetupRanges';
-export * from './lib/style/scopedClassReferences';
-export * from './lib/template/compileTemplate';
-export * from './lib/template/elements';
-export * from './lib/template/forEachTemplateNode';
-export * from './lib/template/templateExpressions';
-export * from './lib/template/templateScope';
-export * from './lib/types';
-export * from './lib/typescript/nodes';
+} from './lib/mappings/features.js';
+export * from './lib/mappings/resolveCodeOffsets.js';
+export * from './lib/names.js';
+export * from './lib/options/compilerOptions.js';
+export * from './lib/script/bindingPatterns.js';
+export * from './lib/script/scriptRanges.js';
+export * from './lib/script/scriptSetupRanges.js';
+export * from './lib/style/scopedClassReferences.js';
+export * from './lib/template/compileTemplate.js';
+export * from './lib/template/elements.js';
+export * from './lib/template/forEachTemplateNode.js';
+export * from './lib/template/templateExpressions.js';
+export * from './lib/template/templateScope.js';
+export * from './lib/types.js';
+export * from './lib/typescript/nodes.js';
 
-export { createScriptAnalysis, getScriptLang, type ScriptAnalysis } from './lib/ir/scriptAnalysis';
+export { createScriptAnalysis, getScriptLang, type ScriptAnalysis } from './lib/ir/scriptAnalysis.js';

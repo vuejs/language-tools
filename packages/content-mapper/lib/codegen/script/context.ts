@@ -1,5 +1,5 @@
-import type { ScriptCodegenOptions } from './index';
-import { getLocalTypesGenerator } from './localTypes';
+import type { ScriptCodegenOptions } from './index.js';
+import { getLocalTypesGenerator } from './localTypes.js';
 
 export type ScriptCodegenContext = ReturnType<typeof createScriptCodegenContext>;
 

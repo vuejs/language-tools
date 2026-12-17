@@ -8,10 +8,10 @@ import {
 	type RootNode,
 	transform,
 } from '@vue/compiler-dom';
-import { transformElement } from './transforms/transformElement';
-import { transformText } from './transforms/transformText';
-import { transformFor } from './transforms/vFor';
-import { transformIf } from './transforms/vIf';
+import { transformElement } from './transforms/transformElement.js';
+import { transformText } from './transforms/transformText.js';
+import { transformFor } from './transforms/vFor.js';
+import { transformIf } from './transforms/vIf.js';
 
 export function compileTemplate(source: string, options: CompilerOptions) {
 	const resolvedOptions = resolveOptions(options);

@@ -1,17 +1,17 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { SpanMapKind } from '../../protocol';
-import { normalizeAttributeValue } from '../../template/elements';
-import { getWrittenTagOffsets } from '../../template/elementTag';
-import { names } from '../names';
-import { Boundary, mapped, type TsCode } from '../tsCode';
-import { endOfLine, identifierRE, newLine } from '../writers';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey';
-import type { TemplateCode, TemplateCodegenContext } from './context';
-import { generateElementProps, generatePropExp } from './elementProps';
-import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
-import { generateTemplateChild } from './templateChild';
+import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
+import { SpanMapKind } from '../../protocol.js';
+import { normalizeAttributeValue } from '../../template/elements.js';
+import { getWrittenTagOffsets } from '../../template/elementTag.js';
+import { names } from '../names.js';
+import { Boundary, mapped, type TsCode } from '../tsCode.js';
+import { endOfLine, identifierRE, newLine } from '../writers/index.js';
+import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import type { TemplateCode, TemplateCodegenContext } from './context.js';
+import { generateElementProps, generatePropExp } from './elementProps.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateInterpolation } from './interpolation.js';
+import { generateTemplateChild } from './templateChild.js';
 
 /** The slots of the slot outlets of the template. */
 export interface SlotOutletSlots {

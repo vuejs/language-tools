@@ -2,13 +2,13 @@ import type { InsertTextFormat, LanguageServicePlugin, TextEdit } from '@volar/l
 import type { TypeScript } from '@vue/content-mapper';
 import { hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
-import { getTagNameCasing, TagNameCasing } from '../nameCasing';
-import { embeddedCodeIds } from '../virtualCode';
-import { getWrittenScript, placeScriptImportEdits, resolveEmbeddedCode } from '../virtualCodeQueries';
-import { createAddComponentToOptionEdit } from './extractFile';
+import { getTagNameCasing, TagNameCasing } from '../nameCasing.js';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { getWrittenScript, placeScriptImportEdits, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { createAddComponentToOptionEdit } from './extractFile.js';
 
 export function create(
-	{ getDefaultImportEdits }: import('../requests').Requests,
+	{ getDefaultImportEdits }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-document-drop',

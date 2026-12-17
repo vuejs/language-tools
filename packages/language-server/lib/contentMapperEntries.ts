@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { ContentMapperEntry } from './typescriptProject';
+import type { ContentMapperEntry } from './typescriptProject.js';
 
 type API = import('typescript/async', { with: { 'resolution-mode': 'import' }}).API<true>;
 type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;

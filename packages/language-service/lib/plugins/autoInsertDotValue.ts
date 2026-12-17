@@ -1,9 +1,9 @@
 import type { LanguageServicePlugin, TextDocument } from '@volar/language-service';
 import { hyphenateAttr, type ts, type TypeScript } from '@vue/content-mapper';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(
-	{ isRefAtPosition }: import('../requests').Requests,
+	{ isRefAtPosition }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-autoinsert-dotvalue',

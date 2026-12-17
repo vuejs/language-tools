@@ -2,16 +2,16 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import { computed } from 'alien-signals';
 import * as path from 'path-browserify';
-import { getAssetKeys, getBaseNameWithoutExtension, getFileComponentName, normalizeComponentName } from '../names';
-import { parseVueCompilerOptions } from '../options/commentOptions';
-import { CompilerOptionsResolver } from '../options/compilerOptions';
-import { BindingFlag } from '../script/scriptBindings';
-import { parseScriptRanges } from '../script/scriptRanges';
-import { parseScriptSetupRanges } from '../script/scriptSetupRanges';
-import { forEachElementNode } from '../template/forEachTemplateNode';
-import { collectTemplateScope, type InlayHintInfo } from '../template/templateScope';
-import type { IR, TypeScript, VueCompilerOptions } from '../types';
-import { computedSet } from './signals';
+import { getAssetKeys, getBaseNameWithoutExtension, getFileComponentName, normalizeComponentName } from '../names.js';
+import { parseVueCompilerOptions } from '../options/commentOptions.js';
+import { CompilerOptionsResolver } from '../options/compilerOptions.js';
+import { BindingFlag } from '../script/scriptBindings.js';
+import { parseScriptRanges } from '../script/scriptRanges.js';
+import { parseScriptSetupRanges } from '../script/scriptSetupRanges.js';
+import { forEachElementNode } from '../template/forEachTemplateNode.js';
+import { collectTemplateScope, type InlayHintInfo } from '../template/templateScope.js';
+import type { IR, TypeScript, VueCompilerOptions } from '../types.js';
+import { computedSet } from './signals.js';
 
 const validLangs = new Set(['js', 'jsx', 'ts', 'tsx']);
 

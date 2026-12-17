@@ -1,5 +1,5 @@
-import { createContentMapper } from './contentMapper';
-import { toOptionDiagnostics } from './optionDiagnostics';
+import { createContentMapper } from './contentMapper.js';
+import { toOptionDiagnostics } from './optionDiagnostics.js';
 
 /** The `.vue` content mapper: Vue single-file components, registered for `.vue` by the host. */
 export const vueContentMapper = createContentMapper({

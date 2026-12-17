@@ -1,5 +1,5 @@
-import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '../../types';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
+import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 
 export const newLine = `\n`;
 export const endOfLine = `;${newLine}`;

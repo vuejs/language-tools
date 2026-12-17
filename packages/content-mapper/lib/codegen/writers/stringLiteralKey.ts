@@ -1,6 +1,6 @@
-import type { CodeSource, VueCodeMarker } from '../../types';
-import { Boundary, mapped, type TsCode } from '../tsCode';
-import { identifierRE } from './index';
+import type { CodeSource, VueCodeMarker } from '../../types.js';
+import { Boundary, mapped, type TsCode } from '../tsCode.js';
+import { identifierRE } from './index.js';
 
 /** `code` at `offset` of `source` as the key of an object type or literal: as it is if an identifier, else quoted. */
 export function* generatePropertyKey(

@@ -1,19 +1,19 @@
 import * as path from 'path-browserify';
-import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
-import { SpanMapFeature } from '../../protocol';
-import type { ScriptRanges } from '../../script/scriptRanges';
-import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import type { TypeParameter } from '../../script/typeParameters';
-import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
-import { getDefaultTypesRoot } from '../../typesRoot';
-import { names } from '../names';
-import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin';
-import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite';
-import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { asType, endOfLine, generateTypeAlias, isTsLang, newLine, typeAliasRef } from '../writers';
-import { type ComponentSlots, isVaporComponent } from './component';
-import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
-import { generateLocalHelpers } from './localHelpers';
+import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
+import { SpanMapFeature } from '../../protocol.js';
+import type { ScriptRanges } from '../../script/scriptRanges.js';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import type { TypeParameter } from '../../script/typeParameters.js';
+import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, TextRange, VueCompilerOptions } from '../../types.js';
+import { getDefaultTypesRoot } from '../../typesRoot.js';
+import { names } from '../names.js';
+import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
+import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
+import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
+import { asType, endOfLine, generateTypeAlias, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
+import { type ComponentSlots, isVaporComponent } from './component.js';
+import { createScriptCodegenContext, type ScriptCodegenContext } from './context.js';
+import { generateLocalHelpers } from './localHelpers.js';
 import {
 	createScriptSetupCopies,
 	generateGeneric,
@@ -22,8 +22,8 @@ import {
 	getSlotsType,
 	isGeneric,
 	type ScriptSetupSlots,
-} from './scriptSetup';
-import { generateTemplate, type TemplateFunctionSlots } from './template';
+} from './scriptSetup.js';
+import { generateTemplate, type TemplateFunctionSlots } from './template.js';
 
 export interface ScriptCodegenOptions {
 	vueCompilerOptions: VueCompilerOptions;

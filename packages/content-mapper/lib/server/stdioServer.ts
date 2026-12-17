@@ -1,4 +1,4 @@
-import type { ContentMapper } from '../mapper/contentMapper';
+import type { ContentMapper } from '../mapper/contentMapper.js';
 import type {
 	CloseProjectParams,
 	InitializeParams,
@@ -7,8 +7,8 @@ import type {
 	PositionEncoding,
 	TransformParams,
 	TransformResult,
-} from '../protocol';
-import { getUnusedExpectErrorMessage } from '../result/unusedExpectErrorMessages';
+} from '../protocol.js';
+import { getUnusedExpectErrorMessage } from '../result/unusedExpectErrorMessages.js';
 
 interface RequestMessage {
 	jsonrpc: '2.0';

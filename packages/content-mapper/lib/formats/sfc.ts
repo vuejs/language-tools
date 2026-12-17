@@ -1,6 +1,6 @@
-import { keepsTokenEnd } from '../template/tokenEnd';
-import type { IRAttr, VueFormat, VueFormatBlock, VueFormatResult } from '../types';
-import { parse, templateTokenInsides, type TokenInside } from './parseSfc';
+import { keepsTokenEnd } from '../template/tokenEnd.js';
+import type { IRAttr, VueFormat, VueFormatBlock, VueFormatResult } from '../types.js';
+import { parse, templateTokenInsides, type TokenInside } from './parseSfc.js';
 
 // the blocks of a file that parses with errors may not be where an edit would put them
 const parsedWithErrors = new WeakSet<VueFormatResult>();

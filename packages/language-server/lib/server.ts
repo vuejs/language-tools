@@ -1,6 +1,6 @@
 import type { IScriptSnapshot, LanguagePlugin, LanguageServer, MessageActionItem } from '@volar/language-server';
-import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
-import { createConnection, createServer, LSPErrorCodes, ResponseError } from '@volar/language-server/node';
+import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject.js';
+import { createConnection, createServer, LSPErrorCodes, ResponseError } from '@volar/language-server/node.js';
 import {
 	getComponentIsBinding,
 	type RawVueCompilerOptions,
@@ -22,10 +22,10 @@ import { placeScriptImportEdits } from '@vue/language-service/lib/virtualCodeQue
 import { camelize, capitalize } from '@vue/shared';
 import * as path from 'node:path';
 import { URI } from 'vscode-uri';
-import { getElementAt, getTagNameOffset } from './checkerQueries';
-import { createReactivityAnalyzer, getInterpolationRanges, type ReactivityAnalysisParams } from './reactivity';
-import type { Position, RenameChanges } from './renameShorthands';
-import { createScriptFormatter } from './scriptFormatter';
+import { getElementAt, getTagNameOffset } from './checkerQueries.js';
+import { createReactivityAnalyzer, getInterpolationRanges, type ReactivityAnalysisParams } from './reactivity/index.js';
+import type { Position, RenameChanges } from './renameShorthands.js';
+import { createScriptFormatter } from './scriptFormatter.js';
 import {
 	connectTypeScriptProjectResolver,
 	type ContentMapperEntry,
@@ -33,7 +33,7 @@ import {
 	getComponentModuleExtensions,
 	type TypeScriptProject,
 	type TypeScriptProjectResolver,
-} from './typescriptProject';
+} from './typescriptProject.js';
 
 const moduleSpecifierRE = /\bfrom\s*(['"])(.+?)\1/;
 

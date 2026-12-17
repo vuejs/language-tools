@@ -1,7 +1,7 @@
-import { names } from '../names';
-import type { TsPiece } from '../tsCode';
-import { newLine } from '../writers';
-import { helpers } from './helpers';
+import { names } from '../names.js';
+import type { TsPiece } from '../tsCode.js';
+import { newLine } from '../writers/index.js';
+import { helpers } from './helpers.js';
 
 const referenceRE = new RegExp(`\\b${names.helpers}\\.(\\w+)`, 'g');
 

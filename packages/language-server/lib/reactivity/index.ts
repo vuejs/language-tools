@@ -6,11 +6,11 @@ import {
 	type TypeScript,
 } from '@vue/content-mapper';
 import type { VueVirtualCode } from '@vue/language-service';
-import { type AnalysisContext, analyze, type ReactivityAnalysisResult, type SameFileSymbols } from './analyze';
-import { vueRules } from './rules';
-import { collectAccesses, collectSignals } from './signals';
+import { type AnalysisContext, analyze, type ReactivityAnalysisResult, type SameFileSymbols } from './analyze.js';
+import { vueRules } from './rules.js';
+import { collectAccesses, collectSignals } from './signals.js';
 
-export type { ReactivityAnalysisResult } from './analyze';
+export type { ReactivityAnalysisResult } from './analyze.js';
 
 export interface ReactivityAnalysisParams {
 	textDocument: { uri: string };

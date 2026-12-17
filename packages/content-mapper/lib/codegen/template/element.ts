@@ -1,32 +1,40 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
-import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { getAssetKeys, hyphenateTag } from '../../names';
-import { SpanMapKind } from '../../protocol';
-import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements';
-import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag';
-import { codeToString } from '../../types';
-import { names } from '../names';
-import { generateExportDeclareEqual } from '../script';
-import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode';
-import { asType, asTypeCode, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../writers';
-import { generateCamelized } from '../writers/camelized';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey';
-import type { TemplateCode, TemplateCodegenContext } from './context';
-import { generateElementDirectives } from './elementDirectives';
-import { generateElementEvents } from './elementEvents';
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
+import { getAssetKeys, hyphenateTag } from '../../names.js';
+import { SpanMapKind } from '../../protocol.js';
+import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements.js';
+import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag.js';
+import { codeToString } from '../../types.js';
+import { names } from '../names.js';
+import { generateExportDeclareEqual } from '../script/index.js';
+import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
+import { generateCamelized } from '../writers/camelized.js';
+import {
+	asType,
+	asTypeCode,
+	endOfLine,
+	generateTypedVar,
+	identifierRE,
+	newLine,
+	typeAliasRef,
+} from '../writers/index.js';
+import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import type { TemplateCode, TemplateCodegenContext } from './context.js';
+import { generateElementDirectives } from './elementDirectives.js';
+import { generateElementEvents } from './elementEvents.js';
 import {
 	type FailedPropExpressions,
 	generateElementProps,
 	generateHyphenatedPropReferences,
 	generateOtherForms,
 	getWrittenNameForms,
-} from './elementProps';
-import type { TemplateCodegenOptions } from './index';
-import { generateIdentifier, generateInterpolation } from './interpolation';
-import { generatePropertyAccess } from './propertyAccess';
-import { generateTemplateChild } from './templateChild';
-import { generateVSlot } from './vSlot';
+} from './elementProps.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateIdentifier, generateInterpolation } from './interpolation.js';
+import { generatePropertyAccess } from './propertyAccess.js';
+import { generateTemplateChild } from './templateChild.js';
+import { generateVSlot } from './vSlot.js';
 
 /** The slots of the code of the elements of the template. */
 export interface ElementSlots {

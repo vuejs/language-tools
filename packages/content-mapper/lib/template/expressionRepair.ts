@@ -1,5 +1,5 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TypeScript } from '../types';
+import type { TypeScript } from '../types.js';
 
 /**
  * How the code of an expression that does not parse is written so that it parses and stays inside the code around it:

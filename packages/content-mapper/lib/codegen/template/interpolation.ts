@@ -1,12 +1,12 @@
 import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
-import { completionFeatures } from '../../mappings/features';
-import { SpanMapFeature, SpanMapKind } from '../../protocol';
-import type { TemplateReference } from '../../template/templateScope';
-import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types';
-import { names } from '../names';
-import { Boundary, mapped, type TsCode, type TsCodeData, type TsPiece } from '../tsCode';
-import { asType, getRefBrandArgument, isTsLang } from '../writers';
-import type { TemplateCodegenContext } from './context';
+import { completionFeatures } from '../../mappings/features.js';
+import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
+import type { TemplateReference } from '../../template/templateScope.js';
+import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import { names } from '../names.js';
+import { Boundary, mapped, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
+import { asType, getRefBrandArgument, isTsLang } from '../writers/index.js';
+import type { TemplateCodegenContext } from './context.js';
 
 /**
  * The code of the expression `code` at `start` of `block`: a rewrite of `code` that replaces its references with their

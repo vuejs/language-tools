@@ -3,8 +3,8 @@ import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, type IR, type IRTemplate } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
 import { URI } from 'vscode-uri';
-import type { TextEdit } from './requests';
-import type { VueVirtualCode } from './virtualCode';
+import type { TextEdit } from './requests.js';
+import type { VueVirtualCode } from './virtualCode/index.js';
 
 /**
  * Places the TypeScript import edits for an SFC whose script has no content: the position TypeScript

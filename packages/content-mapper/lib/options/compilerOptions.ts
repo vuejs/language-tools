@@ -1,9 +1,15 @@
 import { camelize } from '@vue/shared';
 import { posix as path } from 'path-browserify';
 import picomatch from 'picomatch';
-import { hyphenateTag } from '../names';
-import type { RawPlugin, RawVueCompilerOptions, ResolvedVuePlugin, VueCompilerOptions, VuePluginError } from '../types';
-import { resolvePluginMacros } from './plugins';
+import { hyphenateTag } from '../names.js';
+import type {
+	RawPlugin,
+	RawVueCompilerOptions,
+	ResolvedVuePlugin,
+	VueCompilerOptions,
+	VuePluginError,
+} from '../types.js';
+import { resolvePluginMacros } from './plugins.js';
 
 export class CompilerOptionsResolver {
 	options: Omit<RawVueCompilerOptions, 'target' | 'typesRoot' | 'plugins'> = {};

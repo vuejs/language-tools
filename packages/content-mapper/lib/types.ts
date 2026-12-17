@@ -1,7 +1,7 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { type Piece, rewritePieceText } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { SpanMapKind } from './protocol';
+import type { SpanMapKind } from './protocol.js';
 
 /** The node types of the TypeScript 7 AST API, for packages that do not resolve `typescript` to it. */
 export type { ts };

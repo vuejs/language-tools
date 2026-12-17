@@ -4,7 +4,7 @@ import {
 	ErrorCodes,
 	StreamMessageReader,
 	StreamMessageWriter,
-} from '@volar/language-server/node';
+} from '@volar/language-server/node.js';
 import type { ScriptFormatSettings, ScriptFormatter } from '@vue/language-service';
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';

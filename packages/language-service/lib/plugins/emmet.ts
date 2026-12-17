@@ -1,8 +1,8 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
 import { create as createEmmetPlugin } from 'volar-service-emmet';
-import { embeddedCodeIds, rootTagsLanguageId } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
-import { getExpressionStartAt } from './templateExpressions';
+import { embeddedCodeIds, rootTagsLanguageId } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { getExpressionStartAt } from './templateExpressions.js';
 
 /**
  * Emmet, except in the template expressions of the HTML template, which are JavaScript. Emmet completes only the

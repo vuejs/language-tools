@@ -1,9 +1,9 @@
-import { navigationFeatures } from '../../mappings/features';
-import { names } from '../names';
-import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
-import { addDefineWithTypeTransforms } from '../script/scriptSetup';
-import type { TsCode } from '../tsCode';
-import { endOfLine, generateSfcBlockSection, identifierRE, newLine } from '../writers';
+import { navigationFeatures } from '../../mappings/features.js';
+import { names } from '../names.js';
+import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import { addDefineWithTypeTransforms } from '../script/scriptSetup.js';
+import type { TsCode } from '../tsCode.js';
+import { endOfLine, generateSfcBlockSection, identifierRE, newLine } from '../writers/index.js';
 
 /**
  * The props that `defineProps` declares: its type argument, or else its runtime argument, what it returns, which the

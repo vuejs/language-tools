@@ -8,11 +8,11 @@ import {
 	type RewriteWriter,
 } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { completionFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
-import type { IR, IRBlock, IRScript, IRScriptSetup } from '../../types';
-import { getStartEnd } from '../../typescript/nodes';
-import type { TsCode, TsCodeData } from '../tsCode';
-import { generateTerminator, newLine } from '../writers';
+import { completionFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
+import type { IR, IRBlock, IRScript, IRScriptSetup } from '../../types.js';
+import { getStartEnd } from '../../typescript/nodes.js';
+import type { TsCode, TsCodeData } from '../tsCode.js';
+import { generateTerminator, newLine } from '../writers/index.js';
 
 export type ScriptBlock = IRScript | IRScriptSetup;
 

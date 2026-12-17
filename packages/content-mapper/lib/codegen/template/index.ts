@@ -1,10 +1,10 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import type { TemplateScope } from '../../template/templateScope';
-import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types';
-import { CodeSlot, createTemplateCodegenContext, type TemplateCode, type TemplateCodegenContext } from './context';
-import type { ElementSlots } from './element';
-import type { SlotOutletSlots } from './slotOutlet';
-import { generateTemplateChild } from './templateChild';
+import type { TemplateScope } from '../../template/templateScope.js';
+import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
+import { CodeSlot, createTemplateCodegenContext, type TemplateCode, type TemplateCodegenContext } from './context.js';
+import type { ElementSlots } from './element.js';
+import type { SlotOutletSlots } from './slotOutlet.js';
+import { generateTemplateChild } from './templateChild.js';
 
 /** The variables that the code of the template declares for its nodes, as the code at its end reads them. */
 export interface TemplateVars {

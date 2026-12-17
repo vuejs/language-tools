@@ -4,7 +4,7 @@ import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, hyphenateTag } from '@vue/content-mapper';
 import { computedSet } from '@vue/content-mapper/lib/ir/signals';
 import type { URI } from 'vscode-uri';
-import { VueVirtualCode } from './virtualCode';
+import { VueVirtualCode } from './virtualCode/index.js';
 
 const nameCasingGraphs = new WeakMap<VueVirtualCode, {
 	tag: () => Set<TagNameCasing>;

@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import type { TemplateCompiler, TemplateCompileResult } from '../types';
-import { parseTemplate, resolveOptions } from './compileTemplate';
-import { keepsTokenEnd } from './tokenEnd';
+import type { TemplateCompiler, TemplateCompileResult } from '../types.js';
+import { parseTemplate, resolveOptions } from './compileTemplate.js';
+import { keepsTokenEnd } from './tokenEnd.js';
 
 /**
  * The results that `update` can take an edit into: compiled with the transforms of this compiler only, whose output

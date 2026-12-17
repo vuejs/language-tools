@@ -1,11 +1,11 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { SpanMapKind } from '../protocol';
-import { normalizeAttributeValue } from '../template/elements';
-import type { TemplateScope } from '../template/templateScope';
-import type { TypeScript } from '../types';
-import { getNodeText, isStringLiteralLike } from '../typescript/nodes';
-import { forEachNode } from '../typescript/typescriptAST';
+import { SpanMapKind } from '../protocol.js';
+import { normalizeAttributeValue } from '../template/elements.js';
+import type { TemplateScope } from '../template/templateScope.js';
+import type { TypeScript } from '../types.js';
+import { getNodeText, isStringLiteralLike } from '../typescript/nodes.js';
+import { forEachNode } from '../typescript/typescriptAST.js';
 
 export type StyleScopedClassReference = [
 	className: string,

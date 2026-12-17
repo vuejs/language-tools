@@ -1,7 +1,7 @@
 import * as path from 'node:path';
-import { resolveVueCompilerOptions } from '../options/compilerOptions';
-import type { MapperOptions } from '../protocol';
-import type { RawVueCompilerOptions, VuePluginError } from '../types';
+import { resolveVueCompilerOptions } from '../options/compilerOptions.js';
+import type { MapperOptions } from '../protocol.js';
+import type { RawVueCompilerOptions, VuePluginError } from '../types.js';
 
 /** The directory a project's options and TS 7.1 resolve from. */
 export function getProjectDirectory(configFileName: string | undefined) {

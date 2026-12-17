@@ -1,6 +1,6 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { computed } from 'alien-signals';
-import type { IR } from '../types';
+import type { IR } from '../types.js';
 import {
 	type CodegenPlugin,
 	getExportsOf,
@@ -8,14 +8,14 @@ import {
 	type PluginEdits,
 	type VueCodegenFilePlugin,
 	type VueCodegenSlotCode,
-} from './plugin';
-import type { ModuleSlots } from './script';
-import type { ComponentSlots } from './script/component';
-import type { ScriptSetupSlots } from './script/scriptSetup';
-import type { TemplateFunctionSlots } from './script/template';
-import type { ElementSlots } from './template/element';
-import type { SlotOutletSlots } from './template/slotOutlet';
-import type { TsCode } from './tsCode';
+} from './plugin.js';
+import type { ComponentSlots } from './script/component.js';
+import type { ModuleSlots } from './script/index.js';
+import type { ScriptSetupSlots } from './script/scriptSetup.js';
+import type { TemplateFunctionSlots } from './script/template.js';
+import type { ElementSlots } from './template/element.js';
+import type { SlotOutletSlots } from './template/slotOutlet.js';
+import type { TsCode } from './tsCode.js';
 
 /** The slots that the owners of the generated code declare, by name. */
 export type CodegenSlots =

@@ -1,6 +1,6 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import type { TemplateHTML } from '../types';
-import { compileTemplate } from './compileTemplate';
+import type { TemplateHTML } from '../types.js';
+import { compileTemplate } from './compileTemplate.js';
 
 /** Compiles the HTML of a template language into an AST at the offsets of the template (see `TemplateHTML`). */
 export function compileTemplateHTML(

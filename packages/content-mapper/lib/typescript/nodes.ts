@@ -1,5 +1,5 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TextRange, TypeScript } from '../types';
+import type { TextRange, TypeScript } from '../types.js';
 
 export function getStartEnd<T extends ts.Node>(
 	node: T,

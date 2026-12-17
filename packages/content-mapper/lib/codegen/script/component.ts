@@ -1,10 +1,10 @@
-import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import { names } from '../names';
-import type { TsCode } from '../tsCode';
-import { asType, asTypeCode, intersectTypes, newLine } from '../writers';
-import { generateSpreadMerge } from '../writers/merge';
-import type { ScriptCodegenContext } from './context';
-import type { ScriptCodegenOptions } from './index';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import { names } from '../names.js';
+import type { TsCode } from '../tsCode.js';
+import { asType, asTypeCode, intersectTypes, newLine } from '../writers/index.js';
+import { generateSpreadMerge } from '../writers/merge.js';
+import type { ScriptCodegenContext } from './context.js';
+import type { ScriptCodegenOptions } from './index.js';
 import {
 	type ComponentProps,
 	getComponentEmits,
@@ -12,7 +12,7 @@ import {
 	getExposeTypes,
 	getPublicPropTypes,
 	getSlotsType,
-} from './scriptSetup';
+} from './scriptSetup.js';
 
 /** The slots of the options of a script setup component. */
 export interface ComponentSlots {

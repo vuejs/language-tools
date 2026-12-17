@@ -1,4 +1,4 @@
-import { SpanMapFeature } from '../protocol';
+import { SpanMapFeature } from '../protocol.js';
 
 export const completionFeatures = SpanMapFeature.Completion
 	| SpanMapFeature.AutoInsert;

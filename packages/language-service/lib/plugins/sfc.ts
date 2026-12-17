@@ -10,9 +10,9 @@ import type {
 import type { IRBlock } from '@vue/content-mapper';
 import { create as createHtmlService } from 'volar-service-html';
 import * as html from 'vscode-html-languageservice';
-import { loadLanguageBlocks } from '../htmlData';
-import { embeddedCodeIds, rootTagsLanguageId, VueVirtualCode } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { loadLanguageBlocks } from '../htmlData.js';
+import { embeddedCodeIds, rootTagsLanguageId, VueVirtualCode } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 let sfcDataProvider: html.IHTMLDataProvider | undefined;
 

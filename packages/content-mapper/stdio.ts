@@ -1,1 +1,1 @@
-export * from './lib/server/stdioServer';
+export * from './lib/server/stdioServer.js';

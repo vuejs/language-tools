@@ -1,13 +1,13 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
-import { embeddedCodeIds } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 /**
  * Shows the value that a name of the template, or of a `v-bind()` in a style, reads: a ref unwrapped, or a binding narrowed
  * by a `v-if`. TypeScript's own hover shows the binding, with its documentation.
  */
 export function create(
-	{ getReadValue }: import('../requests').Requests,
+	{ getReadValue }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-template-read-hover',

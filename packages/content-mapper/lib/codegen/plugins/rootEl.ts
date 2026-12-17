@@ -1,8 +1,8 @@
 import { computed } from 'alien-signals';
-import { getScriptLang } from '../../ir/scriptAnalysis';
-import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
-import type { TsCode } from '../tsCode';
-import { asType, newLine, typeAliasRef } from '../writers';
+import { getScriptLang } from '../../ir/scriptAnalysis.js';
+import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import type { TsCode } from '../tsCode.js';
+import { asType, newLine, typeAliasRef } from '../writers/index.js';
 
 /** The type of the root element of the template, which the component exposes as `$el`. */
 export function createRootElPlugin({ ir, analysis, template, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {

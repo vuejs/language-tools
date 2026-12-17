@@ -1,9 +1,9 @@
-import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features';
-import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import type { IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
-import { names } from '../names';
-import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite';
-import { Boundary, mapped, type TsCode } from '../tsCode';
+import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import type { IRScriptSetup, TextRange, VueCompilerOptions } from '../../types.js';
+import { names } from '../names.js';
+import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite.js';
+import { Boundary, mapped, type TsCode } from '../tsCode.js';
 import {
 	asType,
 	endOfLine,
@@ -14,11 +14,11 @@ import {
 	isTsLang,
 	newLine,
 	typeAliasRef,
-} from '../writers';
-import { generateSpreadMerge } from '../writers/merge';
-import { generateComponent } from './component';
-import type { ScriptCodegenContext } from './context';
-import type { ScriptCodegenOptions } from './index';
+} from '../writers/index.js';
+import { generateSpreadMerge } from '../writers/merge.js';
+import { generateComponent } from './component.js';
+import type { ScriptCodegenContext } from './context.js';
+import type { ScriptCodegenOptions } from './index.js';
 
 /** The slots of `<script setup>`. */
 export interface ScriptSetupSlots {

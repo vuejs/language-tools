@@ -7,19 +7,19 @@ import {
 	type TextDocument,
 	transformCompletionItem,
 } from '@volar/language-service';
-import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers';
+import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers.js';
 import { forEachElementNode, forEachInterpolationNode, hyphenateAttr, hyphenateTag } from '@vue/content-mapper';
 import { camelize, capitalize } from '@vue/shared';
 import { create as createHtmlService } from 'volar-service-html';
 import { create as createPugService } from 'volar-service-pug';
 import * as html from 'vscode-html-languageservice';
 import { URI, Utils } from 'vscode-uri';
-import { loadModelModifiersData, loadTemplateData } from '../htmlData';
-import { format } from '../htmlFormatter';
-import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing';
-import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode';
-import { isInsideTemplateTag, resolveEmbeddedCode } from '../virtualCodeQueries';
-import { formatJSDoc, formatTable, supportsHtmlTable } from './template/componentHoverDocs';
+import { loadModelModifiersData, loadTemplateData } from '../htmlData.js';
+import { format } from '../htmlFormatter.js';
+import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing.js';
+import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
+import { isInsideTemplateTag, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { formatJSDoc, formatTable, supportsHtmlTable } from './template/componentHoverDocs.js';
 
 const EVENT_PROP_REGEX = /^on[A-Z]/;
 
@@ -41,7 +41,7 @@ const V_FOR_SNIPPET = '="${1:value} in ${2:source}"';
 interface AutoImportData {
 	__vue__autoImport: {
 		fileName: string;
-		component: import('../requests').AutoImportComponent;
+		component: import('../requests.js').AutoImportComponent;
 		embeddedDocumentUri: string;
 	};
 }
@@ -52,7 +52,7 @@ let modelData: html.HTMLDataV1 | undefined;
 
 export function create(
 	languageId: 'html' | 'jade',
-	tsserver: import('../requests').Requests,
+	tsserver: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	const defaultDataProvider = html.getDefaultHTMLDataProvider();
 	let htmlData: html.IHTMLDataProvider[] = [defaultDataProvider];

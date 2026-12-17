@@ -1,7 +1,7 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { TextRange, TypeScript } from '../types';
-import { getNodeText } from '../typescript/nodes';
-import { collectBindingRanges } from './bindingPatterns';
+import type { TextRange, TypeScript } from '../types.js';
+import { getNodeText } from '../typescript/nodes.js';
+import { collectBindingRanges } from './bindingPatterns.js';
 
 export const enum BindingFlag {
 	None,

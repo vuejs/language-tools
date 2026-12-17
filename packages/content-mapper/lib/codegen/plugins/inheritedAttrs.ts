@@ -1,7 +1,7 @@
-import { getScriptLang } from '../../ir/scriptAnalysis';
-import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
-import type { TsCode } from '../tsCode';
-import { typeAliasRef } from '../writers';
+import { getScriptLang } from '../../ir/scriptAnalysis.js';
+import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import type { TsCode } from '../tsCode.js';
+import { typeAliasRef } from '../writers/index.js';
 
 /**
  * What the attributes of the component fall through to, which the component names on its type; a user of the

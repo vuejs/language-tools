@@ -1,9 +1,9 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { collectBindingNames } from '../script/bindingPatterns';
-import { getUnwrappedExpression } from '../script/scriptBindings';
-import type { TypeScript } from '../types';
-import { getStartEnd } from '../typescript/nodes';
+import { collectBindingNames } from '../script/bindingPatterns.js';
+import { getUnwrappedExpression } from '../script/scriptBindings.js';
+import type { TypeScript } from '../types.js';
+import { getStartEnd } from '../typescript/nodes.js';
 
 export function parseVForNode(node: CompilerDOM.ForNode) {
 	const { value, key, index } = node.parseResult;

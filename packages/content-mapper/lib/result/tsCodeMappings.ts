@@ -1,8 +1,13 @@
 import { rewritePieceText } from 'muggle-string';
 import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { isSynthesizedIgnore, OpenRanges, type TsPiece } from '../codegen/tsCode';
-import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy, SpanMapFeature, SpanMapKind } from '../protocol';
-import type { VueCodeMarker } from '../types';
+import { isSynthesizedIgnore, OpenRanges, type TsPiece } from '../codegen/tsCode.js';
+import {
+	type DiagnosticDirectiveMapping,
+	DiagnosticDirectivePolicy,
+	SpanMapFeature,
+	SpanMapKind,
+} from '../protocol.js';
+import type { VueCodeMarker } from '../types.js';
 
 interface Entry {
 	generatedStart: number;

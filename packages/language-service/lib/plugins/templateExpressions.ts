@@ -4,7 +4,7 @@ import {
 	type LanguageServicePlugin,
 	transformCompletionItem,
 } from '@volar/language-service';
-import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers';
+import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers.js';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import {
 	collectBindingNames,
@@ -16,9 +16,9 @@ import {
 	type TypeScript,
 } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
-import type { AutoImportExport } from '../requests';
-import { embeddedCodeIds } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import type { AutoImportExport } from '../requests.js';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 const identifierRE = /^[A-Za-z_$][\w$]*$/;
 
@@ -79,7 +79,7 @@ interface AutoImportData {
  */
 export function create(
 	{ getAutoImportValues, getComponentImportEdits, getExpectedValues, getObjectLiteralKeys }:
-		import('../requests').Requests,
+		import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-template-expressions',

@@ -1,11 +1,11 @@
 import { computed } from 'alien-signals';
-import { getScriptLang } from '../../ir/scriptAnalysis';
-import { navigationFeatures } from '../../mappings/features';
-import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin';
-import { addDefineWithTypeTransforms } from '../script/scriptSetup';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
-import { endOfLine, newLine, typeAliasRef } from '../writers';
-import { generatePropertyKey } from '../writers/stringLiteralKey';
+import { getScriptLang } from '../../ir/scriptAnalysis.js';
+import { navigationFeatures } from '../../mappings/features.js';
+import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import { addDefineWithTypeTransforms } from '../script/scriptSetup.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { endOfLine, newLine, typeAliasRef } from '../writers/index.js';
+import { generatePropertyKey } from '../writers/stringLiteralKey.js';
 
 /**
  * The slots of the component, decided here once for every kind of component: the slots that it declares

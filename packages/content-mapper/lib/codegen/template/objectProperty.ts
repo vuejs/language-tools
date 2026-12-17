@@ -1,16 +1,16 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { camelize } from '@vue/shared';
-import { scriptFeatures } from '../../mappings/features';
-import { getDynamicArgExpression } from '../../template/elements';
-import type { VueCodeMarker } from '../../types';
-import { names } from '../names';
-import { Boundary, type TsCode } from '../tsCode';
-import { identifierRE } from '../writers';
-import { generateCamelized } from '../writers/camelized';
-import { generatePropertyKey } from '../writers/stringLiteralKey';
-import type { TemplateCodegenContext } from './context';
-import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
+import { scriptFeatures } from '../../mappings/features.js';
+import { getDynamicArgExpression } from '../../template/elements.js';
+import type { VueCodeMarker } from '../../types.js';
+import { names } from '../names.js';
+import { Boundary, type TsCode } from '../tsCode.js';
+import { generateCamelized } from '../writers/camelized.js';
+import { identifierRE } from '../writers/index.js';
+import { generatePropertyKey } from '../writers/stringLiteralKey.js';
+import type { TemplateCodegenContext } from './context.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateInterpolation } from './interpolation.js';
 
 /** The key of a property whose name the template writes, like an attribute, a static argument or a modifier. */
 export function* generateObjectProperty(

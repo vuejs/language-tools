@@ -1,10 +1,10 @@
-import type { ServiceScript } from '../codegen';
-import { resolveCodeOffsets } from '../mappings/resolveCodeOffsets';
-import type { SpanMapping, TransformResult } from '../protocol';
-import { codeToString, type IR } from '../types';
-import { toSpanMappings } from './spanMappings';
-import { buildDiagnosticDirectives, buildMappings } from './tsCodeMappings';
-import { getUnusedExpectErrorMessage } from './unusedExpectErrorMessages';
+import type { ServiceScript } from '../codegen/index.js';
+import { resolveCodeOffsets } from '../mappings/resolveCodeOffsets.js';
+import type { SpanMapping, TransformResult } from '../protocol.js';
+import { codeToString, type IR } from '../types.js';
+import { toSpanMappings } from './spanMappings.js';
+import { buildDiagnosticDirectives, buildMappings } from './tsCodeMappings.js';
+import { getUnusedExpectErrorMessage } from './unusedExpectErrorMessages.js';
 
 /** The transform result of a service script generated from `ir`, whose source text is `content`. */
 export function toTransformResult(

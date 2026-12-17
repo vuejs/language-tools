@@ -13,7 +13,7 @@ import {
 	parse,
 	type SimpleExpressionNode,
 } from '@vue/compiler-dom';
-import { createStructuralDirectiveTransform } from './structuralDirective';
+import { createStructuralDirectiveTransform } from './structuralDirective.js';
 
 export const transformFor = createStructuralDirectiveTransform(
 	'for',

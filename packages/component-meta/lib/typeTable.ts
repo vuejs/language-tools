@@ -2,7 +2,7 @@ import type { Node } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { NodeHandle, Project, Signature, Symbol, Type } from 'typescript/async' with {
 	'resolution-mode': 'import',
 };
-import type { Declaration, ParameterNode, TypeId, TypeNode, TypeScript } from './types';
+import type { Declaration, ParameterNode, TypeId, TypeNode, TypeScript } from './types.js';
 
 /**
  * A table of the types reachable from the types passed to `ref`, filled level by level so that the requests of a

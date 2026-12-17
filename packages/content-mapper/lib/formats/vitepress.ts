@@ -1,5 +1,5 @@
-import type { VueFormat } from '../types';
-import { parse } from './parseSfc';
+import type { VueFormat } from '../types.js';
+import { parse } from './parseSfc.js';
 
 const frontmatterRE = /^---[\s\S]*?\n---(?:\r?\n|$)/;
 const codeblockRE = /(`{3}|\${2})[\s\S]+?\1/g;

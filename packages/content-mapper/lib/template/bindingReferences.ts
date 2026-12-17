@@ -1,9 +1,9 @@
 import { isGloballyAllowed, makeMap } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { collectBindingNames } from '../script/bindingPatterns';
-import type { TypeScript } from '../types';
-import { getMissingItems, getNodeText } from '../typescript/nodes';
-import { forEachNode } from '../typescript/typescriptAST';
+import { collectBindingNames } from '../script/bindingPatterns.js';
+import type { TypeScript } from '../types.js';
+import { getMissingItems, getNodeText } from '../typescript/nodes.js';
+import { forEachNode } from '../typescript/typescriptAST.js';
 
 /** The scopes of the locals that template expressions declare around the identifiers they reference. */
 export interface ExpressionScopes {

@@ -1,8 +1,8 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import * as path from 'path-browserify';
-import { fnv1a } from '../hash';
-import { getFileComponentName } from '../names';
-import { getComponentIsBinding } from '../template/elements';
+import { fnv1a } from '../hash.js';
+import { getFileComponentName } from '../names.js';
+import { getComponentIsBinding } from '../template/elements.js';
 
 /**
  * The mark (`__VLS_self`) by which a component knows itself among the roots of its own template, however the file

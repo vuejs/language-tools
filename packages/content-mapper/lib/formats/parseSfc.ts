@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { normalizeAttributeValue } from '../template/elements';
+import { normalizeAttributeValue } from '../template/elements.js';
 import type {
 	IRAttr,
 	VueFormatBlock,
@@ -7,7 +7,7 @@ import type {
 	VueFormatResult,
 	VueFormatScript,
 	VueFormatScriptSetup,
-} from '../types';
+} from '../types.js';
 
 /**
  * The inside of a token of the content of a template block that Vue parses as HTML: an attribute value in quotes, or

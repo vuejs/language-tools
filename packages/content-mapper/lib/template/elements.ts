@@ -1,6 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { hyphenate, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
-import type { VueCompilerOptions } from '../types';
+import type { VueCompilerOptions } from '../types.js';
 
 export function normalizeAttributeValue(node: CompilerDOM.TextNode) {
 	const { source, start } = node.loc;

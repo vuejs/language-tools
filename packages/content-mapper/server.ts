@@ -1,4 +1,4 @@
-import { vueContentMapper } from './lib/mapper/vueContentMapper';
-import { runMapperServer } from './lib/server/stdioServer';
+import { vueContentMapper } from './lib/mapper/vueContentMapper.js';
+import { runMapperServer } from './lib/server/stdioServer.js';
 
 runMapperServer(vueContentMapper);

@@ -1,8 +1,8 @@
 import type { ElementNode } from '@vue/compiler-dom';
 import type { Piece, RewriteCode } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { ScriptAnalysis } from '../ir/scriptAnalysis';
-import { forEachElementNode } from '../template/forEachTemplateNode';
+import type { ScriptAnalysis } from '../ir/scriptAnalysis.js';
+import { forEachElementNode } from '../template/forEachTemplateNode.js';
 import type {
 	IR,
 	IRBlock,
@@ -12,12 +12,12 @@ import type {
 	VueCompilerOptions,
 	VuePluginContext,
 	VuePluginError,
-} from '../types';
-import { getStartEnd } from '../typescript/nodes';
-import type { BlockRewrite, BlockSlice, BlockWriter, ScriptBlock } from './rewrite/blockRewrite';
-import type { ComponentExports } from './script';
-import type { TsCode, TsCodeData } from './tsCode';
-import { identifierRE } from './writers';
+} from '../types.js';
+import { getStartEnd } from '../typescript/nodes.js';
+import type { BlockRewrite, BlockSlice, BlockWriter, ScriptBlock } from './rewrite/blockRewrite.js';
+import type { ComponentExports } from './script/index.js';
+import type { TsCode, TsCodeData } from './tsCode.js';
+import { identifierRE } from './writers/index.js';
 
 /**
  * A codegen plugin: the `codegen` export of a `plugins` entry's module. It runs for each snapshot of each file, with the

@@ -1,6 +1,6 @@
 import type { Node } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
-import type { TypeScript } from './types';
+import type { TypeScript } from './types.js';
 
 /** The expression that declares the component of type `componentType` that `node` declares or refers to. */
 export async function resolveComponentDeclaration(

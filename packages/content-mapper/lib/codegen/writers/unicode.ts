@@ -1,5 +1,5 @@
-import type { CodeSource, VueCodeMarker } from '../../types';
-import { Boundary, mapped, type TsCode } from '../tsCode';
+import type { CodeSource, VueCodeMarker } from '../../types.js';
+import { Boundary, mapped, type TsCode } from '../tsCode.js';
 
 export function* generateUnicode(
 	code: string,

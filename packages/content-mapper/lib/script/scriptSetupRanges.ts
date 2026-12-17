@@ -1,9 +1,9 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '../types';
-import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes';
-import { collectBindingIdentifiers } from './bindingPatterns';
-import { getClosestMultiLineCommentRange, parseBindings } from './scriptBindings';
+import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '../types.js';
+import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
+import { collectBindingIdentifiers } from './bindingPatterns.js';
+import { getClosestMultiLineCommentRange, parseBindings } from './scriptBindings.js';
 
 const tsCheckRE = /^\/\/(?:\s*@ts-(?:no)?check(?:$|\s)|\/\s*<reference\s)/;
 

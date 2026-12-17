@@ -1,5 +1,5 @@
-import type { TsCode } from '../tsCode';
-import { newLine } from './index';
+import type { TsCode } from '../tsCode.js';
+import { newLine } from './index.js';
 
 export function* generateIntersectMerge(...codes: TsCode[]): Generator<TsCode> {
 	yield codes[0]!;

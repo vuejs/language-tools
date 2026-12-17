@@ -7,9 +7,9 @@ import type {
 	VueCompilerOptions,
 	VueFormat,
 	VueFormatResult,
-} from '../types';
-import { useIR } from './reactiveIR';
-import { createScriptAnalysis, type ScriptAnalysis } from './scriptAnalysis';
+} from '../types.js';
+import { useIR } from './reactiveIR.js';
+import { createScriptAnalysis, type ScriptAnalysis } from './scriptAnalysis.js';
 
 /**
  * A Vue file read into its IR and script analysis, which update in place when its snapshot changes. It knows

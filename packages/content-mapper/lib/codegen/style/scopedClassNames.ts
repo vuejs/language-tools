@@ -1,10 +1,10 @@
-import { names } from '../names';
-import type { TemplateCodegenContext } from '../template/context';
-import type { TsCode } from '../tsCode';
-import { endOfLine, generateTypeAlias, isTsLang } from '../writers';
-import type { StyleCodegenOptions } from '.';
-import { generateClassProperty } from './common';
-import { generateStyleScopedClassReference } from './scopedClassReferences';
+import { names } from '../names.js';
+import type { TemplateCodegenContext } from '../template/context.js';
+import type { TsCode } from '../tsCode.js';
+import { endOfLine, generateTypeAlias, isTsLang } from '../writers/index.js';
+import { generateClassProperty } from './common.js';
+import type { StyleCodegenOptions } from './index.js';
+import { generateStyleScopedClassReference } from './scopedClassReferences.js';
 
 export function* generateStyleScopedClasses(
 	{ vueCompilerOptions, styles, scriptLang }: StyleCodegenOptions,

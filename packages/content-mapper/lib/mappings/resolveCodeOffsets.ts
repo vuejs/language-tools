@@ -1,5 +1,5 @@
 import { rewritePieceText } from 'muggle-string';
-import type { CodePiece, IR, IRBlock } from '../types';
+import type { CodePiece, IR, IRBlock } from '../types.js';
 
 /**
  * Rebases the pieces whose source is a block of `ir` to `ir`, at offsets of the file; a copy takes the text of the

@@ -1,15 +1,15 @@
 import type { IScriptSnapshot, SpanMapSegment, TextChangeRange, VirtualCode } from '@volar/language-service';
 import { codeToString, type IR, resolveCodeOffsets, type TypeScript } from '@vue/content-mapper';
 import { computed } from 'alien-signals';
-import { buildMappings } from './codeMappings';
-import { getCustomBlockDocuments } from './customBlocks';
-import type { EmbeddedDocument } from './embeddedDocument';
-import { getTemplateInlineCssDocument } from './inlineCss';
-import { getTemplateInlineTsDocuments } from './inlineTs';
-import { getRootTagsDocument } from './rootTags';
-import { getScriptDocuments } from './scripts';
-import { getStyleDocuments } from './styles';
-import { getTemplateDocument } from './template';
+import { buildMappings } from './codeMappings.js';
+import { getCustomBlockDocuments } from './customBlocks.js';
+import type { EmbeddedDocument } from './embeddedDocument.js';
+import { getTemplateInlineCssDocument } from './inlineCss.js';
+import { getTemplateInlineTsDocuments } from './inlineTs.js';
+import { getRootTagsDocument } from './rootTags.js';
+import { getScriptDocuments } from './scripts.js';
+import { getStyleDocuments } from './styles.js';
+import { getTemplateDocument } from './template.js';
 
 interface ResolvedDocument {
 	id: string;

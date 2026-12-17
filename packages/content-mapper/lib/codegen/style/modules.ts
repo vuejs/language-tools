@@ -1,9 +1,9 @@
-import { navigationFeatures } from '../../mappings/features';
-import type { IR, IRAttr, IRStyle, VueCompilerOptions } from '../../types';
-import { names } from '../names';
-import { Boundary, mapped, type TsCode } from '../tsCode';
-import { endOfLine, identifierRE, newLine } from '../writers';
-import { generateClassProperty, generateStyleSrc } from './common';
+import { navigationFeatures } from '../../mappings/features.js';
+import type { IR, IRAttr, IRStyle, VueCompilerOptions } from '../../types.js';
+import { names } from '../names.js';
+import { Boundary, mapped, type TsCode } from '../tsCode.js';
+import { endOfLine, identifierRE, newLine } from '../writers/index.js';
+import { generateClassProperty, generateStyleSrc } from './common.js';
 
 /**
  * `<style module src>` is typed by an ordinary import of the src, so whatever types that module

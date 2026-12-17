@@ -1,7 +1,7 @@
 import type { LanguageServicePlugin, LocationLink } from '@volar/language-service';
 import { URI } from 'vscode-uri';
-import { embeddedCodeIds } from '../virtualCode';
-import { getComponentListenerAt, getComponentTagAt, resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { getComponentListenerAt, getComponentTagAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 /**
  * Leads to the declarations that the TypeScript language server does not reach from a template:
@@ -11,7 +11,7 @@ import { getComponentListenerAt, getComponentTagAt, resolveEmbeddedCode } from '
  *   call signatures of `defineEmits`.
  */
 export function create(
-	{ getComponentDefinition, getEventDefinitions }: import('../requests').Requests,
+	{ getComponentDefinition, getEventDefinitions }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-component-definition',
@@ -42,7 +42,7 @@ export function create(
 
 					function toLink(
 						origin: { start: number; end: number },
-						{ fileName, range }: import('../requests').DefinitionLocation,
+						{ fileName, range }: import('../requests.js').DefinitionLocation,
 					): LocationLink {
 						return {
 							originSelectionRange: {

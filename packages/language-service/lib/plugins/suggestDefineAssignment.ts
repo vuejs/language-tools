@@ -1,6 +1,6 @@
 import type { CompletionItem, CompletionItemKind, LanguageServicePlugin } from '@volar/language-service';
 import { isStringLiteralLike, type TextRange } from '@vue/content-mapper';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(): LanguageServicePlugin {
 	return {

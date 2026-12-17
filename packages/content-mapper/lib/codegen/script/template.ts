@@ -1,8 +1,8 @@
-import { navigationFeatures } from '../../mappings/features';
-import { codeToString } from '../../types';
-import { names } from '../names';
-import { isSlice } from '../plugin';
-import type { TsCode, TsPiece } from '../tsCode';
+import { navigationFeatures } from '../../mappings/features.js';
+import { codeToString } from '../../types.js';
+import { names } from '../names.js';
+import { isSlice } from '../plugin.js';
+import type { TsCode, TsPiece } from '../tsCode.js';
 import {
 	asType,
 	asTypeCode,
@@ -15,10 +15,10 @@ import {
 	isTsLang,
 	newLine,
 	typeAliasRef,
-} from '../writers';
-import { generateSpreadMerge } from '../writers/merge';
-import type { ScriptCodegenOptions } from './index';
-import { getComponentEmits, getComponentProps } from './scriptSetup';
+} from '../writers/index.js';
+import { generateSpreadMerge } from '../writers/merge.js';
+import type { ScriptCodegenOptions } from './index.js';
+import { getComponentEmits, getComponentProps } from './scriptSetup.js';
 
 /** The slots of the template function, and of the template context that it reads. */
 export interface TemplateFunctionSlots {

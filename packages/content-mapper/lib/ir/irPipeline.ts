@@ -1,12 +1,19 @@
-import { petiteVueParser } from '../formats/petiteVue';
-import { sfcParser } from '../formats/sfc';
-import { vitePressParser } from '../formats/vitepress';
-import { loadIRPlugins } from '../options/plugins';
-import { compileScript } from '../script/compileScript';
-import { compileStyle } from '../style/compileStyle';
-import { compileTemplateHTML } from '../template/compileTemplateHTML';
-import { htmlTemplateCompiler } from '../template/htmlTemplateCompiler';
-import type { IRPipeline, TemplateCompiler, TypeScript, VueCompilerOptions, VueFormat, VuePluginError } from '../types';
+import { petiteVueParser } from '../formats/petiteVue.js';
+import { sfcParser } from '../formats/sfc.js';
+import { vitePressParser } from '../formats/vitepress.js';
+import { loadIRPlugins } from '../options/plugins.js';
+import { compileScript } from '../script/compileScript.js';
+import { compileStyle } from '../style/compileStyle.js';
+import { compileTemplateHTML } from '../template/compileTemplateHTML.js';
+import { htmlTemplateCompiler } from '../template/htmlTemplateCompiler.js';
+import type {
+	IRPipeline,
+	TemplateCompiler,
+	TypeScript,
+	VueCompilerOptions,
+	VueFormat,
+	VuePluginError,
+} from '../types.js';
 
 const builtInFormats: Record<string, VueFormat> = {
 	sfc: sfcParser,

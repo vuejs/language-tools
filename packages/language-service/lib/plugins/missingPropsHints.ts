@@ -2,12 +2,12 @@ import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/lan
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, hyphenateAttr } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
-import { AttrNameCasing, getAttrNameCasing } from '../nameCasing';
-import { embeddedCodeIds } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { AttrNameCasing, getAttrNameCasing } from '../nameCasing.js';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(
-	{ getComponentProps }: import('../requests').Requests,
+	{ getComponentProps }: import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-missing-props-hints',

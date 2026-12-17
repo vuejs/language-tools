@@ -37,15 +37,15 @@ import {
 	isRefAtOffset,
 	isUnresolvedTag,
 	toCheckedPositions,
-} from './checkerQueries';
-import { findContentMapperEntries } from './contentMapperEntries';
+} from './checkerQueries.js';
+import { findContentMapperEntries } from './contentMapperEntries.js';
 import {
 	completeRenameChanges,
 	getTemplateRenameStart,
 	type Position,
 	type RenameChanges,
 	type TemplateRenameStart,
-} from './renameShorthands';
+} from './renameShorthands.js';
 
 type SourceFile = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SourceFile;
 type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;

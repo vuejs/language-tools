@@ -1,8 +1,8 @@
-import { navigationFeatures } from '../../mappings/features';
-import { SpanMapFeature } from '../../protocol';
-import type { CodeSource, IR, IRAttr } from '../../types';
-import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
-import { identifierRE, newLine } from '../writers';
+import { navigationFeatures } from '../../mappings/features.js';
+import { SpanMapFeature } from '../../protocol.js';
+import type { CodeSource, IR, IRAttr } from '../../types.js';
+import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { identifierRE, newLine } from '../writers/index.js';
 
 /** The features whose results span a quoted name without its quotes. */
 const quotedNameFeatures = SpanMapFeature.References | SpanMapFeature.DocumentHighlights | SpanMapFeature.Rename;

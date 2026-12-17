@@ -2,7 +2,7 @@ export type TypeScript =
 	& typeof import('typescript/ast', { with: { 'resolution-mode': 'import' }})
 	& typeof import('typescript/async', { with: { 'resolution-mode': 'import' }});
 
-export type ComponentMetaChecker = Awaited<ReturnType<typeof import('../index')['createChecker']>>;
+export type ComponentMetaChecker = Awaited<ReturnType<typeof import('../index.js')['createChecker']>>;
 
 /** A declaration's range in UTF-16 offsets of the file's source text (for a Vue file, its `.vue` text). */
 export interface Declaration {

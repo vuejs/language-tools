@@ -1,4 +1,4 @@
-import type { RawVueCompilerOptions } from '../types';
+import type { RawVueCompilerOptions } from '../types.js';
 
 const syntaxRE = /^\s*@(?<key>.+?)\s+(?<value>.+?)\s*$/m;
 

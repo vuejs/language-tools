@@ -1,13 +1,13 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features';
-import { names } from '../names';
-import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode';
-import { endOfLine, isTsLang, newLine } from '../writers';
-import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context';
-import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
-import { generateDynamicObjectProperty, generateObjectProperty } from './objectProperty';
-import { generateTemplateChild } from './templateChild';
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
+import { names } from '../names.js';
+import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { endOfLine, isTsLang, newLine } from '../writers/index.js';
+import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateInterpolation } from './interpolation.js';
+import { generateDynamicObjectProperty, generateObjectProperty } from './objectProperty.js';
+import { generateTemplateChild } from './templateChild.js';
 
 export function* generateVSlot(
 	options: TemplateCodegenOptions,

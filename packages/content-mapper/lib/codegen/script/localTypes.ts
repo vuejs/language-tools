@@ -1,6 +1,6 @@
-import type { VueCompilerOptions } from '../../types';
-import { endOfLine, isTsLang, newLine } from '../writers';
-import { getHelperDeclarations } from './localHelpers';
+import type { VueCompilerOptions } from '../../types.js';
+import { endOfLine, isTsLang, newLine } from '../writers/index.js';
+import { getHelperDeclarations } from './localHelpers.js';
 
 export function getLocalTypesGenerator(vueCompilerOptions: VueCompilerOptions, lang: string) {
 	const used = new Set<string>();

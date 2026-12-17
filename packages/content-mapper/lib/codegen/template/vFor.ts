@@ -1,14 +1,14 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { createSourceRewrite } from 'muggle-string';
-import { scriptFeatures } from '../../mappings/features';
-import type { CodeSource } from '../../types';
-import { names } from '../names';
-import type { TsCode, TsCodeData } from '../tsCode';
-import { asType, endOfLine, newLine } from '../writers';
-import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context';
-import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
-import { generateTemplateChild } from './templateChild';
+import { scriptFeatures } from '../../mappings/features.js';
+import type { CodeSource } from '../../types.js';
+import { names } from '../names.js';
+import type { TsCode, TsCodeData } from '../tsCode.js';
+import { asType, endOfLine, newLine } from '../writers/index.js';
+import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context.js';
+import type { TemplateCodegenOptions } from './index.js';
+import { generateInterpolation } from './interpolation.js';
+import { generateTemplateChild } from './templateChild.js';
 
 export function* generateVFor(
 	options: TemplateCodegenOptions,

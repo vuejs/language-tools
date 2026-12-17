@@ -1,8 +1,8 @@
 import type { DocumentSymbol, LanguageServicePlugin, SymbolKind, TextDocument } from '@volar/language-service';
 import type { ts, TypeScript } from '@vue/content-mapper';
 import { isStringLiteralLike } from '@vue/content-mapper/lib/typescript/nodes';
-import { embeddedCodeIds } from '../virtualCode';
-import { resolveEmbeddedCode } from '../virtualCodeQueries';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 /**
  * The outline of the script blocks, with the names, kinds and nesting of TypeScript's own.

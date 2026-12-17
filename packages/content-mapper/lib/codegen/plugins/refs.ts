@@ -1,11 +1,11 @@
 import { computed } from 'alien-signals';
-import { getScriptLang } from '../../ir/scriptAnalysis';
-import { completionFeatures, navigationFeatures } from '../../mappings/features';
-import type { ScriptSetupRanges } from '../../script/scriptSetupRanges';
-import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode';
-import { asType, isTsLang, newLine, typeAliasRef } from '../writers';
-import { generatePropertyKey } from '../writers/stringLiteralKey';
+import { getScriptLang } from '../../ir/scriptAnalysis.js';
+import { completionFeatures, navigationFeatures } from '../../mappings/features.js';
+import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { asType, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
+import { generatePropertyKey } from '../writers/stringLiteralKey.js';
 
 /**
  * The types of the template refs: their type at the end of the template, which the component exposes as `$refs`, and

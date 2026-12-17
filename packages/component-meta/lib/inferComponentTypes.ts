@@ -1,6 +1,6 @@
 import type { Node, TypeNode } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Checker, Type, TypeReference } from 'typescript/async' with { 'resolution-mode': 'import' };
-import type { TypeScript } from './types';
+import type { TypeScript } from './types.js';
 
 export async function inferComponentType(componentType: Type) {
 	if ((await componentType.getConstructSignatures()).length) {
