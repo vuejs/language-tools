@@ -204,6 +204,13 @@ declare global {
 	): __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
 	function __VLS_asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;
 	function __VLS_asFunctionalElement1<T>(tag: T, endTag?: T): (attrs: T & Record<string, unknown>) => void;
+	// The object of a `v-bind` on an element, whose attributes do not list the names of `dataAttributes` (`Names`).
+	// As all the attributes are optional, TypeScript reports an object that has none of them: one with a key of `Names`
+	// gets `ref_key`, which every element has.
+	function __VLS_withDataAttributes<Names, T>(
+		names: Names,
+		props: T,
+	): T extends unknown ? T & { [K in keyof T as K extends Names ? 'ref_key' : never]?: never } : never;
 	function __VLS_asFunctionalSlot<S>(
 		slot: S,
 	): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)

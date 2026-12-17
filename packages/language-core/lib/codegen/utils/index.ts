@@ -18,6 +18,13 @@ export function asType(type: string, lang: string): string {
 	return isTsLang(lang) ? `{} as ${type}` : `/** @type {${type}} */ ({})`;
 }
 
+// `(exp) satisfies T` in TS; `/** @satisfies {T} */ (exp)` in JS.
+export function* generateSatisfies(exp: Iterable<Code>, type: string, lang: string): Generator<Code> {
+	yield isTsLang(lang) ? `(` : `/** @satisfies {${type}} */ (`;
+	yield* exp;
+	yield isTsLang(lang) ? `) satisfies ${type}` : `)`;
+}
+
 // `let name!: T;` in TS; `var name = /** @type {T} */ ({});` in JS.
 export function* generateTypedVar(
 	kind: 'let' | 'var',

@@ -56,6 +56,7 @@ const raw = {
 	unwrap: '',
 	vFor: '',
 	vSlot: '',
+	withDataAttributes: '',
 	withSetProps: '',
 
 	Constructable: '',
