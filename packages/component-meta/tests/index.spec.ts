@@ -1066,6 +1066,20 @@ describe('vue-component-meta', async () => {
 			exposed: { focus: member({ parameters: {}, returns: 'void' }) },
 		});
 	});
+
+	test('prop names that start with underscores', async () => {
+		const propsOf = async (fileName: string) =>
+			(await getMeta(fileName)).props.filter(prop => !prop.global).map(prop => [prop.name, prop.default]);
+		const expected = [['__typename', "'User'"], ['__id', '1'], ['___triple', '3'], ['_single', 'true']];
+
+		assert.deepStrictEqual(await propsOf('leading-underscores/defaults.vue'), expected);
+		assert.deepStrictEqual(await propsOf('leading-underscores/destructure.vue'), expected);
+		assert.deepStrictEqual(await propsOf('leading-underscores/model.vue'), [['__value', "'ok'"]]);
+		assert.deepStrictEqual(
+			(await getMeta('leading-underscores/model.vue')).events.map(event => event.name),
+			['update:__value'],
+		);
+	});
 });
 
 describe('types', async () => {
