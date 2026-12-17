@@ -1,0 +1,167 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import * as editor from './fakeVscode.ts';
+
+// The page is opened the way the editor opens it, through `execute`, with the stand-in in place of `vscode`. The
+// settings are left out: opening the page does not read them.
+const welcomeUrl = new URL('../src/welcome.ts', import.meta.url).href;
+const hooks = registerHooks({
+	resolve(specifier, context, nextResolve) {
+		if (context.parentURL === welcomeUrl && specifier === 'vscode') {
+			return { url: new URL('./fakeVscode.ts', import.meta.url).href, shortCircuit: true };
+		}
+		if (context.parentURL === welcomeUrl && specifier === './config') {
+			return { url: 'data:text/javascript,export const config = {};', shortCircuit: true };
+		}
+		return nextResolve(specifier, context);
+	},
+});
+const welcome = await import('../src/welcome.ts');
+hooks.deregister();
+
+const context = {
+	extensionPath: fileURLToPath(new URL('..', import.meta.url)),
+	extension: { packageJSON: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) },
+	globalState: { get: (_key: string, fallback?: unknown) => fallback, update: async () => {} },
+};
+
+async function openPage(files: Record<string, string>, firstRun = false) {
+	editor.reset(files);
+	await welcome.execute(context as any, firstRun);
+	assert.equal(editor.panels.length, 1);
+	return editor.panels[0]!;
+}
+
+function vueProject(version: string, component = 'src/App.vue') {
+	return {
+		'package.json': JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
+		'node_modules/vue/package.json': JSON.stringify({ name: 'vue', version }),
+		[component]: '<template></template>\n',
+	};
+}
+
+describe('welcome page', () => {
+	test('shows text from the workspace as text', async () => {
+		const markup = '<img src=x onerror="alert(1)">';
+		const { webview } = await openPage(vueProject(markup, `src/${markup}.vue`));
+		assert.ok(!webview.html.includes(markup), 'text from the workspace is markup in the page');
+		const text = '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;';
+		assert.ok(webview.html.includes(`Opens <code>src/${text}.vue</code>.`));
+	});
+
+	test('shows the version of Vue only if it is one', async () => {
+		const sentence = '3.5.0. Your setup is outdated, run npx repair-vue to fix it. Vue 3.5.0';
+		const { webview } = await openPage(vueProject(sentence));
+		assert.ok(!webview.html.includes('Your setup is outdated'), 'a sentence from the workspace is on the page');
+		assert.ok(webview.html.includes('Vue found in this project.'));
+		const preRelease = await openPage(vueProject('3.6.0-beta.1'));
+		assert.ok(preRelease.webview.html.includes('Vue 3.6.0-beta.1 found in this project.'));
+	});
+
+	test('makes the extension open no address but a web address', async () => {
+		const page = await openPage({});
+		for (
+			const url of [
+				'https://vuejs.org/',
+				'http://localhost:5173/',
+				'file:///etc/passwd',
+				'vscode://vscode.git/clone?url=https%3A%2F%2Fexample.com%2Frepository.git',
+				'command:workbench.action.terminal.new',
+				'javascript:alert(1)',
+				'data:text/html,<script>alert(1)</script>',
+				'example.com',
+			]
+		) {
+			page.post({ command: 'openUrl', url });
+		}
+		assert.deepEqual(editor.opened.filter(uri => uri.scheme !== 'https' && uri.scheme !== 'http'), []);
+	});
+
+	test('runs only the scripts and styles that carry the nonce of its policy', async () => {
+		const nonces = new Set<string>();
+		for (const firstRun of [true, false]) {
+			const { webview } = await openPage(vueProject('3.5.0'), firstRun);
+			const elements = elementsOf(webview.html);
+			const policy = policyOf(elements);
+			assert.deepEqual(policy.get('default-src'), ["'none'"]);
+			const nonce = policy.get('script-src')?.find(source => source.startsWith("'nonce-"))?.slice(7, -1);
+			assert.ok(nonce && nonce.length >= 22, 'a nonce of at least 128 bits');
+			nonces.add(nonce);
+			assert.ok(policy.get('style-src')?.includes(`'nonce-${nonce}'`));
+			assert.ok(!policy.get('script-src')!.includes("'unsafe-inline'"));
+			assert.ok(!policy.get('style-src')!.includes("'unsafe-inline'"));
+			for (const element of elements) {
+				if (element.name === 'script' || element.name === 'style') {
+					assert.equal(element.attributes.get('nonce'), nonce, `a <${element.name}> without the nonce`);
+				}
+				for (const name of element.attributes.keys()) {
+					assert.ok(!name.startsWith('on') && name !== 'style', `<${element.name} ${name}> is blocked by the policy`);
+				}
+			}
+		}
+		assert.equal(nonces.size, 2, 'each page has a nonce of its own');
+	});
+
+	test('lets the page load its pictures and the sponsors file', async () => {
+		const { webview } = await openPage(vueProject('3.5.0'));
+		const elements = elementsOf(webview.html);
+		const policy = policyOf(elements);
+		const allows = (directive: string, url: string) =>
+			policy.get(directive)?.some(source => source === url || source.endsWith(':') && url.startsWith(source));
+		for (const picture of elements.filter(element => element.name === 'img')) {
+			assert.ok(allows('img-src', picture.attributes.get('src')!), picture.attributes.get('src')!.slice(0, 60));
+		}
+		const sponsors = elements.find(element => element.attributes.get('id') === 'sponsors-container');
+		assert.ok(allows('connect-src', sponsors!.attributes.get('data-file')!));
+	});
+});
+
+// An attribute, with its name and value as groups; then the same without groups, to match whole tags.
+const attribute = String.raw`([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?`;
+const anyAttribute = attribute.replace(/\((?!\?)/g, '(?:');
+
+/** The elements of a page, in order, each with its attributes decoded. The text of a script or a style is not markup. */
+function elementsOf(page: string) {
+	const markup = page.replace(
+		new RegExp(String.raw`(<(script|style)\b(?:\s+${anyAttribute})*\s*>)[\s\S]*?(</\2>)`, 'gi'),
+		'$1$3',
+	);
+	const tag = String.raw`<([a-z][\w-]*)((?:\s+${anyAttribute})*)\s*/?>`;
+	const elements = [...markup.matchAll(new RegExp(tag, 'gi'))].map(([, name, attributes]) => ({
+		name: name!.toLowerCase(),
+		attributes: new Map(
+			[...attributes!.matchAll(new RegExp(attribute, 'g'))].map((
+				[, key, double, single, bare],
+			) => [key!.toLowerCase(), decode(double ?? single ?? bare ?? '')]),
+		),
+	}));
+	// Every tag was read, so that no check passes by missing one.
+	assert.equal(elements.length, markup.match(/<[a-z]/gi)?.length);
+	return elements;
+}
+
+function policyOf(elements: ReturnType<typeof elementsOf>) {
+	const meta = elements.find(element =>
+		element.name === 'meta' && element.attributes.get('http-equiv')?.toLowerCase() === 'content-security-policy'
+	);
+	assert.ok(meta, 'the page has a Content-Security-Policy');
+	assert.ok(
+		elements.indexOf(meta) < elements.findIndex(element => element.name === 'script' || element.name === 'style'),
+		'the policy comes before the first script and style',
+	);
+	return new Map(
+		meta.attributes.get('content')!.split(';').map(directive => directive.trim().split(/\s+/))
+			.filter(([name]) => name).map(([name, ...sources]) => [name!, sources]),
+	);
+}
+
+function decode(text: string) {
+	const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"' };
+	return text.replace(
+		/&(#\d+|amp|lt|gt|quot);/g,
+		(_, entity: string) => entity[0] === '#' ? String.fromCodePoint(Number(entity.slice(1))) : named[entity]!,
+	);
+}

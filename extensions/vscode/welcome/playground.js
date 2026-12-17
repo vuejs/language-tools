@@ -178,3 +178,13 @@ function playgroundUnavailable() {
 	document.getElementById('offline').hidden = false;
 	who.hidden = true;
 }
+
+// The page is read to its end only once the Vue build after this file has run or failed to load.
+addEventListener('DOMContentLoaded', () => {
+	if (typeof Vue === 'undefined') {
+		playgroundUnavailable();
+	}
+	else {
+		startPlayground();
+	}
+});
