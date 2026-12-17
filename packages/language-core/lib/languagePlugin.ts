@@ -9,7 +9,9 @@ import { serviceScriptRE } from './plugins/vue-tsx';
 import type { VueCompilerOptions, VueLanguagePlugin, VueLanguagePluginReturn } from './types';
 import { VueVirtualCode } from './virtualCode';
 
-const fileRegistries: Record<string, Map<string, VueVirtualCode>> = {};
+// The virtual code of each file, shared by the languages whose plugins have the same options, with the number of those
+// languages that use it. A language stops using it when it disposes it, and it is dropped once no language uses it.
+const fileRegistries: Record<string, Map<string, { code: VueVirtualCode; users: number }>> = {};
 
 function getVueFileRegistry(
 	compilerOptions: ts.CompilerOptions,
@@ -64,10 +66,11 @@ export function createVueLanguagePlugin<T>(
 		createVirtualCode(scriptId, languageId, snapshot) {
 			const fileName = asFileName(scriptId);
 			if (plugins.some(plugin => plugin.isValidFile?.(fileName, languageId))) {
-				const code = fileRegistry.get(String(scriptId));
-				if (code) {
-					code.update(snapshot);
-					return code;
+				const shared = fileRegistry.get(String(scriptId));
+				if (shared) {
+					shared.users++;
+					shared.code.update(snapshot);
+					return shared.code;
 				}
 				else {
 					const code = new VueVirtualCode(
@@ -78,7 +81,7 @@ export function createVueLanguagePlugin<T>(
 						plugins,
 						ts,
 					);
-					fileRegistry.set(String(scriptId), code);
+					fileRegistry.set(String(scriptId), { code, users: 1 });
 					return code;
 				}
 			}
@@ -87,8 +90,12 @@ export function createVueLanguagePlugin<T>(
 			code.update(snapshot);
 			return code;
 		},
-		disposeVirtualCode(scriptId) {
-			fileRegistry.delete(String(scriptId));
+		disposeVirtualCode(scriptId, code) {
+			const shared = fileRegistry.get(String(scriptId));
+			// A code that is not the shared one has no users here: it was dropped, and the file generated again since.
+			if (shared?.code === code && --shared.users === 0) {
+				fileRegistry.delete(String(scriptId));
+			}
 		},
 		typescript: {
 			extraFileExtensions: getAllExtensions(vueCompilerOptions)
