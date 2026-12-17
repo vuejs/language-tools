@@ -109,6 +109,16 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** `</` after an element without an end tag, such as `<img src="x">`, closes the element around it instead of `img`, in the completion and when it is typed. A component whose name differs from such an element only in case, like `<Input>`, still has an end tag.
 - **perf:** completion in a template expression offers, of the exports that can be imported, those that the typed name can still find: a word of them starts with its first letter. In a project with 13,000 exports the answer is 2.5 MB for a typical letter and 7 MB for `s`, instead of 17 MB, most of which the editor read only to drop it.
 
+### All packages
+
+- **breaking:** the packages are ES modules only. `require()` of them needs Node.js 20.19, 22.12 or later, which `engines` now declares; on an older Node.js, use `import()`. Only the entry points listed in `exports` can be imported; a deep import of another file fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+- **breaking:** `@vue/language-service` reads its HTML data with the `require` of Node.js, so it runs in Node.js only; elsewhere it throws an error that says so when it first reads the data.
+- **perf:** the content mapper and the language server start with the compile cache of Node.js, in the temp directory, as `tsc` does; `NODE_DISABLE_COMPILE_CACHE=1` turns it off. With the cache they start as fast as before the change to ES modules; the first start after an install or update is slower.
+
+### VS Code
+
+- **breaking:** the extension needs VS Code 1.100 or later, the first whose Node.js loads ES modules with `require()`. An older VS Code installs the last version that supports it.
+
 ## 3.4.2 (2026-12-16)
 
 ### component-meta
