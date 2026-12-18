@@ -1,8 +1,12 @@
-import type { Node, ObjectLiteralElementLike, PropertyAssignment } from 'typescript/ast' with {
-	'resolution-mode': 'import',
-};
+import type { Node, ObjectLiteralElementLike } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
-import { getComponentExpression, isVueFileExport, resolveComponentDeclaration } from './componentDeclaration.js';
+import {
+	getComponentExpression,
+	getComponentOption,
+	getComponentOptions,
+	isVueFileExport,
+	resolveComponentDeclaration,
+} from './componentDeclaration.js';
 import { getDeclaredEvents, getEventNames } from './declaredEvents.js';
 import {
 	inferComponentEmit,
@@ -77,7 +81,7 @@ export async function getComponentMetaOfType(
 	const { checker } = project;
 	const table = createTypeTable(ts, project);
 	const declaration = componentNode && await resolveComponentDeclaration(ts, checker, componentType, componentNode);
-	const options = declaration && await getOptions(declaration);
+	const options = declaration && await getComponentOptions(ts, checker, declaration);
 
 	const [events, slots, exposed, docs] = await Promise.all([
 		getEvents(),
@@ -237,9 +241,13 @@ export async function getComponentMetaOfType(
 	/** The call signatures and the properties that the component declares its events by, with their documentation. */
 	async function getDocumentedEvents(): Promise<{ names: string[]; node?: Node; description: string; tags: Tag[] }[]> {
 		const events = await getDeclaredEvents(ts, checker, componentType, declaration);
-		return await Promise.all(events.map(async ({ names, signature, property }) => {
+		return await Promise.all(events.map(async ({ names, signature, property, literal }) => {
 			if (property) {
 				return { names, ...await getDocs(property) };
+			}
+			// a string of an array has no documentation of its own
+			if (literal) {
+				return { names, description: '', tags: [] };
 			}
 			const [node] = await table.resolveNodes(signature.declaration ? [signature.declaration] : []);
 			return { names, node, ...node ? getDeclarationDocs(ts, node) : { description: '', tags: [] } };
@@ -313,52 +321,8 @@ export async function getComponentMetaOfType(
 		};
 	}
 
-	/** The options object of the component that `node` declares, if it is given as an object literal. */
-	async function getOptions(node: Node) {
-		// a Vue file exports a cast to `typeof <component>`, or the JSDoc type of it in JavaScript, first of an intersection
-		// when the component says more of itself (what its attributes fall through to); the options are in the
-		// initializer of that declaration
-		if (isVueFileExport(ts, node)) {
-			const typeExpression = ts.getJSDocTags(node).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
-			const exportType = ts.isAsExpression(node)
-				? node.type
-				: typeExpression && ts.isJSDocTypeExpression(typeExpression)
-				? typeExpression.type
-				: undefined;
-			const type = exportType && ts.isIntersectionTypeNode(exportType) ? exportType.types[0] : exportType;
-			if (!type || !ts.isTypeQueryNode(type)) {
-				return;
-			}
-			const symbol = await checker.getSymbolAtLocation(type.exprName);
-			const component = await symbol?.valueDeclaration?.resolve();
-			if (!component || !ts.isVariableDeclaration(component) || !component.initializer) {
-				return;
-			}
-			node = component.initializer;
-		}
-		while (
-			ts.isParenthesizedExpression(node)
-			|| ts.isAssertionExpression(node)
-			|| ts.isNonNullExpression(node)
-			|| ts.isSatisfiesExpression(node)
-		) {
-			node = node.expression;
-		}
-		return ts.isObjectLiteralExpression(node)
-			? node
-			: ts.isCallExpression(node) && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])
-			? node.arguments[0]
-			: undefined;
-	}
-
-	function getOption(key: string) {
-		return options?.properties.find(prop =>
-			ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name) && prop.name.text === key
-		) as PropertyAssignment | undefined;
-	}
-
 	function getName() {
-		const initializer = getOption('name')?.initializer;
+		const initializer = getComponentOption(ts, options, 'name');
 		return initializer && ts.isStringLiteral(initializer) ? initializer.text : undefined;
 	}
 

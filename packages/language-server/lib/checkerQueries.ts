@@ -524,8 +524,8 @@ export async function getComponentDefinition(
 /**
  * Where the component whose tag name starts at `tagOffset` of a Vue file's source text declares the event that the
  * listener at `offset`, whose argument is `name`, listens to. None when TypeScript leads the listener to a declaration
- * itself, as it does to a property: the name in a call signature is a string literal, of which it has no symbol, and the
- * types of a runtime `defineEmits` and of a generic component keep none of the events.
+ * itself, as it does to a property: the name in a call signature or in an array of names is a string literal, of which
+ * it has no symbol, and the types of a runtime `defineEmits` and of a generic component keep none of the events.
  */
 export async function getEventDefinitions(
 	ts: TypeScript,
@@ -549,8 +549,12 @@ export async function getEventDefinitions(
 	const declaration = node && await resolveComponentDeclaration(ts, checker, type, node);
 	const matched = new Set([name, camelize(name), hyphenate(name)]);
 	const nodes: Node[] = [];
-	for (const { names, signature, property } of await getDeclaredEvents(ts, checker, type, declaration)) {
+	for (const { names, signature, property, literal } of await getDeclaredEvents(ts, checker, type, declaration)) {
 		if (!names.some(name => matched.has(name))) {
+			continue;
+		}
+		if (literal) {
+			nodes.push(literal);
 			continue;
 		}
 		for (const handle of property ? property.declarations : [signature.declaration]) {
