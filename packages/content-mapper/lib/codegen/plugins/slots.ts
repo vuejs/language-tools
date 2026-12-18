@@ -10,9 +10,11 @@ import { generatePropertyKey } from '../writers/stringLiteralKey.js';
 /**
  * The slots of the component, decided here once for every kind of component: the slots that it declares
  * (`defineSlots`, which the slot outlets of the template are checked against, or the `slots` option of its `<script>`,
- * which Vue types), else the slots that its template renders or reads by a static name (`{}` when none), else none when
- * the component uses its slots in a way that does not list them (no template, a dynamic read of `$slots`, `useSlots()`,
- * a `render` option...), and the component takes any slot, as in Vue. `$slots` is `{}` in a template that renders none.
+ * which Vue types), else the slots that its template renders or reads by a static name (`{}` when none), and any other
+ * name too when the component may use slots that its template does not list (a dynamic read of `$slots`, `useSlots()`,
+ * a `render` option...). Else none, and the component takes any slot, as in Vue: without a template, with options that
+ * may declare the slots, and without `<script setup>` when it may use other slots, as the slots would be the option of
+ * its own options, which types what its own code reads of them. `$slots` is `{}` in a template that renders none.
  */
 export function createSlotsPlugin(
 	{ ir, analysis, template, name }: VueCodegenFile,
@@ -26,20 +28,17 @@ export function createSlotsPlugin(
 			return;
 		}
 		const options = analysis.getScriptRanges()?.exportDefault?.options;
-		if (
-			options?.slots
-			|| options?.readsBeyondTemplate
-			|| options?.hasSpread
-			|| (ir.script && !ir.scriptSetup && !options)
-			|| analysis.getScriptRanges()?.usesSlots
-		) {
+		if (options?.slots || options?.hasSpread || (ir.script && !ir.scriptSetup && !options)) {
 			return;
 		}
 		// with `inferTemplateDollarSlots`, `$slots` and `useSlots()` are typed by the slots of the template, so that they
 		// read none but those
 		const inferDollarSlots = analysis.getResolvedOptions().inferTemplateDollarSlots;
 		const { slots, dynamicSlots, slotReads, readsSlotsDynamically } = analysis.getTemplateScope();
-		if (!inferDollarSlots && (readsSlotsDynamically || analysis.getScriptSetupRanges()?.useSlots.length)) {
+		const takesOtherSlots = !!options?.readsBeyondTemplate
+			|| !!analysis.getScriptRanges()?.usesSlots
+			|| (!inferDollarSlots && (readsSlotsDynamically || !!analysis.getScriptSetupRanges()?.useSlots.length));
+		if (takesOtherSlots && !ir.scriptSetup) {
 			return;
 		}
 		const outlet = dynamicSlots[0] ?? slots[0]?.node;
@@ -50,7 +49,7 @@ export function createSlotsPlugin(
 		const reads = inferDollarSlots
 			? []
 			: slotReads.filter(({ name }) => !outletNames.has(name) && outletNames.add(name));
-		return { slots, dynamicSlots, reads };
+		return { slots, dynamicSlots, reads, takesOtherSlots };
 	});
 	const getSlotsType = () =>
 		getDefineSlots() || getTemplateSlots() ? typeAliasRef(Slots, getScriptLang(ir)) : undefined;
@@ -81,7 +80,7 @@ export function createSlotsPlugin(
 				return [];
 			}
 			const templateBlock = ir.template!;
-			const { slots, dynamicSlots, reads } = templateSlots;
+			const { slots, dynamicSlots, reads, takesOtherSlots } = templateSlots;
 			return [{
 				name: Slots,
 				code: [...(function*(): Generator<TsCode> {
@@ -110,6 +109,9 @@ export function createSlotsPlugin(
 						yield* generatePropertyKey(read.name, templateBlock, read.offset, { features: navigationFeatures });
 						yield ignore.end();
 						yield `?: (...args: any[]) => any }`;
+					}
+					if (takesOtherSlots) {
+						yield `${newLine}& { [name: string]: ((...args: any[]) => any) | undefined }`;
 					}
 				})()],
 			}];
