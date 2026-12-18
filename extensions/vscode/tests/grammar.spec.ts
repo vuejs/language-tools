@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { generateArtifacts } from '../scripts/generate-grammar.ts';
@@ -79,5 +80,33 @@ describe('generated artifacts are in sync with source', () => {
 			const committed = JSON.parse(stripJsonComments(fs.readFileSync(path.resolve(extensionRoot, relPath), 'utf8')));
 			assert.deepStrictEqual(committed, artifact);
 		});
+	}
+});
+
+it('component tags exclude exactly the native tags of the Vue compiler', () => {
+	const require = createRequire(import.meta.url);
+	// through the dependencies as declared: the extension depends on the language server, that on the content mapper
+	const contentMapperPath = require.resolve('@vue/content-mapper', {
+		paths: [require.resolve('@vue/language-server')],
+	});
+	const sharedPath = require.resolve('@vue/shared', { paths: [contentMapperPath] });
+	const sharedSource = fs.readFileSync(sharedPath.replace(/index\.js$/, 'dist/shared.cjs.js'), 'utf8');
+	const nativeTags = new Set(
+		['HTML_TAGS', 'SVG_TAGS', 'MATH_TAGS'].flatMap(name =>
+			sharedSource.match(new RegExp(`const ${name} = "([^"]+)"`))![1]!.split(',')
+		),
+	);
+	// not a native tag, but the compiler resolves it as a slot outlet before checking for components
+	nativeTags.add('slot');
+
+	const grammar = JSON.parse(
+		fs.readFileSync(path.resolve(import.meta.dirname, '../syntaxes/vue.tmLanguage.json'), 'utf8'),
+	);
+	const rules = Object.values<any>(grammar.repository)
+		.filter(rule => JSON.stringify(rule.beginCaptures ?? {}).includes('support.class.component.vue'));
+	assert.ok(rules.length > 0);
+	for (const rule of rules) {
+		const excluded: string[] = rule.begin.match(/\(\?!\(\?:([^)]+)\)/)[1].split('|');
+		assert.deepStrictEqual(new Set(excluded), nativeTags);
 	}
 });

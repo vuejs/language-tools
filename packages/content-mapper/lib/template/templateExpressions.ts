@@ -1,0 +1,139 @@
+import type * as CompilerDOM from '@vue/compiler-dom';
+import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { collectBindingNames } from '../script/bindingPatterns.js';
+import { getUnwrappedExpression } from '../script/scriptBindings.js';
+import type { TypeScript } from '../types.js';
+import { getStartEnd } from '../typescript/nodes.js';
+
+export function parseVForNode(node: CompilerDOM.ForNode) {
+	const { value, key, index } = node.parseResult;
+	const leftExpressionRange = (value || key || index)
+		? {
+			start: (value ?? key ?? index)!.loc.start.offset,
+			end: (index ?? key ?? value)!.loc.end.offset,
+		}
+		: undefined;
+	const leftExpressionText = leftExpressionRange
+		? node.loc.source.slice(
+			leftExpressionRange.start - node.loc.start.offset,
+			leftExpressionRange.end - node.loc.start.offset,
+		)
+		: undefined;
+	return {
+		leftExpressionRange,
+		leftExpressionText,
+	};
+}
+
+export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, template: string) {
+	let start = node.content.loc.start.offset;
+	let end = node.content.loc.end.offset;
+
+	// fix https://github.com/vuejs/language-tools/issues/1787
+	while (template[start - 1]?.trim() === '') {
+		start--;
+	}
+	while (template[end]?.trim() === '') {
+		end++;
+	}
+
+	return [template.slice(start, end), start] as const;
+}
+
+export function isCompoundExpression(ts: TypeScript, ast: ts.SourceFile) {
+	if (ast.statements.length === 0) {
+		// Empty and comment-only handlers need a function body, not a parenthesized expression.
+		return true;
+	}
+	if (ast.statements.length === 1 && ast.text[ast.endOfFileToken.pos - 1] !== ';') {
+		const statement = ast.statements[0]!;
+		if (ts.isExpressionStatement(statement)) {
+			const node = getUnwrappedExpression(ts, statement.expression);
+			if (
+				ts.isArrowFunction(node)
+				|| ts.isIdentifier(node)
+				|| ts.isElementAccessExpression(node)
+				|| ts.isPropertyAccessExpression(node)
+			) {
+				return false;
+			}
+		}
+		else if (ts.isFunctionDeclaration(statement)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * The code of an inline handler: a `function` or a reference to one, which is the handler itself, or the body of the
+ * handler, which is a single `expression` that it returns or `statements`.
+ */
+export type HandlerForm = 'function' | 'expression' | 'statements';
+
+export function getHandlerForm(ts: TypeScript, ast: ts.SourceFile): HandlerForm {
+	if (!isCompoundExpression(ts, ast)) {
+		return 'function';
+	}
+	return ast.statements.length === 1
+			&& ts.isExpressionStatement(ast.statements[0]!)
+			&& ast.text[ast.endOfFileToken.pos - 1] !== ';'
+		? 'expression'
+		: 'statements';
+}
+
+/** The aliases of a `v-for` with their text, if it has any. */
+export interface VForAliases {
+	text: string;
+	/** The offset of `text` in the template. */
+	start: number;
+	bindingNames: string[];
+	/** The ranges in `text` of the default values of the destructuring patterns, in source order. */
+	defaultInitializerRanges: [start: number, end: number][];
+}
+
+const vForAliasesPrefix = `const [`;
+
+/** The code that declares the aliases `text` of a `v-for`, which `readVForAliases` reads the syntax tree of. */
+export function getVForAliasesCode(text: string) {
+	return `${vForAliasesPrefix}${text}]`;
+}
+
+export function readVForAliases(ts: TypeScript, ast: ts.SourceFile, text: string, start: number): VForAliases {
+	const declaration = (ast.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
+	const initializers: ts.Expression[] = [];
+	collectDefaultInitializers(ts, declaration.name, initializers);
+	return {
+		text,
+		start,
+		bindingNames: collectBindingNames(ts, ast, ast),
+		defaultInitializerRanges: initializers
+			.map((initializer): [number, number] => {
+				const { start, end } = getStartEnd(initializer, ast);
+				return [start - vForAliasesPrefix.length, end - vForAliasesPrefix.length];
+			})
+			.sort((a, b) => a[0] - b[0]),
+	};
+}
+
+/** The default values in the destructuring pattern of a `v-for` alias. */
+function collectDefaultInitializers(
+	ts: TypeScript,
+	pattern: ts.BindingName,
+	out: ts.Expression[],
+) {
+	if (ts.isIdentifier(pattern)) {
+		return;
+	}
+	for (const element of pattern.elements) {
+		if (!ts.isBindingElement(element)) {
+			continue;
+		}
+		if (element.name && !ts.isIdentifier(element.name)) {
+			collectDefaultInitializers(ts, element.name, out);
+		}
+		if (element.initializer) {
+			out.push(element.initializer);
+		}
+	}
+}

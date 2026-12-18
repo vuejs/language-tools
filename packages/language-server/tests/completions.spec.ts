@@ -1,8 +1,8 @@
-import type { TextDocument } from '@volar/language-server';
+import type { CompletionItem, CompletionItemKind, TextDocument, TextEdit } from '@volar/language-server';
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { afterEach, test } from 'node:test';
-import type * as ts from 'typescript';
 import { URI } from 'vscode-uri';
 import { dedent } from '../../../tests/dedent.ts';
 import { getLanguageServer, testWorkspacePath } from './server.ts';
@@ -48,9 +48,13 @@ test('Vue tags', async () => {
 
 test('#4670', async () => {
 	assert.deepStrictEqual(
-		(await requestCompletionListToVueServer('fixture.vue', 'vue', `<template><div click| /></template>`)).items.map(
-			item => item.label,
-		).filter(label => label.includes('click')),
+		(await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<template><div click| /></template>`,
+		))
+			.items.map(item => item.label)
+			.filter(label => label.includes('click')),
 		[
 			'@dblclick',
 			'v-on:dblclick',
@@ -250,470 +254,179 @@ test('HTML tags and built-in components', async () => {
 			'view',
 			'component',
 			'slot',
+			'Comp',
+			'Fixture',
 		],
 	);
 });
 
-test('Auto import', async () => {
-	const server = await getLanguageServer();
-	server.tsserver.message({
-		seq: server.nextSeq(),
-		command: 'configure',
-		arguments: {
-			preferences: {
-				includeCompletionsForModuleExports: true,
-				includeCompletionsWithInsertText: true,
-			},
-		} satisfies import('typescript').server.protocol.ConfigureRequestArguments,
-	});
-	assert.deepStrictEqual(
-		(await requestCompletionListToVueServer('tsconfigProject/empty.vue', 'vue', `<template><| /></template>`)).items
-			.map(item => item.label),
+test('Auto import components exported from .vue and .ts files', async () => {
+	const content = `<script setup lang="ts">\nconst a = 1;\n</script>\n\n<template><| /></template>`;
+	assert.strictEqual(
+		await applyCompletionItem('tsconfigProject/fixture.vue', content, 'Empty'),
+		`<script setup lang="ts">\nimport Empty from './empty.vue';\n\nconst a = 1;\n</script>\n\n<template><Empty /></template>`,
+	);
+	assert.strictEqual(
+		await applyCompletionItem('tsconfigProject/fixture.vue', content, 'Comp'),
+		`<script setup lang="ts">\nimport { Comp } from './comp';\n\nconst a = 1;\n</script>\n\n<template><Comp /></template>`,
+	);
+});
+
+test('Auto import components into a JS script setup', async () => {
+	assert.strictEqual(
+		await applyCompletionItem(
+			'tsconfigProject/fixture.vue',
+			`<script setup>\nconst a = 1;\n</script>\n\n<template><| /></template>`,
+			'Comp',
+		),
+		`<script setup>\nimport { Comp } from './comp';\n\nconst a = 1;\n</script>\n\n<template><Comp /></template>`,
+	);
+});
+
+test('Auto import picks up the components another file changes', async () => {
+	const getLabels = async () =>
+		(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', `<template><| /></template>`))
+			.items.map(item => item.label);
+	const comp = fs.readFileSync(path.join(testWorkspacePath, 'tsconfigProject/comp.ts'), 'utf8');
+	assert.ok(!(await getLabels()).includes('Added'));
+	await prepareDocument(
+		'tsconfigProject/comp.ts',
+		'typescript',
+		`${comp}\nexport const Added = defineComponent({});\n`,
+	);
+	assert.ok((await getLabels()).includes('Added'));
+	await prepareDocument('tsconfigProject/comp.ts', 'typescript', comp);
+	assert.ok(!(await getLabels()).includes('Added'));
+});
+
+test('Auto import into an empty script setup', async () => {
+	assert.strictEqual(
+		await applyCompletionItem(
+			'tsconfigProject/fixture.vue',
+			`<script setup lang="ts"></script>\n\n<template><| /></template>`,
+			'Comp',
+		),
+		`<script setup lang="ts">\nimport { Comp } from './comp';\n</script>\n\n<template><Comp /></template>`,
+	);
+});
+
+const computedImport = `\nimport { computed } from 'vue';\n\n`;
+for (
+	const [name, script, expected] of [
+		['an empty block', `<script setup lang="ts">|</script>`, `<script setup lang="ts">${computedImport}</script>`],
 		[
-			'!DOCTYPE',
-			'Teleport',
-			'Suspense',
-			'KeepAlive',
-			'BaseTransition',
-			'Transition',
-			'TransitionGroup',
-			'Empty',
-			'a',
-			'abbr',
-			'address',
-			'area',
-			'article',
-			'aside',
-			'audio',
-			'b',
-			'base',
-			'bdi',
-			'bdo',
-			'blockquote',
-			'body',
-			'br',
-			'button',
-			'canvas',
-			'caption',
-			'cite',
-			'code',
-			'col',
-			'colgroup',
-			'data',
-			'datalist',
-			'dd',
-			'del',
-			'details',
-			'dfn',
-			'dialog',
-			'div',
-			'dl',
-			'dt',
-			'em',
-			'embed',
-			'fieldset',
-			'figcaption',
-			'figure',
-			'footer',
-			'form',
-			'h1',
-			'h2',
-			'h3',
-			'h4',
-			'h5',
-			'h6',
-			'head',
-			'header',
-			'hgroup',
-			'hr',
-			'html',
-			'i',
-			'iframe',
-			'img',
-			'input',
-			'ins',
-			'kbd',
-			'keygen',
-			'label',
-			'legend',
-			'li',
-			'link',
-			'main',
-			'map',
-			'mark',
-			'menu',
-			'meta',
-			'meter',
-			'nav',
-			'noindex',
-			'noscript',
-			'object',
-			'ol',
-			'optgroup',
-			'option',
-			'output',
-			'p',
-			'param',
-			'picture',
-			'pre',
-			'progress',
-			'q',
-			'rp',
-			'rt',
-			'ruby',
-			's',
-			'samp',
-			'script',
-			'section',
-			'select',
-			'small',
-			'source',
-			'span',
-			'strong',
-			'style',
-			'sub',
-			'summary',
-			'sup',
-			'table',
-			'template',
-			'tbody',
-			'td',
-			'textarea',
-			'tfoot',
-			'th',
-			'thead',
-			'time',
-			'title',
-			'tr',
-			'track',
-			'u',
-			'ul',
-			'var',
-			'video',
-			'wbr',
-			'webview',
-			'svg',
-			'animate',
-			'animateMotion',
-			'animateTransform',
-			'circle',
-			'clipPath',
-			'defs',
-			'desc',
-			'ellipse',
-			'feBlend',
-			'feColorMatrix',
-			'feComponentTransfer',
-			'feComposite',
-			'feConvolveMatrix',
-			'feDiffuseLighting',
-			'feDisplacementMap',
-			'feDistantLight',
-			'feDropShadow',
-			'feFlood',
-			'feFuncA',
-			'feFuncB',
-			'feFuncG',
-			'feFuncR',
-			'feGaussianBlur',
-			'feImage',
-			'feMerge',
-			'feMergeNode',
-			'feMorphology',
-			'feOffset',
-			'fePointLight',
-			'feSpecularLighting',
-			'feSpotLight',
-			'feTile',
-			'feTurbulence',
-			'filter',
-			'foreignObject',
-			'g',
-			'image',
-			'line',
-			'linearGradient',
-			'marker',
-			'mask',
-			'metadata',
-			'mpath',
-			'path',
-			'pattern',
-			'polygon',
-			'polyline',
-			'radialGradient',
-			'rect',
-			'set',
-			'stop',
-			'switch',
-			'symbol',
-			'text',
-			'textPath',
-			'tspan',
-			'use',
-			'view',
-			'component',
-			'slot',
-			'applyCheckboxModel',
-			'applyDynamicModel',
-			'applyRadioModel',
-			'applySelectModel',
-			'applyTextModel',
-			'applyVShow',
-			'BaseTransition',
-			'BaseTransitionPropsValidators',
-			'callWithAsyncErrorHandling',
-			'callWithErrorHandling',
-			'camelize',
-			'capitalize',
-			'child',
-			'cloneVNode',
-			'Comment',
-			'Comment$1',
-			'compile',
-			'compileToFunction',
-			'computed',
-			'createApp',
-			'createAssetComponent',
-			'createBaseVNode',
-			'createBlock',
-			'createCommentVNode',
-			'createComponent',
-			'createComponentWithFallback',
-			'createDynamicComponent',
-			'createElementBlock',
-			'createElementVNode',
-			'createFor',
-			'createForSlots',
-			'createHydrationRenderer',
-			'createIf',
-			'createIfChain',
-			'createInvoker',
-			'createKeyedFragment',
-			'createPlainElement',
-			'createRenderer',
-			'createSelector',
-			'createSlot',
-			'createSlots',
-			'createSSRApp',
-			'createStaticVNode',
-			'createTemplateRefSetter',
-			'createTextNode',
-			'createTextVNode',
-			'createVaporApp',
-			'createVaporSSRApp',
-			'createVNode',
-			'customRef',
-			'defineAsyncComponent',
-			'defineComponent',
-			'defineCustomElement',
-			'defineSSRCustomElement',
-			'defineVaporAsyncComponent',
-			'defineVaporComponent',
-			'defineVaporCustomElement',
-			'defineVaporSSRCustomElement',
-			'delegate',
-			'delegateEvents',
-			'DeprecationTypes',
-			'devtools',
-			'DynamicFragment',
-			'effect',
-			'effectScope',
-			'EffectScope',
-			'ErrorCodes',
-			'extend',
-			'Fixture',
-			'Fragment',
-			'getCurrentApp',
-			'getCurrentInstance',
-			'getCurrentScope',
-			'getCurrentWatcher',
-			'getDefaultValue',
-			'getRestElement',
-			'getTransitionRawChildren',
-			'guardReactiveProps',
-			'h',
-			'handleError',
-			'hasInjectionContext',
-			'hydrate',
-			'hydrateOnIdle',
-			'hydrateOnInteraction',
-			'hydrateOnMediaQuery',
-			'hydrateOnVisible',
-			'initCustomFormatter',
-			'inject',
-			'insert',
-			'isFragment',
-			'isKeepAliveEnabled',
-			'isMemoSame',
-			'isProxy',
-			'isReactive',
-			'isReadonly',
-			'isRef',
-			'isRuntimeOnly',
-			'isShallow',
-			'isSuspenseEnabled',
-			'isTransitionEnabled',
-			'isVaporComponent',
-			'isVaporInteropEnabled',
-			'isVNode',
-			'jsx',
-			'jsxDEV',
-			'jsxs',
-			'KeepAlive',
-			'markRaw',
-			'mergeProps',
-			'MoveType',
-			'next',
-			'nextTick',
-			'nodeOps',
-			'normalizeClass',
-			'normalizeProps',
-			'normalizeStyle',
-			'nthChild',
-			'NULL_DYNAMIC_COMPONENT',
-			'on',
-			'onActivated',
-			'onBeforeMount',
-			'onBeforeUnmount',
-			'onBeforeUpdate',
-			'onBinding',
-			'onDeactivated',
-			'onErrorCaptured',
-			'onMounted',
-			'onRenderTracked',
-			'onRenderTriggered',
-			'onScopeDispose',
-			'onServerPrefetch',
-			'onUnmounted',
-			'onUpdated',
-			'onWatcherCleanup',
-			'openBlock',
-			'patchProp',
-			'popScopeId',
-			'provide',
-			'proxyRefs',
-			'pushScopeId',
-			'queuePostFlushCb',
-			'reactive',
-			'ReactiveEffect',
-			'ReactiveFlags',
-			'readonly',
-			'ref',
-			'registerRuntimeCompiler',
-			'remove',
-			'render',
-			'renderEffect',
-			'renderList',
-			'renderSlot',
-			'resolveComponent',
-			'resolveDirective',
-			'resolveDynamicComponent',
-			'resolveOwnerComponent',
-			'resolveTransitionHooks',
-			'setAttr',
-			'setBlockKey',
-			'setBlockTracking',
-			'setClass',
-			'setClassName',
-			'setDevtoolsHook',
-			'setDOMProp',
-			'setDynamicEvents',
-			'setDynamicProps',
-			'setElementText',
-			'setHtml',
-			'setInsertionState',
-			'setIsHydratingEnabled',
-			'setListener',
-			'setProp',
-			'setStaticTemplateRef',
-			'setStyle',
-			'setTemplateRefBinding',
-			'setText',
-			'setTransitionHooks',
-			'setValue',
-			'setVaporInteropEnabled',
-			'shallowReactive',
-			'shallowReadonly',
-			'shallowRef',
-			'ssrContextKey',
-			'Static',
-			'stop',
-			'Suspense',
-			'syncSelectValue',
-			'Teleport',
-			'template',
-			'Text',
-			'toDisplayString',
-			'toHandlerKey',
-			'toHandlers',
-			'toRaw',
-			'toRef',
-			'toRefs',
-			'toValue',
-			'TrackOpTypes',
-			'transformVNodeArgs',
-			'Transition',
-			'TransitionGroup',
-			'TriggerOpTypes',
-			'triggerRef',
-			'txt',
-			'unref',
-			'useAttrs',
-			'useCssModule',
-			'useCssVars',
-			'useHost',
-			'useId',
-			'useInstanceInfo',
-			'useModel',
-			'useShadowRoot',
-			'useSlots',
-			'useSSRContext',
-			'useTemplateRef',
-			'useTransitionState',
-			'useVaporCssVars',
-			'VaporComponentInstance',
-			'VaporElement',
-			'VaporFragment',
-			'vaporInteropPlugin',
-			'VaporKeepAlive',
-			'VaporTeleport',
-			'VaporTransition',
-			'VaporTransitionGroup',
-			'version',
-			'vModelCheckbox',
-			'vModelDynamic',
-			'vModelRadio',
-			'vModelSelect',
-			'vModelText',
-			'vShow',
-			'VueElement',
-			'VueElementBase',
-			'warn',
-			'watch',
-			'watchEffect',
-			'watchPostEffect',
-			'watchSyncEffect',
-			'withCtx',
-			'withDirectives',
-			'withKeepAliveEnabled',
-			'withKeys',
-			'withMemo',
-			'withModifiers',
-			'withOnce',
-			'withScopeId',
-			'withSuspenseEnabled',
-			'withTransitionEnabled',
-			'withVaporDirectives',
-			'withVaporKeys',
-			'withVaporModifiers',
+			'an empty tsx block',
+			`<script setup lang="tsx">|</script>`,
+			`<script setup lang="tsx">${computedImport}</script>`,
 		],
+		['an empty JavaScript block', `<script setup>|</script>`, `<script setup>${computedImport}</script>`],
+		['an empty <script>', `<script lang="ts">|</script>`, `<script lang="ts">${computedImport}</script>`],
+		[
+			'an empty block beside an empty <script>',
+			`<script lang="ts"></script>\n<script setup lang="ts">|</script>`,
+			`<script lang="ts"></script>\n<script setup lang="ts">${computedImport}</script>`,
+		],
+		[
+			'a block beside an empty <script>',
+			`<script lang="ts"></script>\n<script setup lang="ts">\nconst a = 1;\ncomput|\n</script>`,
+			`<script lang="ts"></script>\n<script setup lang="ts">${computedImport}const a = 1;\ncomput\n</script>`,
+		],
+		[
+			'a block of blanks',
+			`<script setup lang="ts">  |</script>`,
+			`<script setup lang="ts">${computedImport}  </script>`,
+		],
+		[
+			'a block of a line break',
+			`<script setup lang="ts">\n|</script>`,
+			`<script setup lang="ts">${computedImport}</script>`,
+		],
+		[
+			'a block that ends with the name',
+			`<script setup lang="ts">comput|</script>`,
+			`<script setup lang="ts">${computedImport}comput</script>`,
+		],
+	] as const
+) {
+	test(`Auto import of the TypeScript language server into ${name} changes only the block`, async () => {
+		const template = `<template><div /></template>`;
+		for (
+			const [content, result] of [
+				[`${script}\n\n${template}\n`, `${expected}\n\n${template}\n`],
+				[`${template}\n\n${script}\n`, `${template}\n\n${expected}\n`],
+				[`${script}\r\n\r\n${template}\r\n`, `${expected}\r\n\r\n${template}\r\n`],
+			] as const
+		) {
+			const item = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+				.find(item => item.label === 'computed');
+			assert.ok(item?.additionalTextEdits);
+			const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('|', ''));
+			assert.strictEqual(
+				// The TypeScript language server may generate CRLF on Windows
+				applyEdits(
+					document,
+					item.additionalTextEdits.map(edit => ({ ...edit, newText: edit.newText.replace(/\r\n/g, '\n') })),
+				),
+				result,
+			);
+		}
+	});
+}
+
+test('The TypeScript language server completes nothing after a self-closing script block', async () => {
+	assert.deepStrictEqual(
+		await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts" />|\n\n<template><div /></template>\n`,
+		),
+		[],
+	);
+});
+
+for (
+	const [name, script, offsets] of [
+		['without script', '', [0]],
+		// there is no block to import into, and no item that would
+		['whose script block is self-closing', `<script setup lang="ts" />\n\n`, undefined],
+		['whose script block is empty', `<script setup lang="ts"></script>\n\n`, [`<script setup lang="ts">`.length]],
+	] as const
+) {
+	test(`Auto import of the TypeScript language server leaves the template of a file ${name} as it is`, async () => {
+		// after a whole argument, where TypeScript lists what it can import
+		const content = `${script}<template>{{ String('' ) }}</template>\n`;
+		const item = (await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content.replace(`'' `, `'' |`),
+		)).find(item => item.label === 'computed');
+		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
+		assert.deepStrictEqual(item?.additionalTextEdits?.map(edit => document.offsetAt(edit.range.start)), offsets);
+	});
+}
+
+test('Auto import into a Vue file without script', async () => {
+	assert.strictEqual(
+		await applyCompletionItem('tsconfigProject/fixture.vue', `<template><| /></template>`, 'Comp'),
+		`<script setup lang="ts">\nimport { Comp } from './comp';\n</script>\n\n<template><Comp /></template>`,
+	);
+});
+
+test('Auto import into a script setup whose code a codegen plugin removes', async () => {
+	assert.strictEqual(
+		await applyCompletionItem(
+			'languageServerCodegen/fixture.vue',
+			`<script setup lang="ts">\nconst a = 1;\n</script>\n\n<template><| /></template>`,
+			'Comp',
+		),
+		`<script setup lang="ts">\nimport { Comp } from './comp';\n\n\nconst a = 1;\n</script>\n\n<template><Comp /></template>`,
 	);
 });
 
 test('Boolean props', async () => {
 	assert.deepStrictEqual(
 		await requestCompletionItemToVueServer(
-			'fixture.vue',
+			'tsconfigProject/fixture.vue',
 			'vue',
 			`
 		<template>
@@ -748,7 +461,7 @@ test('Boolean props', async () => {
 
 	assert.deepStrictEqual(
 		await requestCompletionItemToVueServer(
-			'fixture.vue',
+			'tsconfigProject/fixture.vue',
 			'vue',
 			`
 		<template>
@@ -782,6 +495,113 @@ test('Boolean props', async () => {
 	);
 });
 
+test('Component props', async () => {
+	const items = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>
+			<Comp foo="" | />
+		</template>
+
+		<script setup lang="ts">
+		declare const Comp: new () => {
+			$props: {
+				/** The foo. */
+				foo?: string;
+				'onUpdate:bar'?: (value: number) => void;
+				onBaz?: () => void;
+			};
+		};
+		</script>
+		`,
+	)).items;
+	assert.partialDeepStrictEqual(items.find(item => item.label === ':foo')?.documentation, { value: 'The foo.' });
+	assert.deepStrictEqual(items.map(item => item.label).filter(label => /bar|baz/.test(label)), [
+		'@update:bar',
+		'v-model:bar',
+		'@baz',
+	]);
+});
+
+test('Component props come from the component type, without inferring its type parameters', async () => {
+	const items = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>
+			<Gen :value="true" f| />
+		</template>
+
+		<script setup lang="ts">
+		declare const Gen: new <T>(props: { value: T; flag?: T }) => { $props: { value: T; flag?: T } };
+		</script>
+		`,
+	)).items;
+	// not a boolean prop, as `T` stays unresolved
+	assert.strictEqual(items.find(item => item.label === 'flag')?.textEdit?.newText, 'flag="$1"');
+});
+
+test('Component props of an overloaded component come from its first construct signature', async () => {
+	const items = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>
+			<Over :b="1" | />
+		</template>
+
+		<script setup lang="ts">
+		declare const Over: {
+			new(props: { a: string }): { $props: { a: string } };
+			new(props: { b: number }): { $props: { b: number } };
+		};
+		</script>
+		`,
+	)).items;
+	assert.strictEqual(items.some(item => item.label === ':a'), true);
+	assert.strictEqual(items.some(item => item.label === ':b'), false);
+});
+
+test('Component props of a dynamic component', async () => {
+	const items = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>
+			<component :is="Comp" | />
+		</template>
+
+		<script setup lang="ts">
+		declare const Comp: new () => { $props: { foo?: string } };
+		</script>
+		`,
+	)).items;
+	assert.strictEqual(items.some(item => item.label === ':foo'), true);
+});
+
+test('Element attributes', async () => {
+	const content = `
+		<template>
+			<x-foo f| />
+		</template>
+
+		<script lang="ts">
+		declare module 'vue/jsx-runtime' {
+			namespace JSX {
+				interface IntrinsicElements {
+					'x-foo': { flag?: boolean; label?: string };
+				}
+			}
+		}
+		export default {};
+		</script>
+		`;
+	const items = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items;
+	assert.strictEqual(items.find(item => item.label === 'flag')?.textEdit?.newText, 'flag');
+	assert.strictEqual(items.find(item => item.label === 'label')?.textEdit?.newText, 'label="$1"');
+});
+
 test('Directives', async () => {
 	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-ht|></div></template>`, 'v-html');
 	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-cl|></div></template>`, 'v-cloak');
@@ -798,10 +618,12 @@ test('Directive modifiers', async () => {
 		)).items.filter(item => item.label === 'camel').length,
 		1,
 	);
+});
 
+test('Directive modifiers from the TypeScript language server', async () => {
 	assert.deepStrictEqual(
 		(await requestCompletionListToTsServer(
-			'fixture.vue',
+			'tsconfigProject/fixture.vue',
 			'vue',
 			`
 			<template>
@@ -812,61 +634,101 @@ test('Directive modifiers', async () => {
 			let vFoo!: import('vue').FunctionDirective<any, any, 'attr' | 'prop'>;
 			</script>
 		`,
-		)).map(item => item.name),
-		[
-			'attr',
-			'prop',
-		],
+		)).map(item => item.label),
+		['attr', 'prop'],
 	);
 });
 
-for (const expression of ['|count', 'cou|nt', 'count|']) {
-	test(`setup binding completion at ${expression}`, async () => {
-		const completions = await requestCompletionListToTsServer(
+for (
+	const [_, content] of [
+		['<script setup>', `<script setup lang="ts">\n/**| */\nfunction foo(a: number) {}\n</script>\n`],
+		['<script>', `<script lang="ts">\n/**| */\nexport function foo(a: number) {}\n</script>\n`],
+	] as const
+) {
+	test(`JSDoc comment template in ${_} comes from the TypeScript language server only`, async () => {
+		assert.deepStrictEqual(
+			(await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+				.filter(item => item.label === '/** */')
+				.map(item => item.textEdit!.newText),
+			['/**\n * $0\n * @param a ${1}\n */'],
+		);
+		assert.deepStrictEqual(
+			(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+				.filter(item => item.label === '/** */'),
+			[],
+		);
+	});
+}
+
+// An editor joins the items of both servers: the TypeScript language server lists the template scope, which has the
+// names that the template uses, and the Vue language server those that it does not use yet (`counter`, `item`, `ref`),
+// as listing them in the scope would mark them used.
+for (
+	const [template, unused] of [
+		['{{ cou|nt }}', ['counter']],
+		['{{ c|ount }}', ['counter']],
+		['{{ count| }}', ['counter']],
+		['<span v-for="item in [1]">{{ cou|nt }}</span>', ['counter', 'item']],
+		['{{ [1].map(item => cou|nt) }}', ['counter', 'item']],
+		['<span :title="String(cou|nt)" />', ['counter']],
+		['<span @click="cou|nt++" />', ['counter']],
+	] as const
+) {
+	test(`setup binding completion in ${template}`, async () => {
+		const content = `<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+</script>
+<template>${template}</template>`;
+		const typescript = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+			.map(item => item.label);
+		const vue = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+			.map(item => item.label);
+		// the globals of the template scope, as at the end of the name
+		const atEnd = (await requestCompletionListToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
-			`<script setup lang="ts">
+			content.replace('|', '').replace(/(?<=<template>.*)count/, 'count|'),
+		)).map(item => item.label);
+		assert.deepStrictEqual(typescript, atEnd);
+		const variables = ['count', 'counter', 'item', 'ref', 'value', 'window'];
+		const joined = [...typescript, ...vue];
+		assert.deepStrictEqual(joined.filter(label => variables.includes(label)).sort(), ['count', ...unused, 'ref']);
+		assert.deepStrictEqual(joined.filter((label, index) => joined.indexOf(label) !== index), []);
+	});
+}
+
+test('A completion inside a name of a template expression replaces as the editor does in a script', async () => {
+	const content = `<script setup lang="ts">\nconst counter = 2;\n</script>\n<template>{{ cou|nt }}</template>`;
+	// the client of the tests takes no insert and replace ranges, so the server answers the insert range
+	assert.strictEqual(
+		await applyCompletionItem('tsconfigProject/fixture.vue', content, 'counter'),
+		content.replace('cou|nt', 'counternt'),
+	);
+});
+
+test('setup binding completion at |count', async () => {
+	const expression = '|count';
+	const completions = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
 import { ref } from 'vue';
 const count = ref(1);
 const counter = ref(2);
 </script>
 <template>{{ ${expression} }}</template>`,
-		);
-		const names = completions.map(item => item.name);
-		assert.ok(names.includes('count'));
-		assert.ok(names.includes('counter'));
-		assert.ok(!names.includes('value'));
-	});
-}
-
-for (
-	const template of [
-		'<span v-for="item in [1]">{{ cou|nt }}</span>',
-		'{{ [1].map(item => cou|nt) }}',
-	]
-) {
-	test(`setup binding completion retains local scope in ${template}`, async () => {
-		const completions = await requestCompletionListToTsServer(
-			'tsconfigProject/fixture.vue',
-			'vue',
-			`<script setup lang="ts">
-import { ref } from 'vue';
-const count = ref(1);
-const counter = ref(2);
-</script>
-<template>${template}</template>`,
-		);
-		const names = completions.map(item => item.name);
-		assert.ok(names.includes('count'));
-		assert.ok(names.includes('counter'));
-		assert.ok(names.includes('item'));
-		assert.ok(!names.includes('value'));
-	});
-}
+	);
+	const names = completions.map(item => item.label);
+	assert.ok(names.includes('count'));
+	assert.ok(names.includes('counter'));
+	assert.ok(!names.includes('value'));
+});
 
 test('$event argument', async () => {
 	await requestCompletionItemToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`<template><div @click="console.log($eve|)"></div></template>`,
 		'$event',
@@ -874,8 +736,8 @@ test('$event argument', async () => {
 });
 
 test('<script setup>', async () => {
-	await requestCompletionItemToTsServer(
-		'fixture.vue',
+	await requestCompletionItemToVueServer(
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<template>{{ f| }}</template>
@@ -890,7 +752,7 @@ test('<script setup>', async () => {
 
 test('completion while typing into a new <script setup>', async () => {
 	await requestCompletionItemToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<template>{{ message }}</template>
@@ -906,9 +768,529 @@ test('completion while typing into a new <script setup>', async () => {
 	);
 });
 
+test('Template expression completion is limited to the template scope', async () => {
+	const labels = (await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>
+			<div v-for="item in list">
+				{{ foo + item }}
+				<div @click="console.log($eve|)"></div>
+			</div>
+		</template>
+
+		<script lang="ts" setup>
+		const foo = 1;
+		const list = [1];
+		</script>
+	`,
+	)).map(item => item.label);
+	assert.ok(['$event', 'item', 'list', 'foo', 'Math', 'undefined', '$props'].every(item => labels.includes(item)));
+	assert.ok(!labels.includes('window'));
+	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')), []);
+});
+
+test('Template expression completion keeps unused variables reported', async () => {
+	const document = await prepareDocument(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>
+			<div v-for="(item, index) in list">{{ item }}</div>
+		</template>
+
+		<script lang="ts" setup>
+		const unused = 1;
+		const list = [1];
+		</script>
+	`,
+	);
+	const server = await getLanguageServer();
+	const report = await server.typescript('textDocument/diagnostic', { textDocument: { uri: document.uri } });
+	assert.deepStrictEqual(
+		(report.items as { code?: number; range: any }[])
+			.filter(diagnostic => diagnostic.code === 6133)
+			.map(diagnostic => document.getText(diagnostic.range)),
+		['unused', 'index'],
+	);
+});
+
+// The compiler merges text and interpolations side by side into one compound expression.
+test('Template expression completion in an interpolation beside text', async () => {
+	const script = `
+<script setup lang="ts">
+const used = 1;
+const unused = 2;
+</script>
+`;
+	for (
+		const template of [
+			`<template><p>Hello {{ ty| }}</p></template>`,
+			`<template><p>{{ used }}{{ ty| }}</p></template>`,
+			`<template><p>{{ ty| }} world</p></template>`,
+		]
+	) {
+		const labels = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', script + template))
+			.items.map(item => item.label);
+		assert.ok(labels.includes('typeof') && labels.includes('unused'), template);
+	}
+	const labels = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`${script}<template><p>Hello {{ ul>li| }}</p></template>`,
+	)).items.map(item => item.label);
+	assert.ok(!labels.includes('ul>li'));
+});
+
+// TypeScript answers a name being typed from the member of the template scope that it reads, which lists no name that
+// the expression itself declares around it.
+test('Names that a template expression declares complete in it', async () => {
+	const script = `
+<script setup lang="ts">
+const list = [{ id: 1 }];
+function handle(_: number) {}
+</script>
+`;
+	for (
+		const [template, names] of [
+			[`<template>{{ list.map(item => it|) }}</template>`, ['item']],
+			[`<template>{{ list.map(({ id }, index) => index + |) }}</template>`, ['id', 'index']],
+			[`<template><i @click="() => { const xyz = 1; xy| }"></i></template>`, ['xyz']],
+			[`<template><i @click="(ev) => { handle(e|) }"></i></template>`, ['ev']],
+			[`<template><i @click="(ev) => { const f = (g) => g + |; }"></i></template>`, ['ev', 'f', 'g']],
+		] as const
+	) {
+		const labels = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', script + template))
+			.items.map(item => item.label);
+		assert.deepStrictEqual(names.filter(name => labels.includes(name)), names, template);
+	}
+	// outside the function that declares it
+	const labels = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`${script}<template>{{ list.map(item => item) + it| }}</template>`,
+	)).items.map(item => item.label);
+	assert.ok(!labels.includes('item'));
+});
+
+// TypeScript answers a name being typed from the member of the template scope that it reads, which lists no keyword.
+test('Statement keywords where a name starts a statement in template expressions', async () => {
+	const script = `
+<script setup lang="ts">
+function handle(_?: number) {}
+const list = [1];
+</script>
+`;
+	for (
+		const [template, expected] of [
+			[`<i @click="i|"></i>`, ['if', 'const']],
+			[`<i @click="handle(); |"></i>`, ['if', 'const']],
+			[`<i @click="() => { re| }"></i>`, ['if', 'const', 'return', 'using']],
+			[`<i @click="async () => { const a = 1; aw| }"></i>`, ['if', 'const', 'return', 'using', 'await']],
+			[`{{ list.map(x => { if (x) re| }) }}`, ['if', 'const', 'return', 'using']],
+			[`{{ i| }}`, []],
+			[`<i :title="i|"></i>`, []],
+			[`<i @click="handle(i|)"></i>`, []],
+			[`<i @click="() => re|"></i>`, []],
+		] as const
+	) {
+		const labels = (await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`${script}<template>${template}</template>`,
+		)).items
+			.filter(item => item.kind === 14 satisfies typeof CompletionItemKind.Keyword)
+			.map(item => item.label);
+		assert.deepStrictEqual(
+			['if', 'const', 'return', 'using', 'await'].filter(keyword => labels.includes(keyword)),
+			expected,
+			template,
+		);
+	}
+});
+
+test('Keywords at identifier starts in template expressions', async () => {
+	for (
+		const content of [
+			`<template>{{ ty| }}</template>`,
+			`<template>{{ foo + | }}</template>`,
+			`<template><div :foo="a && t|"></div></template>`,
+			`<template><div @click="list.map(x => |)"></div></template>`,
+			`<template><div v-if="!|"></div></template>`,
+			`<template><div v-for="item in l|"></div></template>`,
+			`<template><div v-for="item in list">{{ item + | }}</div></template>`,
+			`<template><div v-if="a"></div><div v-else-if="|"></div></template>`,
+			`<template>{{ { ...| } }}</template>`,
+		]
+	) {
+		const items = (await requestCompletionListToVueServer('fixture.vue', 'vue', content)).items
+			.filter(item => item.kind === 14 satisfies typeof CompletionItemKind.Keyword);
+		assert.deepStrictEqual(items.map(item => item.label), [
+			'async',
+			'delete',
+			'false',
+			'function',
+			'in',
+			'instanceof',
+			'new',
+			'null',
+			'this',
+			'true',
+			'typeof',
+			'void',
+		], content);
+	}
+});
+
+// While a key of an object literal is being typed, TypeScript answers from the template scope member that the
+// shorthand property reads, without the keys; the Vue language server adds the keys that the contextual type offers
+// and that the object does not set yet, with the unused bindings and without the keywords.
+for (
+	const [lang, script] of [
+		[
+			'ts',
+			`<script setup lang="ts">
+const used = 1;
+const unused = 2;
+function cfg(o: { alpha?: number; beta: number }) { return o; }
+function nest(o: { inner: { alpha?: number; beta: number } }) { return o; }
+function list(o: { alpha?: number; beta: number }[]) { return o; }
+function rec(o: Record<string, number>) { return o; }
+</script>`,
+		],
+		[
+			'js',
+			`<script setup>
+const used = 1;
+const unused = 2;
+/** @param {{ alpha?: number, beta: number }} o */
+function cfg(o) { return o; }
+/** @param {{ inner: { alpha?: number, beta: number } }} o */
+function nest(o) { return o; }
+/** @param {{ alpha?: number, beta: number }[]} o */
+function list(o) { return o; }
+/** @param {Record<string, number>} o */
+function rec(o) { return o; }
+</script>`,
+		],
+	] as const
+) {
+	const head = '<i>{{ used }}{{ cfg }}{{ nest }}{{ list }}{{ rec }}</i>';
+	for (
+		const [template, expected] of [
+			['{{ cfg({ al| }) }}', ['alpha?', 'beta', 'unused']],
+			['<div @click="cfg({ al| })"></div>', ['alpha?', 'beta', 'unused']],
+			['<div :title="cfg({ al|, beta: 1 })"></div>', ['alpha?', 'unused']],
+			['{{ cfg({ beta: 1, al| }) }}', ['alpha?', 'unused']],
+			['{{ nest({ inner: { al| } }) }}', ['alpha?', 'beta', 'unused']],
+			['{{ list([{ al| }]) }}', ['alpha?', 'beta', 'unused']],
+			['{{ rec({ al| }) }}', ['unused']],
+		] as const
+	) {
+		test(`Object keys while typing a key in ${lang}: ${template}`, async () => {
+			const content = `${script}\n<template>${head}${template}</template>\n`;
+			const vueItems = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+				// the exports of the project's modules, which an import brings in
+				.filter(item => !item.labelDetails?.description);
+			assert.deepStrictEqual(vueItems.map(item => item.label), expected);
+			const keys = vueItems.filter(item => item.kind === 5 satisfies typeof CompletionItemKind.Field);
+			assert.deepStrictEqual(keys.map(item => item.textEdit?.newText), keys.map(item => item.label.replace('?', '')));
+			const tsItems = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+			assert.ok(tsItems.some(item => item.label === 'used'));
+			// in a JavaScript component TypeScript also lists every word of the code it checks, `beta` among them, as text
+			assert.deepStrictEqual(
+				tsItems.filter(item =>
+					item.kind !== 1 satisfies typeof CompletionItemKind.Text && /^(alpha|beta)\??$/.test(item.label)
+				),
+				[],
+			);
+		});
+	}
+}
+
+test('Object keys of an attribute value while typing a key', async () => {
+	for (
+		const [content, key] of [
+			[`<template><div :style="{ col| }"></div></template>`, 'color?'],
+			[`<template><a v-bind="{ ti| }"></a></template>`, 'title?'],
+		] as const
+	) {
+		const labels = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+			.map(item => item.label);
+		assert.ok(labels.includes(key), content);
+		assert.ok(!labels.includes('typeof'), content);
+	}
+});
+
+test('Template expression completion in a pug template', async () => {
+	const script = `
+<script setup lang="ts">
+const unused = 1;
+const list = [{ id: 1 }];
+function cfg(o: { alpha: number }) { return o; }
+function lit(o: 'x') { return o; }
+</script>
+`;
+	const complete = async (template: string) =>
+		(await requestCompletionListToVueServer(
+			'tsconfigPug/fixture.vue',
+			'vue',
+			`${script}<template lang="pug">\n${template}\n</template>`,
+		)).items.map(item => item.label);
+	for (
+		const [template, expected] of [
+			['p Hello {{ ty| }}', ['typeof', 'unused']],
+			['p a #[b {{ ty| }}] c', ['typeof', 'unused']],
+			['.foo\n  section\n    p {{ ty| }}', ['typeof', 'unused']],
+			['p.\n  a {{\n    ty|\n  }}', ['typeof', 'unused']],
+			['p(\n  id="a"\n  :title="ty|"\n)', ['typeof', 'unused']],
+			[`p(:title='ty|')`, ['typeof', 'unused']],
+			['p(:title=ty|)', ['typeof', 'unused']],
+			['p(@click="th|")', ['this', 'throw', 'unused']],
+			['p(@click="(evt) => ev|")', ['typeof', 'evt', 'unused']],
+			['ul\n  li(v-for="(item, idx) in list")\n    b {{ i| }}', ['typeof', 'item', 'idx', 'unused']],
+			['Child(v-slot="{ row }") {{ r| }}', ['typeof', 'row', 'unused']],
+			['p {{ cfg({ al| }) }}', ['alpha', 'unused']],
+			['p {{ lit(|) }}', [`'x'`, 'typeof', 'unused']],
+			['p(:title=lit(|))', [`'x'`, 'typeof', 'unused']],
+			['p(:style="{ col| }")', ['color?', 'unused']],
+			// the body of a mixin is in the scope of its first call
+			['mixin row\n  b {{ i| }}\nul\n  li(v-for="item in list")\n    +row\n+row', ['typeof', 'item', 'unused']],
+		] as const
+	) {
+		const labels = await complete(template);
+		assert.deepStrictEqual(expected.filter(label => !labels.includes(label)), [], template);
+	}
+	// the code of pug, which pug runs while it compiles the template, and what is no expression
+	for (
+		const template of [
+			'p= ty|',
+			'- ty|',
+			'if ty|\n  p a',
+			'p #{ty|}',
+			'p ty|',
+			'p(title="ty|")',
+			`p {{ 'ty|' }}`,
+			'p {{ list.ty| }}',
+		]
+	) {
+		const labels = await complete(template);
+		assert.deepStrictEqual(labels.filter(label => label === 'typeof' || label === 'unused'), [], template);
+	}
+	assert.strictEqual(
+		await applyCompletionItem(
+			'tsconfigPug/fixture.vue',
+			`${script}<template lang="pug">\np(\n  :title="testF|"\n)\n</template>`,
+			'testFn',
+		),
+		`${
+			script.replace('"ts">\n', `"ts">\nimport { testFn } from './functions';\n\n`)
+		}<template lang="pug">\np(\n  :title="testFn"\n)\n</template>`,
+	);
+});
+
+test('Template expression completion where a statement is missing in a block', async () => {
+	const script = `
+<script setup lang="ts">
+const lit = () => true;
+</script>
+`;
+	const getTsLabels = async (content: string) =>
+		(await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content)).map(item => item.label);
+	for (
+		const [template, locals, keyword] of [
+			['<p @click="() => { | }"></p>', [], 'return'],
+			['<p @click="(ev) => { const xyz = 1; | }"></p>', ['ev', 'xyz'], 'return'],
+			['<p @click="async () => {\n\tlit();\n\t|\n}"></p>', [], 'await'],
+			['<p @click="if (lit()) { | }"></p>', [], 'throw'],
+			// the block scopes of the handler and of the element around it have no other member
+			['<p v-for="i in 2" @click="() => { | }"></p>', [], 'return'],
+			['<Foo v-slot="{ row }"><p @click="() => { | }"></p></Foo>', ['row'], 'return'],
+		] as const
+	) {
+		const content = `${script}<template>${template}</template>`;
+		const tsLabels = await getTsLabels(content);
+		const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.ok(tsLabels.includes('$attrs') && !tsLabels.includes('window'), template);
+		assert.deepStrictEqual(tsLabels.filter(label => label.startsWith('__VLS_')), [], template);
+		const labels = [...tsLabels, ...items.map(item => item.label)];
+		for (const label of [...locals, keyword, 'lit']) {
+			assert.strictEqual(labels.filter(other => other === label).length, 1, `${template}: ${label}`);
+		}
+	}
+	for (
+		const template of [
+			'<p @click="() => { /* | */ }"></p>',
+			'<p @click="() => { // |\n }"></p>',
+			'<p @click="lit(); /* | */"></p>',
+		]
+	) {
+		assert.deepStrictEqual(await getTsLabels(`${script}<template>${template}</template>`), [], template);
+	}
+});
+
+test('Values of the type complete where a property value is missing in a template expression', async () => {
+	// after the template, whose `|` is the cursor
+	const script = `
+<script setup lang="ts">
+enum Color { Red }
+type U = 'x' | 'y';
+const opts = (a: { p?: U; q?: Color; r?: 'it\\'s' | 'say "a"'; s?: string; t?: 1 | 10n }) => a;
+</script>
+`;
+	for (
+		const [template, expected] of [
+			['{{ opts({ p: | }) }}', [`'x'`, `'y'`]],
+			['<p @click="opts({ p:| })"></p>', [`'x'`, `'y'`]],
+			[`<p :title='opts({ p: | })'></p>`, ['"x"', '"y"']],
+			['{{ opts({ r: | }) }}', [`'it\\'s'`, `'say "a"'`]],
+			['<p :title="opts({ r: | })"></p>', [`'it\\'s'`, `'say \\x22a\\x22'`]],
+			['{{ opts({ s: | }) }}', []],
+			['{{ opts({ t: | }) }}', ['1', '10n']],
+			[`{{ opts({ p: x| }) }}`, []],
+			['{{ opts + | }}', []],
+		] as const
+	) {
+		const items = (await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<template>${template}</template>${script}`,
+		)).items;
+		assert.deepStrictEqual(
+			items.filter(item => item.kind === 12 satisfies typeof CompletionItemKind.Value).map(item => item.label).sort(),
+			[...expected].sort(),
+			template,
+		);
+		assert.ok(items.some(item => item.label === 'true'), template);
+	}
+	const items = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<template>{{ opts({ q: | }) }}</template>${script}`,
+	)).items;
+	assert.deepStrictEqual(items.filter(item => item.preselect).map(item => item.label), ['Color']);
+});
+
+// TypeScript answers from the member of the template scope at an empty place, as where a name is being typed; the values
+// that the type offers there come from the Vue language server.
+for (
+	const [lang, script, cases] of [
+		[
+			'ts',
+			`
+<script setup lang="ts">
+enum Color { Red }
+type U = 'x' | 'y';
+const lit = (a?: U, b?: 1 | 2) => a;
+const enm = (a: Color) => a;
+const str = (a: string) => a;
+const over = (() => {}) as { (a: 'o1'): void; (a: 'o2', b: 'p2'): void };
+const gen = <T extends { k1: 1; k2: 2 }, K extends keyof T>(o: T, k: K) => o[k];
+const rest = (...a: U[]) => a;
+const three = (a: 'a', b: 'b', c: 'c') => a;
+const arr = (a: U[] | 'all') => a;
+const tup = (a: ['t1', ...('t2' | 't3')[]]) => a;
+const iter = (a: Iterable<U> | U[]) => a;
+class Cls { constructor(a: U) {} }
+const two = ['a', 'b'] as ['a', 'b'];
+const unused = 1;
+const emit = defineEmits<{ (e: 'save', id: 'i1' | 'i2'): void; (e: 'close'): void }>();
+</script>
+`,
+			[
+				['{{ lit(|) }}', [`'x'`, `'y'`]],
+				['{{ lit( \n\t| /* a */ ) }}', [`'x'`, `'y'`]],
+				[`{{ lit('x', |) }}`, ['1', '2']],
+				['{{ lit(|, 1) }}', [`'x'`, `'y'`]],
+				[`<p :title='lit(|)'></p>`, ['"x"', '"y"']],
+				['{{ enm(|) }}', []],
+				['{{ str(|) }}', []],
+				['{{ over(|) }}', [`'o1'`, `'o2'`]],
+				[`{{ over('o2', |) }}`, [`'p2'`]],
+				['{{ gen({ k1: 1, k2: 2 }, |) }}', [`'k1'`, `'k2'`]],
+				[`{{ rest('x', |, 'y') }}`, [`'x'`, `'y'`]],
+				['{{ three(...two, |) }}', [`'c'`]],
+				['{{ new Cls(|) }}', [`'x'`, `'y'`]],
+				['{{ arr(|) }}', [`'all'`]],
+				['{{ arr([|]) }}', [`'x'`, `'y'`]],
+				[`{{ arr([|, 'x']) }}`, [`'x'`, `'y'`]],
+				['{{ tup([|]) }}', [`'t1'`]],
+				[`{{ tup(['t1', 't2', |]) }}`, [`'t2'`, `'t3'`]],
+				['{{ iter([|]) }}', [`'x'`, `'y'`]],
+				['<p @click="$emit(|)"></p>', [`'close'`, `'save'`]],
+				[`<p @click="() => emit('save', |)"></p>`, [`'i1'`, `'i2'`]],
+				['<Comp @change="emit(|)" />', [`'close'`, `'save'`]],
+				// the block scope of the `v-for` has no other member
+				['<p v-for="i in 2" :class="[|]"></p>', []],
+			],
+		],
+		[
+			'js',
+			`
+<script setup>
+/** @param {('x' | 'y')[]} a */
+const arr = a => a;
+const unused = 1;
+const emit = defineEmits(['save', 'close']);
+</script>
+`,
+			[
+				['{{ arr([|]) }}', [`'x'`, `'y'`]],
+				['<p @click="$emit(|)"></p>', [`'close'`, `'save'`]],
+			],
+		],
+	] as const
+) {
+	for (const [template, values] of cases) {
+		test(`Empty place of a list in a template expression in ${lang}: ${template}`, async () => {
+			// the script is after the template, whose `|` is the cursor
+			const content = `<template>${template}</template>${script}`;
+			const tsLabels = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+				// in a JavaScript file, TypeScript also lists each word of the file as text
+				.filter(item => item.kind !== 1 satisfies typeof CompletionItemKind.Text)
+				.map(item => item.label);
+			const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+			assert.deepStrictEqual(
+				items.filter(item => item.kind === 12 satisfies typeof CompletionItemKind.Value).map(item => item.label).sort(),
+				values,
+			);
+			const labels = [...tsLabels, ...items.map(item => item.label)];
+			assert.deepStrictEqual(
+				labels.filter((label, i) => label.startsWith('__VLS_') || labels.indexOf(label) !== i),
+				[],
+			);
+			assert.deepStrictEqual(
+				['$attrs', 'unused', 'true', 'window'].filter(label => labels.includes(label)),
+				['$attrs', 'unused', 'true'],
+			);
+		});
+	}
+}
+
+test('No keywords outside identifier starts in template expressions', async () => {
+	for (
+		const content of [
+			`<template>{{ foo.| }}</template>`,
+			`<template>{{ foo?.t| }}</template>`,
+			`<template>{{ 'ty|' }}</template>`,
+			`<template>{{ \`ty|\` }}</template>`,
+			`<template>{{ 1.| }}</template>`,
+			`<template><div>ty|</div></template>`,
+			`<template><div t|></div></template>`,
+			`<template><div title="t|"></div></template>`,
+			`<template><Comp #default="|"></Comp></template>`,
+		]
+	) {
+		const items = (await requestCompletionListToVueServer('fixture.vue', 'vue', content)).items
+			.filter(item => item.label === 'typeof');
+		assert.deepStrictEqual(items, [], content);
+	}
+});
+
 test('Slot name', async () => {
 	const completion = await requestCompletionItemToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<template>
@@ -927,16 +1309,14 @@ test('Slot name', async () => {
 	`,
 		'default',
 	);
-	assert.notStrictEqual(completion.replacementSpan, undefined);
-	assert.strictEqual(
-		(completion.replacementSpan as any).end.offset - (completion.replacementSpan as any).start.offset,
-		0,
-	);
+	const range = completion.textEdit && 'range' in completion.textEdit ? completion.textEdit.range : undefined;
+	assert.notStrictEqual(range, undefined);
+	assert.deepStrictEqual(range!.start, range!.end);
 });
 
 test('Slot name (v-slot:)', async () => {
 	const completion = await requestCompletionItemToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<template>
@@ -955,11 +1335,9 @@ test('Slot name (v-slot:)', async () => {
 		`,
 		'default',
 	);
-	assert.notStrictEqual(completion.replacementSpan, undefined);
-	assert.strictEqual(
-		(completion.replacementSpan as any).end.offset - (completion.replacementSpan as any).start.offset,
-		0,
-	);
+	const range = completion.textEdit && 'range' in completion.textEdit ? completion.textEdit.range : undefined;
+	assert.notStrictEqual(range, undefined);
+	assert.deepStrictEqual(range!.start, range!.end);
 });
 
 test('Slot name (bare v-slot)', async () => {
@@ -976,29 +1354,32 @@ test('Slot name (bare v-slot)', async () => {
 	};
 	</script>
 	`;
-	const offset = content.indexOf('|');
-	assert.ok(offset >= 0);
-	const document = await prepareDocument(
-		'fixture.vue',
-		'vue',
-		content.slice(0, offset) + content.slice(offset + 1),
-	);
-	const server = await getLanguageServer();
-	const res = await server.tsserver.message({
-		seq: server.nextSeq(),
-		command: 'completions',
-		arguments: {
-			file: URI.parse(document.uri).fsPath,
-			position: offset,
-		},
-	});
-	const completions = (res.success ? res.body : undefined) as ts.CompletionEntry[] | undefined;
-	assert.strictEqual(completions?.find(item => item.name === 'default'), undefined);
+	const completions = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+	assert.strictEqual(completions?.find(item => item.label === 'default'), undefined);
+});
+
+test('Slot element name', async () => {
+	for (const define of ['defineSlots', 'const slots = defineSlots']) {
+		const items = (await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<slot name="|" />
+			</template>
+
+			<script setup lang="ts">
+			${define}<{ header(): any; footer(): any }>();
+			</script>
+			`,
+		)).items;
+		assert.ok(['header', 'footer'].every(item => items.map(item => item.label).includes(item)));
+	}
 });
 
 test('#2454', async () => {
 	await requestCompletionItemToVueServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<script setup lang="ts">
@@ -1061,8 +1442,8 @@ test.skip('#2511', async () => {
 });
 
 test('#3658', async () => {
-	await requestCompletionItemToTsServer(
-		'fixture.vue',
+	await requestCompletionItemToVueServer(
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<template>
@@ -1350,38 +1731,142 @@ props
 	}
 });
 
+// `testFn` is saved in `tsconfigProject/functions.ts`: TypeScript 7 can leave an export only an open document has
+// out of its auto-import data, so whether it imported one would depend on the timing of the previous test's close.
 test('#5847', async () => {
-	await prepareDocument(
-		'tsconfigProject/fixture.ts',
-		'typescript',
-		`export function testFn() { console.log('testFn'); }`,
-	);
-	assert.deepStrictEqual(
-		await requestCompletionItemToTsServer(
-			'tsconfigProject/fixture.vue',
-			'vue',
-			`
-			<script setup></script>
+	const content = `
+<script setup lang="ts"></script>
 
-			<template>{{ testFn| }}</template>
-			`,
-			'testFn',
-		),
-		{
-			hasAction: true,
-			kind: 'function',
-			kindModifiers: 'export',
-			name: 'testFn',
-			sortText: '16',
-			source: '../fixture',
-			sourceDisplay: [
-				{
-					kind: 'text',
-					text: './fixture',
-				},
-			],
-		},
+<template>{{ testFn| }}</template>
+`;
+	assert.partialDeepStrictEqual(
+		await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, 'testFn'),
+		{ kind: 3, labelDetails: { description: 'functions.ts' } },
 	);
+	assert.strictEqual(
+		await applyCompletionItem('tsconfigProject/fixture.vue', content, 'testFn'),
+		dedent`
+
+			<script setup lang="ts">
+			import { testFn } from './functions';
+			</script>
+
+			<template>{{ testFn }}</template>
+
+		`,
+	);
+});
+
+test('Not-imported exports skip setup bindings of the same name', async () => {
+	const content = `
+<script setup lang="ts">
+const testFn = 1;
+</script>
+
+<template>{{ testF| }}</template>
+`;
+	const items = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items;
+	assert.deepStrictEqual(items.filter(item => item.label === 'testFn').map(item => item.kind), [6]);
+	assert.strictEqual(
+		(await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, 'testFn'))
+			.additionalTextEdits,
+		undefined,
+	);
+});
+
+test('Setup bindings and template locals the template scope does not list complete in template expressions', async () => {
+	const getItems = async (content: string) =>
+		(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items;
+	const script = `
+<script setup lang="ts">
+import { defineProps, ref } from 'vue';
+const foo = ref(1);
+let bar = 2;
+function baz() {}
+const used = 1;
+const list = [1];
+</script>
+`;
+	const content = `${script}<template>{{ used + | }}</template>`;
+	assert.deepStrictEqual(
+		(await getItems(content))
+			.filter(item => item.kind === 6 satisfies typeof CompletionItemKind.Variable)
+			.map(item => item.label),
+		['ref', 'foo', 'bar', 'baz', 'list'],
+	);
+	assert.strictEqual(
+		(await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, 'foo')).additionalTextEdits,
+		undefined,
+	);
+
+	const localLabels = (await getItems(`${script}
+<template>
+	<div v-for="({ id }, index) in list">
+		<Comp v-slot="{ row }">{{ index + | }}</Comp>
+	</div>
+</template>
+`)).map(item => item.label);
+	assert.ok(['id', 'row', 'foo'].every(item => localLabels.includes(item)));
+	assert.ok(!localLabels.includes('index'));
+	assert.ok(!localLabels.includes('list'));
+	assert.ok(
+		!(await getItems(`${script}<template><div v-for="item in |"></div></template>`)).map(item => item.label).includes(
+			'item',
+		),
+	);
+
+	for (
+		const content of [
+			`${script}<template>{{ foo.| }}</template>`,
+			`${script}<template>{{ 'b|' }}</template>`,
+			`${script}<template><div v-for="item in list">{{ item }}</div>{{ bar }}{{ i| }}</template>`,
+		]
+	) {
+		const labels = (await getItems(content)).map(item => item.label);
+		assert.deepStrictEqual(labels.filter(label => label === 'bar' || label === 'item'), [], content);
+	}
+});
+
+test('Setup bindings complete in template expressions whatever their names', async () => {
+	const labels = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+<script setup lang="ts">
+const __VLS_foo = 1;
+const used = 1;
+</script>
+<template>{{ used + | }}</template>
+`,
+	)).items
+		.filter(item => item.kind === 6 satisfies typeof CompletionItemKind.Variable)
+		.map(item => item.label);
+	assert.deepStrictEqual(labels, ['__VLS_foo']);
+});
+
+test('Setup bindings complete as components by type', async () => {
+	const labels = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<script setup lang="ts">
+		import { defineComponent, ref } from 'vue';
+		const DefinedComp = defineComponent({});
+		const SetupComp = { setup() {} };
+		const RenderComp = { render() {} };
+		const TemplateComp = { template: '<div />' };
+		function PlainFunction() {}
+		const RefValue = ref(0);
+		const PrimitiveValue = 1;
+		</script>
+
+		<template><| /></template>
+	`,
+	)).items.map(item => item.label);
+	assert.ok(['DefinedComp', 'SetupComp', 'RenderComp', 'TemplateComp'].every(item => labels.includes(item)));
+	assert.ok(!labels.includes('PlainFunction'));
+	assert.ok(!labels.includes('RefValue'));
+	assert.ok(!labels.includes('PrimitiveValue'));
 });
 
 test('#6110', async () => {
@@ -1403,7 +1888,7 @@ test('#6110', async () => {
 
 test('#6259', async () => {
 	const item = await requestCompletionItemToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<script setup lang="ts">
@@ -1414,28 +1899,15 @@ test('#6259', async () => {
 	`,
 		'foo-bar',
 	);
-	assert.deepStrictEqual(item, {
-		insertText: "['foo-bar']",
-		kind: 'property',
-		kindModifiers: '',
-		name: 'foo-bar',
-		replacementSpan: {
-			end: {
-				line: 6,
-				offset: 20,
-			},
-			start: {
-				line: 6,
-				offset: 19,
-			},
-		},
-		sortText: '11',
+	assert.deepStrictEqual(item.textEdit, {
+		newText: "['foo-bar']",
+		range: { start: { line: 5, character: 18 }, end: { line: 5, character: 19 } },
 	});
 });
 
 test('#6259 (partially typed member)', async () => {
 	const item = await requestCompletionItemToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<script setup lang="ts">
@@ -1446,28 +1918,15 @@ test('#6259 (partially typed member)', async () => {
 	`,
 		'foo-bar',
 	);
-	assert.deepStrictEqual(item, {
-		insertText: "['foo-bar']",
-		kind: 'property',
-		kindModifiers: '',
-		name: 'foo-bar',
-		replacementSpan: {
-			end: {
-				line: 6,
-				offset: 22,
-			},
-			start: {
-				line: 6,
-				offset: 19,
-			},
-		},
-		sortText: '11',
+	assert.deepStrictEqual(item.textEdit, {
+		newText: "['foo-bar']",
+		range: { start: { line: 5, character: 18 }, end: { line: 5, character: 21 } },
 	});
 });
 
 test('#6259 (ref binding)', async () => {
 	const item = await requestCompletionItemToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<script setup lang="ts">
@@ -1479,29 +1938,16 @@ test('#6259 (ref binding)', async () => {
 	`,
 		'message',
 	);
-	assert.deepStrictEqual(item, {
-		insertText: '?.message',
-		kind: 'property',
-		kindModifiers: 'declare',
-		name: 'message',
-		replacementSpan: {
-			end: {
-				line: 7,
-				offset: 22,
-			},
-			start: {
-				line: 7,
-				offset: 21,
-			},
-		},
-		sortText: '11',
+	assert.deepStrictEqual(item.textEdit, {
+		newText: '?.message',
+		range: { start: { line: 6, character: 20 }, end: { line: 6, character: 21 } },
 	});
 });
 
 // The `.` is the last character of the expression: no chunk after it starts at the cursor.
 test('#6370', async () => {
 	const completions = await requestCompletionListToTsServer(
-		'fixture.vue',
+		'tsconfigProject/fixture.vue',
 		'vue',
 		`
 		<script setup lang="ts">
@@ -1511,7 +1957,31 @@ test('#6370', async () => {
 		<template><div v-if="user.|"></div></template>
 	`,
 	);
-	assert.deepStrictEqual(completions.map(item => item.name), ['age', 'name']);
+	// the items are in the order of the host, which is not the one an editor lists them in
+	assert.deepStrictEqual(completions.map(item => item.label).sort(), ['age', 'name']);
+});
+
+// #6225: resolve can arrive after the completions of another file
+test('Auto import items resolve against their own document', async () => {
+	const older = await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">\nconst oldValue = 1;\n</script>\n\n<template>\n\t<C| />\n</template>\n`,
+	);
+	// the newer file has another layout
+	await requestCompletionListToVueServer(
+		'tsconfigProject/fixture2.vue',
+		'vue',
+		`<template>\n\t<C| />\n</template>\n\n<script setup lang="ts">\n\nconst newValue = 2;\n</script>\n`,
+	);
+	const server = await getLanguageServer();
+	const item = older.items.find(item => item.label === 'Comp');
+	assert.notStrictEqual(item, undefined);
+	const resolved = await server.vueserver.sendCompletionResolveRequest(item!);
+	assert.deepStrictEqual(resolved.additionalTextEdits, [{
+		range: { start: { line: 0, character: 24 }, end: { line: 0, character: 24 } },
+		newText: `\nimport { Comp } from './comp';\n`,
+	}]);
 });
 
 const openedDocuments: TextDocument[] = [];
@@ -1541,6 +2011,27 @@ async function requestCompletionItemToVueServer(
 	return completion!;
 }
 
+/** The Vue file's text after applying the resolved completion item `itemLabel`. */
+async function applyCompletionItem(fileName: string, content: string, itemLabel: string) {
+	const item = await requestCompletionItemToVueServer(fileName, 'vue', content, itemLabel);
+	const document = await prepareDocument(fileName, 'vue', content.replace('|', ''));
+	const edits = [item.textEdit!, ...item.additionalTextEdits ?? []]
+		.map(edit => 'range' in edit ? edit : { range: edit.replace, newText: edit.newText })
+		.sort((a, b) => document.offsetAt(b.range.start) - document.offsetAt(a.range.start));
+	// The TypeScript language server may generate CRLF on Windows
+	return applyEdits(document, edits).replace(/\r\n/g, '\n');
+}
+
+/** The text of `document` after `edits`, which are in the order from its end to its start. */
+function applyEdits(document: TextDocument, edits: readonly TextEdit[]) {
+	let text = document.getText();
+	for (const edit of edits) {
+		text = text.slice(0, document.offsetAt(edit.range.start)) + edit.newText
+			+ text.slice(document.offsetAt(edit.range.end));
+	}
+	return text;
+}
+
 async function requestCompletionListToVueServer(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	assert.ok(offset >= 0);
@@ -1563,10 +2054,9 @@ async function requestCompletionItemToTsServer(
 	itemLabel: string,
 ) {
 	const completions = await requestCompletionListToTsServer(fileName, languageId, content);
-	let completion = completions.find((item: any) => item.name === itemLabel);
+	const completion = completions.find(item => item.label === itemLabel);
 	assert.notStrictEqual(completion, undefined);
 	delete completion!.data;
-	completion!.source &&= path.relative(testWorkspacePath, completion!.source).replace(/\\/g, '/');
 	return completion!;
 }
 
@@ -1576,19 +2066,12 @@ async function requestCompletionListToTsServer(fileName: string, languageId: str
 	content = content.slice(0, offset) + content.slice(offset + 1);
 
 	const server = await getLanguageServer();
-	let document = await prepareDocument(fileName, languageId, content);
-
-	const res = await server.tsserver.message({
-		seq: server.nextSeq(),
-		command: 'completions',
-		arguments: {
-			file: URI.parse(document.uri).fsPath,
-			position: offset,
-		},
+	const document = await prepareDocument(fileName, languageId, content);
+	const completions = await server.typescript('textDocument/completion', {
+		textDocument: { uri: document.uri },
+		position: document.positionAt(offset),
 	});
-	assert.strictEqual(res.success, true);
-
-	return res.body as ts.CompletionEntry[];
+	return (Array.isArray(completions) ? completions : completions?.items ?? []) as CompletionItem[];
 }
 
 async function prepareDocument(fileName: string, languageId: string, content: string) {

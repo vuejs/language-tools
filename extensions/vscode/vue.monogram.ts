@@ -39,6 +39,31 @@ import {
 
 const word = oneOf(range('A', 'Z'), range('a', 'z'), range('0', '9'), '_');
 const space = oneOf('\t', '\n', '\f', '\r', ' ');
+// The HTML, SVG and MathML tags of `@vue/shared` (case-sensitive), longest first. A test keeps them equal to its lists.
+// dprint-ignore
+const nativeTags = [
+	'feComponentTransfer', 'feSpecularLighting', 'feDiffuseLighting', 'feDisplacementMap', 'animateTransform',
+	'feConvolveMatrix', 'annotation-xml', 'feDistantLight', 'feGaussianBlur', 'linearGradient', 'radialGradient',
+	'animateMotion', 'color-profile', 'feColorMatrix', 'foreignObject', 'mmultiscripts', 'feDropShadow', 'feMorphology',
+	'fePointLight', 'feTurbulence', 'meshgradient', 'feComposite', 'feMergeNode', 'feSpotLight', 'maligngroup',
+	'mprescripts', 'annotation', 'blockquote', 'figcaption', 'malignmark', 'mlabeledtr', 'munderover', 'solidcolor',
+	'hatchpath', 'meshpatch', 'mfraction', 'mscarries', 'semantics', 'clipPath', 'colgroup', 'datalist', 'feOffset',
+	'fieldset', 'menclose', 'metadata', 'mlongdiv', 'mphantom', 'noscript', 'optgroup', 'polyline', 'progress',
+	'template', 'textPath', 'textarea', 'address', 'animate', 'article', 'caption', 'details', 'discard', 'ellipse',
+	'feBlend', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feImage', 'feMerge', 'maction', 'meshrow',
+	'mfenced', 'mpadded', 'mscarry', 'msgroup', 'msubsup', 'pattern', 'picture', 'polygon', 'section', 'summary',
+	'unknown', 'button', 'canvas', 'circle', 'dialog', 'feTile', 'figure', 'filter', 'footer', 'header', 'hgroup',
+	'iframe', 'legend', 'marker', 'merror', 'mglyph', 'msline', 'mspace', 'mstack', 'mstyle', 'mtable', 'munder',
+	'object', 'option', 'output', 'script', 'select', 'source', 'strong', 'switch', 'symbol', 'aside', 'audio', 'embed',
+	'hatch', 'image', 'input', 'label', 'meter', 'mfrac', 'mover', 'mpath', 'mroot', 'msqrt', 'msrow', 'mtext', 'param',
+	'small', 'style', 'table', 'tbody', 'tfoot', 'thead', 'title', 'track', 'tspan', 'video', 'abbr', 'area', 'base',
+	'body', 'cite', 'code', 'data', 'defs', 'desc', 'form', 'head', 'html', 'line', 'link', 'main', 'mark', 'mask',
+	'math', 'menu', 'mesh', 'meta', 'mrow', 'msub', 'msup', 'none', 'path', 'rect', 'ruby', 'samp', 'slot', 'span',
+	'stop', 'text', 'time', 'view', 'bdi', 'bdo', 'col', 'del', 'dfn', 'div', 'img', 'ins', 'kbd', 'map', 'mtd', 'mtr',
+	'nav', 'pre', 'set', 'sub', 'sup', 'svg', 'use', 'var', 'wbr', 'br', 'dd', 'dl', 'dt', 'em', 'h1', 'h2', 'h3', 'h4',
+	'h5', 'h6', 'hr', 'li', 'mi', 'mn', 'mo', 'ms', 'ol', 'rp', 'rt', 'td', 'th', 'tr', 'ul', 'a', 'b', 'g', 'i', 'p',
+	'q', 's', 'u',
+];
 const { Name, VoidName, AttrValue, UnquotedValue, Text, RawText, Comment, Doctype } = H;
 
 // ── The template language's attribute syntax (@vue/compiler-core 3.5's tokenizer) ──
@@ -256,12 +281,20 @@ export default defineGrammar({
 			textTokens: [{ token: 'Comment' }, { token: 'Doctype' }],
 			highlight: { scope: 'meta.v-pre.vue' },
 		},
-		// In the template, a tag is HTML's (`entity.name.tag.html`) but a <template> and a component (a capitalized
-		// name), which are Vue's: `entity.name.tag.template.html.vue`, `entity.name.tag.html.vue`.
+		// In the template, a tag is HTML's (`entity.name.tag.html`) but a <template> and a component, which are Vue's:
+		// `entity.name.tag.template.html.vue`, and `support.class.component.vue` over `entity.name.type.class.vue` and
+		// `entity.name.tag.html.vue`. A component is a tag that compiler-dom gives `tagType: COMPONENT` with its default
+		// parser options: its name starts with a letter and is neither a native tag (`nativeTags`) nor `slot`.
 		highlight: {
 			tagName: [
 				{ match: seq('template', notFollowedBy(noneOf(space, '/', '>'))), scope: 'entity.name.tag', withName: true },
-				{ match: range('A', 'Z'), scope: 'entity.name.tag' },
+				{
+					match: seq(
+						notFollowedBy(seq(altPattern(...nativeTags, 'slot'), notFollowedBy(noneOf(space, '/', '>')))),
+						oneOf(range('a', 'z'), range('A', 'Z')),
+					),
+					scope: 'entity.name.tag.html.vue entity.name.type.class.vue support.class.component.vue',
+				},
 			],
 		},
 		root: {

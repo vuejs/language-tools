@@ -1,137 +1,98 @@
-import * as core from '@vue/language-core';
-import type * as ts from 'typescript';
+import type {
+	CallExpression,
+	Node,
+	ObjectLiteralElementLike,
+	SourceFile,
+	Statement,
+	VariableDeclaration,
+} from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { TypeScript } from './types.js';
 
-export function getDefaultsFromScriptSetup(
-	ts: typeof import('typescript'),
-	printer: ts.Printer,
-	sourceScript: core.SourceScript | undefined,
-) {
-	const virtualCode = sourceScript?.generated?.root as core.VueVirtualCode | undefined;
-	if (!virtualCode) {
-		return;
-	}
-	const sourceFile = virtualCode.ir.scriptSetup?.ast;
-	if (!sourceFile) {
-		return;
-	}
-	const scriptSetupRanges = core.parseScriptSetupRanges(ts, sourceFile, virtualCode.vueCompilerOptions);
-	if (scriptSetupRanges) {
-		return collectPropDefaultsFromScriptSetup(
-			ts,
-			printer,
-			sourceFile,
-			scriptSetupRanges,
-		);
-	}
+/**
+ * The variable whose type has the `default` options of the props of the script setup component of a Vue file, if any
+ * prop has one.
+ */
+export function findPropDefaults(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
+	return findVariable(ts, getSetupStatements(ts, sourceFile), isNamed(ts, '__VLS_propDefaults'))?.name;
 }
 
-function collectPropDefaultsFromScriptSetup(
-	ts: typeof import('typescript'),
-	printer: ts.Printer,
-	sourceFile: ts.SourceFile,
-	scriptSetupRanges: core.ScriptSetupRanges,
-) {
-	const result = new Map<string, string>();
-	// a quoted name gives the prop name without its quotes
-	const getNameText = (name: ts.Node) =>
-		ts.isStringLiteral(name) || ts.isNumericLiteral(name) ? name.text : name.getText(sourceFile);
-
-	if (scriptSetupRanges.withDefaults?.arg) {
-		const obj = findObjectLiteralExpression(ts, scriptSetupRanges.withDefaults.arg.node);
-		if (obj) {
-			for (const prop of obj.properties) {
-				const expNode = resolveDefaultOptionExpression(ts, prop);
-				if (expNode && prop.name) {
-					result.set(getNameText(prop.name), printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile));
+/** What declares the events in the `defineEmits` of a Vue file: its type argument, otherwise its options. */
+export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
+	// the content mapper declares the macros that the file does not import, under the names of the compiler options
+	const macros = new Set(['defineEmits']);
+	findVariable(ts, sourceFile.statements, ({ name }) => {
+		if (ts.isObjectBindingPattern(name)) {
+			for (const element of name.elements) {
+				if (element.propertyName?.getText() === 'defineEmits') {
+					macros.add(element.name!.getText());
 				}
 			}
 		}
-	}
-	else if (scriptSetupRanges.defineProps?.destructured) {
-		// `const { foo = 1, 'foo-bar': fooBar = 2 } = defineProps()`: keyed by the prop name, not the local name
-		const propsCall = scriptSetupRanges.defineProps.callExp;
-		sourceFile.forEachChild(function visit(node) {
-			if (
-				ts.isVariableDeclaration(node)
-				&& ts.isObjectBindingPattern(node.name)
-				&& node.initializer
-				&& node.initializer.getStart(sourceFile) === propsCall.start
-				&& node.initializer.end === propsCall.end
-			) {
-				for (const { propertyName, name, initializer } of node.name.elements) {
-					const key = propertyName ?? name;
-					if (initializer) {
-						const expText = printer.printNode(ts.EmitHint.Expression, initializer, sourceFile);
-						result.set(getNameText(key), expText);
-					}
-				}
-			}
-			node.forEachChild(visit);
-		});
-	}
-
-	if (scriptSetupRanges.defineModel) {
-		for (const defineModel of scriptSetupRanges.defineModel) {
-			const obj = defineModel.arg ? findObjectLiteralExpression(ts, defineModel.arg.node) : undefined;
-			if (obj) {
-				const name = defineModel.name
-					? sourceFile.text.slice(defineModel.name.start, defineModel.name.end).slice(1, -1)
-					: 'modelValue';
-				const _default = resolveModelOption(ts, printer, sourceFile, obj);
-				if (_default) {
-					result.set(name, _default);
-				}
-			}
-		}
-	}
-
-	return result;
-}
-
-function findObjectLiteralExpression(
-	ts: typeof import('typescript'),
-	node: ts.Node,
-) {
-	if (ts.isObjectLiteralExpression(node)) {
-		return node;
-	}
-	let result: ts.ObjectLiteralExpression | undefined;
-	node.forEachChild(child => {
-		if (!result) {
-			result = findObjectLiteralExpression(ts, child);
-		}
+		return false;
 	});
-	return result;
+	const call = findVariable(
+		ts,
+		getSetupStatements(ts, sourceFile),
+		({ initializer }) =>
+			!!initializer && ts.isCallExpression(initializer) && ts.isIdentifier(initializer.expression)
+			&& macros.has(initializer.expression.text),
+	)?.initializer as CallExpression | undefined;
+	return call?.typeArguments?.[0] ?? call?.arguments[0];
 }
 
-function resolveModelOption(
-	ts: typeof import('typescript'),
-	printer: ts.Printer,
-	sourceFile: ts.SourceFile,
-	options: ts.ObjectLiteralExpression,
-) {
-	let _default: string | undefined;
+/**
+ * The statements that the content mapper generates for the code of script setup: at the top level of the generated
+ * code, or in the setup function of a component that is generic or has a `<script>` too.
+ */
+function getSetupStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
+	let setup = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_setup'))?.initializer;
+	// `(async () => {})()`
+	while (setup && (ts.isCallExpression(setup) || ts.isParenthesizedExpression(setup))) {
+		setup = setup.expression;
+	}
+	return setup && ts.isArrowFunction(setup) && ts.isBlock(setup.body)
+		? setup.body.statements
+		: sourceFile.statements;
+}
 
-	for (const prop of options.properties) {
-		if (prop.name?.getText(sourceFile) === 'default') {
-			const expNode = resolveDefaultOptionExpression(ts, prop);
-			if (expNode) {
-				_default = printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile);
+function isNamed(ts: TypeScript, name: string) {
+	return (declaration: VariableDeclaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name;
+}
+
+function findVariable(
+	ts: TypeScript,
+	statements: readonly Statement[],
+	test: (declaration: VariableDeclaration) => boolean,
+) {
+	for (const statement of statements) {
+		if (ts.isVariableStatement(statement)) {
+			for (const declaration of statement.declarationList.declarations) {
+				if (test(declaration)) {
+					return declaration;
+				}
 			}
 		}
 	}
-
-	return _default;
 }
 
 /**
  * The value that a default member (`key: value` or `key() {}`) gives: what a function returns when its body is that
- * expression or a block of a single `return` of it, otherwise the value as written.
+ * expression or a block of a single `return` of it, otherwise the value as written. `undefined` for a member that gives
+ * no value (a spread, a shorthand or an accessor).
  */
 export function resolveDefaultOptionExpression(
-	ts: typeof import('typescript'),
-	member: ts.ObjectLiteralElementLike,
-): ts.Node | undefined {
+	ts: Pick<
+		TypeScript,
+		| 'isArrowFunction'
+		| 'isBlock'
+		| 'isFunctionExpression'
+		| 'isMethodDeclaration'
+		| 'isParenthesizedExpression'
+		| 'isPropertyAssignment'
+		| 'isReturnStatement'
+	>,
+	member: ObjectLiteralElementLike,
+): Node | undefined {
 	const _default = ts.isPropertyAssignment(member)
 		? member.initializer
 		: ts.isMethodDeclaration(member)

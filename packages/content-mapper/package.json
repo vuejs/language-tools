@@ -1,0 +1,80 @@
+{
+	"name": "@vue/content-mapper",
+	"version": "4.0.0-alpha.14",
+	"license": "MIT",
+	"type": "module",
+	"engines": {
+		"node": "^20.19.0 || >=22.12.0"
+	},
+	"exports": {
+		".": "./index.js",
+		"./mapper": "./mapper.js",
+		"./mapper.js": "./mapper.js",
+		"./stdio": "./stdio.js",
+		"./stdio.js": "./stdio.js",
+		"./typescript": "./typescript.js",
+		"./typescript.js": "./typescript.js",
+		"./lib/ir/signals": "./lib/ir/signals.js",
+		"./lib/options/readFileIfExists": "./lib/options/readFileIfExists.js",
+		"./lib/template/elementTag": "./lib/template/elementTag.js",
+		"./lib/typescript/typescriptAST": "./lib/typescript/typescriptAST.js",
+		"./types/*": "./types/*",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"*.d.ts",
+		"*.js",
+		"lib/**/*.d.ts",
+		"lib/**/*.js",
+		"types",
+		"README.md"
+	],
+	"sideEffects": [
+		"./server.js",
+		"./start.js"
+	],
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/vuejs/language-tools.git",
+		"directory": "packages/content-mapper"
+	},
+	"scripts": {
+		"generate-names": "node scripts/generate-names.js",
+		"generate-helpers": "node scripts/generate-helpers.js"
+	},
+	"typescript": {
+		"contentMapper": {
+			"exec": [
+				"node",
+				"start.js"
+			],
+			"extensions": [
+				".vue"
+			],
+			"dynamicConfig": true
+		}
+	},
+	"peerDependencies": {
+		"typescript": ">=7.1.0-beta || >=7.1.1-0 || >=7.2.0-0"
+	},
+	"peerDependenciesMeta": {
+		"typescript": {
+			"optional": true
+		}
+	},
+	"dependencies": {
+		"@vue/compiler-dom": "^3.5.0",
+		"@vue/shared": "^3.5.0",
+		"alien-signals": "^3.2.1",
+		"muggle-string": "^1.0.6",
+		"path-browserify": "^1.0.1",
+		"picomatch": "^4.0.4"
+	},
+	"devDependencies": {
+		"@types/node": "^26.0.1",
+		"@types/path-browserify": "^1.0.3",
+		"@types/picomatch": "^4.0.3",
+		"@vue/compiler-sfc": "^3.5.0",
+		"typescript": "npm:typescript@7.1.1-rc"
+	}
+}

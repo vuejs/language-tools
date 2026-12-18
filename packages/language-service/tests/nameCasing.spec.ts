@@ -1,15 +1,16 @@
-import { createUriMap, type LanguageServiceContext } from '@volar/language-service';
-import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
+import { createLanguage, createUriMap, type LanguageServiceContext } from '@volar/language-service';
+import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { getDefaultCompilerOptions } from '@vue/content-mapper';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import * as ts from 'typescript';
 import { URI } from 'vscode-uri';
+import { createVueLanguagePlugin } from '../index.js';
 import { getAttrNameCasing, getTagNameCasing } from '../lib/nameCasing.js';
 import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing.js';
 
 const vueLanguagePlugin = createVueLanguagePlugin<URI>(
-	ts,
-	{},
+	loadTypeScript(),
 	getDefaultCompilerOptions(),
 	uri => uri.path,
 );
@@ -32,10 +33,10 @@ describe('nameCasing detection', () => {
 		const { language, context } = createTestContext();
 		const uri = URI.parse('file:///tagCasing.vue');
 
-		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><MyComp /></template>`), 'vue');
+		language.scripts.set(uri, stringToSnapshot(`<template><MyComp /></template>`), 'vue');
 		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
 
-		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><my-comp /></template>`), 'vue');
+		language.scripts.set(uri, stringToSnapshot(`<template><my-comp /></template>`), 'vue');
 		assert.strictEqual(await getTagNameCasing(context, uri), 0 satisfies TagNameCasing.Kebab);
 	});
 
@@ -43,10 +44,10 @@ describe('nameCasing detection', () => {
 		const { language, context } = createTestContext();
 		const uri = URI.parse('file:///attrCasing.vue');
 
-		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><MyComp :fooBar="1" /></template>`), 'vue');
+		language.scripts.set(uri, stringToSnapshot(`<template><MyComp :fooBar="1" /></template>`), 'vue');
 		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 
-		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<template><MyComp :foo-bar="1" /></template>`), 'vue');
+		language.scripts.set(uri, stringToSnapshot(`<template><MyComp :foo-bar="1" /></template>`), 'vue');
 		assert.strictEqual(await getAttrNameCasing(context, uri), 0 satisfies AttrNameCasing.Kebab);
 	});
 
@@ -54,13 +55,13 @@ describe('nameCasing detection', () => {
 		const { language, context } = createTestContext();
 		const uri = URI.parse('file:///noTemplate.vue');
 
-		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<script setup lang="ts">const a = 1;</script>`), 'vue');
+		language.scripts.set(uri, stringToSnapshot(`<script setup lang="ts">const a = 1;</script>`), 'vue');
 		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
 		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 
 		language.scripts.set(
 			uri,
-			ts.ScriptSnapshot.fromString(
+			stringToSnapshot(
 				`<template><my-comp foo-bar /></template><script setup lang="ts">const a = 1;</script>`,
 			),
 			'vue',
@@ -68,7 +69,7 @@ describe('nameCasing detection', () => {
 		assert.strictEqual(await getTagNameCasing(context, uri), 0 satisfies TagNameCasing.Kebab);
 		assert.strictEqual(await getAttrNameCasing(context, uri), 0 satisfies AttrNameCasing.Kebab);
 
-		language.scripts.set(uri, ts.ScriptSnapshot.fromString(`<script setup lang="ts">const a = 1;</script>`), 'vue');
+		language.scripts.set(uri, stringToSnapshot(`<script setup lang="ts">const a = 1;</script>`), 'vue');
 		assert.strictEqual(await getTagNameCasing(context, uri), 1 satisfies TagNameCasing.Pascal);
 		assert.strictEqual(await getAttrNameCasing(context, uri), 1 satisfies AttrNameCasing.Camel);
 	});

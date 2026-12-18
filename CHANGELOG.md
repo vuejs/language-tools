@@ -1,5 +1,124 @@
 # Changelog
 
+## Unreleased (4.0)
+
+### Vue language plugins
+
+v4 replaces the `VueLanguagePlugin` API with plugin modules that export one key per mode. This is a clean break, with no adapter for v3 plugins: `version: 4` already rejected every third-party plugin, and their main use, rewriting the generated TypeScript of `script_*` embedded codes, has had no effect since v4 stopped producing that code.
+
+- **breaking:** a plugin module exports `ir` (`formats`, `templateCompilers`, `resolveTemplateCompilerOptions`) instead of a `VueLanguagePlugin` function. A function, an array or an object with `version` fails to load with a message naming the migration. `version`, `name`, `order`, `ctx.modules`, `parseSFC`/`updateSFC`, `compileSFCScript`, `compileSFCStyle`, `compileSFCTemplate` and `updateSFCTemplate` are removed. See [Plugins](packages/language-core/README.md#plugins).
+- **breaking:** plugins no longer add or change embedded documents of the language service (`getEmbeddedCodes`, `resolveEmbeddedCode`). The documents, including the one of a `pug` template, are built in. Custom blocks get the language of their own `lang` only.
+- **breaking:** a format or template language belongs to the one plugin that provides its key; providing a built-in key or one that another plugin provides is a load error. Formats of plugins are selected by name through the `format` option instead of the first `parseSFC` that returns a result.
+- **breaking:** `createVueLanguagePlugin` and `VueVirtualCode` moved to `@vue/language-service`; `createVuePlugins` is replaced by `createIRPipeline`.
+- **breaking:** a template compiler of a plugin, `templateCompilers[lang](source)`, returns only the HTML of the template and its mappings to the source (`TemplateHTML`), and optionally `ignoreError` for compiler errors of the conversion. The host compiles the HTML and maps every location of the AST, errors and warnings to the source once. `VueTemplateCompilerHost` and the `options` and `host` parameters are removed, and `TemplateCompiler` results are `{ ast, addedSuffix? }` instead of a `CodegenResult`.
+- **feat:** `@vue/content-mapper` reports plugins that fail to load, and a `format` that nothing provides, as option diagnostics, and includes the `name@version` of each plugin package in its config identity.
+- **feat:** the language server creates a project's IR again when one of its plugin files changes.
+- **feat:** `@vue/language-plugin-pug` exports `ir.templateCompilers.pug`; `@vue/language-core` is only a type dependency of it.
+- **breaking:** `baseParse` of `@vue/language-plugin-pug` (which `volar-service-pug` uses) parses a template whose every line is indented, as Vue does, instead of reporting `unexpected token "indent"`; its mappings, AST lines, error lines and empty line ends are those of the written template.
+
+- **feat:** `@vue/content-mapper` reads a `codegen` export of plugin modules, which contributes to the code it generates through two hooks. `rewrite` edits the user's script code through a writer of each script block, which inserts code before or after a char (`insertBefore` / `insertAfter`) or removes a range (`remove`); edits never conflict with each other or with the mapper's own transforms, and inserts move with the code that the mapper moves. `generate`, which runs after the `rewrite` of every plugin, returns pieces for the slots of the generated code: template context types, props, emits and exposed types of script setup components, native element types, module declarations, named exports and the doc comment of the component. The language server and vue-component-meta never load it. See [Codegen plugins](packages/content-mapper/README.md#codegen-plugins).
+
+Plugins that changed the generated TypeScript move to `codegen`. Each one drops `version`, `name`, `order` and `ctx.modules`, exports `codegen = ctx => ({ rewrite(file, writers) { … }, generate(file) { … } })`, takes its options from its `plugins` entry (`ctx.config`), and walks `file.ir.scriptSetup.ast` with `node.forEachChild` instead of matching generated code:
+
+| Plugin | `codegen` hooks |
+|---|---|
+| vue-router typed routes | `rewrite`: insert the route name type argument after `useRoute` / `definePage` (a JSDoc cast in JavaScript). `generate`: `templateContext`, `$route`. |
+| vue-macros `define-models` / `define-prop` / `define-emit` | `props` / `emits` built from ranges of the member types, so that they stay navigable. Overloads go to `declarations`. |
+| vue-macros `export-props` | `rewrite` (remove the `export` modifier) and `props` (`{ x?: typeof x }`). |
+| vue-macros `export-expose` | `rewrite` (rewrite the export statements around the names, which stay mapped) and `expose` (`{ b: typeof a }`). |
+| vue-macros `export-render` | `rewrite`: remove `export default `, insert `defineRender(` and `)`. |
+| vue-macros `define-slots` | `rewrite`: `insertBefore` / `insertAfter` around the type argument of `defineSlots` wrap the shorthand where the mapper moves it. |
+| vue-macros `setup-jsdoc` | `exports.docComment`: the range of the JSDoc. |
+| ts-macro (`jsx-directive`, `jsx-ref`) | Its Vue adapter turns the `replaceRange` calls into removals and inserts of `rewrite` on `<script>` and `<script setup>`. Inserted code is plain text, so the mapped segments of a `replaceRange` keep only their text. |
+| vue-macros `define-props` / `define-props-refs` | No plugin: `macros.defineProps: ['defineProps', '$defineProps', 'definePropsRefs']`. |
+| vue-macros `define-options` | Not needed: built in. |
+| unplugin-vue-named-export | `exports: { names: [name], default: !removeDefault }`, with the option in the plugin's entry instead of `vueCompilerOptions.namedExport`. |
+| vite-vue-internationalization | `declarations` (`$locale`, `$l`, and locale diagnostics as ranges with their own `text` over the locale block) and `templateContext` (`$locale`, `$l`). The global dictionary becomes a type import of a file that its Vite plugin generates. Template `@ts-expect-error` becomes `@vue-expect-error`. |
+| vue-remote | `elements` for remote files, and `rewrite` for the `ref(null)` casts. |
+| weapp-vite | `elements` when the resolved `lib` is `wevu`. The `<json lang="ts">` block becomes `declarations`, with its imports as ranges of the block. |
+| fusion-php | `templateContext`, with the variable names as ranges of the `<php>` block. |
+| server-block-nuxt | `declarations`: the content of the block as one range. |
+
+Codegen plugins that ran against earlier v4 alphas see three changes:
+
+- **breaking:** `templateContext` types are spread before the props and emits of the component, so a prop wins over a context key of the same name; they were spread last, and the context key won.
+- **breaking:** at one char, the inserts of a plugin's `rewrite` sit outside those of the built-in transforms (`useTemplateRef`, `useCssModule`, `useAttrs`, `useSlots`), so code that wraps those calls wraps the transformed call; the built-in transforms were outermost.
+- **breaking:** every slot of `generate` that is not valid throws and names the plugin, failing the transform of the file: an export name that is not an identifier, a doc comment that is not one block comment of a script block, and a slot value that is not an array. They were dropped silently.
+
+Unsupported: wrapping the template (layout slots of dxup), changing the shape of the component (`define-generic` of vue-macros; use `generic="…"`), template expressions in custom blocks, and intersecting a type into the default export.
+
+### Language core
+
+- **breaking:** `@vue/language-core` no longer exports `isFunctionLikeDeclaration` and `isTypeAssertionExpression`; use `ts.isFunctionLikeDeclaration` and `ts.isTypeAssertion` of TS 7.1.
+- **breaking:** a `CodePiece` is text or a range of a `CodeSource`, which is the IR (for offsets of the file) or one of its blocks. Pieces with `source: undefined` and file offsets become `{ source: ir, start, end, … }`, and `resolveCodeOffsets` returns `source: ir` for them.
+
+### Content Mapper
+
+- **breaking:** the `vue-tsc` package is removed. Type-check and emit declarations with the `tsc` of TS 7.1 and `@vue/content-mapper` in the `contentMappers` of `tsconfig.json`: `tsc --runExternalCode` (see [Configuration](packages/content-mapper/README.md#configuration)).
+- **breaking:** the Content Mapper parses with the TS 7.1 `typescript` package that resolves from the project directory (the directory of the tsconfig, or the working directory for an inferred project), and fails to open a project from which none resolves. The VS Code extension no longer bundles TS 7.1, whose bundled copy could not find its executable.
+- **breaking:** in VS Code, the Content Mapper of Vue files outside any tsconfig runs in the first local workspace folder, so TS 7.1 resolves from it; with more folders, the first one is used for all of them. A window without a local workspace folder gets no Content Mapper for those files and logs an error.
+- **breaking:** an editor other than VS Code has to connect two requests of the Vue language server for renames, `vue/completeRename` and `vue/renameStart`; see the README of `@vue/language-server`. Without them a rename leaves the shorthands of templates (`:count`, `{ count }`) and the hyphenated names of props (`foo-bar="x"`) as they are. The Vue extension for VS Code does it.
+- **fix:** a rename of a prop writes its hyphenated uses hyphenated (`foo-bar` becomes `baz-qux`, not `bazQux`), no longer breaks `:foo-bar.camel`, and can start on the name in `defineModel('fooBar')`.
+- **feat:** vue-component-meta no longer depends on `@vue/language-core`. It reads the name and the script setup defaults of a component through the checker of TS 7.1, instead of parsing the Vue file again.
+- **feat:** vue-component-meta gives the events their description and tags, from the JSDoc of a call signature, a property, or a key of the options of `defineEmits` or `emits`. v3 gave them for the call signatures of generic components only. An event that several signatures declare has the description of each, a line each.
+- **change:** vue-component-meta gives the links and tags in the JSDoc of a component as it gives those of its props: `{@link Foo}` reads `Foo`, `{@link https://example.com text}` reads `text (https://example.com)`, and `@param id the id` has the text `id the id`. v3 dropped the name of the link and of the parameter in a component, and kept `{@link Foo}` in a prop.
+- **perf:** the expressions of a template are parsed in one or two requests to the parser process instead of two requests for each expression: on a project of 801 Vue files `tsc` takes about 2 to 3 seconds less of 34, with the same output.
+- **perf:** the content mapper keeps what it computed for the 16 files that it was asked for last, instead of for every file: its process takes about 250 MB less of 600 on a project of 801 Vue files. The first edit of another file computes the whole file again, once.
+- **fix:** an edit in a template before an element that has both `v-for` and `v-if`, `v-else-if` or `v-else` no longer gives the code after it wrong positions, or "Failed to generate the virtual code: The template does not write the tag" until the next edit.
+- **breaking:** a host that passes its own `ts` to `createVueSource` gives it a `createSourceFiles(files)` beside `createSourceFile`, as `loadTypeScript` does. `parseVForAliases` is gone: `vForAliases` of the template scope has its result, and `forEachStyleScopedClassReference` takes the template scope instead of the template.
+- **fix:** the parameter of a `defineModel` `default` function can have the name of the runtime `defineProps` binding (`default: (props) => props.n` with `const props = defineProps({ n: Number })`); it was reported as TS2502.
+- **fix:** at target 3.6, the instance type of a script setup component with a runtime `defineProps` argument includes its `defineModel` props; they were missing. v3 also missed them.
+- **fix:** the instance type of a script setup component, and its emitted declaration, give a prop that has a default without `undefined`, as Vue applies the default: a `withDefaults` default at target 3.6, a props destructure default from target 3.5, and a `defineModel` default. The defaults go to the runtime `props` option that Vue's types read; the `__defaults` option that target 3.6 used is not read by any released Vue. v3 gave them with `undefined` too, except `withDefaults` below target 3.6.
+- **fix:** in JavaScript, the props parameter of a `defineModel` `default` function is typed through JSDoc; it was reported as TS8010 (type annotations in a JavaScript file).
+- **fix:** renaming a function, class, enum or destructured prop that an object shorthand in a template expression uses expands the shorthand (`{ format: NEW }`).
+- **fix:** a type annotation of a `v-slot` parameter reads the template's bindings as the rest of the template does: `typeof foo` of a ref `foo` is the unwrapped value, not the `Ref`.
+- **fix:** renaming a scoped class from its name in a string of `:class` (`:class="'foo'"`, `['foo']`, `{ 'foo': true }`) renames it in the template and the style block; it renamed nothing.
+- **fix:** renaming a scoped or CSS module class whose name is not an identifier (`.foo-bar`) renames it in both the template and the style block, from either one; it renamed only the template use, and nothing from the style block.
+- **feat:** go to definition, find references and rename link a listener (`@foo-bar`, `@fooBar`) to the event that the component declares by a property: `defineEmits<{ fooBar: [] }>()`, also by an interface in another file, or a key of the `emits` option. Go to definition gave the listener itself, and references stayed in the parent. A rename leaves a listener that is written in kebab case, as it leaves such props. In emitted declaration files, the events of a component are in the order and the quotes that they are written in.
+- **feat:** the Vue language server leads a listener to an event that TypeScript links no declaration to: one declared by a call signature of `defineEmits` (`(e: 'fooBar'): void`), by a runtime `defineEmits({ … })`, or in a generic component. It is go to definition only: such an event has no references, and renaming its name leaves the listeners.
+- **fix:** find references and go to definition link a template directive (`v-my-dir`) to its key in the Options API `directives` option (`directives: { myDir }`, `{ 'my-dir': … }`). Directives that a spread in the option registers resolve their types but do not link yet.
+- **fix:** a template directive resolves in the `directives` option by the keys Vue searches (`'my-dir'`, `myDir`, `MyDir` for `v-my-dir`), including a quoted kebab-case key and an option that is not an object literal (`directives: dirs`); both were reported as unknown directives.
+- **fix:** component meta gives the declarations in the source of the props of `defineModel` (its name) and of a runtime `defineProps` in script setup, as it already did for type-based props; they had none.
+- **fix:** component meta gives the returned expression as the default of a prop whose default is an arrow function with a block body of a single `return`, as it does for an expression body; it gave the whole function.
+- **fix:** component meta gives the default of a prop whose name is quoted in a props destructure (`'foo-bar': fooBar = 1`) or in the `withDefaults` defaults (`{ 'foo-bar': 1 }`); it gave none.
+- **fix:** the users of a component whose root is the component itself are checked also when the file refers to itself by a path alias (`import Tree from '@/Tree.vue'`), through a module that exports it again (`import { Tree } from '.'`), or as the value of `<component :is>`. A wrong attribute was accepted, in most of these cases also a wrong declared prop beside it. The import or its path has to have the name of the component; one under another name (`import { Nested } from '.'` in `Tree.vue`) is still not seen.
+- **fix:** where such a component has another component as its other root (`<Tree v-if="depth" /><Field v-else />`), the props that `Field` requires and the component does not set are asked of its users, as they already were for a component that imports itself by a relative path. This also holds for a tag with the name of the file. A use without them is a new error: Vue warns about the missing prop when `Field` renders.
+- **fix:** with `noPropertyAccessFromIndexSignature`, a tag that the JSX types of Vue do not list (`<math>`) and a `<slot name="header">` whose name `defineSlots` takes from an index signature are no TS4111 errors. The alphas before reported them; 3.4 does not.
+- **fix:** an empty block is no part of the component, as `@vue/compiler-sfc` drops it: beside an empty `<script setup>`, a template that reads a variable of `<script>` is an error, `$style` of an empty `<style module>` too, and an empty `<script lang="ts">` beside a JavaScript `<script setup>` does not make the file TypeScript. A `<script setup>` that holds a comment is not empty. Completion, the outline and added imports still work in an empty one.
+- **fix:** of several `<template>`, `<script>` or `<script setup>` blocks the first one is read, as Vue reads it, and the editor reports the others with the message of `@vue/compiler-sfc`. The last `<template>` was read, and nothing was reported.
+- **fix:** a codegen plugin that throws for a JavaScript file is reported at the start of that file with its message. It was TS18069 without the reason, and after five such files TypeScript no longer read any Vue file (TS18070). TypeScript treats the error as a syntax error: it reports the type errors of the project once the plugin no longer throws.
+- **fix:** `<span v-bind="{ 'data-state': 'open' }">` is no error: an object whose keys match `dataAttributes` is accepted on an element, as `data-state="open"` is. An object that shares no name with the element, such as `{ label: 'Name' }`, still reports.
+
+### Language server
+
+- **breaking:** the `@vue/typescript-plugin` package is removed. The TypeScript 7.1 language server serves Vue files through `@vue/content-mapper` (`initializationOptions: { runExternalCode: true }`), and the Vue language server reads from it.
+- **breaking:** the Vue language server no longer provides semantic tokens; TS 7.1 is the only provider. Component tags are colored by the grammar, and a tag that resolves to no component is reported as a diagnostic.
+- **breaking:** the language server no longer needs TypeScript 5 or 6: the `--tsdk` parameter, its TypeScript 5/6 check and the `typescript` peer dependency are removed, and `startServer` / `createVueLanguageServicePlugins` take no `ts` argument. The VS Code extension no longer looks for a TypeScript SDK.
+- **breaking:** formatting of `.vue` script blocks and template expressions, their folding, selection ranges, outline and JSX closing tags follow TypeScript 7 instead of classic TypeScript. JSX closing tags, folding and selection ranges of script blocks now come from the TypeScript language server, so an editor needs its TypeScript client for them. In the outline, the options of `export default { ... }` are directly in the script block, without a `default` between. JSDoc comment templates in script blocks now come from TS 7.1 only.
+- **fix:** Reactivity Visualization resolves the identifiers of a script through the checker of its TS 7.1 project, instead of a classic TypeScript language service that had no default library and resolved no imports, and `@vue/language-server` no longer depends on `laplacenoma`. `counter.n.value` of another `useCounter()` call no longer counts as reading the `n` of `const { n } = useCounter()`, and a call of a variable that holds a named function expression now counts as reading it. While the TypeScript language server has another text of the script, it has no analysis.
+- **feat:** a `contentMappers` entry without `extensions` gets the same editor features as one that lists them; it got none, and a warning.
+- **fix:** the editor reads each file with the options of the `contentMappers` entry that TypeScript maps it through. With two entries for one extension, such as `docs/` with `format: "vitepress"` and `src/` for components, it read all files with the options of the first.
+- **feat:** hovering a name in the template, or in a `v-bind()` of a style, shows the value that is read there: `(property) count: number` for `const count = ref(0)`, and `string` for a `ref<string>()` inside its `v-if`. The TypeScript language server shows the binding, `const count: Ref<number, number>`, with its documentation, so an editor shows both. The Vue language server says nothing where the two types are the same.
+- **perf:** the auto imports that were listed once for a file are listed again without asking the TypeScript language server for a snapshot. Each such snapshot made TypeScript drop the index of its own auto imports, which it builds after an edit, and start it over at the next key: in a project of 8,700 files that was 1.5 to 3.5 s of CPU for each key typed in a template.
+- **perf:** the first completion in a template expression of a file lists the values that can be imported without the type of each export, which only tells which exports are components: 3 to 4 s instead of 8 to 9 s in a project of 8,700 files. The components are listed at the first completion of a tag, as before.
+
+### Language service
+
+- **breaking:** twoslash queries (`// ^?` in script blocks and `<!-- ^? -->` in the template, shown as inlay hints) are removed. TS 7.1 gives no twoslash queries in TypeScript files either, so the same comment would act differently in `.vue` and `.ts` files, and the template form was a convention of this project only; twoslash queries belong to the tools that implement the convention for every language.
+- **fix:** dropping a component into the template, or extracting one, adds it to the Options API `components` by inserting the new property after the last one, instead of reprinting the object. The formatting, comments and trailing comma of the object are kept.
+- **fix:** `</` after an element without an end tag, such as `<img src="x">`, closes the element around it instead of `img`, in the completion and when it is typed. A component whose name differs from such an element only in case, like `<Input>`, still has an end tag.
+- **perf:** completion in a template expression offers, of the exports that can be imported, those that the typed name can still find: a word of them starts with its first letter. In a project with 13,000 exports the answer is 2.5 MB for a typical letter and 7 MB for `s`, instead of 17 MB, most of which the editor read only to drop it.
+
+### All packages
+
+- **breaking:** the packages are ES modules only. `require()` of them needs Node.js 20.19, 22.12 or later, which `engines` now declares; on an older Node.js, use `import()`. Only the entry points listed in `exports` can be imported; a deep import of another file fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+- **breaking:** `@vue/language-service` reads its HTML data with the `require` of Node.js, so it runs in Node.js only; elsewhere it throws an error that says so when it first reads the data.
+- **perf:** the content mapper and the language server start with the compile cache of Node.js, in the temp directory, as `tsc` does; `NODE_DISABLE_COMPILE_CACHE=1` turns it off. With the cache they start as fast as before the change to ES modules; the first start after an install or update is slower.
+
+### VS Code
+
+- **breaking:** the extension needs VS Code 1.100 or later, the first whose Node.js loads ES modules with `require()`. An older VS Code installs the last version that supports it.
+
 ## 3.4.3 (2026-12-17)
 
 ### language-core

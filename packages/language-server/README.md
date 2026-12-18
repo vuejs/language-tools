@@ -10,8 +10,10 @@ A Vue language server based on the [Language Server Protocol](https://microsoft.
 ## Installation
 
 ```bash
-npm install @vue/language-server
+npm install @vue/language-server@alpha
 ```
+
+The server works with any Vue Content Mapper of TypeScript 7.1, [`@vue/content-mapper`](https://www.npmjs.com/package/@vue/content-mapper) or another one.
 
 ## Command-Line Usage
 
@@ -23,14 +25,9 @@ vue-language-server --stdio
 
 # Check version
 vue-language-server --version
-
-# Specify TypeScript SDK path
-vue-language-server --stdio --tsdk=/path/to/typescript/lib
 ```
 
-### `--tsdk` Parameter
-
-The `--tsdk` parameter is used to specify the path to the TypeScript SDK. This is useful when you need to use a specific version of TypeScript from your project instead of the globally installed version. The path should point to TypeScript's `lib` directory.
+The server turns on the compile cache of Node.js, which keeps the compiled code in the temp directory so that the next start is faster; `NODE_DISABLE_COMPILE_CACHE=1` turns it off.
 
 ## Settings
 
@@ -55,11 +52,16 @@ Simply install the [Vue (Official)](https://marketplace.visualstudio.com/items?i
 
 ### Neovim
 
-Configure via [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig):
+Configure the `vue_ls` config of [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig):
 
 ```lua
-require('lspconfig').volar.setup({})
+vim.lsp.config('vue_ls', {
+  cmd = { 'vue-language-server', '--stdio' },
+})
+vim.lsp.enable('vue_ls')
 ```
+
+The client must also implement the [Client Requirements](#client-requirements).
 
 ### Sublime Text
 
@@ -75,24 +77,112 @@ If you need to start the language server within your own program:
 
 ```typescript
 import { startServer } from '@vue/language-server/lib/server';
-import * as ts from 'typescript';
 
 // startServer creates an LSP connection and starts listening
 // Requires communication with the client via stdio or other means
-startServer(ts);
+startServer();
 ```
 
-> **Note**: `startServer` creates a stdio-based LSP connection and communicates with `@vue/typescript-plugin` through `tsserver/request` and `tsserver/response` notifications.
+> **Note**: `startServer` creates a stdio-based LSP connection. The client must implement the requests described in [Client Requirements](#client-requirements).
 
-## Collaboration with TypeScript Plugin
+## Client Requirements
 
-This language server communicates with `@vue/typescript-plugin` through custom `tsserver/request` and `tsserver/response` notifications. This architecture allows the language server to leverage the capabilities of the TypeScript language service for complex type inference and code analysis.
+Besides LSP, the client that starts this server must connect it to the editor's TypeScript 7 language server. VS Code does this in the Vue (Official) extension; other editors must:
+
+1. Start the TypeScript 7 language server (`tsc --lsp --stdio`) with `initializationOptions: { runExternalCode: true }`, so that it loads the `contentMappers` of the project's tsconfig. `tsc --lsp` has no `--runExternalCode` flag.
+2. Answer [`vue/typescriptApiConnection`](#vuetypescriptapiconnection-required).
+   The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [Vue compiler options](../content-mapper#vue-compiler-options); so the client should sync only Vue documents (e.g. the `vue` language id).
+3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands and the hyphenated props of templates with the old name. Ask [`vue/renameStart`](#vuerenamestart) first, or a rename cannot start on them.
+4. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig. These entries need `extensions`.
+
+### `vue/typescriptApiConnection` (required)
+
+The server asks which project owns a file from the editor's TypeScript 7 language server (`tsc --lsp --stdio` of the `typescript@7` package), through its API pipe. It sends this request to the client on first use, and again whenever the previous pipe stops working (e.g. after the TypeScript server restarted):
+
+- Request (server → client): `vue/typescriptApiConnection`, no params.
+- The client forwards `custom/initializeAPISession` with params `{}` to the TypeScript 7 language server, which replies `{ pipe }`.
+- Response: `{ pipe: string, packageJsonPath: string }`, where `packageJsonPath` is the `package.json` of the `typescript@7` package that language server runs from. The server loads the matching `typescript/async` API client from it.
+
+There is no fallback: until the client answers, requests wait, and if it fails, the server shows the error and requests fail.
+
+Neovim sketch, assuming the TypeScript 7 client is named `typescript` and runs from the project's `node_modules/typescript`:
+
+```lua
+vim.lsp.config('vue_ls', {
+  handlers = {
+    ['vue/typescriptApiConnection'] = function()
+      local typescript = vim.lsp.get_clients({ name = 'typescript' })[1]
+      if not typescript then
+        return nil, vim.lsp.rpc.rpc_response_error(-32603, 'TypeScript 7 language server is not running')
+      end
+      local response = typescript:request_sync('custom/initializeAPISession', {}, 10000)
+      if not response or response.err then
+        return nil, response and response.err or vim.lsp.rpc.rpc_response_error(-32603, 'timeout')
+      end
+      return {
+        pipe = response.result.pipe,
+        packageJsonPath = vim.fs.joinpath(typescript.config.root_dir, 'node_modules/typescript/package.json'),
+      }
+    end,
+  },
+})
+```
+
+### `vue/completeRename`
+
+TypeScript 7 renames in scripts and templates, but it leaves out the shorthands of templates: after a rename of `count`, `:count` and `{ count }` still have the old name and the template reads a variable that is gone. It also leaves out the hyphenated name of a prop: after a rename of the prop `fooBar`, `foo-bar="x"` is still there. This request adds their edits, such as `:count="total"`, `{ count: total }` and `baz-qux="x"`, also in Vue files that are not open.
+
+- When: each time that the TypeScript 7 language server answered `textDocument/rename` with edits, for a file of any language, before the client applies them.
+- Request (client → server): `vue/completeRename`, with the `textDocument`, `position` and `newName` of the rename and the `changes` of TypeScript's answer.
+- Response: `{ changes }`, with all edits of TypeScript and those of the template names that it left out.
+- The client should drop the answer when a document changed after the rename began. When the request fails, the edits of TypeScript are still valid, but these names may stay as they were, so tell the user.
+
+In VS Code, the Vue extension sends it from the `registerLspMiddleware('textDocument/rename', …)` hook of the TypeScript extension. A rename that involves no Vue file comes back as it was.
+
+### `vue/renameStart`
+
+TypeScript 7 refuses a rename that starts on a shorthand of a template, such as `:count` or `{ count }`, or on the hyphenated name of a prop, such as `foo-bar="x"`. This request says where the same rename can start instead: usually at the declaration of `count` or of the prop `fooBar`, which may be in another file.
+
+- When: for a Vue file, before the client sends `textDocument/prepareRename` or `textDocument/rename` to the TypeScript 7 language server.
+- Request (client → server): `vue/renameStart`, with a `textDocument` and a `position`.
+- Response: `{ range, placeholder, start: { uri, position } }`, or `null` when the position is not on such a name, and the rename starts where the user asked. `range` and `placeholder` are what `textDocument/prepareRename` answers (the placeholder of `:foo-bar` is `fooBar`); send `textDocument/rename` and `vue/completeRename` with `start`. The request fails, with a message for the user, when the variable or the prop cannot be renamed, e.g. because a library declares it.
+
+Neovim sketch, for the `typescript` and `vue_ls` clients of the sketch above:
+
+```lua
+local function rename(new_name)
+  local typescript = vim.lsp.get_clients({ name = 'typescript' })[1]
+  local vue = vim.lsp.get_clients({ name = 'vue_ls' })[1]
+  local params = vim.lsp.util.make_position_params(0, typescript.offset_encoding)
+  local start = vue and vim.bo.filetype == 'vue' and vue:request_sync('vue/renameStart', params, 10000)
+  if start and start.err then
+    vim.notify(start.err.message, vim.log.levels.WARN)
+    return
+  end
+  if start and start.result and start.result ~= vim.NIL then
+    params.textDocument = { uri = start.result.start.uri }
+    params.position = start.result.start.position
+  end
+  params.newName = new_name
+  typescript:request('textDocument/rename', params, function(err, edit)
+    if err or not edit then
+      return
+    end
+    params.changes = edit.changes
+    vue:request('vue/completeRename', params, function(vue_err, completed)
+      if vue_err then
+        vim.notify('Templates may still have the old name', vim.log.levels.WARN)
+      end
+      vim.lsp.util.apply_workspace_edit(completed or edit, typescript.offset_encoding)
+    end)
+  end)
+end
+```
 
 ## Related Packages
 
-- [`@vue/language-core`](../language-core) - Core module
-- [`@vue/language-service`](../language-service) - Language service plugins
-- [`@vue/typescript-plugin`](../typescript-plugin) - TypeScript plugin
+- [`@vue/language-service`](https://github.com/vuejs/language-tools/tree/master/packages/language-service) - Language service plugins
+- [`@vue/content-mapper`](https://www.npmjs.com/package/@vue/content-mapper) - Vue file parsing and IR; TypeScript 7 content mapper for Vue files
 
 ## License
 

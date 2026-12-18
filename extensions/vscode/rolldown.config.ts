@@ -2,13 +2,13 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { defineConfig } from 'rolldown';
 
+const submoduleDirs = ['volar.js', 'services'].map(dir => path.resolve(__dirname, '../..', dir) + path.sep);
+
 export default defineConfig({
 	input: {
 		'extension': './src/extension.ts',
-		'reactivity-analysis-plugin': './src/reactivityAnalysisPlugin.ts',
-		'patch-tsserver': './src/patch-tsserver.ts',
 		'language-server': './node_modules/@vue/language-server/index.ts',
-		'typescript-plugin': './node_modules/@vue/typescript-plugin/index.ts',
+		'content-mapper-server': '../../packages/content-mapper/start.ts',
 	},
 	output: {
 		format: 'cjs',
@@ -31,18 +31,19 @@ export default defineConfig({
 			},
 		},
 		{
-			name: 'copy-types',
+			// the bundles read these beside `dist/`, as the modules of the packages read them beside their own directory
+			name: 'copy-files',
 			buildEnd() {
-				const sourceDir = path.resolve(__dirname, '../../packages/language-core/types');
-				const targetDir = path.resolve(__dirname, './types');
-				fs.rmSync(targetDir, { recursive: true, force: true });
-				fs.cpSync(sourceDir, targetDir, { recursive: true });
-			},
-		},
-		{
-			name: 'redirect',
-			buildEnd() {
-				require('./scripts/write-plugins');
+				for (
+					const [source, target] of [
+						['../../packages/content-mapper/types', './types'],
+						['../../packages/language-service/data', './data'],
+					]
+				) {
+					const targetDir = path.resolve(__dirname, target);
+					fs.rmSync(targetDir, { recursive: true, force: true });
+					fs.cpSync(path.resolve(__dirname, source), targetDir, { recursive: true });
+				}
 			},
 		},
 		{
@@ -60,13 +61,30 @@ export default defineConfig({
 			},
 		},
 		{
+			// The volar.js and services submodules keep their sources next to the output, and their
+			// sources are not isolatedModules-safe: bundle the JS that `npm run build:volar` and `npm run build:services` emit.
+			name: 'submodules',
+			resolveId(source, importer) {
+				if (!importer) {
+					return;
+				}
+				const fromSubmodule = submoduleDirs.some(dir => path.normalize(importer).startsWith(dir));
+				if (
+					source.startsWith('@volar/') || source.startsWith('volar-service-')
+					|| (fromSubmodule && source.startsWith('.'))
+				) {
+					return { id: require.resolve(source, { paths: [path.dirname(importer)] }) };
+				}
+			},
+		},
+		{
 			name: 'typescript',
 			resolveId: {
 				filter: {
-					id: /^typescript$/,
+					id: /^typescript(\/|$)/,
 				},
-				handler() {
-					return { id: 'typescript', external: true };
+				handler(source) {
+					return { id: source, external: true };
 				},
 			},
 		},

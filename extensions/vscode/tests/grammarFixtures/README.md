@@ -49,6 +49,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `style/v-bind.vue` | `v-bind(x)`, `v-bind('x')`, `v-bind("x")` in CSS and SCSS | new |
 | `template/elements.vue` | plain HTML: nesting, void elements, attributes, self-closing | #3861 (`basic.vue`) |
 | `template/capitalized-tag.vue` | a capitalised tag is a component; `/>` is not invalid; `>` inside an attribute value | #6065, #6073 |
+| `template/component-tag.vue` | which tags are components: every name but the native tags of `@vue/shared` and `slot`, start and end tags | new |
 | `template/namespaced-tag.vue` | `<A.B.C>` start, end and self-closing tags | #4623 |
 | `template/tag-starts-with-template.vue` | `template-foo`, `template:foo`, `template.foo[0].bar` are not `<template>` (the dotted tag is not valid Vue) | #4770, #5755 |
 | `template/nested-template.vue` | `<template>` inside `<template>` | #3861 |

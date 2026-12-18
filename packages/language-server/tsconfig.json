@@ -1,9 +1,15 @@
 {
 	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		// the name and version of the server are read from `package.json` through an import, which a bundle inlines
+		"module": "node20",
+		"resolveJsonModule": true
+	},
 	"references": [
-		{ "path": "../language-core/tsconfig.json" },
+		{ "path": "../../tsconfig.volar/language-server.json" },
+		{ "path": "../content-mapper/tsconfig.json" },
 		{ "path": "../language-service/tsconfig.json" },
-		{ "path": "../typescript-plugin/tsconfig.json" }
+		{ "path": "../component-meta/tsconfig.json" }
 	],
 	"include": ["*", "lib/**/*"],
 	"exclude": ["tests"]
