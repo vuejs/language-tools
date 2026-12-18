@@ -319,8 +319,9 @@ declare global {
 		//   its props it would be evaluated again for every instantiation of a generic component that falls through to it;
 		// - any other function (a functional component, whose call returns `any` or what it renders): its props, and
 		//   any attribute besides them, as nothing says where its attributes go, unless it declares them. Members of a
-		//   union that are assignable to each other (a functional component and an element) are no union to
-		//   `__VLS_IsUnion`: their call returns `any`, and each is such a function, an element taking its attributes only;
+		//   union that are assignable to each other are no union to `__VLS_IsUnion`: their call returns `any`, and each
+		//   is such a function. An element is marked (`__VLS_elementAttrs`), so that a functional component beside it
+		//   makes a union, each member read by itself;
 		// - a root of type `any`: any attribute, said as plain data, so that no target is `any` by itself.
 		type __VLS_FtTarget<C, V> = 0 extends 1 & C ? __VLS_FtFunction<unknown>
 			: true extends __VLS_IsUnion<C> ? (C extends any ? __VLS_FtPlain<C> : never)
@@ -477,9 +478,17 @@ type __VLS_LiteralKeys<O> = keyof O extends infer K ? K extends string ? string 
 // Distributes over the members of `T`.
 type __VLS_AsFunctionalComponent<T, K, W = never, F = {}> = T extends new(...args: any) => any
 	? __VLS_FunctionalComponent<K, __VLS_FtExtra<T, K, W, F>>
+	: T extends { readonly __VLS_elementAttrs: infer A } & ((...args: any) => infer R)
+		? (props: __VLS_NotWeak<A & __VLS_WrittenAttrs<A, F>>, ctx?: any) => R
 	: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 	: T extends (...args: any) => any ? T
 	: __VLS_FunctionalComponent<{}>;
+// A native element takes the name of an attribute as it is written, and the call site gives the camelized key of a name
+// written hyphenated (`F` without `| 1`, see `asFunctionalComponent0`): at the call site the element takes that key as
+// the attribute. What the element gives is its own, so that its attributes stay what the users of a root see.
+type __VLS_WrittenAttrs<A, F> = {
+	[X in keyof F & keyof A as X extends `${string}-${string}` ? 1 extends F[X] ? never : F[X] & string : never]?: A[X];
+};
 type __VLS_ElementName<T, Components, Elements> = T extends string ? T extends keyof Components ? never
 	: __VLS_FtCamelize<T> extends keyof Components ? never
 	: Capitalize<__VLS_FtCamelize<T>> extends keyof Components ? never
@@ -489,8 +498,10 @@ type __VLS_ElementName<T, Components, Elements> = T extends string ? T extends k
 type __VLS_ElementsComponent<Elements, Tags extends keyof Elements> = [Tags] extends [never] ? never
 	: __VLS_ElementComponent<Elements[Tags]>;
 // Native elements as a component: its props are their attributes, which it declares, kept as they are in `__ctx` (see
-// `__VLS_FunctionalComponent`); its slots and instance are unknown.
+// `__VLS_FunctionalComponent`); its slots and instance are unknown. `__VLS_elementAttrs` marks it for the call site
+// (`__VLS_AsFunctionalComponent`).
 type __VLS_ElementComponent<Attrs> =
+	& { readonly __VLS_elementAttrs: Attrs }
 	& ((props: __VLS_NotWeak<Attrs>, ctx?: any) => {
 		__ctx?: {
 			attrs?: any;
@@ -503,9 +514,11 @@ type __VLS_ElementComponent<Attrs> =
 	& __VLS_DeclaresAttrs;
 // no helper type stays in what is passed out: an element as a component is a function of its attributes
 type __VLS_FtFunction<C> = ((props: __VLS_FtProps<C>) => void) & __VLS_FtOpen<C>;
+// A function whose call returns `any` (a functional component) has no context: its props are its first parameter.
 type __VLS_FtPlain<C> = C extends new(...args: any) => { $props: infer P } ? ((props: P) => void) & __VLS_FtLink<C>
-	: C extends (...args: any) => { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C>
-	: C extends (props: infer P, ...args: any) => any ? ((props: P) => void) & __VLS_FtLink<C>
+	: C extends (props: infer P, ...args: any) => infer R ? 0 extends 1 & R ? ((props: P) => void) & __VLS_FtLink<C>
+		: R extends { __ctx?: { props?: infer Q } } ? ((props: NonNullable<Q>) => void) & __VLS_FtLink<C>
+		: ((props: P) => void) & __VLS_FtLink<C>
 	: C extends __VLS_DeclaresAttrs ? C
 	: C & { __VLS_ftOpen: true };
 type __VLS_FtLink<C> = [C] extends [{ __VLS_ft: infer F }] ? { __VLS_ft: F } : __VLS_FtOpen<C>;

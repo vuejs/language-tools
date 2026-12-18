@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import WIsFunctional from './w-is-functional.vue';
+import WIsFunctionalSfc from './w-is-functional-sfc.vue';
 function onText(_s: string) {}
 </script>
 
@@ -9,4 +10,8 @@ function onText(_s: string) {}
 	<WIsFunctional :size="'x'" />
 	<!-- @vue-expect-error -->
 	<WIsFunctional @pick="onText" />
+	<!-- @vue-expect-error -->
+	<WIsFunctionalSfc :size="'x'" />
+	<!-- @vue-expect-error -->
+	<WIsFunctionalSfc @pick="onText" />
 </template>
