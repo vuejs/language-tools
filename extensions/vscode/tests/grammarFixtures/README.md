@@ -78,6 +78,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template-pug/style-attribute.vue` | `style="..."` in pug | #3861 |
 | `template-pug/interpolation.vue` | `{{ }}` in pug text | new |
 | `template-pug/script-and-style.vue` | `script.` and `style.` blocks are JS and CSS, with no directives in them (Vue ignores these tags in a template, they are the case) | #6417 |
+| `template-pug/component-tags.vue`, `host-pug/component-tags.pug` | which tags are components in pug, by the rule of `template/component-tag.vue`: on a line at any depth, after `:`, in `#[…]`; not on a keyword line, in text, a comment or `v-pre`, nor the tag of a dot block (`Comp.`), whose name the pug grammar takes with its line | #6170 |
 | `script/single-line-langs.vue`, `script/open-tag-multi-line-langs.vue`, `script/open-tag-multi-line-jsx.vue` | the one-line and multi-line open tag for every script `lang`, the close tag on the next line | new |
 | `script/single-line-attrs-close-next-line.vue` | a one-line block with attributes whose `>` of the close tag is on the next line | new |
 | `script/close-tag-after-code.vue` | `</script>` right after code on the last line, with a one-line and a multi-line open tag, for every `lang` | new |
@@ -132,6 +133,9 @@ The mdx injection has no fixtures: see "Not in the count".
 | `host-markdown/not-vue.md` | `{{ }}` in inline code, a `js` fence, an indented code block and an HTML comment | new |
 | `host-markdown/html-directives.md` | Vue directives, `{{ }}`, `<script setup>` and `<style module>` as raw HTML in a markdown page (VitePress) | new |
 | `host-markdown/html-inline.md` | the same inline, in a list, a quote, a `<template>` | new |
+| `host-markdown/component-tags.md` | which tags are components in markdown, by the rule of `template/component-tag.vue`: in HTML blocks, paragraphs, a heading, a table, lists and quotes; not in code, a comment, an attribute, `v-pre` or an autolink, nor a tag that starts an HTML line in a list item or a quote (the markdown grammar gives HTML blocks no scope, so such a line cannot be told from one whose block is not decided yet) | #6170 |
+| `host-markdown/fence-vue-nested.md` | a `vue` fence in a `md` fence, in a `v-pre` element and in a quote | new |
+| `host-markdown/fence-vue-not-a-fence.md` | a ` ```vue ` line in an HTML comment, a `<script>` and a `ts` fence is text there, as CommonMark has it, not the start of a `vue` fence | new |
 | `host-pug/directives.pug` | directives and `{{ }}` in a plain `.pug` file | new |
 
 Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: it was
@@ -155,5 +159,7 @@ rules are entered.
   `.mdx` fixture can be drawn.
 - The rule count above is measured on the `.vue` fixtures. `host-html/`, `host-markdown/` and `host-pug/` draw the reach
   of `vue.directives` / `vue.interpolations` and of the fenced `vue` block into those files, outside the count.
+- The component tag injections (`vue.markdown*`, `vue.pug*`, made by `scripts/component-tags.ts`) are not counted;
+  `host-markdown/component-tags.md`, `template-pug/component-tags.vue` and `host-pug/component-tags.pug` draw them.
 - The two hand-written injections for script and style bodies (`vue-sfc-script-leading-operator-fix.json`,
   `vue-sfc-style-variable-injection.json`) are not counted; `script/leading-operator.vue` and `style/v-bind.vue` draw them.

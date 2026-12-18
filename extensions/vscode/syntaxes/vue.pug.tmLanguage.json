@@ -1,0 +1,72 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"scopeName": "vue.pug",
+	"injectionSelector": "L:text.pug -source -meta.tag -text.block -comment -string -meta.control.flow -inline.pug -meta.v-pre.vue",
+	"patterns": [
+		{
+			"begin": "\\G(?=(?=(?!(?:f(?:e(?:Co(?:mpo(?:nentTransfer|site)|nvolveMatrix|lorMatrix)|Sp(?:ecularLighting|otLight)|D(?:i(?:ffuseLighting|s(?:placementMap|tantLight))|ropShadow)|GaussianBlur|M(?:orphology|erge(?:Node)?)|PointLight|T(?:urbulence|ile)|Offset|Blend|F(?:lood|unc(?:A|B|G|R))|Image)|o(?:r(?:eignObject|m)|oter)|i(?:g(?:caption|ure)|eldset|lter))|a(?:n(?:imate(?:Transform|Motion)?|notation(?:-xml)?)|ddress|r(?:ticle|ea)|side|udio|bbr)?|l(?:i(?:n(?:e(?:arGradient)?|k))?|egend|abel)|r(?:adialGradient|ect|uby|p|t)|c(?:o(?:l(?:or-profile|group)?|de)|lipPath|a(?:ption|nvas)|i(?:rcle|te))|m(?:multiscripts|e(?:sh(?:gradient|patch|row)?|n(?:close|u)|t(?:a(?:data)?|er)|rror)|a(?:lign(?:group|mark)|ction|rk(?:er)?|in|sk|th|p)|p(?:rescripts|hantom|a(?:dded|th))|l(?:abeledtr|ongdiv)|under(?:over)?|f(?:rac(?:tion)?|enced)|s(?:carr(?:ies|y)|group|u(?:b(?:sup)?|p)|line|pace|t(?:ack|yle)|qrt|row)?|glyph|t(?:able|ext|d|r)|o(?:ver)?|ro(?:ot|w)|i|n)|b(?:lockquote|utton|ase|ody|d(?:i|o)|r)?|s(?:o(?:lidcolor|urce)|e(?:mantics|ction|lect|t)|u(?:mmary|b|p)|cript|t(?:rong|yle|op)|witch|ymbol|mall|amp|lot|pan|vg)?|h(?:atch(?:path)?|ead(?:er)?|group|tml|1|2|3|4|5|6|r)|d(?:ata(?:list)?|e(?:tails|fs|sc|l)|i(?:scard|alog|v)|fn|d|l|t)|n(?:o(?:script|ne)|av)|o(?:pt(?:group|ion)|bject|utput|l)|p(?:oly(?:line|gon)|r(?:ogress|e)|a(?:t(?:tern|h)|ram)|icture)?|t(?:e(?:mplate|xt(?:Path|area)?)|able|body|foot|h(?:ead)?|i(?:tle|me)|r(?:ack)?|span|d)|e(?:llipse|m(?:bed)?)|u(?:nknown|se|l)?|i(?:frame|m(?:age|g)|n(?:put|s))?|v(?:i(?:deo|ew)|ar)|kbd|wbr|g|q)(?![\\w-]|:[\\w:-]*[\\w-]))[a-zA-Z])\\w(?:(?:[\\w:-]+[\\w-])|(?:[\\w-]*)))(?!(?:^(?:!!!|doctype)(?:\\s*[a-zA-Z0-9-_]+)?)|(?:^(?:\\s*)//-)|(?:^(?:\\s*)//)|(?:<!--)|(?:^(?:\\s*)-$)|(?:^(?:\\s*)(?:script)(?:(?:\\.$)|(?=[^\\n]*(?:(?:text|application)/javascript|module).*\\.$)))|(?:^(?:\\s*)(?:style)(?:(?:\\.$)|(?=[.#(].*\\.$)))|(?:^(?:\\s*):(?:sass)(?=\\(|$))|(?:^(?:\\s*):(?:scss)(?=\\(|$))|(?:^(?:\\s*):(?:less)(?=\\(|$))|(?:^(?:\\s*):(?:stylus)(?=\\(|$))|(?:^(?:\\s*):(?:coffee(?:-?script)?)(?=\\(|$))|(?:^(?:\\s*):(?:uglify-js)(?=\\(|$))|(?:^(?:\\s*)(?:(?::(?=.))|(?::$)))|(?:^(?:\\s*)(?:(?=\\.$)|(?:(?=[\\w.#].*?\\.$)(?=(?:(?:(?:(?:(?:#[\\w-]+)|(?:\\.[\\w-]+))|(?:(?:[#!]\\{[^}]*\\})|(?:\\w(?:(?:[\\w:-]+[\\w-])|(?:[\\w-]*)))))(?:(?:#[\\w-]+)|(?:\\.[\\w-]+)|(?:\\((?:[^()\\'\\\"]*(?:(?:\\'(?:[^\\']|(?:(?<!\\\\)\\\\\\'))*\\')|(?:\\\"(?:[^\\\"]|(?:(?<!\\\\)\\\\\\\"))*\\\")))*[^()]*\\))*)*)(?:(?:(?::\\s+)|(?<=\\)))(?:(?:(?:(?:#[\\w-]+)|(?:\\.[\\w-]+))|(?:(?:[#!]\\{[^}]*\\})|(?:\\w(?:(?:[\\w:-]+[\\w-])|(?:[\\w-]*)))))(?:(?:#[\\w-]+)|(?:\\.[\\w-]+)|(?:\\((?:[^()\\'\\\"]*(?:(?:\\'(?:[^\\']|(?:(?<!\\\\)\\\\\\'))*\\')|(?:\\\"(?:[^\\\"]|(?:(?<!\\\\)\\\\\\\"))*\\\")))*[^()]*\\))*)*))*)\\.$)(?:(?:(?:#[\\w-]+)|(?:\\.[\\w-]+))|(?:(?:[#!]\\{[^}]*\\})|(?:\\w(?:(?:[\\w:-]+[\\w-])|(?:[\\w-]*))))))))|(?:(?<!\\\\)(?:#\\[))|(?:(?:extends|include|yield|append|prepend|block(?: (?:append|prepend))?)\\s+(?:.*)$)|(?:(?:-|(?:(?:[a-zA-Z0-9_]+)\\s+=)))|(?:(?:mixin\\s+)(?:[\\w-]+)(?:(?:\\()\\s*(?:(?:[a-zA-Z_]\\w*\\s*)(?:,\\s*[a-zA-Z_]\\w*\\s*)*)(?:\\)))?$)|(?:(?:(?:mixin\\s+)|\\+)(?:[\\w-]+))|(?:(?:for|if|else if|else|until|while|unless|case)(?:\\s+|$))|(?:(?:each)(?:\\s+|$))|(?:(?:default|when)(?:(?:\\s+|(?=:))|$))|(?:\\|)|(?:(?:!?\\=)\\s*)|(?:\\G(?=(?:#[^\\{\\w-])|[^\\w.#]))|(?:(?:extends|include|yield|append|prepend|block(?: (?:append|prepend))?)\\s+(?:.*)$)|(?:(?:-|(?:(?:[a-zA-Z0-9_]+)\\s+=)))|(?:(?:(?:mixin\\s+)|\\+)(?:[\\w-]+))|(?:(?:for|if|else if|else|until|while|unless|case)(?:\\s+|$))|(?:(?:each)(?:\\s+|$))|(?:(?<=:)\\w.*$))(\\w(?:(?:[\\w:-]+[\\w-])|(?:[\\w-]*)))",
+			"beginCaptures": {
+				"1": {
+					"name": "meta.tag.other entity.name.tag.html.vue entity.name.type.class.vue support.class.component.vue"
+				}
+			},
+			"end": "\\.?$",
+			"patterns": [
+				{
+					"include": "text.pug#blocks_and_includes"
+				},
+				{
+					"include": "text.pug#unbuffered_code"
+				},
+				{
+					"include": "text.pug#mixin_call"
+				},
+				{
+					"include": "text.pug#flow_control"
+				},
+				{
+					"include": "text.pug#flow_control_each"
+				},
+				{
+					"match": "(?<=:)\\w.*$",
+					"name": "invalid.illegal.name.tag.pug"
+				},
+				{
+					"include": "text.pug#tag_name"
+				},
+				{
+					"include": "text.pug#tag_id"
+				},
+				{
+					"include": "text.pug#tag_classes"
+				},
+				{
+					"include": "text.pug#tag_attributes"
+				},
+				{
+					"include": "text.pug#tag_mixin_attributes"
+				},
+				{
+					"match": "((\\.)\\s+$)|((:)\\s*$)",
+					"captures": {
+						"2": {
+							"name": "invalid.illegal.end.tag.pug"
+						},
+						"4": {
+							"name": "invalid.illegal.end.tag.pug"
+						}
+					}
+				},
+				{
+					"include": "text.pug#complete_tag"
+				},
+				{
+					"include": "text.pug#printed_expression"
+				},
+				{
+					"include": "text.pug#tag_text"
+				}
+			]
+		}
+	]
+}

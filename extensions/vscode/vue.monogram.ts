@@ -41,7 +41,7 @@ const word = oneOf(range('A', 'Z'), range('a', 'z'), range('0', '9'), '_');
 const space = oneOf('\t', '\n', '\f', '\r', ' ');
 // The HTML, SVG and MathML tags of `@vue/shared` (case-sensitive), longest first. A test keeps them equal to its lists.
 // dprint-ignore
-const nativeTags = [
+export const nativeTags = [
 	'feComponentTransfer', 'feSpecularLighting', 'feDiffuseLighting', 'feDisplacementMap', 'animateTransform',
 	'feConvolveMatrix', 'annotation-xml', 'feDistantLight', 'feGaussianBlur', 'linearGradient', 'radialGradient',
 	'animateMotion', 'color-profile', 'feColorMatrix', 'foreignObject', 'mmultiscripts', 'feDropShadow', 'feMorphology',
