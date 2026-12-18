@@ -499,6 +499,10 @@ test('defineModel names link to the parent v-model arguments', async () => {
 	]);
 	// The default model prop is synthesized as `modelValue` with no source token to map back to.
 	assert.deepStrictEqual(await definition(modelParent, modelParent.at('v-model=', 0, 2)), []);
+	// the name declares the update event too, for a definition only: the references of the name above stay the prop's
+	for (const listener of ['@update:foo-bar', '@update:fooBar']) {
+		assert.deepStrictEqual(await definition(modelParent, modelParent.at(listener, 0, 1)), ["Model:1:35 'fooBar'"]);
+	}
 });
 
 test('kebab-case defineModel names link to the parent v-model arguments', async () => {
