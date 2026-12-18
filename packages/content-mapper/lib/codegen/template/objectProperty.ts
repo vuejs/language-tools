@@ -4,7 +4,7 @@ import { scriptFeatures } from '../../mappings/features.js';
 import { getDynamicArgExpression } from '../../template/elements.js';
 import type { VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
-import { Boundary, type TsCode } from '../tsCode.js';
+import { Boundary, mapped, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { identifierRE } from '../writers/index.js';
 import { generatePropertyKey } from '../writers/stringLiteralKey.js';
@@ -47,8 +47,27 @@ export function* generateDynamicObjectProperty(
 	ctx: TemplateCodegenContext,
 	arg: CompilerDOM.SimpleExpressionNode,
 	shouldBeConstant = false,
+	// the type of the names of `dataAttributes`, which the key does not name a prop by
+	dataAttributes?: string,
 ): Generator<TsCode> {
-	if (shouldBeConstant) {
+	if (dataAttributes) {
+		// The key that an object of it has, which a name of `dataAttributes` gives none of. The expression is the computed
+		// key of that object, as it is without the names; the brackets of the key map to the argument, which a diagnostic
+		// of the key is reported at.
+		yield mapped(`[`, options.template, arg.loc.start.offset, { features: 0 });
+		yield `${names.attributeKey}(${dataAttributes}, { `;
+		yield* generateInterpolation(
+			options,
+			ctx,
+			options.template,
+			{ features: scriptFeatures },
+			`[${getDynamicArgExpression(arg)}]`,
+			arg.loc.start.offset,
+		);
+		yield `: 0 })`;
+		yield mapped(`]`, options.template, arg.loc.end.offset - 1, { features: 0 });
+	}
+	else if (shouldBeConstant) {
 		yield* generateInterpolation(
 			options,
 			ctx,

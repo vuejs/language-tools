@@ -83,6 +83,7 @@ const helperTypes = {
 const helpers = {
 	// #region template helper values
 	asDefaultFactory: '',
+	attributeKey: '',
 	asFunctionalComponent0: '',
 	asFunctionalDirective: '',
 	asFunctionalElement0: '',
