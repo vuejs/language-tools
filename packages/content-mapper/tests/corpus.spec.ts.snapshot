@@ -5,8 +5,6 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/#2640/main.vue(2,4): error TS2559: Type '{ onTap: (...[$event]: any[]) => VNode<RendererNode, RendererElement, { [key: string]: any; }>; }' has no properties in common with type 'SVGAttributes & ReservedProps'.",
   "test-workspace/tsc/#2646/main.vue(2,6): error TS2339: Property 'foo' does not exist on type '{}'.",
   "test-workspace/tsc/#2678/main.vue(2,7): error TS2339: Property 'vTouch' does not exist on type '__VLS_BuiltInDirectives & GlobalDirectives'.",
-  "test-workspace/tsc/#2725/main.vue(10,6): error TS2339: Property 'Component' does not exist on type '{}'.",
-  "test-workspace/tsc/#2725/main.vue(9,6): error TS2339: Property 'Component' does not exist on type '{}'.",
   "test-workspace/tsc/#4646/parent.vue(15,25): error TS2322: Type 'string | null | undefined' is not assignable to type 'string | null'.\\n  Type 'undefined' is not assignable to type 'string | null'.",
   "test-workspace/tsc/#4822/main.vue(18,62): error TS2322: Type 'number | undefined' is not assignable to type 'number'.\\n  Type 'undefined' is not assignable to type 'number'.",
   "test-workspace/tsc/#5840/main.vue(11,3): error TS2339: Property 'Comp' does not exist on type '{}'.",
