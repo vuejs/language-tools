@@ -3,16 +3,16 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { runTsc } from './utils.ts';
+import { linkTypeScript, repositoryRoot, runTsc } from './utils.ts';
 
 const packageRoot = path.resolve(import.meta.dirname, '..');
 
 /**
- * A project of one `App.vue` with the content mapper installed, in a new directory outside the repository, from which
- * the TypeScript of the repository does not resolve.
+ * A project of one `App.vue` with the content mapper installed, in a new directory in `parent`, by default outside the
+ * repository, from which the TypeScript of the repository does not resolve.
  */
-function createProject(name: string) {
-	const workspace = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `vue-${name}-`)));
+function createProject(name: string, parent = os.tmpdir()) {
+	const workspace = fs.realpathSync(fs.mkdtempSync(path.join(parent, `vue-${name}-`)));
 	fs.mkdirSync(path.join(workspace, 'node_modules/@vue'), { recursive: true });
 	fs.symlinkSync(packageRoot, path.join(workspace, 'node_modules/@vue/content-mapper'), 'junction');
 	fs.writeFileSync(
@@ -72,5 +72,29 @@ test('names the TypeScript that a project lacks, and what to install', () => {
 	finally {
 		fs.rmSync(missing, { recursive: true, force: true });
 		fs.rmSync(old, { recursive: true, force: true });
+	}
+});
+
+test('takes the TypeScript 7.1 that `typescript/ast` resolves to, past an older `typescript` of the project', () => {
+	// The root of a monorepo has TypeScript 7.1 and Vue, and its package TypeScript 5, whose manifest has no `exports`,
+	// so Node.js looks further up for `typescript/ast`. TypeScript 5 is linked from elsewhere, as a store does.
+	const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vue-typescript-root-')));
+	const store = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vue-typescript-5-')));
+	try {
+		linkTypeScript(root);
+		fs.symlinkSync(
+			fs.realpathSync(path.join(repositoryRoot, 'test-workspace/node_modules/vue')),
+			path.join(root, 'node_modules/vue'),
+			'junction',
+		);
+		fs.writeFileSync(path.join(store, 'package.json'), JSON.stringify({ name: 'typescript', version: '5.9.3' }));
+		const workspace = createProject('typescript-5-package', root);
+		fs.symlinkSync(store, path.join(workspace, 'node_modules/typescript'), 'junction');
+
+		assert.deepStrictEqual(check(workspace), { status: 0, lines: [] });
+	}
+	finally {
+		fs.rmSync(root, { recursive: true, force: true });
+		fs.rmSync(store, { recursive: true, force: true });
 	}
 });
