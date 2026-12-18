@@ -22,13 +22,8 @@ import { generateDynamicObjectProperty, generateObjectProperty } from './objectP
 const starGlobRE = /^[-\w:.*]+$/;
 const starsRE = /\*+/g;
 
-/** An expression whose code is generated after the element, where it takes no type from it: its code and offset. */
-export interface FailedPropExpressions {
-	code: string;
-	offset: number;
-	prefix: string;
-	suffix: string;
-}
+/** The code of an expression that is generated after the element, where it takes no type from it. */
+export type FailedPropExpressions = Iterable<TsCode>;
 
 export function* generateElementProps(
 	options: TemplateCodegenOptions,
@@ -80,29 +75,45 @@ export function* generateElementProps(
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 				&& !prop.arg.isStatic
 			) {
-				failedPropExps?.push({
-					code: `[${getDynamicArgExpression(prop.arg)}]`,
-					offset: prop.arg.loc.start.offset,
-					prefix: `(`,
-					suffix: `)`,
-				});
-				failedPropExps?.push({
-					code: prop.exp.loc.source,
-					offset: prop.exp.loc.start.offset,
-					prefix: `() => {`,
-					suffix: `}`,
-				});
+				failedPropExps?.push(
+					generateInterpolation(
+						options,
+						ctx,
+						options.template,
+						{ features: scriptFeatures },
+						`[${getDynamicArgExpression(prop.arg)}]`,
+						prop.arg.loc.start.offset,
+						`(`,
+						`)`,
+					),
+					generateInterpolation(
+						options,
+						ctx,
+						options.template,
+						{ features: scriptFeatures },
+						prop.exp.loc.source,
+						prop.exp.loc.start.offset,
+						`() => {`,
+						`}`,
+					),
+				);
 			}
 			else if (
 				!prop.arg
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
-				failedPropExps?.push({
-					code: prop.exp.loc.source,
-					offset: prop.exp.loc.start.offset,
-					prefix: `(`,
-					suffix: `)`,
-				});
+				failedPropExps?.push(
+					generateInterpolation(
+						options,
+						ctx,
+						options.template,
+						{ features: scriptFeatures },
+						prop.exp.loc.source,
+						prop.exp.loc.start.offset,
+						`(`,
+						`)`,
+					),
+				);
 			}
 		}
 		// `v-model` on a component writes its update listener as `@update:x` does: a name that the component may pass on
@@ -144,12 +155,7 @@ export function* generateElementProps(
 				|| (!isComponent && options.vueCompilerOptions.isDataAttribute(propName))
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
-					failedPropExps?.push({
-						code: prop.exp.loc.source,
-						offset: prop.exp.loc.start.offset,
-						prefix: `(`,
-						suffix: `)`,
-					});
+					failedPropExps?.push(generatePropExp(options, ctx, prop, prop.exp));
 				}
 				continue;
 			}
@@ -294,12 +300,18 @@ export function* generateElementProps(
 			&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 		) {
 			if (prop.exp.loc.source === '$attrs') {
-				failedPropExps?.push({
-					code: prop.exp.loc.source,
-					offset: prop.exp.loc.start.offset,
-					prefix: `(`,
-					suffix: `)`,
-				});
+				failedPropExps?.push(
+					generateInterpolation(
+						options,
+						ctx,
+						options.template,
+						{ features: scriptFeatures },
+						prop.exp.loc.source,
+						prop.exp.loc.start.offset,
+						`(`,
+						`)`,
+					),
+				);
 			}
 			else {
 				writtenNames?.push(undefined);

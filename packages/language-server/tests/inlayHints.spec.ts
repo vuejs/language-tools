@@ -280,6 +280,25 @@ test('#4720', async () => {
 	);
 });
 
+test('#6510', async () => {
+	assert.strictEqual(
+		await requestInlayHintsResult(
+			'fixture.vue',
+			'vue',
+			`
+			<template>
+				<input :data-slot :aria-label>
+			</template>
+		`,
+		),
+		`
+			<template>
+				<input :data-slot/* ="dataSlot" */ :aria-label/* ="ariaLabel" */>
+			</template>
+		`,
+	);
+});
+
 test('#4855', async () => {
 	assert.strictEqual(
 		await requestInlayHintsResult(
