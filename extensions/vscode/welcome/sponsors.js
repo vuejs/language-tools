@@ -92,9 +92,9 @@ async function startBubbles() {
 	for (let i = 0; i < pool.length; i++) {
 		pool[i] = tops.length && (i % gap === 0 || !rest.length) ? tops.shift() : rest.shift();
 	}
-	function release(n) {
+	function release(n, onItsWay) {
 		const random = chance(n);
-		const age = Date.now() - n * every;
+		const age = onItsWay ? Date.now() - n * every : 0;
 		const sponsor = pool[n % pool.length];
 		const size = 30 + Math.sqrt(sponsor.size / largest) * 80;
 		const from = button.getBoundingClientRect();
@@ -369,15 +369,22 @@ async function startBubbles() {
 			skins.push({ offset, '--open': open * 80 + '%' });
 			labels.push({ offset, opacity: open });
 		}
-		// It starts as far along as its age says, so a page opened late shows it where everyone else sees it.
+		// One that is already on its way when the page starts over is as far along as its age says, so a page opened
+		// late shows it where everyone else sees it. A new one starts on the first frame that draws it, so it leaves
+		// the button with its liquid also when that frame comes late, on a busy or throttled page.
+		const start = animation => {
+			if (onItsWay) {
+				animation.currentTime = age;
+			}
+		};
 		const rise = bubble.animate(frames, { duration, easing: 'linear' });
-		rise.currentTime = age;
+		start(rise);
 		// Everything that travels with it keeps its pace, also when it is held under the pointer.
 		const along = [skin.animate(skins, { duration, easing: 'linear' })];
 		if (label) {
 			along.push(label.animate(labels, { duration, easing: 'linear' }));
 		}
-		along.forEach(part => part.currentTime = age);
+		along.forEach(start);
 		const attached = (snap + 0.7) * 1000;
 		// The drop of liquid it leaves in, and the two ends of its neck. They keep the bubble's pace, also when
 		// the bubble is held under the pointer, and are gone once the two have parted.
@@ -391,7 +398,7 @@ async function startBubbles() {
 				return part;
 			});
 			parts[0].style.width = parts[0].style.height = coat + 'px';
-			liquid.forEach(part => part.currentTime = age);
+			liquid.forEach(start);
 			const flow = liquid[0];
 			const parted = setInterval(() => {
 				if (flow.currentTime >= attached || !bubble.isConnected) {
@@ -436,17 +443,17 @@ async function startBubbles() {
 		}
 		const farthest = button.getBoundingClientRect().top + scrollY + 200;
 		next = Math.floor(Date.now() / every) - Math.ceil((farthest / 16 + 2) * 1000 / every);
-		catchUp();
+		catchUp(true);
 	};
 	// A bubble is removed when its animation ends, and that is only noticed while the page is being drawn.
 	// So bubbles are let go only while it is: `drawn` is when the last frame was. When frames come back
 	// after a pause, everything starts over from what the time says, instead of making up for each
 	// bubble that was missed.
 	let drawn = performance.now();
-	const catchUp = () => {
+	const catchUp = (onItsWay = false) => {
 		if (!document.hidden && performance.now() - drawn < 1500) {
 			for (const now = Math.floor(Date.now() / every); next <= now; next++) {
-				release(next);
+				release(next, onItsWay);
 			}
 		}
 	};
@@ -460,7 +467,7 @@ async function startBubbles() {
 	};
 	restart();
 	requestAnimationFrame(frame);
-	setInterval(catchUp, 100);
+	setInterval(() => catchUp(), 100);
 	// A change of view or of the window's size moves everything the paths were computed from.
 	let settle;
 	addEventListener('relayout', restart);
