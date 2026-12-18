@@ -447,7 +447,7 @@ export function* generateComponent(
 	yield `void ${vnodeVar}${endOfLine}`;
 	yield* generateHyphenatedPropReferences(options, props, componentVar);
 
-	yield* generateFailedExpressions(options, ctx, failedPropExps);
+	yield* generateFailedExpressions(failedPropExps);
 	yield* generateElementEvents(
 		options,
 		ctx,
@@ -604,7 +604,7 @@ export function* generateElement(
 		yield `})${endOfLine}`;
 	}
 
-	yield* generateFailedExpressions(options, ctx, failedPropExps);
+	yield* generateFailedExpressions(failedPropExps);
 	yield* generateElementDirectives(options, ctx, node);
 
 	if (options.slots.fallthroughAttrs && hasVBindAttrs(options, node)) {
@@ -660,7 +660,7 @@ export function* generateFragment(
 		yield boundary.end();
 		yield `)${endOfLine}`;
 
-		yield* generateFailedExpressions(options, ctx, failedPropExps);
+		yield* generateFailedExpressions(failedPropExps);
 	}
 
 	yield* ctx.generateDiagnosticDirectiveEnd();
@@ -669,22 +669,9 @@ export function* generateFragment(
 	}
 }
 
-function* generateFailedExpressions(
-	options: TemplateCodegenOptions,
-	ctx: TemplateCodegenContext,
-	failedPropExps: FailedPropExpressions[],
-): Generator<TsCode> {
-	for (const { code, offset, prefix, suffix } of failedPropExps) {
-		yield* generateInterpolation(
-			options,
-			ctx,
-			options.template,
-			{ features: scriptFeatures },
-			code,
-			offset,
-			prefix,
-			suffix,
-		);
+function* generateFailedExpressions(failedPropExps: FailedPropExpressions[]): Generator<TsCode> {
+	for (const codes of failedPropExps) {
+		yield* codes;
 		yield endOfLine;
 	}
 }
