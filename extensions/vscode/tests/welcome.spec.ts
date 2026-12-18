@@ -61,6 +61,16 @@ describe('welcome page', () => {
 		assert.ok(preRelease.webview.html.includes('Vue 3.6.0-beta.1 found in this project.'));
 	});
 
+	test('sets the page again once when it says that VS Code runs it throttled', async () => {
+		const page = await openPage({});
+		const first = page.webview.html;
+		page.post({ command: 'reload' });
+		const second = page.webview.html;
+		assert.notEqual(second, first);
+		page.post({ command: 'reload' });
+		assert.equal(page.webview.html, second);
+	});
+
 	test('makes the extension open no address but a web address', async () => {
 		const page = await openPage({});
 		for (

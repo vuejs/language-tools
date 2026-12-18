@@ -176,8 +176,16 @@ export async function execute(context: vscode.ExtensionContext, firstRun = false
 	current.onDidDispose(() => panel = undefined);
 	const workspace = await inspectWorkspace();
 	current.webview.html = getWelcomeHtml(context, firstRun, workspace);
+	// Once: if setting the page again does not end the throttling, asking again would only reload it in a loop.
+	let reloaded = false;
 	current.webview.onDidReceiveMessage(message => {
 		switch (message.command) {
+			case 'reload':
+				if (!reloaded) {
+					reloaded = true;
+					current.webview.html = getWelcomeHtml(context, firstRun, workspace);
+				}
+				break;
 			case 'toggleShowUpdates':
 				context.globalState.update('vue.showUpdates', message.value);
 				break;

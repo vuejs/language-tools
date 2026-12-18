@@ -23,6 +23,23 @@ function show(view) {
 function send(command, value) {
 	vscode.postMessage({ command, value });
 }
+// VS Code sometimes runs a webview as if it were hidden: its timers fire at most once a second, and it is drawn
+// about as rarely, until its content is set again (microsoft/vscode#232788). Then every bubble comes out partway
+// up. Three ticks of a tenth of a second in a row that each take most of a second show it, and the extension sets
+// the page again.
+{
+	let last = performance.now();
+	let slow = 0;
+	const watch = setInterval(() => {
+		const now = performance.now();
+		slow = document.visibilityState === 'visible' && now - last > 900 ? slow + 1 : 0;
+		last = now;
+		if (slow === 3) {
+			clearInterval(watch);
+			send('reload');
+		}
+	}, 100);
+}
 // What a link or a button does is written on it: `data-show` is the view it changes to (without one, the top of
 // the page), `data-send` the command it sends to the extension. One listener serves them all, already while the
 // rest of the page is loading.
