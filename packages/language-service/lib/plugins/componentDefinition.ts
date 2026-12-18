@@ -8,7 +8,7 @@ import { getComponentListenerAt, getComponentTagAt, resolveEmbeddedCode } from '
  * - of a component in another file from its tag, e.g. the Vue file of a global component, where TypeScript stops at its
  *   registration;
  * - of an event from a listener, where the component does not declare it by a property that its type keeps, e.g. by the
- *   call signatures of `defineEmits`.
+ *   call signatures of `defineEmits` or by an array of names.
  */
 export function create(
 	{ getComponentDefinition, getEventDefinitions }: import('../requests.js').Requests,

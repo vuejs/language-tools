@@ -121,6 +121,9 @@ test('listeners lead to the events that TypeScript links no declaration to', asy
 	assert.deepStrictEqual(await definitions('<EventsRuntime @foo-bar'), ['EventsRuntime.vue 2:1-2:7']);
 	// the TypeScript language server gives this one
 	assert.deepStrictEqual(await definitions('<EventsProperty @foo-bar'), []);
+	// an array declares each event by a string, in `defineEmits` and in the `emits` option
+	assert.deepStrictEqual(await definitions('<EventsArray @foo-bar'), ['EventsArray.vue 1:13-1:22']);
+	assert.deepStrictEqual(await definitions('<EventsOptionsArray @foo-bar'), ['EventsOptionsArray.vue 2:9-2:17']);
 });
 
 /** The Vue language server's definitions at `search` + `delta` of a file in `hoverComponentMeta`, as it is on disk. */
