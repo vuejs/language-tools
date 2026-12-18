@@ -22,9 +22,14 @@ export function getDynamicArgExpression(arg: CompilerDOM.SimpleExpressionNode) {
 	return arg.loc.source.slice(1, -1);
 }
 
+/** Whether the tag is that of the dynamic component, which renders what its `is` names (`isComponentTag` of Vue). */
+export function isComponentTag(tag: string) {
+	return tag === 'component' || tag === 'Component';
+}
+
 /** The `:is` binding of a `<component>` element, which renders the component its expression evaluates to. */
 export function getComponentIsBinding(node: CompilerDOM.ElementNode) {
-	if (node.tag !== 'component') {
+	if (!isComponentTag(node.tag)) {
 		return;
 	}
 	for (const prop of node.props) {
@@ -41,7 +46,7 @@ export function getComponentIsBinding(node: CompilerDOM.ElementNode) {
 
 /** The static `is` attribute of a `<component>`, with a value. */
 export function getComponentIsAttribute(node: CompilerDOM.ElementNode) {
-	if (node.tag !== 'component') {
+	if (!isComponentTag(node.tag)) {
 		return;
 	}
 	for (const prop of node.props) {
