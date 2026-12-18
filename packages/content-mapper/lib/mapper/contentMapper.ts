@@ -16,9 +16,9 @@ import type {
 } from '../protocol.js';
 import { toTransformResult } from '../result/transformResult.js';
 import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types.js';
-import { loadTypeScript, resolveTypeScriptPackageJson } from '../typescript/loadTypeScript.js';
+import { findTypeScriptPackageJson, loadTypeScript } from '../typescript/loadTypeScript.js';
 import { getProjectDirectory, resolveMapperOptions } from './mapperOptions.js';
-import { failedGenerationCode, OptionDiagnosticCode } from './optionDiagnostics.js';
+import { failedGenerationCode, missingTypeScriptCode, OptionDiagnosticCode } from './optionDiagnostics.js';
 
 interface ProjectConfiguration {
 	ts: TypeScript;
@@ -32,6 +32,11 @@ interface ProjectConfiguration {
 	codegenPlugins: CodegenPlugin[];
 	/** Why entries of `plugins`, or the `format`, have no effect. */
 	pluginErrors: VuePluginError[];
+}
+
+/** A project from which no TS 7.1 resolves: each of its files is empty and reports why. */
+interface ProjectWithoutTypeScript {
+	missingTypeScript: TransformDiagnostic;
 }
 
 interface FileState {
@@ -49,7 +54,7 @@ const maxFileStates = 16;
 
 interface ProjectState {
 	params: OpenProjectParams;
-	configurations: Map<string, ProjectConfiguration>;
+	configurations: Map<string, ProjectConfiguration | ProjectWithoutTypeScript>;
 }
 
 export interface ContentMapperFrontend {
@@ -90,11 +95,20 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		// still reads dynamic inputs, so the configuration is always created through the watching host.
 		const watchedFiles = new Set<string>();
 		const configuration = createConfiguration(state, params.configFileName, watchedFiles);
+		const optionDiagnostics = frontend.toOptionDiagnostics?.(params.options) ?? [];
+		if ('missingTypeScript' in configuration) {
+			return {
+				// what the files report names what resolves from the project, and nothing else of it is read
+				configIdentity: createHash('sha256').update(configuration.missingTypeScript.messageText).digest('hex'),
+				watchedFiles: [...watchedFiles].sort(),
+				optionDiagnostics,
+			};
+		}
 		return {
 			configIdentity: createIdentity(params, configuration),
 			watchedFiles: [...watchedFiles].sort(),
 			optionDiagnostics: [
-				...frontend.toOptionDiagnostics?.(params.options) ?? [],
+				...optionDiagnostics,
 				...configuration.pluginErrors.map(error => toPluginDiagnostic(params.options, error)),
 			],
 		};
@@ -113,6 +127,10 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		}
 
 		const configuration = getConfiguration(state);
+		if ('missingTypeScript' in configuration) {
+			// empty, as TypeScript takes a file that a content mapper failed to transform
+			return { text: '', extension: '.ts', mappings: [], diagnostics: [configuration.missingTypeScript] };
+		}
 		const snapshot = createSnapshot(params.content);
 		const createSource = () =>
 			createVueSource(
@@ -182,7 +200,16 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		state: ProjectState,
 		configFileName: string,
 		watchedFiles?: Set<string>,
-	) {
+	): ProjectConfiguration | ProjectWithoutTypeScript {
+		const projectDirectory = getProjectDirectory(configFileName || undefined);
+		const typescript = findTypeScriptPackageJson(projectDirectory);
+		if (typescript.packageJsonPath === undefined) {
+			const configuration = {
+				missingTypeScript: toMissingTypeScriptDiagnostic(projectDirectory, typescript),
+			};
+			state.configurations.set(configFileName, configuration);
+			return configuration;
+		}
 		const readFile = watchedFiles
 			? (fileName: string) => {
 				const content = readFileIfExists(fileName);
@@ -197,8 +224,7 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 			configFileName || undefined,
 			state.params.options,
 		);
-		const projectDirectory = getProjectDirectory(configFileName || undefined);
-		const ts = loadTypeScript(resolveTypeScriptPackageJson(projectDirectory));
+		const ts = loadTypeScript(typescript.packageJsonPath);
 		const pipeline = createIRPipeline(ts, vueOptions);
 		const codegen = loadCodegenPlugins(vueOptions, projectDirectory);
 		const configuration: ProjectConfiguration = {
@@ -218,6 +244,24 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		}
 		state.configurations.set(configFileName, configuration);
 		return configuration;
+	}
+
+	/** The diagnostic of each file of a project from which no TS 7.1 resolves: what it lacks, and what to do. */
+	function toMissingTypeScriptDiagnostic(
+		directory: string,
+		{ resolvedVersion, resolvedExportsAst }: { resolvedVersion: string | undefined; resolvedExportsAst: boolean },
+	): TransformDiagnostic {
+		const resolved = resolvedVersion === undefined
+			? `no \`typescript\` package resolves from ${directory}`
+			: `the \`typescript\` package that resolves from ${directory} is version ${resolvedVersion}`;
+		return {
+			messageText: resolvedExportsAst
+				? `The ${frontend.name} cannot load the TypeScript ${resolvedVersion} that resolves from ${directory}, as happens when it was installed after the ${frontend.name} started. Restart the editor's TypeScript server or \`tsc --watch\`.`
+				: `The ${frontend.name} needs TypeScript 7.1 or later from the project, and ${resolved}. Install \`typescript\` 7.1 or later in the project, then restart the editor's TypeScript server or \`tsc --watch\` if one is running.`,
+			start: 0,
+			length: 0,
+			code: missingTypeScriptCode,
+		};
 	}
 
 	return {

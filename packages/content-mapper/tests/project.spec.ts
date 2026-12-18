@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { missingTypeScriptCode } from '../lib/mapper/optionDiagnostics.js';
 import { closeProject, openProject, transformVue } from '../lib/mapper/vueContentMapper.js';
 import { DiagnosticDirectivePolicy, SpanMapFeature } from '../lib/protocol.js';
 import { getUnusedExpectErrorMessage } from '../lib/result/unusedExpectErrorMessages.js';
@@ -381,18 +382,61 @@ const count: number = 'wrong';
 		}
 	});
 
-	test('fails to open a project from which TS 7.1 does not resolve', () => {
+	test('opens a project from which TS 7.1 does not resolve, and reports it in each of its files', () => {
 		const workspace = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vue-content-mapper-')));
 		try {
-			assert.throws(() =>
-				openProject({
-					configFileName: path.join(workspace, 'tsconfig.json'),
-					projectHandle: 'no-typescript-project',
-					compilerOptions: {},
-				}), (error: Error) => error.message.includes(`Cannot find TS 7.1 from ${workspace}`));
+			openProject({
+				configFileName: path.join(workspace, 'tsconfig.json'),
+				projectHandle: 'no-typescript-project',
+				compilerOptions: {},
+			});
+			const result = transformVue({
+				projectHandle: 'no-typescript-project',
+				fileName: path.join(workspace, 'App.vue'),
+				content: '<template><div /></template>\n',
+			});
+
+			assert.deepStrictEqual(
+				{ text: result.text, mappings: result.mappings, codes: result.diagnostics?.map(({ code }) => code) },
+				{ text: '', mappings: [], codes: [missingTypeScriptCode] },
+			);
 		}
 		finally {
 			closeProject('no-typescript-project');
+			fs.rmSync(workspace, { recursive: true, force: true });
+		}
+	});
+
+	test('tells a project that got TS 7.1 after the mapper looked for it to restart, not to install it', () => {
+		const workspace = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'vue-content-mapper-')));
+		const open = () => {
+			openProject({
+				configFileName: path.join(workspace, 'tsconfig.json'),
+				projectHandle: 'later-typescript-project',
+				compilerOptions: {},
+			});
+			return transformVue({
+				projectHandle: 'later-typescript-project',
+				fileName: path.join(workspace, 'App.vue'),
+				content: '<template><div /></template>\n',
+			}).diagnostics?.map(({ messageText }) => messageText) ?? [];
+		};
+		try {
+			// the folder exists, as the mapper is installed in it: Node.js looks for `typescript` there
+			fs.mkdirSync(path.join(workspace, 'node_modules'));
+			assert.equal(open().length, 1);
+			closeProject('later-typescript-project');
+			linkTypeScript(workspace);
+
+			// a Node.js that keeps the manifest it did not find serves the project from the next process only
+			const messages = open();
+			assert.ok(
+				messages.length === 0 || messages[0]!.includes('installed after the Vue content mapper started'),
+				messages.join('\n'),
+			);
+		}
+		finally {
+			closeProject('later-typescript-project');
 			fs.rmSync(workspace, { recursive: true, force: true });
 		}
 	});
