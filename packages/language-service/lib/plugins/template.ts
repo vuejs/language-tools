@@ -8,7 +8,13 @@ import {
 	transformCompletionItem,
 } from '@volar/language-service';
 import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers.js';
-import { forEachElementNode, forEachInterpolationNode, hyphenateAttr, hyphenateTag } from '@vue/content-mapper';
+import {
+	forEachElementNode,
+	forEachInterpolationNode,
+	hyphenateAttr,
+	hyphenateTag,
+	isComponentTag,
+} from '@vue/content-mapper';
 import { camelize, capitalize } from '@vue/shared';
 import { create as createHtmlService } from 'volar-service-html';
 import { create as createPugService } from 'volar-service-pug';
@@ -557,7 +563,7 @@ export function create(
 						}
 
 						for (const attr of builtInData?.globalAttributes ?? []) {
-							if (attr.name === 'is' && tag.toLowerCase() !== 'component') {
+							if (attr.name === 'is' && !isComponentTag(tag)) {
 								continue;
 							}
 							if (attr.name === 'ref' || attr.name.startsWith('v-')) {
