@@ -247,6 +247,36 @@
 				]
 			},
 			{
+				"scopeName": "vue.markdown",
+				"path": "./syntaxes/vue.markdown.tmLanguage.json",
+				"injectTo": [
+					"text.html.markdown"
+				]
+			},
+			{
+				"scopeName": "vue.markdown.container",
+				"path": "./syntaxes/vue.markdown.container.tmLanguage.json",
+				"injectTo": [
+					"text.html.markdown"
+				]
+			},
+			{
+				"scopeName": "vue.pug",
+				"path": "./syntaxes/vue.pug.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.pug.inline",
+				"path": "./syntaxes/vue.pug.inline.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.pug"
+				]
+			},
+			{
 				"scopeName": "vue.sfc.script.leading-operator-fix",
 				"path": "./syntaxes/vue-sfc-script-leading-operator-fix.json",
 				"injectTo": [

@@ -1,0 +1,42 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"scopeName": "vue.markdown.container",
+	"injectionSelector": "L:markup.list -meta.paragraph.markdown -markup.fenced_code -source -meta.tag -comment.block -markup.raw -meta.v-pre.vue -meta.embedded, L:markup.quote -meta.paragraph.markdown -markup.fenced_code -source -meta.tag -comment.block -markup.raw -meta.v-pre.vue -meta.embedded",
+	"patterns": [
+		{
+			"name": "meta.tag.html.vue",
+			"begin": "(<)(?:(?<=^<)(?<=\\G<)|(?<!^<)(?<!\\G<))(?![a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\\s<>]*>|[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*>)(/?)(?=(?!(?:f(?:e(?:Co(?:mpo(?:nentTransfer|site)|nvolveMatrix|lorMatrix)|Sp(?:ecularLighting|otLight)|D(?:i(?:ffuseLighting|s(?:placementMap|tantLight))|ropShadow)|GaussianBlur|M(?:orphology|erge(?:Node)?)|PointLight|T(?:urbulence|ile)|Offset|Blend|F(?:lood|unc(?:A|B|G|R))|Image)|o(?:r(?:eignObject|m)|oter)|i(?:g(?:caption|ure)|eldset|lter))|a(?:n(?:imate(?:Transform|Motion)?|notation(?:-xml)?)|ddress|r(?:ticle|ea)|side|udio|bbr)?|l(?:i(?:n(?:e(?:arGradient)?|k))?|egend|abel)|r(?:adialGradient|ect|uby|p|t)|c(?:o(?:l(?:or-profile|group)?|de)|lipPath|a(?:ption|nvas)|i(?:rcle|te))|m(?:multiscripts|e(?:sh(?:gradient|patch|row)?|n(?:close|u)|t(?:a(?:data)?|er)|rror)|a(?:lign(?:group|mark)|ction|rk(?:er)?|in|sk|th|p)|p(?:rescripts|hantom|a(?:dded|th))|l(?:abeledtr|ongdiv)|under(?:over)?|f(?:rac(?:tion)?|enced)|s(?:carr(?:ies|y)|group|u(?:b(?:sup)?|p)|line|pace|t(?:ack|yle)|qrt|row)?|glyph|t(?:able|ext|d|r)|o(?:ver)?|ro(?:ot|w)|i|n)|b(?:lockquote|utton|ase|ody|d(?:i|o)|r)?|s(?:o(?:lidcolor|urce)|e(?:mantics|ction|lect|t)|u(?:mmary|b|p)|cript|t(?:rong|yle|op)|witch|ymbol|mall|amp|lot|pan|vg)?|h(?:atch(?:path)?|ead(?:er)?|group|tml|1|2|3|4|5|6|r)|d(?:ata(?:list)?|e(?:tails|fs|sc|l)|i(?:scard|alog|v)|fn|d|l|t)|n(?:o(?:script|ne)|av)|o(?:pt(?:group|ion)|bject|utput|l)|p(?:oly(?:line|gon)|r(?:ogress|e)|a(?:t(?:tern|h)|ram)|icture)?|t(?:e(?:mplate|xt(?:Path|area)?)|able|body|foot|h(?:ead)?|i(?:tle|me)|r(?:ack)?|span|d)|e(?:llipse|m(?:bed)?)|u(?:nknown|se|l)?|i(?:frame|m(?:age|g)|n(?:put|s))?|v(?:i(?:deo|ew)|ar)|kbd|wbr|g|q)(?![^\\t\\n\\f\\r />]))[a-zA-Z])([a-zA-Z][^\\t\\n\\f\\r />]*)",
+			"beginCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.begin.html.vue"
+				},
+				"2": {
+					"name": "punctuation.definition.tag.begin.html.vue"
+				},
+				"3": {
+					"name": "entity.name.tag.html.vue entity.name.type.class.vue support.class.component.vue"
+				}
+			},
+			"end": "(/?)(>)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.definition.tag.end.html.vue"
+				},
+				"2": {
+					"name": "punctuation.definition.tag.end.html.vue"
+				}
+			},
+			"patterns": [
+				{
+					"include": "text.html.vue#inert-continued"
+				},
+				{
+					"include": "text.html.vue#attribute"
+				}
+			]
+		},
+		{
+			"include": "markdown.vue.codeblock#vue-code-block"
+		}
+	]
+}

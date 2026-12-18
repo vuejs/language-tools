@@ -1,7 +1,8 @@
 {
 	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
 	"fileTypes": [],
-	"injectionSelector": "L:text.html.markdown",
+	"comment": "In markdown the injections of vue.markdown*.tmLanguage.json run this rule, beside the component tags. This one runs it where those do not and a fence can start: in the markdown of a ````md fence and in a `v-pre` element (scripts/component-tags.ts).",
+	"injectionSelector": "L:meta.embedded.block.markdown, L:meta.v-pre.vue",
 	"patterns": [
 		{
 			"include": "#vue-code-block"

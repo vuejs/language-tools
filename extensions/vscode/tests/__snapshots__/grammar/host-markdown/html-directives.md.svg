@@ -41,7 +41,7 @@
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
 <text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
-<text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">MyComp </tspan><tspan fill="#CCCCCC">#</tspan><tspan fill="#9CDCFE">default</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#CCCCCC">}&quot; </tspan><tspan fill="#9CDCFE">v-bind</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">prop</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">c</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080"> /&gt;</tspan></text>
+<text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">MyComp </tspan><tspan fill="#CCCCCC">#</tspan><tspan fill="#9CDCFE">default</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#CCCCCC">}&quot; </tspan><tspan fill="#9CDCFE">v-bind</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">b</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">prop</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">c</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
 <text x="62.8" y="390" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
@@ -91,7 +91,7 @@
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
 <text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
-<text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;MyComp </tspan><tspan fill="#3B3B3B">#</tspan><tspan fill="#E50000">default</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">a </tspan><tspan fill="#3B3B3B">}&quot; </tspan><tspan fill="#E50000">v-bind</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">b</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">prop</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">c</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000"> /&gt;</tspan></text>
+<text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">MyComp </tspan><tspan fill="#3B3B3B">#</tspan><tspan fill="#E50000">default</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">a </tspan><tspan fill="#3B3B3B">}&quot; </tspan><tspan fill="#E50000">v-bind</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">b</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">prop</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">c</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
 <text x="62.8" y="390" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="410" text-anchor="end" fill="#6E7681">20</text>
