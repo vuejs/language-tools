@@ -16,6 +16,7 @@ export const helpers: Record<string, string> = {
 	withAttrs: "function withAttrs<F>(component: __VLS_DeclaresAttrs, f: F): F;\nfunction withAttrs<F>(component: unknown, f: F & (__VLS_IsOverloaded<F> extends true ? unknown : never)): F;\nfunction withAttrs<P, A extends any[], R>(component: unknown, f: (props: P, ...args: A) => R): (props: P & Record<string, unknown>, ...args: A) => R;",
 	functionalComponentArgsRest: "function functionalComponentArgsRest<T extends (...args: any) => any, W extends string = never, F = {}>(t: T, written?: W, forms?: F): T extends { __VLS_ftSetup: unknown } ? [any, any, any, W, F] : __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;",
 	asFunctionalElement0: "function asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;",
+	attributeKey: "function attributeKey<Names, O>(names: Names, object: O): [keyof O] extends [Names] ? never : keyof O;",
 	withDataAttributes: "function withDataAttributes<Names, T>(names: Names, props: T): T extends unknown ? T & { [K in keyof T as K extends Names ? 'ref_key' : never]?: never } : never;",
 	asFunctionalSlot: "function asFunctionalSlot<S>(slot: S): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S) : (S extends null | undefined ? never : S & ((props: S) => any));",
 	tryAsConstant: "function tryAsConstant<const T>(t: T): T;",

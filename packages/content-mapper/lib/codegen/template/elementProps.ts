@@ -189,7 +189,16 @@ export function* generateElementProps(
 			);
 			writtenNames?.push(prop.arg && !staticArg ? undefined : propName);
 			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
-				yield* generateDynamicObjectProperty(options, ctx, prop.arg);
+				// a name of `dataAttributes` that only the type of the argument knows is kept out as a written one is
+				yield* generateDynamicObjectProperty(
+					options,
+					ctx,
+					prop.arg,
+					false,
+					!isDom && options.vueCompilerOptions.dataAttributes.length
+						? asType(getDataAttributesType(options), options.scriptLang)
+						: undefined,
+				);
 			}
 			else if (prop.arg) {
 				// the key of a same-name shorthand maps to the name its value maps to
@@ -351,18 +360,23 @@ export function* generateElementProps(
  * contextual type, from which the editor reads the keys of an object literal.
  */
 function* generateWithDataAttributes(
-	{ vueCompilerOptions, scriptLang }: TemplateCodegenOptions,
+	options: TemplateCodegenOptions,
 	exp: Iterable<TsCode>,
 	attrsType: string,
 ): Generator<TsCode> {
-	// a glob with more than `*` has no type: it stands for any name, so that no name it matches is reported
-	const dataAttributes = vueCompilerOptions.dataAttributes
-		.map(glob => starGlobRE.test(glob) ? `\`${glob.replace(starsRE, '${string}')}\`` : 'string')
-		.join(' | ');
-	yield `${names.withDataAttributes}(${asType(dataAttributes, scriptLang)}, `;
+	const { scriptLang } = options;
+	yield `${names.withDataAttributes}(${asType(getDataAttributesType(options), scriptLang)}, `;
 	// spread as without the helper, so that the same type is inferred
 	yield* generateSatisfies([`{ ...`, ...exp, ` }`], `{} | ${attrsType}`, scriptLang);
 	yield `)`;
+}
+
+/** The names of `dataAttributes` as a type. */
+function getDataAttributesType({ vueCompilerOptions }: TemplateCodegenOptions) {
+	// a glob with more than `*` has no type: it stands for any name, so that no name it matches is reported
+	return vueCompilerOptions.dataAttributes
+		.map(glob => starGlobRE.test(glob) ? `\`${glob.replace(starsRE, '${string}')}\`` : 'string')
+		.join(' | ');
 }
 
 export function* generatePropExp(

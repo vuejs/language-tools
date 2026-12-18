@@ -101,6 +101,10 @@ declare global {
 		// The object of a `v-bind` on an element, whose attributes do not list the names of `dataAttributes` (`Names`).
 		// As all the attributes are optional, TypeScript reports an object that has none of them: one with a key of `Names`
 		// gets `ref_key`, which every element has.
+		// The key of a dynamic argument, whose name only its type knows, from an object with that key: a name of
+		// `dataAttributes` gives no key, which the props are not checked for, as for a written one. Not distributed: a key
+		// of several names, which TypeScript does not check, stays one.
+		function attributeKey<Names, O>(names: Names, object: O): [keyof O] extends [Names] ? never : keyof O;
 		function withDataAttributes<Names, T>(
 			names: Names,
 			props: T,
