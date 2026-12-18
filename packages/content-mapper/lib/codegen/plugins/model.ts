@@ -95,7 +95,7 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			}
 
 			propCodes.push(generateModelProp(scriptLang, scriptSetup, defineModel, propName, modelType));
-			emitCodes.push(generateModelEmit(defineModel, propName, modelType));
+			emitCodes.push(generateModelEmit(scriptSetup, defineModel, propName, modelType));
 		}
 
 		if (defaultCodes.length) {
@@ -167,8 +167,27 @@ function* generateModelProp(
 	}
 }
 
-function* generateModelEmit(defineModel: DefineModel, propName: string, modelType: string): Generator<TsCode> {
-	yield `'update:${propName}': [value: `;
+function* generateModelEmit(
+	scriptSetup: IRScriptSetup,
+	defineModel: DefineModel,
+	propName: string,
+	modelType: string,
+): Generator<TsCode> {
+	if (defineModel.name) {
+		// The name declares the update event too, for a definition only: its references and its rename are those of the
+		// prop, and those of the listeners are not the prop's.
+		const ignore = yield* Boundary.start(scriptSetup, 0, 0, synthesizedIgnore);
+		const name = yield* Boundary.start(scriptSetup, defineModel.name.start, defineModel.name.end, {
+			features: SpanMapFeature.Definition,
+		});
+		yield `'update:${propName}'`;
+		yield name.end();
+		yield ignore.end();
+	}
+	else {
+		yield `'update:${propName}'`;
+	}
+	yield `: [value: `;
 	yield modelType;
 	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
 		yield ` | undefined`;
