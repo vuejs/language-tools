@@ -18,6 +18,9 @@ export enum OptionDiagnosticCode {
 /** The code of the diagnostic of a file whose code generation failed, beside the codes of the options. */
 export const failedGenerationCode = 6;
 
+/** The code of the diagnostic of each file of a project from which no TS 7.1 resolves. */
+export const missingTypeScriptCode = 7;
+
 /** Options removed in v4, reported with a migration hint instead of a plain unknown-option message. */
 const removedOptions: Record<string, string> = {
 	strictTemplates:

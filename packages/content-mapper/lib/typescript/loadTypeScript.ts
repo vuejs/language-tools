@@ -26,16 +26,41 @@ export function resolveTypeScriptModule(packageJsonPath: string, subpath: 'ast' 
 
 /** The `package.json` of the `typescript` package that resolves from `directory`, which must be TS 7.1. */
 export function resolveTypeScriptPackageJson(directory: string) {
-	const { resolve } = createRequire(path.join(directory, 'package.json'));
-	try {
-		resolve('typescript/ast');
-		return resolve('typescript/package.json');
-	}
-	catch {
+	const found = findTypeScriptPackageJson(directory);
+	if (found.packageJsonPath === undefined) {
 		throw new Error(
 			`Cannot find TS 7.1 from ${directory}: no \`typescript\` package with \`typescript/ast\` resolves from it.`,
 		);
 	}
+	return found.packageJsonPath;
+}
+
+/**
+ * Looks up the `package.json` of the TS 7.1 `typescript` package from `directory`. Without one, it describes the
+ * `typescript` package that resolves from there instead, if any: its version, and whether its `exports` give
+ * `typescript/ast` all the same. They do when TS 7.1 was installed after this process looked for it: Node.js keeps a
+ * manifest that it did not find for as long as the process runs, so the package resolves as a file but not by its
+ * `exports`, and only the next process finds it.
+ */
+export function findTypeScriptPackageJson(directory: string):
+	| { packageJsonPath: string }
+	| { packageJsonPath?: undefined; resolvedVersion: string | undefined; resolvedExportsAst: boolean }
+{
+	const { resolve } = createRequire(path.join(directory, 'package.json'));
+	try {
+		resolve('typescript/ast');
+		return { packageJsonPath: resolve('typescript/package.json') };
+	}
+	catch {}
+	let resolved: { version?: unknown; exports?: Record<string, unknown> } | undefined;
+	try {
+		resolved = JSON.parse(fs.readFileSync(resolve('typescript/package.json'), 'utf8'));
+	}
+	catch {}
+	return {
+		resolvedVersion: typeof resolved?.version === 'string' ? resolved.version : undefined,
+		resolvedExportsAst: Boolean(resolved?.exports?.['./ast']),
+	};
 }
 
 /**
