@@ -47,11 +47,20 @@ export function findTypeScriptPackageJson(directory: string):
 	| { packageJsonPath?: undefined; resolvedVersion: string | undefined; resolvedExportsAst: boolean }
 {
 	const { resolve } = createRequire(path.join(directory, 'package.json'));
+	let ast: string | undefined;
 	try {
-		resolve('typescript/ast');
-		return { packageJsonPath: resolve('typescript/package.json') };
+		ast = resolve('typescript/ast');
 	}
 	catch {}
+	// the package whose `exports` give it: past a nearer `typescript` without `exports`, Node.js takes a further one
+	let folder = ast && path.dirname(ast);
+	while (folder && folder !== path.dirname(folder)) {
+		const packageJsonPath = path.join(folder, 'package.json');
+		if (fs.existsSync(packageJsonPath) && JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')).exports?.['./ast']) {
+			return { packageJsonPath };
+		}
+		folder = path.dirname(folder);
+	}
 	let resolved: { version?: unknown; exports?: Record<string, unknown> } | undefined;
 	try {
 		resolved = JSON.parse(fs.readFileSync(resolve('typescript/package.json'), 'utf8'));
