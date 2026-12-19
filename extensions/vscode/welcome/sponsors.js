@@ -380,9 +380,9 @@ async function startBubbles() {
 		const rise = bubble.animate(frames, { duration, easing: 'linear' });
 		start(rise);
 		// Everything that travels with it keeps its pace, also when it is held under the pointer.
-		const along = [skin.animate(skins, { duration, easing: 'linear' })];
+		const along = [untilStill(skin, skins, '--open', duration)];
 		if (label) {
-			along.push(label.animate(labels, { duration, easing: 'linear' }));
+			along.push(untilStill(label, labels, 'opacity', duration));
 		}
 		along.forEach(start);
 		const attached = (snap + 0.7) * 1000;
@@ -475,6 +475,20 @@ async function startBubbles() {
 		clearTimeout(settle);
 		settle = setTimeout(restart, 250);
 	});
+}
+// Animates `key` of `element` through `keys` only until its last change, then holds it there. A running animation of
+// the liquid's opening is worked out again on every frame, for every bubble on the page, even when it no longer
+// changes; once it is still, a finished one costs nothing.
+function untilStill(element, keys, key, duration) {
+	let last = keys.length - 1;
+	while (last > 1 && keys[last - 1][key] === keys[last][key]) {
+		last--;
+	}
+	const end = keys[last].offset || 1;
+	return element.animate(
+		keys.slice(0, last + 1).map(frame => ({ ...frame, offset: frame.offset / end })),
+		{ duration: duration * end, easing: 'linear', fill: 'forwards' },
+	);
 }
 // The address, if it is one on the web; a link to anything else (a file, a command, a script) is not kept.
 function webAddress(text) {
