@@ -220,8 +220,10 @@ function typeInTerminal(command: string, cwd?: vscode.Uri) {
  * What the page says first depends on this: no Vue project, one whose packages are not installed, or a working one.
  */
 async function inspectWorkspace(): Promise<Workspace> {
-	for (const manifest of await findManifests()) {
-		const json = await readJson(manifest);
+	const manifests = await findManifests();
+	const jsons = await Promise.all(manifests.map(readJson));
+	for (const [i, manifest] of manifests.entries()) {
+		const json = jsons[i];
 		if (!json?.dependencies?.vue && !json?.devDependencies?.vue) {
 			continue;
 		}
@@ -264,31 +266,32 @@ async function inspectWorkspace(): Promise<Workspace> {
  * The `package.json` files of each workspace folder and of the folders up to two levels below it (`apps/web`,
  * `packages/ui`), nearest first. No search: a search walks the whole tree, and follows links into the packages of a
  * workspace (#6518). Folders starting with a dot, `node_modules` and links are not entered.
+ *
+ * The folders of a level are read all at once: each read is a round trip through the editor, and over a remote
+ * connection one after another they add up to seconds.
  */
 async function findManifests() {
-	const levels: vscode.Uri[][] = [[], [], []];
-	const visit = async (dir: vscode.Uri, depth: number) => {
-		if (await exists(vscode.Uri.joinPath(dir, 'package.json'))) {
-			levels[depth]!.push(vscode.Uri.joinPath(dir, 'package.json'));
-		}
-		if (depth === 2) {
-			return;
-		}
-		let entries: [string, vscode.FileType][] = [];
-		try {
-			entries = await vscode.workspace.fs.readDirectory(dir);
-		}
-		catch {}
-		for (const [name, type] of entries) {
-			if (type === vscode.FileType.Directory && name !== 'node_modules' && !name.startsWith('.')) {
-				await visit(vscode.Uri.joinPath(dir, name), depth + 1);
-			}
-		}
-	};
-	for (const folder of vscode.workspace.workspaceFolders ?? []) {
-		await visit(folder.uri, 0);
+	const manifests: vscode.Uri[] = [];
+	let level = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri);
+	for (let depth = 0; level.length; depth++) {
+		const read = await Promise.all(level.map(async dir => {
+			const manifest = vscode.Uri.joinPath(dir, 'package.json');
+			const [found, entries] = await Promise.all([
+				exists(manifest),
+				depth < 2 ? Promise.resolve(vscode.workspace.fs.readDirectory(dir)).catch(() => []) : [],
+			]);
+			return { manifest: found ? manifest : undefined, entries, dir };
+		}));
+		manifests.push(...read.flatMap(({ manifest }) => manifest ? [manifest] : []));
+		level = read.flatMap(({ entries, dir }) =>
+			entries
+				.filter(([name, type]) =>
+					type === vscode.FileType.Directory && name !== 'node_modules' && !name.startsWith('.')
+				)
+				.map(([name]) => vscode.Uri.joinPath(dir, name))
+		);
 	}
-	return levels.flat();
+	return manifests;
 }
 
 /**
@@ -296,11 +299,11 @@ async function findManifests() {
  * already open in the folder. Not found, the page offers a sample instead.
  */
 async function findComponent(folder: vscode.Uri) {
-	for (const path of ['src/App.vue', 'app.vue', 'app/app.vue']) {
-		const uri = vscode.Uri.joinPath(folder, path);
-		if (await exists(uri)) {
-			return uri;
-		}
+	const places = ['src/App.vue', 'app.vue', 'app/app.vue'].map(path => vscode.Uri.joinPath(folder, path));
+	const found = await Promise.all(places.map(exists));
+	const place = places.find((_, i) => found[i]);
+	if (place) {
+		return place;
 	}
 	return vscode.workspace.textDocuments.find(doc =>
 		doc.uri.scheme === folder.scheme
