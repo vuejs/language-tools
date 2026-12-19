@@ -233,10 +233,13 @@ async function inspectWorkspace(): Promise<Workspace> {
 		for (let dir = folder;; dir = vscode.Uri.joinPath(dir, '..')) {
 			const installed = await readJson(vscode.Uri.joinPath(dir, 'node_modules/vue/package.json'));
 			if (typeof installed?.version === 'string') {
-				const [component] = [
-					...await vscode.workspace.findFiles(new vscode.RelativePattern(folder, 'src/App.vue'), null, 1),
-					...await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*.vue'), '**/node_modules/**', 1),
-				];
+				// `src/App.vue` is a path, not a search: a search without excludes (`null`) walks `node_modules`, and
+				// follows every link of a workspace's packages there (#6518)
+				const app = vscode.Uri.joinPath(folder, 'src/App.vue');
+				const anyVue = new vscode.RelativePattern(folder, '**/*.vue');
+				const component = await exists(app)
+					? app
+					: (await vscode.workspace.findFiles(anyVue, '**/node_modules/**', 1))[0];
 				// Any text can stand there; the page shows it only if it is a version, so that a folder cannot
 				// write its own sentences into the page.
 				const version = versionShape.test(installed.version) ? installed.version : undefined;
