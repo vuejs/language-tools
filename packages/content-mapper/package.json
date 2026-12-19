@@ -6,21 +6,7 @@
 	"engines": {
 		"node": "^20.19.0 || >=22.12.0"
 	},
-	"exports": {
-		".": "./index.js",
-		"./mapper": "./mapper.js",
-		"./mapper.js": "./mapper.js",
-		"./stdio": "./stdio.js",
-		"./stdio.js": "./stdio.js",
-		"./typescript": "./typescript.js",
-		"./typescript.js": "./typescript.js",
-		"./lib/ir/signals": "./lib/ir/signals.js",
-		"./lib/options/readFileIfExists": "./lib/options/readFileIfExists.js",
-		"./lib/template/elementTag": "./lib/template/elementTag.js",
-		"./lib/typescript/typescriptAST": "./lib/typescript/typescriptAST.js",
-		"./types/*": "./types/*",
-		"./package.json": "./package.json"
-	},
+	"main": "./index.js",
 	"files": [
 		"*.d.ts",
 		"*.js",

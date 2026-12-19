@@ -1,7 +1,7 @@
 import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, type IR, type IRTemplate } from '@vue/content-mapper';
-import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
+import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
 import { URI } from 'vscode-uri';
 import type { TextEdit } from './requests.js';
 import type { VueVirtualCode } from './virtualCode/index.js';

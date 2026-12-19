@@ -7,7 +7,7 @@ import {
 	type IRTemplate,
 	type TextRange,
 } from '@vue/content-mapper';
-import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag';
+import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
 import type { VueVirtualCode } from '@vue/language-service';
 import type {
 	AutoImportExport,

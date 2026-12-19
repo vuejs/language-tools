@@ -7,7 +7,7 @@ import {
 	SpanMapFeature,
 	type TypeScript,
 } from '@vue/content-mapper';
-import { getTypeScriptAST } from '@vue/content-mapper/lib/typescript/typescriptAST';
+import { getTypeScriptAST } from '@vue/content-mapper/lib/typescript/typescriptAST.js';
 import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument.js';
 
 const formatBrackets = {

@@ -7,7 +7,7 @@ import {
 	resolveVueCompilerOptions,
 	type TypeScript as CoreTypeScript,
 } from '@vue/content-mapper';
-import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists';
+import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists.js';
 import {
 	createLanguage,
 	createLanguageService,
