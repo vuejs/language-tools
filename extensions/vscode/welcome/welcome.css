@@ -617,6 +617,11 @@ body.vscode-light .s {
 	text-align: left;
 }
 
+.action[hidden],
+.status [hidden] {
+	display: none;
+}
+
 .action {
 	display: flex;
 	align-items: center;

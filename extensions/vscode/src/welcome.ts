@@ -174,32 +174,53 @@ export async function execute(context: vscode.ExtensionContext, firstRun = false
 		{ enableScripts: true },
 	);
 	current.onDidDispose(() => panel = undefined);
-	const workspace = await inspectWorkspace();
-	current.webview.html = getWelcomeHtml(context, firstRun, workspace);
+	// The page shows at once; what the workspace holds takes round trips through the editor, so it fills in when known.
+	current.webview.html = getWelcomeHtml(context, firstRun);
+	const inspected = inspectWorkspace();
+	void inspected.then(workspace => current.webview.postMessage({ command: 'workspace', ...describe(workspace) }));
 	current.webview.onDidReceiveMessage(message => {
 		switch (message.command) {
 			case 'toggleShowUpdates':
 				context.globalState.update('vue.showUpdates', message.value);
 				break;
 			case 'next':
-				if (workspace.state === 'empty') {
-					typeInTerminal(createProjectCommand);
-				}
-				else if (workspace.state === 'notInstalled') {
-					typeInTerminal(workspace.install, workspace.folder);
-				}
-				else if (workspace.component) {
-					vscode.window.showTextDocument(workspace.component, { viewColumn: vscode.ViewColumn.Beside });
-				}
-				else {
-					openSample();
-				}
+				void inspected.then(workspace => {
+					if (workspace.state === 'empty') {
+						typeInTerminal(createProjectCommand);
+					}
+					else if (workspace.state === 'notInstalled') {
+						typeInTerminal(workspace.install, workspace.folder);
+					}
+					else if (workspace.component) {
+						vscode.window.showTextDocument(workspace.component, { viewColumn: vscode.ViewColumn.Beside });
+					}
+					else {
+						openSample();
+					}
+				});
 				break;
 			case 'sample':
 				openSample();
 				break;
 		}
 	});
+}
+
+/**
+ * What the page needs of the workspace: which of its variants to show, and the texts to put in them. The page sets
+ * the texts as text, never as markup.
+ */
+function describe(workspace: Workspace) {
+	if (workspace.state === 'ready') {
+		const path = workspace.component && vscode.workspace.asRelativePath(workspace.component);
+		return {
+			state: path ? 'component' : 'sample',
+			vue: workspace.version ? `Vue ${workspace.version}` : 'Vue',
+			path,
+			file: path?.split('/').pop(),
+		};
+	}
+	return workspace.state === 'notInstalled' ? { state: 'install', install: workspace.install } : { state: 'create' };
 }
 
 async function openSample() {
@@ -330,7 +351,7 @@ async function exists(uri: vscode.Uri) {
 	}
 }
 
-function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, workspace: Workspace) {
+function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean) {
 	// The page's style and scripts are files of their own, in `welcome/`; they are put into the page as they are.
 	const asset = (name: string) => new Html(fs.readFileSync(path.join(context.extensionPath, 'welcome', name), 'utf8'));
 	// Pictures go in as data, so the page needs neither the network nor access to local files for them.
@@ -350,46 +371,52 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 		`connect-src ${sponsorsFile}`,
 	].join('; ');
 
-	const workspaceStatus = workspace.state === 'ready'
-		? {
-			ok: true,
-			text: (workspace.version ? `Vue ${workspace.version}` : 'Vue') + ' found in this project. Everything is working.',
-		}
-		: workspace.state === 'notInstalled'
-		? { ok: false, text: 'This is a Vue project, but its packages are not installed yet.' }
-		: { ok: true, text: 'The extension is installed and working. There is no Vue project open yet.' };
-
-	const file = workspace.state === 'ready' && workspace.component
-		? vscode.workspace.asRelativePath(workspace.component).split('/').pop()!
-		: 'Hello.vue';
-	const next = workspace.state === 'ready'
-		? workspace.component
-			? {
-				title: 'Open your component',
-				text: html`Opens <code>${
-					vscode.workspace.asRelativePath(workspace.component)
-				}</code>. Type <code>&lt;</code> inside the template and watch the suggestions appear.`,
-				button: 'Open it',
-			}
-			: {
-				title: 'Open a sample component',
-				text:
-					html`A small commented <code>.vue</code> file opens next to this page. Nothing is saved until you save it.`,
-				button: 'Open the sample',
-			}
-		: workspace.state === 'notInstalled'
-		? {
+	// Every variant that depends on the workspace is in the page from the start; `data-when` names the states it shows
+	// in, `data-fill` the text the extension sends for it. Until it does, the page says it is looking.
+	const status = html`<div class="status"><i></i><span data-when="looking">Looking at this workspace…</span><span
+			data-when="component sample" hidden><span data-fill="vue">Vue</span> found in this project. Everything is
+			working.</span><span data-when="install" hidden>This is a Vue project, but its packages are not installed
+			yet.</span><span data-when="create" hidden>The extension is installed and working. There is no Vue project open
+			yet.</span></div>`;
+	const sampleLink = html`<a class="button ghost" href="#" data-send="sample">Or open a sample file</a>`;
+	const actions = [
+		{ when: 'looking', title: 'Looking at this workspace', text: html`One moment.`, buttons: html`` },
+		{
+			when: 'component',
+			title: 'Open your component',
+			text:
+				html`Opens <code data-fill="path"></code>. Type <code>&lt;</code> inside the template and watch the suggestions appear.`,
+			buttons: html`<button data-send="next">Open it</button>${sampleLink}`,
+		},
+		{
+			when: 'sample',
+			title: 'Open a sample component',
+			text: html`A small commented <code>.vue</code> file opens next to this page. Nothing is saved until you save it.`,
+			buttons: html`<button data-send="next">Open the sample</button>`,
+		},
+		{
+			when: 'install',
 			title: 'Install the packages',
 			text:
-				html`Red underlines everywhere? That is why. This puts <code>${workspace.install}</code> into a terminal. Press Enter to run it.`,
-			button: 'Put it in a terminal',
-		}
-		: {
+				html`Red underlines everywhere? That is why. This puts <code data-fill="install"></code> into a terminal. Press Enter to run it.`,
+			buttons: html`<button data-send="next">Put it in a terminal</button>${sampleLink}`,
+		},
+		{
+			when: 'create',
 			title: 'Create your first project',
 			text:
 				html`This puts <code>${createProjectCommand}</code> into a terminal. Press Enter and answer the questions. It needs <a href="https://nodejs.org/" target="_blank">Node.js</a>. When it is done, open the new folder with File &gt; Open Folder.`,
-			button: 'Put it in a terminal',
-		};
+			buttons: html`<button data-send="next">Put it in a terminal</button>${sampleLink}`,
+		},
+	].map(action =>
+		html`<div class="action" data-when="${action.when}"${action.when === 'looking' ? '' : html` hidden`}>
+			<div>
+				<h3>${action.title}</h3>
+				<p>${action.text}</p>
+			</div>
+			<div class="buttons">${action.buttons}</div>
+		</div>`
+	);
 
 	const start = html`
 	<section id="stage">
@@ -431,21 +458,8 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	<section>
 		<h2>Now do it in your own editor</h2>
 		<div class="window">
-		<div class="bar"><i></i><i></i><i></i><span>${file}</span><b>your editor</b></div>
-		<div class="action">
-			<div>
-				<h3>${next.title}</h3>
-				<p>${next.text}</p>
-			</div>
-			<div class="buttons">
-				<button data-send="next">${next.button}</button>
-				${
-		workspace.state === 'ready' && !workspace.component
-			? ''
-			: html`<a class="button ghost" href="#" data-send="sample">Or open a sample file</a>`
-	}
-			</div>
-		</div>
+		<div class="bar"><i></i><i></i><i></i><span data-fill="file">Hello.vue</span><b>your editor</b></div>
+		${actions}
 		<p class="note left">Then try these three things. The sample file has them numbered and waiting for you.</p>
 		<div class="demos">
 			<div class="demo">
@@ -546,7 +560,6 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean, wor
 	<script nonce="${nonce}">${asset('playground.js')}</script>
 	<script nonce="${nonce}" src="${vueRuntime.url}" integrity="${vueRuntime.integrity}" crossorigin="anonymous"></script>`;
 
-	const status = html`<div class="status ${workspaceStatus.ok ? '' : 'warn'}"><i></i>${workspaceStatus.text}</div>`;
 	const startHeader = html`
 		<header>
 			<h1>Hello, <span id="greet">world</span>.</h1>

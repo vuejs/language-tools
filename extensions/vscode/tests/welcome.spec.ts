@@ -35,6 +35,15 @@ async function openPage(files: Record<string, string>, firstRun = false) {
 	return editor.panels[0]!;
 }
 
+/** What the extension tells the page about the workspace, once it has looked. */
+async function found(page: editor.Panel) {
+	for (let i = 0; i < 100 && !page.sent.length; i++) {
+		await new Promise(resolve => setImmediate(resolve));
+	}
+	assert.equal(page.sent.length, 1);
+	return page.sent[0];
+}
+
 function vueProject(version: string, folder = '') {
 	return {
 		[folder + 'package.json']: JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
@@ -44,31 +53,42 @@ function vueProject(version: string, folder = '') {
 }
 
 describe('welcome page', () => {
-	test('shows text from the workspace as text', async () => {
+	test('shows the page before it has looked at the workspace', { timeout: 2000 }, async () => {
+		editor.reset(vueProject('3.5.0'));
+		editor.reads.held = true;
+		await welcome.execute(context as any);
+		const { webview } = editor.panels[0]!;
+		assert.ok(webview.html.includes('Looking at this workspace'));
+		assert.deepEqual(editor.panels[0]!.sent, []);
+	});
+
+	test('sends text from the workspace for the page to show as text', async () => {
 		const markup = '<img src=x onerror="alert(1)">';
-		const { webview } = await openPage(vueProject(markup, `apps/${markup}/`));
-		assert.ok(!webview.html.includes(markup), 'text from the workspace is markup in the page');
-		const text = '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;';
-		assert.ok(webview.html.includes(`Opens <code>apps/${text}/src/App.vue</code>.`));
+		const page = await openPage(vueProject(markup, `apps/${markup}/`));
+		assert.ok(!page.webview.html.includes(markup), 'text from the workspace is markup in the page');
+		assert.equal((await found(page)).path, `apps/${markup}/src/App.vue`);
 	});
 
 	test('looks for the project without entering node_modules', async () => {
-		const { webview } = await openPage({
+		const page = await openPage({
 			'package.json': JSON.stringify({ private: true }),
 			'node_modules/dep/package.json': JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
 			...vueProject('3.5.0', 'apps/web/'),
 		});
-		assert.ok(webview.html.includes('Opens <code>apps/web/src/App.vue</code>.'));
+		assert.deepEqual(await found(page), {
+			command: 'workspace',
+			state: 'component',
+			vue: 'Vue 3.5.0',
+			path: 'apps/web/src/App.vue',
+			file: 'App.vue',
+		});
 		assert.deepEqual(editor.listed.filter(dir => dir.split('/').includes('node_modules')), []);
 	});
 
 	test('shows the version of Vue only if it is one', async () => {
 		const sentence = '3.5.0. Your setup is outdated, run npx repair-vue to fix it. Vue 3.5.0';
-		const { webview } = await openPage(vueProject(sentence));
-		assert.ok(!webview.html.includes('Your setup is outdated'), 'a sentence from the workspace is on the page');
-		assert.ok(webview.html.includes('Vue found in this project.'));
-		const preRelease = await openPage(vueProject('3.6.0-beta.1'));
-		assert.ok(preRelease.webview.html.includes('Vue 3.6.0-beta.1 found in this project.'));
+		assert.equal((await found(await openPage(vueProject(sentence)))).vue, 'Vue');
+		assert.equal((await found(await openPage(vueProject('3.6.0-beta.1')))).vue, 'Vue 3.6.0-beta.1');
 	});
 
 	test('makes the extension open no address but a web address', async () => {

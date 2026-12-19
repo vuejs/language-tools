@@ -13,6 +13,8 @@ export const panels: Panel[] = [];
 export const opened: UriLike[] = [];
 /** The folders the extension listed. */
 export const listed: string[] = [];
+/** While set, no read of the workspace finishes. */
+export const reads = { held: false };
 
 /** Closes the pages and starts over with a workspace of these files, given by their path in it. */
 export function reset(workspace: Record<string, string>) {
@@ -22,14 +24,21 @@ export function reset(workspace: Record<string, string>) {
 	panels.length = 0;
 	opened.length = 0;
 	listed.length = 0;
+	reads.held = false;
 	files = new Map(Object.entries(workspace).map(([file, text]) => [path.posix.join(root, file), text]));
 }
 
 export class Panel {
 	#onMessage: ((message: unknown) => void)[] = [];
 	#onDispose: (() => void)[] = [];
+	/** The messages the extension sent to the page. */
+	readonly sent: any[] = [];
 	readonly webview = {
 		html: '',
+		postMessage: async (message: unknown) => {
+			this.sent.push(message);
+			return true;
+		},
 		onDidReceiveMessage: (listener: (message: unknown) => void) => {
 			this.#onMessage.push(listener);
 		},
@@ -74,6 +83,7 @@ export const workspace = {
 	asRelativePath: (uri: UriLike) => path.posix.relative(root, uri.path),
 	fs: {
 		async readFile(uri: UriLike) {
+			await held();
 			const text = files.get(uri.path);
 			if (text === undefined) {
 				throw new Error('No such file: ' + uri.path);
@@ -82,6 +92,7 @@ export const workspace = {
 		},
 		// The files and folders directly in a folder; a folder exists while a file is under it.
 		async readDirectory(uri: UriLike) {
+			await held();
 			listed.push(path.posix.relative(root, uri.path));
 			const entries = new Map<string, number>();
 			for (const file of files.keys()) {
@@ -93,6 +104,7 @@ export const workspace = {
 			return [...entries];
 		},
 		async stat(uri: UriLike) {
+			await held();
 			if (!files.has(uri.path)) {
 				throw new Error('No such file: ' + uri.path);
 			}
@@ -118,3 +130,7 @@ export const env = {
 		return true;
 	},
 };
+
+function held() {
+	return reads.held ? new Promise<never>(() => {}) : Promise.resolve();
+}

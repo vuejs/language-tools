@@ -39,6 +39,34 @@ addEventListener('click', event => {
 		show(target.dataset.show);
 	}
 });
+// What the extension found in the workspace comes after the page is shown: it shows the variants of that state, and
+// puts each text in as text.
+addEventListener('message', event => {
+	const found = event.data;
+	if (found?.command !== 'workspace') {
+		return;
+	}
+	const apply = () => {
+		for (const element of document.querySelectorAll('[data-when]')) {
+			element.hidden = !element.dataset.when.split(' ').includes(found.state);
+		}
+		for (const element of document.querySelectorAll('[data-fill]')) {
+			const text = found[element.dataset.fill];
+			if (typeof text === 'string') {
+				element.textContent = text;
+			}
+		}
+		for (const element of document.querySelectorAll('.status')) {
+			element.classList.toggle('warn', found.state === 'install');
+		}
+	};
+	if (document.readyState === 'loading') {
+		addEventListener('DOMContentLoaded', apply, { once: true });
+	}
+	else {
+		apply();
+	}
+});
 addEventListener('change', event => {
 	if (event.target.id === 'show-updates') {
 		send('toggleShowUpdates', event.target.checked);
