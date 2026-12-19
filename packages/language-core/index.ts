@@ -14,6 +14,7 @@ export * from './lib/utils/shared';
 export * from './lib/virtualCode';
 
 export { names } from './lib/codegen/names';
+export { camelizeCode } from './lib/codegen/utils/camelized';
 export { tsCodegen } from './lib/plugins/vue-tsx';
 
 export * from '@volar/language-core';

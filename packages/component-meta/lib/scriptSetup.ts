@@ -88,16 +88,10 @@ function collectPropDefaultsFromScriptSetup(
 	return result;
 }
 
-// Match @vue/language-core's generateModelProp by applying generateCamelized before decoding escapes.
+// The name that the generated code gives the prop: the literal as written, camelized as the code generator does, then
+// the value of that string literal.
 function resolveModelPropName(ts: typeof import('typescript'), rawLiteral: string) {
-	const parts = rawLiteral.split('-');
-	let camelized = parts[0]!;
-	for (let i = 1; i < parts.length; i++) {
-		const part = parts[i]!;
-		if (part !== '') {
-			camelized += part.charAt(0).toUpperCase() + part.slice(1);
-		}
-	}
+	const camelized = core.camelizeCode(rawLiteral);
 	if (!camelized.includes('\\')) {
 		return camelized.slice(1, -1);
 	}
