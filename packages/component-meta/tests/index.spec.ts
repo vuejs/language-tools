@@ -2053,7 +2053,7 @@ defineProps<DepProps>();
 	});
 });
 
-describe('prop names with leading underscores', () => {
+describe('prop names with leading underscores or hyphens', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 	const checker = createCheckerByJson(
 		rootDir,
@@ -2098,6 +2098,56 @@ defineModel<string>('__value', { default: 'ok' });
 
 		assert.deepStrictEqual(defaults, { __value: '"ok"' });
 		assert.deepStrictEqual(events.map(event => event.name), ['update:__value']);
+	});
+
+	test('defineModel defaults use camelized prop names', () => {
+		const { defaults } = getMeta(`<script setup lang="ts">
+withDefaults(defineProps<{ 'display-name'?: string; 'foo-Bar'?: number }>(), { 'display-name': 'JD', 'foo-Bar': 42 });
+defineModel<string>('first-name', { default: 'John' });
+defineModel<string>('first-middle-name', { default: () => 'Paul' });
+defineModel<number[]>('__my-value', { default() { return [1]; } });
+defineModel('item-count', { default: 2 });
+defineModel<string>('foo--bar', { default: 'model' });
+defineModel<string>('trailing-', { default: 'end' });
+defineModel<string>('lastName', { default: 'Doe' });
+defineModel<boolean>({ default: false });
+</script>`);
+
+		assert.deepStrictEqual(defaults, {
+			'display-name': '"JD"',
+			'foo-Bar': '42',
+			firstName: '"John"',
+			firstMiddleName: '"Paul"',
+			__myValue: '[1]',
+			itemCount: '2',
+			fooBar: '"model"',
+			trailing: '"end"',
+			lastName: '"Doe"',
+			modelValue: 'false',
+		});
+	});
+
+	test('defineModel defaults preserve destructured prop defaults', () => {
+		const { defaults } = getMeta(`<script setup lang="ts">
+const { 'foo-Bar': fooBarProp = 42 } = defineProps<{ 'foo-Bar'?: number }>();
+defineModel<string>('foo--bar', { default: 'model' });
+</script>`);
+
+		assert.deepStrictEqual(defaults, { 'foo-Bar': '42', fooBar: '"model"' });
+	});
+
+	test('defineModel defaults decode escapes after camelizing the prop name', () => {
+		const { defaults } = getMeta(String.raw`<script setup lang="ts">
+withDefaults(defineProps<{ "f\\x69rstName"?: number }>(), { "f\\x69rstName": 42 });
+defineModel<string>("f\x69rst-name", { default: "model" });
+defineModel<string>("last\u002dname", { default: "escaped" });
+</script>`);
+
+		assert.deepStrictEqual(defaults, {
+			'f\\x69rstName': '42',
+			firstName: '"model"',
+			'last-name': '"escaped"',
+		});
 	});
 
 	test('nested object schema', () => {
