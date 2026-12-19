@@ -288,7 +288,11 @@ export function create(
 									tsItem.textEdit = undefined;
 								}
 							}
-							htmlCompletion.items.splice(autoImportPlaceholderIndex, 1, ...tsCompletion.items);
+							// not `splice(i, 1, ...items)`: an argument per item overflows the call stack with many auto imports (#6515)
+							htmlCompletion.items = htmlCompletion.items.slice(0, autoImportPlaceholderIndex).concat(
+								tsCompletion.items,
+								htmlCompletion.items.slice(autoImportPlaceholderIndex + 1),
+							);
 							spliced = true;
 							break;
 						}
