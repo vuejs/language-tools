@@ -264,7 +264,11 @@ export function create(
 									__vue__autoImport: { fileName, component, embeddedDocumentUri: document.uri },
 								} satisfies AutoImportData,
 							}));
-						htmlCompletion.items.splice(placeholderIndex, 1, ...items);
+						// not `splice(i, 1, ...items)`: an argument per item overflows the call stack with many components (#6515)
+						htmlCompletion.items = htmlCompletion.items.slice(0, placeholderIndex).concat(
+							items,
+							htmlCompletion.items.slice(placeholderIndex + 1),
+						);
 					}
 
 					function resolveComponentItemKinds(htmlCompletion: CompletionList) {
