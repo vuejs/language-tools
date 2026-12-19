@@ -220,9 +220,7 @@ function typeInTerminal(command: string, cwd?: vscode.Uri) {
  * What the page says first depends on this: no Vue project, one whose packages are not installed, or a working one.
  */
 async function inspectWorkspace(): Promise<Workspace> {
-	const manifests = await vscode.workspace.findFiles('**/package.json', '**/node_modules/**', 20);
-	manifests.sort((a, b) => a.path.length - b.path.length);
-	for (const manifest of manifests) {
+	for (const manifest of await findManifests()) {
 		const json = await readJson(manifest);
 		if (!json?.dependencies?.vue && !json?.devDependencies?.vue) {
 			continue;
@@ -233,13 +231,7 @@ async function inspectWorkspace(): Promise<Workspace> {
 		for (let dir = folder;; dir = vscode.Uri.joinPath(dir, '..')) {
 			const installed = await readJson(vscode.Uri.joinPath(dir, 'node_modules/vue/package.json'));
 			if (typeof installed?.version === 'string') {
-				// `src/App.vue` is a path, not a search: a search without excludes (`null`) walks `node_modules`, and
-				// follows every link of a workspace's packages there (#6518)
-				const app = vscode.Uri.joinPath(folder, 'src/App.vue');
-				const anyVue = new vscode.RelativePattern(folder, '**/*.vue');
-				const component = await exists(app)
-					? app
-					: (await vscode.workspace.findFiles(anyVue, '**/node_modules/**', 1))[0];
+				const component = await findComponent(folder);
 				// Any text can stand there; the page shows it only if it is a version, so that a folder cannot
 				// write its own sentences into the page.
 				const version = versionShape.test(installed.version) ? installed.version : undefined;
@@ -266,6 +258,56 @@ async function inspectWorkspace(): Promise<Workspace> {
 		return { state: 'notInstalled', folder, install };
 	}
 	return { state: 'empty' };
+}
+
+/**
+ * The `package.json` files of each workspace folder and of the folders up to two levels below it (`apps/web`,
+ * `packages/ui`), nearest first. No search: a search walks the whole tree, and follows links into the packages of a
+ * workspace (#6518). Folders starting with a dot, `node_modules` and links are not entered.
+ */
+async function findManifests() {
+	const levels: vscode.Uri[][] = [[], [], []];
+	const visit = async (dir: vscode.Uri, depth: number) => {
+		if (await exists(vscode.Uri.joinPath(dir, 'package.json'))) {
+			levels[depth]!.push(vscode.Uri.joinPath(dir, 'package.json'));
+		}
+		if (depth === 2) {
+			return;
+		}
+		let entries: [string, vscode.FileType][] = [];
+		try {
+			entries = await vscode.workspace.fs.readDirectory(dir);
+		}
+		catch {}
+		for (const [name, type] of entries) {
+			if (type === vscode.FileType.Directory && name !== 'node_modules' && !name.startsWith('.')) {
+				await visit(vscode.Uri.joinPath(dir, name), depth + 1);
+			}
+		}
+	};
+	for (const folder of vscode.workspace.workspaceFolders ?? []) {
+		await visit(folder.uri, 0);
+	}
+	return levels.flat();
+}
+
+/**
+ * A component to open: the root component at one of the places that Vite and Nuxt templates put it, or a `.vue` file
+ * already open in the folder. Not found, the page offers a sample instead.
+ */
+async function findComponent(folder: vscode.Uri) {
+	for (const path of ['src/App.vue', 'app.vue', 'app/app.vue']) {
+		const uri = vscode.Uri.joinPath(folder, path);
+		if (await exists(uri)) {
+			return uri;
+		}
+	}
+	return vscode.workspace.textDocuments.find(doc =>
+		doc.uri.scheme === folder.scheme
+		&& doc.uri.path.endsWith('.vue')
+		&& doc.uri.path.startsWith(folder.path + '/')
+		&& !doc.uri.path.includes('/node_modules/')
+	)?.uri;
 }
 
 async function readJson(uri: vscode.Uri) {

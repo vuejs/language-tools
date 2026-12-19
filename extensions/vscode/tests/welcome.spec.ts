@@ -35,21 +35,31 @@ async function openPage(files: Record<string, string>, firstRun = false) {
 	return editor.panels[0]!;
 }
 
-function vueProject(version: string, component = 'src/App.vue') {
+function vueProject(version: string, folder = '') {
 	return {
-		'package.json': JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
-		'node_modules/vue/package.json': JSON.stringify({ name: 'vue', version }),
-		[component]: '<template></template>\n',
+		[folder + 'package.json']: JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
+		[folder + 'node_modules/vue/package.json']: JSON.stringify({ name: 'vue', version }),
+		[folder + 'src/App.vue']: '<template></template>\n',
 	};
 }
 
 describe('welcome page', () => {
 	test('shows text from the workspace as text', async () => {
 		const markup = '<img src=x onerror="alert(1)">';
-		const { webview } = await openPage(vueProject(markup, `src/${markup}.vue`));
+		const { webview } = await openPage(vueProject(markup, `apps/${markup}/`));
 		assert.ok(!webview.html.includes(markup), 'text from the workspace is markup in the page');
 		const text = '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;';
-		assert.ok(webview.html.includes(`Opens <code>src/${text}.vue</code>.`));
+		assert.ok(webview.html.includes(`Opens <code>apps/${text}/src/App.vue</code>.`));
+	});
+
+	test('looks for the project without entering node_modules', async () => {
+		const { webview } = await openPage({
+			'package.json': JSON.stringify({ private: true }),
+			'node_modules/dep/package.json': JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
+			...vueProject('3.5.0', 'apps/web/'),
+		});
+		assert.ok(webview.html.includes('Opens <code>apps/web/src/App.vue</code>.'));
+		assert.deepEqual(editor.listed.filter(dir => dir.split('/').includes('node_modules')), []);
 	});
 
 	test('shows the version of Vue only if it is one', async () => {
