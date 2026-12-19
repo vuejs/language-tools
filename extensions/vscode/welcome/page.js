@@ -73,30 +73,6 @@ addEventListener('change', event => {
 	}
 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function celebrate(element) {
-	if (calm) {
-		return;
-	}
-	const box = element.getBoundingClientRect();
-	for (let i = 0; i < 18; i++) {
-		const bit = document.createElement('i');
-		bit.className = 'bit';
-		bit.style.background = ['#42d392', '#647eff', '#ffffff'][i % 3];
-		document.body.append(bit);
-		const angle = Math.PI * 2 * i / 18;
-		const far = 40 + Math.random() * 50;
-		const x = box.left + Math.min(box.width / 2, 20);
-		const y = box.top + Math.min(box.height / 2, 20);
-		bit.animate([
-			{ transform: 'translate(' + x + 'px,' + y + 'px) scale(1)', opacity: 1 },
-			{
-				transform: 'translate(' + (x + Math.cos(angle) * far) + 'px,' + (y + Math.sin(angle) * far + 30)
-					+ 'px) scale(0)',
-				opacity: 0,
-			},
-		], { duration: 700 + Math.random() * 300, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' }).onfinish = () => bit.remove();
-	}
-}
 addEventListener('DOMContentLoaded', () => {
 	// A small screen plays like the real thing: the text is typed, then the editor answers.
 	const play = demo => {
