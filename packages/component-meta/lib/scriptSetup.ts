@@ -75,7 +75,7 @@ function collectPropDefaultsFromScriptSetup(
 			const obj = defineModel.arg ? findObjectLiteralExpression(ts, defineModel.arg.node) : undefined;
 			if (obj) {
 				const name = defineModel.name
-					? sourceFile.text.slice(defineModel.name.start, defineModel.name.end).slice(1, -1)
+					? resolveModelPropName(ts, sourceFile.text.slice(defineModel.name.start, defineModel.name.end))
 					: 'modelValue';
 				const _default = resolveModelOption(ts, printer, sourceFile, obj);
 				if (_default) {
@@ -86,6 +86,24 @@ function collectPropDefaultsFromScriptSetup(
 	}
 
 	return result;
+}
+
+// Match @vue/language-core's generateModelProp by applying generateCamelized before decoding escapes.
+function resolveModelPropName(ts: typeof import('typescript'), rawLiteral: string) {
+	const parts = rawLiteral.split('-');
+	let camelized = parts[0]!;
+	for (let i = 1; i < parts.length; i++) {
+		const part = parts[i]!;
+		if (part !== '') {
+			camelized += part.charAt(0).toUpperCase() + part.slice(1);
+		}
+	}
+	if (!camelized.includes('\\')) {
+		return camelized.slice(1, -1);
+	}
+	const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, camelized);
+	scanner.scan();
+	return scanner.getTokenValue();
 }
 
 function findObjectLiteralExpression(
