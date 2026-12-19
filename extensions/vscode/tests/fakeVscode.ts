@@ -11,6 +11,8 @@ const root = '/project';
 let files = new Map<string, string>();
 export const panels: Panel[] = [];
 export const opened: UriLike[] = [];
+/** The folders the extension listed. */
+export const listed: string[] = [];
 
 /** Closes the pages and starts over with a workspace of these files, given by their path in it. */
 export function reset(workspace: Record<string, string>) {
@@ -19,6 +21,7 @@ export function reset(workspace: Record<string, string>) {
 	}
 	panels.length = 0;
 	opened.length = 0;
+	listed.length = 0;
 	files = new Map(Object.entries(workspace).map(([file, text]) => [path.posix.join(root, file), text]));
 }
 
@@ -62,27 +65,11 @@ export const Uri = {
 	joinPath: (uri: UriLike, ...parts: string[]): UriLike => ({ ...uri, path: path.posix.join(uri.path, ...parts) }),
 };
 
-export class RelativePattern {
-	base: UriLike;
-	pattern: string;
-	constructor(base: UriLike, pattern: string) {
-		this.base = base;
-		this.pattern = pattern;
-	}
-}
+export const FileType = { File: 1, Directory: 2 };
 
 export const workspace = {
-	async findFiles(include: string | RelativePattern, exclude: string | null, maxResults: number) {
-		const [base, pattern] = typeof include === 'string' ? [root, include] : [include.base.path, include.pattern];
-		return [...files.keys()]
-			.filter(file =>
-				file.startsWith(base + '/')
-				&& glob(pattern).test(file.slice(base.length + 1))
-				&& !(exclude && glob(exclude).test(file.slice(root.length + 1)))
-			)
-			.slice(0, maxResults)
-			.map(Uri.file);
-	},
+	workspaceFolders: [{ uri: Uri.file(root) }],
+	textDocuments: [] as { uri: UriLike }[],
 	getWorkspaceFolder: () => ({ uri: Uri.file(root) }),
 	asRelativePath: (uri: UriLike) => path.posix.relative(root, uri.path),
 	fs: {
@@ -92,6 +79,18 @@ export const workspace = {
 				throw new Error('No such file: ' + uri.path);
 			}
 			return new TextEncoder().encode(text);
+		},
+		// The files and folders directly in a folder; a folder exists while a file is under it.
+		async readDirectory(uri: UriLike) {
+			listed.push(path.posix.relative(root, uri.path));
+			const entries = new Map<string, number>();
+			for (const file of files.keys()) {
+				if (file.startsWith(uri.path + '/')) {
+					const [name, ...rest] = file.slice(uri.path.length + 1).split('/');
+					entries.set(name!, rest.length ? FileType.Directory : FileType.File);
+				}
+			}
+			return [...entries];
 		},
 		async stat(uri: UriLike) {
 			if (!files.has(uri.path)) {
@@ -119,11 +118,3 @@ export const env = {
 		return true;
 	},
 };
-
-// `*` is any part of a name, `**/` any folders, `**` anything.
-function glob(pattern: string) {
-	const source = pattern
-		.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-		.replace(/\*\*\/|\*\*|\*/g, star => star === '**/' ? '(?:.*/)?' : star === '**' ? '.*' : '[^/]*');
-	return new RegExp('^' + source + '$');
-}
