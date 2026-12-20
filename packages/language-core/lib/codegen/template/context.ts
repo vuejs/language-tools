@@ -215,20 +215,26 @@ export function createTemplateCodegenContext() {
 
 	// context accesses -----------------------------------------------------------
 
-	/** Per name and source, the offsets of the accesses and their source text, which may be the hyphenated name. */
-	const contextAccesses = new Map<string, Map<string, Map<number, string>>>();
+	/** The names the template reads from the context. */
+	const contextAccesses = new Set<string>();
+	/**
+	 * Per name and source, the offsets of the accesses not yet listed for auto import and their source text,
+	 * which may be the hyphenated name.
+	 */
+	const pendingAccesses = new Map<string, Map<string, Map<number, string>>>();
 	const dotValueAccesses = new Set<string>();
 
 	function accessVariable(source: string, name: string, offset?: number, dotValue = false, sourceName = name) {
-		let map = contextAccesses.get(name);
-		if (!map) {
-			contextAccesses.set(name, map = new Map());
-		}
-		let arr = map.get(source);
-		if (!arr) {
-			map.set(source, arr = new Map());
-		}
+		contextAccesses.add(name);
 		if (offset !== undefined) {
+			let map = pendingAccesses.get(name);
+			if (!map) {
+				pendingAccesses.set(name, map = new Map());
+			}
+			let arr = map.get(source);
+			if (!arr) {
+				map.set(source, arr = new Map());
+			}
 			arr.set(offset, sourceName);
 		}
 		if (dotValue) {
@@ -237,23 +243,22 @@ export function createTemplateCodegenContext() {
 	}
 
 	function* generateAutoImport(): Generator<Code> {
-		const all = [...contextAccesses.entries()];
-		if (!all.some(([, offsets]) => offsets.size)) {
+		if (!pendingAccesses.size) {
 			return;
 		}
 		yield `// @ts-ignore${newLine}`; // #2304
 		yield `[`;
-		for (const [varName, map] of all) {
-			for (const [source, offsets] of map) {
-				if (!reservedWords.has(varName)) {
+		for (const [varName, map] of pendingAccesses) {
+			if (!reservedWords.has(varName)) {
+				for (const [source, offsets] of map) {
 					for (const [offset, sourceName] of offsets) {
 						yield* generateCamelized(sourceName, source, offset, codeFeatures.importCompletionOnly);
 						yield `,`;
 					}
 				}
-				offsets.clear();
 			}
 		}
+		pendingAccesses.clear();
 		yield `]${endOfLine}`;
 	}
 
