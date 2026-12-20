@@ -69,9 +69,14 @@ const first = ({ ts, fileName, ir }) => ({
 	exports() {
 		const name = path.basename(fileName, '.vue');
 		return {
-			names: ['NamedExport', 'NoDefault', 'ExportsScript', 'DocComment'].includes(name) ? [name] : [],
-			// `ExportsScript` keeps its own `export default`
-			default: name === 'NoDefault' || name === 'ExportsScript' ? false : undefined,
+			names: ['NamedExport', 'NoDefault', 'ExportsScript', 'ExportsOptions', 'ExportsOptionsSlots', 'DocComment']
+					.includes(name)
+				? [name]
+				: [],
+			// `ExportsScript` and the two of `ExportsOptions` keep their own `export default`
+			default: ['NoDefault', 'ExportsScript', 'ExportsOptions', 'ExportsOptionsSlots'].includes(name)
+				? false
+				: undefined,
 		};
 	},
 });
