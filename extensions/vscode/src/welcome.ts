@@ -162,7 +162,7 @@ function reaches(version: string | number | undefined, wanted: string) {
  * @param firstRun the extension was just installed: the getting-started part comes first,
  * otherwise the news of the update does.
  */
-export async function execute(context: vscode.ExtensionContext, firstRun = false) {
+export function execute(context: vscode.ExtensionContext, firstRun = false) {
 	if (panel) {
 		panel.reveal(vscode.ViewColumn.One);
 		return;
