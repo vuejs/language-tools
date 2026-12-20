@@ -228,9 +228,7 @@ export function* generateComponent(
 				yield withComponent(
 					!isSelfName
 						? `void`
-						: maybeSelf
-						? typeAliasRef(names.Exported, options.scriptLang)
-						: `typeof ${names.export}`,
+						: maybeSelf && options.importedSelfType || `typeof ${names.export}`,
 				);
 				yield `[`;
 				yield* generateStringLiteralKey(

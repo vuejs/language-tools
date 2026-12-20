@@ -49,6 +49,8 @@ export interface TemplateCodegenOptions {
 	isOwnName: (name: string) => boolean;
 	/** The mark of the component of this file, see `getSelfMark`. */
 	selfMark: string;
+	/** The type of the component of this file as another file imports it (`getImportedSelfType`). */
+	importedSelfType: string | undefined;
 	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
 	localDirectives: Set<string>;
 	// The keys of the `directives` option that template directives resolve to, by the name the template refers to them by.

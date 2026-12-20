@@ -19,10 +19,12 @@ for (
 ) {
 	it(`derives the self component name of ${fileName} from its last extension`, () => {
 		const generated = generateScript(fileName, 'vitepress', '<script setup lang="ts"></script>\n\n<Page />\n');
-		// the tag is the root: the component as it is exported, marked as itself, which is no root of its own
+		// the tag is the root: the component as the file exports it, marked as itself, which is no root of its own
 		assert.ok(
 			generated.includes(
-				`<'Page', ${names.LocalComponents}, ${names.GlobalComponents}, ${isSelf ? names.Exported : 'void'}`,
+				`<'Page', ${names.LocalComponents}, ${names.GlobalComponents}, ${
+					isSelf ? 'typeof import("./page.md").default' : 'void'
+				}`,
 			),
 		);
 	});

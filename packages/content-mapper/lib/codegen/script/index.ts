@@ -117,11 +117,27 @@ function* generateNamedExports(options: ScriptCodegenOptions, exportedExpression
 
 /** The exports of the component that the codegen plugins set, combined in their order. */
 function getExports({ slots }: ScriptCodegenOptions) {
+	return combineExports(slots.exports);
+}
+
+function combineExports(all: readonly ComponentExports[]) {
 	return {
-		names: [...new Set(slots.exports.flatMap(exports => exports.names ?? []))],
-		default: slots.exports.find(exports => exports.default !== undefined)?.default ?? true,
-		docComment: slots.exports.find(exports => exports.docComment !== undefined)?.docComment,
+		names: [...new Set(all.flatMap(exports => exports.names ?? []))],
+		default: all.find(exports => exports.default !== undefined)?.default ?? true,
+		docComment: all.find(exports => exports.docComment !== undefined)?.docComment,
 	};
+}
+
+/**
+ * The type of the component of `fileName` as another file imports it, which the template reads of a tag that may be
+ * the component itself: that of its default export, or of its first named export; none where it has no export. The
+ * file imports itself for it, as a name of the generated code that is the type of the export is in the scope of the
+ * user's code.
+ */
+export function getImportedSelfType(fileName: string, exports: readonly ComponentExports[]): string | undefined {
+	const { default: hasDefault, names: [name] } = combineExports(exports);
+	const member = hasDefault ? `default` : name;
+	return member && `typeof import(${JSON.stringify(`./${path.basename(fileName)}`)}).${member}`;
 }
 
 function* generateNavigableExport(ir: IR, code: string): Generator<TsCode> {
