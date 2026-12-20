@@ -1,8 +1,36 @@
-import { DocumentHighlightRequest } from '@volar/language-server';
+import { CompletionList, CompletionRequest, DocumentHighlightRequest } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.ts';
+
+// The Vue server asks tsserver for the project of a file; while tsserver has none for it, the answer must not stick.
+// It runs first: no other test may have made tsserver load the project of `tsc/pug` before.
+test('Project is found once tsserver has the file', async () => {
+	const content = `<template lang="pug">
+d
+</template>
+`;
+	const server = await getLanguageServer();
+	const uri = URI.file(`${testWorkspacePath}/tsc/pug/main.vue`);
+	const complete = async () =>
+		(await server.vueserver.connection.sendRequest(CompletionRequest.type, {
+			textDocument: { uri: uri.toString() },
+			position: document.positionAt(content.indexOf('\nd\n') + 2),
+		}) as CompletionList | null)?.items ?? [];
+
+	// opened in the Vue server before tsserver has a project for it
+	const document = await server.vueserver.openInMemoryDocument(uri.toString(), 'vue', content);
+	try {
+		await complete();
+
+		await server.open(uri.toString(), 'vue', content);
+		assert.ok((await complete()).some(item => item.label === 'div'));
+	}
+	finally {
+		await server.close(document.uri);
+	}
+});
 
 // The `div` that Pug adds to `.foo` is not in the template: no code may map to the char before it.
 test('Implicit div of pug class literal maps nowhere', async () => {

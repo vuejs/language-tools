@@ -66,6 +66,11 @@ export function startServer(ts: typeof import('typescript')) {
 							file2ProjectInfo.set(fileName, projectInfoPromise);
 						}
 						const projectInfo = await projectInfoPromise;
+						// tsserver has no project for the file yet (not open there, or restarting):
+						// ask again next time instead of keeping the file on the fallback project
+						if (!projectInfo && file2ProjectInfo.get(fileName) === projectInfoPromise) {
+							file2ProjectInfo.delete(fileName);
+						}
 						if (projectInfo) {
 							const { configFileName } = projectInfo;
 							let languageService = tsconfigProjects.get(URI.file(configFileName));
