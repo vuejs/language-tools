@@ -11,6 +11,7 @@ import {
 	type TypeId,
 } from '../index.js';
 import { getComponentMetaOfType } from '../lib/componentMeta.js';
+import { resolveDefaultOptionExpression } from '../lib/scriptSetup.js';
 
 const workspace = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 const runtimeCore = 'runtime-core.d.ts';
@@ -607,6 +608,23 @@ describe('vue-component-meta', async () => {
 		const destructured = props(await getMeta('reference-type-props/component-destructure-quoted.vue'));
 		assert.partialDeepStrictEqual(destructured.foo, { default: '1' });
 		assert.partialDeepStrictEqual(destructured['foo-bar'], { default: '[2]' });
+	});
+
+	test('defaults written as shorthands', async () => {
+		assert.deepStrictEqual(defaults(await getMeta('reference-type-props/component-shorthand-default.vue')), {
+			label: [false, 'label'],
+			count: [false, 'count'],
+			items: [false, 'items'],
+			__typename: [false, '__typename'],
+			___triple: [false, '___triple'],
+		});
+		assert.deepStrictEqual(defaults(await getMeta('reference-type-props/component-shorthand-default-wrapped.vue')), {
+			label: [false, 'label'],
+			explicit: [false, 'label'],
+			method: [false, '[1]'],
+			arrow: [false, '[2]'],
+			'foo-bar': [false, '3'],
+		});
 	});
 
 	test('reference-type-events w/ generic', async () => {
@@ -1254,6 +1272,29 @@ describe('project', async () => {
 			await api.close();
 		}
 	});
+});
+
+test('a shorthand default that spans more than its name, which is not valid in an object, gives no value', async () => {
+	const ast = await import('typescript/ast');
+	const { API } = await import('typescript/sync');
+	const api = new API();
+	try {
+		const { sourceFile } = api.createSourceFile(
+			'/defaults.ts',
+			`({ valid, initialized = 'fallback', optional?, definite!, readonly modifier });`,
+		);
+		const [statement] = sourceFile.statements;
+		assert.ok(statement && ast.isExpressionStatement(statement) && ast.isParenthesizedExpression(statement.expression));
+		const object = statement.expression.expression;
+		assert.ok(ast.isObjectLiteralExpression(object));
+		assert.deepStrictEqual(
+			object.properties.map(member => resolveDefaultOptionExpression(ast, member)?.getText()),
+			['valid', undefined, undefined, undefined, undefined],
+		);
+	}
+	finally {
+		api.close();
+	}
 });
 
 // what vitest's `toEqual` ignored: properties whose value is undefined

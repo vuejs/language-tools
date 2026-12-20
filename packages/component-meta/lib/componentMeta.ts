@@ -1,4 +1,4 @@
-import type { Node, ObjectLiteralElementLike } from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { Node } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
 import {
 	getComponentExpression,
@@ -158,12 +158,12 @@ export async function getComponentMetaOfType(
 		}
 		const type = await checker.getTypeAtLocation(node);
 		await Promise.all((await type.getProperties()).map(async prop => {
-			const decl = (await table.resolveNodes(prop.declarations)).find(decl =>
-				ts.isPropertyAssignment(decl) || ts.isMethodDeclaration(decl)
-			);
-			const value = decl && resolveDefaultOptionExpression(ts, decl as ObjectLiteralElementLike)?.getText();
-			if (value !== undefined) {
-				result.set(prop.name, value);
+			for (const decl of await table.resolveNodes(prop.declarations)) {
+				const value = resolveDefaultOptionExpression(ts, decl)?.getText();
+				if (value !== undefined) {
+					result.set(prop.name, value);
+					return;
+				}
 			}
 		}));
 		return result;

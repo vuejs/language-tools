@@ -1,11 +1,6 @@
-import type {
-	CallExpression,
-	Node,
-	ObjectLiteralElementLike,
-	SourceFile,
-	Statement,
-	VariableDeclaration,
-} from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { CallExpression, Node, SourceFile, Statement, VariableDeclaration } from 'typescript/ast' with {
+	'resolution-mode': 'import',
+};
 import type { TypeScript } from './types.js';
 
 /**
@@ -76,9 +71,10 @@ function findVariable(
 }
 
 /**
- * The value that a default member (`key: value` or `key() {}`) gives: what a function returns when its body is that
- * expression or a block of a single `return` of it, otherwise the value as written. `undefined` for a member that gives
- * no value (a spread, a shorthand or an accessor).
+ * The value that a default member (`key: value`, `key` or `key() {}`) gives: what a function returns when its body is
+ * that expression or a block of a single `return` of it, otherwise the value as written; for a shorthand, its name.
+ * `undefined` for any other node, such as a spread, an accessor or a shorthand that spans more than its name, which is
+ * not valid in an object (`key = value`, `key?`, `key!`, `readonly key`).
  */
 export function resolveDefaultOptionExpression(
 	ts: Pick<
@@ -90,11 +86,14 @@ export function resolveDefaultOptionExpression(
 		| 'isParenthesizedExpression'
 		| 'isPropertyAssignment'
 		| 'isReturnStatement'
+		| 'isShorthandPropertyAssignment'
 	>,
-	member: ObjectLiteralElementLike,
+	member: Node,
 ): Node | undefined {
 	const _default = ts.isPropertyAssignment(member)
 		? member.initializer
+		: ts.isShorthandPropertyAssignment(member)
+		? member.name.pos === member.pos && member.name.end === member.end ? member.name : undefined
 		: ts.isMethodDeclaration(member)
 		? member
 		: undefined;
