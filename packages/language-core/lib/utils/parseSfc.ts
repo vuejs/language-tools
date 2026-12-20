@@ -20,17 +20,6 @@ declare module '@vue/compiler-sfc' {
 
 export function parse(source: string): SFCParseResult {
 	const errors: CompilerError[] = [];
-	const ast = CompilerDOM.parse(source, {
-		// there are no components at SFC parsing level
-		isNativeTag: () => true,
-		// preserve all whitespaces
-		isPreTag: () => true,
-		parseMode: 'sfc',
-		onError: e => {
-			errors.push(e);
-		},
-		comments: true,
-	});
 	const descriptor: SFCDescriptor = {
 		filename: 'anonymous.vue',
 		source,
@@ -44,6 +33,25 @@ export function parse(source: string): SFCParseResult {
 		slotted: false,
 		shouldForceReload: () => false,
 	};
+	let ast: CompilerDOM.RootNode;
+	try {
+		ast = CompilerDOM.parse(source, {
+			// there are no components at SFC parsing level
+			isNativeTag: () => true,
+			// preserve all whitespaces
+			isPreTag: () => true,
+			parseMode: 'sfc',
+			onError: e => {
+				errors.push(e);
+			},
+			comments: true,
+		});
+	}
+	catch (error) {
+		// the parser throws on some input (`<div v-.a>`): the file cannot be parsed, as for the template compiler
+		errors.push(error as CompilerError);
+		return { descriptor, errors };
+	}
 	ast.children.forEach(node => {
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 			descriptor.comments.push(node.content);
