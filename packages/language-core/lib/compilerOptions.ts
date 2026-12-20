@@ -2,14 +2,7 @@ import { camelize } from '@vue/shared';
 import { posix as path } from 'path-browserify';
 import picomatch from 'picomatch';
 import type * as ts from 'typescript';
-import type {
-	RawPlugin,
-	RawVueCompilerOptions,
-	VModelPropRule,
-	VModelPropRules,
-	VueCompilerOptions,
-	VueLanguagePlugin,
-} from './types';
+import type { RawPlugin, RawVueCompilerOptions, VModelPropRule, VueCompilerOptions, VueLanguagePlugin } from './types';
 import { hyphenateTag } from './utils/shared';
 
 interface ParseConfigHost extends Omit<ts.ParseConfigHost, 'readDirectory'> {}
@@ -292,10 +285,22 @@ export class CompilerOptionsResolver {
 				).map(([k, v]) => [camelize(k), v]),
 			),
 		};
-		resolvedOptions.vModelPropRules = resolveVModelPropRules(
-			resolvedOptions.vModelPropName,
-			this.options.experimentalModelPropName,
-		);
+		// the rules of `experimentalModelPropName` set here, or else those of the options this one builds on
+		const legacyRules = this.options.experimentalModelPropName
+			? resolveLegacyVModelPropRules(this.options.experimentalModelPropName)
+			: defaults.vModelPropRules.nativeRules
+			? undefined
+			: defaults.vModelPropRules.rules.filter(rule => rule.legacy);
+		resolvedOptions.vModelPropRules = {
+			rules: [
+				...Object.entries(resolvedOptions.vModelPropName).map(([tag, prop]) => ({
+					tag,
+					prop: prop || undefined,
+				})),
+				...legacyRules ?? [],
+			],
+			nativeRules: !legacyRules,
+		};
 		// Compiling a glob costs far more than testing it, and codegen tests every prop against these
 		resolvedOptions.isDataAttribute = picomatch(resolvedOptions.dataAttributes);
 		resolvedOptions.isHtmlAttribute = picomatch(resolvedOptions.htmlAttributes);
@@ -325,35 +330,28 @@ export class CompilerOptionsResolver {
 
 // `vModelPropName` wins per tag, as its rules come first; `experimentalModelPropName`, when set, replaces the
 // native rules as it always has
-function resolveVModelPropRules(
-	vModelPropName: VueCompilerOptions['vModelPropName'],
-	legacy: VueCompilerOptions['experimentalModelPropName'] | undefined,
-): VModelPropRules {
-	const rules: VModelPropRule[] = Object.entries(vModelPropName).map(([tag, prop]) => ({
-		tag,
-		prop: prop || undefined,
-	}));
-	if (legacy) {
-		const unconditional: VModelPropRule[] = [];
-		for (const propName in legacy) {
-			const prop = camelize(propName) || undefined;
-			const tags = legacy[propName]!;
-			for (const tag in tags) {
-				const value = tags[tag];
-				if (value === true) {
-					unconditional.push({ tag, prop, legacy: {} });
-				}
-				else if (typeof value === 'object') {
-					// rules with attribute conditions are tried before those without any
-					for (const attributes of Array.isArray(value) ? value : [value]) {
-						rules.push({ tag, prop, legacy: { attributes } });
-					}
+function resolveLegacyVModelPropRules(
+	legacy: VueCompilerOptions['experimentalModelPropName'],
+): VModelPropRule[] {
+	const rules: VModelPropRule[] = [];
+	const unconditional: VModelPropRule[] = [];
+	for (const propName in legacy) {
+		const prop = camelize(propName) || undefined;
+		const tags = legacy[propName]!;
+		for (const tag in tags) {
+			const value = tags[tag];
+			if (value === true) {
+				unconditional.push({ tag, prop, legacy: {} });
+			}
+			else if (typeof value === 'object') {
+				// rules with attribute conditions are tried before those without any
+				for (const attributes of Array.isArray(value) ? value : [value]) {
+					rules.push({ tag, prop, legacy: { attributes } });
 				}
 			}
 		}
-		rules.push(...unconditional);
 	}
-	return { rules, nativeRules: !legacy };
+	return [...rules, ...unconditional];
 }
 
 function resolvePlugins(list: RawPlugin[], rootDir: string): VueLanguagePlugin[] {

@@ -242,6 +242,26 @@ describe('CompilerOptionsResolver', () => {
 			checkUnknownComponents: false,
 		});
 	});
+
+	it('keeps the v-model props of the project in an SFC with options of its own', () => {
+		const project = new CompilerOptionsResolver(ts, () => undefined);
+		project.addConfig({ experimentalModelPropName: { checked: { 'my-check': true } } }, '/app');
+		const projectOptions = project.build();
+
+		const sfc = new CompilerOptionsResolver(ts, () => undefined);
+		sfc.addConfig({ strictTemplates: true }, '/app');
+		assert.deepStrictEqual(sfc.build(projectOptions).vModelPropRules, projectOptions.vModelPropRules);
+
+		const sfcWithTag = new CompilerOptionsResolver(ts, () => undefined);
+		sfcWithTag.addConfig({ vModelPropName: { 'my-input': 'text' } }, '/app');
+		assert.deepStrictEqual(sfcWithTag.build(projectOptions).vModelPropRules, {
+			rules: [
+				{ tag: 'my-input', prop: 'text' },
+				{ tag: 'my-check', prop: 'checked', legacy: {} },
+			],
+			nativeRules: false,
+		});
+	});
 });
 
 describe('createParsedCommandLine', () => {
