@@ -1,5 +1,13 @@
-import { CompletionList, CompletionRequest, DocumentHighlightRequest } from '@volar/language-server';
+import {
+	CompletionList,
+	CompletionRequest,
+	DidChangeWatchedFilesNotification,
+	DocumentHighlightRequest,
+	FileChangeType,
+} from '@volar/language-server';
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { test } from 'node:test';
 import { URI } from 'vscode-uri';
 import { getLanguageServer, testWorkspacePath } from './server.ts';
@@ -64,5 +72,43 @@ const count = 1;
 	}
 	finally {
 		await server.close(document.uri);
+	}
+});
+
+// A tsconfig edited while the server runs gives the Vue server its new vueCompilerOptions.
+test('tsconfig change reaches the Vue server', async () => {
+	const dir = path.join(testWorkspacePath, 'tsc/pug/tsconfigChange');
+	const tsconfig = path.join(dir, 'tsconfig.json');
+	const content = `<template lang="pug">
+d
+</template>
+`;
+	fs.mkdirSync(dir, { recursive: true });
+	fs.writeFileSync(tsconfig, '{}');
+	fs.writeFileSync(path.join(dir, 'main.vue'), content);
+
+	const server = await getLanguageServer();
+	const uri = URI.file(path.join(dir, 'main.vue'));
+	const document = await server.open(uri.toString(), 'vue', content);
+	const complete = async () =>
+		(await server.vueserver.connection.sendRequest(CompletionRequest.type, {
+			textDocument: { uri: uri.toString() },
+			position: document.positionAt(content.indexOf('\nd\n') + 2),
+		}) as CompletionList | null)?.items ?? [];
+	try {
+		assert.ok(!(await complete()).some(item => item.label === 'div'));
+
+		fs.writeFileSync(
+			tsconfig,
+			JSON.stringify({ vueCompilerOptions: { plugins: ['../../../../packages/language-plugin-pug'] } }),
+		);
+		await server.vueserver.connection.sendNotification(DidChangeWatchedFilesNotification.type, {
+			changes: [{ uri: URI.file(tsconfig).toString(), type: FileChangeType.Changed }],
+		});
+		assert.ok((await complete()).some(item => item.label === 'div'));
+	}
+	finally {
+		await server.close(document.uri);
+		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });

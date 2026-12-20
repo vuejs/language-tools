@@ -34,23 +34,27 @@ export function startServer(ts: typeof import('typescript')) {
 		const tsconfigProjects = createUriMap<LanguageService>();
 		const file2ProjectInfo = new Map<string, Promise<ts.server.protocol.ProjectInfo | null>>();
 
-		server.fileWatcher.onDidChangeWatchedFiles(({ changes }) => {
-			for (const change of changes) {
-				const changeUri = URI.parse(change.uri);
-				if (tsconfigProjects.has(changeUri)) {
-					tsconfigProjects.get(changeUri)!.dispose();
-					tsconfigProjects.delete(changeUri);
-					file2ProjectInfo.clear();
-				}
-			}
-		});
-
 		let simpleLanguageService: LanguageService | undefined;
 
 		const result = server.initialize(
 			params,
 			{
-				setup() {},
+				setup() {
+					// every file: the file system caches of path completion and document links read any kind
+					server.fileWatcher.watchFiles(['**/*']);
+					server.fileWatcher.onDidChangeWatchedFiles(({ changes }) => {
+						// a tsconfig, a file it extends, or a new tsconfig nearer to some files:
+						// projects and the project of each file are read again when next asked for
+						if (changes.some(change => change.uri.endsWith('.json'))) {
+							for (const languageService of tsconfigProjects.values()) {
+								languageService.dispose();
+							}
+							tsconfigProjects.clear();
+							file2ProjectInfo.clear();
+							server.languageFeatures.requestRefresh(false);
+						}
+					});
+				},
 				async getLanguageService(uri) {
 					if (uri.scheme === 'file') {
 						const fileName = uri.fsPath.replace(/\\/g, '/');

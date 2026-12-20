@@ -1,5 +1,10 @@
 import { launchServer } from '@typescript/server-harness';
-import { ConfigurationRequest, PublishDiagnosticsNotification, type TextDocument } from '@volar/language-server';
+import {
+	ConfigurationRequest,
+	PublishDiagnosticsNotification,
+	RegistrationRequest,
+	type TextDocument,
+} from '@volar/language-server';
 import type { LanguageServerHandle } from '@volar/test-utils';
 import { startLanguageServer } from '@volar/test-utils';
 import { createRequire } from 'node:module';
@@ -55,6 +60,8 @@ export async function getLanguageServer(): Promise<{
 
 		serverHandle = startLanguageServer(require.resolve('../index.js'), testWorkspacePath);
 		serverHandle.connection.onNotification(PublishDiagnosticsNotification.type, () => {});
+		// the server asks to watch files; the tests send `workspace/didChangeWatchedFiles` themselves
+		serverHandle.connection.onRequest(RegistrationRequest.type, () => {});
 		serverHandle.connection.onRequest(ConfigurationRequest.type, ({ items }) => {
 			return items.map(({ section }) => {
 				if (section?.startsWith('vue.inlayHints.')) {
@@ -80,6 +87,7 @@ export async function getLanguageServer(): Promise<{
 			{
 				workspace: {
 					configuration: true,
+					didChangeWatchedFiles: { dynamicRegistration: true },
 				},
 			},
 		);
