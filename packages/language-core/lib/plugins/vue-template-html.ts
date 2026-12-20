@@ -189,8 +189,9 @@ const plugin: VueLanguagePlugin = () => {
 							if (node.isStatic) {
 								return false;
 							}
-							else if (!node.loc.source) {
+							else if (!node.loc.source || node.loc.source.includes('&')) {
 								// :class="..." -> :class=""
+								// a character reference is decoded by the compiler
 								return false;
 							}
 							else {

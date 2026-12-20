@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as ts from 'typescript';
+import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index.js';
+
+// The template compiler decodes character references in attribute values and interpolations;
+// the generated code is that decoded expression, and each name in it maps to its place in the source.
+test('character references in template expressions', () => {
+	const language = createLanguage<string>(
+		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
+		new Map(),
+		() => {},
+	);
+	const source = `<script setup lang="ts">
+const a = 1;
+const b = true;
+const c = 'c';
+</script>
+
+<template>
+	<div :title="&quot;x&quot; + a" />
+	<div :class="{ on: a &gt; 0 }" v-bind="b &amp;&amp; { id: c }" />
+	<div v-if="b &amp;&amp; a">{{ a &lt; 2 &amp;&amp; c }}</div>
+	<div @click="a &gt; 0 &amp;&amp; b" />
+</template>
+`;
+	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root;
+	const script = [...forEachEmbeddedCode(root)].find(code => code.id === 'script_ts')!;
+	const generated = script.snapshot.getText(0, script.snapshot.getLength());
+
+	const sourceFile = ts.createSourceFile('/Comp.vue.ts', generated, ts.ScriptTarget.Latest);
+	assert.deepStrictEqual(
+		(sourceFile as unknown as { parseDiagnostics: ts.Diagnostic[] }).parseDiagnostics
+			.map(diag => generated.slice(diag.start!, diag.start! + 20)),
+		[],
+	);
+	assert.ok(generated.includes(`"x" + `));
+	assert.ok(!generated.includes('&quot;') && !generated.includes('&amp;'));
+
+	// every mapped piece of an expression is the same text in the source and in the generated code
+	const expressions = [...source.matchAll(/="([^"]*)"|\{\{(.*?)\}\}/g)]
+		.filter(match => match.index > source.indexOf('<template>'))
+		.map(match => [match.index, match.index + match[0].length] as const);
+	for (const mapping of script.mappings) {
+		for (let i = 0; i < mapping.sourceOffsets.length; i++) {
+			if (!expressions.some(([start, end]) => start <= mapping.sourceOffsets[i]! && mapping.sourceOffsets[i]! < end)) {
+				continue;
+			}
+			const length = mapping.lengths[i]!;
+			const generatedLength = mapping.generatedLengths?.[i] ?? length;
+			const sourceText = source.slice(mapping.sourceOffsets[i]!, mapping.sourceOffsets[i]! + length);
+			const generatedText = generated.slice(
+				mapping.generatedOffsets[i]!,
+				mapping.generatedOffsets[i]! + generatedLength,
+			);
+			if (length === generatedLength && sourceText !== generatedText) {
+				assert.fail(`${JSON.stringify(sourceText)} is mapped to ${JSON.stringify(generatedText)}`);
+			}
+		}
+	}
+
+	// the last `c` and `b` of the template map to their own place
+	for (const [name, anchor] of [['c', '&amp;&amp; c }}'], ['b', '&amp;&amp; b"']] as const) {
+		const offset = source.indexOf(anchor) + anchor.indexOf(name, '&amp;&amp;'.length);
+		assert.ok(
+			script.mappings.some(mapping =>
+				mapping.sourceOffsets.some((start, i) => start === offset && mapping.lengths[i] === 1)
+			),
+			`${name} at ${offset} is mapped`,
+		);
+	}
+});

@@ -80,7 +80,7 @@ export function* generateElementProps(
 					suffix: `)`,
 				});
 				failedPropExps?.push({
-					code: prop.exp.loc.source,
+					code: prop.exp.content,
 					offset: prop.exp.loc.start.offset,
 					prefix: `() => {`,
 					suffix: `}`,
@@ -91,7 +91,7 @@ export function* generateElementProps(
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
 				failedPropExps?.push({
-					code: prop.exp.loc.source,
+					code: prop.exp.content,
 					offset: prop.exp.loc.start.offset,
 					prefix: `(`,
 					suffix: `)`,
@@ -126,7 +126,7 @@ export function* generateElementProps(
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
 					failedPropExps?.push({
-						code: prop.exp.loc.source,
+						code: prop.exp.content,
 						offset: prop.exp.loc.start.offset,
 						prefix: `(`,
 						suffix: `)`,
@@ -265,7 +265,7 @@ export function* generateElementProps(
 		) {
 			if (prop.exp.loc.source === '$attrs') {
 				failedPropExps?.push({
-					code: prop.exp.loc.source,
+					code: prop.exp.content,
 					offset: prop.exp.loc.start.offset,
 					prefix: `(`,
 					suffix: `)`,
@@ -338,7 +338,7 @@ export function* generatePropExp(
 			ctx,
 			options.template,
 			codeFeatures.all,
-			exp.loc.source,
+			exp.content,
 			exp.loc.start.offset,
 			`(`,
 			`)`,

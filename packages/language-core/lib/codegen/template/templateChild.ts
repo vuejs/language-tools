@@ -63,12 +63,14 @@ export function* generateTemplateChild(
 	else if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {
 		// {{ ... }}
 		const [content, start] = parseInterpolationNode(node, options.template.content);
+		const { content: exp, loc } = node.content as CompilerDOM.SimpleExpressionNode;
 		yield* generateInterpolation(
 			options,
 			ctx,
 			options.template,
 			codeFeatures.all,
-			content,
+			// the expression as the compiler decodes it, with the spaces around it
+			content.slice(0, loc.start.offset - start) + exp + content.slice(loc.end.offset - start),
 			start,
 			`(`,
 			`)${endOfLine}`,

@@ -119,6 +119,9 @@ importers:
       alien-signals:
         specifier: ^3.2.1
         version: 3.2.1
+      entities:
+        specifier: ^7.0.1
+        version: 7.0.1
       muggle-string:
         specifier: ^0.4.1
         version: 0.4.1
