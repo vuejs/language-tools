@@ -1,4 +1,6 @@
+import type { NodeTypes } from '@vue/compiler-dom';
 import {
+	forEachElementNode,
 	isSemanticTokensEnabled,
 	type Language,
 	names,
@@ -16,7 +18,8 @@ interface ExtractPropsInfo {
 
 /**
  * The variables that the selected template code reads from outside the selection: setup bindings,
- * context properties and the variables of enclosing `v-for` and slots. A variable the selection writes is a model.
+ * context properties and the variables of enclosing `v-for` and slots. A variable the selection writes, or binds
+ * with `v-model`, is a model.
  */
 export function collectExtractProps(
 	ts: typeof import('typescript'),
@@ -46,6 +49,27 @@ export function collectExtractProps(
 		return false;
 	};
 
+	// `v-model` writes its expression back: the expressions of those in the selection, by their place in the file
+	const vModelExpressions = new Set<string>();
+	if (ir.template!.ast) {
+		for (const element of forEachElementNode(ir.template!.ast)) {
+			for (const prop of element.props) {
+				if (
+					prop.type === 7 satisfies NodeTypes.DIRECTIVE
+					&& prop.name === 'model'
+					&& prop.exp?.type === 4 satisfies NodeTypes.SIMPLE_EXPRESSION
+				) {
+					const { source } = prop.exp.loc;
+					const start = ir.template!.startTagEnd + prop.exp.loc.start.offset + source.length
+						- source.trimStart().length;
+					if (start >= selectionStart && start <= selectionEnd) {
+						vModelExpressions.add(`${start}:${source.trim().length}`);
+					}
+				}
+			}
+		}
+	}
+
 	sourceFile.forEachChild(function visit(node) {
 		if (ts.isIdentifier(node) && isInSelection(node.getEnd(), isSemanticTokensEnabled)) {
 			const read = getOutsideRead(node);
@@ -63,7 +87,7 @@ export function collectExtractProps(
 						},
 					);
 				}
-				if (isWrite(read)) {
+				if (isWrite(read) || isVModelExpression(node)) {
 					info.model = true;
 				}
 			}
@@ -80,7 +104,9 @@ export function collectExtractProps(
 	function getOutsideRead(id: ts.Identifier): ts.Expression | undefined {
 		const { parent } = id;
 		if (ts.isPropertyAccessExpression(parent) && parent.name === id) {
-			return ts.isIdentifier(parent.expression) && parent.expression.text === names.ctx
+			// Vue reserves the `$` prefix for the API of the instance and the properties of the app (`$attrs`, `$emit`,
+			// `$t`), which every component has and no prop can be named
+			return ts.isIdentifier(parent.expression) && parent.expression.text === names.ctx && !id.text.startsWith('$')
 				? parent
 				: undefined;
 		}
@@ -100,6 +126,14 @@ export function collectExtractProps(
 			return;
 		}
 		return getTemplateBindingRead(ts, id) ?? id;
+	}
+
+	/** Whether the identifier is the whole expression of a `v-model` in the selection. */
+	function isVModelExpression(id: ts.Identifier) {
+		for (const [start] of map.toSourceLocation(id.getStart(sourceFile) - leadingOffset, isSemanticTokensEnabled)) {
+			return vModelExpressions.has(`${start}:${id.text.length}`);
+		}
+		return false;
 	}
 
 	function isWrite(read: ts.Expression) {

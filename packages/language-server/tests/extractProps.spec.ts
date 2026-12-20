@@ -56,6 +56,49 @@ export default { data: () => ({ count: 0, foo: 1 }) };
 	]);
 });
 
+test('Instance properties are not props', async () => {
+	for (const lang of ['options', 'setup']) {
+		const script = lang === 'options'
+			? `<script lang="ts">
+export default { data: () => ({ foo: 1 }) };
+</script>`
+			: `<script setup lang="ts">
+const foo: number = 1;
+</script>`;
+		const props = await collectExtractProps(
+			`${script}
+<template>
+<div><p v-bind="$attrs" @click="$emit('change')">{{ $slots.default }} {{ $el }} {{ foo }}</p></div>
+</template>
+`,
+			/<p[\s\S]*<\/p>/,
+		);
+		assert.deepStrictEqual(props, [{ name: 'foo', type: 'number', model: false }], lang);
+	}
+});
+
+test('v-model writes its variable', async () => {
+	const props = await collectExtractProps(
+		`<script setup lang="ts">
+import { ref } from 'vue';
+import Comp from './empty.vue';
+const text = ref('');
+const checked = ref(false);
+const form = ref({ name: '' });
+</script>
+<template>
+<div><p><input v-model="text"><input type="checkbox" v-model="checked"><Comp v-model:title="form.name" /></p></div>
+</template>
+`,
+		/<p[\s\S]*<\/p>/,
+	);
+	assert.deepStrictEqual(props, [
+		{ name: 'checked', type: 'boolean', model: true },
+		{ name: 'form', type: '{ name: string; }', model: false },
+		{ name: 'text', type: 'string', model: true },
+	]);
+});
+
 async function collectExtractProps(content: string, selection: RegExp) {
 	const server = await getLanguageServer();
 	const uri = URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`);
