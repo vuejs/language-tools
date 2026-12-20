@@ -8,11 +8,12 @@ export function reactiveArray<I, O>(
 	const length = computed(() => arr().length);
 	const keys = computed(
 		() => {
-			const l = length();
-			const keys = new Array<string>(l);
-			for (let i = 0; i < l; i++) {
+			const keys: string[] = [];
+			for (let i = 0; i < length(); i++) {
 				keys.push(String(i));
 			}
+			// the target is an array, whose `length` is an own key that cannot be removed
+			keys.push('length');
 			return keys;
 		},
 	);
@@ -31,7 +32,7 @@ export function reactiveArray<I, O>(
 		},
 	);
 
-	return new Proxy({}, {
+	return new Proxy([], {
 		get(_, p, receiver) {
 			if (p === 'length') {
 				return length();
@@ -46,6 +47,15 @@ export function reactiveArray<I, O>(
 		},
 		ownKeys() {
 			return keys();
+		},
+		getOwnPropertyDescriptor(target, p) {
+			if (p === 'length') {
+				return { ...Reflect.getOwnPropertyDescriptor(target, p), value: length() };
+			}
+			const index = typeof p === 'string' ? Number(p) : -1;
+			if (String(index) === p && index >= 0 && index < length()) {
+				return { value: items()[index]!(), writable: false, enumerable: true, configurable: true };
+			}
 		},
 	}) as unknown as readonly Readonly<O>[];
 }
