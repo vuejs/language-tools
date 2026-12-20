@@ -1104,6 +1104,10 @@ const lit = () => true;
 			['<p @click="(ev) => { const xyz = 1; | }"></p>', ['ev', 'xyz'], 'return'],
 			['<p @click="async () => {\n\tlit();\n\t|\n}"></p>', [], 'await'],
 			['<p @click="if (lit()) { | }"></p>', [], 'throw'],
+			// after a statement that ends with a block, and in a case clause
+			['<p @click="() => { if (lit()) {} | }"></p>', [], 'return'],
+			['<p @click="if (lit()) {} |"></p>', [], 'throw'],
+			['<p @click="() => { switch (1) { case 1: | } }"></p>', [], 'return'],
 			// the block scopes of the handler and of the element around it have no other member
 			['<p v-for="i in 2" @click="() => { | }"></p>', [], 'return'],
 			['<Foo v-slot="{ row }"><p @click="() => { | }"></p></Foo>', ['row'], 'return'],
@@ -1127,6 +1131,36 @@ const lit = () => true;
 		]
 	) {
 		assert.deepStrictEqual(await getTsLabels(`${script}<template>${template}</template>`), [], template);
+	}
+});
+
+test('Template expression completion where a statement leaves out its value', async () => {
+	const script = `
+<script setup lang="ts">
+const lit = () => true;
+</script>
+`;
+	for (
+		const [template, locals] of [
+			['<p @click="() => { return | }"></p>', []],
+			['<p @click="() => { return |; }"></p>', []],
+			['<p :title="[1].map(function (x) { return | })"></p>', ['x']],
+			['<p :title="(function* () { yield | })()"></p>', []],
+			['<p @click="() => { for (;|;) {} }"></p>', []],
+		] as const
+	) {
+		const content = `${script}<template>${template}</template>`;
+		const tsLabels = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+			.map(item => item.label);
+		const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.ok(tsLabels.includes('$attrs') && !tsLabels.includes('window'), template);
+		assert.deepStrictEqual(tsLabels.filter(label => label.startsWith('__VLS_')), [], template);
+		const labels = [...tsLabels, ...items.map(item => item.label)];
+		for (const label of [...locals, 'lit', 'true']) {
+			assert.strictEqual(labels.filter(other => other === label).length, 1, `${template}: ${label}`);
+		}
+		// a value goes there, not a statement
+		assert.ok(!labels.includes('return'), template);
 	}
 });
 

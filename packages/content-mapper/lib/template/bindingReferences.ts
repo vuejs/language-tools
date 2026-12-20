@@ -28,10 +28,16 @@ export interface DeclarationItem {
 	isNewOperand: boolean;
 }
 
-/** A place where the statements of a block may go on, or where an argument or array element is missing. */
+/**
+ * An empty place where the code may go on with a name and parses as it is: where the statements of a block or a case
+ * clause may go on, where an argument or array element is missing, or where a statement or `yield` leaves out its value.
+ */
 export interface MissingItem {
-	list: ts.Block | ts.CallExpression | ts.NewExpression | ts.ArrayLiteralExpression;
-	/** Before the blanks and comments up to the next token. */
+	/** What goes there: a statement, an argument or array element, or a value. */
+	missing: 'statement' | 'item' | 'value';
+	/** The node that has the place: of a statement, the block or case clause that holds it. */
+	node: ts.Node;
+	/** The start of the place, which takes the blanks and comments up to the next token. */
 	pos: number;
 }
 
@@ -252,9 +258,8 @@ export function* forEachDeclarations(
 		for (const child of forEachNode(node)) {
 			yield* forEachDeclarations(ts, child, ast, ctx, scope, false);
 		}
-		const last = node.statements.at(-1);
-		if (!last || ast.text[last.end - 1] === ';') {
-			yield { list: node, pos: node.statements.end };
+		if (statementsGoOn(ts, ast, node.statements)) {
+			yield { missing: 'statement', node, pos: node.statements.end };
 		}
 		scope.end();
 	}
@@ -319,7 +324,34 @@ export function* forEachDeclarations(
 			}
 			yield* forEachDeclarations(ts, node.statement, ast, ctx, scope, false);
 		});
+		// the initializer, condition and incrementor that it leaves out, each after the token before it
+		let pos = ts.skipTrivia(ast.text, node.getStart(ast) + 'for'.length);
+		for (const [part, token] of [[node.initializer, '('], [node.condition, ';'], [node.incrementor, ';']] as const) {
+			pos = ts.skipTrivia(ast.text, pos);
+			if (ast.text[pos] !== token) {
+				break;
+			}
+			pos++;
+			if (part) {
+				pos = part.end;
+			}
+			else {
+				yield { missing: 'value', node, pos };
+			}
+		}
 		scope.end();
+	}
+	else if (ts.isReturnStatement(node) || ts.isYieldExpression(node)) {
+		if (node.expression) {
+			yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, false);
+		}
+		else {
+			// the value goes after a blank, as a name right after the keyword would be part of it
+			const end = node.getStart(ast) + (ts.isReturnStatement(node) ? 'return' : 'yield').length;
+			if (/\s/.test(ast.text[end] ?? '')) {
+				yield { missing: 'value', node, pos: end + 1 };
+			}
+		}
 	}
 	else if (ts.isSwitchStatement(node)) {
 		predeclareFunctionDeclarations(ts, node.caseBlock.clauses.flatMap(clause => [...clause.statements]), ast, scope);
@@ -330,6 +362,9 @@ export function* forEachDeclarations(
 				}
 				for (const statement of clause.statements) {
 					yield* forEachDeclarations(ts, statement, ast, ctx, scope, false);
+				}
+				if (statementsGoOn(ts, ast, clause.statements)) {
+					yield { missing: 'statement', node: clause, pos: clause.statements.end };
 				}
 			}
 		});
@@ -409,8 +444,35 @@ function* forEachDeclarationsInList(
 		yield* forEachDeclarations(ts, item, ast, ctx, scope, inNarrowing);
 	}
 	for (const { pos } of getMissingItems(ts, ast, items)) {
-		yield { list, pos };
+		yield { missing: 'item', node: list, pos };
 	}
+}
+
+/** Whether a statement may start after `statements` with no `;` before it: after none, or after one that ends. */
+export function statementsGoOn(ts: TypeScript, ast: ts.SourceFile, statements: readonly ts.Statement[]) {
+	const last = statements.at(-1);
+	return !last || endsStatement(ts, ast, last);
+}
+
+/** Whether `node` ends with its `;` or with a block, after which the next statement needs no `;`. */
+function endsStatement(ts: TypeScript, ast: ts.SourceFile, node: ts.Statement): boolean {
+	if (ast.text[node.end - 1] === ';') {
+		return true;
+	}
+	if (ts.isIfStatement(node)) {
+		return endsStatement(ts, ast, node.elseStatement ?? node.thenStatement);
+	}
+	if (
+		ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node) || isWhileStatement(ts, node)
+		|| ts.isWithStatement(node) || ts.isLabeledStatement(node)
+	) {
+		return endsStatement(ts, ast, node.statement);
+	}
+	return ts.isBlock(node) || ts.isSwitchStatement(node) || ts.isTryStatement(node) || ts.isClassDeclaration(node)
+		|| ts.isEnumDeclaration(node) || ts.isInterfaceDeclaration(node)
+		// a `do` statement needs no `;` after its `while (...)`
+		|| isDoStatement(ts, node)
+		|| (ts.isFunctionDeclaration(node) || ts.isModuleDeclaration(node)) && !!node.body;
 }
 
 function* forEachNarrowedBy(

@@ -11,6 +11,7 @@ import {
 	forEachDeclarations,
 	isLiteralWhitelisted,
 	shouldIdentifierSkipped,
+	statementsGoOn,
 } from './bindingReferences.js';
 import { DecodedOffsets } from './characterReferences.js';
 import {
@@ -548,7 +549,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		let writes: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (const item of forEachDeclarations(ts, ast, ast, ctx, scope, inNarrowing)) {
-			if ('list' in item) {
+			if ('missing' in item) {
 				const offset = item.pos - prefix.length;
 				const end = Math.min(ts.skipTrivia(ast.text, item.pos) - prefix.length, cut);
 				if (offset > end) {
@@ -563,9 +564,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					isNewOperand: false,
 					local: true,
 					member: recordMissing(offset, end),
-					...ts.isBlock(item.list)
-						? { statementStart: getStatementBody(ts, item.list, isHandler) }
-						: { isMissingValue: true },
+					...item.missing === 'statement'
+						? { statementStart: getStatementBody(ts, item.node, isHandler) }
+						: item.missing === 'item'
+						? { isMissingValue: true }
+						: {},
 				});
 				addExpressionLocals(references.at(-1)!, depth);
 				continue;
@@ -610,10 +613,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		if (isHandler) {
 			// The name of a statement being typed after the blanks that end the code, which reads it as is: nothing.
-			// A statement starts at the start of the code and after one that ends with its `;`.
+			// A statement starts at the start of the code and after one that ends.
 			const last = ast.statements.at(-1);
 			const offset = last ? last.end - prefix.length : 0;
-			if (offset <= cut && (!last || ast.text[last.end - 1] === ';')) {
+			if (offset <= cut && statementsGoOn(ts, ast, ast.statements)) {
 				references.push({
 					name: '',
 					offset,
