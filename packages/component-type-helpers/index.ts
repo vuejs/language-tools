@@ -5,9 +5,17 @@ export type ComponentProps<T> = T extends new(...args: any) => { $props: infer P
 	: T extends (props: infer P, ...args: any) => any ? P
 	: {};
 
+// A generic component of a Vue file is a function whose context parameter has every slot optional, as Vue passes them,
+// so that Vue's `Component` accepts it; the slots it declares are in the context that its call returns (`__ctx`).
 export type ComponentSlots<T> = T extends new(...args: any) => { vapor: true; slots: infer S } ? NonNullable<S>
 	: T extends new(...args: any) => { $slots: infer S } ? NonNullable<S>
-	: T extends (props: any, ctx: { slots: infer S; attrs: any; emit: any }, ...args: any) => any ? NonNullable<S>
+	: T extends (...args: any) => { __ctx?: infer C } ? unknown extends C ? ParameterSlots<T>
+		: NonNullable<C> extends { slots: infer S } ? NonNullable<S>
+		: {}
+	: ParameterSlots<T>;
+
+type ParameterSlots<T> = T extends (props: any, ctx: { slots: infer S; attrs: any; emit: any }, ...args: any) => any
+	? NonNullable<S>
 	: {};
 
 export type ComponentAttrs<T> = T extends new(...args: any) => { vapor: true; attrs: infer A } ? NonNullable<A>

@@ -125,6 +125,12 @@ export async function inferComponentSlots(
 	}
 
 	for (const sig of await componentType.getCallSignatures()) {
+		// a generic component of a Vue file: its context parameter has every slot optional, as Vue passes them, and the
+		// slots it declares are in the context that its call returns
+		const declared = await findContextProperty(checker, await sig.getReturnType(), 'slots');
+		if (declared) {
+			return declared;
+		}
 		const ctxParam = (await sig.getParameters())[1];
 		if (ctxParam) {
 			const slots = await findProperty(checker, await checker.getTypeOfSymbol(ctxParam), 'slots');

@@ -294,7 +294,11 @@ export function* generateGeneric(
 	// counts its arguments from
 	yield `(${newLine}`
 		+ `	__VLS_props: ${setup}['props']${written ? ` & NoInfer<__VLS_X>` : ``},${newLine}`
-		+ `	${names.ctx}?: ${ctx.localTypes.PrettifyLocal(`Pick<${setup}, 'attrs' | 'emit' | 'slots'>`)},${newLine}`
+		// each slot optional, as Vue passes them: Vue's `Component` takes a function whose context parameter accepts its
+		// `Slots`; the slots as declared are in the context that the call returns
+		+ `	${names.ctx}?: ${
+			ctx.localTypes.PrettifyLocal(`Pick<${setup}, 'attrs' | 'emit'> & { slots: Partial<${setup}['slots']> }`)
+		},${newLine}`
 		+ `	${names.exposed}?: ${setup}['expose'],${newLine}`
 		+ `	${names.setup}?: Promise<${setup}>,${newLine}`;
 	if (written) {
