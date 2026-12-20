@@ -13,66 +13,13 @@ export function createCheckerBase(
 	checkerOptions: MetaCheckerOptions,
 	rootPath: string,
 ) {
-	let [{ vueOptions, options, projectReferences }, fileNames] = getConfigAndFiles();
-	/**
-	 * Used to lookup if a file is referenced.
-	 */
-	let fileNamesSet = new Set(fileNames.map(path => path.replace(/\\/g, '/')));
-	let projectVersion = 0;
-
-	const projectHost: TypeScriptProjectHost = {
-		getCurrentDirectory: () => rootPath,
-		getProjectVersion: () => projectVersion.toString(),
-		getCompilationSettings: () => options,
-		getScriptFileNames: () => [...fileNamesSet],
-		getProjectReferences: () => projectReferences,
-	};
-	const scriptSnapshots = new Map<string, ts.IScriptSnapshot | undefined>();
-	const vueLanguagePlugin = core.createVueLanguagePlugin<string>(
-		ts,
-		projectHost.getCompilationSettings(),
-		vueOptions,
-		id => id,
-	);
-	const language = core.createLanguage(
-		[
-			vueLanguagePlugin,
-			{
-				getLanguageId(fileName) {
-					return resolveFileLanguageId(fileName);
-				},
-			},
-		],
-		new core.FileMap(ts.sys.useCaseSensitiveFileNames),
-		fileName => {
-			let snapshot = scriptSnapshots.get(fileName);
-
-			if (!scriptSnapshots.has(fileName)) {
-				const fileText = ts.sys.readFile(fileName);
-				if (fileText !== undefined) {
-					scriptSnapshots.set(fileName, ts.ScriptSnapshot.fromString(fileText));
-				}
-				else {
-					scriptSnapshots.set(fileName, undefined);
-				}
-			}
-			snapshot = scriptSnapshots.get(fileName);
-
-			if (snapshot) {
-				language.scripts.set(fileName, snapshot);
-			}
-			else {
-				language.scripts.delete(fileName);
-			}
-		},
-	);
-	const { languageServiceHost } = createLanguageServiceHost(ts, ts.sys, language, s => s, projectHost);
-	const tsLs = ts.createLanguageService(languageServiceHost);
 	const printer = ts.createPrinter({
 		...checkerOptions.printer,
 		// @ts-expect-error internal option to prevent unicode-escaping non-ASCII characters
 		neverAsciiEscape: true,
 	});
+	// everything read from the configuration, built again by `reload()`
+	let project = createProject();
 
 	return {
 		getExportNames,
@@ -87,8 +34,8 @@ export function createCheckerBase(
 				ts,
 				program.getTypeChecker(),
 				printer,
-				language,
-				fileName => language.scripts.get(fileName),
+				project.language,
+				fileName => project.language.scripts.get(fileName),
 				component.node,
 				component.type,
 				checkerOptions.schema ?? false,
@@ -100,34 +47,92 @@ export function createCheckerBase(
 		},
 		updateFile(fileName: string, text: string) {
 			fileName = fileName.replace(/\\/g, '/');
-			scriptSnapshots.set(fileName, ts.ScriptSnapshot.fromString(text));
+			project.scriptSnapshots.set(fileName, ts.ScriptSnapshot.fromString(text));
 			// Ensure the file is referenced
-			fileNamesSet.add(fileName);
-			projectVersion++;
+			project.fileNamesSet.add(fileName);
+			project.projectVersion++;
 		},
 		deleteFile(fileName: string) {
 			fileName = fileName.replace(/\\/g, '/');
-			fileNamesSet.delete(fileName);
-			scriptSnapshots.delete(fileName);
-			language.scripts.delete(fileName);
-			projectVersion++;
+			project.fileNamesSet.delete(fileName);
+			project.scriptSnapshots.delete(fileName);
+			project.language.scripts.delete(fileName);
+			project.projectVersion++;
 		},
 		reload() {
-			[{ vueOptions, options, projectReferences }, fileNames] = getConfigAndFiles();
-			fileNamesSet = new Set(fileNames.map(path => path.replace(/\\/g, '/')));
-			this.clearCache();
+			project.tsLs.dispose();
+			project = createProject();
 		},
 		clearCache() {
-			scriptSnapshots.clear();
-			projectVersion++;
+			project.scriptSnapshots.clear();
+			project.projectVersion++;
 		},
 		getProgram() {
-			return tsLs.getProgram();
+			return project.tsLs.getProgram();
 		},
 	};
 
+	function createProject() {
+		const [{ vueOptions, options, projectReferences }, fileNames] = getConfigAndFiles();
+		/**
+		 * Used to lookup if a file is referenced.
+		 */
+		const fileNamesSet = new Set(fileNames.map(path => path.replace(/\\/g, '/')));
+
+		const projectHost: TypeScriptProjectHost = {
+			getCurrentDirectory: () => rootPath,
+			getProjectVersion: () => state.projectVersion.toString(),
+			getCompilationSettings: () => options,
+			getScriptFileNames: () => [...fileNamesSet],
+			getProjectReferences: () => projectReferences,
+		};
+		const scriptSnapshots = new Map<string, ts.IScriptSnapshot | undefined>();
+		const vueLanguagePlugin = core.createVueLanguagePlugin<string>(
+			ts,
+			projectHost.getCompilationSettings(),
+			vueOptions,
+			id => id,
+		);
+		const language = core.createLanguage(
+			[
+				vueLanguagePlugin,
+				{
+					getLanguageId(fileName) {
+						return resolveFileLanguageId(fileName);
+					},
+				},
+			],
+			new core.FileMap(ts.sys.useCaseSensitiveFileNames),
+			fileName => {
+				let snapshot = scriptSnapshots.get(fileName);
+
+				if (!scriptSnapshots.has(fileName)) {
+					const fileText = ts.sys.readFile(fileName);
+					if (fileText !== undefined) {
+						scriptSnapshots.set(fileName, ts.ScriptSnapshot.fromString(fileText));
+					}
+					else {
+						scriptSnapshots.set(fileName, undefined);
+					}
+				}
+				snapshot = scriptSnapshots.get(fileName);
+
+				if (snapshot) {
+					language.scripts.set(fileName, snapshot);
+				}
+				else {
+					language.scripts.delete(fileName);
+				}
+			},
+		);
+		const { languageServiceHost } = createLanguageServiceHost(ts, ts.sys, language, s => s, projectHost);
+		const tsLs = ts.createLanguageService(languageServiceHost);
+		const state = { language, tsLs, scriptSnapshots, fileNamesSet, projectVersion: 0 };
+		return state;
+	}
+
 	function getProgramAndFile(componentPath: string) {
-		const program = tsLs.getProgram()!;
+		const program = project.tsLs.getProgram()!;
 		const sourceFile = program.getSourceFile(componentPath);
 		if (!sourceFile) {
 			throw new Error(

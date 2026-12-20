@@ -2072,6 +2072,25 @@ defineProps<DepProps>();
 	});
 });
 
+describe('checker reload', () => {
+	test('reads the vueCompilerOptions again', () => {
+		const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+		const json: Record<string, any> = {
+			'extends': '../tsconfig.base.json',
+			'include': ['#reload/**/*'],
+		};
+		const checker = createCheckerByJson(rootDir, json, checkerOptions);
+		const componentPath = path.join(rootDir, '#reload/component.md');
+		assert.throws(() => checker.getComponentMeta(componentPath));
+
+		json['vueCompilerOptions'] = { vitePressExtensions: ['.md'] };
+		checker.reload();
+
+		const props = checker.getComponentMeta(componentPath).props.filter(prop => !prop.global);
+		assert.deepStrictEqual(props.map(prop => [prop.name, prop.type]), [['title', 'string']]);
+	});
+});
+
 describe('prop names with leading underscores or hyphens', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 	const checker = createCheckerByJson(
