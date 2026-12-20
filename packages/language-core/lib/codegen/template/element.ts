@@ -31,12 +31,20 @@ export function* generateComponent(
 	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
 	let isExpression = false;
 	let isIsShorthand = false;
+	let staticIs: string | undefined;
 
 	if (tag.includes('.')) {
 		isExpression = true;
 	}
-	else if (tag === 'component') {
+	// the dynamic component, as `isComponentTag` of Vue takes it
+	else if (tag === 'component' || tag === 'Component') {
 		for (const prop of node.props) {
+			// a static `is` renders as a binding of its value does: Vue's compiler passes both to `resolveDynamicComponent`
+			if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === 'is' && prop.value) {
+				staticIs = prop.value.content;
+				props = props.filter(p => p !== prop);
+				break;
+			}
 			if (
 				prop.type === CompilerDOM.NodeTypes.DIRECTIVE
 				&& prop.name === 'bind'
@@ -59,7 +67,10 @@ export function* generateComponent(
 
 	const componentVar = ctx.getInternalVariable();
 
-	if (isExpression) {
+	if (staticIs !== undefined) {
+		yield `const ${componentVar} = ${JSON.stringify(staticIs)}${endOfLine}`;
+	}
+	else if (isExpression) {
 		yield `const ${componentVar} = `;
 		yield* generateInterpolation(
 			options,
