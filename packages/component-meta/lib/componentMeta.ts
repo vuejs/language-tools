@@ -48,14 +48,19 @@ export async function getComponentMeta(
 	fileName: string,
 	exportName = 'default',
 ): Promise<ComponentMeta> {
-	const symbol = (await getExports(project, fileName)).find(e => e.name === exportName);
+	const { checker } = project;
+	let symbol = (await getExports(project, fileName)).find(e => e.name === exportName);
+	// `export { A }`, `export { default as A } from '…'` and `export default A` name a value declared elsewhere
+	if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
+		symbol = await checker.getAliasedSymbol(symbol);
+	}
 	const declaration = await symbol?.valueDeclaration?.resolve();
-	const componentNode = declaration && getComponentExpression(ts, declaration);
-	if (!componentNode) {
+	if (!symbol || !declaration) {
 		throw new Error(`Export '${exportName}' not found in '${fileName}'.`);
 	}
-	const componentType = await project.checker.getTypeAtLocation(componentNode);
-	return await getComponentMetaOfType(ts, project, componentType, componentNode);
+	// the type as importers see it: for an annotated `export const`, the annotated type
+	const componentType = await checker.getTypeOfSymbol(symbol);
+	return await getComponentMetaOfType(ts, project, componentType, getComponentExpression(ts, declaration));
 }
 
 async function getExports(project: Project, fileName: string) {

@@ -836,6 +836,25 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(declarations(declaredProps(bar)), { bar: ['ts-named-export/component.ts: bar?: number'] });
 	});
 
+	test('exports without an initializer', async () => {
+		const fileName = 're-export/index.ts';
+
+		const foo = [];
+		for (const exportName of await checker.getExportNames(path.join(workspace, fileName))) {
+			const meta = await getMeta(fileName, exportName);
+			const prop = meta.props.find(prop => prop.name === 'foo');
+			foo.push([exportName, prop && print(meta, prop.type), prop?.default]);
+		}
+		const optionalBoolean = { union: ['undefined', 'false', 'true'] };
+		assert.deepStrictEqual(foo, [
+			['ReExported', optionalBoolean, 'false'],
+			['Model', optionalBoolean, 'false'],
+			['default', optionalBoolean, 'false'],
+			['Declared', optionalBoolean, undefined],
+			['Functional', optionalBoolean, undefined],
+		]);
+	});
+
 	test('options-api', async () => {
 		const meta = await getMeta('options-api/component.ts');
 		const unknownArray = { union: ['undefined', { array: 'unknown' }] };

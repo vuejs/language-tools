@@ -21,10 +21,14 @@ export async function resolveComponentDeclaration(
 	return getComponentExpression(ts, node);
 }
 
-export function getComponentExpression(ts: TypeScript, node: Node) {
+/**
+ * The expression a declaration gives its value as; a declaration without one (`function`, `class`, `declare const`)
+ * is the value itself.
+ */
+export function getComponentExpression(ts: TypeScript, node: Node): Node {
 	return ts.isExportAssignment(node)
 		? node.expression
-		: ts.isVariableDeclaration(node)
+		: ts.isVariableDeclaration(node) && node.initializer
 		? node.initializer
 		: node;
 }
