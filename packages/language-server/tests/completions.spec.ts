@@ -786,7 +786,7 @@ test('Globals are offered in the script of a VitePress page and not in its templ
 	const page = (script: string, template: string) =>
 		`<script setup lang="ts">\nconst a = ${script};\n</script>\n\n<div>{{ ${template} }}</div>\n`;
 	const labels = async (content: string) =>
-		(await requestCompletionListToTsServer('tscBuild/vitepress/fixture.md', 'markdown', content)).map(entry =>
+		(await requestCompletionListToTsServer('tscBuild/vitepress/completions.md', 'markdown', content)).map(entry =>
 			entry.name
 		);
 

@@ -7,7 +7,7 @@ import type {
 	LanguageServicePlugin,
 	SymbolKind,
 } from '@volar/language-service';
-import { VueVirtualCode } from '@vue/language-core';
+import { isInTemplate, VueVirtualCode } from '@vue/language-core';
 import { create as createHtmlService } from 'volar-service-html';
 import * as html from 'vscode-html-languageservice';
 import { loadLanguageBlocks } from '../data';
@@ -104,16 +104,17 @@ export function create(): LanguageServicePlugin {
 					const sfcErrors: Diagnostic[] = [];
 					const { template } = ir;
 
-					const {
-						startTagEnd = Infinity,
-						endTagStart = -Infinity,
-					} = template ?? {};
-
 					for (const error of vueSfc.errors) {
 						if ('code' in error) {
 							const start = error.loc?.start.offset ?? 0;
 							const end = error.loc?.end.offset ?? 0;
-							if (end < startTagEnd || start >= endTagStart) {
+							// the template compiler reports the errors in the text of the template
+							if (
+								!template
+								|| end < template.startTagEnd
+								|| start >= template.endTagStart
+								|| !isInTemplate(ir, Math.max(start, template.startTagEnd))
+							) {
 								sfcErrors.push({
 									range: {
 										start: document.positionAt(start),

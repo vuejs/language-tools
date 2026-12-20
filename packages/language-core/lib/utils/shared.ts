@@ -7,13 +7,14 @@ export { hyphenate as hyphenateTag } from '@vue/shared';
 
 /**
  * Whether `offset` of the file is in the template. The template of a page (VitePress, petite-vue) is the whole page
- * around its blocks, so an offset in one of them is not in the template.
+ * with its blocks blanked out, so an offset in one of them, or in a repeated block the page drops, is not in it.
  */
 export function isInTemplate(ir: IR, offset: number) {
 	const { template } = ir;
 	return !!template
 		&& offset >= template.startTagEnd
 		&& offset <= template.endTagStart
+		&& (offset === template.endTagStart || template.content[offset - template.startTagEnd] === ir.content[offset])
 		&& ![ir.script, ir.scriptSetup, ...ir.styles, ...ir.customBlocks].some(block =>
 			block && offset >= block.start && offset < block.end
 		);

@@ -25,7 +25,8 @@ const plugin: VueLanguagePlugin = () => {
 						...ir.customBlocks,
 					]
 				) {
-					if (!block) {
+					// the template of a page (VitePress, petite-vue) has no tags: its text is the page itself
+					if (!block || block.startTagEnd === 0) {
 						continue;
 					}
 					const offset = block.content.lastIndexOf('\n', block.content.lastIndexOf('\n') - 1) + 1;
