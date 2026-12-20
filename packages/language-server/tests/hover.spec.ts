@@ -93,8 +93,9 @@ const count = ref(0);
 `;
 
 	const server = await getLanguageServer();
+	// a page on disk: the TypeScript server finds the pages of a project on disk
 	const document = await server.open(
-		URI.file(`${testWorkspacePath}/tscBuild/vitepress/fixture.md`).toString(),
+		URI.file(`${testWorkspacePath}/tscBuild/vitepress/main.md`).toString(),
 		'markdown',
 		content,
 	);
