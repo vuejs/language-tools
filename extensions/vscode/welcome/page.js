@@ -59,6 +59,10 @@ addEventListener('message', event => {
 		for (const element of document.querySelectorAll('.status')) {
 			element.classList.toggle('warn', found.state === 'install');
 		}
+		const showUpdates = document.getElementById('show-updates');
+		if (showUpdates && typeof found.showUpdates === 'boolean') {
+			showUpdates.checked = found.showUpdates;
+		}
 	};
 	if (document.readyState === 'loading') {
 		addEventListener('DOMContentLoaded', apply, { once: true });
@@ -67,6 +71,7 @@ addEventListener('message', event => {
 		apply();
 	}
 });
+send('ready');
 addEventListener('change', event => {
 	if (event.target.id === 'show-updates') {
 		send('toggleShowUpdates', event.target.checked);
