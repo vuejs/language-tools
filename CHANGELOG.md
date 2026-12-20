@@ -119,6 +119,57 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 
 - **breaking:** the extension needs VS Code 1.100 or later, the first whose Node.js loads ES modules with `require()`. An older VS Code installs the last version that supports it.
 
+## 3.4.4 (2026-12-20)
+
+### component-meta
+
+- **fix:** resolve shorthand properties in the defaults of `withDefaults` (#6522) ([5f6cab1](https://github.com/vuejs/language-tools/commit/5f6cab1d07f96051d9e42415c734662101214a1e))
+- **fix:** camelize `defineModel` names when resolving their defaults (#6516) ([f0c67f6](https://github.com/vuejs/language-tools/commit/f0c67f61a5c84571a0344607499c0f2a661bee82))
+- **fix:** unescape prop names starting with `__` (#6507) ([6918053](https://github.com/vuejs/language-tools/commit/6918053b520e8e271268359e7906e7ce22505947))
+- **fix:** list every parameter in the schema of a callback prop, not the type arguments of the first one ([16510be](https://github.com/vuejs/language-tools/commit/16510bef600acee61664ded27774bf2e93fe6dd9))
+- **fix:** apply changed options on `reload()`, as a new checker would ([6020630](https://github.com/vuejs/language-tools/commit/6020630f9e120176db061d38279f52cb779a31a6))
+- **fix:** read components that are re-exported, declared in `.d.ts` files or exported as functions ([5737a1a](https://github.com/vuejs/language-tools/commit/5737a1a898b77f51b0834615dbe1c0c298c2696e))
+
+### language-core
+
+- **fix:** treat a static `is` and `<Component>` as the dynamic component, so `<component is="span">` is no longer an error with `strictTemplates` ([c26f78e](https://github.com/vuejs/language-tools/commit/c26f78e102ed500656248af1e772c94322edd538))
+- **fix:** decode character references in template expressions, so `:title="a &gt; 0"` is no longer a syntax error ([a77c8bf](https://github.com/vuejs/language-tools/commit/a77c8bf8c3cf5fd13b8ae7f744e5cceea8977c03))
+- **fix:** keep the project's `experimentalModelPropName` rules in an SFC with comment options ([0e0ff77](https://github.com/vuejs/language-tools/commit/0e0ff77a31c4e6fdd0025a3cd043c39b09687ef9))
+- **fix:** report an exception of the SFC parser, such as one for `v-.a` while it is typed, as a parse error instead of keeping the code from before the edit ([080dbc7](https://github.com/vuejs/language-tools/commit/080dbc7fe886b1a2231956e4013ecae3e3417950))
+- **fix:** give the template of a VitePress page the range of the page, so template features such as hover and completion work in `.md` files ([f423690](https://github.com/vuejs/language-tools/commit/f423690da252183883ee9839812a324a6afd312f))
+- **fix:** keep the SFC diagnostics of a VitePress page ([783081e](https://github.com/vuejs/language-tools/commit/783081e9bbecb240a4c8c63b6266d8f6b6c2c2bc))
+- **fix:** let `Object.keys`, a spread or `JSON.stringify` read `ir.styles` and `ir.customBlocks` in a language plugin ([224a56e](https://github.com/vuejs/language-tools/commit/224a56e62b512e8ee6ebc55aacb494a1662be920))
+- **fix:** stop keeping every earlier version of the generated code in memory, which made a long-lived checker such as `vue-component-meta` grow with each edit ([982808d](https://github.com/vuejs/language-tools/commit/982808d0fd351cb5e03bae506847005f5a1604da))
+- **perf:** list only the pending names for auto import at the end of each template scope, instead of every name read so far ([cc7397c](https://github.com/vuejs/language-tools/commit/cc7397cae8df4bd6e76ddf36477278ff9257a8b8))
+
+### language-server
+
+- **fix:** watch files again, so edits of a tsconfig, such as `vueCompilerOptions` or a changed `extends`, reach the server without a restart ([7cb5e42](https://github.com/vuejs/language-tools/commit/7cb5e426f56e92a7a29aa2ea5e538af0a878d040))
+- **fix:** ask tsserver again for the project of a file it had none for, instead of keeping the default options until a restart ([fc163d8](https://github.com/vuejs/language-tools/commit/fc163d861e32e8796c96bd841da48aa3a6b5a32e))
+
+### language-service
+
+- **fix:** pass the auto-import items to the template completion as one list, which crashed completion in large projects (#6515) ([2ba343e](https://github.com/vuejs/language-tools/commit/2ba343ed95e5cc2cbf5c7542ba112bdc3d66138a))
+- **fix:** close the element around a void element on `</`, instead of offering `/img` ([d182df1](https://github.com/vuejs/language-tools/commit/d182df14b8deb924c339eef3d922badc0b2dcbac))
+
+### typescript-plugin
+
+- **fix:** do not take instance properties such as `$attrs` as props, and take a `v-model` in the selection as a model, when extracting a component ([58c59cc](https://github.com/vuejs/language-tools/commit/58c59cc25d138344ea08d70373c12305a13d69c1))
+- **fix:** find the props to extract from setup bindings and the variables of the template ([3df8b61](https://github.com/vuejs/language-tools/commit/3df8b6132d4260e7b808411662867647a5699f2f))
+- **fix:** keep the `="fooBar"` of a same-name shorthand in other components when renaming a prop ([4b96a78](https://github.com/vuejs/language-tools/commit/4b96a78a172bc45b67f5dbd2dfe8df6669f513b1))
+- **fix:** apply a change of the Vue options in a tsconfig when TypeScript reloads the project, instead of keeping the old options until the TS server restarts ([3bd27f1](https://github.com/vuejs/language-tools/commit/3bd27f135e072bed9a25303b169d2409ff297fa8))
+- **fix:** check projects that share a file with different Vue options each against its own generated code ([3bd27f1](https://github.com/vuejs/language-tools/commit/3bd27f135e072bed9a25303b169d2409ff297fa8))
+- **fix:** keep generated files that a project imports in the project after "TypeScript: Reload Project", instead of failing with "No Project" ([3bd27f1](https://github.com/vuejs/language-tools/commit/3bd27f135e072bed9a25303b169d2409ff297fa8))
+- **fix:** free the generated code of a project when TypeScript closes it ([3bd27f1](https://github.com/vuejs/language-tools/commit/3bd27f135e072bed9a25303b169d2409ff297fa8))
+
+### vscode
+
+- **feat:** the welcome page shows at once and, in Restricted Mode, asks to trust the folder instead of typing into a terminal ([d2fc4df](https://github.com/vuejs/language-tools/commit/d2fc4df9a542a8a45cd0fe9202dcaf4f6e008a95), [0d1d54c](https://github.com/vuejs/language-tools/commit/0d1d54c8ef741c07459e98799a9cc1449a8c7032))
+- **fix:** find the Vue project of the welcome page without searching the workspace, which kept the CPU busy for minutes in large monorepos (#6518) ([0b72397](https://github.com/vuejs/language-tools/commit/0b7239766d19f528c8d1fe7423651c8b35244188), [ef066f5](https://github.com/vuejs/language-tools/commit/ef066f521ecec6752950251909e0cdba65b42d53))
+- **fix:** ask to restart only when a setting of the server changed, not on every `vue.*` setting ([6715873](https://github.com/vuejs/language-tools/commit/671587371c7af5dd266307e4d8913866cd60fb6d))
+
+Contributors: @johnsoncodehk, @dielenol
+
 ## 3.4.3 (2026-12-17)
 
 ### language-core
