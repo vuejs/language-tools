@@ -2091,6 +2091,45 @@ describe('checker reload', () => {
 	});
 });
 
+describe('callback props', () => {
+	test('the schema lists the parameters', () => {
+		const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+		const checker = createCheckerByJson(
+			rootDir,
+			{
+				'extends': '../tsconfig.base.json',
+				'include': ['empty-component/**/*'],
+			},
+			checkerOptions,
+		);
+		const componentPath = path.join(rootDir, 'empty-component/callback-props.vue');
+		checker.updateFile(
+			componentPath,
+			`<script setup lang="ts">
+defineProps<{
+	params: (n: number, xs: string[]) => void;
+	rest: (...args: [n: number, s: string]) => void;
+	none: () => void;
+}>();
+</script>`,
+		);
+		const props = checker.getComponentMeta(componentPath).props;
+		const schemaOf = (name: string) => {
+			const schema = props.find(prop => prop.name === name)!.schema;
+			assert.ok(typeof schema === 'object' && schema.kind === 'event');
+			return schema.schema;
+		};
+
+		assert.deepStrictEqual(schemaOf('params'), [
+			'number',
+			{ kind: 'array', type: 'string[]', schema: ['string'] },
+		]);
+		assert.deepStrictEqual(schemaOf('rest'), ['number', 'string']);
+		assert.deepStrictEqual(schemaOf('none'), undefined);
+		checker.deleteFile(componentPath);
+	});
+});
+
 describe('prop names with leading underscores or hyphens', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 	const checker = createCheckerByJson(

@@ -286,12 +286,17 @@ export function createSchemaResolvers(
 			kind: 'event',
 			type: typeChecker.signatureToString(signature),
 			get schema() {
+				// one entry per parameter; a rest parameter of a tuple or an array, `(...args: [a: A, b: B]) => void`,
+				// gives its elements, as the arguments of an event do
 				return schema ??= signature.parameters.length
-					? typeChecker
-						.getTypeArguments(
-							typeChecker.getTypeOfSymbol(signature.parameters[0]!) as ts.TypeReference,
-						)
-						.map(resolveSchema)
+					? signature.parameters.flatMap(param => {
+						const paramType = typeChecker.getTypeOfSymbol(param);
+						return param.valueDeclaration && ts.isParameter(param.valueDeclaration)
+								&& param.valueDeclaration.dotDotDotToken
+								&& (typeChecker.isTupleType(paramType) || typeChecker.isArrayType(paramType))
+							? typeChecker.getTypeArguments(paramType as ts.TypeReference).map(resolveSchema)
+							: [resolveSchema(paramType)];
+					})
 					: undefined;
 			},
 		};
