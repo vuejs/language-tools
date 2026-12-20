@@ -34,7 +34,7 @@ if (!isWorkspacePrepared.value) {
 }
 
 /** Resolves with the first TypeScript SDK; `latestTypeScriptSdk` follows later TypeScript language server restarts. */
-let typescriptSdk: Promise<TypeScriptSDK> = Promise.reject(new Error('TypeScript (Native Preview) is not installed.'));
+let typescriptSdk: Promise<TypeScriptSDK> = Promise.reject(new Error('The TypeScript 7 extension is not installed.'));
 let latestTypeScriptSdk: TypeScriptSDK | undefined;
 typescriptSdk.catch(() => {});
 
@@ -43,7 +43,7 @@ async function getTypeScriptApiConnection() {
 	const sdk = latestTypeScriptSdk ?? await typescriptSdk;
 	if (!sdk.packageJsonPath) {
 		throw new Error(
-			'The selected TypeScript 7 installation has no API package. Select a `typescript` package installation in TypeScript (Native Preview).',
+			'The selected TypeScript 7 installation has no API package. Select a `typescript` package installation in the TypeScript 7 extension.',
 		);
 	}
 	return { pipe: await sdk.initializeAPIConnection(), packageJsonPath: sdk.packageJsonPath };
@@ -317,7 +317,7 @@ function registerTypeScriptContentMapper(
 	typescriptSdk = activated.then(api => {
 		const onLanguageServerInitialized = api?.onLanguageServerInitialized?.bind(api);
 		if (!onLanguageServerInitialized) {
-			throw new Error('TypeScript (Native Preview) is too old to provide its API to other extensions.');
+			throw new Error('The TypeScript 7 extension is too old to provide its API to other extensions.');
 		}
 		return new Promise(resolve => {
 			// Fires after every TypeScript language server (re)start
