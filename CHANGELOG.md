@@ -45,17 +45,9 @@
 
 ### vscode
 
-- **feat:** show the welcome page at once and fill in what it finds in the workspace when it is known ([d2fc4df](https://github.com/vuejs/language-tools/commit/d2fc4df9a542a8a45cd0fe9202dcaf4f6e008a95))
-- **feat:** trace a change from the state through the template to the screen in the playground of the welcome page ([57784bd](https://github.com/vuejs/language-tools/commit/57784bd3386d69a7ae3629a8b44adb920c8b3031))
-- **fix:** find the Vue project of the welcome page without a search of the workspace, which kept the CPU busy for minutes in large monorepos (#6518) ([0b72397](https://github.com/vuejs/language-tools/commit/0b7239766d19f528c8d1fe7423651c8b35244188))
-- **fix:** find the Vue project of the welcome page without searching the workspace at all (#6518) ([ef066f5](https://github.com/vuejs/language-tools/commit/ef066f521ecec6752950251909e0cdba65b42d53))
-- **fix:** in Restricted Mode, ask to trust the folder instead of typing a command into a terminal from the welcome page ([0d1d54c](https://github.com/vuejs/language-tools/commit/0d1d54c8ef741c07459e98799a9cc1449a8c7032))
-- **fix:** in Restricted Mode, say on the welcome page that the language server starts once the folder is trusted ([8851494](https://github.com/vuejs/language-tools/commit/885149405b758951af10590f6a29572fbdd3520a))
-- **fix:** fill in the welcome page again when its tab comes back ([42cd316](https://github.com/vuejs/language-tools/commit/42cd316c2d8859cc6cec7202482b6bc93de8e318))
+- **feat:** the welcome page shows at once and, in Restricted Mode, asks to trust the folder instead of typing into a terminal ([d2fc4df](https://github.com/vuejs/language-tools/commit/d2fc4df9a542a8a45cd0fe9202dcaf4f6e008a95), [0d1d54c](https://github.com/vuejs/language-tools/commit/0d1d54c8ef741c07459e98799a9cc1449a8c7032))
+- **fix:** find the Vue project of the welcome page without searching the workspace, which kept the CPU busy for minutes in large monorepos (#6518) ([0b72397](https://github.com/vuejs/language-tools/commit/0b7239766d19f528c8d1fe7423651c8b35244188), [ef066f5](https://github.com/vuejs/language-tools/commit/ef066f521ecec6752950251909e0cdba65b42d53))
 - **fix:** ask to restart only when a setting of the server changed, not on every `vue.*` setting ([6715873](https://github.com/vuejs/language-tools/commit/671587371c7af5dd266307e4d8913866cd60fb6d))
-- **fix:** start each bubble of the welcome page on the first frame that draws it ([bcf0b39](https://github.com/vuejs/language-tools/commit/bcf0b3982e5977d2b4416dd401fd6c36fda64778))
-- **perf:** read the folders of a level at once when the welcome page looks for the project ([7d93f8f](https://github.com/vuejs/language-tools/commit/7d93f8fc29a3f37433ca62c1fb03dd2a7b4d8733))
-- **perf:** hold each bubble of the welcome page once it is open instead of animating it ([2638991](https://github.com/vuejs/language-tools/commit/263899187804b6d5c2d3d7bdd83c9c630698d245))
 
 Contributors: @johnsoncodehk, @dielenol
 
