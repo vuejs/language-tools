@@ -875,6 +875,9 @@
 			"path": "./noPropertyAccessFromIndexSignature/tsconfig.json"
 		},
 		{
+			"path": "./optionsOwnSlots/tsconfig.json"
+		},
+		{
 			"path": "./propDefaults/tsconfig.json"
 		},
 		{

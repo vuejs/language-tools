@@ -161,8 +161,9 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	declaredSlots?(): string | undefined;
 	/**
 	 * Object types intersected into the slots of the component, in `defineSlots` form, which a parent's slots are checked
-	 * against; a component that only `<script>` declares takes them as the `slots` option of its options. Without one,
-	 * the component takes any slot, as in Vue. Text, as the mapper places them in several places.
+	 * against; a component that only `<script>` declares takes them as the `slots` option of its options, or, where the
+	 * code of its options may read its slots, as those of its instance in the type of its export. Without one, the
+	 * component takes any slot, as in Vue. Text, as the mapper places them in several places.
 	 */
 	componentSlots?(): readonly string[];
 	/**

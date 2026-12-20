@@ -233,7 +233,7 @@ function* generateWorker(
 		...hasLink && isGenericSetup ? [`__VLS_ftSetup: typeof ${names.setup}`] : [],
 		...selfMark !== undefined ? [`__VLS_self: '${selfMark}'`] : [],
 	];
-	const componentType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
+	const componentType = `${getExportedSelf(options)}${isGenericVapor ? ` & { __vapor: true }` : ``}${
 		members.length ? ` & { ${members.join(`; `)} }` : ``
 	}${link && !isGenericSetup && !linkInSetup ? ` & ${link}` : ``}`;
 	// one type for the export and for a tag with the name of the file, by which the language server knows such a tag
@@ -432,6 +432,37 @@ function* generateDeclarations({ slots }: ScriptCodegenOptions): Generator<TsCod
 	}
 }
 
+/**
+ * The slots of a component that only `<script>` declares, with options. Vue's `slots` option of the options types them,
+ * which types what the code of the options reads of them too (`this.$slots`, the context of `setup`, `render`). Where
+ * that code may read them, it calls them as it likes, not as the template renders them: the options keep Vue's slots,
+ * and the slots are those of the instance in the type of the export, which its users read (`getExportedSelf`).
+ */
+function getOptionsSlots(options: ScriptCodegenOptions) {
+	const { scriptSetup, scriptRanges } = options;
+	const componentOptions = scriptRanges?.exportDefault?.options;
+	const type = getSlotsType(options);
+	if (scriptSetup || !componentOptions || type === undefined) {
+		return;
+	}
+	return { type, componentOptions, ownCodeReads: componentOptions.readsBeyondTemplate || scriptRanges.usesSlots };
+}
+
+/**
+ * The component as its users read it: the component, or with the slots of its instance replaced by those of
+ * `getOptionsSlots`. Omitting no key keeps the members of the component and drops its construct signature, which the one
+ * with the slots replaces; the members keep their symbols, which references and rename follow.
+ */
+function getExportedSelf(options: ScriptCodegenOptions) {
+	const self = `typeof ${names.export}`;
+	const optionsSlots = getOptionsSlots(options);
+	if (!optionsSlots?.ownCodeReads) {
+		return self;
+	}
+	return `Omit<${self}, never> & { new (...args: any[]): Omit<InstanceType<${self}>, '$slots'>`
+		+ ` & { $slots: Readonly<${optionsSlots.type}> } }`;
+}
+
 // The component whose instance the template reads. The template renders with the internal instance, but since
 // Vue 3.5 the instance type of a component with an `expose` option keeps only the exposed keys, which is what
 // a parent reads; such a component is read through a copy of its options without `expose`.
@@ -462,11 +493,13 @@ function* generateScriptWithExportDefault(
 		[wrapLeft, wrapRight] = vueCompilerOptions.optionsWrapper;
 	}
 
-	// the slots of a component that only `<script>` declares, as the slots option of its options
-	const slotsType = options.scriptSetup ? undefined : getSlotsType(options);
-	if (slotsType && componentOptions) {
-		const type = `import('${vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
-		blockRewrite.insertAfter(componentOptions.args.start + 1, `${newLine}slots: ${asType(type, options.scriptLang)},`);
+	const optionsSlots = getOptionsSlots(options);
+	if (optionsSlots && !optionsSlots.ownCodeReads) {
+		const type = `import('${vueCompilerOptions.lib}').SlotsType<${optionsSlots.type}>`;
+		blockRewrite.insertAfter(
+			optionsSlots.componentOptions.args.start + 1,
+			`${newLine}slots: ${asType(type, options.scriptLang)},`,
+		);
 	}
 
 	// the head is the code up to the end of the default export, with the exported expression cut out of it

@@ -656,7 +656,8 @@ describe('vue-component-meta', async () => {
 			'named-slot': { description: '', tags: [], type: { str: 'string' } },
 			vbind: { description: '', tags: [], type: { num: 'number', str: 'string' } },
 		};
-		for (const file of ['component.vue', 'component-no-script.vue']) {
+		// a component whose own code reads its slots has them in the type of its export, not in its options
+		for (const file of ['component.vue', 'component-no-script.vue', 'component-options-reads-slots.vue']) {
 			const meta = await getMeta(`reference-type-slots/${file}`);
 			assert.deepStrictEqual(members(meta, meta.slots), expected);
 			// the names of the `<slot>` elements in the template
@@ -667,6 +668,15 @@ describe('vue-component-meta', async () => {
 				vbind: [`reference-type-slots/${file}: vbind`],
 			});
 		}
+	});
+
+	test('reference-type-slots of a component that reads its own slots keeps its props and events', async () => {
+		const meta = await getMeta('reference-type-slots/component-options-reads-slots.vue');
+
+		assert.deepStrictEqual(props(meta), {
+			foo: { description: '', required: true, tags: [], type: 'string' },
+		});
+		assert.deepStrictEqual(meta.events.map(event => event.name), ['bar']);
 	});
 
 	test('reference-type-slots w/ defineSlots', async () => {

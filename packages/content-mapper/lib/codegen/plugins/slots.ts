@@ -12,9 +12,8 @@ import { generatePropertyKey } from '../writers/stringLiteralKey.js';
  * (`defineSlots`, which the slot outlets of the template are checked against, or the `slots` option of its `<script>`,
  * which Vue types), else the slots that its template renders or reads by a static name (`{}` when none), and any other
  * name too when the component may use slots that its template does not list (a dynamic read of `$slots`, `useSlots()`,
- * a `render` option...). Else none, and the component takes any slot, as in Vue: without a template, with options that
- * may declare the slots, and without `<script setup>` when it may use other slots, as the slots would be the option of
- * its own options, which types what its own code reads of them. `$slots` is `{}` in a template that renders none.
+ * a `render` option...). Else none, and the component takes any slot, as in Vue: without a template, and with options
+ * that may declare the slots. `$slots` is `{}` in a template that renders none.
  */
 export function createSlotsPlugin(
 	{ ir, analysis, template, name }: VueCodegenFile,
@@ -38,9 +37,6 @@ export function createSlotsPlugin(
 		const takesOtherSlots = !!options?.readsBeyondTemplate
 			|| !!analysis.getScriptRanges()?.usesSlots
 			|| (!inferDollarSlots && (readsSlotsDynamically || !!analysis.getScriptSetupRanges()?.useSlots.length));
-		if (takesOtherSlots && !ir.scriptSetup) {
-			return;
-		}
 		const outlet = dynamicSlots[0] ?? slots[0]?.node;
 		if (outlet && !template.slotOutletTypes(outlet)) {
 			return;
