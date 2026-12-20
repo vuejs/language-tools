@@ -1526,6 +1526,36 @@ test('#6370', async () => {
 	assert.deepStrictEqual(completions.map(item => item.name), ['age', 'name']);
 });
 
+test('An end tag closes the element that is open', async () => {
+	for (
+		const [template, expected] of [
+			// elements without an end tag
+			['<section><img src="x"></|</section>', '/section'],
+			['<section><br>text<input></|</section>', '/section'],
+			// components that have the name of one
+			['<section><Input></|</section>', '/Input'],
+			['<section><Input><br></|</section>', '/Input'],
+		] as const
+	) {
+		// the same after a completion of tags
+		for (const before of [undefined, '<d|']) {
+			if (before) {
+				await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', `<template>${before}</template>`);
+			}
+			const completions = await requestCompletionListToVueServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<template>${template}</template>`,
+			);
+			assert.deepStrictEqual(
+				completions.items.map(item => item.label).filter(label => label.startsWith('/')),
+				[expected],
+				template,
+			);
+		}
+	}
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {

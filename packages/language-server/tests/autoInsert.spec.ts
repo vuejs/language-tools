@@ -98,6 +98,20 @@ console.log(fo| );
 	);
 });
 
+test('An end tag typed after an element without one closes the element that is open', async () => {
+	// the HTML service parses with the data of the request before it: a completion of an end tag left it none
+	const server = await getLanguageServer();
+	const before = '<template><section><br></</section></template>';
+	const document = await server.open(
+		URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`).toString(),
+		'vue',
+		before,
+	);
+	await server.vueserver.sendCompletionRequest(document.uri, document.positionAt(before.indexOf('</') + 2));
+
+	assert.strictEqual(await req(`<template><section><img src="x"><|</section></template>`, '/'), 'section>');
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {

@@ -137,19 +137,34 @@ export function create(
 			if (baseServiceInstance.provide['html/languageService']) {
 				const htmlService: html.LanguageService = baseServiceInstance.provide['html/languageService']();
 				const parseHTMLDocument = htmlService.parseHTMLDocument.bind(htmlService);
+				// `htmlService` has the data of the last request when it parses, or none
+				const templateParser = html.getLanguageService({ useDefaultDataProvider: false });
 
 				htmlService.parseHTMLDocument = document => {
 					const info = resolveEmbeddedCode(context, document.uri);
 					if (info?.code.id === 'template') {
 						const templateAst = info.root.ir.template?.ast;
 						if (templateAst) {
+							// The parser ignores the case of tags: `<Input>` is a component, not the void element `<input>`.
+							const components = new Set<string>();
+							for (const { tag } of forEachElementNode(templateAst)) {
+								if (tag !== tag.toLowerCase()) {
+									components.add(tag.toLowerCase());
+								}
+							}
+							templateParser.setDataProviders(false, [
+								html.newHTMLDataProvider('vue-void-elements', {
+									version: 1.1,
+									tags: defaultDataProvider.provideTags().filter(tag => tag.void && !components.has(tag.name)),
+								}),
+							]);
 							let text = document.getText();
 							for (const node of forEachInterpolationNode(templateAst)) {
 								text = text.substring(0, node.loc.start.offset)
 									+ ' '.repeat(node.loc.end.offset - node.loc.start.offset)
 									+ text.substring(node.loc.end.offset);
 							}
-							return parseHTMLDocument({
+							return templateParser.parseHTMLDocument({
 								...document,
 								getText: () => text,
 							});
