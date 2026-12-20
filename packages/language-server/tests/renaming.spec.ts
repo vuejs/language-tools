@@ -1462,6 +1462,61 @@ test('Same Name Shorthand', async () => {
 	);
 });
 
+test('Same Name Shorthand in another file', async () => {
+	// the shorthand in the parent keeps binding its own `fooBar` when the prop is renamed from where it is declared
+	const parent = `<script setup lang="ts">
+import Child from './fixture.vue';
+import { Comp } from './fixture';
+const fooBar = 1;
+</script>
+<template>
+<Child :foo-bar />
+<Comp :foo-bar />
+</template>
+`;
+	const parentFile = '${testWorkspacePath}/tsconfigProject/empty.vue';
+	const parentEdits = (result: ts.server.protocol.RenameResponseBody) =>
+		result.locs.find(({ file }) => file === parentFile)?.locs.map(({ start, prefixText, suffixText }) => ({
+			line: start.line,
+			prefixText,
+			suffixText,
+		}));
+
+	await prepareDocument('tsconfigProject/empty.vue', 'vue', parent);
+	await prepareDocument(
+		'tsconfigProject/fixture.ts',
+		'typescript',
+		`export declare function Comp(props: { fooBar: number }): void;`,
+	);
+
+	// from a component
+	assert.deepStrictEqual(
+		parentEdits(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<script setup lang="ts">
+defineProps<{ foo|Bar: number }>();
+</script>
+`,
+			),
+		),
+		[{ line: 7, prefixText: undefined, suffixText: '="fooBar"' }],
+	);
+
+	// from a .ts file
+	assert.deepStrictEqual(
+		parentEdits(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.ts',
+				'typescript',
+				`export declare function Comp(props: { foo|Bar: number }): void;`,
+			),
+		),
+		[{ line: 8, prefixText: undefined, suffixText: '="fooBar"' }],
+	);
+});
+
 // from #6280
 test('#6237', async () => {
 	await prepareDocument('tsconfigProject/constants.ts', 'typescript', 'export const options = { mode: 0 };');
