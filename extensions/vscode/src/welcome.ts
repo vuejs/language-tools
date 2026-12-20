@@ -173,21 +173,28 @@ export function execute(context: vscode.ExtensionContext, firstRun = false) {
 		vscode.ViewColumn.One,
 		{ enableScripts: true },
 	);
-	current.onDidDispose(() => panel = undefined);
 	// The page shows at once; what the workspace holds takes round trips through the editor, so it fills in when known.
 	current.webview.html = getWelcomeHtml(context, firstRun);
 	const inspected = inspectWorkspace();
+	const fillIn = () =>
+		void inspected.then(workspace =>
+			current.webview.postMessage({
+				command: 'workspace',
+				...describe(workspace),
+				showUpdates: context.globalState.get<boolean>('vue.showUpdates', true),
+			})
+		);
+	// Once the folder is trusted, the page offers its commands in a terminal.
+	const trusted = vscode.workspace.onDidGrantWorkspaceTrust(fillIn);
+	current.onDidDispose(() => {
+		panel = undefined;
+		trusted.dispose();
+	});
 	current.webview.onDidReceiveMessage(message => {
 		switch (message.command) {
 			// The page asks each time it is built: VS Code builds it again from the html when its tab comes back.
 			case 'ready':
-				void inspected.then(workspace =>
-					current.webview.postMessage({
-						command: 'workspace',
-						...describe(workspace),
-						showUpdates: context.globalState.get<boolean>('vue.showUpdates', true),
-					})
-				);
+				fillIn();
 				break;
 			case 'toggleShowUpdates':
 				context.globalState.update('vue.showUpdates', message.value);
@@ -229,7 +236,11 @@ function describe(workspace: Workspace) {
 			file: path?.split('/').pop(),
 		};
 	}
-	return workspace.state === 'notInstalled' ? { state: 'install', install: workspace.install } : { state: 'create' };
+	// In Restricted Mode, the page asks to trust the folder before it puts a command into a terminal.
+	const restricted = vscode.workspace.isTrusted ? '' : 'restricted-';
+	return workspace.state === 'notInstalled'
+		? { state: restricted + 'install', install: workspace.install }
+		: { state: restricted + 'create' };
 }
 
 async function openSample() {
@@ -238,9 +249,16 @@ async function openSample() {
 }
 
 /**
- * The command is typed into a terminal but not run: the user reads it and presses Enter.
+ * The command is typed into a terminal but not run: the user reads it and presses Enter. Not in Restricted Mode: Enter
+ * would run it in a folder that the user has not trusted, with the folder's settings and, for an install, the scripts
+ * of the folder and its packages. The editor asks the user to trust the folder instead; once it is trusted, the page
+ * offers the command again.
  */
 function typeInTerminal(command: string, cwd?: vscode.Uri) {
+	if (!vscode.workspace.isTrusted) {
+		void vscode.commands.executeCommand('workbench.trust.manage');
+		return;
+	}
 	const terminal = vscode.window.createTerminal({ name: 'Vue', cwd });
 	terminal.show();
 	terminal.sendText(command, false);
@@ -384,9 +402,9 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean) {
 	// in, `data-fill` the text the extension sends for it. Until it does, the page says it is looking.
 	const status = html`<div class="status"><i></i><span data-when="looking">Looking at this workspace…</span><span
 			data-when="component sample" hidden><span data-fill="vue">Vue</span> found in this project. Everything is
-			working.</span><span data-when="install" hidden>This is a Vue project, but its packages are not installed
-			yet.</span><span data-when="create" hidden>The extension is installed and working. There is no Vue project open
-			yet.</span></div>`;
+			working.</span><span data-when="install restricted-install" hidden>This is a Vue project, but its packages are
+			not installed yet.</span><span data-when="create restricted-create" hidden>The extension is installed and
+			working. There is no Vue project open yet.</span></div>`;
 	const sampleLink = html`<a class="button ghost" href="#" data-send="sample">Or open a sample file</a>`;
 	const actions = [
 		{ when: 'looking', title: 'Looking at this workspace', text: html`One moment.`, buttons: html`` },
@@ -411,11 +429,25 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean) {
 			buttons: html`<button data-send="next">Put it in a terminal</button>${sampleLink}`,
 		},
 		{
+			when: 'restricted-install',
+			title: 'Install the packages',
+			text:
+				html`VS Code is in Restricted Mode in this folder, and installing runs scripts from it. Trust the folder, and this puts <code data-fill="install"></code> into a terminal.`,
+			buttons: html`<button data-send="next">Trust this folder</button>${sampleLink}`,
+		},
+		{
 			when: 'create',
 			title: 'Create your first project',
 			text:
 				html`This puts <code>${createProjectCommand}</code> into a terminal. Press Enter and answer the questions. It needs <a href="https://nodejs.org/" target="_blank">Node.js</a>. When it is done, open the new folder with File &gt; Open Folder.`,
 			buttons: html`<button data-send="next">Put it in a terminal</button>${sampleLink}`,
+		},
+		{
+			when: 'restricted-create',
+			title: 'Create your first project',
+			text:
+				html`VS Code is in Restricted Mode in this folder. Trust the folder, and this puts <code>${createProjectCommand}</code> into a terminal.`,
+			buttons: html`<button data-send="next">Trust this folder</button>${sampleLink}`,
 		},
 	].map(action =>
 		html`<div class="action" data-when="${action.when}"${action.when === 'looking' ? '' : html` hidden`}>
