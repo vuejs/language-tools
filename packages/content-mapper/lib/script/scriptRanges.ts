@@ -34,6 +34,8 @@ export function parseScriptRanges(
 				 * `setup` that takes the context, `mixins` or `extends`.
 				 */
 				readsBeyondTemplate: boolean;
+				/** Whether the export has another type than the expression of the options: a type assertion is on it. */
+				retyped: boolean;
 			};
 		}
 		| undefined;
@@ -93,7 +95,13 @@ export function parseOptionsFromExtression(
 	let obj: ts.ObjectLiteralExpression | undefined;
 
 	// #1882
+	const wrapped = exp;
 	exp = getUnwrappedExpression(ts, exp);
+	let retyped = false;
+	for (let node = wrapped; node !== exp; node = (node as ts.ParenthesizedExpression).expression) {
+		// a cast of JSDoc is an assertion in the parentheses that it is on
+		retyped ||= !ts.isSatisfiesExpression(node) && !ts.isParenthesizedExpression(node);
+	}
 
 	if (ts.isObjectLiteralExpression(exp)) {
 		obj = exp;
@@ -181,6 +189,7 @@ export function parseOptionsFromExtression(
 			expose: exposeProperty ? _getStartEnd(exposeProperty) : undefined,
 			slots: slotsProperty ? _getStartEnd(slotsProperty) : undefined,
 			readsBeyondTemplate,
+			retyped,
 			emits,
 		};
 	}

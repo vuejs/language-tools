@@ -41,6 +41,7 @@ const templateNarrowing = new LspDocument(path.join(workspace, 'TemplateNarrowin
 const folding = new LspDocument(path.join(workspace, 'Folding.vue'));
 const expose = new LspDocument(path.join(workspace, 'Expose.vue'));
 const generic = new LspDocument(path.join(workspace, 'Generic.vue'));
+const optionsRequiredProp = new LspDocument(path.join(workspace, 'OptionsRequiredProp.vue'));
 const dynamicArgument = new LspDocument(path.join(workspace, 'DynamicArgument.vue'));
 const vForSource = new LspDocument(path.join(workspace, 'VForSource.vue'));
 const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vue'));
@@ -698,6 +699,16 @@ test('the members of a component with an expose option link the template and the
 	}
 	assert.deepStrictEqual(await references(expose, expose.at('{ count:', 0, 2)), ['1:32 count', '9:16 count']);
 	assert.deepStrictEqual(await rename(expose, expose.at('{ count:', 0, 2)), ['1:32 count -> NEW', '9:16 count -> NEW']);
+});
+
+// The template of a component that only `<script>` declares reads the component that the block exports, and the
+// options of that component read the slots of the template: neither is in the initializer of what the other reads, so
+// that the type of a prop is the same whether TypeScript is asked for the template or for the export first. The document
+// is opened here: the place in the template is the first of the file that TypeScript is asked for.
+test('a required prop of the options is not optional where the template is asked before the export', async () => {
+	optionsRequiredProp.open(server);
+	const inTemplate = optionsRequiredProp.at('{{ msg', 0, 4);
+	assert.match(await hover(optionsRequiredProp, inTemplate) ?? '', /^\(property\) msg: string\W*$/);
 });
 
 // The generated code writes the type parameters of a generic component three times; the attribute maps to those that

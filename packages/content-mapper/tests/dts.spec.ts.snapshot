@@ -1015,8 +1015,8 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 `;
 
 exports[`content mapper declaration emit: component-meta 31`] = `
-declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, {}, {}, import("vue").TypeEmitsToOptions<(e: 'save', id: number) => void>>;
-export default _default;
+import component from './library';
+export default component;
 
 `;
 
@@ -1813,21 +1813,30 @@ declare const _default: __VLS_helpers<Omit<import("vue").DefineComponent<import(
     };
 }>> & Readonly<{
     onBar?: ((_n: number) => any) | undefined;
-}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, never> & (new (...args: any[]) => Omit<InstanceType<import("vue").DefineComponent<import("vue").ExtractPropTypes<{
-    foo: {
-        type: StringConstructor;
-        required: true;
-    };
-}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    bar: (_n: number) => true;
-}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, never> & (new (...args: any[]) => Omit<import("vue").CreateComponentPublicInstanceWithMixins<Readonly<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
         required: true;
     };
 }>> & Readonly<{
     onBar?: ((_n: number) => any) | undefined;
-}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>>, '$slots'> & {
+}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    bar: (_n: number) => true;
+}, import("vue").PublicProps, {}, true, {}, {}, import("vue").GlobalComponents, import("vue").GlobalDirectives, string, {}, any, import("vue").ComponentProvideOptions, {
+    P: {};
+    B: {};
+    D: {};
+    C: {};
+    M: {};
+    Defaults: {};
+}, Readonly<import("vue").ExtractPropTypes<{
+    foo: {
+        type: StringConstructor;
+        required: true;
+    };
+}>> & Readonly<{
+    onBar?: ((_n: number) => any) | undefined;
+}>, {}, {}, {}, {}, {}>, "$slots"> & {
     $slots: Readonly<{
         'no-bind'?: (props: {}) => any;
     } & {

@@ -2,6 +2,7 @@ import type { Expression, Node, ObjectLiteralExpression, PropertyAssignment } fr
 	'resolution-mode': 'import',
 };
 import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
+import { findVariable, getGeneratedStatements, isNamed } from './scriptSetup.js';
 import type { TypeScript } from './types.js';
 
 /** The expression that declares the component of type `componentType` that `node` declares or refers to. */
@@ -18,7 +19,33 @@ export async function resolveComponentDeclaration(
 			: await componentType.getSymbol();
 		node = await (symbol?.valueDeclaration ?? symbol?.declarations[0])?.resolve() ?? node;
 	}
-	return getComponentExpression(ts, node);
+	const expression = getComponentExpression(ts, node);
+	return isVueFileExport(ts, expression) && await resolveSrcComponent(ts, checker, expression) || expression;
+}
+
+/**
+ * The expression that declares the component of the file that the `src` of the `<script>` of a Vue file names, where
+ * `node` is the default export of such a file: its component is `null! as typeof import('<src>').default` in the scope
+ * of the generated code.
+ */
+async function resolveSrcComponent(ts: TypeScript, checker: Checker, node: Node): Promise<Node | undefined> {
+	const src = findVariable(ts, getGeneratedStatements(ts, node.getSourceFile()), isNamed(ts, '__VLS_src'));
+	const typeExpression = src?.initializer
+		&& ts.getJSDocTags(src.initializer).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
+	const type = src?.initializer && ts.isAsExpression(src.initializer)
+		? src.initializer.type
+		: typeExpression && ts.isJSDocTypeExpression(typeExpression)
+		? typeExpression.type
+		: undefined;
+	if (!type || !ts.isImportTypeNode(type) || !type.qualifier) {
+		return;
+	}
+	let symbol = await checker.getSymbolAtLocation(type.qualifier);
+	if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
+		symbol = await checker.getAliasedSymbol(symbol);
+	}
+	const declaration = await symbol?.valueDeclaration?.resolve();
+	return declaration && getComponentExpression(ts, declaration);
 }
 
 /**
@@ -53,27 +80,12 @@ export async function getComponentOptions(
 	checker: Checker,
 	declaration: Node,
 ): Promise<ObjectLiteralExpression | undefined> {
-	let node = declaration;
-	// a Vue file exports a cast to `typeof <component>`, or the JSDoc type of it in JavaScript, first of an intersection
-	// when the component says more of itself (what its attributes fall through to); the options are in the
-	// initializer of that declaration
+	let node: Node | undefined = declaration;
 	if (isVueFileExport(ts, node)) {
-		const typeExpression = ts.getJSDocTags(node).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
-		const exportType = ts.isAsExpression(node)
-			? node.type
-			: typeExpression && ts.isJSDocTypeExpression(typeExpression)
-			? typeExpression.type
-			: undefined;
-		const type = exportType && ts.isIntersectionTypeNode(exportType) ? exportType.types[0] : exportType;
-		if (!type || !ts.isTypeQueryNode(type)) {
+		node = await resolveVueFileComponent(ts, checker, node);
+		if (!node) {
 			return;
 		}
-		const symbol = await checker.getSymbolAtLocation(type.exprName);
-		const component = await symbol?.valueDeclaration?.resolve();
-		if (!component || !ts.isVariableDeclaration(component) || !component.initializer) {
-			return;
-		}
-		node = component.initializer;
 	}
 	node = skipOuterExpressions(ts, node);
 	return ts.isObjectLiteralExpression(node)
@@ -81,6 +93,50 @@ export async function getComponentOptions(
 		: ts.isCallExpression(node) && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])
 		? node.arguments[0]
 		: undefined;
+}
+
+/**
+ * The expression that declares the component that `node` is the default export of, in the code that the content mapper
+ * generates for a Vue file:
+ * - `(__VLS_handle.component)`: the component is declared in the scope of the generated code, `__VLS_handle`;
+ * - a cast to `typeof __VLS_parts.component & …`, of JavaScript: `__VLS_parts` is `__VLS_handle.parts`, with the
+ *   component in the scope too, or `__VLS_handle.partsOf(<component>)`, with the exported expression of the user;
+ * - a cast to `typeof <component> & …`, of a generic component: the initializer of that variable;
+ * - `__VLS_handle.componentOf(<component>)`, or the exported expression of the user as it is.
+ */
+async function resolveVueFileComponent(ts: TypeScript, checker: Checker, node: Node): Promise<Node | undefined> {
+	const sourceFile = node.getSourceFile();
+	const findScopeComponent = () =>
+		findVariable(ts, getGeneratedStatements(ts, sourceFile), isNamed(ts, '__VLS_export', '__VLS_base'))
+			?.initializer;
+	const typeExpression = ts.getJSDocTags(node).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
+	const exportType = ts.isAsExpression(node)
+		? node.type
+		: typeExpression && ts.isJSDocTypeExpression(typeExpression)
+		? typeExpression.type
+		: undefined;
+	const type = exportType && ts.isIntersectionTypeNode(exportType) ? exportType.types[0] : exportType;
+	if (type && ts.isTypeQueryNode(type)) {
+		if (ts.isQualifiedName(type.exprName)) {
+			const parts = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_parts'))?.initializer;
+			return parts && ts.isCallExpression(parts) ? parts.arguments[0] : findScopeComponent();
+		}
+		const symbol = await checker.getSymbolAtLocation(type.exprName);
+		const component = await symbol?.valueDeclaration?.resolve();
+		return component && ts.isVariableDeclaration(component) ? component.initializer : undefined;
+	}
+	const expression = skipOuterExpressions(ts, node);
+	if (isHandleMember(ts, expression, 'component')) {
+		return findScopeComponent();
+	}
+	return ts.isCallExpression(expression) && isHandleMember(ts, expression.expression, 'componentOf')
+		? expression.arguments[0]
+		: expression;
+}
+
+function isHandleMember(ts: TypeScript, node: Node, name: string) {
+	return ts.isPropertyAccessExpression(node) && node.name.text === name
+		&& ts.isIdentifier(node.expression) && node.expression.text === '__VLS_handle';
 }
 
 /** The value of the option `key` that `options`, a component's options object, gives as `key: value`. */

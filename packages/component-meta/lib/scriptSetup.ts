@@ -48,7 +48,7 @@ function getSetupStatements(ts: TypeScript, sourceFile: SourceFile): readonly St
  * scope of their own, which is a function after that code, or the function that the setup function of a component with
  * a `<script>` too returns; in the setup function of a generic component.
  */
-function getGeneratedStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
+export function getGeneratedStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
 	const setup = getSetupFunction(ts, sourceFile);
 	const setupStatements = getBodyStatements(ts, setup);
 	if (!setupStatements) {
@@ -90,11 +90,12 @@ function getBodyStatements(ts: TypeScript, node: Node | undefined): readonly Sta
 	return node && ts.isArrowFunction(node) && ts.isBlock(node.body) ? node.body.statements : undefined;
 }
 
-function isNamed(ts: TypeScript, name: string) {
-	return (declaration: VariableDeclaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name;
+export function isNamed(ts: TypeScript, ...names: string[]) {
+	return (declaration: VariableDeclaration) =>
+		ts.isIdentifier(declaration.name) && names.includes(declaration.name.text);
 }
 
-function findVariable(
+export function findVariable(
 	ts: TypeScript,
 	statements: readonly Statement[],
 	test: (declaration: VariableDeclaration) => boolean,
