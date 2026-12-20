@@ -6,7 +6,7 @@ export const helpers: Record<string, string> = {
 	vFor: "function vFor<const T>(source: T): T extends number ? [number, number][] : T extends string ? [string, number][] : T extends readonly any[] ? (T extends readonly (infer U)[] ? [U, number] : never)[] : T extends Iterable<any> ? (T extends Iterable<infer V> ? [V, number] : never)[] : [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];",
 	vSlot: "function vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];",
 	nonNull: "function nonNull<T>(value: T): NonNullable<T>;",
-	looseToNumber: "function looseToNumber(val: any): any;",
+	looseToNumber: "function looseToNumber<T>(val: T): T extends number | `${number}` ? number : number | T;",
 	asFunctionalDirective: "function asFunctionalDirective<T, ObjectDirective>(dir: T, od: ObjectDirective): __VLS_DirectiveHook<T extends ObjectDirective ? NonNullable<T[ & keyof T & ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted') ]> : T extends (...args: any) => any ? T : (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void>;",
 	directiveHookArgsRest: "function directiveHookArgsRest<F>(hook: F): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never] : [never] extends __VLS_DirectiveHookArgsRest<F> ? [never] : [];",
 	asFunctionalComponent0: "function asFunctionalComponent0<T, K, W extends string = never, F = {}>(t: T, instance: K, written?: W, forms?: F): true extends __VLS_IsUnion<T> ? __VLS_OneSignature<__VLS_AsFunctionalComponent<T, K, W, F>> : __VLS_AsFunctionalComponent<T, K, W, F>;",

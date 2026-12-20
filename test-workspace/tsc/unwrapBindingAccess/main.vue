@@ -19,6 +19,7 @@
 	<div>{{ count ? count : 0 }}</div>
 
 	<!-- ref binding: write (v-model) -->
+	<!-- @vue-expect-error a text input writes back a string -->
 	<input v-model="count" />
 
 	<!-- ref binding: write (increment / decrement) -->

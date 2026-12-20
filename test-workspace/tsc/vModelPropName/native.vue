@@ -10,7 +10,9 @@ declare const attrs: Record<string, unknown>;
 	<!-- @vue-expect-error `value` of a textarea is not a boolean -->
 	<textarea v-model="bool"></textarea>
 	<select v-model="list" multiple></select>
+	<!-- @vue-expect-error a text input writes back a string -->
 	<input v-model="num" />
+	<!-- @vue-expect-error a number input writes back `number | ''` -->
 	<input v-model="num" type="number" />
 	<input v-model="list" type="checkbox" value="a" />
 	<input v-model="num" type="radio" :value="1" />
