@@ -3,7 +3,12 @@ import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/sha
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { getAssetKeys, hyphenateTag } from '../../names.js';
 import { SpanMapKind } from '../../protocol.js';
-import { getComponentIsAttribute, getComponentIsBinding, normalizeAttributeValue } from '../../template/elements.js';
+import {
+	getComponentIsAttribute,
+	getComponentIsBinding,
+	getModelPropName,
+	normalizeAttributeValue,
+} from '../../template/elements.js';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag.js';
 import { codeToString } from '../../types.js';
 import { names } from '../names.js';
@@ -22,7 +27,7 @@ import {
 import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import { generateElementDirectives } from './elementDirectives.js';
-import { generateElementEvents } from './elementEvents.js';
+import { generateElementEvents, generateModelEventExpression } from './elementEvents.js';
 import {
 	type FailedPropExpressions,
 	generateElementProps,
@@ -605,6 +610,7 @@ export function* generateElement(
 	}
 
 	yield* generateFailedExpressions(failedPropExps);
+	yield* generateNativeModelWriteBack(options, ctx, node);
 	yield* generateElementDirectives(options, ctx, node);
 
 	if (options.slots.fallthroughAttrs && hasVBindAttrs(options, node)) {
@@ -619,6 +625,45 @@ export function* generateElement(
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);
+	}
+}
+
+// What `vModelText` of `@vue/runtime-dom` writes back: `el.value`, a string, passed through `looseToNumber` with
+// `.number` or `type="number"`. The browser keeps the value of a number input a valid number or `''`, and of a range
+// input a valid number. A `<select>` writes the values of its options, which are not followed: it is not checked.
+function* generateNativeModelWriteBack(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	node: CompilerDOM.ElementNode,
+): Generator<TsCode> {
+	if (node.tag !== 'input' && node.tag !== 'textarea') {
+		return;
+	}
+	for (const prop of node.props) {
+		if (
+			prop.type !== CompilerDOM.NodeTypes.DIRECTIVE || prop.name !== 'model' || prop.arg
+			|| getModelPropName(node, options.vueCompilerOptions) !== 'value'
+		) {
+			continue;
+		}
+		let valueType = 'string';
+		let cast = prop.modifiers.some(modifier => modifier.content === 'number');
+		if (node.tag === 'input') {
+			const type = CompilerDOM.findProp(node, 'type', false, true);
+			const inputType = type?.type === CompilerDOM.NodeTypes.ATTRIBUTE ? type.value?.content : undefined;
+			if (inputType === 'number') {
+				valueType = "'' | `${number}`";
+				cast = true;
+			}
+			else if (inputType === 'range') {
+				valueType = '`${number}`';
+			}
+		}
+		const writeBackVar = ctx.getInternalVariable();
+		yield `const ${writeBackVar} = `;
+		yield* generateModelEventExpression(options, ctx, prop, `[${valueType}]`, cast);
+		yield endOfLine;
+		yield `void ${writeBackVar}${endOfLine}`;
 	}
 }
 

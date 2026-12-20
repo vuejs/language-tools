@@ -14,6 +14,7 @@ declare const Labeled: new () => {
 
 const num = ref(0);
 const str = ref('');
+const numOrStr = ref<number | string>(0);
 </script>
 
 <template>
@@ -36,10 +37,15 @@ const str = ref('');
 	<!-- @vue-expect-error -->
 	<Declared v-model.foo="num" />
 
-	<!-- `.number` writes back what `looseToNumber` returns for the emitted value -->
+	<!-- `.number` writes back what `looseToNumber` returns for the emitted value: a string that does not parse stays -->
+	<!-- @vue-expect-error -->
 	<TextField v-model.number="num" />
+	<!-- @vue-expect-error -->
 	<TextField v-model.trim.number="num" />
+	<!-- @vue-expect-error -->
 	<Named v-model:title.number="num" />
+	<TextField v-model.number="numOrStr" />
+	<Named v-model:title.number="numOrStr" />
 	<!-- without `.number`, the emitted value is written back as it is -->
 	<!-- @vue-expect-error -->
 	<TextField v-model="num" />

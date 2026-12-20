@@ -342,6 +342,7 @@ export function* generateModelEventExpression(
 	ctx: TemplateCodegenContext,
 	prop: CompilerDOM.DirectiveNode,
 	argsType: string,
+	castNumber = prop.modifiers.some(modifier => modifier.content === 'number'),
 ): Generator<TsCode> {
 	if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		const codes = [...generateInterpolation(
@@ -365,7 +366,7 @@ export function* generateModelEventExpression(
 		yield `)`;
 		yield boundary.end();
 		// Vue writes back what its `.number` modifier makes of the value (`.trim` keeps the type)
-		yield prop.modifiers.some(modifier => modifier.content === 'number')
+		yield castNumber
 			? ` = ${names.looseToNumber}($event)${endOfLine}`
 			: ` = $event${endOfLine}`;
 		yield `}`;
