@@ -60,7 +60,7 @@ jobs:
           du -sh "$RUNNER_TEMP/vscode"
           # Native Preview's bundled TypeScript (7.0) has no content mappers: point it at the 7.1 of the repository,
           # in the user settings, which it uses without asking (a workspace setting needs a confirmation)
-          for profile in trusted restricted typescript-open; do
+          for profile in trusted restricted typescript-open no-folder; do
             mkdir -p "$RUNNER_TEMP/$profile/User"
             cat > "$RUNNER_TEMP/$profile/User/settings.json" <<EOF
           {
@@ -99,10 +99,19 @@ jobs:
           --user-data-dir="$RUNNER_TEMP/typescript-open" --extensions-dir="$RUNNER_TEMP/typescript-open/extensions"
           --extensionDevelopmentPath="$PWD" --extensionTestsPath="$PWD/e2e/typescript-open.js" "$PWD/e2e/workspace" "$PWD/e2e/workspace/other.ts"
 
+      - name: No folder open
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        working-directory: extensions/vscode
+        run: >-
+          xvfb-run -a "$RUNNER_TEMP/vscode/code" $VSCODE_ARGS --disable-workspace-trust
+          --user-data-dir="$RUNNER_TEMP/no-folder" --extensions-dir="$RUNNER_TEMP/no-folder/extensions"
+          --extensionDevelopmentPath="$PWD" --extensionTestsPath="$PWD/e2e/no-folder.js"
+
       - name: Logs of the failed launches
         if: ${{ failure() }}
         run: |
-          find "$RUNNER_TEMP"/{trusted,restricted,typescript-open}/logs -path '*exthost*' -name '*.log' -print0 2>/dev/null \
+          find "$RUNNER_TEMP"/{trusted,restricted,typescript-open,no-folder}/logs -path '*exthost*' -name '*.log' -print0 2>/dev/null \
             | while IFS= read -r -d '' log; do
               echo "::group::$log"
               tail -n 200 "$log"
