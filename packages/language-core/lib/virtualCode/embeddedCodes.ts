@@ -156,7 +156,7 @@ export function useEmbeddedCodes(
 				code.content.push(...generateFailureMarker(lang, failure));
 			}
 			const newText = toString(code.content);
-			const changeRanges = new Map<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
+			const changeRanges = new WeakMap<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
 			const snapshot: ts.IScriptSnapshot = {
 				getText: (start, end) => newText.slice(start, end),
 				getLength: () => newText.length,
