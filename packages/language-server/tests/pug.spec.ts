@@ -1,5 +1,5 @@
 import {
-	CompletionList,
+	type CompletionList,
 	CompletionRequest,
 	DidChangeWatchedFilesNotification,
 	DocumentHighlightRequest,
