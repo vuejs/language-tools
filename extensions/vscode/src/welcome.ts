@@ -227,17 +227,18 @@ export function execute(context: vscode.ExtensionContext, firstRun = false) {
  * the texts as text, never as markup.
  */
 function describe(workspace: Workspace) {
+	// In Restricted Mode, the language server has not started, and the page asks to trust the folder before it puts a
+	// command into a terminal.
+	const restricted = vscode.workspace.isTrusted ? '' : 'restricted-';
 	if (workspace.state === 'ready') {
 		const path = workspace.component && vscode.workspace.asRelativePath(workspace.component);
 		return {
-			state: path ? 'component' : 'sample',
+			state: restricted + (path ? 'component' : 'sample'),
 			vue: workspace.version ? `Vue ${workspace.version}` : 'Vue',
 			path,
 			file: path?.split('/').pop(),
 		};
 	}
-	// In Restricted Mode, the page asks to trust the folder before it puts a command into a terminal.
-	const restricted = vscode.workspace.isTrusted ? '' : 'restricted-';
 	return workspace.state === 'notInstalled'
 		? { state: restricted + 'install', install: workspace.install }
 		: { state: restricted + 'create' };
@@ -402,9 +403,12 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean) {
 	// in, `data-fill` the text the extension sends for it. Until it does, the page says it is looking.
 	const status = html`<div class="status"><i></i><span data-when="looking">Looking at this workspace…</span><span
 			data-when="component sample" hidden><span data-fill="vue">Vue</span> found in this project. Everything is
-			working.</span><span data-when="install restricted-install" hidden>This is a Vue project, but its packages are
-			not installed yet.</span><span data-when="create restricted-create" hidden>The extension is installed and
-			working. There is no Vue project open yet.</span></div>`;
+			working.</span><span data-when="restricted-component restricted-sample" hidden><span data-fill="vue">Vue</span>
+			found in this project. The language server starts once you trust the folder.</span><span
+			data-when="install restricted-install" hidden>This is a Vue project, but its packages are not installed
+			yet.</span><span data-when="create" hidden>The extension is installed and working. There is no Vue project
+			open yet.</span><span data-when="restricted-create" hidden>The extension is installed, and its language server
+			starts once you trust the folder. There is no Vue project open yet.</span></div>`;
 	const sampleLink = html`<a class="button ghost" href="#" data-send="sample">Or open a sample file</a>`;
 	const actions = [
 		{ when: 'looking', title: 'Looking at this workspace', text: html`One moment.`, buttons: html`` },
@@ -416,7 +420,14 @@ function getWelcomeHtml(context: vscode.ExtensionContext, firstRun: boolean) {
 			buttons: html`<button data-send="next">Open it</button>${sampleLink}`,
 		},
 		{
-			when: 'sample',
+			when: 'restricted-component',
+			title: 'Open your component',
+			text:
+				html`Opens <code data-fill="path"></code>. Once you trust the folder, type <code>&lt;</code> inside the template and watch the suggestions appear.`,
+			buttons: html`<button data-send="next">Open it</button>${sampleLink}`,
+		},
+		{
+			when: 'sample restricted-sample',
 			title: 'Open a sample component',
 			text: html`A small commented <code>.vue</code> file opens next to this page. Nothing is saved until you save it.`,
 			buttons: html`<button data-send="next">Open the sample</button>`,
