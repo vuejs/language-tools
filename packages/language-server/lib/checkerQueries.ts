@@ -627,8 +627,9 @@ export function getTagNameOffset(template: IRTemplate, element: ElementNode) {
 }
 
 /**
- * The template context properties that the template references from offset `start` to `end` of a Vue file's
- * source text, with their types and whether they are written to.
+ * The variables that the template reads from offset `start` to `end` of a Vue file's source text and that it does
+ * not declare there: properties of the template context, setup bindings, and the variables of a `v-for` or a slot
+ * around it. Each has the type that the template reads, and whether the template writes it.
  */
 export async function collectExtractProps(
 	ts: TypeScript,
@@ -642,24 +643,31 @@ export async function collectExtractProps(
 	if (!ir.template) {
 		return [];
 	}
-	for (const { name, offset, model } of scriptAnalysis.getTemplateScope().contextAccesses) {
-		const sourceOffset = ir.template.offset + offset;
+	const isSelected = (offset: number) => start <= ir.template!.offset + offset && ir.template!.offset + offset < end;
+	for (const { name, offset, declaration, model } of scriptAnalysis.getTemplateScope().variableAccesses) {
 		// Vue reserves the `$` prefix for the API of the instance and the properties of the app (`$attrs`, `$emit`, `$t`),
 		// which every component has and no prop can be named
-		if (sourceOffset < start || sourceOffset >= end || name.startsWith('$')) {
+		if (!isSelected(offset) || name.startsWith('$') || declaration !== undefined && isSelected(declaration)) {
 			continue;
 		}
+		const sourceOffset = ir.template.offset + offset;
 		let info = result.get(name);
 		if (!info) {
-			const node = toCheckedPositions(sourceFile, sourceOffset, ts.SpanMapFeature.SemanticTokens)
+			// the name as the code reads it, not the key that a `v-bind` shorthand like `:count` gives it too
+			const node = toCheckedPositions(sourceFile, sourceOffset, ts.SpanMapFeature.Hover)
 				.map(position => getNodeAt(sourceFile, position, false))
-				.find(node => ts.isIdentifier(node) && node.text === name);
+				.find(node =>
+					ts.isIdentifier(node) && node.text === name
+					&& !(ts.isPropertyAssignment(node.parent) && node.parent.name === node)
+				);
 			if (!node) {
 				continue;
 			}
+			// the value of a setup binding, as the template unwraps it
+			const [read = node] = findReads(ts, sourceFile, sourceOffset + name.length);
 			const typeString = await checker.typeToString(
-				await checker.getTypeAtLocation(node),
-				node,
+				await checker.getTypeAtLocation(read),
+				read,
 				ts.TypeFormatFlags.NoTruncation,
 			);
 			info = { name, type: typeString.includes('__VLS_') ? 'any' : typeString, model: false };
@@ -706,16 +714,7 @@ export async function getReadValue(
 	sourceFile: SourceFile,
 	offset: number,
 ): Promise<ReadValue | undefined> {
-	const reads = new Set<Node>();
-	for (const segment of sourceFile.spanMap?.segments ?? []) {
-		// the code that reads a name, without the name, maps to it and takes no feature
-		if (segment.features === 0 && segment.originalStart <= offset && offset <= segment.originalEnd) {
-			const read = findRead(ts, sourceFile, segment.virtualStart, segment.virtualEnd);
-			if (read) {
-				reads.add(read);
-			}
-		}
-	}
+	const reads = findReads(ts, sourceFile, offset);
 	if (!reads.size) {
 		return;
 	}
@@ -745,6 +744,25 @@ export async function getReadValue(
 		types.delete(type);
 	}
 	return types.size ? { name, types: [...types] } : undefined;
+}
+
+/**
+ * The reads of the name that holds `offset` of a Vue file's source text or ends there, where the code generation
+ * writes code around the name: `unwrap(count, …)[0]`, the `.value` of a template ref, or the `count.value` of a
+ * binding that the template narrows.
+ */
+function findReads(ts: TypeScript, sourceFile: SourceFile, offset: number) {
+	const reads = new Set<Node>();
+	for (const segment of sourceFile.spanMap?.segments ?? []) {
+		// the code that reads a name, without the name, maps to it and takes no feature
+		if (segment.features === 0 && segment.originalStart <= offset && offset <= segment.originalEnd) {
+			const read = findRead(ts, sourceFile, segment.virtualStart, segment.virtualEnd);
+			if (read) {
+				reads.add(read);
+			}
+		}
+	}
+	return reads;
 }
 
 /**

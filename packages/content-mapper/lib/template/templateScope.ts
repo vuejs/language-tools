@@ -43,12 +43,17 @@ export interface InlayHintInfo {
 	paddingLeft?: boolean;
 }
 
-/** A reference of the template to a name that the template context, not a setup binding, provides. */
-export interface ContextAccess {
+/**
+ * A read of the template of a variable that the expression does not declare itself: a property of the template context,
+ * a setup binding, or a variable that a block of the template declares, like the alias of a `v-for`.
+ */
+export interface VariableAccess {
 	name: string;
 	/** The offset of the name in the template's content. */
 	offset: number;
-	/** Whether the reference is an operand of an assignment, update or other binary expression. */
+	/** Of a variable that a block of the template declares, the offset in the template's content of its declaration. */
+	declaration?: number;
+	/** Whether the template writes the variable: assigns it, increments or decrements it, or binds it with `v-model`. */
 	model: boolean;
 }
 
@@ -207,6 +212,8 @@ class Scope extends Set<string> implements ExpressionScope {
 }
 
 class BlockScope extends Scope {
+	/** Of a `v-for` or a slot, the offset in the template's content of the code that declares its names. */
+	declaration?: number;
 	read = new Set<string>();
 	members: TemplateScopeMember[] = [];
 	memberNames = new Set<string>();
@@ -226,9 +233,10 @@ interface ListedText {
  * The scope analysis of the template and the style `v-bind()`s, which a TypeScript code generation reads
  * instead of walking the scopes itself: the identifiers that each expression references
  * and whether they are locals or members of a block scope, the block scopes, the names that the block scopes list,
- * the setup bindings that a narrowing position reads, the template's references to the template context, and the
- * inlay hints of the template. The traversal visits the expressions in the order of the code generation, which
- * reads `blockScopes` by the node of each block scope, and the expressions of a block scope by their offsets.
+ * the setup bindings that a narrowing position reads, the template's reads of the variables that its expressions do not
+ * declare, and the inlay hints of the template. The traversal visits the expressions in the order of the code
+ * generation, which reads `blockScopes` by the node of each block scope, and the expressions of a block scope by their
+ * offsets.
  *
  * The parser is another process, so the expressions are parsed together: the traversal lists their texts (`list`) and
  * what is to be read from the syntax trees and the scopes, in order (`reads`), which runs once the list is parsed. The
@@ -239,7 +247,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		options;
 	const templateNames = new Set<string>();
 	const styleNames = new Set<string>();
-	const contextAccesses: ContextAccess[] = [];
+	const variableAccesses: VariableAccess[] = [];
 	const inlayHints: InlayHintInfo[] = [];
 	const dotValueBindings = new Set<string>();
 	const blockScopes = new Map<TemplateBlockScopeOwner, TemplateBlockScope>();
@@ -330,7 +338,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	return {
 		templateNames,
 		styleNames,
-		contextAccesses,
+		variableAccesses,
 		inlayHints,
 		dotValueBindings,
 		blockScopes: blockScopes as ReadonlyMap<TemplateBlockScopeOwner, TemplateBlockScope>,
@@ -502,10 +510,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			if (isHandler) {
 				references[0]!.statementStart = 'handler';
 			}
+			if (!isEndTag) {
+				visitVariableAccess(block, code, start, local, isWriteBack);
+			}
 			if (!local) {
-				if (!isEndTag) {
-					visitContextAccess(block, code, start, isWriteBack);
-				}
 				visitNarrowing(code, inNarrowing);
 				if (code === '$slots' && block === ir.template) {
 					readsSlotsDynamically = true;
@@ -537,7 +545,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				getBlankOffsets(ts, ast.text, offset + prefix.length, end + prefix.length)
 					.map(blank => toSource(blank - prefix.length)),
 			);
-		let operands: Set<ts.Node> | undefined;
+		let writes: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (const item of forEachDeclarations(ts, ast, ast, ctx, scope, inNarrowing)) {
 			if ('list' in item) {
@@ -589,11 +597,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			if (!name && ts.isPropertyAssignment(id.parent) && id.parent.initializer === id) {
 				references.at(-1)!.isMissingValue = true;
 			}
+			if (!isEndTag) {
+				writes ??= collectWrites(ts, ast);
+				visitVariableAccess(block, name, toSource(offset), skipped, writes.has(id));
+			}
 			if (!skipped) {
-				if (!isEndTag) {
-					operands ??= collectOperands(ts, ast);
-					visitContextAccess(block, name, toSource(offset), operands.has(id));
-				}
 				visitNarrowing(name, isNarrowing || inTypeQuery);
 				if (name === '$slots' && block === ir.template && !isEndTag) {
 					slotsIds.push(id);
@@ -665,12 +673,15 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 	}
 
-	/** An identifier the code generation references outside of an expression, like a component tag. */
-	function visitIdentifier(block: IRBlock, name: string, start: number, isEndTag = false) {
-		reads.push(() => readIdentifier(block, name, start, isEndTag));
+	/**
+	 * An identifier the code generation references outside of an expression: a component tag, a directive, or the
+	 * variable of a `v-bind` shorthand, which is a value that the template reads (`isValue`).
+	 */
+	function visitIdentifier(block: IRBlock, name: string, start: number, isValue = false) {
+		reads.push(() => readIdentifier(block, name, start, isValue));
 	}
 
-	function readIdentifier(block: IRBlock, name: string, start: number, isEndTag: boolean) {
+	function readIdentifier(block: IRBlock, name: string, start: number, isValue: boolean) {
 		const reference: TemplateReference = {
 			name,
 			offset: 0,
@@ -682,26 +693,32 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			member: false,
 		};
 		addExpression(block, start, { code: name, references: [reference], hasError: false });
+		if (isValue) {
+			visitVariableAccess(block, name, start, reference.local, false);
+		}
 		if (setupConsts.has(name) || reference.local || setupRefs.has(name)) {
 			return;
 		}
 		if (setupBindings.has(name) || !dollarVars.has(name)) {
 			reference.member = record(block, name, start);
 		}
-		if (!isEndTag) {
-			visitContextAccess(block, name, start, false);
-		}
 	}
 
-	function visitContextAccess(block: IRBlock, name: string, offset: number, model: boolean) {
-		if (
-			block === ir.template
-			&& !setupConsts.has(name)
-			&& !setupRefs.has(name)
-			&& !setupBindings.has(name)
-			&& !dollarVars.has(name)
-		) {
-			contextAccesses.push({ name, offset, model });
+	/**
+	 * A read of the template of a name that the expression does not declare. A `local` name is a variable when a `v-for`
+	 * or a slot around the read declares it; otherwise it is the expression's own, or a global like `Math`.
+	 */
+	function visitVariableAccess(block: IRBlock, name: string, offset: number, local: boolean, model: boolean) {
+		if (block !== ir.template || dollarVars.has(name)) {
+			return;
+		}
+		if (!local) {
+			variableAccesses.push({ name, offset, model });
+			return;
+		}
+		const declaring = [...scopes].reverse().find(scope => scope.has(name));
+		if (declaring instanceof BlockScope && declaring.declaration !== undefined) {
+			variableAccesses.push({ name, offset, declaration: declaring.declaration, model });
 		}
 	}
 
@@ -838,7 +855,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			if (matchedBinding) {
 				visitIdentifier(template, matchedBinding, tagOffset);
 				if (endTagOffset !== undefined) {
-					visitIdentifier(template, matchedBinding, endTagOffset, true);
+					visitIdentifier(template, matchedBinding, endTagOffset);
 				}
 			}
 		}
@@ -980,6 +997,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const scope = new BlockScope();
 		reads.push(() => openScope(scope));
 		if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
+			scope.declaration = slotDir.exp.loc.start.offset;
 			const item = list(template, `(${slotDir.exp.content}) => {}`);
 			const start = slotDir.exp.loc.start.offset - 1;
 			reads.push(() => {
@@ -1011,6 +1029,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const scope = new BlockScope();
 		reads.push(() => openScope(scope));
 		if (leftExpressionRange && leftExpressionText) {
+			scope.declaration = leftExpressionRange.start;
 			const item = list(template, getVForAliasesCode(leftExpressionText));
 			const defaults: (() => void)[] = [];
 			relists.push(() => {
@@ -1142,7 +1161,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		else {
 			const propVariableName = camelize(exp.loc.source);
 			if (identifierRE.test(propVariableName)) {
-				visitIdentifier(template, propVariableName, exp.loc.start.offset);
+				visitIdentifier(template, propVariableName, exp.loc.start.offset, true);
 				visitInlayHint(createVBindShorthandInlayHintInfo(prop.loc, propVariableName));
 			}
 		}
@@ -1344,19 +1363,26 @@ function accessesProperty(ts: TypeScript, ast: ts.SourceFile) {
 	return !!ast.forEachChild(visit);
 }
 
-/** The nodes that are operands of a binary or postfix unary expression. */
-function collectOperands(ts: TypeScript, ast: ts.SourceFile) {
-	const operands = new Set<ts.Node>();
+/** The nodes that an expression writes: the targets of its assignments, increments and decrements. */
+function collectWrites(ts: TypeScript, ast: ts.SourceFile) {
+	const writes = new Set<ts.Node>();
 	ast.forEachChild(function visit(node) {
-		if (ts.isBinaryExpression(node)) {
-			operands.add(node.left).add(node.right);
+		if (
+			ts.isBinaryExpression(node)
+			&& node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment
+			&& node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+		) {
+			writes.add(node.left);
 		}
-		else if (ts.isPostfixUnaryExpression(node)) {
-			operands.add(node.operand);
+		else if (
+			(ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node))
+			&& (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)
+		) {
+			writes.add(node.operand);
 		}
 		node.forEachChild(visit);
 	});
-	return operands;
+	return writes;
 }
 
 export function createVBindShorthandInlayHintInfo(

@@ -96,6 +96,108 @@ test('Instance properties are not props of the new component under `<script setu
 	);
 });
 
+test('Setup bindings and the variables of an enclosing `v-for` are props of the new component', async () => {
+	assert.strictEqual(
+		getScript(
+			await requestExtractedComponent(
+				'tsconfigProject/fixture.vue',
+				`
+<script setup lang="ts">
+import { ref } from 'vue';
+import Comp from './empty.vue';
+const count = ref(0);
+const total = ref(0);
+const shown = ref(true);
+const msg = 'hi';
+const items = Array.of({ name: 'a' });
+</script>
+
+<template>
+	<ul v-for="item in items">[<li>
+		<Comp />
+		{{ total + 1 }} {{ msg === 'a' }} {{ item.name }} {{ Math.max(1) }}
+		<button @click="count++"></button>
+		<b v-if="shown"></b>
+		<p v-for="n in 3">{{ n }}</p>
+	</li>]</ul>
+</template>
+`,
+			),
+		),
+		dedent`
+			defineProps<{
+				total: number;
+				msg: "hi";
+				item: { name: string; };
+				shown: boolean;
+			}>()
+			const count = defineModel<number>('count', { required: true })
+		`,
+	);
+});
+
+test('Only what the selection assigns, increments or decrements is a model of the new component', async () => {
+	assert.strictEqual(
+		getScript(
+			await requestExtractedComponent(
+				'tsconfigProject/fixture.vue',
+				`
+<template>
+	<div>[<p @click="count++; --total; size = size * 2">{{ foo + 1 }} {{ -bar }}</p>]</div>
+</template>
+
+<script lang="ts">
+export default {
+	data: () => ({ count: 0, total: 1, size: 1, foo: 1, bar: 2 }),
+};
+</script>
+`,
+			),
+		),
+		dedent`
+			defineProps<{
+				foo: number;
+				bar: number;
+			}>()
+			const count = defineModel<number>('count', { required: true })
+			const total = defineModel<number>('total', { required: true })
+			const size = defineModel<number>('size', { required: true })
+		`,
+	);
+});
+
+test('The variables of an enclosing slot are props of the new component, also as `v-bind` shorthands', async () => {
+	assert.strictEqual(
+		getScript(
+			await requestExtractedComponent(
+				'tsconfigProject/fixture.vue',
+				`
+<script setup lang="ts">
+import type { FunctionalComponent } from 'vue';
+const List: FunctionalComponent<{}, {}, { default: (props: { row: number }) => any }> = () => null;
+const title = 'hi';
+</script>
+
+<template>
+	<List v-slot="{ row }">[<span :title :data-row="row">{{ row }}</span>]</List>
+</template>
+`,
+			),
+		),
+		dedent`
+			defineProps<{
+				title: "hi";
+				row: number;
+			}>()
+		`,
+	);
+});
+
+/** The content of the `<script setup>` of an extracted component. */
+function getScript(component: string | undefined) {
+	return component?.match(/<script setup lang="ts">\n([\s\S]*)\n<\/script>/)?.[1];
+}
+
 /** The content of the component extracted from the template code between `[` and `]`. */
 async function requestExtractedComponent(fileName: string, content: string) {
 	const start = content.indexOf('[');
