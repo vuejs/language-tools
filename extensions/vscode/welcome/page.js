@@ -57,7 +57,7 @@ addEventListener('message', event => {
 			}
 		}
 		for (const element of document.querySelectorAll('.status')) {
-			element.classList.toggle('warn', found.state === 'install');
+			element.classList.toggle('warn', found.state === 'install' || found.state === 'restricted-install');
 		}
 		const showUpdates = document.getElementById('show-updates');
 		if (showUpdates && typeof found.showUpdates === 'boolean') {

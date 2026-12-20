@@ -1,5 +1,6 @@
 // What the welcome page uses of the `vscode` module, standing in for it in `welcome.spec.ts`: a workspace of files
-// held in memory, and a record of the pages the extension opened and of the addresses it asked the editor to open.
+// held in memory, and a record of the pages the extension opened, of the addresses it asked the editor to open, of
+// the commands it ran and of what it typed into terminals.
 import * as path from 'node:path';
 
 interface UriLike {
@@ -15,6 +16,11 @@ export const opened: UriLike[] = [];
 export const listed: string[] = [];
 /** While set, no read of the workspace finishes. */
 export const reads = { held: false };
+/** The commands the extension ran, by their id. */
+export const executed: string[] = [];
+/** What the extension typed into terminals, each with the folder of its terminal. */
+export const typed: { text: string; cwd: string | undefined }[] = [];
+let onGrantTrust: (() => void)[] = [];
 
 /** Closes the pages and starts over with a workspace of these files, given by their path in it. */
 export function reset(workspace: Record<string, string>) {
@@ -25,7 +31,24 @@ export function reset(workspace: Record<string, string>) {
 	opened.length = 0;
 	listed.length = 0;
 	reads.held = false;
+	executed.length = 0;
+	typed.length = 0;
+	onGrantTrust = [];
+	workspace.isTrusted = true;
 	files = new Map(Object.entries(workspace).map(([file, text]) => [path.posix.join(root, file), text]));
+}
+
+/** The user trusts the workspace; the editor tells the extension. */
+export function grantTrust() {
+	workspace.isTrusted = true;
+	for (const listener of onGrantTrust) {
+		listener();
+	}
+}
+
+/** How many listeners wait for the user to trust the workspace. */
+export function trustListeners() {
+	return onGrantTrust.length;
 }
 
 export class Panel {
@@ -77,6 +100,11 @@ export const Uri = {
 export const FileType = { File: 1, Directory: 2 };
 
 export const workspace = {
+	isTrusted: true,
+	onDidGrantWorkspaceTrust(listener: () => void) {
+		onGrantTrust.push(listener);
+		return { dispose: () => onGrantTrust = onGrantTrust.filter(other => other !== listener) };
+	},
 	workspaceFolders: [{ uri: Uri.file(root) }],
 	textDocuments: [] as { uri: UriLike }[],
 	getWorkspaceFolder: () => ({ uri: Uri.file(root) }),
@@ -121,7 +149,18 @@ export const window = {
 		return panel;
 	},
 	showTextDocument: async () => {},
-	createTerminal: () => ({ show() {}, sendText() {} }),
+	createTerminal: ({ cwd }: { cwd?: UriLike }) => ({
+		show() {},
+		sendText(text: string) {
+			typed.push({ text, cwd: cwd && path.posix.relative(root, cwd.path) });
+		},
+	}),
+};
+
+export const commands = {
+	async executeCommand(command: string) {
+		executed.push(command);
+	},
 };
 
 export const env = {

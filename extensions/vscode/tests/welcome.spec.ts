@@ -45,6 +45,13 @@ async function found(page: editor.Panel) {
 	return page.sent[0];
 }
 
+/** Until what the extension started has finished: it reads only the workspace in memory. */
+async function settled() {
+	for (let i = 0; i < 100; i++) {
+		await new Promise(resolve => setImmediate(resolve));
+	}
+}
+
 function vueProject(version: string, folder = '') {
 	return {
 		[folder + 'package.json']: JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
@@ -70,6 +77,37 @@ describe('welcome page', () => {
 		// VS Code builds a hidden page again from its html when the tab comes back
 		assert.deepEqual(await found(page), first);
 		assert.equal(first.showUpdates, true);
+	});
+
+	test('types nothing into a terminal in Restricted Mode, but asks to trust the folder', async () => {
+		const notInstalled = { 'package.json': JSON.stringify({ dependencies: { vue: '^3.5.0' } }) };
+		for (const [files, state] of [[notInstalled, 'restricted-install'], [{}, 'restricted-create']] as const) {
+			const page = await openPage(files);
+			editor.workspace.isTrusted = false;
+			page.post({ command: 'next' });
+			await settled();
+			// Enter would run it with the scripts and the settings of a folder the user has not trusted
+			assert.deepEqual(editor.typed, [], state);
+			assert.deepEqual(editor.executed, ['workbench.trust.manage'], state);
+			assert.equal((await found(page)).state, state);
+		}
+	});
+
+	test('offers the install command once the folder is trusted', async () => {
+		const page = await openPage({ 'package.json': JSON.stringify({ dependencies: { vue: '^3.5.0' } }) });
+		editor.workspace.isTrusted = false;
+		assert.equal((await found(page)).state, 'restricted-install');
+		editor.grantTrust();
+		await settled();
+		assert.deepEqual(page.sent.slice(1).map(({ state, install }) => ({ state, install })), [
+			{ state: 'install', install: 'npm install' },
+		]);
+		page.post({ command: 'next' });
+		await settled();
+		assert.deepEqual(editor.typed, [{ text: 'npm install', cwd: '' }]);
+		// a closed page waits for nothing
+		page.dispose();
+		assert.equal(editor.trustListeners(), 0);
 	});
 
 	test('sends text from the workspace for the page to show as text', async () => {
