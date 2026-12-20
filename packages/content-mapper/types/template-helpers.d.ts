@@ -522,8 +522,8 @@ type __VLS_FtPlain<C> = C extends new(...args: any) => { $props: infer P } ? ((p
 		: ((props: P) => void) & __VLS_FtLink<C>
 	: C extends __VLS_DeclaresAttrs ? C
 	: C & { __VLS_ftOpen: true };
-// with the mark of the component, by which a lookup knows where it has been (`__VLS_FtRest`)
-type __VLS_FtLink<C> = [C] extends [{ __VLS_self: infer M; __VLS_ft: infer F }] ? { __VLS_self: M; __VLS_ft: F }
+// with the mark beside it, by which a lookup knows where it has been (`__VLS_FtRest`)
+type __VLS_FtLink<C> = [C] extends [{ __VLS_ftOf: infer M; __VLS_ft: infer F }] ? { __VLS_ftOf: M; __VLS_ft: F }
 	: [C] extends [{ __VLS_ft: infer F }] ? { __VLS_ft: F }
 	: __VLS_FtOpen<C>;
 type __VLS_FtOpen<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : { __VLS_ftOpen: true };
@@ -646,19 +646,25 @@ type __VLS_FtLevelIn<P, C, N, F, S> = P extends any ?
 		& __VLS_FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S>
 	: never;
 // What a component falls through to may lead back to it: it may be its own root under another name, or the root of
-// its root. So the lookup remembers the components whose link it has followed, by their marks (`S`, a union of
-// `__VLS_self`), and follows the link of none twice: going round adds no name and no receiver to what the first
-// time found, so the answer there is `{}`, which adds nothing to the alternatives beside it (each written name is
-// checked against the members that declare it) nor to several receivers. A component that has only elements as
-// roots has no mark: nothing leads back through it. The mark is read with the link, in one test: a test of its own
-// for it was measured at three times the cost.
+// its root. So the lookup remembers the components whose link it has followed, by the mark beside the link (`S`, a
+// union of `__VLS_ftOf`), and follows the link of none twice: going round adds no name and no receiver to what the
+// first time found, so the answer there is `{}`, which adds nothing to the alternatives beside it (each written name
+// is checked against the members that declare it) nor to several receivers. A component that has only elements as
+// roots has no mark (`M` is `unknown` then): nothing leads back through it.
+// One test reads the link and its mark, in either place: on the level, or in what the call of a generic component
+// returns (`__ctx`). All of it optional, so a level matches by having one of the three (TypeScript asks that of a
+// type with only optional members), and the mark is written nowhere but beside a link. Measured against a test for
+// each place and for each of marked and not: a third of the cost for each level looked through, and nothing for
+// a generic component to declare more than before (each reference to a helper here is paid by every generic
+// component, which declares these types itself).
 type __VLS_FtRest<C, N, F, S> = [N] extends [never] ? {}
-	: C extends { __VLS_self: infer M; __VLS_ft: infer L }
-		? M extends S ? {} : [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S | M>
-	: C extends { __VLS_ft: infer L } ? [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S>
-	: C extends { __ctx?: { __VLS_self: infer M; __VLS_ft: infer L } }
-		? M extends S ? {} : [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S | M>
-	: C extends { __ctx?: { __VLS_ft: infer L } } ? [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S>
+	: C extends {
+		__VLS_ft?: infer L;
+		__VLS_ftOf?: infer M;
+		__ctx?: { __VLS_ft: infer L; __VLS_ftOf?: infer M };
+	} ? M extends S ? {}
+		: [L] extends [never] ? __VLS_FtLast<C, N>
+		: __VLS_FtLevel<L, N, F, unknown extends M ? S : S | M>
 	: __VLS_FtLast<C, N>;
 // After the last level, the names no level declares: a component that does not declare the attributes that fall
 // through to its root takes any attribute, as `unknown`. Plain data says so (`__VLS_ftOpen`), a constructor by not

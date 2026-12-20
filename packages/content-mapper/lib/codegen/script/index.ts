@@ -214,9 +214,9 @@ function* generateWorker(
 			if (options.slots.fallthroughRequired.length) {
 				yield `; __VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}`;
 			}
-			// beside the link, where a lookup reads both (`__VLS_FtRest`), unless the component has it already
-			if (options.markLink && (selfMark === undefined || linkInSetup)) {
-				yield `; __VLS_self: '${options.selfMark}'`;
+			// the mark of the component beside its link, where a lookup reads both (`__VLS_FtRest`)
+			if (options.markLink) {
+				yield `; __VLS_ftOf: '${options.selfMark}'`;
 			}
 			yield ` }`;
 		});

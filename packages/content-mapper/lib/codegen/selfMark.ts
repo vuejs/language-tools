@@ -1,9 +1,10 @@
 import { fnv1a } from '../hash.js';
 
 /**
- * The mark (`__VLS_self`) of a component: by it the component knows itself among the roots of its own template,
- * however the file refers to it, and a lookup knows the components it has passed (`__VLS_FtRest`). A literal, as a
- * declaration file of another module can print no other identity of a component that it does not name.
+ * The mark of a component: by it the component knows itself among the roots of its own template, however the file
+ * refers to it (`__VLS_self`, on the component), and a lookup knows the components it has passed (`__VLS_ftOf`,
+ * beside the link of the component: `__VLS_FtRest`). A literal, as a declaration file of another module can print no
+ * other identity of a component that it does not name.
  *
  * Two components that one lookup passes must not have the same mark: the second would be taken for the first, and
  * the attributes it receives rejected. So the mark is made of what names the component and no other (`identity`:

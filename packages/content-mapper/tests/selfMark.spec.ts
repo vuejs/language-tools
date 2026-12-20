@@ -6,7 +6,7 @@ import { generate } from './utils.ts';
 // The mark of a component, by which it knows itself among its roots and a lookup knows where it has been, is in the
 // declaration file of the component.
 const mark = (content: string, fileName = '/project/src/Tree.vue') =>
-	/; __VLS_self: '(\w+)' \}/.exec(generate(fileName, content).text)?.[1];
+	/; __VLS_ftOf: '(\w+)' \}/.exec(generate(fileName, content).text)?.[1];
 
 const component = (root: string, imports = '', body = '') =>
 	`<script setup lang="ts">\n${imports}\n${body}\n</script>\n\n<template>\n\t${root}\n</template>\n`;
@@ -33,7 +33,7 @@ test('the mark of a generic component is beside its link, in what its setup retu
 		'/project/src/Tree.vue',
 		`<script setup lang="ts" generic="T">\nimport X from './Other.vue';\n</script>\n\n<template>\n\t<X />\n</template>\n`,
 	);
-	assert.match(text, /\t__VLS_ft: [^\n]+\n(?:\t__VLS_ftReq: [^\n]+\n)?\t__VLS_self: '\w+';?\n\}/);
+	assert.match(text, /\t__VLS_ft: [^\n]+\n(?:\t__VLS_ftReq: [^\n]+\n)?\t__VLS_ftOf: '\w+';?\n\}/);
 });
 
 test('the mark is the same after an edit, and no two files have the same', () => {
