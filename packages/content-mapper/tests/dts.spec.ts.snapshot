@@ -78,14 +78,7 @@ exports[`content mapper declaration emit: component-meta 10`] = `
  * @since 1.2.0
  * @example <MyComponent title="Hello" />
  */
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+declare const _default: __VLS_helpers<import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     /**
      * The title prop
      */
@@ -101,26 +94,26 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
         type: StringConstructor;
         required: true;
     };
-}>> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-type __VLS_Fallthrough = {
+}>> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
+    readonly __fallthroughAttributes?: true;
     __VLS_ft: {
-        __VLS_ftAll: [(__VLS_FallthroughTarget)[0], ((props: {
+        __VLS_ftAll: [([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0], ((props: {
             [name: \`on\${Capitalize<string>}\`]: unknown;
         }) => void)];
     };
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 11`] = `
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -478,43 +471,37 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 
 exports[`content mapper declaration emit: component-meta 19`] = `
 import Comp from './component.vue';
-declare const __VLS_FallthroughTarget: [import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
-    [key: string]: any;
-}> & {
-    __ctx?: {
-        props: import('vue').PublicProps & {
-            foo: number;
-            title: string;
-            onBar?: ((data: number) => any) | undefined;
-            "onUpdate:title"?: ((value: string) => any) | undefined;
-        };
-        expose: (exposed: import('vue').ShallowUnwrapRef<{
-            baz: number;
-        }>) => void;
-        attrs: any;
-        slots: {
-            default?: (props: {
-                foo: number;
-            }) => any;
-        };
-        emit: ((e: 'bar', data: number) => void) & ((event: "update:title", value: string) => void);
-    };
-} & {
-    __VLS_ftOpen: true;
-}];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_FallthroughRequired: [never];
-type __VLS_FallthroughRequired = typeof __VLS_FallthroughRequired;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: Extract<typeof Comp, new (...args: any) => any> | (__VLS_FallthroughTarget)[0];
-    __VLS_ftReq: (__VLS_FallthroughRequired)[0];
+    __VLS_ft: Extract<typeof Comp, new (...args: any) => any> | ([import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+        [key: string]: any;
+    }> & {
+        __ctx?: {
+            props: import('vue').PublicProps & {
+                foo: number;
+                title: string;
+                onBar?: ((data: number) => any) | undefined;
+                "onUpdate:title"?: ((value: string) => any) | undefined;
+            };
+            expose: (exposed: import('vue').ShallowUnwrapRef<{
+                baz: number;
+            }>) => void;
+            attrs: any;
+            slots: {
+                default?: (props: {
+                    foo: number;
+                }) => any;
+            };
+            emit: ((e: 'bar', data: number) => void) & ((event: "update:title", value: string) => void);
+        };
+    } & {
+        __VLS_ftOpen: true;
+    }])[0];
+    __VLS_ftReq: ([never])[0];
     __VLS_ftOf: 's5dder1nxe6ft';
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -614,150 +601,152 @@ type __VLS_FtTakeLocal<P, K extends keyof P> = {
 `;
 
 exports[`content mapper declaration emit: component-meta 20`] = `
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-} & typeof __VLS_Fallthrough;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
-    foo: {
-        type: StringConstructor;
-        required: true;
+declare const __VLS_parts: {
+    component: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+        foo: {
+            type: StringConstructor;
+            required: true;
+        };
+    }>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, ("change" | "update")[], "change" | "update", import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+        foo: {
+            type: StringConstructor;
+            required: true;
+        };
+    }>> & Readonly<{
+        onChange?: ((...args: any[]) => any) | undefined;
+        onUpdate?: ((...args: any[]) => any) | undefined;
+    }>, {}, import("vue").SlotsType<{
+        header?: (props: {
+            count: number;
+        }) => any;
+    }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+    link: {
+        readonly __fallthroughAttributes?: true;
+        __VLS_ft: never;
     };
-}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, ("change" | "update")[], "change" | "update", import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
-    foo: {
-        type: StringConstructor;
-        required: true;
-    };
-}>> & Readonly<{
-    onChange?: ((...args: any[]) => any) | undefined;
-    onUpdate?: ((...args: any[]) => any) | undefined;
-}>, {}, import("vue").SlotsType<{
-    header?: (props: {
-        count: number;
-    }) => any;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare var __VLS_Fallthrough: {
-    __VLS_ft: never;
 };
+declare const _default: typeof __VLS_parts.component & typeof __VLS_parts.link;
+export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 21`] = `
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
-    foo: {
-        type: StringConstructor;
-        required: true;
+declare const __VLS_parts: {
+    component: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+        foo: {
+            type: StringConstructor;
+            required: true;
+        };
+        bar: {
+            type: NumberConstructor;
+            default: number;
+        };
+    }>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+        foo: {
+            type: StringConstructor;
+            required: true;
+        };
+        bar: {
+            type: NumberConstructor;
+            default: number;
+        };
+    }>> & Readonly<{}>, {
+        bar: number;
+    }, import("vue").SlotsType<{
+        header?: (props: {
+            count: number;
+        }) => any;
+    }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+    link: {
+        readonly __fallthroughAttributes?: true;
+        __VLS_ft: never;
     };
-    bar: {
-        type: NumberConstructor;
-        default: number;
-    };
-}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
-    foo: {
-        type: StringConstructor;
-        required: true;
-    };
-    bar: {
-        type: NumberConstructor;
-        default: number;
-    };
-}>> & Readonly<{}>, {
-    bar: number;
-}, import("vue").SlotsType<{
-    header?: (props: {
-        count: number;
-    }) => any;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-} & typeof __VLS_Fallthrough;
-export default _default;
-declare var __VLS_Fallthrough: {
-    __VLS_ft: never;
 };
+declare const _default: typeof __VLS_parts.component & typeof __VLS_parts.link;
+export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 22`] = `
 import Child from './component.vue';
-declare const __VLS_FallthroughTarget: [never];
-declare const __VLS_export: import("vue").DefineComponent<{}, {
-    child: Readonly<import("vue").ShallowRef<NonNullable<import("vue").CreateComponentPublicInstanceWithMixins<Readonly<import("vue").ExtractPropTypes<{
-        foo: {
-            type: StringConstructor;
-            required: true;
-        };
-        bar: {
-            type: NumberConstructor;
-            default: number;
-        };
-    }>> & Readonly<{}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, import("vue").PublicProps, {
-        bar: number;
-    }, true, {}, import("vue").SlotsType<{
-        header?: (props: {
-            count: number;
-        }) => any;
-    }>, import("vue").GlobalComponents, import("vue").GlobalDirectives, string, {}, any, import("vue").ComponentProvideOptions, {
-        P: {};
-        B: {};
-        D: {};
-        C: {};
-        M: {};
-        Defaults: {};
-    }, Readonly<import("vue").ExtractPropTypes<{
-        foo: {
-            type: StringConstructor;
-            required: true;
-        };
-        bar: {
-            type: NumberConstructor;
-            default: number;
-        };
-    }>> & Readonly<{}>, {}, {}, {}, {}, {
-        bar: number;
-    }>> | null, NonNullable<import("vue").CreateComponentPublicInstanceWithMixins<Readonly<import("vue").ExtractPropTypes<{
-        foo: {
-            type: StringConstructor;
-            required: true;
-        };
-        bar: {
-            type: NumberConstructor;
-            default: number;
-        };
-    }>> & Readonly<{}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, import("vue").PublicProps, {
-        bar: number;
-    }, true, {}, import("vue").SlotsType<{
-        header?: (props: {
-            count: number;
-        }) => any;
-    }>, import("vue").GlobalComponents, import("vue").GlobalDirectives, string, {}, any, import("vue").ComponentProvideOptions, {
-        P: {};
-        B: {};
-        D: {};
-        C: {};
-        M: {};
-        Defaults: {};
-    }, Readonly<import("vue").ExtractPropTypes<{
-        foo: {
-            type: StringConstructor;
-            required: true;
-        };
-        bar: {
-            type: NumberConstructor;
-            default: number;
-        };
-    }>> & Readonly<{}>, {}, {}, {}, {}, {
-        bar: number;
-    }>> | null>>;
-}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-} & typeof __VLS_Fallthrough;
-export default _default;
-declare var __VLS_Fallthrough: {
-    __VLS_ft: Extract<typeof Child, new (...args: any) => any> | (typeof __VLS_FallthroughTarget)[0];
-    __VLS_ftOf: 'lvi7vkyhwe1s';
+declare const __VLS_parts: {
+    component: import("vue").DefineComponent<{}, {
+        child: Readonly<import("vue").ShallowRef<NonNullable<import("vue").CreateComponentPublicInstanceWithMixins<Readonly<import("vue").ExtractPropTypes<{
+            foo: {
+                type: StringConstructor;
+                required: true;
+            };
+            bar: {
+                type: NumberConstructor;
+                default: number;
+            };
+        }>> & Readonly<{}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, import("vue").PublicProps, {
+            bar: number;
+        }, true, {}, import("vue").SlotsType<{
+            header?: (props: {
+                count: number;
+            }) => any;
+        }>, import("vue").GlobalComponents, import("vue").GlobalDirectives, string, {}, any, import("vue").ComponentProvideOptions, {
+            P: {};
+            B: {};
+            D: {};
+            C: {};
+            M: {};
+            Defaults: {};
+        }, Readonly<import("vue").ExtractPropTypes<{
+            foo: {
+                type: StringConstructor;
+                required: true;
+            };
+            bar: {
+                type: NumberConstructor;
+                default: number;
+            };
+        }>> & Readonly<{}>, {}, {}, {}, {}, {
+            bar: number;
+        }>> | null, NonNullable<import("vue").CreateComponentPublicInstanceWithMixins<Readonly<import("vue").ExtractPropTypes<{
+            foo: {
+                type: StringConstructor;
+                required: true;
+            };
+            bar: {
+                type: NumberConstructor;
+                default: number;
+            };
+        }>> & Readonly<{}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, import("vue").PublicProps, {
+            bar: number;
+        }, true, {}, import("vue").SlotsType<{
+            header?: (props: {
+                count: number;
+            }) => any;
+        }>, import("vue").GlobalComponents, import("vue").GlobalDirectives, string, {}, any, import("vue").ComponentProvideOptions, {
+            P: {};
+            B: {};
+            D: {};
+            C: {};
+            M: {};
+            Defaults: {};
+        }, Readonly<import("vue").ExtractPropTypes<{
+            foo: {
+                type: StringConstructor;
+                required: true;
+            };
+            bar: {
+                type: NumberConstructor;
+                default: number;
+            };
+        }>> & Readonly<{}>, {}, {}, {}, {}, {
+            bar: number;
+        }>> | null>>;
+    }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+    link: {
+        readonly __fallthroughAttributes?: true;
+        __VLS_ft: Extract<typeof Child, new (...args: any) => any> | ([never])[0];
+        __VLS_ftOf: 'lvi7vkyhwe1s';
+    };
 };
+declare const _default: typeof __VLS_parts.component & typeof __VLS_parts.link;
+export default _default;
 
 `;
 
@@ -768,13 +757,12 @@ type __VLS_Props = {
     ___triple?: number;
     _single?: boolean;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+declare const _default: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     __typename: string;
     __id: number;
     ___triple: number;
     _single: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -786,34 +774,32 @@ type __VLS_Props = {
     ___triple?: number;
     _single?: boolean;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     __typename: string;
     __id: number;
     ___triple: number;
     _single: boolean;
-}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 25`] = `
-type __VLS_ModelProps = {
-    '__value'?: string;
-};
-declare const __VLS_export: import("vue").DefineComponent<__VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<{
+    __value?: string;
+}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:__value': (value: string) => any;
-}, string, import("vue").PublicProps, Readonly<__VLS_ModelProps> & Readonly<{
+}, string, import("vue").PublicProps, Readonly<{
+    __value?: string;
+}> & Readonly<{
     "onUpdate:__value"?: ((value: string) => any) | undefined;
 }>, {
     __value: string;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -970,10 +956,9 @@ type __VLS_Emit = {
      */
     (e: 'save', id: number): void;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<__VLS_Emit>, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{
+declare const _default: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<__VLS_Emit>, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{
     onSave?: ((id: number) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -983,21 +968,16 @@ type __VLS_Props = {
     title: string;
     onCompleted: () => void;
 };
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     close: () => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{
     onClose?: (() => any) | undefined;
-}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -1035,73 +1015,69 @@ type __VLS_PrettifyLocal<T> = (T extends any ? {
 `;
 
 exports[`content mapper declaration emit: component-meta 31`] = `
-declare const _default: typeof __VLS_export;
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, {}, {}, import("vue").TypeEmitsToOptions<(e: 'save', id: number) => void>>;
 export default _default;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, {}, {}, import("vue").TypeEmitsToOptions<(e: 'save', id: number) => void>>;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 32`] = `
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     length: (...args: any[]) => void;
     save: (...args: any[]) => void;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onLength?: ((...args: any[]) => any) | undefined;
     onSave?: ((...args: any[]) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 33`] = `
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     /** Fired on save. */
     save: (id: number) => boolean;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onSave?: ((id: number) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 34`] = `
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     save: (id: number) => any;
     close: () => any;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onClose?: (() => any) | undefined;
     onSave?: ((id: number) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 35`] = `
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     close: (...args: any[]) => void;
     save: (id: any) => void;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onClose?: ((...args: any[]) => any) | undefined;
     onSave?: ((id: any) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 36`] = `
 import type { SignatureEvents } from './documented-events';
-type __VLS_ModelProps = {
+declare const _default: import("vue").DefineComponent<{
     /** The value. */
     modelValue?: string;
-};
-type __VLS_ModelEmit = {
+}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<SignatureEvents & {
     'update:modelValue': [value: string | undefined];
-};
-declare const __VLS_export: import("vue").DefineComponent<__VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<SignatureEvents & __VLS_ModelEmit>, string, import("vue").PublicProps, Readonly<__VLS_ModelProps> & Readonly<{
+}>, string, import("vue").PublicProps, Readonly<{
+    /** The value. */
+    modelValue?: string;
+}> & Readonly<{
     onBlur?: (() => any) | undefined;
     onChange?: ((value: string) => any) | undefined;
     onInput?: ((...args: [value: string] | [value: number]) => any) | undefined;
@@ -1109,7 +1085,6 @@ declare const __VLS_export: import("vue").DefineComponent<__VLS_ModelProps, {}, 
     onUpdate?: ((value: string) => any) | undefined;
     "onUpdate:modelValue"?: ((value: string | undefined) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -1119,14 +1094,13 @@ type __VLS_Emit = {
     /** Fired on save. */
     (e: 'save'): void;
 };
-declare const __VLS_export: import("vue").DefineVaporComponent<import("vue").ComponentObjectPropsOptions<{
+declare const _default: import("vue").DefineVaporComponent<import("vue").ComponentObjectPropsOptions<{
     [x: string]: unknown;
 }>, string, {}, import("vue").TypeEmitsToOptions<__VLS_Emit>, string, {
     [x: string]: import("vue").VaporSlot;
 }, {}, import("vue").Block, {}, true, import("vue").VaporPublicProps, {
     onSave?: (() => any) | undefined;
 }, {}>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -1139,17 +1113,16 @@ type __VLS_Emit = {
      */
     (e: 'save'): void;
 };
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<__VLS_Emit>, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<__VLS_Emit>, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onSave?: (() => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 39`] = `
 import type { MyEvents } from './my-events';
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<MyEvents>, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<MyEvents>, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onBar?: ((value: {
         arg1: number;
         arg2?: any;
@@ -1159,19 +1132,17 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, im
         foo: string;
     } | undefined) => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 4`] = `
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     value: StringConstructor;
 }>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     value: StringConstructor;
 }>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
 
 `;
 
@@ -1227,9 +1198,7 @@ declare module 'vue' {
         $translate: (key: string) => string;
     }
 }
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {
+declare const _default: import("vue").DefineComponent<{}, {}, {
     counter: number;
 }, {}, {
     /** Resets the counter to zero */
@@ -1237,13 +1206,12 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {
     add: () => void;
     log: () => void;
 }, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 43`] = `
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {
+declare const _default: import("vue").DefineComponent<{}, {}, {
     counter: number;
 }, {}, {
     /** Resets the counter to zero */
@@ -1251,6 +1219,7 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {
     /** Increments the counter by one */
     increment(): void;
 }, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, "increment" | "reset", import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
 
 `;
 
@@ -1263,12 +1232,11 @@ type __VLS_Props = {
 type __VLS_Slots = {
     default: () => VNode[];
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, MyExposed, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<__VLS_Props, MyExposed, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     click: (event: Event) => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{
     onClick?: ((event: Event) => any) | undefined;
 }>, {}, import("vue").SlotsType<__VLS_Slots>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -1290,7 +1258,7 @@ export interface MyExposed {
 `;
 
 exports[`content mapper declaration emit: component-meta 46`] = `
-type __VLS_ModelProps = {
+declare const _default: import("vue").DefineComponent<{
     /**
      * required number modelValue
      */
@@ -1298,25 +1266,37 @@ type __VLS_ModelProps = {
     /**
      * optional boolean foo with default false
      */
-    'foo'?: boolean;
+    foo?: boolean;
     /**
      * optional string bar with lazy and trim modifiers
      */
-    'bar'?: string;
-    'barModifiers'?: Partial<Record<'lazy' | 'trim', true>>;
-};
-declare const __VLS_export: import("vue").DefineComponent<__VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    bar?: string;
+    barModifiers?: Partial<Record<'lazy' | 'trim', true>>;
+}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:modelValue': (value: number) => any;
     'update:foo': (value: boolean) => any;
     'update:bar': (value: string | undefined) => any;
-}, string, import("vue").PublicProps, Readonly<__VLS_ModelProps> & Readonly<{
+}, string, import("vue").PublicProps, Readonly<{
+    /**
+     * required number modelValue
+     */
+    modelValue: number;
+    /**
+     * optional boolean foo with default false
+     */
+    foo?: boolean;
+    /**
+     * optional string bar with lazy and trim modifiers
+     */
+    bar?: string;
+    barModifiers?: Partial<Record<'lazy' | 'trim', true>>;
+}> & Readonly<{
     "onUpdate:bar"?: ((value: string | undefined) => any) | undefined;
     "onUpdate:foo"?: ((value: boolean) => any) | undefined;
     "onUpdate:modelValue"?: ((value: number) => any) | undefined;
 }>, {
     foo: boolean;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -1329,12 +1309,13 @@ type __VLS_Props = {
     method?: number[];
     functionExpression?: number[];
 };
-type __VLS_ModelProps = {
-    'model'?: number[];
-};
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props & __VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<__VLS_Props & {
+    model?: number[];
+}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:model': (value: number[]) => any;
-}, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
+}, string, import("vue").PublicProps, Readonly<__VLS_Props & {
+    model?: number[];
+}> & Readonly<{
     "onUpdate:model"?: ((value: number[]) => any) | undefined;
 }>, {
     expression: number[];
@@ -1344,16 +1325,13 @@ declare const __VLS_export: import("vue").DefineComponent<__VLS_Props & __VLS_Mo
     functionExpression: number[];
     model: number[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 48`] = `
 export declare const name = "x";
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<{
+declare const _default: import("vue").DefineComponent<{
     foo?: number;
     bar?: string;
 } & {
@@ -1371,6 +1349,7 @@ declare const __VLS_export: import("vue").DefineComponent<{
     foo: number;
     modelValue: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+export default _default;
 
 `;
 
@@ -1380,17 +1359,15 @@ type __VLS_Props = {
     bar?: string;
     'foo-bar'?: number[];
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     foo: number;
     'foo-bar': number[];
-}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -1400,13 +1377,12 @@ exports[`content mapper declaration emit: component-meta 5`] = `
  *
  * @since 1.2.0
  */
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     value: StringConstructor;
 }>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
     value: StringConstructor;
 }>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
 
 `;
 
@@ -1414,24 +1390,19 @@ exports[`content mapper declaration emit: component-meta 50`] = `
 type __VLS_Props = {
     text: string;
 };
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     text: string;
-}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 51`] = `
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
         required: true;
@@ -1518,15 +1489,12 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
     numberOrStringProp: string | number;
     arrayProps: unknown[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 52`] = `
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
         required: true;
@@ -1576,6 +1544,7 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
     bar: string;
     xbar: string;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
 
 `;
 
@@ -1583,10 +1552,9 @@ exports[`content mapper declaration emit: component-meta 53`] = `
 type __VLS_Props = {
     label?: string;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+declare const _default: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     label: string;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -1595,10 +1563,9 @@ exports[`content mapper declaration emit: component-meta 54`] = `
 type __VLS_Props = {
     'foo-bar'?: number;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+declare const _default: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     'foo-bar': number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -1611,22 +1578,19 @@ type __VLS_Props = {
     arrow?: number[];
     'foo-bar'?: number;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+declare const _default: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     readonly label: string;
     readonly explicit: string;
     readonly method: number[];
     readonly arrow: number[];
     readonly 'foo-bar': number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 56`] = `
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<{
+declare const _default: import("vue").DefineComponent<{
     label?: string;
     count?: number;
     items?: string[];
@@ -1645,16 +1609,16 @@ declare const __VLS_export: import("vue").DefineComponent<{
     __typename: string;
     ___triple: number;
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+export default _default;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 57`] = `
 import { MyProps } from './my-props';
-declare const __VLS_export: import("vue").DefineComponent<MyProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<MyProps> & Readonly<{}>, {
+declare const _default: import("vue").DefineComponent<MyProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<MyProps> & Readonly<{}>, {
     bar: number;
     baz: string[];
 }, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -1781,14 +1745,12 @@ export {};
 
 exports[`content mapper declaration emit: component-meta 59`] = `
 import type { MySlots } from './my-slots';
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<MySlots>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<MySlots>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -1802,22 +1764,17 @@ type __VLS_Props = {
      */
     value: string;
 };
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 60`] = `
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
     'no-bind'?: (props: {}) => any;
 } & {
     default?: (props: {
@@ -1832,46 +1789,17 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, im
         num: number;
         str: string;
     }) => any;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 61`] = `
-declare const _default: Omit<typeof __VLS_export, never> & {
-    new (...args: any[]): Omit<InstanceType<typeof __VLS_export>, '$slots'> & {
-        $slots: Readonly<__VLS_Slots>;
-    };
-} & {
-    readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-declare const __VLS_Slots: {
-    'no-bind'?: (props: {}) => any;
-} & {
-    default?: (props: {
-        num: number;
-    }) => any;
-} & {
-    'named-slot'?: (props: {
-        str: string;
-    }) => any;
-} & {
-    vbind?: (props: {
-        num: number;
-        str: string;
-    }) => any;
-} & {
-    [name: string]: ((...args: any[]) => any) | undefined;
-};
-type __VLS_Slots = typeof __VLS_Slots;
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+declare const _default: __VLS_helpers<Omit<import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
         required: true;
@@ -1885,15 +1813,50 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
     };
 }>> & Readonly<{
     onBar?: ((_n: number) => any) | undefined;
-}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-type __VLS_Fallthrough = {
+}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, never> & (new (...args: any[]) => Omit<InstanceType<import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    foo: {
+        type: StringConstructor;
+        required: true;
+    };
+}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    bar: (_n: number) => true;
+}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    foo: {
+        type: StringConstructor;
+        required: true;
+    };
+}>> & Readonly<{
+    onBar?: ((_n: number) => any) | undefined;
+}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>>, '$slots'> & {
+    $slots: Readonly<{
+        'no-bind'?: (props: {}) => any;
+    } & {
+        default?: (props: {
+            num: number;
+        }) => any;
+    } & {
+        'named-slot'?: (props: {
+            str: string;
+        }) => any;
+    } & {
+        vbind?: (props: {
+            num: number;
+            str: string;
+        }) => any;
+    } & {
+        [name: string]: ((...args: any[]) => any) | undefined;
+    }>;
+}), {
+    readonly __fallthroughAttributes?: true;
     __VLS_ft: never;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: component-meta 62`] = `
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
     'no-bind'?: (props: {}) => any;
 } & {
     default?: (props: {
@@ -1908,14 +1871,12 @@ declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, im
         num: number;
         str: string;
     }) => any;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -1945,19 +1906,14 @@ export interface MySlots {
 `;
 
 exports[`content mapper declaration emit: component-meta 64`] = `
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
     default?: (props: {}) => any;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -2009,19 +1965,19 @@ type __VLS_Slots = {
         y: string;
     }): unknown;
 };
-type __VLS_ModelProps = {
-    'val'?: string;
-};
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props & __VLS_ModelProps, {
+declare const _default: import("vue").DefineComponent<__VLS_Props & {
+    val?: string;
+}, {
     focus(): void;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     ping: (n: number) => any;
     'update:val': (value: string | undefined) => any;
-}, string, import("vue").PublicProps, Readonly<__VLS_Props & __VLS_ModelProps> & Readonly<{
+}, string, import("vue").PublicProps, Readonly<__VLS_Props & {
+    val?: string;
+}> & Readonly<{
     onPing?: ((n: number) => any) | undefined;
     "onUpdate:val"?: ((value: string | undefined) => any) | undefined;
 }>, {}, import("vue").SlotsType<__VLS_Slots>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -2031,12 +1987,11 @@ type __VLS_Props = {
     msg: string;
     count?: number;
 };
-type __VLS_ModelProps = {
-    'val'?: string;
-};
-declare const __VLS_export: import("vue").DefineVaporComponent<import("vue").ComponentObjectPropsOptions<{
+declare const _default: import("vue").DefineVaporComponent<import("vue").ComponentObjectPropsOptions<{
     [x: string]: unknown;
-}>, string, __VLS_Props & __VLS_ModelProps, {
+}>, string, __VLS_Props & {
+    val?: string;
+}, {
     ping: (n: number) => any;
     'update:val': (value: string | undefined) => any;
 }, string, {
@@ -2048,11 +2003,12 @@ declare const __VLS_export: import("vue").DefineVaporComponent<import("vue").Com
     }) => import('vue').Block) | undefined;
 }, {
     focus(): void;
-}, import("vue").Block, {}, false, import("vue").VaporPublicProps, __VLS_Props & __VLS_ModelProps & {
+}, import("vue").Block, {}, false, import("vue").VaporPublicProps, __VLS_Props & {
+    val?: string;
+} & {
     onPing?: ((n: number) => any) | undefined;
     "onUpdate:val"?: ((value: string | undefined) => any) | undefined;
 }, {}>;
-declare const _default: typeof __VLS_export;
 export default _default;
 
 `;
@@ -2061,8 +2017,7 @@ exports[`content mapper declaration emit: component-meta 7`] = `
 type __VLS_Props = {
     value?: string;
 };
-declare const __VLS_export: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export;
+declare const _default: import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
 export default _default;
 
 `;
@@ -2111,32 +2066,30 @@ exports[`content mapper declaration emit: content-mapper-codegen/dts 1`] = `
 `;
 
 exports[`content mapper declaration emit: content-mapper-codegen/dts 2`] = `
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
 /** The doc comment of the component. */
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: never;
+}>;
 export default _default;
 /** The doc comment of the component. */
-declare const DocComment: typeof __VLS_export & {
+declare const DocComment: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export { DocComment };
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
+}>;
+export { DocComment };
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: content-mapper-codegen/dts 3`] = `
 export declare const x = 1;
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     close: () => any;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onClose?: (() => any) | undefined;
 }>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
 
 `;
 
@@ -2149,10 +2102,7 @@ exports[`content mapper declaration emit: dts/js-script-setup 1`] = `
 `;
 
 exports[`content mapper declaration emit: dts/js-script-setup 2`] = `
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.button) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+declare const _default: __VLS_helpers<import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     label: {
         type: StringConstructor;
         required: true;
@@ -2166,73 +2116,69 @@ declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractP
     };
 }>> & Readonly<{
     onGo?: ((...args: any[]) => any) | undefined;
-}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").ButtonHTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: dts/js-script-setup 3`] = `
-declare var __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.button) => void];
-declare const __VLS_export: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
-    label: {
-        type: StringConstructor;
-        required: true;
+declare const __VLS_parts: {
+    component: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+        label: {
+            type: StringConstructor;
+            required: true;
+        };
+    }>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+        go: (...args: any[]) => void;
+    }, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+        label: {
+            type: StringConstructor;
+            required: true;
+        };
+    }>> & Readonly<{
+        onGo?: ((...args: any[]) => any) | undefined;
+    }>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+    link: {
+        readonly __fallthroughAttributes?: true;
+        __VLS_ft: ([(props: import("vue").ButtonHTMLAttributes & import("vue").ReservedProps) => void])[0];
     };
-}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    go: (...args: any[]) => void;
-}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
-    label: {
-        type: StringConstructor;
-        required: true;
-    };
-}>> & Readonly<{
-    onGo?: ((...args: any[]) => any) | undefined;
-}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-} & typeof __VLS_Fallthrough;
-export default _default;
-declare var __VLS_Fallthrough: {
-    __VLS_ft: (typeof __VLS_FallthroughTarget)[0];
 };
+declare const _default: typeof __VLS_parts.component & typeof __VLS_parts.link;
+export default _default;
 
 `;
 
 exports[`content mapper declaration emit: dts/js-script-setup 4`] = `
 declare const model: import("vue").ModelRef<string, string, string, string>;
-declare var __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-declare const __VLS_export: import("vue").DefineComponent<{
-    modelValue?: typeof model['value'];
-}, {
-    input: Readonly<import("vue").ShallowRef<HTMLInputElement | null, HTMLInputElement | null>>;
-}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    'update:modelValue': (value: string) => any;
-}, string, import("vue").PublicProps, Readonly<{
-    modelValue?: typeof model['value'];
-}> & Readonly<{
-    "onUpdate:modelValue"?: ((value: string) => any) | undefined;
-}>, {
-    modelValue: string;
-}, import("vue").SlotsType<{
-    footer?: (props: {
-        value: string;
-    }) => any;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-} & typeof __VLS_Fallthrough;
-export default _default;
-declare var __VLS_Fallthrough: {
-    __VLS_ft: (typeof __VLS_FallthroughTarget)[0];
+declare const __VLS_parts: {
+    component: import("vue").DefineComponent<{
+        modelValue?: typeof model['value'];
+    }, {
+        input: Readonly<import("vue").ShallowRef<HTMLInputElement | null, HTMLInputElement | null>>;
+    }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+        'update:modelValue': (value: string) => any;
+    }, string, import("vue").PublicProps, Readonly<{
+        modelValue?: typeof model['value'];
+    }> & Readonly<{
+        "onUpdate:modelValue"?: ((value: string) => any) | undefined;
+    }>, {
+        modelValue: string;
+    }, import("vue").SlotsType<{
+        footer?: (props: {
+            value: string;
+        }) => any;
+    }>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+    link: {
+        readonly __fallthroughAttributes?: true;
+        __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+    };
 };
+declare const _default: typeof __VLS_parts.component & typeof __VLS_parts.link;
+export default _default;
 
 `;
 
@@ -2348,20 +2294,16 @@ exports[`content mapper declaration emit: dts/jsx-slots 3`] = `
 type __VLS_Props = {
     msg: string;
 };
-type __VLS_ChildrenProp = __VLS_PropsChildren<__VLS_Slots>;
-declare const __VLS_Slots: {};
-type __VLS_Slots = typeof __VLS_Slots;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_ChildrenProp & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_ChildrenProp & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{
+    $children?: {} | undefined;
+} & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{
+    $children?: {} | undefined;
+} & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
-type __VLS_PropsChildren<S> = {
-    [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? {} : JSX.ElementChildrenAttribute)]?: S;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -2374,45 +2316,38 @@ type __VLS_Slots = {
         msg: string;
     }) => any;
 };
-type __VLS_ChildrenProp = __VLS_PropsChildren<__VLS_Slots>;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_ChildrenProp & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_ChildrenProp & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<__VLS_Slots>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{
+    $children?: __VLS_Slots | undefined;
+} & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{
+    $children?: __VLS_Slots | undefined;
+} & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<__VLS_Slots>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
-export default _default;
-type __VLS_Fallthrough = {
     __VLS_ft: never;
-};
-type __VLS_PropsChildren<S> = {
-    [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? {} : JSX.ElementChildrenAttribute)]?: S;
-};
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: dts/jsx-slots 5`] = `
-type __VLS_ChildrenProp = __VLS_PropsChildren<__VLS_Slots>;
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_Slots: {
-    default?: (props: {}) => any;
-};
-type __VLS_Slots = typeof __VLS_Slots;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_ChildrenProp, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_ChildrenProp> & Readonly<{}>, {}, import("vue").SlotsType<{
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{
+    $children?: {
+        default?: (props: {}) => any;
+    } | undefined;
+}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{
+    $children?: {
+        default?: (props: {}) => any;
+    } | undefined;
+}> & Readonly<{}>, {}, import("vue").SlotsType<{
     default?: (props: {}) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, false, {
     container: HTMLDivElement;
-}, any>;
-declare const _default: typeof __VLS_export & {
+}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
-type __VLS_PropsChildren<S> = {
-    [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? {} : JSX.ElementChildrenAttribute)]?: S;
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -2423,9 +2358,33 @@ type __VLS_Props = {
         label: string;
     }[];
 };
-type __VLS_ChildrenProp = __VLS_PropsChildren<__VLS_Slots>;
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_Slots: {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{
+    $children?: ({
+        header?: (props: {
+            count: number;
+        }) => any;
+    } & {
+        row?: (props: {
+            row: {
+                id: number;
+                label: string;
+            };
+        }) => any;
+    }) | undefined;
+} & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{
+    $children?: ({
+        header?: (props: {
+            count: number;
+        }) => any;
+    } & {
+        row?: (props: {
+            row: {
+                id: number;
+                label: string;
+            };
+        }) => any;
+    }) | undefined;
+} & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{
     header?: (props: {
         count: number;
     }) => any;
@@ -2436,32 +2395,12 @@ declare const __VLS_Slots: {
             label: string;
         };
     }) => any;
-};
-type __VLS_Slots = typeof __VLS_Slots;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<__VLS_ChildrenProp & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_ChildrenProp & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{
-    header?: (props: {
-        count: number;
-    }) => any;
-} & {
-    row?: (props: {
-        row: {
-            id: number;
-            label: string;
-        };
-    }) => any;
-}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
-type __VLS_PropsChildren<S> = {
-    [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? {} : JSX.ElementChildrenAttribute)]?: S;
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -2481,49 +2420,38 @@ interface Emits {
     (e: 'save'): void;
 }
 declare function reset(): void;
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<Props, {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<Props, {
     reset: typeof reset;
 }, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<Emits>, string, import("vue").PublicProps, Readonly<Props> & Readonly<{
     onSave?: (() => any) | undefined;
-}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
-declare const _default: typeof __VLS_export & {
+}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: dts/template-ref-private-types 3`] = `
-declare let __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-type __VLS_FallthroughTarget = typeof __VLS_FallthroughTarget;
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     readonly __fallthroughAttributes?: true;
-} & __VLS_Fallthrough;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
 export default _default;
-type __VLS_Fallthrough = {
-    __VLS_ft: (__VLS_FallthroughTarget)[0];
-};
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
 exports[`content mapper declaration emit: dts/template-ref-private-types 4`] = `
-declare var __VLS_intrinsics: import('vue/jsx-runtime').JSX.IntrinsicElements;
-declare const __VLS_FallthroughTarget: [(props: typeof __VLS_intrinsics.div) => void];
-declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-} & typeof __VLS_Fallthrough;
-export default _default;
-declare var __VLS_Fallthrough: {
-    __VLS_ft: (typeof __VLS_FallthroughTarget)[0];
+declare const __VLS_parts: {
+    component: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+    link: {
+        readonly __fallthroughAttributes?: true;
+        __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+    };
 };
+declare const _default: typeof __VLS_parts.component & typeof __VLS_parts.link;
+export default _default;
 
 `;

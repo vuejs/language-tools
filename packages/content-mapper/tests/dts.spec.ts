@@ -13,20 +13,22 @@ defineDtsEmitTests('dts/jsx-slots', [], emitted => {
 	const text = emitted.get('template-ref.d.vue.ts')!;
 	assert.ok(text.includes('container: HTMLDivElement;'));
 	assert.ok(!text.includes('__VLS_Elements'));
-	// the children prop of `jsxSlots` has a name: without it, the declaration prints the slots that the template gives
-	// at each place that reads the props, besides the template types and `SlotsType`
-	assert.strictEqual(emitted.get('template-slots.d.vue.ts')!.match(/header\?:/g)?.length, 2);
+	// the children prop of `jsxSlots` is declared in the scope of the generated code, where a declaration has no name
+	// for it: it prints the slots that the template gives at each of the two places that read the props, besides
+	// `SlotsType`
+	assert.strictEqual(emitted.get('template-slots.d.vue.ts')!.match(/header\?:/g)?.length, 3);
 });
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
-	// the codegen of a JS component declares only what its `lang="ts"` twin declares; JavaScript has no type alias, so
-	// what the twin declares as a type is a variable there, and what the twin names by an alias of the type of a
-	// variable is that variable there, both referred to by their type
+	// The declaration of a JS component writes the types that the one of its `lang="ts"` twin writes. JavaScript declares
+	// no type at module scope that is not an export, so the alias that the twin intersects the component and its link
+	// with is not for it: its export reads them as the two members of a value.
+	const withoutSpace = (text: string) => text.replace(/\s+/g, '');
 	assert.strictEqual(
-		emitted.get('runtime-props.d.vue.ts')!
-			.replace(/^declare var (__VLS_Fallthrough): /gm, 'type $1 = ')
-			.replace(/\btypeof (__VLS_Fallthrough(?:Target)?)\b/g, '$1')
-			.replace('declare var __VLS_intrinsics:', 'declare let __VLS_intrinsics:'),
-		emitted.get('runtime-props-ts.d.vue.ts')!.replace(/^type (__VLS_\w+) = typeof \1;\n/gm, ''),
+		withoutSpace(emitted.get('runtime-props.d.vue.ts')!).replace(
+			/^declareconst__VLS_parts:\{component:(.*);link:(.*);\};declareconst_default:typeof__VLS_parts\.component&typeof__VLS_parts\.link;/,
+			'declareconst_default:__VLS_helpers<$1,$2>;',
+		),
+		withoutSpace(emitted.get('runtime-props-ts.d.vue.ts')!.replace('type __VLS_helpers<C, F> = C & F;', '')),
 	);
 });
 // #6503: the parent has a template ref to a child whose props and emits are interfaces that the child does not export;

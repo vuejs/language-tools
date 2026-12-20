@@ -745,8 +745,9 @@ test('the source of a v-for being written completes as an expression', async () 
 	assert.ok(!(await labelsAt('"item in"')).includes('mission'));
 });
 
-// TypeScript lists what is in the scope of the user's code: of the generated code, only what a declaration file names,
-// and the global that holds the helpers.
+// TypeScript lists what is in the scope of the user's code: of the generated code, what its one scope gives, which
+// the default export reads in a statement of its own, and what is taken out of the macros of the user's code. The
+// global that holds the helpers is not listed: the alias of its name at module scope has no value.
 test('the script block completes few names of the generated code', async () => {
 	const completion: any = await server.request('textDocument/completion', {
 		textDocument: { uri: vForSource.uri },
@@ -757,15 +758,9 @@ test('the script block completes few names of the generated code', async () => {
 	);
 	assert.ok(labels.includes('defineProps'));
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
-		// the slots that the template passes out, which the type of the export reads: the type of a value, so that a
-		// declaration file writes that type and not the template function (#6503)
-		'__VLS_Slots',
-		'__VLS_export',
-		'__VLS_helpers',
-		'__VLS_intrinsics',
+		'__VLS_handle',
 		// what the unnamed `defineProps` returns
 		'__VLS_props',
-		'__VLS_template',
 	]);
 });
 
@@ -800,7 +795,6 @@ test('a type in the template completes no name that the template function declar
 	);
 	assert.ok(labels.includes('Partial'));
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
-		'__VLS_Fallthrough',
 		'__VLS_FallthroughTarget',
 		'__VLS_PrettifyGlobal',
 		'__VLS_Props',

@@ -8,7 +8,7 @@ import type { TypeScript } from './types.js';
  * prop has one.
  */
 export function findPropDefaults(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
-	return findVariable(ts, getSetupStatements(ts, sourceFile), isNamed(ts, '__VLS_propDefaults'))?.name;
+	return findVariable(ts, getGeneratedStatements(ts, sourceFile), isNamed(ts, '__VLS_propDefaults'))?.name;
 }
 
 /** What declares the events in the `defineEmits` of a Vue file: its type argument, otherwise its options. */
@@ -36,18 +36,58 @@ export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): No
 }
 
 /**
- * The statements that the content mapper generates for the code of script setup: at the top level of the generated
- * code, or in the setup function of a component that is generic or has a `<script>` too.
+ * The statements of the code of script setup in the code that the content mapper generates: at the top level, or in
+ * the setup function of a component that is generic or has a `<script>` too.
  */
 function getSetupStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
-	let setup = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_setup'))?.initializer;
-	// `(async () => {})()`
-	while (setup && (ts.isCallExpression(setup) || ts.isParenthesizedExpression(setup))) {
-		setup = setup.expression;
+	return getBodyStatements(ts, getSetupFunction(ts, sourceFile)) ?? sourceFile.statements;
+}
+
+/**
+ * The statements that the content mapper generates for a script setup component, after the code of the user: in a
+ * scope of their own, which is a function after that code, or the function that the setup function of a component with
+ * a `<script>` too returns; in the setup function of a generic component.
+ */
+function getGeneratedStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
+	const setup = getSetupFunction(ts, sourceFile);
+	const setupStatements = getBodyStatements(ts, setup);
+	if (!setupStatements) {
+		// `const __VLS_handle = (() => {})()`
+		const scope = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_handle'))?.initializer;
+		return getBodyStatements(ts, scope && getCallee(ts, scope)) ?? sourceFile.statements;
 	}
-	return setup && ts.isArrowFunction(setup) && ts.isBlock(setup.body)
-		? setup.body.statements
-		: sourceFile.statements;
+	const last = setupStatements.at(-1);
+	// `return async () => {}`
+	return last && ts.isReturnStatement(last) && getBodyStatements(ts, last.expression) || setupStatements;
+}
+
+/** The setup function of a component that is generic or has a `<script>` too. */
+function getSetupFunction(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
+	// `const __VLS_setup = async () => {}`
+	const generic = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_setup'))?.initializer;
+	if (generic) {
+		return generic;
+	}
+	// `const __VLS_handle = __VLS_helpers.setupScope(…, async () => {})`
+	const scope = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_handle'))?.initializer;
+	if (
+		scope && ts.isCallExpression(scope) && ts.isPropertyAccessExpression(scope.expression)
+		&& scope.expression.name.text === 'setupScope'
+	) {
+		return scope.arguments.at(-1);
+	}
+}
+
+/** The function that the call `node` calls, without its parentheses. */
+function getCallee(ts: TypeScript, node: Node): Node {
+	while (ts.isCallExpression(node) || ts.isParenthesizedExpression(node)) {
+		node = node.expression;
+	}
+	return node;
+}
+
+function getBodyStatements(ts: TypeScript, node: Node | undefined): readonly Statement[] | undefined {
+	return node && ts.isArrowFunction(node) && ts.isBlock(node.body) ? node.body.statements : undefined;
 }
 
 function isNamed(ts: TypeScript, name: string) {

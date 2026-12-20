@@ -2,6 +2,7 @@ import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { completionFeatures, navigationFeatures } from '../../mappings/features.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { asType, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
@@ -115,7 +116,7 @@ function rewriteUseTemplateRef(
 			placeholder: asType('any', scriptLang),
 		});
 		const refType = name
-			? [typeAliasRef(templateRefs, scriptLang), `[`, name, `]`]
+			? [`(typeof ${names.handle}.${templateRefs})[`, name, `]`]
 			: [`unknown`];
 		const shallowRef = `Readonly<import('${lib}').ShallowRef<`;
 		if (isTsLang(scriptLang)) {

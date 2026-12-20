@@ -49,17 +49,26 @@ export interface TemplateTypeDeclaration {
 export function* generateTemplate(
 	options: ScriptCodegenOptions,
 	selfType?: string,
+	assetsOptions: readonly AssetsOption[] = getAssetsOptions(options),
+	assetsDeclared = false,
 ): Generator<TsCode> {
 	// The options that the syntax tree of `<script>` does not show are read from the type of the component, which every
 	// default export that may set them gives as `selfType`.
 	const unlistedFrom = options.unlistedOptions ? selfType : undefined;
 	const { scriptLang } = options;
-	// In the scope of the user's code, where TypeScript lists them in a completion, only what is read there or has to
-	// be there: a generic component reads the props of its emits, a declaration file names the types of the native
-	// elements, and the options may `await`.
+	// Outside of the template function only what is read there or has to be there: what the setup of a generic
+	// component returns reads the props of its emits, a declaration file names the types of the native elements, and
+	// the options may `await`.
 	yield* generateEmitProps(options);
-	const componentsOption = yield* generateAssetsOption(options, 'components', names.componentsOption);
-	const directivesOption = yield* generateAssetsOption(options, 'directives', names.directivesOption);
+	if (!assetsDeclared) {
+		for (const { name, code } of assetsOptions) {
+			yield `const ${name} = `;
+			yield* code;
+			yield endOfLine;
+		}
+	}
+	const componentsOption = getAssetsOptionType(assetsOptions, 'components');
+	const directivesOption = getAssetsOptionType(assetsOptions, 'directives');
 	yield* generateIntrinsics(options);
 	yield `void ${names.intrinsics}${endOfLine}`;
 
@@ -232,20 +241,41 @@ function* generateEmitProps(options: ScriptCodegenOptions): Generator<TsCode> {
 	}
 }
 
-/** A copy of the `option` of the component of `<script>` as `name`; returns its type, if there is one. */
-function* generateAssetsOption(
-	{ script, scriptRanges }: ScriptCodegenOptions,
-	option: 'components' | 'directives',
-	name: string,
-): Generator<TsCode, string | undefined> {
-	const range = scriptRanges?.exportDefault?.options?.[option];
-	if (!script || !range) {
-		return;
+/** A copy of an option of the component of `<script>` that registers components or directives, and its name. */
+export interface AssetsOption {
+	option: 'components' | 'directives';
+	name: string;
+	code: TsCode[];
+}
+
+/**
+ * The copies of the `components` and `directives` options of the component of `<script>`, which the template reads
+ * the types of. They are code of the user, which may `await`: the template declares them where it is in a function that
+ * may, and they are arguments of the scope of the generated code where that is at module scope.
+ */
+export function getAssetsOptions({ script, scriptRanges }: ScriptCodegenOptions): AssetsOption[] {
+	const assets: AssetsOption[] = [];
+	for (
+		const [option, name] of [
+			['components', names.componentsOption],
+			['directives', names.directivesOption],
+		] as const
+	) {
+		const range = scriptRanges?.exportDefault?.options?.[option];
+		if (script && range) {
+			assets.push({
+				option,
+				name,
+				code: [...generateSfcBlockSection(script, range.start, range.end, { features: navigationFeatures }, true)],
+			});
+		}
 	}
-	yield `const ${name} = `;
-	yield* generateSfcBlockSection(script, range.start, range.end, { features: navigationFeatures }, true);
-	yield endOfLine;
-	return `typeof ${name}`;
+	return assets;
+}
+
+function getAssetsOptionType(assets: readonly AssetsOption[], option: AssetsOption['option']) {
+	const asset = assets.find(asset => asset.option === option);
+	return asset && `typeof ${asset.name}`;
 }
 
 function* generateTemplateCtx(

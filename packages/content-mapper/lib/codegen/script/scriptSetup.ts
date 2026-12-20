@@ -196,6 +196,17 @@ export function* generateGeneric(
 
 	yield* body;
 
+	// What the code of the user reads of the template, as the scope of the generated code of a component that is not
+	// generic gives it: one form for the code that a plugin writes into the code of the user.
+	const handleMembers = [
+		...options.slots.templateTypes.map(({ name }) => `${name}: ${name}`),
+		...options.dollarVars.size ? [`${names.dollars}: typeof ${names.dollars}`] : [],
+	];
+	if (handleMembers.length) {
+		yield `const ${names.handle} = null! as { ${handleMembers.join(`; `)} }${endOfLine}`;
+		yield `void ${names.handle}${endOfLine}`;
+	}
+
 	const propTypes = getPublicPropTypes(options);
 	const emitTypes = getComponentEmits(options).functions;
 	const { vueCompilerOptions, scriptLang } = options;
@@ -326,9 +337,22 @@ export function* generateSetupFunction(
 	scriptSetupRanges: ScriptSetupRanges,
 	copies: ScriptSetupCopies,
 	body: Iterable<TsCode>,
-	output?: Iterable<TsCode>,
 ): Generator<TsCode> {
 	yield* copies.generateBody();
+	yield* generateSetupDeclarations(options, ctx, scriptSetupRanges, body);
+}
+
+/**
+ * What the generated code declares for `<script setup>`, after the code of the user: the code of the slots of setup,
+ * `body`, which is the template, and, with `output`, the component, which `output` declares or returns.
+ */
+export function* generateSetupDeclarations(
+	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
+	scriptSetupRanges: ScriptSetupRanges,
+	body: Iterable<TsCode>,
+	output?: Iterable<TsCode>,
+): Generator<TsCode> {
 	// what `defineProps` and `defineEmits` return is read by the component, whichever plugins declare them
 	const macroResults = [scriptSetupRanges.defineProps?.name, scriptSetupRanges.defineEmits?.name]
 		.filter((name): name is string => !!name && identifierRE.test(name));
@@ -431,7 +455,7 @@ function addTransforms(
 			...inferTemplateDollarSlots ? scriptSetupRanges.useSlots.map(call => [call, '$slots'] as const) : [],
 		]
 	) {
-		const type = `typeof ${names.dollars}.${name}`;
+		const type = `typeof ${names.handle}.${names.dollars}.${name}`;
 		writer.insertBefore(callExp.start, isTs ? `(` : `/** @type {${type}} */ (`);
 		writer.insertAfter(callExp.end, isTs ? ` as ${type})` : `)`);
 	}

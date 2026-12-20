@@ -20,6 +20,16 @@ declare global {
 			: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
 		function vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
 		function nonNull<T>(value: T): NonNullable<T>;
+		// The scope of the generated code of a component with `<script>` and `<script setup>`: what the function that
+		// the setup function returns gives. That function takes the component of `<script>`, and the copy of it that
+		// the template reads, as parameters, so that the code of setup is in the scope of no name of the generated code.
+		function setupScope<R>(setup: () => Promise<() => Promise<R>>): R;
+		function setupScope<S, R>(self: S, setup: () => Promise<(self: S) => Promise<R>>): R;
+		function setupScope<S, I, R>(
+			self: S,
+			internal: I,
+			setup: () => Promise<(self: S, internal: I) => Promise<R>>,
+		): R;
 		// What `v-model.number` writes back: Vue passes the value through `looseToNumber` from `@vue/shared`
 		// (`parseFloat`, or the value itself when that gives `NaN`). A number or a numeric string gives a number; any
 		// other value may stay as it is (`''`, `'abc'`), or parse (`'12px'`, `[3]`).

@@ -35,7 +35,8 @@ export function* generateComponent(
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<TsCode> {
 	const isVapor = isVaporComponent(options);
-	yield `(await import('${options.vueCompilerOptions.lib}')).${
+	// by its type, as the scope of the generated code is no place for an `await`
+	yield `(${asType(`typeof import('${options.vueCompilerOptions.lib}')`, options.scriptLang)}).${
 		isVapor ? `defineVaporComponent` : `defineComponent`
 	}({${newLine}`;
 
