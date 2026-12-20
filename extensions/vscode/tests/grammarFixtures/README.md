@@ -142,12 +142,12 @@ a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws mar
 Measured on the generated grammars (`vue.tmLanguage.json` and the two injection grammars `vue.directives` /
 `vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 291 rules
 that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the `.vue` fixtures
-enter **283**, and 842 of the 843 numbered capture groups of those rules match text (the one left is the `/` of an end
-tag of a void element, `</br>`, which is not valid Vue). The 8 other rules are the one-line body of a
-block in a language the test has no grammar for (`json5`, `yaml`, `toml`, `graphql`, `stylus`, `postcss`, `sass`), and
-of a custom block without `lang` (its language, `text`, is no grammar): VS Code skips a rule whose only pattern is an
-`include` it cannot resolve. The fixtures hold those shapes; with stand-in grammars for the seven languages their
-rules are entered.
+enter **284**, and 842 of the 843 numbered capture groups of those rules match text (the one left is the `/` of an end
+tag of a void element, `</br>`, which is not valid Vue). The 7 other rules are the one-line body of a
+block in a language the test has no grammar for (`json5`, `toml`, `graphql`, `stylus`, `postcss`, `sass`), and of a
+custom block without `lang` (its language, `text`, is no grammar): VS Code skips a rule whose only pattern is an
+`include` it cannot resolve. The fixtures hold those shapes; with stand-in grammars for the six languages their rules
+are entered.
 
 ### Not in the count
 
