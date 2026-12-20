@@ -50,8 +50,9 @@ export function* forEachPropStyleScopedClassReference(
 		&& prop.exp
 		&& templateScope.classBindings.has(prop)
 	) {
-		const startOffset = prop.exp.loc.start.offset - 1;
-		const ast = templateScope.classBindings.get(prop)!;
+		const { ast, offsets } = templateScope.classBindings.get(prop)!;
+		// the offset in the source of an offset in the code of `ast`, which is in parentheses
+		const toSource = (offset: number) => offsets.toSource(offset - 1);
 		const literals: (ts.StringLiteral | ts.NoSubstitutionTemplateLiteral)[] = [];
 
 		for (const node of forEachNode(ast)) {
@@ -75,9 +76,9 @@ export function* forEachPropStyleScopedClassReference(
 		}
 
 		for (const literal of literals) {
-			const start = literal.end - literal.text.length - 1 + startOffset;
+			const start = literal.end - literal.text.length - 1;
 			for (const [className, offset] of forEachClassName(literal.text)) {
-				yield [className, start + offset, start + offset, undefined];
+				yield [className, toSource(start + offset), toSource(start + offset), undefined];
 			}
 		}
 
@@ -100,7 +101,7 @@ export function* forEachPropStyleScopedClassReference(
 					const { name } = property;
 					if (ts.isIdentifier(name)) {
 						const text = getNodeText(name, ast);
-						const offset = name.end - text.length + startOffset;
+						const offset = toSource(name.end - text.length);
 						yield [text, offset, offset, undefined];
 					}
 					else if (ts.isStringLiteral(name)) {
@@ -115,7 +116,7 @@ export function* forEachPropStyleScopedClassReference(
 				}
 				else if (ts.isShorthandPropertyAssignment(property)) {
 					const text = getNodeText(property.name, ast);
-					const offset = property.name.end - text.length + startOffset;
+					const offset = toSource(property.name.end - text.length);
 					// the name is also the value, which maps to it
 					yield [text, offset, offset, SpanMapKind.Atom];
 				}

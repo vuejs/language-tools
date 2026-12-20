@@ -37,7 +37,14 @@ export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, temp
 		end++;
 	}
 
-	return [template.slice(start, end), start] as const;
+	// the code is the expression as the compiler decodes it, with the blanks around it; the range of an expression of
+	// blanks ends before it starts
+	const { content, loc } = node.content as CompilerDOM.SimpleExpressionNode;
+	return [
+		template.slice(start, loc.start.offset) + content
+		+ template.slice(Math.max(loc.start.offset, loc.end.offset), end),
+		start,
+	] as const;
 }
 
 export function isCompoundExpression(ts: TypeScript, ast: ts.SourceFile) {

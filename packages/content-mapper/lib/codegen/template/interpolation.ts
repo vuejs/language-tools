@@ -1,10 +1,11 @@
 import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
 import { completionFeatures } from '../../mappings/features.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
+import { DecodedOffsets } from '../../template/characterReferences.js';
 import type { TemplateReference } from '../../template/templateScope.js';
 import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
-import { Boundary, mapped, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
+import { Boundary, mapped, type MappedPiece, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
 import { asType, getRefBrandArgument, isTsLang } from '../writers/index.js';
 import type { TemplateCodegenContext } from './context.js';
 
@@ -12,6 +13,9 @@ import type { TemplateCodegenContext } from './context.js';
  * The code of the expression `code` at `start` of `block`: a rewrite of `code` that replaces its references with their
  * accesses. The ranges of `omit` (offsets in `code`, sorted and disjoint) generate no code; the references inside them
  * are skipped. The code out of references in the ranges of `noRename` (sorted and disjoint too) takes no rename.
+ *
+ * `code` is the expression as the template compiler reads it, the source text with its character references decoded:
+ * a decoded reference maps to the reference as a whole, the code around it to its own place.
  */
 export function* generateInterpolation(
 	options: IdentifierOptions,
@@ -36,6 +40,11 @@ export function* generateInterpolation(
 	};
 
 	const { references, hasError, repair, missingNames } = ctx.getExpression(block, start, code);
+	const offsets = new DecodedOffsets(block.content, start, code);
+	const toSource = (offset: number) => offsets.toSource(offset);
+	/** The code from `from` to `end`, mapped by `data`. */
+	const mapCode = <Data extends TsCodeData>(from: number, end: number, data: Data) =>
+		mapDecoded(offsets, code, block, from, end, data);
 	const expression = { content: code };
 	const rewrite = createSourceRewrite<Source, { data: TsCodeData }>(expression);
 	for (const [omitStart, omitEnd] of omit) {
@@ -50,7 +59,7 @@ export function* generateInterpolation(
 		const { name, offset, end, isShorthand, local, member } = reference;
 		const omitted = omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd);
 		if (member && !omitted) {
-			ctx.setMemberFeatures(block, start + offset, memberFeatures);
+			ctx.setMemberFeatures(block, toSource(offset), memberFeatures);
 		}
 		// the code is as written where a statement, an argument or an array element may go on
 		if (local && (!member || !name)) {
@@ -69,31 +78,30 @@ export function* generateInterpolation(
 		const nameStart = end - name.length;
 		// a missing name and the blanks before it have nothing to show or go to, only the completion of the name being
 		// typed, which its member in the block scope gives first
-		const nameCode = mapped(name, block, start + nameStart, name ? identifierFeatures : memberFeatures);
-		if (!name) {
-			ctx.missingNames.set(nameCode, [0]);
-		}
 		const nameCodes = [
-			...offset < nameStart
-				? [mapped(code.slice(offset, nameStart), block, start + offset, memberFeatures)]
-				: [],
-			nameCode,
+			...mapCode(offset, nameStart, memberFeatures),
+			...mapCode(nameStart, end, name ? identifierFeatures : memberFeatures),
 		];
+		if (!name) {
+			const nameCode = mapped(``, block, toSource(nameStart), memberFeatures);
+			ctx.missingNames.set(nameCode, [0]);
+			nameCodes.push(nameCode);
+		}
 		if (local || (isShorthand && options.setupConsts.has(name))) {
 			replaceReference(offset, end, nameCodes);
 			continue;
 		}
 		const marker = isShorthand ? { ...identifierFeatures, kind: SpanMapKind.Atom } : identifierFeatures;
 
-		const codes: TsPiece[] = isShorthand ? [accessEdge, mapped(name, block, start + offset, marker), `: `] : [];
+		const codes: TsPiece[] = isShorthand ? [accessEdge, ...mapCode(offset, end, marker), `: `] : [];
 		codes.push(...generateIdentifier(
 			options,
 			ctx,
-			isShorthand ? [mapped(name, block, start + offset, marker)] : nameCodes,
+			isShorthand ? mapCode(offset, end, marker) : nameCodes,
 			reference,
 			block,
-			start + offset,
-			start + end,
+			toSource(offset),
+			toSource(end),
 		));
 		replaceReference(offset, end, codes);
 	}
@@ -103,13 +111,16 @@ export function* generateInterpolation(
 			pieces.push(piece as TsPiece);
 			return;
 		}
-		const kept = mapped(code.slice(piece.start, piece.end), block, start + piece.start, piece.data as VueCodeMarker);
-		// a name missing after the code of the piece, like the name of a member after its `.`
-		const missing = missingNames?.filter(offset => piece.start < offset && offset <= piece.end);
-		if (missing?.length) {
-			ctx.missingNames.set(kept, missing.map(offset => offset - piece.start));
+		for (const kept of mapCode(piece.start, piece.end, piece.data as VueCodeMarker)) {
+			// a name missing after the code of the piece, like the name of a member after its `.`
+			const keptStart = offsets.toCode(kept.start);
+			const keptEnd = keptStart + kept.text.length;
+			const missing = missingNames?.filter(offset => keptStart < offset && offset <= keptEnd);
+			if (missing?.length) {
+				ctx.missingNames.set(kept, missing.map(offset => offset - keptStart));
+			}
+			pieces.push(kept);
 		}
-		pieces.push(kept);
 	};
 	// the kept code renders by views, which give the features of its ranges
 	const noRenameFeatures: VueCodeMarker = { ...features, features: features.features & ~SpanMapFeature.Rename };
@@ -132,7 +143,7 @@ export function* generateInterpolation(
 	if (repair) {
 		// what closes the code maps to its end with the suffix, as a whole: TypeScript reports a name missing at the end at
 		// its first char, which is a token then
-		const end = start + code.length;
+		const end = toSource(code.length);
 		const text = repair.closers.map(closer => closer === `:` ? `: (${asType(`never`, options.scriptLang)})` : closer)
 			.join(``) + suffix;
 		if (text) {
@@ -144,7 +155,7 @@ export function* generateInterpolation(
 			const { text, errorOffset, at } = repair.report;
 			ctx.syntaxReports.push(
 				text.slice(0, errorOffset),
-				{ source: block, start: start + at, end: start + at, data: { features: 0 }, text: text.slice(errorOffset) },
+				{ source: block, start: toSource(at), end: toSource(at), data: { features: 0 }, text: text.slice(errorOffset) },
 				`\n`,
 			);
 		}
@@ -152,7 +163,7 @@ export function* generateInterpolation(
 	else if (hasError) {
 		// TypeScript reports what an expression that does not parse misses at the code after it, which the expression
 		// may also take as its own, like `foo(` the `)` of the suffix: that code maps to the end of the expression.
-		const end = start + code.length;
+		const end = toSource(code.length);
 		if (suffix) {
 			yield { source: block, start: end, end, data: { features: 0 }, text: suffix };
 		}
@@ -173,6 +184,45 @@ export function* generateInterpolation(
 			rewrite.writer(0).insertBefore(Math.min(from, code.length), codes);
 		}
 	}
+}
+
+/**
+ * The code from `from` to `end` of the decoded `code` of an expression, mapped by `data`: the text between the
+ * character references maps char by char, each decoded reference to the reference as a whole.
+ */
+function mapDecoded<Data extends TsCodeData>(
+	offsets: DecodedOffsets,
+	code: string,
+	block: IRBlock,
+	from: number,
+	end: number,
+	data: Data,
+): MappedPiece<Data>[] {
+	const pieces: MappedPiece<Data>[] = [];
+	for (const reference of offsets.references) {
+		if (reference.end <= from) {
+			continue;
+		}
+		if (reference.start >= end) {
+			break;
+		}
+		if (from < reference.start) {
+			pieces.push(mapped(code.slice(from, reference.start), block, offsets.toSource(from), data));
+		}
+		const sourceStart = offsets.toSource(reference.start);
+		pieces.push({
+			source: block,
+			start: sourceStart,
+			end: sourceStart + reference.sourceLength,
+			data,
+			text: code.slice(Math.max(from, reference.start), Math.min(end, reference.end)),
+		});
+		from = Math.min(end, reference.end);
+	}
+	if (from < end) {
+		pieces.push(mapped(code.slice(from, end), block, offsets.toSource(from), data));
+	}
+	return pieces;
 }
 
 interface IdentifierOptions {

@@ -91,7 +91,7 @@ export function* generateElementProps(
 						ctx,
 						options.template,
 						{ features: scriptFeatures },
-						prop.exp.loc.source,
+						prop.exp.content,
 						prop.exp.loc.start.offset,
 						`() => {`,
 						`}`,
@@ -108,7 +108,7 @@ export function* generateElementProps(
 						ctx,
 						options.template,
 						{ features: scriptFeatures },
-						prop.exp.loc.source,
+						prop.exp.content,
 						prop.exp.loc.start.offset,
 						`(`,
 						`)`,
@@ -315,7 +315,7 @@ export function* generateElementProps(
 						ctx,
 						options.template,
 						{ features: scriptFeatures },
-						prop.exp.loc.source,
+						prop.exp.content,
 						prop.exp.loc.start.offset,
 						`(`,
 						`)`,
@@ -394,12 +394,12 @@ export function* generatePropExp(
 			ctx,
 			options.template,
 			{ features: scriptFeatures },
-			exp.loc.source,
+			exp.content,
 			exp.loc.start.offset,
 			`(`,
 			`)`,
 			[],
-			getClassNameRanges(options, prop, exp.loc.start.offset),
+			getClassNameRanges(options, prop),
 		);
 	}
 	else {
@@ -589,16 +589,19 @@ function getPropsCodeFeatures(): VueCodeMarker {
 }
 
 /**
- * The ranges, at offsets of the expression at `start`, of the class names of a `:class` binding and the chars that
+ * The ranges, at offsets of the code of the expression, of the class names of a `:class` binding and the chars that
  * share their offsets. A class name there is a CSS class, not code to rename: the expression copy takes no rename, so
  * that a rename starts at the reference to the class.
  */
 function getClassNameRanges(
 	options: TemplateCodegenOptions,
 	prop: CompilerDOM.DirectiveNode,
-	start: number,
 ): (readonly [number, number])[] {
+	const offsets = options.templateScope.classBindings.get(prop)?.offsets;
+	if (!offsets) {
+		return [];
+	}
 	return [...forEachPropStyleScopedClassReference(options.typescript, options.templateScope, prop)]
-		.map(([className, offset]) => [offset - 1 - start, offset + className.length + 1 - start] as const)
+		.map(([className, offset]) => [offsets.toCode(offset) - 1, offsets.toCode(offset + className.length) + 1] as const)
 		.sort((a, b) => a[0] - b[0]);
 }

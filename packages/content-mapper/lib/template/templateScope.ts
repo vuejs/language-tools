@@ -12,6 +12,7 @@ import {
 	isLiteralWhitelisted,
 	shouldIdentifierSkipped,
 } from './bindingReferences.js';
+import { DecodedOffsets } from './characterReferences.js';
 import {
 	getComponentIsBinding,
 	getDynamicArgExpression,
@@ -100,6 +101,12 @@ export interface SlotParameters {
 	start: number;
 	/** The range in `code` of the type annotation of each parameter, if it has one. */
 	types: ([start: number, end: number] | undefined)[];
+}
+
+/** A `:class` binding: the syntax tree of its code in parentheses, and the offsets of the code in the source. */
+export interface ClassBinding {
+	ast: ts.SourceFile;
+	offsets: DecodedOffsets;
 }
 
 export type TemplateExpressions = ReadonlyMap<IRBlock, ReadonlyMap<number, TemplateExpression>>;
@@ -256,7 +263,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	const handlerForms = new Map<CompilerDOM.DirectiveNode, HandlerForm>();
 	const vForAliases = new Map<CompilerDOM.ForNode, VForAliases>();
 	const slotParameters = new Map<CompilerDOM.DirectiveNode, SlotParameters>();
-	const classBindings = new Map<CompilerDOM.DirectiveNode, ts.SourceFile>();
+	const classBindings = new Map<CompilerDOM.DirectiveNode, ClassBinding>();
 
 	let listed: ListedText[] = [];
 	const relists: (() => void)[] = [];
@@ -362,7 +369,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		/** The parameters of the slots by their `v-slot`, unless their code does not parse as parameters. */
 		slotParameters: slotParameters as ReadonlyMap<CompilerDOM.DirectiveNode, SlotParameters>,
 		/** The syntax trees of the `:class` bindings, each in parentheses, except those of an identifier. */
-		classBindings: classBindings as ReadonlyMap<CompilerDOM.DirectiveNode, ts.SourceFile>,
+		classBindings: classBindings as ReadonlyMap<CompilerDOM.DirectiveNode, ClassBinding>,
 	};
 
 	function list(block: IRBlock, text: string) {
@@ -476,6 +483,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const references: TemplateReference[] = [];
 		const expression: TemplateExpression = { code, references, hasError: false };
 		addExpression(block, start, expression);
+		// the code is the source text with its character references decoded
+		const offsets = new DecodedOffsets(block.content, start, code);
+		const toSource = (offset: number) => offsets.toSource(offset);
+		const sourceText = (offset: number, end: number) => block.content.slice(toSource(offset), toSource(end));
 		if (!item) {
 			const local = shouldIdentifierSkipped(ctx, code);
 			references.push({
@@ -486,7 +497,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				inTypeQuery: false,
 				isNewOperand: false,
 				local,
-				member: record(block, code, start),
+				member: record(block, code, start, sourceText(0, code.length)),
 			});
 			if (isHandler) {
 				references[0]!.statementStart = 'handler';
@@ -521,10 +532,10 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			record(
 				block,
 				'',
-				start + offset,
-				code.slice(offset, end),
+				toSource(offset),
+				sourceText(offset, end),
 				getBlankOffsets(ts, ast.text, offset + prefix.length, end + prefix.length)
-					.map(blank => start + blank - prefix.length),
+					.map(blank => toSource(blank - prefix.length)),
 			);
 		let operands: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
@@ -568,7 +579,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				inTypeQuery,
 				isNewOperand,
 				local: skipped,
-				member: name ? record(block, name, start + offset) : recordMissing(offset, end),
+				member: name ? record(block, name, toSource(offset), sourceText(offset, end)) : recordMissing(offset, end),
 			});
 			addExpressionLocals(references.at(-1)!, depth);
 			const statementStart = getStatementStart(ts, id, isHandler);
@@ -581,7 +592,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			if (!skipped) {
 				if (!isEndTag) {
 					operands ??= collectOperands(ts, ast);
-					visitContextAccess(block, name, start + offset, operands.has(id));
+					visitContextAccess(block, name, toSource(offset), operands.has(id));
 				}
 				visitNarrowing(name, isNarrowing || inTypeQuery);
 				if (name === '$slots' && block === ir.template && !isEndTag) {
@@ -614,12 +625,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			expression.missingNames = missingNames.map(node => node.pos - prefix.length);
 		}
 		if (slotsIds.length) {
-			visitSlotsReads(ast, slotsIds, start - prefix.length);
+			visitSlotsReads(ast, slotsIds, offset => toSource(offset - prefix.length));
 		}
 	}
 
 	/** Each read of `$slots` by a static name is a slot of the component; any other use leaves its slots unlisted. */
-	function visitSlotsReads(ast: ts.SourceFile, ids: ts.Identifier[], offset: number) {
+	/** `toSource`: the offset in the source of an offset in the code of `ast`. */
+	function visitSlotsReads(ast: ts.SourceFile, ids: ts.Identifier[], toSource: (offset: number) => number) {
 		const unread = new Set(ids);
 		const visit = (node: ts.Node) => {
 			if (
@@ -634,7 +646,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					const keyText = getNodeText(key, ast);
 					slotReads.push({
 						name: keyText.slice(quote, keyText.length - quote),
-						offset: offset + getStartEnd(key, ast).start + quote,
+						offset: toSource(getStartEnd(key, ast).start + quote),
 					});
 				}
 			}
@@ -858,9 +870,15 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			&& prop.arg.content === 'class'
 		) {
-			const item = listExpression(template, prop.exp.content, `(`, `)`);
+			const { content, loc } = prop.exp;
+			const item = listExpression(template, content, `(`, `)`);
 			if (item) {
-				reads.push(() => classBindings.set(prop, item.ast!));
+				reads.push(() =>
+					classBindings.set(prop, {
+						ast: item.ast!,
+						offsets: new DecodedOffsets(template.content, loc.start.offset, content),
+					})
+				);
 			}
 		}
 	}
@@ -1047,11 +1065,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				) {
 					failedExpressions.push(
 						() => visitInterpolation(template, `[${getDynamicArgExpression(arg)}]`, arg.loc.start.offset, `(`, `)`),
-						() => visitInterpolation(template, exp.loc.source, exp.loc.start.offset, `() => {`, `}`),
+						() => visitInterpolation(template, exp.content, exp.loc.start.offset, `() => {`, `}`),
 					);
 				}
 				else if (!arg && exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-					failedExpressions.push(() => visitInterpolation(template, exp.loc.source, exp.loc.start.offset, `(`, `)`));
+					failedExpressions.push(() => visitInterpolation(template, exp.content, exp.loc.start.offset, `(`, `)`));
 				}
 			}
 		}
@@ -1094,7 +1112,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			) {
 				if (prop.exp.loc.source === '$attrs') {
 					const exp = prop.exp;
-					failedExpressions.push(() => visitInterpolation(template, exp.loc.source, exp.loc.start.offset, `(`, `)`));
+					failedExpressions.push(() => visitInterpolation(template, exp.content, exp.loc.start.offset, `(`, `)`));
 				}
 				else {
 					visitPropExp(template, prop, prop.exp);
@@ -1118,7 +1136,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			return;
 		}
 		if (prop.arg?.loc.start.offset !== prop.exp?.loc.start.offset) {
-			visitInterpolation(template, exp.loc.source, exp.loc.start.offset, `(`, `)`);
+			visitInterpolation(template, exp.content, exp.loc.start.offset, `(`, `)`);
 		}
 		else {
 			const propVariableName = camelize(exp.loc.source);
