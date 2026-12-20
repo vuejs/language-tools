@@ -125,14 +125,17 @@ The mdx injection has no fixtures: see "Not in the count".
 | `host-html/style-attribute.html` | `style` and `:style` in each quote form | new |
 | `host-html/template-element.html` | a `<template id>` element in HTML with directives and `{{ }}` | new |
 | `host-html/script-and-style.html` | `<script>`, `<script type="text/x-template">` and `<style>` bodies keep their own grammar or draw as Vue HTML | new |
+| `host-html/interpolation-in-script-and-style.html` | `{{ }}` in a `<script>` and a `<style>` body is their code, not an interpolation; in an x-template body and in an element it is one | new |
 | `host-markdown/fence-vue.md` | a `vue` fenced block: template, `<script setup lang="ts">`, `<style scoped>`; `{{ }}` after the fence is text | new |
 | `host-markdown/fence-vue-blocks.md` | a `vue` fence with `<script>`, `<style lang="scss">`, a custom block | new |
 | `host-markdown/fence-vue-pug.md` | a `vue` fence with `<template lang="pug">` | new |
 | `host-markdown/fence-vue-info-string.md` | `~~~vue`, ```` ```vue{2} ````, a fence inside a list item | new |
 | `host-markdown/not-vue.md` | `{{ }}` in inline code, a `js` fence, an indented code block and an HTML comment | new |
+| `host-markdown/interpolation-in-embedded-code.md` | `{{ }}` in the front matter, a `<script setup>` and a `<style>` is not an interpolation (a Vue page renders none of them); in a paragraph it is | new |
 | `host-markdown/html-directives.md` | Vue directives, `{{ }}`, `<script setup>` and `<style module>` as raw HTML in a markdown page (VitePress) | new |
 | `host-markdown/html-inline.md` | the same inline, in a list, a quote, a `<template>` | new |
 | `host-pug/directives.pug` | directives and `{{ }}` in a plain `.pug` file | new |
+| `host-pug/interpolation-in-script-and-style.pug` | `{{ }}` in a `script.` and a `style.` body is their code, not an interpolation; on a tag line it is one | new |
 
 Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: it was
 a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws markdown).

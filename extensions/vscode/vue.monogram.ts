@@ -444,12 +444,20 @@ export default defineGrammar({
 				repoKey: 'vue-interpolations',
 				contribute: [{ inert: true }, 'Interpolation'],
 				injectTo,
-				// interpolation lives in text content: the embedded-HTML-fragment scope, markdown, pug
+				// interpolation lives in text content: the embedded-HTML-fragment scope, markdown, pug. Not in the code
+				// of another language, which each host marks in its own way (an included grammar's own scope is not
+				// on the stack): HTML the body of a `<script>` / `<style>` (`source.*`; an x-template body is
+				// `text.html.basic`, Vue); markdown its front matter, fenced code and HTML `<script>` / `<style>`
+				// (`meta.embedded.*`, a Vue page renders none of them as template); pug a `script.` / `style.` body
+				// (`meta.raw-text.pug.vue`, vue-pug-raw-text.json)
 				selector: [
-					{ scope: 'text.html.derivative', excludes: ['comment.block'] },
+					{ scope: 'text.html.derivative', excludes: ['comment.block', 'source'] },
 					// not in markdown's code: a fenced block of another language, an indented block
-					{ scope: 'text.html.markdown', excludes: ['comment.block', 'markup.fenced_code', 'markup.raw'] },
-					{ scope: 'text.pug', excludes: ['comment', 'string.comment'] },
+					{
+						scope: 'text.html.markdown',
+						excludes: ['comment.block', 'markup.fenced_code', 'markup.raw', 'meta.embedded'],
+					},
+					{ scope: 'text.pug', excludes: ['comment', 'string.comment', 'meta.raw-text.pug.vue'] },
 				],
 			},
 			{
