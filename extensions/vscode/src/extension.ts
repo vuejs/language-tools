@@ -10,6 +10,7 @@ import {
 	shallowRef,
 	useActiveTextEditor,
 	useCommand,
+	useDisposable,
 	useVisibleTextEditors,
 	watch,
 } from 'reactive-vscode';
@@ -151,10 +152,15 @@ export = defineExtension(() => {
 			return client;
 		}
 
-		watch(() => [
-			config.server.path,
-			config.server.includeLanguages,
-		], async () => {
+		// Asked of the change itself: `config` is re-read on any `vue.*` change, and the getter of a `watch` here would
+		// return a new array each time, so comparing what it returns cannot tell whether these two settings changed.
+		useDisposable(vscode.workspace.onDidChangeConfiguration(async event => {
+			if (
+				!event.affectsConfiguration('vue.server.path')
+				&& !event.affectsConfiguration('vue.server.includeLanguages')
+			) {
+				return;
+			}
 			const reload = await vscode.window.showInformationMessage(
 				'Please restart extension host to apply the new server settings.',
 				'Restart Extension Host',
@@ -162,7 +168,7 @@ export = defineExtension(() => {
 			if (reload) {
 				vscode.commands.executeCommand('workbench.action.restartExtensionHost');
 			}
-		});
+		}));
 
 		if (config.server.path) {
 			if (!serverPath) {
