@@ -2121,6 +2121,99 @@ withDefaults(defineProps<${propsType}>(), { __typename: 'User', __id: 1, ___trip
 		assert.deepStrictEqual(defaults, expectedDefaults);
 	});
 
+	test('withDefaults keeps shorthand property references', () => {
+		const { defaults } = getMeta(`<script lang="ts">
+const label = 'Hello';
+const count = 1;
+const items = () => ['item'];
+const type = 'primary';
+const __typename = 'User';
+const ___triple = 3;
+</script>
+<script setup lang="ts">
+withDefaults(defineProps<{
+	label?: string;
+	count?: number;
+	items?: string[];
+	type?: string;
+	__typename?: string;
+	___triple?: number;
+}>(), {
+	// Display label
+	label,
+	/** Initial count */
+	count,
+	items,
+	type,
+	__typename,
+	___triple,
+});
+</script>`);
+
+		assert.deepStrictEqual(defaults, {
+			label: 'label',
+			count: 'count',
+			items: 'items',
+			type: 'type',
+			__typename: '__typename',
+			___triple: '___triple',
+		});
+	});
+
+	test('withDefaults mixes shorthand and explicit members in a wrapped object', () => {
+		const { defaults } = getMeta(`<script setup lang="ts">
+const label = 'Hello';
+withDefaults(defineProps<{
+	label?: string;
+	explicit?: string;
+	method?: number[];
+	arrow?: number[];
+	'foo-bar'?: number;
+}>(), ({
+	label,
+	explicit: label,
+	method() { return [1]; },
+	arrow: () => [2],
+	'foo-bar': 3,
+} as const));
+</script>`);
+
+		assert.deepStrictEqual(defaults, {
+			label: 'label',
+			explicit: 'label',
+			method: '[1]',
+			arrow: '[2]',
+			'foo-bar': '3',
+		});
+	});
+
+	for (const member of ["label = 'fallback'", 'label?', 'label!', 'readonly label']) {
+		test(`withDefaults ignores invalid shorthand member ${member}`, () => {
+			const { defaults } = getMeta(`<script setup lang="ts">
+withDefaults(defineProps<{ label?: string; 'foo-bar'?: number }>(), { ${member}, 'foo-bar': 1 });
+</script>`);
+
+			assert.deepStrictEqual(defaults, { label: undefined, 'foo-bar': '1' });
+		});
+	}
+
+	test('shorthand options do not supply defaults in defineModel or the Options API', () => {
+		const model = getMeta(`<script setup lang="ts">
+const required = false;
+defineModel<string>('__value', { required });
+defineModel<string>('__other', { required, default: 'ok' });
+</script>`);
+		assert.deepStrictEqual(model.defaults, { __value: undefined, __other: '"ok"' });
+
+		const options = getMeta(`<script lang="ts">
+const type = String;
+export default {
+	props: { __value: { type }, __other: { type, default: 'ok' } },
+};
+</script>`);
+		assert.deepStrictEqual(options.defaults, { __value: undefined, __other: "'ok'" });
+	});
+
 	test('reactive props destructuring', () => {
 		const { defaults } = getMeta(`<script setup lang="ts">
 const { __typename = 'User', __id = 1, ___triple = 3, _single = true } = defineProps<${propsType}>();

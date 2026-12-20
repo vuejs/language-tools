@@ -137,15 +137,21 @@ function resolveModelOption(
 }
 
 /**
- * The value that a default member (`key: value` or `key() {}`) gives: what a function returns when its body is that
- * expression or a block of a single `return` of it, otherwise the value as written.
+ * A shorthand default (`key`) gives the same identifier as `key: key`. For functions and methods with an expression
+ * body or a single `return` statement, use the returned expression. Otherwise keep the value as written.
  */
 export function resolveDefaultOptionExpression(
 	ts: typeof import('typescript'),
 	member: ts.ObjectLiteralElementLike,
 ): ts.Node | undefined {
+	// A valid shorthand spans only its name. Print a fresh identifier to omit comments attached to the property.
 	const _default = ts.isPropertyAssignment(member)
 		? member.initializer
+		: ts.isShorthandPropertyAssignment(member)
+				&& !member.objectAssignmentInitializer
+				&& member.name.pos === member.pos
+				&& member.name.end === member.end
+		? ts.factory.createIdentifier(member.name.text)
 		: ts.isMethodDeclaration(member)
 		? member
 		: undefined;
