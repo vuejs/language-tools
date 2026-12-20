@@ -752,6 +752,9 @@
 			"path": "./fallthroughAttributes_unknownTag/tsconfig.json"
 		},
 		{
+			"path": "./generic-required-slots/tsconfig.json"
+		},
+		{
 			"path": "./generic_comments/tsconfig.json"
 		},
 		{

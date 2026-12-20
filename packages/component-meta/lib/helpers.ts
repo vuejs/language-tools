@@ -56,6 +56,13 @@ export function inferComponentSlots(
 	}
 
 	for (const sig of callSignatures) {
+		// a generic component of a Vue file: its context parameter has every slot optional, as Vue passes them, and the
+		// slots it declares are in the context that its call returns
+		const ctx = findProperty(typeChecker, sig.getReturnType(), '__ctx');
+		const declared = ctx && findProperty(typeChecker, typeChecker.getNonNullableType(ctx), 'slots');
+		if (declared) {
+			return declared;
+		}
 		if (sig.parameters.length > 1) {
 			const ctxParam = sig.parameters[1];
 			if (ctxParam) {

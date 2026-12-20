@@ -77,8 +77,13 @@ export function* generateGeneric(
 	}
 	yield newLine
 		+ `	${names.props}: NonNullable<Awaited<typeof ${names.setup}>>['props'],${newLine}`
+		// each slot optional, as Vue passes them: Vue's `Component` takes a function whose context parameter accepts its
+		// `Slots`; the slots as declared are in the context that the call returns
 		+ `	${names.ctx}?: ${
-			ctx.localTypes.PrettifyLocal(`Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit' | 'slots'>`)
+			ctx.localTypes.PrettifyLocal(
+				`Pick<NonNullable<Awaited<typeof ${names.setup}>>, 'attrs' | 'emit'>`
+					+ ` & { slots: Partial<NonNullable<Awaited<typeof ${names.setup}>>['slots']> }`,
+			)
 		},${newLine}`
 		+ `	${names.exposed}?: NonNullable<Awaited<typeof ${names.setup}>>['expose'],${newLine}`
 		+ `	${names.setup} = (async () => {${newLine}`;
