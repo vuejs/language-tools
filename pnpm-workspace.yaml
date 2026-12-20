@@ -51,3 +51,5 @@ overrides:
   volar-service-json: workspace:*
   volar-service-pug: workspace:*
   volar-service-pug-beautify: workspace:*
+  # tsslint pins the TypeScript beta it was published with; it lints with the TypeScript of the repository, so there is one copy
+  typescript: $typescript

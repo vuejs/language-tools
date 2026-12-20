@@ -21,7 +21,7 @@ Install the [Vue (Official)](https://marketplace.visualstudio.com/items?itemName
 ### Command-Line Type Checking
 
 ```bash
-npm install typescript@rc @vue/content-mapper@alpha --save-dev
+npm install typescript @vue/content-mapper@alpha --save-dev
 ```
 
 ```jsonc
