@@ -26,17 +26,6 @@ export const templateTokenInsides = new WeakMap<VueFormatResult, TokenInside[]>(
 /** Reads the blocks of a Vue SFC. */
 export function parse(source: string): VueFormatResult {
 	const errors: CompilerDOM.CompilerError[] = [];
-	const ast = CompilerDOM.parse(source, {
-		// there are no components at SFC parsing level
-		isNativeTag: () => true,
-		// preserve all whitespaces
-		isPreTag: () => true,
-		parseMode: 'sfc',
-		onError: e => {
-			errors.push(e);
-		},
-		comments: true,
-	});
 	const result: VueFormatResult = {
 		comments: [],
 		errors,
@@ -46,6 +35,26 @@ export function parse(source: string): VueFormatResult {
 		styles: [],
 		customBlocks: [],
 	};
+	let ast: CompilerDOM.RootNode;
+	try {
+		ast = CompilerDOM.parse(source, {
+			// there are no components at SFC parsing level
+			isNativeTag: () => true,
+			// preserve all whitespaces
+			isPreTag: () => true,
+			parseMode: 'sfc',
+			onError: e => {
+				errors.push(e);
+			},
+			comments: true,
+		});
+	}
+	catch (error) {
+		// the parser throws on some input (`<div v-.a>`): the file has no blocks until it parses, as a template that the
+		// template compiler throws on has no tree
+		errors.push(error as CompilerDOM.CompilerError);
+		return result;
+	}
 	let vapor = false;
 	const emptyScripts: VueFormatScript[] = [];
 	const emptyScriptSetups: VueFormatScriptSetup[] = [];

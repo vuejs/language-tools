@@ -168,6 +168,16 @@ test('leaves the errors in the content of the template of an SFC to the template
 	]);
 });
 
+// @vue/compiler-dom throws on some directive names (`v-.a`) instead of reporting an error. The element is at the root:
+// a throw inside `<template>` leaves the module's parser inside a `<pre>` for every later parse of the process.
+test('reads an exception of the parser as an error of the SFC', () => {
+	const content = `<script setup lang="ts">\nconst a = 1;\n</script>\n<div v-.a="a" />\n`;
+	const sfc = sfcParser.parse('/a.vue', content)!;
+
+	assert.ok(sfc.errors.length);
+	assert.strictEqual(sfc.scriptSetup, undefined);
+});
+
 test('parses an SFC again on the edit after a parse with errors, those in the template included', () => {
 	const content = `<template><div></template>\n<script setup>const a = 1;</script>\n`;
 	const sfc = sfcParser.parse('/a.vue', content)!;
