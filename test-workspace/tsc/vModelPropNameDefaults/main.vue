@@ -4,28 +4,25 @@ declare let num: number;
 declare let str: string;
 declare let list: string[];
 declare let obj: { a: 1 };
+declare let numOrEmpty: number | '';
+declare let numText: `${number}`;
+declare let numOrStr: number | string;
 declare const type: 'checkbox' | 'radio';
 declare const attrs: Record<string, unknown>;
 </script>
 
 <template>
-	<!-- @vue-expect-error a text input writes back a string -->
-	<input v-model="obj" />
-	<!-- @vue-expect-error a text input writes back a string -->
-	<input v-model="obj" type="text" />
+	<input v-model="str" />
+	<input v-model="str" type="text" />
 	<input v-model="list" type="checkbox" value="a" />
 	<input v-model="bool" type="checkbox" />
 	<input v-model="num" type="radio" :value="1" />
-	<!-- @vue-expect-error a number input writes back `number | ''` -->
-	<input v-model="obj" type="number" />
-	<!-- @vue-expect-error a range input writes back a numeric string -->
-	<input v-model="obj" type="range" />
+	<input v-model="numOrEmpty" type="number" />
+	<input v-model="numText" type="range" />
 	<input v-model="obj" :type="type" />
 	<input v-model="obj" v-bind="attrs" />
-	<!-- @vue-expect-error a text input writes back a string -->
-	<input v-model="obj" type="text" v-bind="attrs" />
-	<!-- @vue-expect-error `.number` writes back what does not parse as it is -->
-	<input v-model.number="num" />
+	<input v-model="str" type="text" v-bind="attrs" />
+	<input v-model.number="numOrStr" />
 	<input v-model.trim="str" />
 	<input v-model.lazy="str" type="text" />
 	<textarea v-model="str"></textarea>

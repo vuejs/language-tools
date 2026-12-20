@@ -19,8 +19,7 @@
 	<div>{{ count ? count : 0 }}</div>
 
 	<!-- ref binding: write (v-model) -->
-	<!-- @vue-expect-error a text input writes back a string -->
-	<input v-model="count" />
+	<input v-model="text" />
 
 	<!-- ref binding: write (increment / decrement) -->
 	<button @click="count++" />
@@ -315,6 +314,7 @@ class G<T> {
 	constructor(readonly v: T) {}
 }
 const count = ref(0);
+const text = ref('');
 const strOrNum = ref<string | number>('');
 const dateOrStr = ref<unknown>(new Date());
 const objUnion = ref<{ kind: 'a'; a: number } | { kind: 'b'; b: string }>({ kind: 'a', a: 1 });
