@@ -503,6 +503,21 @@ export default _default;
 
 `;
 
+exports[`Input: re-export/index.ts, Output: re-export/index.d.ts 1`] = `
+import type { DefineComponent } from 'vue';
+import Model from '../reference-type-model/component.vue';
+export { default as ReExported } from '../reference-type-model/component.vue';
+export { Model };
+export default Model;
+export declare const Declared: DefineComponent<{
+    foo?: boolean;
+}>;
+export declare function Functional(_props: {
+    foo?: boolean;
+}): null;
+
+`;
+
 exports[`Input: reference-type-events/component.vue, Output: reference-type-events/component.vue.d.ts 1`] = `
 import type { MyEvents } from './my-events';
 declare const __VLS_export: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<MyEvents>, string, import("vue").PublicProps, Readonly<{}> & Readonly<{

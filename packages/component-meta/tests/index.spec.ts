@@ -1670,6 +1670,25 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 			assert.notStrictEqual(b, undefined);
 		});
 
+		test('exports without an initializer', () => {
+			const componentPath = path.resolve(
+				import.meta.dirname,
+				'../../../test-workspace/component-meta/re-export/index.ts',
+			);
+
+			const foo = checker.getExportNames(componentPath).map(exportName => {
+				const prop = checker.getComponentMeta(componentPath, exportName).props.find(prop => prop.name === 'foo');
+				return [exportName, prop?.type, prop?.default];
+			});
+			assert.deepStrictEqual(foo, [
+				['Functional', 'boolean | undefined', undefined],
+				['ReExported', 'boolean | undefined', 'false'],
+				['Model', 'boolean | undefined', 'false'],
+				['default', 'boolean | undefined', 'false'],
+				['Declared', 'boolean | undefined', undefined],
+			]);
+		});
+
 		test('options-api', () => {
 			const componentPath = path.resolve(
 				import.meta.dirname,

@@ -79,20 +79,18 @@ export function createCheckerBase(
 		getComponentMeta(fileName: string, exportName = 'default') {
 			fileName = fileName.replace(/\\/g, '/');
 			const [program, sourceFile] = getProgramAndFile(fileName);
-			const componentNode = getExport(ts, program, sourceFile, exportName)!;
-			if (!componentNode) {
+			const component = getExport(ts, program, sourceFile, exportName);
+			if (!component) {
 				throw new Error(`Export '${exportName}' not found in '${sourceFile.fileName}'.`);
 			}
-			const checker = program.getTypeChecker();
-			const componentType = checker.getTypeAtLocation(componentNode);
 			return getComponentMeta(
 				ts,
-				checker,
+				program.getTypeChecker(),
 				printer,
 				language,
 				fileName => language.scripts.get(fileName),
-				componentNode,
-				componentType,
+				component.node,
+				component.type,
 				checkerOptions.schema ?? false,
 				{
 					noDeclarations: checkerOptions.noDeclarations ?? true,
@@ -146,23 +144,34 @@ export function createCheckerBase(
 	}
 }
 
+/**
+ * The value an export names: the node that writes it, and its type as importers see it.
+ */
 export function getExport(
 	ts: typeof import('typescript'),
 	program: ts.Program,
 	sourceFile: ts.SourceFile,
 	exportName: string,
 ) {
-	const exports = getExports(program, sourceFile);
-	const symbol = exports.find(e => e.getName() === exportName);
-	if (symbol?.valueDeclaration) {
-		const decl = symbol.valueDeclaration;
-		if (ts.isExportAssignment(decl)) {
-			return decl.expression;
-		}
-		if (ts.isVariableDeclaration(decl)) {
-			return decl.initializer;
-		}
+	const typeChecker = program.getTypeChecker();
+	let symbol = getExports(program, sourceFile).find(e => e.getName() === exportName);
+	// `export { A }`, `export { default as A } from '…'` and `export default A` name a value declared elsewhere
+	if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
+		symbol = typeChecker.getAliasedSymbol(symbol);
 	}
+	const decl = symbol?.valueDeclaration;
+	if (!symbol || !decl) {
+		return;
+	}
+	return {
+		// a declaration without a value expression (`function`, `class`, `declare const`) is the value itself
+		node: ts.isExportAssignment(decl)
+			? decl.expression
+			: ts.isVariableDeclaration(decl) && decl.initializer
+			? decl.initializer
+			: decl,
+		type: typeChecker.getTypeOfSymbolAtLocation(symbol, decl),
+	};
 }
 
 function getExports(program: ts.Program, sourceFile: ts.SourceFile) {
