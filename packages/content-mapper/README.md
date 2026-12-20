@@ -15,7 +15,7 @@ The mapper needs TypeScript 7.1 or later and Node.js 20.19 or 22.12 and later, a
 of its `package.json` declares (the other packages of version 4 declare the same). It parses
 scripts through a TypeScript API process that the mapper starts.
 
-Install the mapper beside TypeScript 7.1 (`typescript@latest` is still 7.0, which has no content mappers):
+Install the mapper beside TypeScript 7.1:
 
 ```sh
 npm i -D typescript @vue/content-mapper@alpha
@@ -28,14 +28,14 @@ Then add it to `tsconfig.json`:
 	"contentMappers": [
 		{
 			"package": "@vue/content-mapper",
-			// optional from TypeScript 7.1 RC
+			// optional from TypeScript 7.1
 			"extensions": [".vue"]
 		}
 	]
 }
 ```
 
-From TypeScript 7.1 RC, an entry without `extensions` is for the `.vue` files, which the mapper's
+From TypeScript 7.1, an entry without `extensions` is for the `.vue` files, which the mapper's
 `package.json` declares, in `tsc` and in the editor. Listing `extensions` replaces that default, and
 TypeScript 7.1 beta requires it.
 
@@ -51,15 +51,19 @@ tsc --runExternalCode --noEmit
 
 The TypeScript language server (`tsc --lsp --stdio`) has no `--runExternalCode` flag; editor clients
 enable the mapper with `initializationOptions: { runExternalCode: true }` in its `initialize` request.
-In VS Code, the TypeScript (Native Preview) extension does this through its `js/ts.contentMappers.enabled`
+In VS Code, the TypeScript 7 extension does this through its `js/ts.contentMappers.enabled`
 setting.
+
+In a monorepo, install the mapper in the package whose `tsconfig.json` names it, or open the repository
+root as the workspace. If the mapper is hoisted to the root `node_modules` and the editor opens only a
+sub-package, TypeScript refuses it as outside the open workspace (TS18124).
 
 ### Packages that ship `.vue` files with declarations
 
 A component library may publish its compiled `.vue` files with a declaration file beside each
 (`Table.vue.d.ts` or `Table.d.vue.ts`), and export types that exist only in those declarations.
 Which of the two files an import resolves to is TypeScript's decision: a file of a mapped extension
-goes to the mapper, unless the entry's `include` leaves it out; then, from TypeScript 7.1 RC, the
+goes to the mapper, unless the entry's `include` leaves it out; then, from TypeScript 7.1, the
 import resolves to the declaration file. So give the entry an `include` that covers your own
 sources and not `node_modules`:
 
