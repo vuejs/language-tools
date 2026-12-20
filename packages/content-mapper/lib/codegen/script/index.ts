@@ -233,12 +233,15 @@ function* generateWorker(
 	// export is a statement of its own that the import of the component leads to, and the code of the user reads the
 	// types of the template through it.
 	const linked = !!getLinkMembers(options).length;
-	// JavaScript declares no type at module scope that is not an export, so the alias that keeps the type of the
-	// component by its name in a declaration file is not for it: the export reads the component and its link as two
-	// values.
-	const viaParts = linked && !isTsLang(scriptLang);
-	const exportExpression = viaParts
-		? asType(`typeof ${names.parts}.component & typeof ${names.parts}.link`, scriptLang)
+	// The export is written over the parts of the component, a second value at module scope, in two cases. In
+	// JavaScript, which declares no type at module scope that is not an export, so that the alias that keeps the type of
+	// the component by its name in a declaration file is not for it. And in both languages for a component whose users
+	// read other slots than its options have: the type of the export names the component twice, which a declaration
+	// file then writes once, and the scope reads the component as it is through the same value.
+	const parts = getExportParts(options);
+	const viaParts = !!parts;
+	const exportExpression = parts
+		? asType(getExportedType(parts.ref(`component`)!, parts.ref(`link`), parts.ref(`slots`)), scriptLang)
 		: `(${names.handle}.component)`;
 	let namedExportExpression = exportExpression;
 	function* generateScopeEnd(self: string): Generator<TsCode> {
@@ -384,6 +387,9 @@ function* generateWorker(
 			// type of neither depends on which of them TypeScript is asked for first.
 			const imported = asType(getImportedMemberType(fileName, `default`), scriptLang);
 			namedExportExpression = viaParts ? exportExpression : imported;
+			// The component as the template reads it: the default export, or where that has other slots than the
+			// component, the component that it is made of.
+			const self = parts?.ref(`slots`) ? asType(parts.ref(`component`)!, scriptLang) : imported;
 			yield* generateScriptWithExport(
 				script,
 				rewrites.script!,
@@ -397,7 +403,7 @@ function* generateWorker(
 					const parameters = [...internal ? [names.internal] : [], ...assets.map(({ name }) => name)];
 					yield `const ${names.handle} = ((${parameters.join(`, `)}) => {${newLine}`;
 					if (!internal) {
-						yield `const ${names.export} = ${imported}${endOfLine}`;
+						yield `const ${names.export} = ${self}${endOfLine}`;
 					}
 					yield* generateTemplate(options, internal ? names.internal : names.export, assets, true);
 					yield* ctx.localTypes.generate();
@@ -469,7 +475,9 @@ function getLinkMembers(options: ScriptCodegenOptions): string[] {
  * What the scope of the generated code gives, in a scope of its own that is the last of it: the component, of the type
  * `self` with its link, and the types that the code of the user reads of the template. Without `self` the component is
  * not in the scope (the default export of the user holds it): the result has, in place of the component, a function
- * that takes it and gives it that type. Aliases: the link is a type of its own that the component refers to by name, as
+ * that takes it and gives it that type. The component is given as its parts (the component as it is, its link, and the
+ * slots that its users read where those are not the slots of its options) where the export is written over them
+ * (`getExportedType`). Aliases: the link is a type of its own that the component refers to by name, as
  * written out in the type of the component it would be resolved with that type, and a root that leads back to the
  * component (itself, or another whose root it is) would make it circular, and `any`; and each member of the result is
  * resolved when it is read, so that a type of the template that the code of the user reads does not depend on the
@@ -481,23 +489,25 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 	const members: string[] = [];
 	const member = (name: string, type: string) =>
 		self === undefined ? `${getResultFunction(name)}: <C>(component: C) => ${type}` : `${name}: ${type}`;
-	const exported = getExportedSelf(options, self ?? `C`);
+	const component = self ?? `C`;
+	const optionsSlots = getOptionsSlots(options);
+	const parts = getExportParts(options);
 	yield `return (() => {${newLine}`;
 	if (link.length) {
 		yield* generateLocalTypeAlias(names.Fallthrough, scriptLang, function*() {
 			yield `{ ${link.join(`; `)} }`;
 		});
-		const linkRef = typeAliasRef(names.Fallthrough, scriptLang);
-		members.push(
-			isTsLang(scriptLang)
-				? member(`component`, `${names.helpers}<${exported}, ${linkRef}>`)
-				: member(`parts`, `{ component: ${exported}; link: ${linkRef} }`),
-		);
 	}
-	else if (self !== undefined || exported !== `C`) {
-		members.push(member(`component`, exported));
+	const linkRef = typeAliasRef(names.Fallthrough, scriptLang);
+	if (parts) {
+		members.push(member(`parts`, parts.type({ component, link: linkRef, slots: optionsSlots?.type })));
 	}
-	const optionsSlots = getOptionsSlots(options);
+	else if (link.length) {
+		members.push(member(`component`, `${names.helpers}<${component}, ${linkRef}>`));
+	}
+	else if (self !== undefined) {
+		members.push(member(`component`, component));
+	}
 	if (optionsSlots && !optionsSlots.ownCodeReads) {
 		members.push(`slots: ${optionsSlots.type}`);
 	}
@@ -613,7 +623,7 @@ function* generateDeclarations({ slots }: ScriptCodegenOptions): Generator<TsCod
  * The slots of a component that only `<script>` declares, with options. Vue's `slots` option of the options types them,
  * which types what the code of the options reads of them too (`this.$slots`, the context of `setup`, `render`). Where
  * that code may read them, it calls them as it likes, not as the template renders them: the options keep Vue's slots,
- * and the slots are those of the instance in the type of the export, which its users read (`getExportedSelf`).
+ * and the slots are those of the instance in the type of the export, which its users read (`getExportedType`).
  */
 function getOptionsSlots(options: ScriptCodegenOptions) {
 	const { scriptSetup, scriptRanges } = options;
@@ -626,32 +636,57 @@ function getOptionsSlots(options: ScriptCodegenOptions) {
 }
 
 /**
- * The component as its users read it: the component, or with the slots of its instance replaced by those of
- * `getOptionsSlots`. Omitting no key keeps the members of the component and drops its construct signature, which the one
- * with the slots replaces; the members keep their symbols, which references and rename follow.
+ * The parts that the type of the export is written over (`getExportedType`), where the scope gives the component as
+ * them: the component as it is, its link where it has one, and the slots that its users read where those are not the
+ * slots of its options (`getOptionsSlots`). With `type`, the type of the parts, given the type of each, and with `ref`
+ * the type of one of them as module scope reads it, if it is one of them. With the slots they are a tuple, in that
+ * order: a declaration file writes the members of a tuple at the depth of the declaration, and those of an object a
+ * level deeper, which is four spaces on each line of the component.
  */
-function getExportedSelf(options: ScriptCodegenOptions, self: string) {
-	const optionsSlots = getOptionsSlots(options);
-	if (!optionsSlots?.ownCodeReads) {
-		return self;
+function getExportParts(options: ScriptCodegenOptions) {
+	const linked = !!getLinkMembers(options).length;
+	const exportedSlots = !!getOptionsSlots(options)?.ownCodeReads;
+	if (!exportedSlots && !(linked && !isTsLang(options.scriptLang))) {
+		return;
 	}
-	// not `InstanceType`, which takes no type that may be no constructor, as that of the function of `generateResult`
-	const instance = `(${self} extends abstract new (...args: any) => infer I ? I : any)`;
-	return `Omit<${self}, never> & { new (...args: any[]): Omit<${instance}, '$slots'>`
-		+ ` & { $slots: Readonly<${optionsSlots.type}> } }`;
+	type Part = 'component' | 'link' | 'slots';
+	const parts: Part[] = [`component`, ...linked ? [`link` as const] : [], ...exportedSlots ? [`slots` as const] : []];
+	return {
+		type(types: Record<Part, string | undefined>) {
+			return exportedSlots
+				? `[${parts.map(part => types[part]).join(`, `)}]`
+				: `{ ${parts.map(part => `${part}: ${types[part]}`).join(`; `)} }`;
+		},
+		ref(part: Part) {
+			return !parts.includes(part)
+				? undefined
+				: exportedSlots
+				? `(typeof ${names.parts})[${parts.indexOf(part)}]`
+				: `typeof ${names.parts}.${part}`;
+		},
+	};
 }
 
 /**
- * Whether the default export of the user passes its component to the function of `generateResult`: where its users
- * read another type than that of the exported expression.
+ * The component `component` as its users read it: with its link `link`, and with the slots of its instance replaced by
+ * `slots`. Omitting no key keeps the members of the component and drops its construct signature, which the one with
+ * the slots replaces; the members keep their symbols, which references and rename follow.
  */
+function getExportedType(component: string, link: string | undefined, slots: string | undefined) {
+	return [
+		...slots
+			? [
+				`Omit<${component}, never> & { new (...args: any[]): Omit<InstanceType<${component}>, '$slots'>`
+				+ ` & { $slots: Readonly<${slots}> } }`,
+			]
+			: [component],
+		...link ? [link] : [],
+	].join(` & `);
+}
+
 /** The name of the function of the result that gives the member `name` of it for a component that is passed to it. */
 function getResultFunction(name: string) {
 	return `${name}Of`;
-}
-
-function isExportedThroughResult(options: ScriptCodegenOptions) {
-	return !!getLinkMembers(options).length || !!getOptionsSlots(options)?.ownCodeReads;
 }
 
 // The component whose instance the template reads. The template renders with the internal instance, but since
@@ -718,8 +753,8 @@ function* generateScriptAroundExport(
  * The code of `<script>` with a default export that stays the export of the component, and before it the code that
  * `generateScope` gives: the scope of the generated code, which takes the copy of the exported expression that the
  * template reads where it reads one (`getTemplateCopy`). The exported expression is passed to the function that the
- * scope gives for it (`isExportedThroughResult`): in its place, or with `partsExpression` in a statement before the
- * export, which then exports `partsExpression`.
+ * scope gives for it, where it gives one (a component with a link): in its place, or with `partsExpression` in a
+ * statement before the export, which then exports `partsExpression`.
  */
 function* generateScriptWithExport(
 	script: IRScript,
@@ -754,7 +789,7 @@ function* generateScriptWithExport(
 		? blockRewrite.cut(expression.node, { data: { features: scriptBlockFeatures }, placeholder: partsExpression })
 		: undefined;
 	if (!parts) {
-		const call = isExportedThroughResult(options)
+		const call = getLinkMembers(options).length
 			? [`${names.handle}.${getResultFunction(`component`)}(`, `)`]
 			: [``, ``];
 		blockRewrite.insertBefore(expression.start, call[0] + wrapLeft);

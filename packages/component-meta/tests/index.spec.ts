@@ -657,7 +657,15 @@ describe('vue-component-meta', async () => {
 			vbind: { description: '', tags: [], type: { num: 'number', str: 'string' } },
 		};
 		// a component whose own code reads its slots has them in the type of its export, not in its options
-		for (const file of ['component.vue', 'component-no-script.vue', 'component-options-reads-slots.vue']) {
+		for (
+			const file of [
+				'component.vue',
+				'component-no-script.vue',
+				'component-options-reads-slots.vue',
+				'component-options-setup-context.vue',
+				'component-options-setup-context-js.vue',
+			]
+		) {
 			const meta = await getMeta(`reference-type-slots/${file}`);
 			assert.deepStrictEqual(members(meta, meta.slots), expected);
 			// the names of the `<slot>` elements in the template
@@ -677,6 +685,16 @@ describe('vue-component-meta', async () => {
 			foo: { description: '', required: true, tags: [], type: 'string' },
 		});
 		assert.deepStrictEqual(meta.events.map(event => event.name), ['bar']);
+	});
+
+	test('reference-type-slots of a component whose setup takes the context keeps its options', async () => {
+		for (const name of ['SetupContext', 'SetupContextJs']) {
+			const file = name === 'SetupContext' ? 'component-options-setup-context' : 'component-options-setup-context-js';
+			const meta = await getMeta(`reference-type-slots/${file}.vue`);
+
+			assert.strictEqual(meta.name, name);
+			assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: `'bar'` });
+		}
 	});
 
 	test('reference-type-slots w/ defineSlots', async () => {

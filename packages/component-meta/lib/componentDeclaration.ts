@@ -99,8 +99,9 @@ export async function getComponentOptions(
  * The expression that declares the component that `node` is the default export of, in the code that the content mapper
  * generates for a Vue file:
  * - `(__VLS_handle.component)`: the component is declared in the scope of the generated code, `__VLS_handle`;
- * - a cast to `typeof __VLS_parts.component & …`, of JavaScript: `__VLS_parts` is `__VLS_handle.parts`, with the
- *   component in the scope too, or `__VLS_handle.partsOf(<component>)`, with the exported expression of the user;
+ * - a cast to a type over `typeof __VLS_parts.component`, of JavaScript and of a component whose users read other
+ *   slots than its options have: `__VLS_parts` is `__VLS_handle.parts`, with the component in the scope too, or
+ *   `__VLS_handle.partsOf(<component>)`, with the exported expression of the user;
  * - a cast to `typeof <component> & …`, of a generic component: the initializer of that variable;
  * - `__VLS_handle.componentOf(<component>)`, or the exported expression of the user as it is.
  */
@@ -109,6 +110,10 @@ async function resolveVueFileComponent(ts: TypeScript, checker: Checker, node: N
 	const findScopeComponent = () =>
 		findVariable(ts, getGeneratedStatements(ts, sourceFile), isNamed(ts, '__VLS_export', '__VLS_base'))
 			?.initializer;
+	const parts = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_parts'))?.initializer;
+	if (parts) {
+		return ts.isCallExpression(parts) ? parts.arguments[0] : findScopeComponent();
+	}
 	const typeExpression = ts.getJSDocTags(node).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
 	const exportType = ts.isAsExpression(node)
 		? node.type
@@ -117,10 +122,6 @@ async function resolveVueFileComponent(ts: TypeScript, checker: Checker, node: N
 		: undefined;
 	const type = exportType && ts.isIntersectionTypeNode(exportType) ? exportType.types[0] : exportType;
 	if (type && ts.isTypeQueryNode(type)) {
-		if (ts.isQualifiedName(type.exprName)) {
-			const parts = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_parts'))?.initializer;
-			return parts && ts.isCallExpression(parts) ? parts.arguments[0] : findScopeComponent();
-		}
 		const symbol = await checker.getSymbolAtLocation(type.exprName);
 		const component = await symbol?.valueDeclaration?.resolve();
 		return component && ts.isVariableDeclaration(component) ? component.initializer : undefined;
