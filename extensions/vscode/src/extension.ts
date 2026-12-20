@@ -43,7 +43,7 @@ async function getTypeScriptApiConnection() {
 	const sdk = latestTypeScriptSdk ?? await typescriptSdk;
 	if (!sdk.packageJsonPath) {
 		throw new Error(
-			'The selected TypeScript 7 installation has no API package. Select a `typescript` package installation in the TypeScript 7 extension.',
+			'The selected TypeScript 7 installation has no API package. In the TypeScript 7 extension, select an installation of the `typescript` package, or of TypeScript 7.1 installed as `@typescript/native`.',
 		);
 	}
 	return { pipe: await sdk.initializeAPIConnection(), packageJsonPath: sdk.packageJsonPath };

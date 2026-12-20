@@ -24,52 +24,70 @@ export function resolveTypeScriptModule(packageJsonPath: string, subpath: 'ast' 
 	return createRequire(manifestPath).resolve(`${name}/${subpath}`);
 }
 
-/** The `package.json` of the `typescript` package that resolves from `directory`, which must be TS 7.1. */
+/**
+ * The names under which a project provides TS 7.1, in the order they are taken: `typescript` itself, or TS 7.1
+ * installed under the npm alias `@typescript/native` beside an older `typescript` that other tools need, as the native
+ * backend of typescript-eslint loads it.
+ */
+const typescriptPackageNames = ['typescript', '@typescript/native'];
+
+/** A package of one of `typescriptPackageNames` that resolves from a project without giving TS 7.1. */
+export interface ResolvedTypeScript {
+	name: string;
+	version: string;
+	/** Whether its `exports` give `./ast`, though it does not resolve: see `findTypeScriptPackageJson`. */
+	exportsAst: boolean;
+}
+
+/** The `package.json` of the TS 7.1 that resolves from `directory`, under one of `typescriptPackageNames`. */
 export function resolveTypeScriptPackageJson(directory: string) {
 	const found = findTypeScriptPackageJson(directory);
 	if (found.packageJsonPath === undefined) {
 		throw new Error(
-			`Cannot find TS 7.1 from ${directory}: no \`typescript\` package with \`typescript/ast\` resolves from it.`,
+			`Cannot find TS 7.1 from ${directory}: neither \`typescript/ast\` nor \`@typescript/native/ast\` resolves from it.`,
 		);
 	}
 	return found.packageJsonPath;
 }
 
 /**
- * Looks up the `package.json` of the TS 7.1 `typescript` package from `directory`. Without one, it describes the
- * `typescript` package that resolves from there instead, if any: its version, and whether its `exports` give
- * `typescript/ast` all the same. They do when TS 7.1 was installed after this process looked for it: Node.js keeps a
- * manifest that it did not find for as long as the process runs, so the package resolves as a file but not by its
- * `exports`, and only the next process finds it.
+ * Looks up the `package.json` of TS 7.1 from `directory`, under the first of `typescriptPackageNames` whose `ast`
+ * resolves. Without one, it describes the packages of those names that resolve from there instead: their versions, and
+ * whether their `exports` give `ast` all the same. They do when TS 7.1 was installed after this process looked for it:
+ * Node.js keeps a manifest that it did not find for as long as the process runs, so the package resolves as a file but
+ * not by its `exports`, and only the next process finds it.
  */
 export function findTypeScriptPackageJson(directory: string):
 	| { packageJsonPath: string }
-	| { packageJsonPath?: undefined; resolvedVersion: string | undefined; resolvedExportsAst: boolean }
+	| { packageJsonPath?: undefined; resolved: ResolvedTypeScript[] }
 {
 	const { resolve } = createRequire(path.join(directory, 'package.json'));
-	let ast: string | undefined;
-	try {
-		ast = resolve('typescript/ast');
-	}
-	catch {}
-	// the package whose `exports` give it: past a nearer `typescript` without `exports`, Node.js takes a further one
-	let folder = ast && path.dirname(ast);
-	while (folder && folder !== path.dirname(folder)) {
-		const packageJsonPath = path.join(folder, 'package.json');
-		if (fs.existsSync(packageJsonPath) && JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')).exports?.['./ast']) {
-			return { packageJsonPath };
+	const resolved: ResolvedTypeScript[] = [];
+	for (const name of typescriptPackageNames) {
+		let ast: string | undefined;
+		try {
+			ast = resolve(`${name}/ast`);
 		}
-		folder = path.dirname(folder);
+		catch {}
+		// the package whose `exports` give it: past a nearer package without `exports`, Node.js takes a further one
+		let folder = ast && path.dirname(ast);
+		while (folder && folder !== path.dirname(folder)) {
+			const packageJsonPath = path.join(folder, 'package.json');
+			if (fs.existsSync(packageJsonPath) && JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')).exports?.['./ast']) {
+				return { packageJsonPath };
+			}
+			folder = path.dirname(folder);
+		}
+		let manifest: { version?: unknown; exports?: Record<string, unknown> } | undefined;
+		try {
+			manifest = JSON.parse(fs.readFileSync(resolve(`${name}/package.json`), 'utf8'));
+		}
+		catch {}
+		if (typeof manifest?.version === 'string') {
+			resolved.push({ name, version: manifest.version, exportsAst: Boolean(manifest.exports?.['./ast']) });
+		}
 	}
-	let resolved: { version?: unknown; exports?: Record<string, unknown> } | undefined;
-	try {
-		resolved = JSON.parse(fs.readFileSync(resolve('typescript/package.json'), 'utf8'));
-	}
-	catch {}
-	return {
-		resolvedVersion: typeof resolved?.version === 'string' ? resolved.version : undefined,
-		resolvedExportsAst: Boolean(resolved?.exports?.['./ast']),
-	};
+	return { resolved };
 }
 
 /**

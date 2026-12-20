@@ -16,7 +16,7 @@ import type {
 } from '../protocol.js';
 import { toTransformResult } from '../result/transformResult.js';
 import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types.js';
-import { findTypeScriptPackageJson, loadTypeScript } from '../typescript/loadTypeScript.js';
+import { findTypeScriptPackageJson, loadTypeScript, type ResolvedTypeScript } from '../typescript/loadTypeScript.js';
 import { getProjectDirectory, resolveMapperOptions } from './mapperOptions.js';
 import { failedGenerationCode, missingTypeScriptCode, OptionDiagnosticCode } from './optionDiagnostics.js';
 
@@ -249,15 +249,20 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 	/** The diagnostic of each file of a project from which no TS 7.1 resolves: what it lacks, and what to do. */
 	function toMissingTypeScriptDiagnostic(
 		directory: string,
-		{ resolvedVersion, resolvedExportsAst }: { resolvedVersion: string | undefined; resolvedExportsAst: boolean },
+		{ resolved }: { resolved: ResolvedTypeScript[] },
 	): TransformDiagnostic {
-		const resolved = resolvedVersion === undefined
-			? `no \`typescript\` package resolves from ${directory}`
-			: `the \`typescript\` package that resolves from ${directory} is version ${resolvedVersion}`;
+		const installedLater = resolved.find(({ exportsAst }) => exportsAst);
+		const names = resolved.map(({ name }) => `\`${name}\``).join(' and ');
+		const versions = resolved.map(({ version }) => version).join(' and ');
+		const found = resolved.length === 0
+			? `neither \`typescript\` nor \`@typescript/native\` resolves from ${directory}`
+			: resolved.length === 1
+			? `the ${names} package that resolves from ${directory} is version ${versions}`
+			: `the ${names} packages that resolve from ${directory} are versions ${versions}`;
 		return {
-			messageText: resolvedExportsAst
-				? `The ${frontend.name} cannot load the TypeScript ${resolvedVersion} that resolves from ${directory}, as happens when it was installed after the ${frontend.name} started. Restart the editor's TypeScript server or \`tsc --watch\`.`
-				: `The ${frontend.name} needs TypeScript 7.1 or later from the project, and ${resolved}. Install \`typescript\` 7.1 or later in the project, then restart the editor's TypeScript server or \`tsc --watch\` if one is running.`,
+			messageText: installedLater
+				? `The ${frontend.name} cannot load the TypeScript ${installedLater.version} that resolves from ${directory} as \`${installedLater.name}\`, as happens when it was installed after the ${frontend.name} started. Restart the editor's TypeScript server or \`tsc --watch\`.`
+				: `The ${frontend.name} needs TypeScript 7.1 or later from the project, and ${found}. Install \`typescript\` 7.1 or later in the project, or install it as \`@typescript/native\` beside an older \`typescript\` (\`npm i -D @typescript/native@npm:typescript@^7.1\`), then restart the editor's TypeScript server or \`tsc --watch\` if one is running.`,
 			start: 0,
 			length: 0,
 			code: missingTypeScriptCode,

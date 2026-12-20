@@ -21,6 +21,10 @@ Install the mapper beside TypeScript 7.1:
 npm i -D typescript @vue/content-mapper@alpha
 ```
 
+A project that keeps `typescript` on an older version for other tools can install TypeScript 7.1 under
+the alias `@typescript/native` instead (`npm i -D @typescript/native@npm:typescript@^7.1`): the mapper
+takes `typescript` when it is 7.1 or later, and `@typescript/native` otherwise.
+
 Then add it to `tsconfig.json`:
 
 ```jsonc
