@@ -271,6 +271,9 @@ export function* generateGeneric(
 	// parameter that nothing infers (`NoInfer`), not a type of the signature: TypeScript walks the types of a
 	// signature, through the levels below, wherever the function type is passed on, and a default only for a call
 	// (measured).
+	// Of several roots one renders, and the lookup gives one member for each: the props are distributed over them
+	// (`__VLS_X extends unknown ?`), so that a call site is checked against a union, name by name. Against
+	// `NoInfer` of the union as a whole, a value of a name that not every root declares was accepted.
 	const written = !!options.slots.fallthroughLink.length;
 	yield* declare(names.export);
 	yield `(`;
@@ -293,7 +296,9 @@ export function* generateGeneric(
 	// not names of the generated code: the fourth is in the place where the component took its setup, which a call
 	// counts its arguments from
 	yield `(${newLine}`
-		+ `	__VLS_props: ${setup}['props']${written ? ` & NoInfer<__VLS_X>` : ``},${newLine}`
+		+ `	__VLS_props: ${setup}['props']${
+			written ? ` & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never)` : ``
+		},${newLine}`
 		// each slot optional, as Vue passes them: Vue's `Component` takes a function whose context parameter accepts its
 		// `Slots`; the slots as declared are in the context that the call returns
 		+ `	${names.ctx}?: ${

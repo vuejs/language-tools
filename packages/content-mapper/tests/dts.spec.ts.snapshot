@@ -212,7 +212,7 @@ declare const __VLS_setup: <T>() => Promise<{
     __VLS_ft: never;
 }>;
 type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & NoInfer<__VLS_X>, __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
+declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
     slots: Partial<__VLS_Setup<T>['slots']>;
 }>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
     __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
@@ -299,7 +299,7 @@ declare const __VLS_setup: <T>() => Promise<{
     __VLS_ft: never;
 }>;
 type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & NoInfer<__VLS_X>, __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
+declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
     slots: Partial<__VLS_Setup<T>['slots']>;
 }>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
     __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
@@ -534,7 +534,7 @@ declare const __VLS_setup: <Row extends BaseRow>() => Promise<{
     __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
 }>;
 type __VLS_Setup<Row extends BaseRow> = typeof __VLS_setup<Row> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <Row extends BaseRow, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<Row>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<Row>['props'] & NoInfer<__VLS_X>, __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<Row>, 'attrs' | 'emit'> & {
+declare const __VLS_export: <Row extends BaseRow, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<Row>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<Row>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<Row>, 'attrs' | 'emit'> & {
     slots: Partial<__VLS_Setup<Row>['slots']>;
 }>, __VLS_exposed?: __VLS_Setup<Row>['expose'], __VLS_setup?: Promise<__VLS_Setup<Row>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
     __ctx?: __VLS_PrettifyLocal<__VLS_Setup<Row>> & {
@@ -2211,7 +2211,7 @@ declare const __VLS_setup: <T>() => Promise<{
     __VLS_ft: never;
 }>;
 type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & NoInfer<__VLS_X>, __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
+declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
     slots: Partial<__VLS_Setup<T>['slots']>;
 }>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
     __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
