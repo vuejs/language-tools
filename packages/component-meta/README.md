@@ -13,7 +13,7 @@ Statically extract metadata such as props, events, slots, and exposed from Vue c
 npm install vue-component-meta@alpha typescript
 ```
 
-`typescript` (7.1 or later) is a peer dependency: `createChecker` loads `typescript/async` and `typescript/ast` of the installed version, and `getComponentMeta` takes the modules of the caller.
+`createChecker` loads TypeScript 7.1 or later from the directory of the tsconfig, as the Vue content mapper does: `typescript`, or, in a project that keeps `typescript` on an older version for other tools, TypeScript 7.1 installed as `@typescript/native` (`npm i -D @typescript/native@npm:typescript@^7.1`). `getComponentMeta` takes the modules of the caller.
 
 ## Usage
 

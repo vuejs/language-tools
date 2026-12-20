@@ -89,6 +89,9 @@ importers:
 
   packages/component-meta:
     dependencies:
+      '@vue/content-mapper':
+        specifier: workspace:*
+        version: link:../content-mapper
       path-browserify:
         specifier: ^1.0.1
         version: 1.0.1

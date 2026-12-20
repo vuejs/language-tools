@@ -6,6 +6,9 @@
 			"node"
 		]
 	},
+	"references": [
+		{ "path": "../content-mapper/tsconfig.json" }
+	],
 	"include": ["*", "lib/**/*"],
 	"exclude": ["tests"]
 }

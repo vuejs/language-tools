@@ -12,10 +12,7 @@ export * from './lib/types.js';
 export async function createChecker(tsconfig: string) {
 	tsconfig = tsconfig.replace(/\\/g, '/');
 
-	const ts = {
-		...await import('typescript/ast'),
-		...await import('typescript/async'),
-	};
+	const ts = await loadTypeScriptApi(path.dirname(tsconfig));
 	const api = new ts.API({ cwd: path.dirname(tsconfig), runExternalCode: true });
 
 	return {
@@ -50,4 +47,23 @@ export async function createChecker(tsconfig: string) {
 			await snapshot.dispose();
 		}
 	}
+}
+
+/**
+ * The TS 7.1 API that the project in `directory` takes, the one that its content mappers take too: `typescript`, or
+ * TS 7.1 installed as `@typescript/native` beside an older `typescript`, as resolved from the project.
+ */
+async function loadTypeScriptApi(directory: string) {
+	const [{ resolveTypeScriptModule, resolveTypeScriptPackageJson }, { pathToFileURL }] = await Promise.all([
+		import('@vue/content-mapper/typescript.js'),
+		import('node:url'),
+	]);
+	const packageJsonPath = resolveTypeScriptPackageJson(directory);
+	const load = (subpath: 'ast' | 'async') =>
+		import(pathToFileURL(resolveTypeScriptModule(packageJsonPath, subpath)).href);
+	const [ast, async]: [typeof import('typescript/ast'), typeof import('typescript/async')] = await Promise.all([
+		load('ast'),
+		load('async'),
+	]);
+	return { ...ast, ...async };
 }

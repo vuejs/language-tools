@@ -39,16 +39,39 @@ export interface ResolvedTypeScript {
 	exportsAst: boolean;
 }
 
-/** The `package.json` of the TS 7.1 that resolves from `directory`, under one of `typescriptPackageNames`. */
+/**
+ * The `package.json` of the TS 7.1 that resolves from `directory`, under one of `typescriptPackageNames`. Without one,
+ * it throws what resolves from there instead, and what to install.
+ */
 export function resolveTypeScriptPackageJson(directory: string) {
 	const found = findTypeScriptPackageJson(directory);
-	if (found.packageJsonPath === undefined) {
-		throw new Error(
-			`Cannot find TS 7.1 from ${directory}: neither \`typescript/ast\` nor \`@typescript/native/ast\` resolves from it.`,
-		);
+	if (found.packageJsonPath !== undefined) {
+		return found.packageJsonPath;
 	}
-	return found.packageJsonPath;
+	const installedLater = found.resolved.find(({ exportsAst }) => exportsAst);
+	throw new Error(
+		installedLater
+			? `Cannot load the TypeScript ${installedLater.version} that resolves from ${directory} as \`${installedLater.name}\`, as happens when it was installed after this process started. Restart the process.`
+			: `Cannot find TypeScript 7.1 or later from ${directory}: ${
+				describeResolvedTypeScript(directory, found.resolved)
+			}. ${installTypeScriptAdvice}.`,
+	);
 }
+
+/** What `findTypeScriptPackageJson` finds in `directory` instead of TS 7.1: the packages of `resolved`, or none. */
+export function describeResolvedTypeScript(directory: string, resolved: ResolvedTypeScript[]) {
+	const names = resolved.map(({ name }) => `\`${name}\``).join(' and ');
+	const versions = resolved.map(({ version }) => version).join(' and ');
+	return resolved.length === 0
+		? `neither ${typescriptPackageNames.map(name => `\`${name}\``).join(' nor ')} resolves from ${directory}`
+		: resolved.length === 1
+		? `the ${names} package that resolves from ${directory} is version ${versions}`
+		: `the ${names} packages that resolve from ${directory} are versions ${versions}`;
+}
+
+/** The ways that a project provides TS 7.1, as `typescriptPackageNames` lists them. */
+export const installTypeScriptAdvice =
+	'Install `typescript` 7.1 or later in the project, or install it as `@typescript/native` beside an older `typescript` (`npm i -D @typescript/native@npm:typescript@^7.1`)';
 
 /**
  * Looks up the `package.json` of TS 7.1 from `directory`, under the first of `typescriptPackageNames` whose `ast`
