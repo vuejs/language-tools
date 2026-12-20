@@ -453,7 +453,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	}
 
 	/**
-	 * `isWriteBack`: the code generation assigns to the expression, like the update of a `v-model`.
+	 * `isWriteBack`: the template writes the expression, as a `v-model` does.
 	 * `inNarrowing`: the expression is a narrowing position, like the condition of a `v-if`.
 	 * `isEndTag`: the expression repeats the start tag at the end tag, and the start tag reports the context accesses.
 	 * `isBlankValid`: code of blanks is no error, as the code generation completes it (an interpolation of blanks).
@@ -1137,7 +1137,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			return;
 		}
 		if (prop.arg?.loc.start.offset !== prop.exp?.loc.start.offset) {
-			visitInterpolation(template, exp.content, exp.loc.start.offset, `(`, `)`);
+			visitInterpolation(template, exp.content, exp.loc.start.offset, `(`, `)`, { isWriteBack: prop.name === 'model' });
 		}
 		else {
 			const propVariableName = camelize(exp.loc.source);

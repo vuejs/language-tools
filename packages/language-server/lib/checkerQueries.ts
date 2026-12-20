@@ -644,7 +644,9 @@ export async function collectExtractProps(
 	}
 	for (const { name, offset, model } of scriptAnalysis.getTemplateScope().contextAccesses) {
 		const sourceOffset = ir.template.offset + offset;
-		if (sourceOffset < start || sourceOffset >= end) {
+		// Vue reserves the `$` prefix for the API of the instance and the properties of the app (`$attrs`, `$emit`, `$t`),
+		// which every component has and no prop can be named
+		if (sourceOffset < start || sourceOffset >= end || name.startsWith('$')) {
 			continue;
 		}
 		let info = result.get(name);

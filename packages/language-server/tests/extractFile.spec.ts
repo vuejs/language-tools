@@ -40,11 +40,59 @@ export default {
 			<script setup lang="ts">
 			defineProps<{
 				msg: string;
-				count: number;
+			}>()
+			const count = defineModel<number>('count', { required: true })
+			</script>
+
+		`,
+	);
+});
+
+test('Instance properties are not props of the new component', async () => {
+	assert.strictEqual(
+		await requestExtractedComponent(
+			'tsconfigProject/fixture.vue',
+			`
+<template>
+	<div>[<p v-bind="$attrs" @click="$emit('change')">{{ $slots.default }} {{ $el }} {{ foo }}</p>]</div>
+</template>
+
+<script lang="ts">
+export default {
+	data: () => ({ foo: 0 }),
+};
+</script>
+`,
+		),
+		dedent`
+			<template>
+				<p v-bind="$attrs" @click="$emit('change')">{{ $slots.default }} {{ $el }} {{ foo }}</p>
+			</template>
+
+			<script setup lang="ts">
+			defineProps<{
+				foo: number;
 			}>()
 			</script>
 
 		`,
+	);
+});
+
+test('Instance properties are not props of the new component under `<script setup>`', async () => {
+	assert.doesNotMatch(
+		(await requestExtractedComponent(
+			'tsconfigProject/fixture.vue',
+			`
+<template>
+	<div>[<p v-bind="$attrs" @click="$emit('change')">{{ $slots.default }} {{ $el }}</p>]</div>
+</template>
+
+<script setup lang="ts">
+</script>
+`,
+		))!,
+		/^\t\$/m,
 	);
 });
 
