@@ -56,24 +56,39 @@ export function* generateVFor(
 
 	yield `const [`;
 	if (aliases) {
-		// the aliases are the text of the template, with the defaults in it as expressions of the template
+		// the aliases are the text of the template, with the defaults in it as expressions of the template, and the
+		// character references of the rest decoded
+		const { offsets, text, defaultInitializerRanges } = aliases;
 		const rewrite = createSourceRewrite<CodeSource, { data: TsCodeData }>(options.template);
-		for (const [start, end] of aliases.defaultInitializerRanges) {
-			rewrite.replace(aliases.start + start, aliases.start + end, [
+		for (const [start, end] of defaultInitializerRanges) {
+			rewrite.replace(offsets.toSource(start), offsets.toSource(end), [
 				...generateInterpolation(
 					options,
 					ctx,
 					options.template,
 					{ features: scriptFeatures },
-					aliases.text.slice(start, end),
-					aliases.start + start,
+					text.slice(start, end),
+					offsets.toSource(start),
 				),
 			]);
+		}
+		for (const reference of offsets.references) {
+			if (defaultInitializerRanges.some(([start, end]) => start <= reference.start && reference.end <= end)) {
+				continue;
+			}
+			const start = offsets.toSource(reference.start);
+			rewrite.replace(start, start + reference.sourceLength, {
+				source: options.template,
+				start,
+				end: start + reference.sourceLength,
+				data: { features: scriptFeatures },
+				text: text.slice(reference.start, reference.end),
+			});
 		}
 		const codes: TsCode[] = [];
 		rewrite.render(
 			aliases.start,
-			aliases.start + aliases.text.length,
+			offsets.toSource(text.length),
 			piece => codes.push(piece),
 			{ data: { features: scriptFeatures } },
 		);

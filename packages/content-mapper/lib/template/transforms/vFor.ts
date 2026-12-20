@@ -13,6 +13,7 @@ import {
 	parse,
 	type SimpleExpressionNode,
 } from '@vue/compiler-dom';
+import { DecodedOffsets } from '../characterReferences.js';
 import { createStructuralDirectiveTransform } from './structuralDirective.js';
 
 export const transformFor = createStructuralDirectiveTransform(
@@ -25,7 +26,7 @@ export const transformFor = createStructuralDirectiveTransform(
 			return;
 		}
 
-		let parseResult = dir.forParseResult;
+		let parseResult = dir.forParseResult && toSourceLocations(dir.forParseResult, dir.exp);
 		if (!parseResult) {
 			context.onError(
 				createCompilerError(ErrorCodes.X_V_FOR_MALFORMED_EXPRESSION, dir.loc),
@@ -83,23 +84,48 @@ function parseWithEmptySource(exp: DirectiveNode['exp']): ForParseResult | undef
 	const opener = `<template v-for=${quote}`;
 	const [root] = parse(`${opener}${raw}x${quote}></template>`, { onError() {}, onWarn() {} }).children;
 	const result = root?.type === NodeTypes.ELEMENT ? findDir(root, 'for')?.forParseResult : undefined;
-	if (!result || result.source.loc.start.offset !== opener.length + raw.length) {
+	// the compiler places the source by its offset in the decoded value
+	if (!result || result.source.loc.start.offset !== opener.length + exp.content.length) {
 		return;
 	}
 	// the locations of the projection move to the value, which starts at the end of the opener
-	const relocate = (alias: SimpleExpressionNode | undefined) => {
-		if (!alias) {
-			return;
-		}
-		const start = advancePositionWithClone(exp.loc.start, raw.slice(0, alias.loc.start.offset - opener.length));
-		const end = advancePositionWithClone(start, alias.loc.source);
-		return { ...alias, loc: { start, end, source: alias.loc.source } };
-	};
+	const toValue = (alias: SimpleExpressionNode | undefined) =>
+		alias && relocate(exp, alias, alias.loc.start.offset - opener.length);
 	return {
 		...result,
 		source: createSimpleExpression('', false, { start: { ...exp.loc.end }, end: { ...exp.loc.end }, source: '' }),
-		value: relocate(result.value as SimpleExpressionNode | undefined),
-		key: relocate(result.key as SimpleExpressionNode | undefined),
-		index: relocate(result.index as SimpleExpressionNode | undefined),
+		value: toValue(result.value as SimpleExpressionNode | undefined),
+		key: toValue(result.key as SimpleExpressionNode | undefined),
+		index: toValue(result.index as SimpleExpressionNode | undefined),
 	};
+}
+
+/**
+ * The parse result with its expressions at their places in the source. The compiler places them by their offsets in the
+ * value with its character references decoded, which a reference before them moves.
+ */
+function toSourceLocations(result: ForParseResult, exp: DirectiveNode['exp']): ForParseResult {
+	if (exp?.type !== NodeTypes.SIMPLE_EXPRESSION || exp.content === exp.loc.source) {
+		return result;
+	}
+	const toSource = (alias: SimpleExpressionNode | undefined) =>
+		alias && relocate(exp, alias, alias.loc.start.offset - exp.loc.start.offset);
+	return {
+		...result,
+		source: toSource(result.source as SimpleExpressionNode)!,
+		value: toSource(result.value as SimpleExpressionNode | undefined),
+		key: toSource(result.key as SimpleExpressionNode | undefined),
+		index: toSource(result.index as SimpleExpressionNode | undefined),
+	};
+}
+
+/** `alias`, which is at `offset` of the decoded value `exp`, at its place in the source. */
+function relocate(exp: SimpleExpressionNode, alias: SimpleExpressionNode, offset: number): SimpleExpressionNode {
+	const raw = exp.loc.source;
+	const offsets = new DecodedOffsets(raw, 0, exp.content);
+	const sourceStart = offsets.toSource(offset);
+	const sourceEnd = offsets.toSource(offset + alias.content.length);
+	const start = advancePositionWithClone(exp.loc.start, raw.slice(0, sourceStart));
+	const end = advancePositionWithClone(start, raw.slice(sourceStart, sourceEnd));
+	return { ...alias, loc: { start, end, source: raw.slice(sourceStart, sourceEnd) } };
 }

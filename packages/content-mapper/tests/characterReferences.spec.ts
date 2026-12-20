@@ -74,3 +74,41 @@ function f(x: unknown) {
 		);
 	}
 });
+
+// The aliases of a `v-for` and its source are read from the decoded value too, which the compiler places them in.
+test('generates the aliases and the source of a v-for with their character references decoded', () => {
+	const source = `<script setup lang="ts">
+const a = 1;
+const list = [{ x: 1 }];
+</script>
+
+<template>
+	<div v-for="({ x = a &gt; 0 ? &quot;p&quot; : 1 }, i) in list" :key="i">{{ x }}</div>
+</template>
+`;
+	const { text, mappings } = generate('/Comp.vue', source);
+
+	const ts = loadTypeScript();
+	const ast = ts.createSourceFile('/Comp.vue.ts', text, ts.ScriptTarget.Latest);
+	assert.deepStrictEqual(
+		ast.statements
+			.filter(statement => statement.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError)
+			.map(statement => text.slice(statement.pos, statement.end).trim().slice(0, 60)),
+		[],
+	);
+	assert.ok(text.includes(`"p"`) && !text.includes('&gt;') && !text.includes('&quot;'));
+
+	for (const [anchor, name] of [['a &gt; 0', 'a'], ['}, i)', 'i'], ['in list', 'list']] as const) {
+		const offset = source.indexOf(anchor) + anchor.indexOf(name);
+		// a piece that copies the name at its place
+		assert.ok(
+			mappings.some(({ virtualStart, virtualEnd, originalStart, originalEnd }) =>
+				originalStart <= offset
+				&& offset + name.length <= originalEnd
+				&& virtualEnd - virtualStart === originalEnd - originalStart
+				&& text.startsWith(name, virtualStart + offset - originalStart)
+			),
+			`${name} of ${JSON.stringify(anchor)} is mapped`,
+		);
+	}
+});

@@ -1,9 +1,11 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
+import { decodeHTMLAttribute } from 'entities/decode';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { collectBindingNames } from '../script/bindingPatterns.js';
 import { getUnwrappedExpression } from '../script/scriptBindings.js';
 import type { TypeScript } from '../types.js';
 import { getStartEnd } from '../typescript/nodes.js';
+import type { DecodedOffsets } from './characterReferences.js';
 
 export function parseVForNode(node: CompilerDOM.ForNode) {
 	const { value, key, index } = node.parseResult;
@@ -13,11 +15,12 @@ export function parseVForNode(node: CompilerDOM.ForNode) {
 			end: (index ?? key ?? value)!.loc.end.offset,
 		}
 		: undefined;
+	// the text as the compiler reads it, with its character references decoded
 	const leftExpressionText = leftExpressionRange
-		? node.loc.source.slice(
+		? decodeHTMLAttribute(node.loc.source.slice(
 			leftExpressionRange.start - node.loc.start.offset,
 			leftExpressionRange.end - node.loc.start.offset,
-		)
+		))
 		: undefined;
 	return {
 		leftExpressionRange,
@@ -91,9 +94,12 @@ export function getHandlerForm(ts: TypeScript, ast: ts.SourceFile): HandlerForm 
 
 /** The aliases of a `v-for` with their text, if it has any. */
 export interface VForAliases {
+	/** The text with its character references decoded. */
 	text: string;
 	/** The offset of `text` in the template. */
 	start: number;
+	/** The offsets of `text` in the template. */
+	offsets: DecodedOffsets;
 	bindingNames: string[];
 	/** The ranges in `text` of the default values of the destructuring patterns, in source order. */
 	defaultInitializerRanges: [start: number, end: number][];
@@ -106,13 +112,19 @@ export function getVForAliasesCode(text: string) {
 	return `${vForAliasesPrefix}${text}]`;
 }
 
-export function readVForAliases(ts: TypeScript, ast: ts.SourceFile, text: string, start: number): VForAliases {
+export function readVForAliases(
+	ts: TypeScript,
+	ast: ts.SourceFile,
+	offsets: DecodedOffsets,
+	text: string,
+): VForAliases {
 	const declaration = (ast.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
 	const initializers: ts.Expression[] = [];
 	collectDefaultInitializers(ts, declaration.name, initializers);
 	return {
 		text,
-		start,
+		start: offsets.start,
+		offsets,
 		bindingNames: collectBindingNames(ts, ast, ast),
 		defaultInitializerRanges: initializers
 			.map((initializer): [number, number] => {

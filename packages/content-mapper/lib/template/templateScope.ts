@@ -1014,12 +1014,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			const item = list(template, getVForAliasesCode(leftExpressionText));
 			const defaults: (() => void)[] = [];
 			relists.push(() => {
-				const aliases = readVForAliases(ts, item.ast!, leftExpressionText, leftExpressionRange.start);
+				const offsets = new DecodedOffsets(template.content, leftExpressionRange.start, leftExpressionText);
+				const aliases = readVForAliases(ts, item.ast!, offsets, leftExpressionText);
 				vForAliases.set(node, aliases);
 				for (const [start, end] of aliases.defaultInitializerRanges) {
 					const code = leftExpressionText.slice(start, end);
 					const defaultItem = listExpression(template, code, '', '');
-					defaults.push(() => readInterpolation(template, code, aliases.start + start, '', defaultItem));
+					defaults.push(() => readInterpolation(template, code, offsets.toSource(start), '', defaultItem));
 				}
 			});
 			reads.push(() => {
