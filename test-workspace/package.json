@@ -1,4 +1,5 @@
 {
+	"name": "vue-language-tools-test-workspace",
 	"private": true,
 	"devDependencies": {
 		"@vue/content-mapper": "workspace:*",

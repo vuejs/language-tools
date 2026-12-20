@@ -86,9 +86,9 @@ function defineDtsEmitTests(
 
 			const emitted = new Map<string, string>();
 			for (const file of outputs) {
-				const text = fs.readFileSync(path.join(outDir, file), 'utf8')
-					// the mark of a component of a private package is made of its path on this machine (`selfMark.spec.ts`)
-					.replace(/\b(__VLS_self: ')\w+'/g, `$1<the mark of the component>'`);
+				// with the marks of the components as they are: made of the name of the test workspace and the path in it,
+				// they are the same wherever the repository is checked out (`selfMark.spec.ts`)
+				const text = fs.readFileSync(path.join(outDir, file), 'utf8');
 				emitted.set(file, text);
 				t.assert.snapshot(text, { serializers: [value => value] });
 			}

@@ -57,7 +57,7 @@ test('the mark is the same after an edit, and no two files have the same', () =>
 	assert.strictEqual(new Set(marks).size, marks.length);
 });
 
-test('what names a component is the same on every machine for a package that can be published, and of no other file', () => {
+test('what names a component of a package is the same on every machine, and of no other file', () => {
 	const files: Record<string, string> = {
 		'/home/a/library/package.json': `{ "name": "library", "version": "1.2.3" }`,
 		'/builds/b/package.json': `{ "name": "library", "version": "1.2.3" }`,
@@ -66,7 +66,9 @@ test('what names a component is the same on every machine for a package that can
 		'/app/package.json': `{ "name": "other-library", "version": "1.2.3" }`,
 		'/next/package.json': `{ "name": "library", "version": "2.0.0" }`,
 		'/home/a/app/package.json': `{ "name": "app", "version": "0.0.0", "private": true }`,
-		'/home/a/admin/package.json': `{ "name": "app", "version": "0.0.0", "private": true }`,
+		'/builds/b/app/package.json': `{ "name": "app", "version": "0.0.1", "private": true }`,
+		'/home/a/admin/package.json': `{ "name": "admin", "private": true }`,
+		'/home/a/unversioned/package.json': `{ "name": "library" }`,
 		'/home/a/broken/package.json': `{`,
 	};
 	const identity = createComponentIdentities(fileName => files[fileName]);
@@ -75,18 +77,22 @@ test('what names a component is the same on every machine for a package that can
 	assert.strictEqual(identity('/home/a/library/src/Button.vue'), 'library@1.2.3/src/Button.vue');
 	assert.strictEqual(identity('/builds/b/src/Button.vue'), 'library@1.2.3/src/Button.vue');
 	assert.strictEqual(identity('C:\\builds\\b\\src\\Button.vue').startsWith('C:/'), true);
-	// two libraries built in the same place, two versions of one, two files of one
-	const published = [
+	// nor where a package that is not published was checked out, nor its version, which says nothing there
+	assert.strictEqual(identity('/home/a/app/src/Button.vue'), 'app/src/Button.vue');
+	assert.strictEqual(identity('/builds/b/app/src/Button.vue'), 'app/src/Button.vue');
+	// two libraries built in the same place, two versions of one, two files of one, two packages of one repository,
+	// a package without a version
+	const named = [
 		identity('/home/a/library/src/Button.vue'),
 		identity('/app/src/Button.vue'),
 		identity('/next/src/Button.vue'),
 		identity('/home/a/library/src/form/Button.vue'),
+		identity('/home/a/app/src/Button.vue'),
+		identity('/home/a/admin/src/Button.vue'),
+		identity('/home/a/unversioned/src/Button.vue'),
 	];
-	assert.strictEqual(new Set(published).size, published.length);
-	// a private package, or none, is not read from a declaration file elsewhere: the path names its files, also
-	// where two of them have the same name and version
-	assert.strictEqual(identity('/home/a/app/src/Button.vue'), '/home/a/app/src/Button.vue');
-	assert.strictEqual(identity('/home/a/admin/src/Button.vue'), '/home/a/admin/src/Button.vue');
+	assert.strictEqual(new Set(named).size, named.length);
+	// no package with a name: the path on this machine
 	assert.strictEqual(identity('/home/a/broken/src/Button.vue'), '/home/a/broken/src/Button.vue');
 	assert.strictEqual(identity('/nowhere/Button.vue'), '/nowhere/Button.vue');
 });

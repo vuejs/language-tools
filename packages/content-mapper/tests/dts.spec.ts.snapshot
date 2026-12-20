@@ -526,7 +526,7 @@ export default _default;
 type __VLS_Fallthrough = {
     __VLS_ft: Extract<typeof Comp, new (...args: any) => any> | (__VLS_FallthroughTarget)[0];
     __VLS_ftReq: (__VLS_FallthroughRequired)[0];
-    __VLS_self: '<the mark of the component>';
+    __VLS_self: 's5dder1nxe6ft';
 };
 
 `;
@@ -776,7 +776,7 @@ declare const _default: typeof __VLS_export & {
 export default _default;
 declare var __VLS_Fallthrough: {
     __VLS_ft: Extract<typeof Child, new (...args: any) => any> | (typeof __VLS_FallthroughTarget)[0];
-    __VLS_self: '<the mark of the component>';
+    __VLS_self: 'lvi7vkyhwe1s';
 };
 
 `;

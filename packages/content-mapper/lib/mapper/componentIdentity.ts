@@ -4,45 +4,45 @@ import * as path from 'node:path';
  * What names the component of a Vue file wherever its type is read: the mark of the component is made of it
  * (`getSelfMark`), and two components that one lookup passes must not have the same.
  *
- * A file of a package that can be published is named as the registry names it, by the name and version of the package
- * and its path in it: the same on every machine, so the declaration file of a library does not depend on where it
- * was built, and different from every file of another package, wherever that one was built. A file of a private
- * package, or of none, is never read from a declaration file elsewhere: its path on this machine names it, which no
- * other file here has.
+ * A file of a package is named by the name of the package and its path in it, with the version for a package that
+ * can be published: the same on every machine, so that a declaration file does not depend on where it was built
+ * (the checkout of a build server, a cache shared between machines), and different from every file of another
+ * package or version, wherever that one was built. Two packages with the same name that are not published (two of
+ * one repository, or two repositories) name the files at the same path in them alike. A file of no package with a
+ * name is named by its path on this machine.
  */
 export function createComponentIdentities(readFile: (fileName: string) => string | undefined) {
-	// by directory: the package it belongs to, `undefined` for a private package or none
-	const packages = new Map<string, { directory: string; name: string; version: string } | undefined>();
+	// by directory: the package it belongs to, named as files of it are
+	const packages = new Map<string, { directory: string; name: string } | undefined>();
 
 	return (fileName: string) => {
 		const normalized = fileName.replace(/\\/g, '/');
 		const found = getPackage(path.posix.dirname(normalized));
 		return found
-			? `${found.name}@${found.version}/${normalized.slice(found.directory.length + 1)}`
+			? `${found.name}/${normalized.slice(found.directory.length + 1)}`
 			: normalized;
 	};
 
-	function getPackage(directory: string): { directory: string; name: string; version: string } | undefined {
+	function getPackage(directory: string): { directory: string; name: string } | undefined {
 		if (packages.has(directory)) {
 			return packages.get(directory);
 		}
-		let result: { directory: string; name: string; version: string } | undefined;
-		let named = false;
+		let result: { directory: string; name: string } | undefined;
 		try {
 			const content = readFile(`${directory}/package.json`);
 			if (content !== undefined) {
 				const { name, version, private: isPrivate } = JSON.parse(content);
 				// a `package.json` without a name (one that only says `"type": "module"`) is no package
 				if (typeof name === 'string' && name) {
-					named = true;
-					if (!isPrivate && typeof version === 'string' && version) {
-						result = { directory, name, version };
-					}
+					result = {
+						directory,
+						name: !isPrivate && typeof version === 'string' && version ? `${name}@${version}` : name,
+					};
 				}
 			}
 		}
 		catch {}
-		if (!named) {
+		if (!result) {
 			const parent = path.posix.dirname(directory);
 			result = parent === directory ? undefined : getPackage(parent);
 		}
