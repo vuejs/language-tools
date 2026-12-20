@@ -177,9 +177,18 @@ export function execute(context: vscode.ExtensionContext, firstRun = false) {
 	// The page shows at once; what the workspace holds takes round trips through the editor, so it fills in when known.
 	current.webview.html = getWelcomeHtml(context, firstRun);
 	const inspected = inspectWorkspace();
-	void inspected.then(workspace => current.webview.postMessage({ command: 'workspace', ...describe(workspace) }));
 	current.webview.onDidReceiveMessage(message => {
 		switch (message.command) {
+			// The page asks each time it is built: VS Code builds it again from the html when its tab comes back.
+			case 'ready':
+				void inspected.then(workspace =>
+					current.webview.postMessage({
+						command: 'workspace',
+						...describe(workspace),
+						showUpdates: context.globalState.get<boolean>('vue.showUpdates', true),
+					})
+				);
+				break;
 			case 'toggleShowUpdates':
 				context.globalState.update('vue.showUpdates', message.value);
 				break;

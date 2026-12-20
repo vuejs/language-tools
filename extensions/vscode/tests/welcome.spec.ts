@@ -37,6 +37,7 @@ async function openPage(files: Record<string, string>, firstRun = false) {
 
 /** What the extension tells the page about the workspace, once it has looked. */
 async function found(page: editor.Panel) {
+	page.post({ command: 'ready' });
 	for (let i = 0; i < 100 && !page.sent.length; i++) {
 		await new Promise(resolve => setImmediate(resolve));
 	}
@@ -62,6 +63,15 @@ describe('welcome page', () => {
 		assert.deepEqual(editor.panels[0]!.sent, []);
 	});
 
+	test('fills in the page again when it is built again', async () => {
+		const page = await openPage(vueProject('3.5.0'));
+		const first = await found(page);
+		page.sent.length = 0;
+		// VS Code builds a hidden page again from its html when the tab comes back
+		assert.deepEqual(await found(page), first);
+		assert.equal(first.showUpdates, true);
+	});
+
 	test('sends text from the workspace for the page to show as text', async () => {
 		const markup = '<img src=x onerror="alert(1)">';
 		const page = await openPage(vueProject(markup, `apps/${markup}/`));
@@ -81,6 +91,7 @@ describe('welcome page', () => {
 			vue: 'Vue 3.5.0',
 			path: 'apps/web/src/App.vue',
 			file: 'App.vue',
+			showUpdates: true,
 		});
 		assert.deepEqual(editor.listed.filter(dir => dir.split('/').includes('node_modules')), []);
 	});
