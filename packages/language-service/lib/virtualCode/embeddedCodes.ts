@@ -110,7 +110,8 @@ function useDocuments(ir: IR, getDocuments: () => EmbeddedDocument[]) {
 }
 
 function createSnapshot(newText: string): IScriptSnapshot {
-	const changeRanges = new Map<IScriptSnapshot, TextChangeRange | undefined>();
+	// keyed weakly: a snapshot that held each older one it was asked about would keep every earlier version alive
+	const changeRanges = new WeakMap<IScriptSnapshot, TextChangeRange | undefined>();
 	return {
 		getText: (start, end) => newText.slice(start, end),
 		getLength: () => newText.length,
