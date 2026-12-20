@@ -1,7 +1,7 @@
 import { names } from '../names.js';
 import type { TemplateCodegenContext } from '../template/context.js';
 import type { TsCode } from '../tsCode.js';
-import { endOfLine, generateTypeAlias, isTsLang } from '../writers/index.js';
+import { endOfLine, generateTypedVar } from '../writers/index.js';
 import { generateClassProperty } from './common.js';
 import type { StyleCodegenOptions } from './index.js';
 import { generateStyleScopedClassReference } from './scopedClassReferences.js';
@@ -22,7 +22,7 @@ export function* generateStyleScopedClasses(
 
 	const visited = new Set<string>();
 	const deferredGenerates: Generator<TsCode>[] = [];
-	yield* generateTypeAlias(names.StyleScopedClasses, scriptLang, function*() {
+	yield* generateTypedVar('let', names.StyleScopedClasses, scriptLang, function*() {
 		yield `{}`;
 		for (const style of scopedStyles) {
 			for (const className of style.classNames) {
@@ -32,16 +32,14 @@ export function* generateStyleScopedClasses(
 				}
 				else {
 					deferredGenerates.push(
-						generateStyleScopedClassReference(style, scriptLang, className.text.slice(1), className.offset + 1),
+						generateStyleScopedClassReference(style, className.text.slice(1), className.offset + 1),
 					);
 				}
 			}
 		}
 	});
-	if (isTsLang(scriptLang)) {
-		// avoid TS6196: JSDoc refs don't count as usage; JS @typedefs skip the check
-		yield `void ({} as ${names.StyleScopedClasses})${endOfLine}`;
-	}
+	// JSDoc refs don't count as usage (TS6133)
+	yield `void ${names.StyleScopedClasses}${endOfLine}`;
 
 	for (const generate of deferredGenerates) {
 		yield* generate;

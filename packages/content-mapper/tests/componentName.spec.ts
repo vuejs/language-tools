@@ -22,7 +22,7 @@ for (
 		// the tag is the root: the component as the file exports it, marked as itself, which is no root of its own
 		assert.ok(
 			generated.includes(
-				`<'Page', ${names.LocalComponents}, ${names.GlobalComponents}, ${
+				`<'Page', typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${
 					isSelf ? 'typeof import("./page.md").default' : 'void'
 				}`,
 			),

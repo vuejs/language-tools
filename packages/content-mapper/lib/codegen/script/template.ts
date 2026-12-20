@@ -94,6 +94,12 @@ export function* generateTemplate(
 
 	yield* options.slots.templateBody;
 	yield* options.templateCodes;
+	yield* options.templateScopeEnd;
+
+	// What the template passes out, in a scope of its own that is the last of the template: an expression of the
+	// template is in none of the scopes that declare these types, so that TypeScript lists none of them in a completion
+	// there.
+	yield `return (() => {${newLine}`;
 	yield* generateElementsType(options);
 	// Aliases in either language: what the template returns is resolved as a whole, with the slots that the export
 	// reads, and a type that leads back to the component through its instance (a root of the fallthrough link that
@@ -114,8 +120,6 @@ export function* generateTemplate(
 		});
 		exportedValues.push(names.dollars);
 	}
-	yield* options.templateScopeEnd;
-
 	yield `return {${newLine}`;
 	for (const name of exportedTypes) {
 		yield `${name}: ${asType(typeAliasRef(name, scriptLang), scriptLang)},${newLine}`;
@@ -124,6 +128,7 @@ export function* generateTemplate(
 		yield `${name},${newLine}`;
 	}
 	yield `}${endOfLine}`;
+	yield `})()${endOfLine}`;
 	yield `}${newLine}`;
 	yield `}${endOfLine}`;
 
@@ -189,8 +194,8 @@ function getNamesReadByExport({ slots }: ScriptCodegenOptions): Set<string> {
 
 /**
  * The element types that the template types read by `names.Elements` (`template.elementType`). Declared in the
- * template function, where a declaration cannot name it, so that the declaration emitter writes the element types
- * themselves.
+ * template function, with the types that read it, where a declaration cannot name it, so that the declaration emitter
+ * writes the element types themselves.
  */
 function* generateElementsType({ slots, scriptLang }: ScriptCodegenOptions): Generator<TsCode> {
 	const [elements] = slots.elements;
@@ -299,16 +304,19 @@ function* generateTemplateComponents(
 		types.push(`${names.OptionAssets}<typeof ${unlistedFrom}, 'components'>`);
 	}
 
-	yield* generateTypeAlias(names.LocalComponents, scriptLang, function*() {
+	// Values, read by their types, as every type that the template function declares for its expressions: TypeScript
+	// lists a type of an enclosing scope where an expression of the template writes a type, and a value only where it
+	// writes a value, which the template completes as a member of its scope.
+	yield* generateTypedVar('let', names.LocalComponents, scriptLang, function*() {
 		yield types.length ? types.join(` & `) : `{}`;
 	});
-	yield* generateTypeAlias(names.GlobalComponents, scriptLang, function*() {
+	yield* generateTypedVar('let', names.GlobalComponents, scriptLang, function*() {
 		yield vueCompilerOptions.target >= 3.5
 			? `import('${vueCompilerOptions.lib}').GlobalComponents`
 			: `import('${vueCompilerOptions.lib}').GlobalComponents & Pick<typeof import('${vueCompilerOptions.lib}'), 'Transition' | 'TransitionGroup' | 'KeepAlive' | 'Suspense' | 'Teleport'>`;
 	});
 	yield* generateTypedVar('let', names.components, scriptLang, function*() {
-		yield `${typeAliasRef(names.LocalComponents, scriptLang)} & ${typeAliasRef(names.GlobalComponents, scriptLang)}`;
+		yield `typeof ${names.LocalComponents} & typeof ${names.GlobalComponents}`;
 	});
 }
 
@@ -362,7 +370,7 @@ function* generateTemplateScope(
 	if (!templateGeneratedTypes.has(names.Scope)) {
 		return;
 	}
-	yield* generateTypeAlias(names.Scope, scriptLang, function*() {
+	yield* generateTypedVar('let', names.Scope, scriptLang, function*() {
 		yield `typeof ${names.ctx} & ${names.Globals}`;
 		if (scopeBindings.size) {
 			yield ` & ${generateExposedType(vueCompilerOptions.lib, scopeBindings)}`;

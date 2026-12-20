@@ -30,6 +30,8 @@ const typeEmits = new LspDocument(path.join(workspace, 'TypeEmits.vue'));
 const emitsParent = new LspDocument(path.join(workspace, 'EmitsParent.vue'));
 const emitsForms = new LspDocument(path.join(workspace, 'EmitsForms.vue'));
 const styleClassNames = new LspDocument(path.join(workspace, 'StyleClassNames.vue'));
+const unscopedClassNames = new LspDocument(path.join(workspace, 'UnscopedClassNames.vue'));
+const templateType = new LspDocument(path.join(workspace, 'TemplateType.vue'));
 const unnamedProps = new LspDocument(path.join(workspace, 'UnnamedProps.vue'));
 const emptySetup = new LspDocument(path.join(workspace, 'EmptySetup.vue'));
 const emptyScript = new LspDocument(path.join(workspace, 'EmptyScript.vue'));
@@ -53,6 +55,8 @@ const documents = [
 	constShorthand,
 	cssModule,
 	styleClassNames,
+	unscopedClassNames,
+	templateType,
 	cssModuleSrc,
 	runtimeProps,
 	typeProps,
@@ -355,6 +359,12 @@ for (
 		assert.deepStrictEqual(await definition(styleClassNames, fromTemplate), [style]);
 	});
 }
+
+// #3688
+test('with `resolveStyleClassNames: true`, a class of a style that is not scoped links the template and the style block', async () => {
+	const fromTemplate = unscopedClassNames.at('class="plain-name', 0, 7);
+	assert.deepStrictEqual(await definition(unscopedClassNames, fromTemplate), ['4:1 plain-name']);
+});
 
 test('<style module src> imports the src, which types $style', async () => {
 	const definitionFiles = async (position: ReturnType<LspDocument['at']>) => {
@@ -774,6 +784,27 @@ test('a type completes few names of the generated code', async () => {
 		'__VLS_PrettifyGlobal',
 		// of the file itself: what `defineProps` is given
 		'__VLS_Props',
+		'__VLS_helpers',
+	]);
+});
+
+// A type that an expression of the template writes is in the template function: of the generated code, it completes
+// what the scope of the user's code has and no type that the template function declares.
+test('a type in the template completes no name that the template function declares', async () => {
+	const completion: any = await server.request('textDocument/completion', {
+		textDocument: { uri: templateType.uri },
+		position: templateType.at('string)'),
+	});
+	const labels: string[] = (Array.isArray(completion) ? completion : completion?.items ?? []).map((item: any) =>
+		item.label
+	);
+	assert.ok(labels.includes('Partial'));
+	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
+		'__VLS_Fallthrough',
+		'__VLS_FallthroughTarget',
+		'__VLS_PrettifyGlobal',
+		'__VLS_Props',
+		'__VLS_Slots',
 		'__VLS_helpers',
 	]);
 });

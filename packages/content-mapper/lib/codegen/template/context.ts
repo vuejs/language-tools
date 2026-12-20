@@ -19,7 +19,7 @@ import {
 	type TsCode,
 	type TsPiece,
 } from '../tsCode.js';
-import { asType, endOfLine, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
+import { asType, endOfLine, isTsLang, newLine } from '../writers/index.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
@@ -304,7 +304,7 @@ export function createTemplateCodegenContext(
 		generatedTypes.add(names.Scope);
 		// Only referenced locals are listed: a type query reads the variable,
 		// which would hide its unused diagnostic.
-		let type = typeAliasRef(names.Scope, scriptLang);
+		let type = `typeof ${names.Scope}`;
 		if (scope.locals.length) {
 			type += ` & { ${scope.locals.map(name => `${name}: typeof ${name}`).join(`; `)} }`;
 		}

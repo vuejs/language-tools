@@ -15,15 +15,7 @@ import { names } from '../names.js';
 import { generateExportDeclareEqual } from '../script/index.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
-import {
-	asType,
-	asTypeCode,
-	endOfLine,
-	generateTypedVar,
-	identifierRE,
-	newLine,
-	typeAliasRef,
-} from '../writers/index.js';
+import { asType, asTypeCode, endOfLine, generateTypedVar, identifierRE, newLine } from '../writers/index.js';
 import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import { generateElementDirectives } from './elementDirectives.js';
@@ -218,9 +210,9 @@ export function* generateComponent(
 			// receive the attributes; elsewhere the component without them.
 			const isSelfName = originalNames.has(options.componentName);
 			const withComponent = (self: string) =>
-				`${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
-					typeAliasRef(names.GlobalComponents, options.scriptLang)
-				}, ${self}${[...originalNames].map(name => `, '${name}'`).join(``)}>`;
+				`${names.WithComponent}<'${tag}', typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${self}${
+					[...originalNames].map(name => `, '${name}'`).join(``)
+				}>`;
 			if (isSelfName && maybeSelf) {
 				needsType = `${withComponent(`{ __VLS_self: '${options.selfMark}' }`)}['${tag}']`;
 			}
