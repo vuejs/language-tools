@@ -51,8 +51,9 @@ export function generateServiceScript(
 	ir: IR,
 	analysis: ScriptAnalysis,
 	plugins: readonly CodegenPlugin[] = [],
+	identity = fileName,
 ): ServiceScript {
-	return useCodegen(ts, fileName, ir, analysis, [...builtinPlugins, ...plugins])();
+	return useCodegen(ts, fileName, identity, ir, analysis, [...builtinPlugins, ...plugins])();
 }
 
 /**
@@ -64,7 +65,14 @@ export function useServiceScript(
 	source: VueSource,
 	plugins: readonly CodegenPlugin[],
 ): () => ServiceScript {
-	return useCodegen(ts, source.fileName, source.ir, source.analysis, [...builtinPlugins, ...plugins]);
+	return useCodegen(
+		ts,
+		source.fileName,
+		source.identity,
+		source.ir,
+		source.analysis,
+		[...builtinPlugins, ...plugins],
+	);
 }
 
 /**
@@ -101,6 +109,7 @@ export function generateAfterFailure(
 			const { codes } = useCodegen(
 				ts,
 				source.fileName,
+				source.identity,
 				source.ir,
 				source.analysis,
 				allPlugins.filter(plugin => !failed.has(plugin)),
@@ -131,6 +140,7 @@ function* generateFailures(ir: IR, messages: readonly string[]): Generator<TsPie
 function useCodegen(
 	ts: TypeScript,
 	fileName: string,
+	identity: string,
 	ir: IR,
 	analysis: ScriptAnalysis,
 	plugins: readonly CodegenPlugin[],
@@ -250,9 +260,7 @@ function useCodegen(
 	});
 	const slots = mergeSlots(getFilePlugins, ir);
 
-	const getMark = computed(() =>
-		getSelfMark(fileName, analysis.getMaybeSelfImports().values(), getTemplateScope().singleRootNodes)
-	);
+	const getMark = computed(() => getSelfMark(identity));
 
 	const getGeneratedTemplate = computed(() => {
 		if (!ir.template) {
@@ -322,6 +330,8 @@ function useCodegen(
 			typeParameters: getTypeParameters(),
 			genericEndsWithComma: getGenericEndsWithComma(),
 			selfMark: getMark(),
+			// a component among what the attributes fall through to may lead back to this one
+			markLink: [...getTemplateVars()?.fallthroughTargets.values() ?? []].some(({ component }) => component),
 			templateGeneratedTypes: getGeneratedTemplate()?.generatedTypes ?? new Set(),
 			templateCodes: getGeneratedTemplate()?.codes ?? [],
 			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],

@@ -42,6 +42,8 @@ export interface ScriptCodegenOptions {
 	genericEndsWithComma: boolean;
 	/** The mark of the component, see `getSelfMark`. */
 	selfMark: string;
+	/** Whether the link of the component has its mark: a component is among what its attributes fall through to. */
+	markLink: boolean;
 	/** The names of the types that the code of the template declares. */
 	templateGeneratedTypes: ReadonlySet<string>;
 	/** The code of the template, in its scope. */
@@ -211,6 +213,10 @@ function* generateWorker(
 			yield `{ __VLS_ft: ${options.slots.fallthroughLink.join(` | `)}`;
 			if (options.slots.fallthroughRequired.length) {
 				yield `; __VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}`;
+			}
+			// beside the link, where a lookup reads both (`__VLS_FtRest`), unless the component has it already
+			if (options.markLink && (selfMark === undefined || linkInSetup)) {
+				yield `; __VLS_self: '${options.selfMark}'`;
 			}
 			yield ` }`;
 		});

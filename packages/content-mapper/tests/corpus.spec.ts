@@ -150,17 +150,7 @@ function buildCorpus(
 // Fixtures of fixes that @vue/language-core 3 has and the content mapper does not have yet: the snapshot above records
 // what the content mapper reports for them today, and each of these fails until its fixture is checked without a
 // diagnostic. [path under test-workspace/tsc, the fix in vuejs/language-tools]
-const openBugs = [
-	[
-		'fallthroughAttributes_cycles/generic-mutual',
-		"two generic components that are each other's root: a wrong value beside or of an attribute that goes round",
-	],
-	[
-		'fallthroughAttributes_cycles/generic-self-renamed',
-		'a generic component that imports itself through a module under a name that is nowhere its own: asking the type of every '
-		+ 'root would change the declaration of nearly every component of a library',
-	],
-] as const;
+const openBugs: readonly (readonly [fixture: string, fix: string])[] = [];
 let corpusDiagnostics: string[] | undefined;
 
 for (const [fixture, fix] of openBugs) {
@@ -214,18 +204,6 @@ const expectedOnlyByLostErrors = [
 	[
 		'_failed_expect_error_guard_replay/main.vue:13',
 		'TS2367 of the condition of the `v-if` replayed in the handler, where `page` is already narrowed by the `v-else`',
-	],
-	[
-		'fallthroughAttributes_cycles/generic-mutual-use.vue:13',
-		'TS5115 of the attribute types of the tag, which the mapper ignores, in place of the error for `a`',
-	],
-	[
-		'fallthroughAttributes_cycles/generic-mutual-use.vue:17',
-		'TS5115 of the attribute types of the tag, which the mapper ignores, in place of the error for `nope`',
-	],
-	[
-		'fallthroughAttributes_cycles/generic-self-renamed-use.vue:17',
-		'TS5115 of the attribute types of the tag, which the mapper ignores, in place of the error for `nope`',
 	],
 ] as const;
 let directivesOnlyLost: string[] | undefined;

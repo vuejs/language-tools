@@ -522,7 +522,10 @@ type __VLS_FtPlain<C> = C extends new(...args: any) => { $props: infer P } ? ((p
 		: ((props: P) => void) & __VLS_FtLink<C>
 	: C extends __VLS_DeclaresAttrs ? C
 	: C & { __VLS_ftOpen: true };
-type __VLS_FtLink<C> = [C] extends [{ __VLS_ft: infer F }] ? { __VLS_ft: F } : __VLS_FtOpen<C>;
+// with the mark of the component, by which a lookup knows where it has been (`__VLS_FtRest`)
+type __VLS_FtLink<C> = [C] extends [{ __VLS_self: infer M; __VLS_ft: infer F }] ? { __VLS_self: M; __VLS_ft: F }
+	: [C] extends [{ __VLS_ft: infer F }] ? { __VLS_ft: F }
+	: __VLS_FtOpen<C>;
 type __VLS_FtOpen<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : { __VLS_ftOpen: true };
 // The attributes a call site writes that the component does not declare, each looked up by name through what the
 // component falls through to. The props of the component are the ones it declares: nothing of its root is in them.
@@ -548,7 +551,7 @@ type __VLS_FtExtraOf<T, P, W, F> = [keyof F & keyof P] extends [never] ? __VLS_F
 		& __VLS_FtExtraRest<T, Exclude<W, keyof P | F[keyof F & keyof P]>, F>;
 type __VLS_FtExtraRest<T, U, F> = [U] extends [never] ? {}
 	: string extends U ? {}
-	: __VLS_FtKnown<__VLS_FtRest<T, U, F>, U>;
+	: __VLS_FtKnown<__VLS_FtRest<T, U, F, never>, U>;
 type __VLS_FtKnown<R, U> = 0 extends 1 & R ? { [K in U & string]?: unknown } : R;
 type __VLS_FtInstanceProps<K> = K extends { $props: infer P } ? P : {};
 type __VLS_FtNeedsIn<S, G> = S extends { props: infer P } ?
@@ -600,7 +603,7 @@ type __VLS_FtExtraIn<S, W, F> = [W] extends [never] ? {}
 	: string extends W ? {}
 	: S extends { props: infer P } ?
 			& ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeForms<P, W & F[keyof F & keyof P], F>)
-			& __VLS_FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F>
+			& __VLS_FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never>
 	: {};
 // With them, the names that the component says its user must write (`__VLS_ftReq` in what its setup returns), for
 // a component with a root that can need one. A component that names none is known by one test without inference
@@ -619,30 +622,43 @@ type __VLS_FtMissing<N, W, P> = [N] extends [never] ? {}
 // Each question costs 8 to 25 instantiations per level and per distinct set of names (measured), so a level asks
 // the fewest: the constructor first (the usual level; a root of type `any` passes this test too and takes
 // anything, its other branch being `never`), then the names it takes, and its link only while names are left.
-type __VLS_FtLevel<C, N, F> = C extends new(...args: any) => { $props: infer P } ? __VLS_FtLevelIn<P, C, N, F>
+// `S` is where the lookup has been (see `__VLS_FtRest`).
+type __VLS_FtLevel<C, N, F, S> = C extends new(...args: any) => { $props: infer P } ? __VLS_FtLevelIn<P, C, N, F, S>
 	: unknown extends C ? never
-	: C extends { __VLS_ftAll: infer L } ? __VLS_FtAll<L, N, F>
-	: __VLS_FtLevelIn<__VLS_FtProps<C>, C, N, __VLS_FtFormsAt<C, F>>;
+	: C extends { __VLS_ftAll: infer L } ? __VLS_FtAll<L, N, F, S>
+	: __VLS_FtLevelIn<__VLS_FtProps<C>, C, N, __VLS_FtFormsAt<C, F>, S>;
 // A function that nothing marks is an element (see `__VLS_FtCallOf`), which takes a name as it is written.
 type __VLS_FtFormsAt<C, F> = 1 extends F[keyof F]
 	? C extends ((...args: any) => any) & ({ __VLS_ft: unknown } | { __VLS_ftOpen: true }) ? F
 	: C extends (...args: any) => any ? { [X in keyof F as 1 extends F[X] ? never : X]: F[X] }
 	: F
 	: F;
-type __VLS_FtAll<L, N, F> = L extends [infer H, ...infer R] ? __VLS_FtLevel<H, N, F> & __VLS_FtAll<R, N, F> : {};
+type __VLS_FtAll<L, N, F, S> = L extends [infer H, ...infer R] ? __VLS_FtLevel<H, N, F, S> & __VLS_FtAll<R, N, F, S>
+	: {};
 // The names this level declares are taken, in the form of the key or in the other one (`F`), the others go to the
 // next level. Nothing here works out a form from a name: a declaration file that prints the type of a component
 // prints these types in place, once for each place that names one.
 // A level that declares none of the other forms adds nothing for them: each tag compares its props with every member
 // of the result (measured: 27 instantiations per level and tag for an empty one).
-type __VLS_FtLevelIn<P, C, N, F> = P extends any ?
+type __VLS_FtLevelIn<P, C, N, F, S> = P extends any ?
 		& __VLS_FtTake<P, N & keyof P>
 		& ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeForms<P, N & F[keyof F & keyof P], F>)
-		& __VLS_FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F>
+		& __VLS_FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S>
 	: never;
-type __VLS_FtRest<C, N, F> = [N] extends [never] ? {}
-	: C extends { __VLS_ft: infer L } ? [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F>
-	: C extends { __ctx?: { __VLS_ft: infer L } } ? [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F>
+// What a component falls through to may lead back to it: it may be its own root under another name, or the root of
+// its root. So the lookup remembers the components whose link it has followed, by their marks (`S`, a union of
+// `__VLS_self`), and follows the link of none twice: going round adds no name and no receiver to what the first
+// time found, so the answer there is `{}`, which adds nothing to the alternatives beside it (each written name is
+// checked against the members that declare it) nor to several receivers. A component that has only elements as
+// roots has no mark: nothing leads back through it. The mark is read with the link, in one test: a test of its own
+// for it was measured at three times the cost.
+type __VLS_FtRest<C, N, F, S> = [N] extends [never] ? {}
+	: C extends { __VLS_self: infer M; __VLS_ft: infer L }
+		? M extends S ? {} : [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S | M>
+	: C extends { __VLS_ft: infer L } ? [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S>
+	: C extends { __ctx?: { __VLS_self: infer M; __VLS_ft: infer L } }
+		? M extends S ? {} : [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S | M>
+	: C extends { __ctx?: { __VLS_ft: infer L } } ? [L] extends [never] ? __VLS_FtLast<C, N> : __VLS_FtLevel<L, N, F, S>
 	: __VLS_FtLast<C, N>;
 // After the last level, the names no level declares: a component that does not declare the attributes that fall
 // through to its root takes any attribute, as `unknown`. Plain data says so (`__VLS_ftOpen`), a constructor by not

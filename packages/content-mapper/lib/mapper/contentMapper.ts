@@ -23,6 +23,7 @@ import {
 	loadTypeScript,
 	type ResolvedTypeScript,
 } from '../typescript/loadTypeScript.js';
+import { createComponentIdentities } from './componentIdentity.js';
 import { getProjectDirectory, resolveMapperOptions } from './mapperOptions.js';
 import { failedGenerationCode, missingTypeScriptCode, OptionDiagnosticCode } from './optionDiagnostics.js';
 
@@ -89,6 +90,7 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 	const projects = new Map<string, ProjectState>();
 	/** The states of the files of all projects, the last transformed one at the end. */
 	let fileStates: FileState[] = [];
+	const getIdentity = createComponentIdentities(readFileIfExists);
 
 	function openProject(params: OpenProjectParams): OpenProjectResult {
 		const state: ProjectState = {
@@ -145,6 +147,7 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 				configuration.pipeline,
 				params.fileName,
 				snapshot,
+				getIdentity(params.fileName),
 			);
 		// out of the list during the transform: a transform that throws leaves no state
 		const index = fileStates.findIndex(({ project, fileName }) => project === state && fileName === params.fileName);

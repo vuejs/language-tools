@@ -252,6 +252,10 @@ export function* generateGeneric(
 		if (options.slots.fallthroughRequired.length) {
 			yield `	__VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}${endOfLine}`;
 		}
+		// the mark of the component, which a lookup reads with the link (`__VLS_FtRest`)
+		if (options.markLink) {
+			yield `	__VLS_self: '${options.selfMark}'${endOfLine}`;
+		}
 	}
 	yield `}${endOfLine}`;
 	yield `return {} as ${names.SetupResult}${endOfLine}`;

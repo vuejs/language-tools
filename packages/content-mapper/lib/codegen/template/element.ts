@@ -502,6 +502,7 @@ export function* generateComponent(
 				? `Exclude<Extract<typeof ${importName}, new (...args: any) => any>, { __VLS_self: '${options.selfMark}' }>`
 				: `Extract<typeof ${importName}, new (...args: any) => any>`),
 			maybeSelf,
+			component: true,
 		});
 	}
 

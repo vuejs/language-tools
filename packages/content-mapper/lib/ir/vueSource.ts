@@ -21,8 +21,9 @@ export function createVueSource(
 	pipeline: IRPipeline,
 	fileName: string,
 	snapshot: SourceSnapshot,
+	identity?: string,
 ) {
-	return new VueSource(ts, vueCompilerOptions, pipeline, fileName, snapshot);
+	return new VueSource(ts, vueCompilerOptions, pipeline, fileName, snapshot, identity);
 }
 
 export class VueSource {
@@ -45,6 +46,8 @@ export class VueSource {
 		pipeline: IRPipeline,
 		readonly fileName: string,
 		snapshot: SourceSnapshot,
+		/** What names the component wherever its type is read (`createComponentIdentities`): by default its file name. */
+		readonly identity: string = fileName,
 	) {
 		this._snapshot = signal(snapshot);
 		this._formatResult = computed(lastResult => this.parse(pipeline, lastResult));

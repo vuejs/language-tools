@@ -20,7 +20,10 @@ export interface TemplateVars {
 	 * each of which receives the attributes. `name`: the type that names it where the component is declared, for a
 	 * root that is an import. `maybeSelf`: both are `never` when it turns out to be the component itself.
 	 */
-	fallthroughTargets: ReadonlyMap<string, { root: boolean; name?: string; maybeSelf?: boolean }>;
+	fallthroughTargets: ReadonlyMap<
+		string,
+		{ root: boolean; name?: string; maybeSelf?: boolean; component?: boolean }
+	>;
 	/**
 	 * Types of the names that what receives the attributes needs and the template does not set on it. `roots`: of the
 	 * roots of the template, of which one renders; empty when one of them needs nothing, or the template may render

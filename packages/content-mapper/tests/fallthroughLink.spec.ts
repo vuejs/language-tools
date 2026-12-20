@@ -86,13 +86,12 @@ test('the fallthrough link of every component', async () => {
 	}
 });
 
-// A lookup that comes round to where it started is stopped by TypeScript: it reports TS5114 / TS5115 at the tag, where
-// nothing is shown to the user, and takes `any` for the rest. Of a component that is not generic the answers are right
-// (`round-use.vue`, whichever file is checked first), because TypeScript works the type out a second time from what it
-// kept of the first: nothing says that it will. Of a generic one they are not (`generic-mutual-use.vue`).
-let rounds: string[] | undefined;
-
-test('no lookup comes round by a component that is its own root', () => {
+// A lookup that came round to where it started would go on until TypeScript stops it at a hundred levels: it reports
+// TS5114 / TS5115 at the tag, where nothing is shown to the user, and takes `any` for the rest, with which a generic
+// component accepts every value of every attribute. So a lookup follows the link of no component twice
+// (`__VLS_FtRest`), whether the component is its own root, under whatever name, or the root of its root.
+test('no lookup comes round', () => {
+	let rounds: string[];
 	// beside `tsc`, so that the helper types, which generated code references by a relative path, and `vue` resolve
 	const directory = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.fallthrough-rounds-'));
 	try {
@@ -126,21 +125,6 @@ test('no lookup comes round by a component that is its own root', () => {
 	finally {
 		fs.rmSync(directory, { recursive: true, force: true });
 	}
-	// only at the tags of two components that are each other's root, and of one whose name does not tell that it is
-	const known = [
-		'generic-mutual-use.vue',
-		'generic-self-renamed-use.vue',
-		'main.vue',
-		'mutual-c.vue',
-		'mutual-d.vue',
-		'round-use.vue',
-	];
-	assert.deepStrictEqual(rounds.filter(file => !known.includes(path.basename(file))), []);
-});
-
-test("open bug: the lookup comes round two components that are each other's root (TS5115, not shown)", {
-	expectFailure: true,
-}, () => {
 	assert.deepStrictEqual(rounds, []);
 });
 

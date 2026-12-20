@@ -3,9 +3,9 @@ import GenericMutualA from './generic-mutual-a.vue';
 </script>
 
 <template>
-	<!-- Two generic components that are each other's root: the lookup of an undeclared attribute comes round to where
-	it started, TypeScript stops it (TS5115) and gives `any`, and every value of every attribute beside it is
-	accepted, also of a declared prop. Right: the lines below. -->
+	<!-- Two generic components that are each other's root: an undeclared attribute is looked up through both, and
+	arrives at the `button` of the one or the `a` of the other. The lookup follows the link of neither twice: it went
+	on until TypeScript stopped it (TS5115), and every value of every attribute beside it was accepted. -->
 	<GenericMutualA a="x" type="submit" />
 	<GenericMutualA a="x" href="/x" />
 	<!-- @vue-expect-error -->

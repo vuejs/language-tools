@@ -1,31 +1,15 @@
-import type * as CompilerDOM from '@vue/compiler-dom';
-import path from 'path-browserify';
 import { fnv1a } from '../hash.js';
-import { getFileComponentName } from '../names.js';
-import { getComponentIsBinding } from '../template/elements.js';
 
 /**
- * The mark (`__VLS_self`) by which a component knows itself among the roots of its own template, however the file
- * refers to it: it only ever compares it with its own. A literal, as a declaration file of another module can print
- * no other identity of a component that it does not name.
+ * The mark (`__VLS_self`) of a component: by it the component knows itself among the roots of its own template,
+ * however the file refers to it, and a lookup knows the components it has passed (`__VLS_FtRest`). A literal, as a
+ * declaration file of another module can print no other identity of a component that it does not name.
  *
- * A component with the mark of another one that is its root would take it for itself, and reject the attributes it
- * passes on. A path from the root of the project would tell the two apart, but the host shares the code of a file
- * between projects, and an absolute path is not the same on two machines; so the mark says what is the same in both
- * places and different in two components: the name of the file, the tags of its roots, and the modules of the imports
- * that may be the component itself (a button of an app around the button of a library around another). An edit of
- * anything else leaves it, and with it the declaration file, as it is.
+ * Two components that one lookup passes must not have the same mark: the second would be taken for the first, and
+ * the attributes it receives rejected. So the mark is made of what names the component and no other (`identity`:
+ * `createComponentIdentities`), and of nothing else: an edit of the file leaves it, and with it the declaration file,
+ * as it is. Two hashes of 32 bits, so that two of the components of a program having the same one is out of reach.
  */
-export function getSelfMark(
-	fileName: string,
-	maybeSelfSpecifiers: Iterable<string>,
-	roots: Iterable<CompilerDOM.ElementNode | null>,
-) {
-	const rootTags = [...roots].map(node => node && (getComponentIsBinding(node)?.exp.loc.source ?? node.tag));
-	return fnv1a(JSON.stringify([
-		getFileComponentName(fileName),
-		path.basename(fileName),
-		[...maybeSelfSpecifiers],
-		rootTags,
-	])).toString(36);
+export function getSelfMark(identity: string) {
+	return fnv1a(identity).toString(36) + fnv1a(`${identity}\0`).toString(36);
 }
