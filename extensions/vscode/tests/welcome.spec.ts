@@ -110,6 +110,54 @@ describe('welcome page', () => {
 		assert.equal(editor.trustListeners(), 0);
 	});
 
+	test('says in Restricted Mode that the language server starts once the folder is trusted', async () => {
+		const sample = {
+			'package.json': JSON.stringify({ dependencies: { vue: '^3.5.0' } }),
+			'node_modules/vue/package.json': JSON.stringify({ name: 'vue', version: '3.5.0' }),
+		};
+		for (
+			const [files, restricted, trusted] of [
+				[
+					vueProject('3.5.0'),
+					'Vue 3.5.0 found in this project. The language server starts once you trust the folder.',
+					'Vue 3.5.0 found in this project. Everything is working.',
+				],
+				[
+					sample,
+					'Vue 3.5.0 found in this project. The language server starts once you trust the folder.',
+					'Vue 3.5.0 found in this project. Everything is working.',
+				],
+				[
+					{},
+					'The extension is installed, and its language server starts once you trust the folder. There is no Vue project open yet.',
+					'The extension is installed and working. There is no Vue project open yet.',
+				],
+			] as const
+		) {
+			const page = await openPage(files);
+			editor.workspace.isTrusted = false;
+			const before = await found(page);
+			assert.equal(statusOf(page.webview.html, before), restricted);
+			// the page is sent again once the folder is trusted
+			editor.grantTrust();
+			await settled();
+			assert.equal(statusOf(page.webview.html, page.sent[1]), trusted);
+		}
+	});
+
+	test('promises suggestions in the component once the folder is trusted', async () => {
+		const page = await openPage(vueProject('3.5.0'));
+		editor.workspace.isTrusted = false;
+		assert.deepEqual(actionsOf(page.webview.html, await found(page)), [
+			'Opens src/App.vue. Once you trust the folder, type < inside the template and watch the suggestions appear.',
+		]);
+		editor.grantTrust();
+		await settled();
+		assert.deepEqual(actionsOf(page.webview.html, page.sent[1]), [
+			'Opens src/App.vue. Type < inside the template and watch the suggestions appear.',
+		]);
+	});
+
 	test('sends text from the workspace for the page to show as text', async () => {
 		const markup = '<img src=x onerror="alert(1)">';
 		const page = await openPage(vueProject(markup, `apps/${markup}/`));
@@ -197,6 +245,49 @@ describe('welcome page', () => {
 		assert.ok(allows('connect-src', sponsors!.attributes.get('data-file')!));
 	});
 });
+
+/** The status line that the page shows for what the extension sent. */
+function statusOf(page: string, found: Record<string, unknown>) {
+	return shownText(page, page.indexOf('<div class="status">'), found);
+}
+
+/** The texts of the actions that the page shows for what the extension sent. */
+function actionsOf(page: string, found: Record<string, unknown>) {
+	return [...page.matchAll(/<div class="action"/g)]
+		.filter(({ index }) => shownText(page, index, found))
+		.map(({ index }) => shownText(page, page.indexOf('<p>', index), found));
+}
+
+/**
+ * The text of the element at offset `start` of a page, as the page shows it for what the extension sent: of the
+ * elements with a `data-when`, only those of the sent state, and the sent texts in the elements with a `data-fill`.
+ * The element holds no element without an end tag.
+ */
+function shownText(page: string, start: number, found: Record<string, unknown>) {
+	const open: { shown: boolean; filled: boolean }[] = [];
+	let text = '';
+	for (const [token, end, attributes] of page.slice(start).matchAll(/<(\/?)[a-z][\w-]*([^>]*)>|[^<]+/gi)) {
+		const parent = open.at(-1) ?? { shown: true, filled: false };
+		if (attributes === undefined) {
+			text += parent.shown && !parent.filled ? decode(token) : '';
+		}
+		else if (end) {
+			open.pop();
+			if (!open.length) {
+				break;
+			}
+		}
+		else {
+			const when = /data-when="([^"]*)"/.exec(attributes)?.[1];
+			const fill = /data-fill="([^"]*)"/.exec(attributes)?.[1];
+			const shown = parent.shown && (when === undefined || when.split(' ').includes(String(found.state)));
+			const value = fill === undefined ? undefined : found[fill];
+			text += shown && typeof value === 'string' ? value : '';
+			open.push({ shown, filled: parent.filled || typeof value === 'string' });
+		}
+	}
+	return text.replace(/\s+/g, ' ').trim();
+}
 
 // An attribute, with its name and value as groups; then the same without groups, to match whole tags.
 const attribute = String.raw`([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?`;

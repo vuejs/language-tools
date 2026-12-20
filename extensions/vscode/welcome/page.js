@@ -57,7 +57,8 @@ addEventListener('message', event => {
 			}
 		}
 		for (const element of document.querySelectorAll('.status')) {
-			element.classList.toggle('warn', found.state === 'install' || found.state === 'restricted-install');
+			// not installed, or in Restricted Mode, where the language server has not started
+			element.classList.toggle('warn', found.state === 'install' || found.state.startsWith('restricted-'));
 		}
 		const showUpdates = document.getElementById('show-updates');
 		if (showUpdates && typeof found.showUpdates === 'boolean') {
