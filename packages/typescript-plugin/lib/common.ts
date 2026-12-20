@@ -6,6 +6,7 @@ import {
 } from '@volar/typescript/lib/node/transform';
 import { getServiceScript } from '@volar/typescript/lib/node/utils';
 import {
+	isInTemplate,
 	type Language,
 	tsCodegen,
 	type VueCodeInformation,
@@ -84,8 +85,7 @@ export function preprocessLanguageService(
 			];
 			if (
 				codegen
-				&& ir.template
-				&& sourceRanges.some(([, start]) => start >= ir.template!.startTagEnd && start <= ir.template!.endTagStart)
+				&& sourceRanges.some(([, start]) => isInTemplate(ir, start))
 			) {
 				unwrapTemplateBindingQuickInfo(fileName, result, codegen.getUsedSetupBindings());
 			}
@@ -581,11 +581,7 @@ export function postprocessLanguageService<T>(
 				return result;
 			}
 
-			if (
-				!root.ir.template
-				|| position < root.ir.template.startTagEnd
-				|| position > root.ir.template.endTagStart
-			) {
+			if (!isInTemplate(root.ir, position)) {
 				return result;
 			}
 
@@ -687,18 +683,10 @@ export function resolveCompletionResult<T>(
 	const sourceScript = language.scripts.get(asScriptId(fileName));
 	const root = sourceScript?.generated?.root;
 	if (root instanceof VueVirtualCode) {
-		const blocks = [
-			root.ir.template,
-			...root.ir.styles,
-		];
-		const ranges = blocks.filter(Boolean).map(block =>
-			[
-				block!.startTagEnd,
-				block!.endTagStart,
-			] as const
-		);
-
-		if (ranges.some(([start, end]) => position >= start && position <= end)) {
+		if (
+			isInTemplate(root.ir, position)
+			|| root.ir.styles.some(style => position >= style.startTagEnd && position <= style.endTagStart)
+		) {
 			const globalKinds = new Set(['var', 'function', 'module', 'const']);
 			const globalsOrKeywords = (ts as any).Completions.SortText.GlobalsOrKeywords;
 			const sortTexts = new Set([

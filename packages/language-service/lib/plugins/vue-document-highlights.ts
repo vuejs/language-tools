@@ -1,5 +1,5 @@
 import type { DocumentHighlightKind, LanguageServicePlugin } from '@volar/language-service';
-import { forEachElementNode, getElementTagOffsets } from '@vue/language-core';
+import { forEachElementNode, getElementTagOffsets, isInTemplate } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
 export function create(
@@ -21,7 +21,7 @@ export function create(
 					const { template } = info.root.ir;
 					const offset = document.offsetAt(position);
 
-					if (template?.ast && offset >= template.startTagEnd && offset <= template.endTagStart) {
+					if (template?.ast && isInTemplate(info.root.ir, offset)) {
 						const pos = offset - template.startTagEnd;
 						for (const node of forEachElementNode(template.ast)) {
 							if (pos < node.loc.start.offset || pos > node.loc.end.offset) {

@@ -81,6 +81,42 @@ let plain = 1;
 	await server.close(document.uri);
 });
 
+test('setup refs are unwrapped in the template of a VitePress page, and not in its script', async () => {
+	const content = `# {{ count }}
+
+<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(0);
+</script>
+
+<button @click="count++">{{ count }}</button>
+`;
+
+	const server = await getLanguageServer();
+	const document = await server.open(
+		URI.file(`${testWorkspacePath}/tscBuild/vitepress/fixture.md`).toString(),
+		'markdown',
+		content,
+	);
+	const hover = async (text: string) => {
+		const res = await server.tsserver.message({
+			seq: server.nextSeq(),
+			command: 'quickinfo',
+			arguments: {
+				file: URI.parse(document.uri).fsPath,
+				position: content.indexOf(text),
+			},
+		});
+		return res.body?.displayString;
+	};
+
+	assert.strictEqual(await hover('count = ref'), 'const count: Ref<number, number>');
+	assert.strictEqual(await hover('count }}\n'), '(property) count: number');
+	assert.strictEqual(await hover('count }}</button>'), '(property) count: number');
+
+	await server.close(document.uri);
+});
+
 for (
 	const initializer of [
 		'ref(1)',

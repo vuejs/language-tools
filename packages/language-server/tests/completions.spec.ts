@@ -782,6 +782,18 @@ test('Boolean props', async () => {
 	);
 });
 
+test('Globals are offered in the script of a VitePress page and not in its template', async () => {
+	const page = (script: string, template: string) =>
+		`<script setup lang="ts">\nconst a = ${script};\n</script>\n\n<div>{{ ${template} }}</div>\n`;
+	const labels = async (content: string) =>
+		(await requestCompletionListToTsServer('tscBuild/vitepress/fixture.md', 'markdown', content)).map(entry =>
+			entry.name
+		);
+
+	assert.ok((await labels(page('docum|', 'a'))).includes('document'));
+	assert.ok(!(await labels(page('1', 'docum|'))).includes('document'));
+});
+
 test('Directives', async () => {
 	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-ht|></div></template>`, 'v-html');
 	await requestCompletionItemToVueServer('fixture.vue', 'vue', `<template><div v-cl|></div></template>`, 'v-cloak');

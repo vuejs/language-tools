@@ -77,9 +77,18 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 			const mapper = new SourceMap(mappings);
 			const sfc = parse(toString(codes));
 
+			// the template is the page around its blocks, offset for offset
+			if (sfc.descriptor.template) {
+				sfc.descriptor.template.content = content;
+				sfc.descriptor.template.loc = {
+					start: { column: -1, line: -1, offset: 0 },
+					end: { column: -1, line: -1, offset: content.length },
+					source: content,
+				};
+			}
+
 			for (
 				const block of [
-					sfc.descriptor.template,
 					sfc.descriptor.script,
 					sfc.descriptor.scriptSetup,
 					...sfc.descriptor.styles,
