@@ -314,59 +314,49 @@ function registerTypeScriptContentMapper(
 	context: vscode.ExtensionContext,
 	activated: Promise<TypeScriptNativePreviewAPI | undefined>,
 ) {
+	let registration: vscode.Disposable | undefined;
+	let registeredPackageJsonPath: string | undefined | null = null;
+	context.subscriptions.push({ dispose: () => registration?.dispose() });
+
 	typescriptSdk = activated.then(api => {
-		const onLanguageServerInitialized = api?.onLanguageServerInitialized?.bind(api);
-		if (!onLanguageServerInitialized) {
+		if (!api?.onLanguageServerInitialized) {
 			throw new Error('The TypeScript 7 extension is too old to provide its API to other extensions.');
 		}
 		return new Promise(resolve => {
-			// Fires after every TypeScript language server (re)start
-			context.subscriptions.push(onLanguageServerInitialized(sdk => {
+			// Fires after every TypeScript language server (re)start, and at once for a server that runs already
+			context.subscriptions.push(api.onLanguageServerInitialized!(sdk => {
 				latestTypeScriptSdk = sdk;
 				resolve(sdk);
+				registerInferredContentMappers(api, sdk);
 			}));
 		});
 	});
-	typescriptSdk.catch(() => {});
+	typescriptSdk.catch(error => logger.logger.value?.error(String(error)));
 
-	void activated.then(api => {
-		if (!api?.registerContentMappers) {
+	/** Vue files outside any tsconfig are read with the TypeScript that the TypeScript language server runs. */
+	function registerInferredContentMappers(api: TypeScriptNativePreviewAPI, sdk: TypeScriptSDK) {
+		if (!api.registerContentMappers || sdk.packageJsonPath === registeredPackageJsonPath) {
 			return;
 		}
-		let registration: vscode.Disposable | undefined;
-		let registeredFolder: string | undefined | null = null;
-		const register = () => {
-			const folders = (vscode.workspace.workspaceFolders ?? [])
-				.filter(folder => folder.uri.scheme === 'file')
-				.map(folder => folder.uri.fsPath);
-			if (folders[0] === registeredFolder) {
-				return;
-			}
-			registeredFolder = folders[0];
-			registration?.dispose();
-			registration = undefined;
-			const contributions = createInferredContentMapperContributions(
-				context.extensionPath,
-				require('../package.json').version,
-				folders,
-			).map(({ extensions, inferredProjectContribution: { options, manifest } }) => ({
-				extensions,
-				inferredProjectContribution: { options, manifest: { ...manifest, cwd: vscode.Uri.file(manifest.cwd) } },
-			}));
-			if (!contributions.length) {
-				logger.logger.value?.error(
-					'Vue files outside any tsconfig need a local workspace folder, from which the Content Mapper resolves TS 7.1.',
-				);
-				return;
-			}
-			registration = api.registerContentMappers('Vue.volar', contributions);
-		};
-		register();
-		context.subscriptions.push(
-			vscode.workspace.onDidChangeWorkspaceFolders(register),
-			{ dispose: () => registration?.dispose() },
-		);
-	}, error => logger.logger.value?.error(String(error)));
+		registeredPackageJsonPath = sdk.packageJsonPath;
+		registration?.dispose();
+		registration = undefined;
+		if (!sdk.packageJsonPath) {
+			logger.logger.value?.error(
+				'Vue files outside any tsconfig are not type-checked: the selected TypeScript 7 installation has no API package. In the TypeScript 7 extension, select an installation of TypeScript 7.1 or later.',
+			);
+			return;
+		}
+		const contributions = createInferredContentMapperContributions(
+			context.extensionPath,
+			require('../package.json').version,
+			sdk.packageJsonPath,
+		).map(({ extensions, inferredProjectContribution: { options, manifest } }) => ({
+			extensions,
+			inferredProjectContribution: { options, manifest: { ...manifest, cwd: vscode.Uri.file(manifest.cwd) } },
+		}));
+		registration = api.registerContentMappers('Vue.volar', contributions);
+	}
 }
 
 function prepareWorkspace() {

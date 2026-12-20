@@ -18,18 +18,16 @@ export const inferredContentMappers = [
 ];
 
 /**
- * The inferred project contributions of the Content Mapper bundled in the extension at `extensionPath`. It runs
- * in the first of `workspaceFolders`, the directory TS 7.1 resolves from, and is not contributed without one.
+ * The inferred project contributions of the Content Mapper bundled in the extension at `extensionPath`. It runs in the
+ * directory of the `package.json` of the TypeScript that the TypeScript 7 extension runs, from which that package
+ * resolves under its own name, so that the mapper reads files with the TS 7.1 that checks them.
  */
 export function createInferredContentMapperContributions(
 	extensionPath: string,
 	version: string,
-	workspaceFolders: readonly string[],
+	typescriptPackageJsonPath: string,
 ) {
-	const cwd = workspaceFolders[0];
-	if (cwd === undefined) {
-		return [];
-	}
+	const cwd = path.dirname(typescriptPackageJsonPath);
 	return inferredContentMappers.map(({ package: name, extensions, options }) => ({
 		extensions,
 		inferredProjectContribution: {
