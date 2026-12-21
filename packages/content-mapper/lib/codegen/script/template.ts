@@ -10,7 +10,7 @@ import {
 	generateLocalTypeAlias,
 	generateSfcBlockSection,
 	generateTypedVar,
-	getRefBrandType,
+	getRefBrandArgument,
 	intersectTypes,
 	newLine,
 } from '../writers/index.js';
@@ -97,8 +97,9 @@ export function* generateTemplate(
 	if (dotValueBindings.length) {
 		yield `const ${names.dotValueBindings} = () => ({${newLine}`;
 		for (const name of dotValueBindings) {
-			const type = `${names.WithDotValue}<typeof ${name}, ${getRefBrandType(options.vueCompilerOptions)}>`;
-			yield `${name}: ${asType(type, scriptLang)},${newLine}`;
+			yield `${name}: ${names.withDotValue}(${asType(`[typeof ${name}]`, scriptLang)}, ${
+				getRefBrandArgument(options.vueCompilerOptions, scriptLang)
+			}),${newLine}`;
 		}
 		yield `})${endOfLine}`;
 	}

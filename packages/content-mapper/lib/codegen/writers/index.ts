@@ -85,15 +85,10 @@ export function* generateLocalTypeAlias<T = never>(
 	});
 }
 
-// The component library's `Ref` brand, which `__VLS_WithDotValue` takes as a type
-// argument and `__VLS_helpers.unwrap` as a phantom argument; the helper declarations
-// cannot resolve the library import themselves.
-export function getRefBrandType(vueCompilerOptions: VueCompilerOptions): string {
-	return `import('${vueCompilerOptions.lib}').Ref<unknown>`;
-}
-
+// The component library's `Ref` brand, which `__VLS_helpers.unwrap` and `__VLS_helpers.withDotValue`
+// take as a phantom argument; the helper declarations cannot resolve the library import themselves.
 export function getRefBrandArgument(vueCompilerOptions: VueCompilerOptions, lang: string): string {
-	return asType(getRefBrandType(vueCompilerOptions), lang);
+	return asType(`import('${vueCompilerOptions.lib}').Ref<unknown>`, lang);
 }
 
 export function* generateSfcBlockSection(

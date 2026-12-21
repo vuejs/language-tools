@@ -75,7 +75,6 @@ const helperTypes = {
 	ShortEmits: '',
 	SpreadMerge: '',
 	WithComponent: '',
-	WithDotValue: '',
 	// #endregion
 };
 
@@ -83,11 +82,11 @@ const helperTypes = {
 const helpers = {
 	// #region template helper values
 	asDefaultFactory: '',
-	attributeKey: '',
 	asFunctionalComponent0: '',
 	asFunctionalDirective: '',
 	asFunctionalElement0: '',
 	asFunctionalSlot: '',
+	attributeKey: '',
 	directiveBindingRestFields: '',
 	directiveHookArgsRest: '',
 	ftForms: '',
@@ -103,6 +102,7 @@ const helpers = {
 	vSlot: '',
 	withAttrs: '',
 	withDataAttributes: '',
+	withDotValue: '',
 	// #endregion
 };
 

@@ -134,7 +134,18 @@ declare global {
 		// counts as `T` appearing at the top level of the return type. The result
 		// is boxed and read through `[0]`: TS resolves a generic to its constraint
 		// on an element access, not on a call result.
+		// The first signature takes a type that is no ref, and gives it as it is. It is found by the constraint, which
+		// TypeScript also checks for a type that depends on a type parameter, where a conditional type stays unresolved:
+		// that one is not assignable to the type itself, has no members, and cannot be spread.
+		function unwrap<const T extends __VLS_NonRef<Ref>, Ref>(t: T, ref: Ref): [T];
 		function unwrap<const T, Ref>(t: T, ref: Ref): [__VLS_Unwrap<T, Ref>];
+		// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
+		// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
+		// members and a write takes the write types of the members left. The binding is only queried, never read: its type
+		// is a phantom argument, in a tuple, as no expression may have the type of a `const` enum (TS2475). The signatures
+		// are those of `unwrap`.
+		function withDotValue<T extends __VLS_NonRef<Ref>, Ref>(t: [T], ref: Ref): { value: T };
+		function withDotValue<T, Ref>(t: [T], ref: Ref): __VLS_WithDotValueOf<T, Ref, Exclude<T, Ref>>;
 
 		type __VLS_BuiltInDirectives = {
 			// `innerHTML` is not set for `null` and `undefined`
@@ -396,11 +407,6 @@ declare global {
 		// to what the component renders, which its type does not tell; none for a component whose props declare them,
 		// which a file that opts into `fallthroughAttributes` marks on its export.
 		type __VLS_Attrs<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : Record<string, unknown>;
-		// What a binding that the template narrows reads as, through `.value`: each ref member as it is, with its readonly
-		// value or its setter type, and the other members wrapped together, so that narrowing by `.value` reaches the
-		// members and a write takes the write types of the members left. A type, so that the binding is only queried,
-		// never read (a `const` enum).
-		type __VLS_WithDotValue<T, Ref> = __VLS_WithDotValueOf<T, Ref, Exclude<T, Ref>>;
 	}
 
 	// In the files of published libraries: vue-tsc 2.2 and 3.3 and the first alphas of 4.0 wrote it in the type of the
@@ -727,6 +733,8 @@ type __VLS_IsOverloaded<F> = F extends { (...args: infer A1): any; (...args: inf
 type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
 // What the template reads of a setup binding: a ref unwraps to its value.
 type __VLS_Unwrap<T, Ref> = T extends Ref & { value: infer V } ? V : T;
+// What is assignable to this is no ref, nor a union with one: a ref has the brand, the key of `Ref` besides `value`.
+type __VLS_NonRef<Ref> = (Object & { [K in Exclude<keyof Ref, 'value'>]?: never }) | null | undefined;
 // Distributes over the members of `T`; `NonRef`, its members that are not refs, is taken before distributing.
 type __VLS_WithDotValueOf<T, Ref, NonRef> = T extends Ref ? T : { value: NonRef };
 
