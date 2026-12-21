@@ -7,6 +7,7 @@ import {
 	SpanMapFeature,
 	type TypeScript,
 } from '@vue/content-mapper';
+import { decodeHTMLAttribute, mapDecodedText } from '@vue/content-mapper/lib/template/characterReferences.js';
 import { getTypeScriptAST } from '@vue/content-mapper/lib/typescript/typescriptAST.js';
 import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument.js';
 
@@ -79,7 +80,7 @@ function parse(ts: TypeScript, ir: IR) {
 						const ast = getTypeScriptAST(ts, template, prop.exp.content);
 						if (isCompoundExpression(ts, ast)) {
 							addFormatCodes(
-								prop.exp.loc.source,
+								prop.exp.content,
 								prop.exp.loc.start.offset,
 								ast.statements[0]?.kind === ts.SyntaxKind.ExpressionStatement
 									? formatBrackets.event
@@ -92,14 +93,14 @@ function parse(ts: TypeScript, ir: IR) {
 							const lastLineEmpty = lines[lines.length - 1]!.trim() === '';
 							if (lines.length <= 1 || (!firstLineEmpty && !lastLineEmpty)) {
 								addFormatCodes(
-									prop.exp.loc.source,
+									prop.exp.content,
 									prop.exp.loc.start.offset,
 									formatBrackets.normal,
 								);
 							}
 							else {
 								addFormatCodes(
-									prop.exp.loc.source,
+									prop.exp.content,
 									prop.exp.loc.start.offset,
 									['(', ');'],
 								);
@@ -108,7 +109,7 @@ function parse(ts: TypeScript, ir: IR) {
 					}
 					else if (prop.name === 'slot') {
 						addFormatCodes(
-							prop.exp.loc.source,
+							prop.exp.content,
 							prop.exp.loc.start.offset,
 							formatBrackets.params,
 						);
@@ -116,14 +117,14 @@ function parse(ts: TypeScript, ir: IR) {
 					else if (prop.rawName === 'v-for') {
 						// #2586
 						addFormatCodes(
-							prop.exp.loc.source,
+							prop.exp.content,
 							prop.exp.loc.start.offset,
 							formatBrackets.for,
 						);
 					}
 					else {
 						addFormatCodes(
-							prop.exp.loc.source,
+							prop.exp.content,
 							prop.exp.loc.start.offset,
 							formatBrackets.normal,
 						);
@@ -138,7 +139,7 @@ function parse(ts: TypeScript, ir: IR) {
 			for (const branch of node.branches) {
 				if (branch.condition?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 					addFormatCodes(
-						branch.condition.loc.source,
+						branch.condition.content,
 						branch.condition.loc.start.offset,
 						formatBrackets.if,
 					);
@@ -153,7 +154,7 @@ function parse(ts: TypeScript, ir: IR) {
 			const { source } = node.parseResult;
 			if (leftExpressionRange && leftExpressionText && source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 				let start = leftExpressionRange.start;
-				let end = source.loc.start.offset + source.content.length;
+				let end = source.loc.start.offset + source.loc.source.length;
 				while (template.content[start - 1] === ' ' || template.content[start - 1] === '(') {
 					start--;
 				}
@@ -161,7 +162,7 @@ function parse(ts: TypeScript, ir: IR) {
 					end++;
 				}
 				addFormatCodes(
-					template.content.slice(start, end),
+					decodeHTMLAttribute(template.content.slice(start, end)),
 					start,
 					formatBrackets.for,
 				);
@@ -227,13 +228,7 @@ function parse(ts: TypeScript, ir: IR) {
 		const id = embeddedCodeIds.templateInlineTsPrefix + i++;
 		result.set(id, [
 			wrapper[0],
-			{
-				source: template,
-				start: offset,
-				end: offset + code.length,
-				data: { features: SpanMapFeature.Formatting },
-				text: code,
-			},
+			...mapDecodedText(code, template, offset, { features: SpanMapFeature.Formatting }),
 			wrapper[1],
 		]);
 	}
