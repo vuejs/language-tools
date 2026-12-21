@@ -90,6 +90,7 @@ const helpers = {
 	directiveBindingRestFields: '',
 	directiveHookArgsRest: '',
 	ftForms: '',
+	ftKeys: '',
 	ftNames: '',
 	functionalComponentArgsRest: '',
 	looseToNumber: '',

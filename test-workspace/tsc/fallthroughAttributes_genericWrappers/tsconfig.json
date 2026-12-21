@@ -1,8 +1,4 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"compilerOptions": {
-		// not written yet: TS2883, and from the second level on TS7056
-		"declaration": false
-	},
 	"include": ["**/*"]
 }

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import conditional from './conditional.vue';
+import bindsAndForgets from './binds-and-forgets.vue';
 import forgets1 from './forgets-1.vue';
 import forgets2 from './forgets-2.vue';
 import forgets3 from './forgets-3.vue';
-import forwards3 from './forwards-3.vue';
 import interface3 from './interface-3.vue';
 import passesOn2 from './passes-on-2.vue';
 import passesOn3 from './passes-on-3.vue';
@@ -20,9 +19,6 @@ import propsOf3 from './props-of-3.vue';
 	<interface3 item="a" id="x" />
 	<!-- @vue-expect-error -->
 	<interface3 />
-	<forwards3 item="a" id="x" />
-	<!-- @vue-expect-error -->
-	<forwards3 />
 
 	<!-- `requires` needs `bar`, which no level binds: the user of each level has to write it -->
 	<forgets1 item="a" bar="x" />
@@ -40,10 +36,14 @@ import propsOf3 from './props-of-3.vue';
 	<passesOn3 item="a" bar="x" />
 	<!-- @vue-expect-error -->
 	<passesOn3 item="a" />
-
-	<!-- its props declare `bar` as optional for `a`, and do not declare it for `b` -->
-	<conditional item="a" />
-	<conditional item="b" bar="x" />
+	<bindsAndForgets item="a" bar="x" />
 	<!-- @vue-expect-error -->
-	<conditional item="b" />
+	<bindsAndForgets item="a" />
+	<!-- and it has the type that `requires` declares -->
+	<!-- @vue-expect-error -->
+	<forgets1 item="a" :bar="1" />
+	<!-- @vue-expect-error -->
+	<forgets3 item="a" :bar="1" />
+	<!-- @vue-expect-error -->
+	<passesOn3 item="a" :bar="1" />
 </template>

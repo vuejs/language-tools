@@ -65,10 +65,10 @@ function checkDeclarations(directory: string) {
 	};
 }
 
-// Checked, but not emitted, as its tsconfig says: TypeScript does not write the declaration file yet of a generic
-// component that passes its props on to a generic component (TS2883, and from the second level on TS7056). vue-tsc 3
-// writes it.
-const notEmitted = new Set(['fallthroughAttributes_genericWrappers']);
+// Checked, but not emitted, as its tsconfig says: the type of the props of a generic component is written out, or a type
+// over it, and TypeScript names it by `LooseRequired` of `@vue/shared`, which is no dependency of the project (TS2883; it is
+// written where the packages lie flat in `node_modules`, as npm installs them). vue-tsc 3 writes these.
+const notEmitted = new Set(['fallthroughAttributes_genericWrappersNotEmitted']);
 
 /**
  * The output of `tsc -b` over the projects of the corpus; `env` adds to the environment of tsc and its mapper, and

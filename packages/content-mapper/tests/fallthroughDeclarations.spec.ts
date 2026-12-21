@@ -81,6 +81,50 @@ test('fallthrough attributes of a library through its declarations', () => {
 	}
 });
 
+// `fallthroughAttributes_genericWrappers`: generic components that pass their props on, over several levels. The corpus
+// checks their user against their sources and writes their declarations. What a wrapper binds has to be names there: a
+// type that TypeScript leaves unresolved is written out with all that it reads, at each level that of the level below
+// (1.5 MB at the second one where TypeScript can name its parts, an error elsewhere).
+test('generic wrappers through their declarations', () => {
+	const wrappers = path.join(repositoryRoot, 'test-workspace/tsc/fallthroughAttributes_genericWrappers');
+	const directory = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.fallthrough-declarations-'));
+	try {
+		const libraryConfig = path.join(directory, 'tsconfig.library.json');
+		const packageDirectory = path.join(directory, 'package');
+		writeJson(libraryConfig, {
+			extends: '../tsc/fallthroughAttributes_genericWrappers/tsconfig.json',
+			include: ['../tsc/fallthroughAttributes_genericWrappers/**/*'],
+			exclude: ['../tsc/fallthroughAttributes_genericWrappers/main.vue'],
+			compilerOptions: {
+				rootDir: '../tsc/fallthroughAttributes_genericWrappers',
+				outDir: './package',
+				noEmit: false,
+				emitDeclarationOnly: true,
+			},
+		});
+		assert.strictEqual(compile(libraryConfig, '--runExternalCode'), '');
+		for (const file of fs.readdirSync(packageDirectory)) {
+			assert.doesNotMatch(
+				fs.readFileSync(path.join(packageDirectory, file), 'utf8'),
+				/__VLS_ftReq: \((?!\[(?:never|"[\w-]+"(?: \| "[\w-]+")*)\]\)\[0\];)/,
+				file,
+			);
+		}
+
+		fs.copyFileSync(path.join(wrappers, 'main.vue'), path.join(packageDirectory, 'main.vue'));
+		const userConfig = path.join(packageDirectory, 'tsconfig.json');
+		writeJson(userConfig, {
+			extends: '../../tsconfig.base.json',
+			include: ['**/*'],
+			compilerOptions: { allowArbitraryExtensions: true },
+		});
+		assert.strictEqual(compile(userConfig, '--runExternalCode'), '');
+	}
+	finally {
+		fs.rmSync(directory, { recursive: true, force: true });
+	}
+});
+
 function compile(project: string, ...args: string[]) {
 	return normalizeCompilerOutput(runTsc(['-p', project, '--pretty', 'false', ...args]));
 }

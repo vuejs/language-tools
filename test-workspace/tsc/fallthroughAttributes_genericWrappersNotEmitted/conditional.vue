@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends 'a' | 'b'">
-import requires from './requires.vue';
+import requires from '../fallthroughAttributes_genericWrappers/requires.vue';
 
 const props = defineProps<{ item: T } & (T extends 'a' ? { bar?: string } : {})>();
 </script>

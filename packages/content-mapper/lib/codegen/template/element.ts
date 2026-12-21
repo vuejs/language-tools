@@ -338,7 +338,7 @@ export function* generateComponent(
 			`// @ts-ignore${newLine}`,
 			`const ${namesVar} = ${names.ftNames}(${
 				asType(knownNamesType, options.scriptLang)
-			}, {${newLine}${propsStr}})${endOfLine}`,
+			}, ${names.ftKeys}({${newLine}${propsStr}})[0])${endOfLine}`,
 			`const ${formsVar} = ${names.ftForms}(${namesVar})${endOfLine}`,
 		);
 	}

@@ -70,8 +70,14 @@ declare global {
 		): true extends __VLS_IsUnion<T> ? __VLS_OneSignature<__VLS_AsFunctionalComponent<T, K, W, F>>
 			: __VLS_AsFunctionalComponent<T, K, W, F>;
 		// The names a call site writes: those of its attributes and directives, and those of the type of an object it
-		// binds (`v-bind="object"`, a dynamic argument), read from a copy of its props; an index signature has no names.
-		function ftNames<A extends string, O>(known: A, copy: O): A | __VLS_LiteralKeys<O>;
+		// binds (`v-bind="object"`, a dynamic argument), the `ftKeys` of a copy of its props; an index signature has no
+		// names.
+		function ftNames<A extends string, K extends string>(known: A, keys: K): A | __VLS_LiteralKeys<K>;
+		// The keys of an object, boxed and read through `[0]`, which resolves a key that is a conditional type over a type
+		// parameter to that of its constraint (see `unwrap`). The keys of the props of a generic component are such types
+		// (Vue's `DefineProps` tells the boolean props apart): left unresolved, a declaration file prints all that they
+		// read, at each level of generic components that pass their props on that of the level below.
+		function ftKeys<O>(object: O): [never] | __VLS_BoxedLiteralKeys<keyof O>;
 		// What a `<component :is>` root renders, as Vue's `resolveDynamicComponent` resolves its value: a string names a
 		// registered component, by itself, camelized or capitalized, else a native element. The elements of all string
 		// members are one target that takes the attributes of any of them, as the one that renders does: not a union of
@@ -490,8 +496,11 @@ type __VLS_DirectiveHook<F> = F extends (...args: infer A) => infer R
 type __VLS_DirectiveHookArgsRest<F> = F extends (...args: [any, any, ...infer Rest]) => any
 	? { [K in keyof Rest]: never }
 	: [];
-type __VLS_LiteralKeys<O> = keyof O extends infer K ? K extends string ? string extends K ? never : K : never
-	: never;
+// All of them or none: where one is not resolved yet (`keyof T`), the rest beside it would make the types that read the
+// names half resolved, which nothing is assignable to. Then they are resolved with the type arguments (`__VLS_FtNamesIn`).
+type __VLS_LiteralKeys<K> = [K] extends [infer X] ? X extends string ? string extends X ? never : X : never : never;
+// One by one, so that `[0]` resolves each.
+type __VLS_BoxedLiteralKeys<K> = K extends string ? string extends K ? never : [K] : never;
 // Distributes over the members of `T`.
 type __VLS_AsFunctionalComponent<T, K, W = never, F = {}> = T extends new(...args: any) => any
 	? __VLS_FunctionalComponent<K, __VLS_FtExtra<T, K, W, F>>
@@ -622,11 +631,14 @@ type __VLS_FtExtraIn<S, W, F> = [W] extends [never] ? {}
 	: {};
 // With them, the names `N` that the user of the component must write (`__VLS_FtNamesIn`), for a component with a root
 // that can need one: less those that the call site writes, and those that the props of the call declare, which `N` still
-// has where the props declare a name for some type arguments only.
+// has where the props declare a name for some type arguments only. Each with the type that the lookup finds: they are
+// props of the component for `ComponentProps`, and a wrapper that declares its props by that binds them to it.
 type __VLS_FtExtraInReq<S, N, W, F> =
 	& __VLS_FtExtraIn<S, W, F>
-	& ([N] extends [never] ? unknown
-		: { [Y in Exclude<N, W | keyof F | keyof S['props' & keyof S]> & string]: unknown });
+	& ([N] extends [never] ? unknown : {
+		[Y in Exclude<N, W | keyof F | keyof S['props' & keyof S]> & string]: __VLS_FtRest<S, Y, {}, never> extends
+			{ [X in Y]?: infer T } ? T : unknown;
+	});
 // The names that the user of a generic component must write: those that its root still needs (`__VLS_ftReq` in what its
 // setup function gives, `S`), less the props that it declares. The one place that reads them, for the signature of the
 // component as for a component that renders it, and always of its setup function with the type parameters as their
