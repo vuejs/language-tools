@@ -264,8 +264,11 @@ async function createComparedProjectFolder(files: Record<string, string>) {
 	const folder = createProjectFolder();
 	const { pipe } = await server.request<{ pipe: string }>('custom/initializeAPISession', {});
 	const enumerator = await connectTypeScriptProjectResolver(pipe, typescriptPackageJsonPath);
+	// sorted: TypeScript lists the exports of a module by the place of their files in the program, which is not the same
+	// in every program of the same files
 	const toEntries = (values: AutoImportExport[] | undefined) =>
-		values?.map(({ name, fileName, exportName, kind }) => `${name} ${path.basename(fileName)} ${exportName} ${kind}`);
+		values?.map(({ name, fileName, exportName, kind }) => `${name} ${path.basename(fileName)} ${exportName} ${kind}`)
+			.sort();
 	await folder.write({ 'a.ts': 'export {};\n', ...files });
 	return {
 		...folder,
