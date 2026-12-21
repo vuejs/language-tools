@@ -1,11 +1,11 @@
 import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
 import { completionFeatures } from '../../mappings/features.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
-import { DecodedOffsets } from '../../template/characterReferences.js';
+import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
 import type { TemplateReference } from '../../template/templateScope.js';
 import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
-import { Boundary, mapped, type MappedPiece, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
+import { Boundary, mapped, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
 import { asType, getRefBrandArgument, isTsLang } from '../writers/index.js';
 import type { TemplateCodegenContext } from './context.js';
 
@@ -184,45 +184,6 @@ export function* generateInterpolation(
 			rewrite.writer(0).insertBefore(Math.min(from, code.length), codes);
 		}
 	}
-}
-
-/**
- * The code from `from` to `end` of the decoded `code` of an expression, mapped by `data`: the text between the
- * character references maps char by char, each decoded reference to the reference as a whole.
- */
-function mapDecoded<Data extends TsCodeData>(
-	offsets: DecodedOffsets,
-	code: string,
-	block: IRBlock,
-	from: number,
-	end: number,
-	data: Data,
-): MappedPiece<Data>[] {
-	const pieces: MappedPiece<Data>[] = [];
-	for (const reference of offsets.references) {
-		if (reference.end <= from) {
-			continue;
-		}
-		if (reference.start >= end) {
-			break;
-		}
-		if (from < reference.start) {
-			pieces.push(mapped(code.slice(from, reference.start), block, offsets.toSource(from), data));
-		}
-		const sourceStart = offsets.toSource(reference.start);
-		pieces.push({
-			source: block,
-			start: sourceStart,
-			end: sourceStart + reference.sourceLength,
-			data,
-			text: code.slice(Math.max(from, reference.start), Math.min(end, reference.end)),
-		});
-		from = Math.min(end, reference.end);
-	}
-	if (from < end) {
-		pieces.push(mapped(code.slice(from, end), block, offsets.toSource(from), data));
-	}
-	return pieces;
 }
 
 interface IdentifierOptions {

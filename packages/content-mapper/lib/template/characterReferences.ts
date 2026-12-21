@@ -1,4 +1,7 @@
 import { DecodingMode, EntityDecoder, htmlDecodeTree } from 'entities/decode';
+import type { IRBlock } from '../types.js';
+
+export { decodeHTMLAttribute } from 'entities/decode';
 
 /**
  * A character reference of the source, like `&gt;`, that the code of an expression has decoded: the template compiler
@@ -53,6 +56,61 @@ export class DecodedOffsets {
 		}
 		return offset - this.start - delta;
 	}
+}
+
+/**
+ * The code from `from` to `end` of the decoded `code` of an expression, mapped by `data`: the text between the
+ * character references maps char by char, each decoded reference to the reference as a whole.
+ */
+export function mapDecoded<Data>(
+	offsets: DecodedOffsets,
+	code: string,
+	source: IRBlock,
+	from: number,
+	end: number,
+	data: Data,
+) {
+	const pieces: { source: IRBlock; start: number; end: number; data: Data; text: string }[] = [];
+	for (const reference of offsets.references) {
+		if (reference.end <= from) {
+			continue;
+		}
+		if (reference.start >= end) {
+			break;
+		}
+		if (from < reference.start) {
+			addText(from, reference.start);
+		}
+		const sourceStart = offsets.toSource(reference.start);
+		pieces.push({
+			source,
+			start: sourceStart,
+			end: sourceStart + reference.sourceLength,
+			data,
+			text: code.slice(Math.max(from, reference.start), Math.min(end, reference.end)),
+		});
+		from = Math.min(end, reference.end);
+	}
+	if (from < end) {
+		addText(from, end);
+	}
+	return pieces;
+
+	function addText(from: number, end: number) {
+		const start = offsets.toSource(from);
+		pieces.push({ source, start, end: start + end - from, data, text: code.slice(from, end) });
+	}
+}
+
+/**
+ * The whole decoded `code` at `start` of `source`, mapped by `data` as `mapDecoded` does. An empty one maps to its
+ * place, where its first character is typed.
+ */
+export function mapDecodedText<Data>(code: string, source: IRBlock, start: number, data: Data) {
+	if (!code) {
+		return [{ source, start, end: start, data, text: code }];
+	}
+	return mapDecoded(new DecodedOffsets(source.content, start, code), code, source, 0, code.length, data);
 }
 
 function findCharacterReferences(source: string, start: number, code: string): CharacterReference[] {

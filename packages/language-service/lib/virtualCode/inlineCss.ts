@@ -6,6 +6,7 @@ import {
 	normalizeAttributeValue,
 	scriptFeatures,
 } from '@vue/content-mapper';
+import { mapDecodedText } from '@vue/content-mapper/lib/template/characterReferences.js';
 import { type Code, embeddedCodeIds, type EmbeddedDocument } from './embeddedDocument.js';
 
 /** The `style` attributes of the template elements, as CSS rules. */
@@ -25,14 +26,8 @@ function* generate(template: IRTemplate, templateAst: NonNullable<CompilerDOM.Ro
 				&& prop.value
 			) {
 				yield `x { `;
-				const [content, offset] = normalizeAttributeValue(prop.value);
-				yield {
-					source: template,
-					start: offset,
-					end: offset + content.length,
-					data: { features: scriptFeatures },
-					text: content,
-				};
+				const [, offset] = normalizeAttributeValue(prop.value);
+				yield* mapDecodedText(prop.value.content, template, offset, { features: scriptFeatures });
 				yield ` }\n`;
 			}
 		}

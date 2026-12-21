@@ -50,3 +50,23 @@ test('an indented pug template document is the template as written', () => {
 		originalEnd: startTag.length + content.length,
 	});
 });
+
+test('an inline style is its value with the character references decoded', () => {
+	const source = '<template><p style="font-family: &quot;Arial&quot;; color: red" /></template>\n';
+	const css = findCode(getEmbeddedCodes(source), 'template_inline_css');
+	assert.strictEqual(text(css), 'x { font-family: "Arial"; color: red }\n');
+	assert.deepStrictEqual(
+		css!.mappings.map(({ originalStart, originalEnd }) => source.slice(originalStart, originalEnd)),
+		['font-family: ', '&quot;', 'Arial', '&quot;', '; color: red'],
+	);
+});
+
+test('an empty inline style is mapped, for the completion in it', () => {
+	const source = '<template><p style="" /></template>\n';
+	const css = findCode(getEmbeddedCodes(source), 'template_inline_css');
+	const offset = source.indexOf('""') + 1;
+	assert.deepStrictEqual(
+		css!.mappings.map(({ originalStart, originalEnd }) => [originalStart, originalEnd]),
+		[[offset, offset]],
+	);
+});
