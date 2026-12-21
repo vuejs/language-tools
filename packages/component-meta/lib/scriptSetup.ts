@@ -68,7 +68,7 @@ function getSetupFunction(ts: TypeScript, sourceFile: SourceFile): Node | undefi
 	if (!scope) {
 		return;
 	}
-	// `const __VLS_handle = __VLS_helpers.setupScope(…, async () => {})`
+	// `const __VLS_handle = (null! as __VLS_helpers.__VLS_Values).setupScope(…, async () => {})`
 	if (
 		ts.isCallExpression(scope) && ts.isPropertyAccessExpression(scope.expression)
 		&& scope.expression.name.text === 'setupScope'

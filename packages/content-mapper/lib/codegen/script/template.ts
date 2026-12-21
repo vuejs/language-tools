@@ -16,6 +16,7 @@ import {
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
 import type { ScriptCodegenOptions } from './index.js';
+import { generateHelperValues } from './localHelpers.js';
 import { getComponentEmits, getComponentProps } from './scriptSetup.js';
 
 /** The slots of the template function, and of the template context that it reads. */
@@ -58,6 +59,7 @@ export function* generateTemplate(
 	// default export that may set them gives as `selfType`.
 	const unlistedFrom = options.unlistedOptions ? selfType : undefined;
 	const { scriptLang } = options;
+	yield* generateHelperValues(scriptLang);
 	// Outside of the template function only what is read there or has to be there: the types of the scope, which the
 	// code of the user reads too, what the setup of a generic component returns reads the props of its emits, a
 	// declaration file names the types of the native elements, and the options may `await`.

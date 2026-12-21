@@ -2,6 +2,7 @@ import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures } from '../../mappings/features.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import { getHelperValue } from '../script/localHelpers.js';
 import {
 	addMacroTransforms,
 	generateMacroCall,
@@ -79,14 +80,15 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 				// the parameter of a `default` is inferred from the props, not annotated: `props => ...` has no place for a
 				// type, and the type of a model checks the default against `(props: Data) => T`; the props are read in a
 				// function, as `defineModel` may come before `defineProps`
+				const asDefaultFactory = getHelperValue(names.asDefaultFactory, getScriptLang(ir));
 				for (const { defaultValue, defaultMethod } of ranges.defineModel) {
 					if (defaultValue) {
 						// the leading parenthesis keeps the helper name off the mapped start of `props => ...`
-						scriptSetup.insertBefore(defaultValue.start, `(${names.asDefaultFactory}(`);
+						scriptSetup.insertBefore(defaultValue.start, `(${asDefaultFactory}(`);
 						scriptSetup.insertAfter(defaultValue.end, `, () => ${getProps}))`);
 					}
 					else if (defaultMethod) {
-						scriptSetup.insertBefore(defaultMethod.start, `default: ${names.asDefaultFactory}(`);
+						scriptSetup.insertBefore(defaultMethod.start, `default: ${asDefaultFactory}(`);
 						scriptSetup.replace(defaultMethod.name.start, defaultMethod.name.end, `function`);
 						scriptSetup.insertAfter(defaultMethod.end, `, () => ${getProps})`);
 					}

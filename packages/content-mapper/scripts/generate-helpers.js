@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 // The helpers of the generated code are written once, in `types/template-helpers.d.ts`. A generic component declares
 // those it reads in its own file, for the types of its declaration file that depend on its type parameters. This
-// writes their texts by name, without the comments, for `lib/codegen/script/localHelpers.ts`.
+// writes their texts by name, without the comments, for `lib/codegen/script/localHelpers.ts`: a type is a declaration,
+// a value a member of the interface of the values.
 //
 // `node scripts/generate-helpers.js` writes the file; with `--check` it only fails when the file is stale.
 
@@ -15,18 +16,22 @@ const outPath = join(import.meta.dirname, '../lib/codegen/script/helpers.ts');
 const helpers = new Map();
 /** @type {{ indent: string; name: string } | undefined} */
 let current;
+let inValues = false;
 for (const line of readFileSync(typePath, 'utf-8').split('\n')) {
 	if (/^\s*(?:\/\/|$)/.test(line)) {
 		continue;
 	}
-	const declaration = /^(\t*)(?:type|function|const) (\w+)/.exec(line);
+	if (/^\t\t(?:interface __VLS_Values \{|\})$/.test(line)) {
+		inValues = !line.includes('}');
+	}
+	const declaration = (inValues ? /^(\t{3})(\w+)[<(:]/ : /^(\t*)type (\w+)/).exec(line);
 	// a declaration ends where a line of its own indentation starts the next one, or closes the block it is in
 	if (declaration && (!current || declaration[1].length <= current.indent.length)) {
 		current = { indent: declaration[1], name: declaration[2] };
 	}
 	else if (
 		!current || line.length - line.trimStart().length < current.indent.length
-		|| /^\s*(?:export|declare|namespace) /.test(line)
+		|| /^\s*(?:export|declare|namespace|interface) /.test(line)
 	) {
 		current = undefined;
 		continue;

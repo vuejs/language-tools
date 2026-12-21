@@ -803,6 +803,43 @@ test('Template expression completion is limited to the template scope', async ()
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')), []);
 });
 
+// What is left is of the file itself: TypeScript lists each name of the scope of the user's code and each global name.
+// It adds the words of the generated code in JavaScript that is not checked, which are no names (`CompletionItemKind.Text`).
+test('Few names of the generated code complete where the code of the user has a value or a type', async () => {
+	const options = `import { defineComponent } from 'vue';
+export default defineComponent({ props: { msg: String }, setup() { |; return {}; } });`;
+	const setup = `const props = defineProps({ msg: String });
+|`;
+	const template = `<template><div>{{ msg }}</div></template>`;
+	for (
+		const [fileName, languageId, content, expected] of [
+			['fixture.ts', 'typescript', `export {};\n|`, []],
+			['fixture.ts', 'typescript', `let t: |string;`, ['__VLS_PrettifyGlobal', '__VLS_helpers']],
+			['fixture.vue', 'vue', `<script lang="ts">${options}</script>${template}`, ['__VLS_handle']],
+			['fixture.vue', 'vue', `<script>${options}</script>${template}`, ['__VLS_handle', '__VLS_parts']],
+			['fixture.vue', 'vue', `<script setup lang="ts">${setup}</script>${template}`, ['__VLS_handle']],
+			['fixture.vue', 'vue', `<script setup>${setup}</script>${template}`, ['__VLS_handle', '__VLS_parts']],
+			[
+				'fixture.vue',
+				'vue',
+				`<script lang="ts">export const a = 1;</script><script setup lang="ts">${setup}</script>${template}`,
+				['__VLS_handle'],
+			],
+		] as const
+	) {
+		const items = await requestCompletionListToTsServer(`tsconfigProject/${fileName}`, languageId, content);
+		assert.ok(items.some(({ label }) => label === 'Array'), content);
+		assert.deepStrictEqual(
+			items.filter(({ label, kind }) =>
+				label.startsWith('__VLS_') && kind !== 1 satisfies typeof CompletionItemKind.Text
+			)
+				.map(({ label }) => label).sort(),
+			expected,
+			content,
+		);
+	}
+});
+
 // TypeScript would complete the scope of the generated code there, from the code of the expression as it is written.
 test('Template expression completion at the start of a name and in the blanks before it is the template scope', async () => {
 	const script = `

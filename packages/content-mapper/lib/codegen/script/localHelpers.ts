@@ -1,9 +1,10 @@
 import { names } from '../names.js';
 import type { TsPiece } from '../tsCode.js';
-import { endOfLine, newLine } from '../writers/index.js';
+import { asType, endOfLine, newLine } from '../writers/index.js';
 import { helpers } from './helpers.js';
 
-const referenceRE = new RegExp(`\\b${names.helpers}\\.(\\w+)`, 'g');
+// a helper, or the type of the values with the one that is read of it (`getHelperValue`)
+const referenceRE = new RegExp(`\\b${names.helpers}\\.(\\w+)(?:\\)\\.(\\w+))?`, 'g');
 
 // what the generated code of a generic component has in its namespace of the helpers besides copies of them
 const ownSetup = `__VLS_OwnSetup`;
@@ -15,15 +16,28 @@ const values = `__VLS_Values`;
  */
 export const ownSetupType = `${names.helpers}.${ownSetup}`;
 
-/** The helpers that are values, as the scope of the generated code of a generic component declares them. */
-export const helperValuesType = `${names.helpers}.${values}`;
+/** The type of the helpers that are values. */
+const helperValuesType = `${names.helpers}.${values}`;
+
+/**
+ * The variable of the helpers that are values, by the name of their namespace, for the scope of the generated code. The
+ * namespace has types only: one with a value is a value itself, which TypeScript lists in the code of the user.
+ */
+export function* generateHelperValues(lang: string): Generator<string> {
+	yield `const ${names.helpers} = ${asType(helperValuesType, lang)}${endOfLine}`;
+	yield `void ${names.helpers}${endOfLine}`;
+}
+
+/** The helper `name`, a value, for code that is not in the scope of the generated code. */
+export function getHelperValue(name: string, lang: string): string {
+	return `(${asType(helperValuesType, lang)})${name.slice(names.helpers.length)}`;
+}
 
 /**
  * The helpers that `codes` read, declared in the file, where they hide the global ones. For a generic component: what
  * a helper type gives for a type parameter is not known before the component is used, so a declaration file prints the
  * helper type by its name, and who reads the file has no global helpers. TypeScript keeps the namespace in a
  * declaration file that names one of them, and drops it from any other.
- * It is a namespace of types only: one with values is a value itself, which TypeScript lists in the code of the user.
  */
 export function* generateLocalHelpers(codes: readonly TsPiece[]): Generator<string> {
 	const used = new Set<string>();
@@ -31,7 +45,10 @@ export function* generateLocalHelpers(codes: readonly TsPiece[]): Generator<stri
 		const text = typeof code === 'string' ? code : code.text;
 		if (text?.includes(names.helpers)) {
 			for (const match of text.matchAll(referenceRE)) {
-				used.add(match[1]!);
+				used.add(match[2] ?? match[1]!);
+				if (match[2]) {
+					used.add(values);
+				}
 			}
 		}
 	}
@@ -47,8 +64,7 @@ export function* generateLocalHelpers(codes: readonly TsPiece[]): Generator<stri
 	const isType = (name: string) => name.startsWith(`__VLS_`);
 	yield `interface ${values} {${newLine}`;
 	for (const name of declared.filter(name => !isType(name))) {
-		// each overload is a line
-		yield helpers[name]!.replace(/^(?:function|const) /gm, ``) + newLine;
+		yield helpers[name]! + newLine;
 	}
 	yield `}${newLine}`;
 	for (const name of declared.filter(isType)) {

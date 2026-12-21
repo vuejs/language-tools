@@ -12,7 +12,7 @@ import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../r
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
 import type { ComponentSlots } from './component.js';
-import { generateLocalHelpers, helperValuesType } from './localHelpers.js';
+import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
 import {
 	createScriptSetupCopies,
 	generateGenericComponentTypes,
@@ -273,7 +273,7 @@ function* generateWorker(
 			yield endOfLine;
 			return;
 		}
-		yield `const ${names.handle} = ${names.setupScope}(`;
+		yield `const ${names.handle} = ${getHelperValue(names.setupScope, options.scriptLang)}(`;
 		for (const arg of args) {
 			yield* arg;
 			yield `, `;
@@ -587,9 +587,6 @@ function* generateGenericSetup(
 	// the component as a tag of its own name has it: as another file imports it
 	yield `const ${names.export} = ${asType(getGenericComponentType(options), options.scriptLang)}${endOfLine}`;
 	yield `void ${names.export}${endOfLine}`;
-	// the namespace of the helpers of the file has their types only
-	yield `const ${names.helpers} = ${asType(helperValuesType, options.scriptLang)}${endOfLine}`;
-	yield `void ${names.helpers}${endOfLine}`;
 	yield* generateSetupDeclarations(
 		options,
 		options.scriptSetupRanges!,

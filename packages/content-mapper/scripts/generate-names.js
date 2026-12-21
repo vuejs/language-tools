@@ -17,7 +17,7 @@ async function generateNames() {
 			// the types of `__VLS_helpers`
 			['template helper types', /^\t\ttype __VLS_(\w+)/gm],
 			// its values
-			['template helper values', /^\t\t(?:const|function) (\w+)/gm],
+			['template helper values', /(?<=^\t\tinterface __VLS_Values \{\n(?:(?!\t\t\}).*\n)*)\t{3}(\w+)[<(:]/gm],
 		])
 	) {
 		const names = new Set([...typeText.matchAll(declarationRE)].map(match => match[1]));

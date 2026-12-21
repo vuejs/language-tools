@@ -78,7 +78,7 @@ const helperTypes = {
 	// #endregion
 };
 
-/** The values of `__VLS_helpers`. */
+/** The members of `__VLS_helpers.__VLS_Values`, read of the variable `__VLS_helpers` of the scope of the generated code. */
 const helpers = {
 	// #region template helper values
 	asDefaultFactory: '',
