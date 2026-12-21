@@ -65,6 +65,11 @@ function checkDeclarations(directory: string) {
 	};
 }
 
+// Checked, but not emitted, as its tsconfig says: TypeScript does not write the declaration file yet of a generic
+// component that passes its props on to a generic component (TS2883, and from the second level on TS7056). vue-tsc 3
+// writes it.
+const notEmitted = new Set(['fallthroughAttributes_genericWrappers']);
+
 /**
  * The output of `tsc -b` over the projects of the corpus; `env` adds to the environment of tsc and its mapper, and
  * `readEmitted` is given the directory of the declaration files, with one directory for each project.
@@ -91,7 +96,8 @@ function buildCorpus(
 							// rootDir must cover cross-project imports (composite pins it to the project directory)
 							rootDir: corpusRoot,
 							outDir: path.join(emitDirectory, project),
-							...readEmitted && { noEmit: false, declaration: true, emitDeclarationOnly: true },
+							...readEmitted && !notEmitted.has(project)
+								&& { noEmit: false, declaration: true, emitDeclarationOnly: true },
 						},
 					},
 					undefined,

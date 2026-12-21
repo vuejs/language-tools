@@ -276,11 +276,13 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 	// (`__VLS_X extends unknown ?`), so that a call site is checked against a union, name by name. Against
 	// `NoInfer` of the union as a whole, a value of a name that not every root declares was accepted.
 	const written = !!slots.fallthroughLink.length;
-	const lookup = slots.fallthroughRequired.length ? `FtExtraInReq` : `FtExtraIn`;
+	const lookup = slots.fallthroughRequired.length
+		? `${typeNames.FtExtraInReq}<${setup}, ${typeNames.FtNamesIn}<${getSetupResult(names.handle)}>`
+		: `${typeNames.FtExtraIn}<${setup}`;
 	const list = [
 		...typeParameters.map(({ declaration }) => declaration),
 		...written
-			? [`__VLS_W extends string = never`, `__VLS_F = {}`, `__VLS_X = ${typeNames[lookup]}<${setup}, __VLS_W, __VLS_F>`]
+			? [`__VLS_W extends string = never`, `__VLS_F = {}`, `__VLS_X = ${lookup}, __VLS_W, __VLS_F>`]
 			: [],
 	];
 	const signature = `${list.length ? `<${list.join(`, `)}>` : ``}(${newLine}`
@@ -316,11 +318,13 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 	// What setup gives for the type parameters of the component. An alias, which TypeScript resolves once for each list
 	// of type arguments; `Awaited` in its place costs more than the rest of a component (measured).
 	const parameters = typeParameters.map(({ aliasDeclaration }) => aliasDeclaration).join(`, `);
-	yield `type ${typeNames.Setup}${
-		parameters && `<${parameters}>`
-	} = typeof ${names.handle}${typeArguments} extends () => Promise<infer R> ? R : never${endOfLine}`;
+	yield `type ${typeNames.Setup}${parameters && `<${parameters}>`} = ${
+		getSetupResult(names.handle + typeArguments)
+	}${endOfLine}`;
 	if (written) {
-		yield getHelperDeclarations([`__VLS_${lookup}`])
+		yield getHelperDeclarations(
+			slots.fallthroughRequired.length ? [`__VLS_FtExtraInReq`, `__VLS_FtNamesIn`] : [`__VLS_FtExtraIn`],
+		)
 			.replace(/\b__VLS_(?=[A-Z])\w+/g, name => getFreeName(options, name.slice(`__VLS_`.length)));
 	}
 	yield `}${newLine}`;
@@ -339,12 +343,18 @@ export function getGenericComponentType(options: ScriptCodegenOptions) {
 		isVaporComponent(options) ? ` & { __vapor: true }` : ``}`;
 }
 
+/** What the setup function `setup` gives: without type arguments, with its type parameters as their constraints. */
+function getSetupResult(setup: string) {
+	return `typeof ${setup} extends () => Promise<infer R> ? R : never`;
+}
+
 function getGenericTypeNames(options: ScriptCodegenOptions) {
 	return {
 		Component: getFreeName(options, `C`),
 		Setup: getFreeName(options, `S`),
 		FtExtraIn: getFreeName(options, `FtExtraIn`),
 		FtExtraInReq: getFreeName(options, `FtExtraInReq`),
+		FtNamesIn: getFreeName(options, `FtNamesIn`),
 	};
 }
 

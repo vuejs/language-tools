@@ -824,6 +824,9 @@
 			"path": "./fallthroughAttributes_generic/tsconfig.json"
 		},
 		{
+			"path": "./fallthroughAttributes_genericWrappers/tsconfig.json"
+		},
+		{
 			"path": "./fallthroughAttributes_library/tsconfig.json"
 		},
 		{
