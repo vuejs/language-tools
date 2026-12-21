@@ -37,7 +37,8 @@ import {
 export interface InlayHintInfo {
 	blockName: string;
 	offset: number;
-	setting: string;
+	/** The setting of the editor that shows the hint. */
+	setting: 'vue.inlayHints.inlineHandlerLeading' | 'vue.inlayHints.optionsWrapper' | 'vue.inlayHints.vBindShorthand';
 	label: string;
 	tooltip?: string;
 	paddingRight?: boolean;

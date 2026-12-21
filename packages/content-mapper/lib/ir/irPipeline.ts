@@ -6,16 +6,19 @@ import { compileScript } from '../script/compileScript.js';
 import { compileStyle } from '../style/compileStyle.js';
 import { compileTemplateHTML } from '../template/compileTemplateHTML.js';
 import { htmlTemplateCompiler } from '../template/htmlTemplateCompiler.js';
-import type {
-	IRPipeline,
-	TemplateCompiler,
-	TypeScript,
-	VueCompilerOptions,
-	VueFormat,
-	VuePluginError,
+import {
+	type BuiltInFormat,
+	builtInFormats,
+	type IRPipeline,
+	isBuiltInFormat,
+	type TemplateCompiler,
+	type TypeScript,
+	type VueCompilerOptions,
+	type VueFormat,
+	type VuePluginError,
 } from '../types.js';
 
-const builtInFormats: Record<string, VueFormat> = {
+const formatParsers: Record<BuiltInFormat, VueFormat> = {
 	sfc: sfcParser,
 	vitepress: vitePressParser,
 	'petite-vue': petiteVueParser,
@@ -36,7 +39,7 @@ export function createIRPipeline(
 	vueCompilerOptions: VueCompilerOptions,
 ): IRPipeline & { errors: VuePluginError[] } {
 	const plugins = loadIRPlugins(vueCompilerOptions, {
-		formats: Object.keys(builtInFormats),
+		formats: builtInFormats,
 		templateCompilers: Object.keys(builtInTemplateCompilers),
 	});
 	const errors = [...plugins.errors];
@@ -52,7 +55,9 @@ export function createIRPipeline(
 			},
 		};
 	}
-	const format = builtInFormats[vueCompilerOptions.format] ?? plugins.formats[vueCompilerOptions.format];
+	const format = isBuiltInFormat(vueCompilerOptions.format)
+		? formatParsers[vueCompilerOptions.format]
+		: plugins.formats[vueCompilerOptions.format];
 	if (!format) {
 		errors.push({
 			message: `No format '${vueCompilerOptions.format}' is built in or provided by a plugin; no file is read.`,

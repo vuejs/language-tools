@@ -1,8 +1,10 @@
 import { type IScriptSnapshot, SpanMapKind, type SpanMapSegment, type VirtualCode } from '@volar/language-service';
 import {
 	allFeatures,
+	type BuiltInFormat,
 	createVueSource,
 	type IRPipeline,
+	isBuiltInFormat,
 	type ScriptAnalysis,
 	type TypeScript,
 	type VueCompilerOptions,
@@ -13,14 +15,14 @@ import { useEmbeddedCodes } from './embeddedCodes.js';
 
 export * from './embeddedDocument.js';
 
-const rootLanguageIds: Record<string, string> = {
+const rootLanguageIds: Record<BuiltInFormat, string> = {
 	sfc: 'vue',
 	vitepress: 'markdown',
 	'petite-vue': 'html',
 };
 
-export function getRootLanguageId(vueCompilerOptions: VueCompilerOptions) {
-	return rootLanguageIds[vueCompilerOptions.format] ?? 'vue';
+export function getRootLanguageId({ format }: VueCompilerOptions) {
+	return isBuiltInFormat(format) ? rootLanguageIds[format] : 'vue';
 }
 
 /** The virtual code of a Vue file for the language service: its `VueSource` and the embedded documents of it. */

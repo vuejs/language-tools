@@ -1,6 +1,14 @@
 import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/language-service';
-import { collectBindingIdentifiers, isFunctionLike, type ts, type TypeScript } from '@vue/content-mapper';
+import {
+	collectBindingIdentifiers,
+	type InlayHintInfo,
+	isFunctionLike,
+	type ts,
+	type TypeScript,
+} from '@vue/content-mapper';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+
+type Setting = InlayHintInfo['setting'] | 'vue.inlayHints.destructuredProps';
 
 export function create(): LanguageServicePlugin {
 	return {
@@ -16,15 +24,17 @@ export function create(): LanguageServicePlugin {
 						return;
 					}
 
-					const settings: Record<string, boolean> = {};
-					async function getSettingEnabled(key: string) {
+					const settings: Partial<Record<Setting, boolean>> = {};
+					async function getSettingEnabled(key: Setting) {
 						return settings[key] ??= await context.env.getConfiguration<boolean>?.(key) ?? false;
 					}
 
 					const result: InlayHint[] = [];
 					const { ir } = info.root;
 
-					const inlayHints = [...info.root.scriptAnalysis.getInlayHints()];
+					const inlayHints: (Omit<InlayHintInfo, 'setting'> & { setting: Setting })[] = [
+						...info.root.scriptAnalysis.getInlayHints(),
+					];
 					const scriptSetupRanges = info.root.scriptAnalysis.getScriptSetupRanges();
 
 					if (scriptSetupRanges?.defineProps?.destructured && ir.scriptSetup?.ast) {

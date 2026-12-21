@@ -28,6 +28,15 @@ export type TypeScript = typeof import('typescript/ast', { with: { 'resolution-m
 	createSourceFiles(files: readonly SourceFileInput[]): ts.SourceFile[];
 };
 
+/** The formats that are built in. The plugins can provide others. */
+export const builtInFormats = ['sfc', 'vitepress', 'petite-vue'] as const;
+
+export type BuiltInFormat = (typeof builtInFormats)[number];
+
+export function isBuiltInFormat(format: string): format is BuiltInFormat {
+	return (builtInFormats as readonly string[]).includes(format);
+}
+
 export type RawVueCompilerOptions =
 	& Partial<
 		Omit<VueCompilerOptions, 'target' | 'plugins' | 'isDataAttribute'>
@@ -107,8 +116,8 @@ export interface VueCompilerOptions {
 	 * VitePress markdown, 'petite-vue' for a petite-vue HTML page) or one of the `formats` of a plugin. A host sets it
 	 * per `contentMappers` entry, through the entry's `format` option.
 	 */
-	format: string;
-	/** Exposes `globalThis` in the template context, as petite-vue templates read globals directly. */
+	format: BuiltInFormat | (string & {});
+	/** Exposes `globalThis` in the template context, as the templates of `format: 'petite-vue'` read globals directly. */
 	globalTemplateContext: boolean;
 	jsxSlots: boolean;
 	strictCssModules: boolean;
@@ -300,7 +309,7 @@ export interface TemplateHTML {
  * a built-in, or of an earlier plugin, fails to load.
  */
 export interface VueIRPlugin {
-	/** Formats that `vueCompilerOptions.format` selects by name, besides the built-in 'sfc', 'vitepress' and 'petite-vue'. */
+	/** Formats that `vueCompilerOptions.format` selects by name, besides the `builtInFormats`. */
 	formats?: Record<string, VueFormat>;
 	/** Converters of template languages to HTML, besides the built-in 'html' and 'md'. */
 	templateCompilers?: Record<string, (source: string) => TemplateHTML | undefined>;

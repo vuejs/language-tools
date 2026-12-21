@@ -1,6 +1,7 @@
 import { computed } from 'alien-signals';
 import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis.js';
 import type { VueSource } from '../ir/vueSource.js';
+import type { ScriptLang } from '../script/compileScript.js';
 import { endsWithComma, parseTypeParameters } from '../script/typeParameters.js';
 import type { IR, TypeScript } from '../types.js';
 import { attribute, type FilePlugin, getPluginOfError, mergeSlots } from './filePlugin.js';
@@ -29,7 +30,7 @@ import { declaresTypeAliases, typeAliasRef } from './writers/index.js';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
 export interface ServiceScript {
-	lang: 'js' | 'jsx' | 'ts' | 'tsx';
+	lang: ScriptLang;
 	codes: TsPiece[];
 }
 
@@ -94,7 +95,7 @@ export function generateAfterFailure(
 	const messages: string[] = [];
 	while (true) {
 		const source = createSource();
-		const lang = getScriptLang(source.ir) as ServiceScript['lang'];
+		const lang = getScriptLang(source.ir);
 		const withFailures = (codes: readonly TsPiece[]) =>
 			lang === 'ts' || lang === 'tsx'
 				? { source, script: { lang, codes: [...codes, ...generateFailures(source.ir, messages)] }, unreported: [] }
@@ -370,7 +371,7 @@ function useCodegen(
 	});
 
 	return computed(() => ({
-		lang: getScriptLang(ir) as ServiceScript['lang'],
+		lang: getScriptLang(ir),
 		codes: getGeneratedScript().codes,
 	}));
 }

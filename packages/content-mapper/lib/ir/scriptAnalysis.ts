@@ -5,6 +5,7 @@ import path from 'path-browserify';
 import { getAssetKeys, getBaseNameWithoutExtension, getFileComponentName, normalizeComponentName } from '../names.js';
 import { parseVueCompilerOptions } from '../options/commentOptions.js';
 import { CompilerOptionsResolver } from '../options/compilerOptions.js';
+import { isScriptLang, type ScriptLang } from '../script/compileScript.js';
 import { BindingFlag } from '../script/scriptBindings.js';
 import { parseScriptRanges } from '../script/scriptRanges.js';
 import { parseScriptSetupRanges } from '../script/scriptSetupRanges.js';
@@ -13,12 +14,10 @@ import { collectTemplateScope, type InlayHintInfo } from '../template/templateSc
 import type { IR, TypeScript, VueCompilerOptions } from '../types.js';
 import { computedSet } from './signals.js';
 
-const validLangs = new Set(['js', 'jsx', 'ts', 'tsx']);
-
 export type ScriptAnalysis = ReturnType<typeof createScriptAnalysis>;
 
-/** The language of a Vue file's script blocks together: `js`, `jsx`, `ts` or `tsx`. */
-export function getScriptLang(ir: IR) {
+/** The language of a Vue file's script blocks together. */
+export function getScriptLang(ir: IR): ScriptLang {
 	let lang = ir.scriptSetup?.lang ?? ir.script?.lang;
 	if (ir.script && ir.scriptSetup) {
 		if (ir.scriptSetup.lang !== 'js') {
@@ -28,7 +27,7 @@ export function getScriptLang(ir: IR) {
 			lang = ir.script.lang;
 		}
 	}
-	if (lang && validLangs.has(lang)) {
+	if (isScriptLang(lang)) {
 		return lang;
 	}
 	return 'ts';
@@ -57,13 +56,13 @@ export function createScriptAnalysis(
 	});
 
 	const getScriptRanges = computed(() =>
-		ir.script && validLangs.has(ir.script.lang)
+		ir.script && isScriptLang(ir.script.lang)
 			? parseScriptRanges(ts, ir.script.ast, getResolvedOptions())
 			: undefined
 	);
 
 	const getScriptSetupRanges = computed(() =>
-		ir.scriptSetup && validLangs.has(ir.scriptSetup.lang)
+		ir.scriptSetup && isScriptLang(ir.scriptSetup.lang)
 			? parseScriptSetupRanges(ts, ir.scriptSetup.ast, getResolvedOptions())
 			: undefined
 	);
@@ -108,7 +107,7 @@ export function createScriptAnalysis(
 	const getMaybeSelfImports = computed(() => {
 		const imports = new Map<string, string>();
 		for (const block of [ir.script, ir.scriptSetup]) {
-			if (!block || !validLangs.has(block.lang)) {
+			if (!block || !isScriptLang(block.lang)) {
 				continue;
 			}
 			block.ast.forEachChild(node => {

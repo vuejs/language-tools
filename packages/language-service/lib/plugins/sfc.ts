@@ -40,7 +40,9 @@ export function create(): LanguageServicePlugin {
 			return {
 				...options,
 				...formatSettings,
-				wrapAttributes: await context.env.getConfiguration<string>?.('vue.format.wrapAttributes') ?? 'auto',
+				wrapAttributes: await context.env.getConfiguration<html.HTMLFormatConfiguration['wrapAttributes']>?.(
+					'vue.format.wrapAttributes',
+				) ?? 'auto',
 				unformatted: '',
 				contentUnformatted: blockTypes.join(','),
 				endWithNewline: options.insertFinalNewline
