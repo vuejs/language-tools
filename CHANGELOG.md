@@ -69,6 +69,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** at target 3.6, the instance type of a script setup component with a runtime `defineProps` argument includes its `defineModel` props; they were missing. v3 also missed them.
 - **fix:** the instance type of a script setup component, and its emitted declaration, give a prop that has a default without `undefined`, as Vue applies the default: a `withDefaults` default at target 3.6, a props destructure default from target 3.5, and a `defineModel` default. The defaults go to the runtime `props` option that Vue's types read; the `__defaults` option that target 3.6 used is not read by any released Vue. v3 gave them with `undefined` too, except `withDefaults` below target 3.6.
 - **fix:** in JavaScript, the props parameter of a `defineModel` `default` function is typed through JSDoc; it was reported as TS8010 (type annotations in a JavaScript file).
+- **fix:** in JavaScript, `<script setup generic="T">` has one error, at the attribute, which Vue does not read there. It had about 16, most of them at no place of the file. `<script setup vapor>` for a target before Vue 3.6 has none.
 - **fix:** renaming a function, class, enum or destructured prop that an object shorthand in a template expression uses expands the shorthand (`{ format: NEW }`).
 - **fix:** a type annotation of a `v-slot` parameter reads the template's bindings as the rest of the template does: `typeof foo` of a ref `foo` is the unwrapped value, not the `Ref`.
 - **fix:** renaming a scoped class from its name in a string of `:class` (`:class="'foo'"`, `['foo']`, `{ 'foo': true }`) renames it in the template and the style block; it renamed nothing.
@@ -112,6 +113,10 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** dropping a component into the template, or extracting one, adds it to the Options API `components` by inserting the new property after the last one, instead of reprinting the object. The formatting, comments and trailing comma of the object are kept.
 - **fix:** `</` after an element without an end tag, such as `<img src="x">`, closes the element around it instead of `img`, in the completion and when it is typed. A component whose name differs from such an element only in case, like `<Input>`, still has an end tag.
 - **perf:** completion in a template expression offers, of the exports that can be imported, those that the typed name can still find: a word of them starts with its first letter. In a project with 13,000 exports the answer is 2.5 MB for a typical letter and 7 MB for `s`, instead of 17 MB, most of which the editor read only to drop it.
+- **feat:** hovering `@event` on a component, and completing it, shows the documentation that the component gives the event in `defineEmits` or `emits`.
+- **fix:** formatting `{{ { a: () => 1 } }}` gave `{{{ a: () => 1 }}}`, which Vue reads as another expression, and `{{ list.map(x=>x) }}` lost the blanks inside its braces.
+- **fix:** an HTML page of petite-vue is formatted at the indent of the page, not one level deeper.
+- **fix:** in a template expression, completion after a comment lists the names of the template again.
 
 ### All packages
 
