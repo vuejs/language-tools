@@ -49,10 +49,14 @@
 		}
 	},
 	"dependencies": {
+		"@mdit-vue/plugin-component": "^4.0.0",
+		"@mdit-vue/plugin-sfc": "^4.0.0",
 		"@vue/compiler-dom": "^3.5.0",
 		"@vue/shared": "^3.5.0",
 		"alien-signals": "^3.2.1",
 		"entities": "^7.0.1",
+		"markdown-it": "^15.1.0",
+		"markdown-it-container": "^4.0.0",
 		"muggle-string": "^1.0.6",
 		"path-browserify": "^1.0.1",
 		"picomatch": "^4.0.4"

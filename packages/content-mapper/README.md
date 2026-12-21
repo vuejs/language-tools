@@ -83,11 +83,13 @@ Without it, the library's `.vue` files are mapped from their compiled source, an
 the declaration exports is reported as missing (`TS2305: Module ... has no exported member`).
 
 An entry's `format` option decides how its files are parsed, whatever their extension: `"sfc"`
-(the default) for single-file components, or `"vitepress"` for VitePress markdown — frontmatter,
-fenced code blocks and `<<<` snippet imports blanked, `<script>` / `<style>` blocks lifted out, the
-remaining markdown as the template — or `"petite-vue"` for petite-vue HTML pages, where the page
-outside `<script>` / `<style>` is the template and its expressions can also read globals. A plugin
-can provide more formats, which `format` selects by name. Register the same package once per format:
+(the default) for single-file components, or `"vitepress"` for VitePress markdown, where the
+template is what VitePress gives to Vue — the HTML of the page and the `{{ }}` of its text, also in
+inline code, in indented code and in a fence like `js-vue`, but not in other fences or in `::: v-pre` —
+and `<script>` / `<style>` are the blocks that VitePress takes out of the page, or `"petite-vue"` for
+petite-vue HTML pages, where the page outside `<script>` / `<style>` is the template and its
+expressions can also read globals. A plugin can provide more formats, which `format` selects by name.
+Register the same package once per format:
 
 ```jsonc
 {

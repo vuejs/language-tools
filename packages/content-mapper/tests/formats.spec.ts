@@ -231,7 +231,7 @@ test('reads a VitePress file as a template over the file and its blocks at the o
 	assert.partialDeepStrictEqual(sfc.template, { offset: 0 });
 	assert.strictEqual(sfc.template!.element, undefined);
 	assert.strictEqual(sfc.template!.content.length, content.length);
-	assert.strictEqual(sfc.template!.content.slice(0, 13), '# {{ title }}');
+	assert.strictEqual(sfc.template!.content.slice(0, 13), '  {{ title }}');
 	assert.ok(!sfc.template!.content.includes('const title'));
 	assertBlanks(content, sfc.template!);
 	assert.deepStrictEqual(tags(content, sfc.scriptSetup), [
@@ -249,7 +249,67 @@ test('says which parts of a VitePress page are blanks in its template', () => {
 	const template = vitePressParser.parse('/a.md', content)!.template!;
 
 	assertBlanks(content, template);
-	assert.strictEqual(template.content.replace(/\s+/g, ' '), ' and <p>{{ }}</p> ');
+	assert.strictEqual(template.content.replace(/\s+/g, ' '), ' `a` and a:b> <p>{{ $$b$$ }}</p> ');
+});
+
+/** The template of a page and its scripts, with each run of white space as one space. */
+function readPage(content: string) {
+	const sfc = vitePressParser.parse('/a.md', content)!;
+	assertBlanks(content, sfc.template!);
+	return [sfc.template, sfc.script, sfc.scriptSetup, ...sfc.styles]
+		.filter(block => !!block)
+		.map(block => block.content.replace(/\s+/g, ' ').trim());
+}
+
+test('reads the Markdown of a VitePress page as VitePress does', () => {
+	const pages: Record<string, [page: string, ...blocks: string[]]> = {
+		'a fence of tildes': ['~~~vue\n<script setup>\na\n</script>\n<p>{{ a }}</p>\n~~~\n{{ b }}\n', '{{ b }}'],
+		'a fence that holds a shorter one': ['````md\n```\n{{ a }}\n```\n{{ b }}\n````\n{{ c }}\n', '{{ c }}'],
+		'a fence that ends with the quote around it': ['> ```\n> {{ a }}\n\n{{ b }}\n', '{{ b }}'],
+		'a fence that is not closed': ['# {{ a }}\n\n```ts\n{{ b }}\n', '{{ a }}'],
+		'a fence whose language ends in `-vue`': ['```js-vue{1}\n{{ a }} <b>\n```\n', '{{ a }} b>'],
+		'a script in indented code': [
+			'a\n\n    <script setup>\n    {{ b }}\n    </script>\n',
+			'a script setup> {{ b }} /script>',
+		],
+		'inline code': ['`<a>` ``{{ `b` }}`` <c :d="`e`" />\n', '` a>` ``{{ `b` }}`` <c :d="`e`" />'],
+		'dollars in a text': ['costs $$ and {{ a }} and $$\n', 'costs $$ and {{ a }} and $$'],
+		'a block of math': ['$$\n\\frac{{a}}{b}\n$$\n{{ c }}\n', '{{ c }}'],
+		'containers': [
+			'::: tip {{ a }}\n{{ b }}\n:::\n:::: v-pre\n{{ c }}\n:::\n{{ d }}\n::::\n{{ e }}\n',
+			'{{ a }} {{ b }} {{ e }}',
+		],
+		'links and images': ['[{{ a }}](./{{b}}) ![{{ c }}](d)\n\n[e]: {{f}}\n', '[{{ a }}'],
+		'what looks like a tag': ['a <b and {{ c }} > d, \\<e>, Map<f, g>\n', 'a b and {{ c }} > d, \\ e>, Map f, g>'],
+		'comparisons in an interpolation': ['{{ a <b && c> d }}\n', '{{ a <b && c> d }}'],
+		'a tag in a quote': ['> <Foo\n>   :a="b" />\n', '<Foo :a="b" />'],
+		'a table': ['| a |\n|---|\n| {{ b \\| c }} |\n', 'a {{ b | c }}'],
+		'a comment that holds a fence and a script': [
+			'<!--\n```\n<script setup>\n</script>\n-->\n{{ a }}\n\n```\n```\n',
+			'<!-- ``` <script setup> </script> --> {{ a }}',
+		],
+		'a script and a style in a list': [
+			'- a\n\n  <script setup>\n  const b = 1\n  </script>\n\n  <style>c {}</style>\n',
+			'a',
+			'const b = 1',
+			'c {}',
+		],
+		'a script in an element': [
+			'<div>\n<script setup>\na\n</script>\n</div>\n',
+			'<div> <script setup> a </script> </div>',
+		],
+	};
+	for (const name in pages) {
+		const [page, ...blocks] = pages[name]!;
+		assert.deepStrictEqual(readPage(page), blocks, name);
+		assert.deepStrictEqual(readPage(page.replaceAll('\n', '\r\n')), blocks, `${name}, with CRLF`);
+	}
+});
+
+// The editor completes in the tag, though it is text for Markdown until it is closed.
+test('reads the tag that a text of a VitePress page ends in as HTML', () => {
+	assert.deepStrictEqual(readPage('a <Foo :b="c"\n'), ['a <Foo :b="c"']);
+	assert.deepStrictEqual(readPage('- a </Fo\n- <\n'), ['a </Fo <']);
 });
 
 test('reads the script of a VitePress page as written, with what is a code block of Markdown outside of it', () => {
