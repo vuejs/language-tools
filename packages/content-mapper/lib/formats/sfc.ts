@@ -111,6 +111,9 @@ export const sfcParser: VueFormat = {
 
 		const updated: VueFormatResult = {
 			...sfc,
+			comments: sfc.comments.map(comment =>
+				comment.offset < hitBlock.offset ? comment : { ...comment, offset: comment.offset + lengthDiff }
+			),
 			template: sfc.template && updateBlock(sfc.template),
 			script: sfc.script && updateBlock(sfc.script, script => ({ src: shiftAttr(script.src) })),
 			scriptSetup: sfc.scriptSetup

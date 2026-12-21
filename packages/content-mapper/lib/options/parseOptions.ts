@@ -240,6 +240,88 @@ function parseVModelPropName(value: unknown, path: OptionPath, report: ReportOpt
 	return parsed;
 }
 
+/** Options removed in v4, reported with a migration hint instead of a plain unknown-option message. */
+const removedOptions: Record<string, string> = {
+	strictTemplates:
+		`Template checking now follows the TypeScript settings for the script's language, so this option has no equivalent.`,
+	strictVModel: `\`v-model\` is always checked strictly, so this option has no equivalent.`,
+	checkRequiredFallthroughAttributes:
+		`A prop that the root of a component requires, and that the component neither passes it nor declares, is always required of whoever uses the component, so this option has no equivalent.`,
+	checkUnknownComponents:
+		`Unknown components are always reported; declare them in the \`GlobalComponents\` interface instead.`,
+	checkUnknownDirectives:
+		`Unknown directives are always reported; declare them in the \`GlobalDirectives\` interface instead.`,
+	checkUnknownEvents: `Unknown events are always reported, so this option has no equivalent.`,
+	checkUnknownProps: `Unknown props are always reported, so this option has no equivalent.`,
+	extensions: `Set \`extensions\` on the \`contentMappers\` entry instead.`,
+	fallthroughAttributes:
+		`The attributes that a component does not declare always fall through as in Vue and are checked against what receives them, so this option has no equivalent.`,
+	htmlAttributes:
+		`An attribute matches a declared prop in either form (\`aria-label\` or \`ariaLabel\`), and one that a component does not declare is checked against what receives it. To accept names that nothing declares, list them in \`dataAttributes\`.`,
+	skipTemplateCodegen: `The template is always generated and type-checked, so this option has no equivalent.`,
+	resolveStyleImports:
+		`Vue no longer reads CSS imports; \`<style module src>\` is always typed by importing its \`src\`, and CSS files are typed by CSS content mappers or declarations.`,
+};
+
+/** Why an option without a parser has no effect. */
+export function describeUnknownOption(
+	key: string,
+	value: unknown,
+): { messageText: string; code: OptionDiagnosticCode } {
+	if (key === 'vueCompilerOptions') {
+		return {
+			messageText:
+				`Options are flattened in v4: pass them directly under the mapper's \`options\` instead of nesting them in \`vueCompilerOptions\`.`,
+			code: OptionDiagnosticCode.UnknownOption,
+		};
+	}
+	if (key === 'experimentalModelPropName') {
+		return {
+			messageText: `Option '${key}' was removed in v4. Use \`vModelPropName\`, which maps each tag to the prop `
+				+ `its \`v-model\` binds or \`false\` for none: ${describeLegacyVModelPropName(value)}`,
+			code: OptionDiagnosticCode.RemovedOption,
+		};
+	}
+	if (Object.hasOwn(removedOptions, key)) {
+		return {
+			messageText: `Option '${key}' was removed in v4. ${removedOptions[key]}`,
+			code: OptionDiagnosticCode.RemovedOption,
+		};
+	}
+	const suggestion = suggestOption(key);
+	return {
+		messageText: `Unknown option '${key}'.` + (suggestion ? ` Did you mean '${suggestion}'?` : ''),
+		code: OptionDiagnosticCode.UnknownOption,
+	};
+}
+
+/** The option that `key` is a misspelling of: another case or hyphens, or one wrong letter in four. */
+export function suggestOption(key: string): string | undefined {
+	const normalize = (name: string) => name.replaceAll('-', '').toLowerCase();
+	const name = normalize(key);
+	return Object.keys({ ...vueOptionParsers, ...mapperOptionParsers })
+		.map(option => ({ option, distance: getEditDistance(name, normalize(option)) }))
+		.filter(({ option, distance }) => distance <= Math.floor(option.length / 4))
+		.sort((a, b) => a.distance - b.distance)[0]?.option;
+}
+
+/** The number of letters to insert, remove or replace to turn `a` into `b`. */
+function getEditDistance(a: string, b: string) {
+	let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+	for (let i = 1; i <= a.length; i++) {
+		const previous = row;
+		row = [i];
+		for (let j = 1; j <= b.length; j++) {
+			row[j] = Math.min(
+				previous[j]! + 1,
+				row[j - 1]! + 1,
+				previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+			);
+		}
+	}
+	return row[b.length]!;
+}
+
 /** Converts the prop-keyed shape of `experimentalModelPropName` and describes what it could not convert. */
 export function describeLegacyVModelPropName(value: unknown) {
 	const converted: Record<string, string | false> = {};
@@ -267,6 +349,10 @@ export function describeLegacyVModelPropName(value: unknown) {
 		text += ` Attribute conditions are not supported, so these tags need an entry of their own: ${
 			conditionedTags.map(tag => `'${tag}'`).join(', ')
 		}.`;
+	}
+	// a comment of a file keeps them
+	if (isObject(value) && Object.hasOwn(value, '')) {
+		return text;
 	}
 	return text
 		+ ` TypeScript 7 drops \`""\` keys from these options, so entries under \`""\` are missing; add them as \`false\`.`;

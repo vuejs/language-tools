@@ -60,7 +60,7 @@ export function parse(source: string): VueFormatResult {
 	const emptyScriptSetups: VueFormatScriptSetup[] = [];
 	for (const node of ast.children) {
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
-			result.comments.push(node.content);
+			result.comments.push({ content: node.content, offset: node.loc.start.offset + '<!--'.length });
 			continue;
 		}
 		else if (node.type !== CompilerDOM.NodeTypes.ELEMENT) {

@@ -7,7 +7,7 @@ import type {
 	LanguageServicePlugin,
 	SymbolKind,
 } from '@volar/language-service';
-import type { IR, IRBlock } from '@vue/content-mapper';
+import { getCommentOptionWarnings, type IR, type IRBlock } from '@vue/content-mapper';
 import { create as createHtmlService } from 'volar-service-html';
 import * as html from 'vscode-html-languageservice';
 import { loadLanguageBlocks } from '../htmlData.js';
@@ -118,6 +118,13 @@ export function create(): LanguageServicePlugin {
 						...originalResult ?? [],
 						...ir.errors.map(error => toDiagnostic(error, 1 satisfies typeof DiagnosticSeverity.Error)),
 						...ir.warnings.map(error => toDiagnostic(error, 2 satisfies typeof DiagnosticSeverity.Warning)),
+						...getCommentOptionWarnings(ir.comments).map(({ start, end, message }): Diagnostic => ({
+							range: { start: document.positionAt(start), end: document.positionAt(end) },
+							severity: 2 satisfies typeof DiagnosticSeverity.Warning,
+							code: 'comment-option',
+							source: 'vue',
+							message,
+						})),
 					];
 				},
 

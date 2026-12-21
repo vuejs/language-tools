@@ -75,6 +75,7 @@ function read(source: ReturnType<typeof createSource>) {
 		generated = String(error);
 	}
 	return {
+		comments: canonical(ir.comments),
 		errors: errors(ir.errors),
 		template: ir.template && {
 			block: block({ ...ir.template, errors: undefined, warnings: undefined }),
@@ -228,7 +229,8 @@ test('takes an edit in an expression with an entity as a fresh parse does', () =
 });
 
 test('takes an edit of a script, a style and a custom block as a fresh parse does', () => {
-	const base = `<template><div/></template>\n${script}<style>\n.a {}\n</style>\n<i18n>{}</i18n>\n`;
+	const base = `<!-- @vapor true --><template><div/></template>\n${script}<!-- a --><style>\n.a {}\n</style>\n`
+		+ `<i18n>{}</i18n><!-- b -->\n`;
 	for (
 		const [find, newText] of [['const a', '</script>'], ['const a', '</script'], ['.a {}', '</style >'], [
 			'{}',
@@ -239,6 +241,16 @@ test('takes an edit of a script, a style and a custom block as a fresh parse doe
 		assertSameAsFresh(base, [{ start: offset, end: offset, newText: newText! }]);
 		assertSameAsFresh(base, [{ start: offset, end: offset, newText: 'x' }]);
 	}
+});
+
+test('keeps the options of a file when an edit moves the comment that sets them', () => {
+	const base = `<template>{{ a }}</template>\n<!-- @jsxSlots true -->\n${script}`;
+	const source = createSource('/Comp.vue', base);
+	const options = source.analysis.getResolvedOptions();
+	assert.strictEqual(options.jsxSlots, true);
+	const start = at(base, '{{ a', 4);
+	source.update(snapshot(base.slice(0, start) + 'b' + base.slice(start), { start, end: start, newText: 'b' }));
+	assert.strictEqual(source.analysis.getResolvedOptions(), options);
 });
 
 test('moves an element with both `v-for` and a `v-if` or `v-else` once for an edit before it', () => {

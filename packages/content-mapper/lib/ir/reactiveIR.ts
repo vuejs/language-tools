@@ -36,9 +36,10 @@ export function useIR(
 	const getContent = computed(() => {
 		return getSnapshot().getText(0, getSnapshot().getLength());
 	});
-	const getComments = computedArray(() => {
-		return getFormatResult()?.comments ?? [];
-	});
+	const getComments = computedArray(
+		() => getFormatResult()?.comments ?? [],
+		(oldItem, newItem) => oldItem.content === newItem.content && oldItem.offset === newItem.offset,
+	);
 	const getErrors = computedArray(() => {
 		return getFormatResult()?.errors ?? [];
 	});

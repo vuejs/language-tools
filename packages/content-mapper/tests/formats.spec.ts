@@ -32,7 +32,7 @@ test('reads the blocks of an SFC at the offsets of the file', () => {
 		+ `<template><div/></template>\n<style module="m" scoped>.a {}</style>\n<i18n>{}</i18n>\n`;
 	const sfc = sfcParser.parse('/a.vue', content)!;
 
-	assert.deepStrictEqual(sfc.comments, [' @vue-ignore ']);
+	assert.deepStrictEqual(sfc.comments, [{ content: ' @vue-ignore ', offset: '<!--'.length }]);
 	assert.deepStrictEqual(tags(content, sfc.template), ['<template>', '<div/>', '</template>']);
 	assert.deepStrictEqual(tags(content, sfc.script), ['<script lang="ts" src="./a.ts">', '', '</script>']);
 	assert.deepStrictEqual(tags(content, sfc.scriptSetup), [

@@ -12,7 +12,7 @@ import { parseScriptSetupRanges } from '../script/scriptSetupRanges.js';
 import { forEachElementNode } from '../template/forEachTemplateNode.js';
 import { collectTemplateScope, type InlayHintInfo } from '../template/templateScope.js';
 import type { IR, TypeScript, VueCompilerOptions } from '../types.js';
-import { computedSet } from './signals.js';
+import { computedArray, computedSet } from './signals.js';
 
 export type ScriptAnalysis = ReturnType<typeof createScriptAnalysis>;
 
@@ -43,8 +43,10 @@ export function createScriptAnalysis(
 	fileName: string,
 	ir: IR,
 ) {
+	// not their offsets, which an edit before a comment moves: the options stay the same object
+	const getCommentContents = computedArray(() => ir.comments.map(({ content }) => content));
 	const getResolvedOptions = computed(() => {
-		const options = parseVueCompilerOptions(ir.comments);
+		const options = parseVueCompilerOptions(getCommentContents());
 		if (options) {
 			const resolver = new CompilerOptionsResolver(() => undefined /* does not support resolving target="auto" */);
 			resolver.addConfig(options, path.dirname(fileName));

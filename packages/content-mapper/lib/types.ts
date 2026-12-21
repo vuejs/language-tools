@@ -180,8 +180,8 @@ export interface VueFormat {
 
 /** The blocks of a file as its format reads them, at offsets of the file. */
 export interface VueFormatResult {
-	/** The top-level comments of the file. */
-	comments: string[];
+	/** The top-level comments of the file, which can set options for it. */
+	comments: VueFormatComment[];
 	/** Why the file is not read as written; the language service reports every one. */
 	errors: CompilerDOM.CompilerError[];
 	/** What is not read of a file that has no error; the language service reports every one. */
@@ -217,6 +217,12 @@ export interface VueFormatBlock {
 	 * the blocks of an SFC.
 	 */
 	element?: VueFormatRange;
+}
+
+/** A comment of a file: the `content` between its delimiters, at `offset` in the file. */
+export interface VueFormatComment {
+	content: string;
+	offset: number;
 }
 
 export interface VueFormatRange {
@@ -335,7 +341,8 @@ export interface VuePluginError {
 
 export interface IR {
 	content: string;
-	comments: string[];
+	/** The `comments` of the format. */
+	comments: readonly VueFormatComment[];
 	/** The `errors` of the format. */
 	errors: readonly CompilerDOM.CompilerError[];
 	/** The `warnings` of the format. */

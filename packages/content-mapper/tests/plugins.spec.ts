@@ -245,7 +245,7 @@ describe('createIRPipeline', () => {
 
 	it('updates with the format of a plugin whatever the errors of its result', () => {
 		const error = { code: 0, message: 'error' } as CompilerDOM.CompilerError;
-		const updated = { ...emptyResult(), comments: ['updated'] };
+		const updated = { ...emptyResult(), comments: [{ content: 'updated', offset: 4 }] };
 		const custom = {
 			ir: { formats: { custom: { parse: () => ({ ...emptyResult(), errors: [error] }), update: () => updated } } },
 		};
@@ -257,7 +257,7 @@ describe('createIRPipeline', () => {
 			...createSnapshot('ab'),
 			getChangeRange: () => ({ span: { start: 1, length: 0 }, newLength: 1 }),
 		});
-		assert.deepStrictEqual(source.ir.comments, ['updated']);
+		assert.deepStrictEqual(source.ir.comments, updated.comments);
 	});
 
 	it('applies the template compiler options of the plugins in order', () => {

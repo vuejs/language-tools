@@ -195,6 +195,12 @@ them, and so does an option that the comment gives a value which the option does
 keeps the macro lists that the plugins of the entry add, and a macro list that it sets
 replaces them.
 
+The editor warns about such a comment if it has no effect: a value that the option does not take or
+that is not JSON, an option that a comment does not set, one that v4 removed, and a misspelled one. Any
+other `@` comment is not an option and has no warning (`@license MIT`, `@version 1.5`). `tsc` does not
+report them: TypeScript reports no type errors of the project as long as a content mapper has an error in
+a file.
+
 ### Fallthrough attributes
 
 An attribute or listener that a component of a Vue file does not declare falls through as it does
@@ -249,9 +255,11 @@ export const ir: VuePluginModule['ir'] = ({ config, vueCompilerOptions }) => ({
       // `element` range only for a block written as an element, like the blocks of an SFC. `content` is the text of the
       // file; where the format wrote blanks instead, as for a code block of Markdown, the range is in `blanks`. Every
       // block sets its `lang`; the IR has no default language, and reading the `lang` of a block without one throws.
+      // `comments` has the top-level comments, which can set options for the file: the `content` between the delimiters
+      // of each, at its `offset` in the file, or none.
       // The editor shows the `errors`, and the `warnings` about what is not read of a file without an error.
       parse(fileName, content) { /* return a VueFormatResult */ },
-      update(oldResult, { start, end, newText }) { /* optional: return a new result that keeps the objects of oldResult for the untouched blocks (oldResult itself for an edit that changes nothing) without changing oldResult, or undefined to parse the file again */ },
+      update(oldResult, { start, end, newText }) { /* optional: return a new result, with the offsets after the edit, that keeps the objects of oldResult for the untouched blocks (oldResult itself for an edit that changes nothing) without changing oldResult, or undefined to parse the file again */ },
     },
   },
   // Template languages, by the `lang` of `<template>`: the HTML of `source`, as the pieces of muggle-string

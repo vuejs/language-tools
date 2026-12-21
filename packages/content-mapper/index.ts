@@ -28,6 +28,7 @@ export {
 } from './lib/mappings/features.js';
 export * from './lib/mappings/resolveCodeOffsets.js';
 export * from './lib/names.js';
+export { type CommentOptionWarning, getCommentOptionWarnings } from './lib/options/commentOptions.js';
 export * from './lib/options/compilerOptions.js';
 export * from './lib/script/bindingPatterns.js';
 export * from './lib/script/scriptRanges.js';
