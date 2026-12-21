@@ -186,8 +186,13 @@ export interface VueFormatResult {
 
 /** A block of a file: its `content`, at `offset` in the file. */
 export interface VueFormatBlock {
-	/** The text of the block, which a format may blank out in places that are not part of the block. */
+	/** The text of the block: that of the file, but for the `blanks`. */
 	content: string;
+	/**
+	 * The ranges of `content` that the format wrote as blanks, as the text of the file there is not part of the block.
+	 * They are in order and do not overlap.
+	 */
+	blanks?: VueFormatRange[];
 	/** The offset of `content` in the file. */
 	offset: number;
 	lang: string;
@@ -195,10 +200,10 @@ export interface VueFormatBlock {
 	 * The range of the element that the block is written as, from its start tag to its end tag, if it is one, like
 	 * the blocks of an SFC.
 	 */
-	element?: VueFormatElement;
+	element?: VueFormatRange;
 }
 
-export interface VueFormatElement {
+export interface VueFormatRange {
 	start: number;
 	end: number;
 }
@@ -336,7 +341,7 @@ export type IRAttr = true | {
 
 export interface IRBlock extends Omit<VueFormatBlock, 'element'> {
 	name: string;
-	element: VueFormatElement | undefined;
+	element: VueFormatRange | undefined;
 }
 
 export interface IRTemplate extends IRBlock {

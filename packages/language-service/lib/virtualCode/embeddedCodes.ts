@@ -1,5 +1,5 @@
 import type { IScriptSnapshot, SpanMapSegment, TextChangeRange, VirtualCode } from '@volar/language-service';
-import { codeToString, type IR, resolveCodeOffsets, type TypeScript } from '@vue/content-mapper';
+import { codeToString, type IR, type TypeScript } from '@vue/content-mapper';
 import { computed } from 'alien-signals';
 import { buildMappings } from './codeMappings.js';
 import { getCustomBlockDocuments } from './customBlocks.js';
@@ -102,7 +102,7 @@ function useDocuments(ir: IR, getDocuments: () => EmbeddedDocument[]) {
 				snapshot: old && old.snapshot.getText(0, old.snapshot.getLength()) === text
 					? old.snapshot
 					: createSnapshot(text),
-				mappings: buildMappings(resolveCodeOffsets(ir, content)),
+				mappings: buildMappings(ir, content),
 				children: resolveDocuments(children, old?.children),
 			};
 		});

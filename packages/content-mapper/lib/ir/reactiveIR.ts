@@ -328,6 +328,10 @@ export function useIR(
 			return lang;
 		});
 		const getContent = computed(() => getBlock().content);
+		const getBlanks = computedArray(
+			() => getBlock().blanks ?? [],
+			(oldItem, newItem) => oldItem.start === newItem.start && oldItem.end === newItem.end,
+		);
 		const getOffset = computed(() => getBlock().offset);
 		const getElementStart = computed(() => getBlock().element?.start);
 		const getElementEnd = computed(() => getBlock().element?.end);
@@ -342,6 +346,9 @@ export function useIR(
 			},
 			get content() {
 				return getContent();
+			},
+			get blanks() {
+				return getBlanks();
 			},
 			get offset() {
 				return getOffset();

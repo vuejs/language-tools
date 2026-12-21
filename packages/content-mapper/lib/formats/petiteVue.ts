@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { setInnerLocs } from '../template/compileTemplate.js';
 import { forEachElementNode } from '../template/forEachTemplateNode.js';
-import type { VueFormat, VueFormatBlock, VueFormatResult } from '../types.js';
+import type { VueFormat, VueFormatBlock, VueFormatRange, VueFormatResult } from '../types.js';
 
 /**
  * Treats a file as a petite-vue HTML page: `<script>` / `<style>` blocks are lifted out and the
@@ -25,6 +25,7 @@ export const petiteVueParser: VueFormat = {
 		setInnerLocs(ast, content);
 
 		let templateContent = content;
+		const blanks: VueFormatRange[] = [];
 
 		for (const node of forEachElementNode(ast)) {
 			if (node.tag !== 'script' && node.tag !== 'style') {
@@ -52,9 +53,10 @@ export const petiteVueParser: VueFormat = {
 
 			templateContent = templateContent.slice(0, loc.start.offset) + ' '.repeat(loc.end.offset - loc.start.offset)
 				+ templateContent.slice(loc.end.offset);
+			blanks.push({ start: loc.start.offset, end: loc.end.offset });
 		}
 
-		result.template = { content: templateContent, offset: 0, lang: 'html' };
+		result.template = { content: templateContent, blanks, offset: 0, lang: 'html' };
 
 		return result;
 	},

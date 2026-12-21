@@ -16,6 +16,16 @@ function tags(content: string, block: VueFormatBlock | undefined) {
 	];
 }
 
+/** The template of a page is the text of the file, but for its blanks: in order, apart, and blank. */
+function assertBlanks(source: string, { content, blanks }: VueFormatBlock) {
+	let expected = '';
+	for (const { start, end } of blanks!) {
+		assert.ok(expected.length <= start && start < end);
+		expected += source.slice(expected.length, start) + ' '.repeat(end - start);
+	}
+	assert.strictEqual(content, expected + source.slice(expected.length));
+}
+
 test('reads the blocks of an SFC at the offsets of the file', () => {
 	const content = `<!-- @vue-ignore -->\n<script lang="ts" src="./a.ts"></script>\n`
 		+ `<script setup lang="ts" generic="T">const a = 1;</script>\n`
@@ -223,6 +233,7 @@ test('reads a VitePress file as a template over the file and its blocks at the o
 	assert.strictEqual(sfc.template!.content.length, content.length);
 	assert.strictEqual(sfc.template!.content.slice(0, 13), '# {{ title }}');
 	assert.ok(!sfc.template!.content.includes('const title'));
+	assertBlanks(content, sfc.template!);
 	assert.deepStrictEqual(tags(content, sfc.scriptSetup), [
 		'<script setup lang="ts">',
 		'\nconst title = 1;\n',
@@ -230,6 +241,15 @@ test('reads a VitePress file as a template over the file and its blocks at the o
 	]);
 	assert.deepStrictEqual(tags(content, sfc.styles[0]), ['<style scoped>', 'a {}', '</style>']);
 	assert.strictEqual(sfc.styles[0]!.scoped, true);
+});
+
+test('says which parts of a VitePress page are blanks in its template', () => {
+	const content = `---\ntitle: a\n---\n\`a\` and <a:b> <p>{{ $$b$$ }}</p>\n\`\`\`ts\nc\n\`\`\`\n<<< ./d.ts\n`
+		+ `<script setup>\nconst e = \`e\` + "\`\`\`" + e + "\`\`\`";\n</script>\n<style></style>\n`;
+	const template = vitePressParser.parse('/a.md', content)!.template!;
+
+	assertBlanks(content, template);
+	assert.strictEqual(template.content.replace(/\s+/g, ' '), ' and <p>{{ }}</p> ');
 });
 
 test('reads the script of a VitePress page as written, with what is a code block of Markdown outside of it', () => {
@@ -246,6 +266,7 @@ test('reads a petite-vue page as a template over the file and its blocks at the 
 	assert.partialDeepStrictEqual(sfc.template, { offset: 0 });
 	assert.strictEqual(sfc.template!.element, undefined);
 	assert.strictEqual(sfc.template!.content.length, content.length);
+	assertBlanks(content, sfc.template!);
 	assert.deepStrictEqual(tags(content, sfc.scriptSetup), ['<script type="module">', 'const a = 1;', '</script>']);
 	assert.deepStrictEqual(tags(content, sfc.styles[0]), ['<style>', '', '</style>']);
 });

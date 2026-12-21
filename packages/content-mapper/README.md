@@ -238,8 +238,9 @@ export const ir: VuePluginModule['ir'] = ({ config, vueCompilerOptions }) => ({
   formats: {
     'my-format': {
       // The blocks of the file (`VueFormatResult`): each block's `content` at its `offset` in the file, and the
-      // `element` range only for a block written as an element, like the blocks of an SFC. Every block sets its
-      // `lang`; the IR has no default language, and reading the `lang` of a block without one throws.
+      // `element` range only for a block written as an element, like the blocks of an SFC. `content` is the text of the
+      // file; where the format wrote blanks instead, as for a code block of Markdown, the range is in `blanks`. Every
+      // block sets its `lang`; the IR has no default language, and reading the `lang` of a block without one throws.
       parse(fileName, content) { /* return a VueFormatResult */ },
       update(oldResult, { start, end, newText }) { /* optional: return a new result that keeps the objects of oldResult for the untouched blocks (oldResult itself for an edit that changes nothing) without changing oldResult, or undefined to parse the file again */ },
     },
