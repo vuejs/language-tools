@@ -1,6 +1,6 @@
 /// <reference types="@volar/typescript" />
 
-import { forEachEmbeddedCode, type LanguagePlugin } from '@volar/language-core';
+import { forEachEmbeddedCode, type LanguagePlugin, type VirtualCode } from '@volar/language-core';
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript';
 import * as LanguageCore from '../index';
@@ -14,12 +14,16 @@ import { VueVirtualCode } from './virtualCode';
 // language uses it.
 const fileRegistries: Record<string, Map<string, { code: VueVirtualCode; users: number }>> = {};
 
-function getVueFileRegistry(
+// The generated script of each file and its language ID, shared by the languages whose plugins have the same options.
+const scriptRegistries: Record<string, Map<string, WeakRef<VirtualCode>>> = {};
+
+/** The same for plugins that generate the same code of a file. */
+function getOptionsKey(
 	compilerOptions: ts.CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
 	plugins: VueLanguagePluginReturn[],
 ) {
-	const key = JSON.stringify([
+	return JSON.stringify([
 		...plugins.map(plugin => plugin.name)
 			.filter(name => typeof name === 'string')
 			.sort(),
@@ -31,16 +35,18 @@ function getVueFileRegistry(
 			.sort()
 			.map(key => [key, compilerOptions[key as keyof ts.CompilerOptions]]),
 	]);
-
-	return fileRegistries[key] ??= new Map();
 }
 
-export function createVueLanguagePlugin<T>(
+// an open document can change its language, and another plugin of ours then parses it
+function getFileKey(scriptId: unknown, languageId: string) {
+	return languageId + ' ' + String(scriptId);
+}
+
+function createVuePlugins(
 	ts: typeof import('typescript'),
 	compilerOptions: ts.CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
-	asFileName: (scriptId: T) => string,
-): LanguagePlugin<T, VueVirtualCode> {
+) {
 	const pluginContext: Parameters<VueLanguagePlugin>[0] = {
 		modules: {
 			'@vue/compiler-dom': CompilerDOM,
@@ -51,21 +57,20 @@ export function createVueLanguagePlugin<T>(
 		vueCompilerOptions,
 		config: {},
 	};
-	const plugins = createPlugins(pluginContext);
-	const fileRegistry = getVueFileRegistry(compilerOptions, vueCompilerOptions, plugins);
-	// an open document can change its language, and another plugin of ours then parses it
-	const getFileKey = (scriptId: T, languageId: string) => languageId + ' ' + String(scriptId);
+	return createPlugins(pluginContext);
+}
+
+export function createVueLanguagePlugin<T>(
+	ts: typeof import('typescript'),
+	compilerOptions: ts.CompilerOptions,
+	vueCompilerOptions: VueCompilerOptions,
+	asFileName: (scriptId: T) => string,
+): LanguagePlugin<T, VueVirtualCode> {
+	const plugins = createVuePlugins(ts, compilerOptions, vueCompilerOptions);
+	const fileRegistry = fileRegistries[getOptionsKey(compilerOptions, vueCompilerOptions, plugins)] ??= new Map();
 
 	return {
-		getLanguageId(scriptId) {
-			const fileName = asFileName(scriptId);
-			for (const plugin of plugins) {
-				const languageId = plugin.getLanguageId?.(fileName);
-				if (languageId) {
-					return languageId;
-				}
-			}
-		},
+		...createSharedMembers(ts, vueCompilerOptions, plugins, asFileName),
 		createVirtualCode(scriptId, languageId, snapshot) {
 			const fileName = asFileName(scriptId);
 			if (plugins.some(plugin => plugin.isValidFile?.(fileName, languageId))) {
@@ -102,6 +107,73 @@ export function createVueLanguagePlugin<T>(
 				fileRegistry.delete(fileKey);
 			}
 		},
+	};
+}
+
+/**
+ * The language plugin for a host that only checks types, which reads the generated script of a file and its mappings.
+ * Nothing else is kept: what they are generated from (the parsed SFC, its ASTs, the generated segments) is several times
+ * their size, and only makes the next edit of an open document cheaper.
+ */
+export function createVueScriptLanguagePlugin<T>(
+	ts: typeof import('typescript'),
+	compilerOptions: ts.CompilerOptions,
+	vueCompilerOptions: VueCompilerOptions,
+	asFileName: (scriptId: T) => string,
+): LanguagePlugin<T> {
+	const plugins = createVuePlugins(ts, compilerOptions, vueCompilerOptions);
+	const scriptRegistry = scriptRegistries[getOptionsKey(compilerOptions, vueCompilerOptions, plugins)] ??= new Map();
+	const sharedMembers = createSharedMembers<T>(ts, vueCompilerOptions, plugins, asFileName);
+
+	return {
+		...sharedMembers,
+		createVirtualCode(scriptId, languageId, snapshot) {
+			const fileName = asFileName(scriptId);
+			if (!plugins.some(plugin => plugin.isValidFile?.(fileName, languageId))) {
+				return;
+			}
+			const fileKey = getFileKey(scriptId, languageId);
+			const shared = scriptRegistry.get(fileKey)?.deref();
+			if (shared && getText(shared.snapshot) === getText(snapshot)) {
+				return shared;
+			}
+			const { id, mappings, embeddedCodes } = new VueVirtualCode(
+				fileName,
+				languageId,
+				snapshot,
+				vueCompilerOptions,
+				plugins,
+				ts,
+			);
+			const root: VirtualCode = { id, languageId, snapshot, mappings, embeddedCodes };
+			const script = sharedMembers.typescript.getServiceScript(root)?.code;
+			root.embeddedCodes = script ? [{ ...script, embeddedCodes: [] }] : [];
+			scriptRegistry.set(fileKey, new WeakRef(root));
+			return root;
+		},
+	};
+}
+
+function getText(snapshot: ts.IScriptSnapshot) {
+	return snapshot.getText(0, snapshot.getLength());
+}
+
+function createSharedMembers<T>(
+	ts: typeof import('typescript'),
+	vueCompilerOptions: VueCompilerOptions,
+	plugins: VueLanguagePluginReturn[],
+	asFileName: (scriptId: T) => string,
+) {
+	return {
+		getLanguageId(scriptId) {
+			const fileName = asFileName(scriptId);
+			for (const plugin of plugins) {
+				const languageId = plugin.getLanguageId?.(fileName);
+				if (languageId) {
+					return languageId;
+				}
+			}
+		},
 		typescript: {
 			extraFileExtensions: getAllExtensions(vueCompilerOptions)
 				.map<ts.FileExtensionInfo>(ext => ({
@@ -128,7 +200,7 @@ export function createVueLanguagePlugin<T>(
 				}
 			},
 		},
-	};
+	} satisfies LanguagePlugin<T>;
 }
 
 export function getAllExtensions(options: VueCompilerOptions) {

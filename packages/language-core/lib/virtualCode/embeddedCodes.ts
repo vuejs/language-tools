@@ -155,26 +155,9 @@ export function useEmbeddedCodes(
 			if (failure !== undefined && serviceScriptRE.test(id)) {
 				code.content.push(...generateFailureMarker(lang, failure));
 			}
-			const newText = toString(code.content);
-			const changeRanges = new WeakMap<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
-			const snapshot: ts.IScriptSnapshot = {
-				getText: (start, end) => newText.slice(start, end),
-				getLength: () => newText.length,
-				getChangeRange(oldSnapshot) {
-					if (!changeRanges.has(oldSnapshot)) {
-						changeRanges.set(oldSnapshot, undefined);
-						const oldText = oldSnapshot.getText(0, oldSnapshot.getLength());
-						const changeRange = fullDiffTextChangeRange(oldText, newText);
-						if (changeRange) {
-							changeRanges.set(oldSnapshot, changeRange);
-						}
-					}
-					return changeRanges.get(oldSnapshot);
-				},
-			};
 			return {
 				code,
-				snapshot,
+				snapshot: createSnapshot(toString(code.content)),
 			};
 		});
 	}
@@ -244,6 +227,26 @@ function* generateFailureMarker(lang: string, message: string): Generator<Code> 
 	yield ` never`;
 	yield ['', undefined, 0, features];
 	yield endOfLine;
+}
+
+/** Outside of what generates the text, as a snapshot can outlive it, and its functions keep the scope they are made in. */
+function createSnapshot(newText: string): ts.IScriptSnapshot {
+	const changeRanges = new WeakMap<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
+	return {
+		getText: (start, end) => newText.slice(start, end),
+		getLength: () => newText.length,
+		getChangeRange(oldSnapshot) {
+			if (!changeRanges.has(oldSnapshot)) {
+				changeRanges.set(oldSnapshot, undefined);
+				const oldText = oldSnapshot.getText(0, oldSnapshot.getLength());
+				const changeRange = fullDiffTextChangeRange(oldText, newText);
+				if (changeRange) {
+					changeRanges.set(oldSnapshot, changeRange);
+				}
+			}
+			return changeRanges.get(oldSnapshot);
+		},
+	};
 }
 
 function fullDiffTextChangeRange(oldText: string, newText: string): ts.TextChangeRange | undefined {
