@@ -1,9 +1,11 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import { decodeHTMLAttribute } from 'entities/decode';
 import { codeFeatures } from '../codegen/codeFeatures';
 import { isCompoundExpression } from '../codegen/template/elementEvents';
 import { parseInterpolationNode } from '../codegen/template/templateChild';
 import { parseVForNode } from '../codegen/template/vFor';
 import { getTypeScriptAST } from '../codegen/utils';
+import { useDecodedText } from '../codegen/utils/decodedText';
 import type { Code, IR, VueLanguagePlugin } from '../types';
 
 const formatBrackets = {
@@ -107,7 +109,7 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 							const ast = getTypeScriptAST(ts, template, prop.exp.content);
 							if (isCompoundExpression(ts, ast)) {
 								addFormatCodes(
-									prop.exp.loc.source,
+									prop.exp.content,
 									prop.exp.loc.start.offset,
 									formatBrackets.event,
 								);
@@ -118,14 +120,14 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 								const lastLineEmpty = lines[lines.length - 1]!.trim() === '';
 								if (lines.length <= 1 || (!firstLineEmpty && !lastLineEmpty)) {
 									addFormatCodes(
-										prop.exp.loc.source,
+										prop.exp.content,
 										prop.exp.loc.start.offset,
 										formatBrackets.normal,
 									);
 								}
 								else {
 									addFormatCodes(
-										prop.exp.loc.source,
+										prop.exp.content,
 										prop.exp.loc.start.offset,
 										['(', ');'],
 									);
@@ -134,7 +136,7 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 						}
 						else if (prop.name === 'slot') {
 							addFormatCodes(
-								prop.exp.loc.source,
+								prop.exp.content,
 								prop.exp.loc.start.offset,
 								formatBrackets.params,
 							);
@@ -142,14 +144,14 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 						else if (prop.rawName === 'v-for') {
 							// #2586
 							addFormatCodes(
-								prop.exp.loc.source,
+								prop.exp.content,
 								prop.exp.loc.start.offset,
 								formatBrackets.for,
 							);
 						}
 						else {
 							addFormatCodes(
-								prop.exp.loc.source,
+								prop.exp.content,
 								prop.exp.loc.start.offset,
 								formatBrackets.normal,
 							);
@@ -164,7 +166,7 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 				for (const branch of node.branches) {
 					if (branch.condition?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 						addFormatCodes(
-							branch.condition.loc.source,
+							branch.condition.content,
 							branch.condition.loc.start.offset,
 							formatBrackets.if,
 						);
@@ -179,7 +181,7 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 				const { source } = node.parseResult;
 				if (leftExpressionRange && leftExpressionText && source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 					let start = leftExpressionRange.start;
-					let end = source.loc.start.offset + source.content.length;
+					let end = source.loc.start.offset + source.loc.source.length;
 					while (template.content[start - 1] === ' ' || template.content[start - 1] === '(') {
 						start--;
 					}
@@ -187,7 +189,7 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 						end++;
 					}
 					addFormatCodes(
-						template.content.slice(start, end),
+						decodeHTMLAttribute(template.content.slice(start, end)),
 						start,
 						formatBrackets.for,
 					);
@@ -253,12 +255,7 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 			const id = 'template_inline_ts_' + i++;
 			result.set(id, [
 				wrapper[0],
-				[
-					code,
-					'template',
-					offset,
-					codeFeatures.format,
-				],
+				...useDecodedText(template, code, offset).generateText(0, code.length, codeFeatures.format),
 				wrapper[1],
 			]);
 		}

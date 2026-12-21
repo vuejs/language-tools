@@ -63,14 +63,12 @@ export function* generateTemplateChild(
 	else if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {
 		// {{ ... }}
 		const [content, start] = parseInterpolationNode(node, options.template.content);
-		const { content: exp, loc } = node.content as CompilerDOM.SimpleExpressionNode;
 		yield* generateInterpolation(
 			options,
 			ctx,
 			options.template,
 			codeFeatures.all,
-			// the expression as the compiler decodes it, with the spaces around it
-			content.slice(0, loc.start.offset - start) + exp + content.slice(loc.end.offset - start),
+			content,
 			start,
 			`(`,
 			`)${endOfLine}`,
@@ -129,9 +127,11 @@ function* collectSingleRootNodes(
 	}
 }
 
+/** The expression of `node` as the compiler decodes it, with the spaces around it, and where it starts. */
 export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, template: string) {
-	let start = node.content.loc.start.offset;
-	let end = node.content.loc.end.offset;
+	const { content, loc } = node.content as CompilerDOM.SimpleExpressionNode;
+	let start = loc.start.offset;
+	let end = loc.end.offset;
 
 	// fix https://github.com/vuejs/language-tools/issues/1787
 	while (template[start - 1]?.trim() === '') {
@@ -141,5 +141,5 @@ export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, temp
 		end++;
 	}
 
-	return [template.slice(start, end), start] as const;
+	return [template.slice(start, loc.start.offset) + content + template.slice(loc.end.offset, end), start] as const;
 }
