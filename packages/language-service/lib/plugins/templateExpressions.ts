@@ -107,7 +107,7 @@ export function create(
 					}
 					const text = document.getText().slice(start, offset);
 					const word = /[\w$]*$/.exec(text)![0];
-					if (!isIdentifierStart(info.root.ts, text.slice(0, text.length - word.length))) {
+					if (/^\d/.test(word) || !isIdentifierStart(info.root.ts, text.slice(0, text.length - word.length))) {
 						return;
 					}
 					// The edits of TypeScript's items are the editor's own: the name up to the cursor or, where the user chose it, all
@@ -293,32 +293,46 @@ function getMemberAt(templateScope: TemplateScope, template: IRTemplate, offset:
 	}
 }
 
+/** Whether a name may start at the end of `textBefore`, the code of an expression from its start. */
 function isIdentifierStart(ts: TypeScript, textBefore: string) {
+	const { SyntaxKind } = ts;
 	const scanner = ts.createScanner(false, ts.LanguageVariant.Standard, textBefore);
-	let kind = scanner.scan();
+	// for each `{` that is open, whether it is the one of a `${`
+	const braces: boolean[] = [];
 	let last: ts.SyntaxKind | undefined;
 	let lastEnd = 0;
-	while (kind !== ts.SyntaxKind.EndOfFile) {
-		last = kind;
-		lastEnd = scanner.getTokenEnd();
-		kind = scanner.scan();
+	for (let kind = scanner.scan(); kind !== SyntaxKind.EndOfFile; kind = scanner.scan()) {
+		if (kind === SyntaxKind.CloseBraceToken && braces.pop()) {
+			kind = scanner.reScanTemplateToken(false);
+		}
+		if (
+			scanner.isUnterminated()
+			|| (kind === SyntaxKind.SingleLineCommentTrivia && scanner.getTokenEnd() === textBefore.length)
+		) {
+			return false;
+		}
+		if (kind === SyntaxKind.OpenBraceToken) {
+			braces.push(false);
+		}
+		else if (kind === SyntaxKind.TemplateHead || kind === SyntaxKind.TemplateMiddle) {
+			braces.push(true);
+		}
+		if (kind > SyntaxKind.LastTriviaToken) {
+			last = kind;
+			lastEnd = scanner.getTokenEnd();
+		}
 	}
-	if (last === undefined) {
-		return true;
+	switch (last) {
+		case SyntaxKind.DotToken:
+		case SyntaxKind.QuestionDotToken:
+			return false;
+		case SyntaxKind.NumericLiteral:
+		case SyntaxKind.StringLiteral:
+		case SyntaxKind.NoSubstitutionTemplateLiteral:
+		case SyntaxKind.TemplateTail:
+			return lastEnd < textBefore.length;
 	}
-	if (
-		lastEnd === textBefore.length && (
-			last === ts.SyntaxKind.StringLiteral
-			|| last === ts.SyntaxKind.NoSubstitutionTemplateLiteral
-			|| last === ts.SyntaxKind.SingleLineCommentTrivia
-			|| last === ts.SyntaxKind.MultiLineCommentTrivia
-		)
-	) {
-		return false;
-	}
-	return last !== ts.SyntaxKind.DotToken
-		&& last !== ts.SyntaxKind.QuestionDotToken
-		&& last !== ts.SyntaxKind.NumericLiteral;
+	return true;
 }
 
 /** Also pushes to `locals` the names that the `v-for` and `v-slot` around the expression declare. */

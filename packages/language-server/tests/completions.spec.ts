@@ -1040,6 +1040,11 @@ test('Keywords at identifier starts in template expressions', async () => {
 			`<template><div v-for="item in list">{{ item + | }}</div></template>`,
 			`<template><div v-if="a"></div><div v-else-if="|"></div></template>`,
 			`<template>{{ { ...| } }}</template>`,
+			`<template>{{ /* a */| }}</template>`,
+			`<template>{{ /* a */ty| }}</template>`,
+			`<template>{{ // a\n| }}</template>`,
+			`<template>{{ \`\${a}\` + | }}</template>`,
+			`<template>{{ \`\${{ a: 1 }.a + |}\` }}</template>`,
 		]
 	) {
 		const items = (await requestCompletionListToVueServer('fixture.vue', 'vue', content)).items
@@ -1428,6 +1433,12 @@ test('No keywords outside identifier starts in template expressions', async () =
 			`<template>{{ 'ty|' }}</template>`,
 			`<template>{{ \`ty|\` }}</template>`,
 			`<template>{{ 1.| }}</template>`,
+			`<template>{{ 1| }}</template>`,
+			`<template>{{ foo. | }}</template>`,
+			`<template>{{ foo./* a */t| }}</template>`,
+			`<template>{{ /* t| */ foo }}</template>`,
+			`<template>{{ // t|\nfoo }}</template>`,
+			`<template>{{ \`\${{ a: 1 }.a} t|\` }}</template>`,
 			`<template><div>ty|</div></template>`,
 			`<template><div t|></div></template>`,
 			`<template><div title="t|"></div></template>`,
