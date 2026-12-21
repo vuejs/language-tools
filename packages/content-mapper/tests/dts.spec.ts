@@ -31,6 +31,11 @@ defineDtsEmitTests('dts/js-script-setup', [], emitted => {
 		withoutSpace(emitted.get('runtime-props-ts.d.vue.ts')!.replace('type __VLS_helpers<C, F> = C & F;', '')),
 	);
 });
+// The exported expression is no constructor, and its own code reads the slots: the type of the export reads the
+// instance of the component, which was an error in the declaration (TS2344) for who reads it without `skipLibCheck`
+defineDtsEmitTests('dts/options-not-constructor', [], (_emitted, errors) => {
+	assert.deepStrictEqual(errors, []);
+});
 // #6503: the parent has a template ref to a child whose props and emits are interfaces that the child does not export;
 // the declaration of the parent writes what its type reads of the template, not the refs, which name those interfaces
 defineDtsEmitTests('dts/template-ref-private-types');
@@ -45,7 +50,7 @@ defineDtsEmitTests('content-mapper-codegen/dts', [], emitted => {
 function defineDtsEmitTests(
 	workspace: string,
 	exclude: string[] = [],
-	assertEmitted?: (emitted: Map<string, string>) => void,
+	assertEmitted?: (emitted: Map<string, string>, errors: string[]) => void,
 ) {
 	test(`content mapper declaration emit: ${workspace}`, t => {
 		const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vue-content-mapper-dts-'));
@@ -95,8 +100,7 @@ function defineDtsEmitTests(
 				t.assert.snapshot(text, { serializers: [value => value] });
 			}
 
-			assertSelfContained(emitted);
-			assertEmitted?.(emitted);
+			assertEmitted?.(emitted, assertSelfContained(emitted));
 		}
 		finally {
 			fs.rmSync(outDir, { recursive: true, force: true });
@@ -106,8 +110,9 @@ function defineDtsEmitTests(
 }
 
 // Global `__VLS_` helpers don't exist for .d.ts consumers,
-// recheck each output as plain .ts so no `__VLS_` name dangles.
-function assertSelfContained(emitted: Map<string, string>) {
+// recheck each output as plain .ts so no `__VLS_` name dangles. Gives the errors of the outputs as that check prints
+// them.
+function assertSelfContained(emitted: Map<string, string>): string[] {
 	for (const [file, text] of emitted) {
 		assert.ok(!text.includes('/// <reference'));
 		const exportedInternals = text.split('\n').filter(line => /^export\b(?!\s+default\b).*\b__VLS_/.test(line));
@@ -119,7 +124,8 @@ function assertSelfContained(emitted: Map<string, string>) {
 	try {
 		const checkFiles: string[] = [];
 		for (const [outputFile, text] of emitted) {
-			const checkFile = outputFile.slice(0, -'.d.ts'.length) + '.check.ts';
+			// no `.d.` in the name: TypeScript takes `x.d.<extension>.ts` for a declaration, which `skipLibCheck` skips
+			const checkFile = outputFile.replace(/\.d\.(?:[^./]+\.)?ts$/, '') + '.check.ts';
 			fs.mkdirSync(path.dirname(path.join(checkDir, checkFile)), { recursive: true });
 			fs.writeFileSync(path.join(checkDir, checkFile), text);
 			checkFiles.push(checkFile);
@@ -138,10 +144,10 @@ function assertSelfContained(emitted: Map<string, string>) {
 			}),
 		);
 		const result = runTsc(['-p', checkDir, '--pretty', 'false']);
-		const danglingReferences = (result.stdout + result.stderr)
-			.split('\n')
-			.filter(message => /Cannot find (name|namespace) '__VLS_/.test(message));
+		const errors = (result.stdout + result.stderr).split('\n').filter(message => /error TS\d+/.test(message));
+		const danglingReferences = errors.filter(message => /Cannot find (name|namespace) '__VLS_/.test(message));
 		assert.deepStrictEqual(danglingReferences, []);
+		return errors.map(message => message.replace(/^.*\.dts-check-[^/\\]*[/\\]/, ''));
 	}
 	finally {
 		fs.rmSync(checkDir, { recursive: true, force: true });

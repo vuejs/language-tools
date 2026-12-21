@@ -506,7 +506,14 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 	}
 	const linkRef = typeAliasRef(names.Fallthrough, options);
 	if (parts) {
-		members.push(member(`parts`, parts.type({ component, link: linkRef, slots: optionsSlots?.type })));
+		// The export reads the instance of the component where it has the slots (`getExportedType`). An exported
+		// expression of the user that is no constructor (what another function than Vue's gives) is one here, of `any`,
+		// which is what its instance was: the type of the export is then valid in a declaration file too, where
+		// `InstanceType` of what is no constructor is an error for who reads the declaration.
+		const partsComponent = self === undefined && parts.ref(`slots`)
+			? `${component} extends abstract new (...args: any) => any ? ${component} : ${component} & (new () => any)`
+			: component;
+		members.push(member(`parts`, parts.type({ component: partsComponent, link: linkRef, slots: optionsSlots?.type })));
 	}
 	else if (link.length) {
 		members.push(member(`component`, `${names.helpers}<${component}, ${linkRef}>`));

@@ -2486,6 +2486,90 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
+exports[`content mapper declaration emit: dts/options-not-constructor 1`] = `
+[
+  "wrap.d.ts",
+  "wrapped-js.d.vue.ts",
+  "wrapped.d.vue.ts"
+]
+`;
+
+exports[`content mapper declaration emit: dts/options-not-constructor 2`] = `
+/** What another library than Vue takes the options of a component with, and gives: no constructor. */
+export declare function wrap<T>(options: T): {
+    options: T;
+};
+
+`;
+
+exports[`content mapper declaration emit: dts/options-not-constructor 3`] = `
+declare const __VLS_parts: [{
+    options: {
+        /**
+         * @param {{}} _props
+         * @param {{ slots: Record<string, unknown> }} ctx
+         */
+        setup(_props: {}, ctx: {
+            slots: Record<string, unknown>;
+        }): {
+            hasFoot: boolean;
+        };
+    };
+} & (new () => any), {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: {
+        __VLS_ftAll: [([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0], ((props: {
+            [name: \`on\${Capitalize<string>}\`]: unknown;
+        }) => void)];
+    };
+}, {
+    foot?: (props: {
+        n: number;
+    }) => any;
+} & {
+    [name: string]: ((...args: any[]) => any) | undefined;
+}];
+declare const _default: Omit<(typeof __VLS_parts)[0], never> & {
+    new (...args: any[]): Omit<InstanceType<(typeof __VLS_parts)[0]>, '$slots'> & {
+        $slots: Readonly<(typeof __VLS_parts)[2]>;
+    };
+} & (typeof __VLS_parts)[1];
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: dts/options-not-constructor 4`] = `
+declare const __VLS_parts: [{
+    options: {
+        setup(_props: {}, ctx: {
+            slots: Record<string, unknown>;
+        }): {
+            hasFoot: boolean;
+        };
+    };
+} & (new () => any), {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: {
+        __VLS_ftAll: [([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0], ((props: {
+            [name: \`on\${Capitalize<string>}\`]: unknown;
+        }) => void)];
+    };
+}, {
+    foot?: (props: {
+        n: number;
+    }) => any;
+} & {
+    [name: string]: ((...args: any[]) => any) | undefined;
+}];
+declare const _default: Omit<(typeof __VLS_parts)[0], never> & {
+    new (...args: any[]): Omit<InstanceType<(typeof __VLS_parts)[0]>, '$slots'> & {
+        $slots: Readonly<(typeof __VLS_parts)[2]>;
+    };
+} & (typeof __VLS_parts)[1];
+export default _default;
+
+`;
+
 exports[`content mapper declaration emit: dts/template-ref-private-types 1`] = `
 [
   "Child.d.vue.ts",
