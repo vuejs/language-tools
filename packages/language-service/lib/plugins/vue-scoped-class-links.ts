@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
-import { references } from '@vue/language-core/lib/codegen/template/styleScopedClasses';
+import { tsCodegen } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
 export function create(): LanguageServicePlugin {
@@ -23,7 +23,7 @@ export function create(): LanguageServicePlugin {
 					if (!resolveStyleClassNames) {
 						return;
 					}
-					const scopedClasses = references.get(ir.template)?.[1] ?? [];
+					const scopedClasses = tsCodegen.get(ir)?.getGeneratedTemplate()?.scopedClassReferences ?? [];
 					const styleClasses = new Map<string, string[]>();
 
 					for (const style of ir.styles) {

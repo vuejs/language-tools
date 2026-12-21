@@ -35,7 +35,7 @@ export function* generateStyleScopedClasses(
 				}
 				else {
 					deferredGenerates.push(
-						generateStyleScopedClassReference(style, scriptLang, className.text.slice(1), className.offset + 1),
+						generateStyleScopedClassReference(ctx, style, scriptLang, className.text.slice(1), className.offset + 1),
 					);
 				}
 			}

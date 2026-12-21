@@ -7,15 +7,14 @@ import { names } from '../names';
 import { endOfLine, forEachNode, getTypeScriptAST, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateEscaped } from '../utils/escaped';
+import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 
 const classNameEscapeRE = /([\\'])/;
 
-// For language-service/lib/plugins/vue-scoped-class-links.ts usage
-export const references: WeakMap<IRBlock, [version: string, [className: string, offset: number][]]> = new WeakMap();
-
 export function* generateStyleScopedClassReferences(
 	{ template, typescript: ts, scriptLang }: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<Code> {
 	for (const prop of node.props) {
@@ -26,7 +25,7 @@ export function* generateStyleScopedClassReferences(
 		) {
 			const [text, start] = normalizeAttributeValue(prop.value);
 			for (const [className, offset] of forEachClassName(text)) {
-				yield* generateStyleScopedClassReference(template, scriptLang, className, start + offset);
+				yield* generateStyleScopedClassReference(ctx, template, scriptLang, className, start + offset);
 			}
 		}
 		else if (
@@ -63,7 +62,7 @@ export function* generateStyleScopedClassReferences(
 			for (const literal of literals) {
 				const start = literal.end - literal.text.length - 1 + startOffset;
 				for (const [className, offset] of forEachClassName(literal.text)) {
-					yield* generateStyleScopedClassReference(template, scriptLang, className, start + offset);
+					yield* generateStyleScopedClassReference(ctx, template, scriptLang, className, start + offset);
 				}
 			}
 
@@ -87,6 +86,7 @@ export function* generateStyleScopedClassReferences(
 						if (ts.isIdentifier(name)) {
 							const text = getNodeText(ts, name, ast);
 							yield* generateStyleScopedClassReference(
+								ctx,
 								template,
 								scriptLang,
 								text,
@@ -106,6 +106,7 @@ export function* generateStyleScopedClassReferences(
 					else if (ts.isShorthandPropertyAssignment(property)) {
 						const text = getNodeText(ts, property.name, ast);
 						yield* generateStyleScopedClassReference(
+							ctx,
 							template,
 							scriptLang,
 							text,
@@ -127,6 +128,7 @@ function* forEachClassName(content: string) {
 }
 
 export function* generateStyleScopedClassReference(
+	ctx: TemplateCodegenContext,
 	block: IRBlock,
 	scriptLang: string,
 	className: string,
@@ -140,15 +142,7 @@ export function* generateStyleScopedClassReference(
 		return;
 	}
 
-	const cache = references.get(block);
-	if (!cache || cache[0] !== block.content) {
-		const arr: [className: string, offset: number][] = [];
-		references.set(block, [block.content, arr]);
-		arr.push([className, offset]);
-	}
-	else {
-		cache[1].push([className, offset]);
-	}
+	ctx.scopedClassReferences.push([className, offset]);
 
 	yield `/** @type {${typeAliasRef(names.StyleScopedClasses, scriptLang)}[`;
 	const boundary = yield* Boundary.start(
