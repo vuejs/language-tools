@@ -1,6 +1,6 @@
 import type { LanguageServicePlugin, LanguageServicePluginInstance, TextDocument } from '@volar/language-service';
-import { URI } from 'vscode-uri';
 import { embeddedCodeIds } from '../virtualCode/index.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(): LanguageServicePlugin {
 	return {
@@ -27,12 +27,21 @@ export function create(): LanguageServicePlugin {
 				},
 			};
 			async function shouldSkip(document: TextDocument): Promise<boolean> {
-				const decoded = context.decodeEmbeddedDocumentUri(URI.parse(document.uri));
-				if (!decoded) {
+				const info = resolveEmbeddedCode(context, document.uri);
+				if (!info) {
 					return false;
 				}
 
-				const [, embeddedCodeId] = decoded;
+				const embeddedCodeId = info.code.id;
+
+				// the codes that are laid out as HTML
+				const isMarkup = embeddedCodeId === embeddedCodeIds.template || embeddedCodeId === embeddedCodeIds.rootTags;
+
+				// Both are the whole text of a page. That of a VitePress page is Markdown: it is read as HTML for its
+				// tags, but its lines are not HTML.
+				if (isMarkup && info.root.languageId === 'markdown') {
+					return true;
+				}
 
 				if (embeddedCodeId === embeddedCodeIds.scriptRaw || embeddedCodeId === embeddedCodeIds.scriptSetupRaw) {
 					return await context.env.getConfiguration<boolean>?.('vue.format.script.enabled') === false;
@@ -41,9 +50,8 @@ export function create(): LanguageServicePlugin {
 					return await context.env.getConfiguration<boolean>?.('vue.format.style.enabled') === false;
 				}
 				if (
-					embeddedCodeId === embeddedCodeIds.template
+					isMarkup
 					|| embeddedCodeId.startsWith(embeddedCodeIds.templateInlineTsPrefix)
-					|| embeddedCodeId === embeddedCodeIds.rootTags
 				) {
 					return await context.env.getConfiguration<boolean>?.('vue.format.template.enabled') === false;
 				}

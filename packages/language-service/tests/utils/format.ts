@@ -7,7 +7,7 @@ import {
 	type LanguageServicePlugin,
 } from '@volar/language-service';
 import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
-import { getDefaultCompilerOptions } from '@vue/content-mapper';
+import { getDefaultCompilerOptions, type VueCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -59,19 +59,22 @@ function createFormatter(
 	}
 }
 
-const resolvedVueOptions = getDefaultCompilerOptions();
-const vuePlugin = createVueLanguagePlugin<URI>(
-	loadTypeScript(),
-	resolvedVueOptions,
-	() => '',
-);
-const vueLanguagePlugin: typeof vuePlugin = {
-	...vuePlugin,
-	createVirtualCode: (uri, languageId, snapshot, ctx) =>
-		languageId === 'vue' ? vuePlugin.createVirtualCode!(uri, languageId, snapshot, ctx) : undefined,
-};
+/** The plugin for the files of `languageId`, which a server chooses by the name of the file. */
+function createPlugin(languageId: string, format: VueCompilerOptions['format']): LanguagePlugin<URI> {
+	const plugin = createVueLanguagePlugin<URI>(
+		loadTypeScript(),
+		{ ...getDefaultCompilerOptions(), format },
+		() => '',
+	);
+	return {
+		...plugin,
+		createVirtualCode: (uri, id, ...rest) =>
+			id === languageId ? plugin.createVirtualCode!(uri, id, ...rest) : undefined,
+	};
+}
+const languagePlugins = [createPlugin('vue', 'sfc'), createPlugin('markdown', 'vitepress')];
 const vueServicePLugins = createVueLanguageServicePlugins(undefined, scriptFormatter);
-const formatter = createFormatter([vueLanguagePlugin], vueServicePLugins);
+const formatter = createFormatter(languagePlugins, vueServicePLugins);
 
 export function defineFormatTest(options: {
 	title: string;
