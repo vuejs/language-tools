@@ -255,7 +255,7 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 			const id = 'template_inline_ts_' + i++;
 			result.set(id, [
 				wrapper[0],
-				...useDecodedText(template, code, offset).generateText(0, code.length, codeFeatures.format),
+				...useDecodedText(template, code, offset).generateWholeText(codeFeatures.format),
 				wrapper[1],
 			]);
 		}

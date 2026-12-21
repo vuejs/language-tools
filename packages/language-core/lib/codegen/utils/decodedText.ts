@@ -12,25 +12,36 @@ export function useDecodedText(block: Pick<IRBlock, 'name' | 'content'>, code: s
 
 	return {
 		toSource,
-		*generateText(from: number, end: number, features: VueCodeInformation): Generator<Code> {
-			for (const reference of references) {
-				if (reference.end <= from) {
-					continue;
-				}
-				if (reference.start >= end) {
-					break;
-				}
-				if (from < reference.start) {
-					yield [code.slice(from, reference.start), block.name, toSource(from), features];
-				}
-				yield code.slice(Math.max(from, reference.start), Math.min(end, reference.end));
-				from = reference.end;
+		generateText,
+		/** The whole text; an empty one still maps to its place, where the first character is typed. */
+		*generateWholeText(features: VueCodeInformation): Generator<Code> {
+			if (code) {
+				yield* generateText(0, code.length, features);
 			}
-			if (from < end) {
-				yield [code.slice(from, end), block.name, toSource(from), features];
+			else {
+				yield ['', block.name, start, features];
 			}
 		},
 	};
+
+	function* generateText(from: number, end: number, features: VueCodeInformation): Generator<Code> {
+		for (const reference of references) {
+			if (reference.end <= from) {
+				continue;
+			}
+			if (reference.start >= end) {
+				break;
+			}
+			if (from < reference.start) {
+				yield [code.slice(from, reference.start), block.name, toSource(from), features];
+			}
+			yield code.slice(Math.max(from, reference.start), Math.min(end, reference.end));
+			from = reference.end;
+		}
+		if (from < end) {
+			yield [code.slice(from, end), block.name, toSource(from), features];
+		}
+	}
 }
 
 interface CharacterReference {

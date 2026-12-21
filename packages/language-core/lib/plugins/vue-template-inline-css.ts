@@ -39,7 +39,7 @@ function* generate(template: IRTemplate, templateAst: CompilerDOM.RootNode): Gen
 				yield `x { `;
 				const { content } = prop.value;
 				const [, offset] = normalizeAttributeValue(prop.value);
-				yield* useDecodedText(template, content, offset).generateText(0, content.length, codeFeatures.all);
+				yield* useDecodedText(template, content, offset).generateWholeText(codeFeatures.all);
 				yield ` }\n`;
 			}
 		}

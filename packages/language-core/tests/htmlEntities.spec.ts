@@ -66,6 +66,13 @@ test('character references in an inline style', () => {
 	assert.strictEqual(style.mappings.length, 3);
 });
 
+test('an empty inline style is mapped, for the completion in it', () => {
+	const source = '<template><div style="" /></template>\n';
+	const { mappings } = getEmbeddedCode(source, 'template_inline_css');
+	assert.deepStrictEqual(mappings.map(mapping => mapping.sourceOffsets), [[source.indexOf('""') + 1]]);
+	assert.ok(mappings[0]!.data.completion);
+});
+
 function getEmbeddedCode(source: string, id: string) {
 	const language = createLanguage<string>(
 		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
