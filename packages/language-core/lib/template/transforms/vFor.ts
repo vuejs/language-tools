@@ -1,4 +1,15 @@
-import { createCompilerError, ErrorCodes, findProp, type ForNode, isTemplateNode, NodeTypes } from '@vue/compiler-dom';
+import {
+	advancePositionWithClone,
+	createCompilerError,
+	ErrorCodes,
+	findProp,
+	type ForNode,
+	type ForParseResult,
+	isTemplateNode,
+	NodeTypes,
+	type SimpleExpressionNode,
+} from '@vue/compiler-dom';
+import { findCharacterReferences, toSourceOffset } from '../../codegen/utils/decodedText';
 import { createStructuralDirectiveTransform } from '../utils';
 
 export const transformFor = createStructuralDirectiveTransform(
@@ -18,6 +29,8 @@ export const transformFor = createStructuralDirectiveTransform(
 			);
 			return;
 		}
+
+		setSourceLocs(parseResult, dir.exp as SimpleExpressionNode);
 
 		const { source, value, key, index } = parseResult;
 		const forNode: ForNode = {
@@ -50,3 +63,26 @@ export const transformFor = createStructuralDirectiveTransform(
 		};
 	},
 );
+
+/**
+ * The parser counts the locations of the aliases and the source in the decoded expression, which is shorter than its
+ * text in the source where that has character references.
+ */
+function setSourceLocs({ source, value, key, index }: ForParseResult, exp: SimpleExpressionNode) {
+	const { loc, content } = exp;
+	const references = findCharacterReferences(loc.source, 0, content);
+	if (!references.length) {
+		return;
+	}
+	for (const node of [source, value, key, index]) {
+		if (node) {
+			const start = toSourceOffset(references, node.loc.start.offset - loc.start.offset);
+			const end = toSourceOffset(references, node.loc.end.offset - loc.start.offset);
+			node.loc = {
+				start: advancePositionWithClone(loc.start, loc.source, start),
+				end: advancePositionWithClone(loc.start, loc.source, end),
+				source: loc.source.slice(start, end),
+			};
+		}
+	}
+}

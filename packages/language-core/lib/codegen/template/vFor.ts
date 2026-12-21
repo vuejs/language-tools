@@ -1,4 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import { decodeHTMLAttribute } from 'entities/decode';
 import type * as ts from 'typescript';
 import type { Code } from '../../types';
 import { collectBindingNames } from '../../utils/collectBindings';
@@ -6,6 +7,7 @@ import { getStartEnd } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { asType, endOfLine, getTypeScriptAST, newLine } from '../utils';
+import { useDecodedText } from '../utils/decodedText';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
@@ -61,34 +63,21 @@ export function* generateVFor(
 
 	yield `for (const [`;
 	if (leftExpressionRange && leftExpressionText) {
+		const { generateText, toSource } = useDecodedText(options.template, leftExpressionText, leftExpressionRange.start);
 		let lastOffset = 0;
 		for (const [start, end] of defaultInitializerRanges) {
-			if (start > lastOffset) {
-				yield [
-					leftExpressionText.slice(lastOffset, start),
-					'template',
-					leftExpressionRange.start + lastOffset,
-					codeFeatures.all,
-				];
-			}
+			yield* generateText(lastOffset, start, codeFeatures.all);
 			yield* generateInterpolation(
 				options,
 				ctx,
 				options.template,
 				codeFeatures.all,
 				leftExpressionText.slice(start, end),
-				leftExpressionRange.start + start,
+				toSource(start),
 			);
 			lastOffset = end;
 		}
-		if (lastOffset < leftExpressionText.length) {
-			yield [
-				leftExpressionText.slice(lastOffset),
-				'template',
-				leftExpressionRange.start + lastOffset,
-				codeFeatures.all,
-			];
-		}
+		yield* generateText(lastOffset, leftExpressionText.length, codeFeatures.all);
 	}
 	yield `] of `;
 	if (sourceAlias !== undefined) {
@@ -121,10 +110,10 @@ export function parseVForNode(node: CompilerDOM.ForNode) {
 		}
 		: undefined;
 	const leftExpressionText = leftExpressionRange
-		? node.loc.source.slice(
+		? decodeHTMLAttribute(node.loc.source.slice(
 			leftExpressionRange.start - node.loc.start.offset,
 			leftExpressionRange.end - node.loc.start.offset,
-		)
+		))
 		: undefined;
 	return {
 		leftExpressionRange,

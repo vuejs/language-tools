@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index.js';
+import {
+	createLanguage,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+	type VirtualCode,
+} from '../index.js';
 
 // The template compiler decodes character references in attribute values and interpolations;
 // the generated code is that decoded expression, and each name in it maps to its place in the source.
 test('character references in template expressions', () => {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
 	const source = `<script setup lang="ts">
 const a = 1;
 const b = true;
@@ -22,10 +23,10 @@ const c = 'c';
 	<div :class="{ on: a &gt; 0 }" v-bind="b &amp;&amp; { id: c }" />
 	<div v-if="b &amp;&amp; a">{{ a &lt; 2 &amp;&amp; c }}</div>
 	<div @click="a &gt; 0 &amp;&amp; b" />
+	<div v-for="({ d = &quot;d&quot; }, i) in [{ d: c }, { d: &quot;e&quot; }]" />
 </template>
 `;
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root;
-	const script = [...forEachEmbeddedCode(root)].find(code => code.id === 'script_ts')!;
+	const script = getEmbeddedCode(source, 'script_ts');
 	const generated = script.snapshot.getText(0, script.snapshot.getLength());
 
 	const sourceFile = ts.createSourceFile('/Comp.vue.ts', generated, ts.ScriptTarget.Latest);
@@ -37,11 +38,37 @@ const c = 'c';
 	assert.ok(generated.includes(`"x" + `));
 	assert.ok(!generated.includes('&quot;') && !generated.includes('&amp;'));
 
-	// every mapped piece of an expression is the same text in the source and in the generated code
+	assertSameText(source, script);
+
+	// the last `c` and `b` of the template map to their own place
+	for (const [name, anchor] of [['c', '&amp;&amp; c }}'], ['b', '&amp;&amp; b"']] as const) {
+		const offset = source.indexOf(anchor) + anchor.indexOf(name, '&amp;&amp;'.length);
+		assert.ok(
+			script.mappings.some(mapping =>
+				mapping.sourceOffsets.some((start, i) => start === offset && mapping.lengths[i] === 1)
+			),
+			`${name} at ${offset} is mapped`,
+		);
+	}
+});
+
+function getEmbeddedCode(source: string, id: string) {
+	const language = createLanguage<string>(
+		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
+		new Map(),
+		() => {},
+	);
+	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root;
+	return [...forEachEmbeddedCode(root)].find(code => code.id === id)!;
+}
+
+/** Every mapped piece of an attribute value or interpolation is the same text in the source and in the generated code. */
+function assertSameText(source: string, code: VirtualCode) {
+	const generated = code.snapshot.getText(0, code.snapshot.getLength());
 	const expressions = [...source.matchAll(/="([^"]*)"|\{\{(.*?)\}\}/g)]
 		.filter(match => match.index > source.indexOf('<template>'))
 		.map(match => [match.index, match.index + match[0].length] as const);
-	for (const mapping of script.mappings) {
+	for (const mapping of code.mappings) {
 		for (let i = 0; i < mapping.sourceOffsets.length; i++) {
 			if (!expressions.some(([start, end]) => start <= mapping.sourceOffsets[i]! && mapping.sourceOffsets[i]! < end)) {
 				continue;
@@ -58,15 +85,4 @@ const c = 'c';
 			}
 		}
 	}
-
-	// the last `c` and `b` of the template map to their own place
-	for (const [name, anchor] of [['c', '&amp;&amp; c }}'], ['b', '&amp;&amp; b"']] as const) {
-		const offset = source.indexOf(anchor) + anchor.indexOf(name, '&amp;&amp;'.length);
-		assert.ok(
-			script.mappings.some(mapping =>
-				mapping.sourceOffsets.some((start, i) => start === offset && mapping.lengths[i] === 1)
-			),
-			`${name} at ${offset} is mapped`,
-		);
-	}
-});
+}
