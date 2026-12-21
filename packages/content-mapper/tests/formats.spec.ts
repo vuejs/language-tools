@@ -232,6 +232,13 @@ test('reads a VitePress file as a template over the file and its blocks at the o
 	assert.strictEqual(sfc.styles[0]!.scoped, true);
 });
 
+test('reads the script of a VitePress page as written, with what is a code block of Markdown outside of it', () => {
+	const script = '\nconst code = `\\`\\`\\`` + "```ts" + a + "```";\n';
+	const content = `# Title\n<script setup lang="ts">${script}</script>\n`;
+
+	assert.strictEqual(vitePressParser.parse('/a.md', content)!.scriptSetup!.content, script);
+});
+
 test('reads a petite-vue page as a template over the file and its blocks at the offsets of the file', () => {
 	const content = `<div v-scope>{{ a }}</div>\n<script type="module">const a = 1;</script>\n<style></style>\n`;
 	const sfc = petiteVueParser.parse('/a.html', content)!;

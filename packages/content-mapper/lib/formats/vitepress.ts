@@ -16,7 +16,8 @@ const angleBracketRE = /<[^\s:]*:\S*>/g;
  * markdown becomes the template, over the whole file.
  */
 export const vitePressParser: VueFormat = {
-	parse(_fileName, content) {
+	parse(_fileName, source) {
+		let content = source;
 		for (const pattern of [frontmatterRE, codeblockRE, codeSnippetImportRE]) {
 			content = content.replace(pattern, match => ' '.repeat(match.length));
 		}
@@ -35,14 +36,15 @@ export const vitePressParser: VueFormat = {
 			}
 		}
 
-		// The `<script>` / `<style>` blocks at their offsets, with the rest of the file blanked, read as an SFC
+		// The `<script>` / `<style>` blocks as written at their offsets, with the rest of the file blanked, read as an SFC
 		let blocksText = ' '.repeat(content.length);
 
 		for (const { 0: text, index } of content.matchAll(sfcBlockRE)) {
 			if (ambiguousRanges.some(([start, end]) => index >= start && index < end)) {
 				continue;
 			}
-			blocksText = blocksText.slice(0, index) + text + blocksText.slice(index + text.length);
+			blocksText = blocksText.slice(0, index) + source.slice(index, index + text.length)
+				+ blocksText.slice(index + text.length);
 			content = content.slice(0, index) + ' '.repeat(text.length) + content.slice(index + text.length);
 		}
 
