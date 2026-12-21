@@ -149,14 +149,16 @@ type __VLS_helpers<C, F> = C & F;
 
 exports[`content mapper declaration emit: component-meta 13`] = `
 declare const __VLS_handle: <T extends string>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        plain?: T;
-        list?: T[];
-        'foo-bar'?: number[];
-        size?: number;
-        method?: () => number;
-        required: T;
-    } & {
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            plain?: T;
+            list?: T[];
+            'foo-bar'?: number[];
+            size?: number;
+            method?: () => number;
+            required: T;
+        };
+    })['type'] & {
         names?: string[];
         kind?: T;
     } & {
@@ -192,11 +194,13 @@ declare namespace __VLS_PrettifyGlobal {
 
 exports[`content mapper declaration emit: component-meta 14`] = `
 declare const __VLS_handle: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        foo?: number;
-        bar?: T;
-        baz?: () => number;
-    } & {
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            foo?: number;
+            bar?: T;
+            baz?: () => number;
+        };
+    })['type'] & {
         modelValue?: number;
     } & {
         "onUpdate:modelValue"?: ((value: number) => any) | undefined;
@@ -230,12 +234,14 @@ declare namespace __VLS_PrettifyGlobal {
 
 exports[`content mapper declaration emit: component-meta 15`] = `
 declare const __VLS_handle: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        count?: number;
-        list?: T[];
-        size?: number;
-        bar?: T;
-    }>;
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            count?: number;
+            list?: T[];
+            size?: number;
+            bar?: T;
+        };
+    })['type']>;
     expose: (exposed: {}) => void;
     attrs: any;
     slots: {};
@@ -326,11 +332,13 @@ declare namespace __VLS_PrettifyGlobal {
 
 exports[`content mapper declaration emit: component-meta 16`] = `
 declare const __VLS_handle: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        foo?: number;
-        bar?: T;
-        'foo-bar'?: number[];
-    } & {
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            foo?: number;
+            bar?: T;
+            'foo-bar'?: number[];
+        };
+    })['type'] & {
         title?: string;
     } & {
         "onUpdate:title"?: ((value: string) => any) | undefined;
@@ -464,9 +472,11 @@ declare namespace __VLS_PrettifyGlobal {
 
 exports[`content mapper declaration emit: component-meta 18`] = `
 declare const __VLS_handle: () => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        foo: number;
-    }>;
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            foo: number;
+        };
+    })['type']>;
     expose: (exposed: import('vue').ShallowUnwrapRef<{
         baz: number;
     }>) => void;
@@ -500,9 +510,11 @@ declare namespace __VLS_PrettifyGlobal {
 
 exports[`content mapper declaration emit: component-meta 19`] = `
 declare const __VLS_handle: () => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        foo: number;
-    } & {
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            foo: number;
+        };
+    })['type'] & {
         title: string;
     } & {
         onBar?: ((data: number) => any) | undefined;
@@ -546,10 +558,12 @@ export type BaseRow = {
     value: string;
 };
 declare const __VLS_handle: <Row extends BaseRow>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        nonGeneric: string;
-        rows: Row[];
-    }>;
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            nonGeneric: string;
+            rows: Row[];
+        };
+    })['type']>;
     expose: (exposed: {}) => void;
     attrs: any;
     slots: {
@@ -1053,9 +1067,11 @@ export default _default;
 exports[`content mapper declaration emit: component-meta 31`] = `
 import type { SignatureEvents } from './documented-events';
 declare const __VLS_handle: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
-        value: T;
-    } & {
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
+        type: {
+            value: T;
+        };
+    })['type'] & {
         onBlur?: (() => any) | undefined;
         onChange?: ((value: string) => any) | undefined;
         onInput?: ((value: number) => any) | undefined;
@@ -2336,9 +2352,11 @@ declare const __VLS_handle: <T>() => Promise<{
                 item: T;
             }) => any;
         } | undefined;
-    } & {
-        items: T[];
-    }>;
+    } & ({
+        type: {
+            items: T[];
+        };
+    })['type']>;
     expose: (exposed: {}) => void;
     attrs: any;
     slots: {

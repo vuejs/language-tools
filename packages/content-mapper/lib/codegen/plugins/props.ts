@@ -2,7 +2,14 @@ import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures } from '../../mappings/features.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
-import { addMacroTransforms, generateMacroCall, isRepeated, type MacroCall } from '../script/scriptSetup.js';
+import {
+	addMacroTransforms,
+	generateMacroCall,
+	isGenericSetup,
+	isRepeated,
+	type MacroCall,
+	type MacroNames,
+} from '../script/scriptSetup.js';
 import type { TsCode } from '../tsCode.js';
 import { asType, endOfLine, generateSfcBlockSection, identifierRE, newLine } from '../writers/index.js';
 
@@ -13,6 +20,7 @@ import { asType, endOfLine, generateSfcBlockSection, identifierRE, newLine } fro
  */
 export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
 	const Props = name('Props');
+	const propsType = name('propsType');
 	const props = name('props');
 	const defaults = name('defaults');
 	const DefaultsProps = name('DefaultsProps');
@@ -29,6 +37,16 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			name: defineProps.name && identifierRE.test(defineProps.name) ? defineProps.name : undefined,
 		};
 	};
+	/**
+	 * Whether the alias of the type argument is of a type that has it as a member. The code of a generic component is in
+	 * a function, whose names a declaration file does not have: TypeScript writes out what such an alias is, with the
+	 * props of the components that the type argument names. The type of a member it writes as it is annotated, where the
+	 * member is one of the type of a variable (`propsType`). At module scope the name of the alias is written.
+	 * Read before the `generic` of the codegen plugins is: a component that only they make generic has the plain alias.
+	 */
+	const isBoxed = () =>
+		!!ir.scriptSetup && isGenericSetup(ir.scriptSetup, [], getScriptLang(ir), analysis.getResolvedOptions());
+	const getMacroNames = (): MacroNames => ({ type: Props, boxed: isBoxed(), value: props });
 	/** Whether the user's code reads the props of the scope of the generated code: in the `default` of a model. */
 	const readsScopeProps = () => {
 		const call = getCall();
@@ -54,7 +72,7 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			}
 			const call = getCall();
 			if (call) {
-				addMacroTransforms(scriptSetup, call, { type: Props, value: props });
+				addMacroTransforms(scriptSetup, call, getMacroNames());
 				const getProps = readsScopeProps()
 					? asType(`typeof ${names.handle}.${DefaultsProps}`, getScriptLang(ir))
 					: call.name ?? props;
@@ -79,7 +97,10 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 		setupBody: () => {
 			const scriptSetup = ir.scriptSetup!;
 			const call = getCall();
-			const value = call ? [[...generateMacroCall(scriptSetup, call, { type: Props, value: props })]] : [];
+			const value = call ? [[...generateMacroCall(scriptSetup, call, getMacroNames())]] : [];
+			if (call?.typeArg && isBoxed()) {
+				value.push([`let ${propsType}!: ${Props}${endOfLine}`]);
+			}
 			const defineProps = getRanges()?.defineProps;
 			const withDefaults = getRanges()?.withDefaults;
 			switch (getDefaults()) {
@@ -116,7 +137,7 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			}
 			const { typeArg, arg } = defineProps;
 			return [{
-				type: typeArg ? Props : undefined,
+				type: typeArg && (isBoxed() ? `(typeof ${propsType})['type']` : Props),
 				local: `typeof ${getCall()!.name ?? props}`,
 				runtime: arg && [
 					...generateSfcBlockSection(ir.scriptSetup!, arg.start, arg.end, { features: navigationFeatures }, true),

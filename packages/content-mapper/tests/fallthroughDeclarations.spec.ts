@@ -111,6 +111,12 @@ test('generic wrappers through their declarations', () => {
 			);
 		}
 
+		// the props follow the component whose props they name, of whatever version it is
+		assert.match(
+			fs.readFileSync(path.join(packageDirectory, 'props-of-1.d.vue.ts'), 'utf8'),
+			/type: ComponentProps<typeof inner<V>> & \{/,
+		);
+
 		fs.copyFileSync(path.join(wrappers, 'main.vue'), path.join(packageDirectory, 'main.vue'));
 		const userConfig = path.join(packageDirectory, 'tsconfig.json');
 		writeJson(userConfig, {

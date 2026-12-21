@@ -525,6 +525,8 @@ export interface MacroCall {
 export interface MacroNames {
 	/** The alias of the type argument; without it the type argument stays in the call. */
 	type?: string;
+	/** Whether the alias is of a type whose member `type` is the type argument. */
+	boxed?: boolean;
 	/** The variable of what the call returns, which only a call without a name has. */
 	value: string;
 }
@@ -539,7 +541,9 @@ export function addMacroTransforms<Slice>(writer: SliceWriter<Slice>, call: Macr
 	const { statement, callExp, typeArg } = call;
 	const code: (string | Slice)[] = [];
 	if (typeArg && macroNames.type) {
-		code.push(`type ${macroNames.type} = `, cutScriptCode(writer, typeArg, macroNames.type), endOfLine);
+		const { type, boxed } = macroNames;
+		const typeCode = cutScriptCode(writer, typeArg, getTypeArgument(macroNames));
+		code.push(`type ${type} = `, ...boxed ? [`{ type: `, typeCode, ` }`] : [typeCode], endOfLine);
 	}
 	if (!call.name && !isRepeated(call)) {
 		code.push(`const ${macroNames.value} = `, cutScriptCode(writer, callExp, macroNames.value), endOfLine);
@@ -547,6 +551,14 @@ export function addMacroTransforms<Slice>(writer: SliceWriter<Slice>, call: Macr
 	if (code.length) {
 		writer.insertBefore(statement.start, code);
 	}
+}
+
+/**
+ * What a call has in the place of its hoisted type argument. In parentheses, so that the hover of the start of the type
+ * argument, which this maps to too, does not show the type that has it as a member.
+ */
+function getTypeArgument({ type, boxed }: MacroNames) {
+	return boxed ? `(${type})['type']` : `${type}`;
 }
 
 /**
@@ -570,7 +582,7 @@ export function* generateMacroCall(block: IRScriptSetup, call: MacroCall, macroN
 	const { callExp, typeArg } = call;
 	yield `const ${macroNames.value} = `;
 	if (typeArg) {
-		yield block.content.slice(callExp.start, typeArg.start) + macroNames.type;
+		yield block.content.slice(callExp.start, typeArg.start) + getTypeArgument(macroNames);
 	}
 	const ignore = yield* Boundary.start(block, 0, 0, synthesizedIgnore);
 	yield {
