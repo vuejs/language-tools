@@ -108,24 +108,22 @@ export function* generateSfcBlockSection(
 	if (ignore) {
 		yield ignore.end();
 	}
-	yield* generateTerminator(block, start, end);
+	yield* generateTerminator(block, end);
 }
 
-/** The terminator of the copy of `start`..`end` of `block`, if a parse error of the block shows it is truncated (#3632). */
-export function* generateTerminator(block: IRScript | IRScriptSetup, start: number, end: number): Generator<TsCode> {
-	if ('parseDiagnostics' in block.ast) {
-		const textEnd = block.content.slice(start, end).trimEnd().length;
-		for (const diag of block.ast.parseDiagnostics as { start: number; length: number }[]) {
-			const diagStart = diag.start;
-			const diagEnd = diag.start + diag.length;
-			if (diagStart >= textEnd && diagEnd <= end) {
-				// map the synthesized terminator to the end of the section, so that
-				// truncation parse errors resolve back to the original block; it stands for no char of the block, so
-				// it maps to the point there, not to a char after it, which the end of the block does not have
-				yield { source: block, start: end, end, data: { features: 0 }, text: ';' };
-				yield newLine;
-				break;
-			}
-		}
+/** The terminator of a copy of `block` that ends at `end`, if a parse error of the block shows it is truncated (#3632). */
+export function* generateTerminator(block: IRScript | IRScriptSetup, end: number): Generator<TsCode> {
+	if (!('parseDiagnostics' in block.ast)) {
+		return;
+	}
+	// these errors are all at the end of the block's code, so a section that reaches one ends the block
+	if (
+		(block.ast.parseDiagnostics as { start: number; length: number }[]).some(diag => diag.start + diag.length <= end)
+	) {
+		// map the synthesized terminator to the end of the section, so that
+		// truncation parse errors resolve back to the original block; it stands for no char of the block, so
+		// it maps to the point there, not to a char after it, which the end of the block does not have
+		yield { source: block, start: end, end, data: { features: 0 }, text: ';' };
+		yield newLine;
 	}
 }

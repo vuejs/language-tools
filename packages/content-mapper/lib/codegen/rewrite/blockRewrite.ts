@@ -124,7 +124,7 @@ function collect(
 			out.push({ source: block, start: length, end: length, data: { features: completionFeatures } });
 		}
 		if (terminate) {
-			out.push(...generateTerminator(block, piece.start, piece.end));
+			out.push(...generateTerminator(block, piece.end));
 		}
 	});
 	return out;
