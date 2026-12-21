@@ -316,7 +316,8 @@ export function createTemplateCodegenContext(
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
 		// The completion of a member lists the members of the scope whatever its name, so an edge of an identifier can map
-		// beside `constructor`, which resolves on any object without being listed. An identifier that is written otherwise
+		// beside `constructor`, which resolves on any object without being listed. Its start maps with the blanks before
+		// the name as they are written, where TypeScript completes the member too. An identifier that is written otherwise
 		// than its name, like `v-my-dir`, has only its end. A name is being typed anywhere in the blanks of a member with no
 		// name, whose offsets all map to one member: that of the first identifier, so that they add no code, or one of
 		// their own.
@@ -326,7 +327,7 @@ export function createTemplateCodegenContext(
 				missing.push(mapped(``, block, offset, features!));
 			}
 		}
-		for (const [{ name, block, offset, sourceName, isShorthand }, features] of completionMembers) {
+		for (const [{ name, block, offset, sourceName, leading = 0, isShorthand }, features] of completionMembers) {
 			if (!name) {
 				continue;
 			}
@@ -347,7 +348,11 @@ export function createTemplateCodegenContext(
 					`,`,
 				);
 			}
-			(isShorthand ? starts : ends).push(`${names.scope}.`, mapped(``, block, offset, features!), `constructor,`);
+			(isShorthand ? starts : ends).push(
+				`${names.scope}.`,
+				mapped(block.content.slice(offset - leading, offset), block, offset - leading, features!),
+				`constructor,`,
+			);
 		}
 		if (missing.length) {
 			ends.push(`${names.scope}.constructor`, ...missing, `,`);

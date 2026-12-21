@@ -65,20 +65,6 @@ export function* forEachDeclarations(
 	if (hasEdges) {
 		yield { edge: 'before', node };
 	}
-	yield* forEachDeclarationsIn(ts, node, ast, ctx, scope, inNarrowing);
-	if (isExpression) {
-		yield { edge: 'after', node };
-	}
-}
-
-function* forEachDeclarationsIn(
-	ts: TypeScript,
-	node: ts.Node,
-	ast: ts.SourceFile,
-	ctx: ExpressionScopes,
-	scope: ExpressionScope,
-	inNarrowing: boolean,
-): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -458,6 +444,9 @@ function* forEachDeclarationsIn(
 		for (const child of forEachNode(node)) {
 			yield* forEachDeclarations(ts, child, ast, ctx, scope, false);
 		}
+	}
+	if (isExpression) {
+		yield { edge: 'after', node };
 	}
 }
 

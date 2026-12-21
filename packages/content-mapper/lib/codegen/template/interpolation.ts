@@ -58,8 +58,9 @@ export function* generateInterpolation(
 	const isOmitted = (offset: number) => omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd);
 	/** Whether a name typed at `offset` would be in code that is not written: with a char around it, all of them omitted. */
 	const isInOmitted = (offset: number) => {
-		const chars = [offset - 1, offset].filter(char => char >= 0 && char < code.length);
-		return chars.length > 0 && chars.every(isOmitted);
+		const hasBefore = offset > 0 && offset <= code.length;
+		const hasAfter = offset >= 0 && offset < code.length;
+		return (hasBefore || hasAfter) && (!hasBefore || isOmitted(offset - 1)) && (!hasAfter || isOmitted(offset));
 	};
 	for (const reference of references) {
 		const { name, offset, end, isShorthand, local, member } = reference;

@@ -273,15 +273,17 @@ function toStringLiteral(text: string, quote: string, attributeQuote: string | u
 
 /**
  * The reference whose name a member of the template scope reads and that takes `offset` of the template: at the start
- * of its name, or in the blanks before a missing name. It is the same in each block scope that has the expression.
- * Its `start` is its offset in the template.
+ * of its name and in the blanks before it that are its place, or in the blanks of a reference with no name. It is the
+ * same in each block scope that has the expression. Its `start` is its offset in the template.
  */
 function getMemberAt(templateScope: TemplateScope, template: IRTemplate, offset: number) {
 	for (const { expressions } of templateScope.blockScopes.values()) {
 		for (const [start, { code, references }] of expressions.get(template) ?? []) {
 			if (offset >= start && offset <= start + code.length) {
 				const reference = references.find(reference =>
-					reference.member && start + reference.offset <= offset && offset <= start + reference.end
+					reference.member
+					&& start + reference.offset - (reference.leading ?? 0) <= offset
+					&& offset <= start + reference.end
 				);
 				if (reference) {
 					return { ...reference, start: start + reference.offset };

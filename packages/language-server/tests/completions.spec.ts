@@ -830,6 +830,8 @@ defineProps<{ msg: string }>();
 			`{{ |1 + count }}`,
 			`{{ fn(msg, | count) }}`,
 			`<i @click="| fn()"></i>`,
+			// right after the parameters of a slot, which are read as a function
+			`<Comp v-slot="{ a }">{{| msg }}</Comp>`,
 			// where a statement starts
 			`<i @click="|if (count) fn()"></i>`,
 			`<i @click="() => { |const a = 1; }"></i>`,
