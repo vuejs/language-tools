@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions, type VueVirtualCode } from '../index.js';
+import {
+	createVueLanguagePlugin,
+	getDefaultCompilerOptions,
+	type VueLanguagePlugin,
+	type VueVirtualCode,
+} from '../index.js';
 
 const snapshot = ts.ScriptSnapshot.fromString('<template><div /></template>\n');
 
@@ -73,4 +78,46 @@ test('does not share the code of a file in another language', () => {
 	assert.strictEqual(markdown.languageId, 'markdown');
 	b.dispose(id, vue);
 	assert.ok(b.acquire(id, 'markdown') === markdown, 'b shares the code in the new language');
+});
+
+// What `vueCompilerOptions.plugins` of a tsconfig resolves to: the function its module exports, with its entry.
+function resolvePlugin(plugin: VueLanguagePlugin<any>, entry: { name: string; text?: string }) {
+	return Object.assign(plugin, { __moduleConfig: entry });
+}
+
+function generateScript(id: string, plugin: VueLanguagePlugin<any>) {
+	const languagePlugin = createVueLanguagePlugin<string>(
+		ts,
+		{},
+		{ ...getDefaultCompilerOptions(), plugins: [plugin] },
+		id => id,
+	);
+	const code = languagePlugin.createVirtualCode!(id, 'vue', snapshot, {} as never)!;
+	const { snapshot: script } = languagePlugin.typescript!.getServiceScript(code)!.code;
+	return script.getText(0, script.getLength());
+}
+
+test('does not share the code of a file between projects that configure a plugin differently', () => {
+	const plugin: VueLanguagePlugin<{ text: string }> = ({ config: { text } }) => ({
+		version: 2.2,
+		resolveEmbeddedCode(_fileName, _ir, code) {
+			code.content.push(`// ${text}`);
+		},
+	});
+	const id = '/shared-virtual-code/config.vue';
+	assert.match(generateScript(id, resolvePlugin(plugin, { name: 'a-plugin', text: 'one' })), /\/\/ one/);
+	assert.match(generateScript(id, resolvePlugin(plugin, { name: 'a-plugin', text: 'two' })), /\/\/ two/);
+});
+
+test('does not share the code of a file between projects whose plugins have the same name', () => {
+	const createPlugin = (text: string) =>
+		resolvePlugin(() => ({
+			version: 2.2,
+			resolveEmbeddedCode(_fileName, _ir, code) {
+				code.content.push(`// ${text}`);
+			},
+		}), { name: './plugin.js' });
+	const id = '/shared-virtual-code/name.vue';
+	assert.match(generateScript(id, createPlugin('one')), /\/\/ one/);
+	assert.match(generateScript(id, createPlugin('two')), /\/\/ two/);
 });

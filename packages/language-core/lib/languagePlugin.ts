@@ -17,6 +17,18 @@ const fileRegistries: Record<string, Map<string, { code: VueVirtualCode; users: 
 // The generated script of each file and its language ID, shared by the languages whose plugins have the same options.
 const scriptRegistries: Record<string, Map<string, WeakRef<VirtualCode>>> = {};
 
+const pluginIds = new WeakMap<VueLanguagePlugin, number>();
+let pluginCount = 0;
+
+// a name is not enough: `./plugin.js` is another plugin in another project
+function getPluginId(plugin: VueLanguagePlugin) {
+	let id = pluginIds.get(plugin);
+	if (id === undefined) {
+		pluginIds.set(plugin, id = pluginCount++);
+	}
+	return id;
+}
+
 /** The same for plugins that generate the same code of a file. */
 function getOptionsKey(
 	compilerOptions: ts.CompilerOptions,
@@ -24,9 +36,7 @@ function getOptionsKey(
 	plugins: VueLanguagePluginReturn[],
 ) {
 	return JSON.stringify([
-		...plugins.map(plugin => plugin.name)
-			.filter(name => typeof name === 'string')
-			.sort(),
+		vueCompilerOptions.plugins.map(plugin => [getPluginId(plugin), (plugin as any).__moduleConfig]),
 		...Object.keys(vueCompilerOptions)
 			.filter(key => key !== 'plugins')
 			.sort()
