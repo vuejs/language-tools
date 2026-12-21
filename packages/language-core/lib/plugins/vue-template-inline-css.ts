@@ -1,6 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { codeFeatures } from '../codegen/codeFeatures';
-import type { Code, VueLanguagePlugin } from '../types';
+import { useDecodedText } from '../codegen/utils/decodedText';
+import type { Code, IRTemplate, VueLanguagePlugin } from '../types';
 import { forEachElementNode } from '../utils/forEachTemplateNode';
 import { normalizeAttributeValue } from '../utils/shared';
 
@@ -20,14 +21,14 @@ const plugin: VueLanguagePlugin = () => {
 				return;
 			}
 			embeddedFile.parentCodeId = ir.template.lang === 'md' ? 'root_tags' : 'template';
-			embeddedFile.content.push(...generate(ir.template.ast));
+			embeddedFile.content.push(...generate(ir.template, ir.template.ast));
 		},
 	};
 };
 
 export default plugin;
 
-function* generate(templateAst: NonNullable<CompilerDOM.RootNode>): Generator<Code> {
+function* generate(template: IRTemplate, templateAst: CompilerDOM.RootNode): Generator<Code> {
 	for (const node of forEachElementNode(templateAst)) {
 		for (const prop of node.props) {
 			if (
@@ -36,8 +37,9 @@ function* generate(templateAst: NonNullable<CompilerDOM.RootNode>): Generator<Co
 				&& prop.value
 			) {
 				yield `x { `;
-				const [content, offset] = normalizeAttributeValue(prop.value);
-				yield [content, 'template', offset, codeFeatures.all];
+				const { content } = prop.value;
+				const [, offset] = normalizeAttributeValue(prop.value);
+				yield* useDecodedText(template, content, offset).generateText(0, content.length, codeFeatures.all);
 				yield ` }\n`;
 			}
 		}

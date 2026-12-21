@@ -52,6 +52,20 @@ const c = 'c';
 	}
 });
 
+test('character references in an inline style', () => {
+	const source = `<template>
+	<div style="font-family: &quot;Arial&quot;, serif; color: red" />
+</template>
+`;
+	const style = getEmbeddedCode(source, 'template_inline_css');
+	assert.strictEqual(
+		style.snapshot.getText(0, style.snapshot.getLength()),
+		`x { font-family: "Arial", serif; color: red }\n`,
+	);
+	assertSameText(source, style);
+	assert.strictEqual(style.mappings.length, 3);
+});
+
 function getEmbeddedCode(source: string, id: string) {
 	const language = createLanguage<string>(
 		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
