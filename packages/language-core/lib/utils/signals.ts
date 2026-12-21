@@ -60,12 +60,16 @@ export function reactiveArray<I, O>(
 	}) as unknown as readonly Readonly<O>[];
 }
 
+/** Keeps the last set if the new one has the same values in the same order, which the generated code follows. */
 export function computedSet<T>(source: () => Set<T>): () => Set<T> {
 	return computed<Set<T>>(
 		oldValue => {
 			const newValue = source();
-			if (oldValue?.size === newValue.size && [...oldValue].every(c => newValue.has(c))) {
-				return oldValue;
+			if (oldValue?.size === newValue.size) {
+				const oldValues = oldValue.values();
+				if ([...newValue].every(value => value === oldValues.next().value)) {
+					return oldValue;
+				}
 			}
 			return newValue;
 		},
