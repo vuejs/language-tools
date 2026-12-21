@@ -9,8 +9,9 @@ import { serviceScriptRE } from './plugins/vue-tsx';
 import type { VueCompilerOptions, VueLanguagePlugin, VueLanguagePluginReturn } from './types';
 import { VueVirtualCode } from './virtualCode';
 
-// The virtual code of each file, shared by the languages whose plugins have the same options, with the number of those
-// languages that use it. A language stops using it when it disposes it, and it is dropped once no language uses it.
+// The virtual code of each file and its language ID, shared by the languages whose plugins have the same options, with
+// the number of those languages that use it. A language stops using it when it disposes it, and it is dropped once no
+// language uses it.
 const fileRegistries: Record<string, Map<string, { code: VueVirtualCode; users: number }>> = {};
 
 function getVueFileRegistry(
@@ -52,6 +53,8 @@ export function createVueLanguagePlugin<T>(
 	};
 	const plugins = createPlugins(pluginContext);
 	const fileRegistry = getVueFileRegistry(compilerOptions, vueCompilerOptions, plugins);
+	// an open document can change its language, and another plugin of ours then parses it
+	const getFileKey = (scriptId: T, languageId: string) => languageId + ' ' + String(scriptId);
 
 	return {
 		getLanguageId(scriptId) {
@@ -66,7 +69,8 @@ export function createVueLanguagePlugin<T>(
 		createVirtualCode(scriptId, languageId, snapshot) {
 			const fileName = asFileName(scriptId);
 			if (plugins.some(plugin => plugin.isValidFile?.(fileName, languageId))) {
-				const shared = fileRegistry.get(String(scriptId));
+				const fileKey = getFileKey(scriptId, languageId);
+				const shared = fileRegistry.get(fileKey);
 				if (shared) {
 					shared.users++;
 					shared.code.update(snapshot);
@@ -81,7 +85,7 @@ export function createVueLanguagePlugin<T>(
 						plugins,
 						ts,
 					);
-					fileRegistry.set(String(scriptId), { code, users: 1 });
+					fileRegistry.set(fileKey, { code, users: 1 });
 					return code;
 				}
 			}
@@ -91,10 +95,11 @@ export function createVueLanguagePlugin<T>(
 			return code;
 		},
 		disposeVirtualCode(scriptId, code) {
-			const shared = fileRegistry.get(String(scriptId));
+			const fileKey = getFileKey(scriptId, code.languageId);
+			const shared = fileRegistry.get(fileKey);
 			// A code that is not the shared one has no users here: it was dropped, and the file generated again since.
 			if (shared?.code === code && --shared.users === 0) {
-				fileRegistry.delete(String(scriptId));
+				fileRegistry.delete(fileKey);
 			}
 		},
 		typescript: {

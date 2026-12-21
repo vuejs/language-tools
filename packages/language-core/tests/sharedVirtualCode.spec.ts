@@ -10,7 +10,7 @@ const snapshot = ts.ScriptSnapshot.fromString('<template><div /></template>\n');
 function createPlugin() {
 	const plugin = createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id);
 	return {
-		acquire: (id: string) => plugin.createVirtualCode!(id, 'vue', snapshot, {} as never)!,
+		acquire: (id: string, languageId = 'vue') => plugin.createVirtualCode!(id, languageId, snapshot, {} as never)!,
 		dispose: (id: string, code: VueVirtualCode) => plugin.disposeVirtualCode!(id, code),
 	};
 }
@@ -58,4 +58,19 @@ test('drops a shared code once the languages that use it dispose it, after a cod
 	b.dispose(id, code);
 	c.dispose(id, code);
 	assert.ok(d.acquire(id) !== code, 'd does not get the code that no language uses');
+});
+
+// The language of an open document changes in one project after the other.
+test('does not share the code of a file in another language', () => {
+	const id = '/shared-virtual-code/language.vue';
+	const [a, b] = [createPlugin(), createPlugin()];
+	const vue = a.acquire(id);
+	b.acquire(id);
+	a.dispose(id, vue);
+
+	const markdown = a.acquire(id, 'markdown');
+	assert.ok(markdown !== vue, 'a does not get the code that b has in the old language');
+	assert.strictEqual(markdown.languageId, 'markdown');
+	b.dispose(id, vue);
+	assert.ok(b.acquire(id, 'markdown') === markdown, 'b shares the code in the new language');
 });
