@@ -300,10 +300,21 @@ function* generateWorker(
 			src = src.slice(0, -'.tsx'.length) + '.jsx';
 		}
 
-		yield `const ${names.handle} = (() => {${newLine}`;
-		// the component of the file of `src`, by its type: an import of it would be a name at module scope
-		const isTs = isTsLang(scriptLang);
-		yield isTs ? `const ${names.src} = null! as typeof import(` : `const ${names.src} = /** @type {typeof import(`;
+		// The component of the file of `src` as a file that imports it reads it: an import, which reads the default export
+		// of a CommonJS module and of an export assignment too. The type of an import (`typeof import()`) does not read
+		// those, and what an `import()` expression gives depends on the format of the two modules. Its name is at
+		// module scope, where such a file has no code of the user.
+		yield `import `;
+		// a file without a default export is reported on the name, which is of the attribute
+		const name = yield* Boundary.start(
+			options.ir,
+			script.src.offset,
+			script.src.offset + script.src.text.length,
+			{ features: 0 },
+		);
+		yield names.src;
+		yield name.end();
+		yield ` from `;
 		const boundary = yield* Boundary.start(
 			options.ir,
 			script.src.offset,
@@ -313,10 +324,9 @@ function* generateWorker(
 		yield `'`;
 		yield mapped(src, options.ir, script.src.offset, undefined);
 		yield `'`;
-		// a file without a default export is reported on `default`, which is of the attribute
-		yield `).default`;
 		yield boundary.end();
-		yield isTs ? endOfLine : `} */ (/** @type {any} */ (null))${endOfLine}`;
+		yield endOfLine;
+		yield `const ${names.handle} = (() => {${newLine}`;
 		yield* generateTemplate(options, names.src);
 		yield* generateScopeEnd(`typeof ${names.src}`);
 		yield* generateSyntheticDefaultExport(options, exportExpression);

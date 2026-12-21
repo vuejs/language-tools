@@ -25,26 +25,17 @@ export async function resolveComponentDeclaration(
 
 /**
  * The expression that declares the component of the file that the `src` of the `<script>` of a Vue file names, where
- * `node` is the default export of such a file: its component is `null! as typeof import('<src>').default` in the scope
- * of the generated code.
+ * `node` is the default export of such a file: the generated code imports its component as `__VLS_src`.
  */
 async function resolveSrcComponent(ts: TypeScript, checker: Checker, node: Node): Promise<Node | undefined> {
-	const src = findVariable(ts, getGeneratedStatements(ts, node.getSourceFile()), isNamed(ts, '__VLS_src'));
-	const typeExpression = src?.initializer
-		&& ts.getJSDocTags(src.initializer).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
-	const type = src?.initializer && ts.isAsExpression(src.initializer)
-		? src.initializer.type
-		: typeExpression && ts.isJSDocTypeExpression(typeExpression)
-		? typeExpression.type
-		: undefined;
-	if (!type || !ts.isImportTypeNode(type) || !type.qualifier) {
-		return;
-	}
-	let symbol = await checker.getSymbolAtLocation(type.qualifier);
+	const name = node.getSourceFile().statements
+		.flatMap(statement => ts.isImportDeclaration(statement) ? [statement.importClause?.name] : [])
+		.find(name => name?.text === '__VLS_src');
+	let symbol = name && await checker.getSymbolAtLocation(name);
 	if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
 		symbol = await checker.getAliasedSymbol(symbol);
 	}
-	const declaration = await symbol?.valueDeclaration?.resolve();
+	const declaration = await (symbol?.valueDeclaration ?? symbol?.declarations[0])?.resolve();
 	return declaration && getComponentExpression(ts, declaration);
 }
 

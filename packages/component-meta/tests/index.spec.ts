@@ -1030,6 +1030,13 @@ describe('vue-component-meta', async () => {
 		assert.partialDeepStrictEqual(props(meta).message, { required: true, description: 'The message prop' });
 	});
 
+	test('component-name of the file that `<script src>` names', async () => {
+		const meta = await getMeta('component-name-description/component-src.vue');
+
+		assert.strictEqual(meta.name, 'TsComponent');
+		assert.partialDeepStrictEqual(props(meta).message, { required: true, description: 'The message prop' });
+	});
+
 	test('component-name of defineComponent (vue)', async () => {
 		const meta = await getMeta('component-name-description/component-define-component.vue');
 
