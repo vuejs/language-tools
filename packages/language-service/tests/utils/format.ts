@@ -72,7 +72,11 @@ function createPlugin(languageId: string, format: VueCompilerOptions['format']):
 			id === languageId ? plugin.createVirtualCode!(uri, id, ...rest) : undefined,
 	};
 }
-const languagePlugins = [createPlugin('vue', 'sfc'), createPlugin('markdown', 'vitepress')];
+const languagePlugins = [
+	createPlugin('vue', 'sfc'),
+	createPlugin('markdown', 'vitepress'),
+	createPlugin('html', 'petite-vue'),
+];
 const vueServicePLugins = createVueLanguageServicePlugins(undefined, scriptFormatter);
 const formatter = createFormatter(languagePlugins, vueServicePLugins);
 

@@ -83,7 +83,11 @@ export function create(): LanguageServicePlugin {
 							}
 						}
 						else if (virtualCode.id === embeddedCodeIds.template) {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.template.initialIndent') ?? true) {
+							if (!sourceScript.generated.root.ir.template?.element) {
+								// the template of an HTML page is the page itself, not the content of a block
+								options.level = options.initialIndentLevel = 0;
+							}
+							else if (await context.env.getConfiguration<boolean>?.('vue.format.template.initialIndent') ?? true) {
 								options.initialIndentLevel++;
 							}
 						}

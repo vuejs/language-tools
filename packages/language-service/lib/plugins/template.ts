@@ -147,17 +147,23 @@ export function create(
 					const info = resolveEmbeddedCode(context, document.uri);
 					if (info) {
 						const componentNames = info.root.scriptAnalysis.getLocalComponents();
-						voidElements = defaultDataProvider.provideTags()
-							.filter(tag => tag.void)
-							.map(tag => tag.name)
-							.filter(tag => !componentNames.has(tag) && !componentNames.has(capitalize(tag)));
+						voidElements = [
+							// what the beautifier reads as a tag, beside the elements
+							'!doctype',
+							'?xml',
+							...defaultDataProvider.provideTags()
+								.filter(tag => tag.void)
+								.map(tag => tag.name)
+								.filter(tag => !componentNames.has(tag) && !componentNames.has(capitalize(tag))),
+						];
 					}
 					// the parse of the template tells where its tags are; without one, a range is left as it is
 					const template = info?.code.id === embeddedCodeIds.template ? info.root.ir.template : undefined;
 					return format(
 						document,
 						range,
-						options,
+						// an editor that asks for neither form of the end keeps the one of the text
+						{ ...options, endWithNewline: options.endWithNewline ?? document.getText().endsWith('\n') },
 						voidElements,
 						offset => !template || isInsideTemplateTag(template, offset),
 					);
