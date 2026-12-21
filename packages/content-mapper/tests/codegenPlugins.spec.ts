@@ -614,26 +614,64 @@ test('names the identifiers of the plugins apart from the generated code and eac
 
 test('declares a template type of a plugin at the end of the template, for setup and the export', () => {
 	const content = `<script setup lang="ts">\nconst a = 1;\n</script>\n<template><div /></template>\n`;
-	const { text } = generateWith(
-		content,
+	const types = (ref: (name: string) => string) =>
 		plugin(file => {
 			const Foo = file.name('Foo');
 			const Bar = file.name('Bar');
 			return {
 				templateTypes: () => [{ name: Foo, code: '{ foo: 1 }' }, { name: Bar, code: '{ bar: 1 }' }],
-				declarations: () => [`declare const foo: ${Foo};`],
-				setupBody: () => [`null! as ${Bar};`],
+				expose: () => [`{ foo: ${ref(Foo)} }`],
+				setupBody: () => [`null! as ${ref(Bar)};`],
+			};
+		});
+	const { text } = generateWith(content, types(name => `typeof ${name}`));
+	// an alias in the last scope of the template, and a value of its type, which the code of a plugin reads by its type
+	assert.ok(text.includes('type __VLS_Foo = { foo: 1 };\nvar __VLS_Foo!: __VLS_Foo;\n'));
+	// out of the template each is the type of a value of its own, which a declaration file writes in place of the
+	// template function (#6503), and no type of the scope that the template is in
+	assert.ok(
+		text.includes(`const __VLS_Foo = __VLS_template().__VLS_Foo;\nconst __VLS_Bar = __VLS_template().__VLS_Bar;\n`),
+	);
+	assert.ok(!/type __VLS_(?:Foo|Bar) = (?:typeof|ReturnType)/.test(text));
+	// The generated code of a generic component is in the scope of the user's code until it has a scope of its own:
+	// the types are aliases there, and what only setup reads adds no value to that scope.
+	// So is a component that only a plugin makes generic.
+	for (
+		const generic of [
+			generateWith(content.replace('lang="ts"', 'lang="ts" generic="T"'), types(name => name)).text,
+			generateWith(content, types(name => name), plugin(() => ({ generic: () => ['T'] }), 'generic-plugin')).text,
+		]
+	) {
+		assert.ok(generic.includes(`const __VLS_Foo = __VLS_template().__VLS_Foo;\ntype __VLS_Foo = typeof __VLS_Foo;`));
+		assert.ok(generic.includes(`type __VLS_Bar = ReturnType<typeof __VLS_template>['__VLS_Bar'];`));
+		assert.ok(!generic.includes(`const __VLS_Bar`));
+	}
+	assert.throws(
+		() => generateWith(content, plugin(() => ({ templateTypes: () => [{ name: '__VLS_ctx', code: '{}' }] }))),
+		(error: Error) => error.message.includes(`'test-plugin'`),
+	);
+});
+
+test('declares a scope type of a plugin before the template, for the template and the code of the user', () => {
+	const content = `<script setup lang="ts">\nconst a = 1;\n</script>\n<template><div /></template>\n`;
+	const { text } = generateWith(
+		content,
+		plugin(file => {
+			const Foo = file.name('Foo');
+			return {
+				scopeTypes: () => [{ name: Foo, code: '{ foo: 1 }' }],
+				templateContext: () => [`typeof ${Foo}`],
 			};
 		}),
 	);
-	assert.ok(text.includes('type __VLS_Foo = { foo: 1 };\n'));
-	// what the module scope reads, where the export may read it, is the type of a value, which a declaration file writes
-	// in place of the template function (#6503); what only setup reads adds no value to the scope of the user's code
-	assert.ok(text.includes(`const __VLS_Foo = __VLS_template().__VLS_Foo;\ntype __VLS_Foo = typeof __VLS_Foo;`));
-	assert.ok(text.includes(`type __VLS_Bar = ReturnType<typeof __VLS_template>['__VLS_Bar'];`));
-	assert.ok(!text.includes(`const __VLS_Bar`));
+	// a value in the scope of the generated code, which the template function is in and the code of the user is not
+	const declared = text.indexOf('let __VLS_Foo!: { foo: 1 };\n');
+	assert.ok(declared > text.indexOf('const __VLS_handle = (() => {'));
+	assert.ok(declared < text.indexOf('const __VLS_template = () => {'));
+	// what the scope gives has it, for the code of the user
+	assert.match(text, /type __VLS_Result = \{[^\n]*\b__VLS_Foo: typeof __VLS_Foo\b/);
 	assert.throws(
-		() => generateWith(content, plugin(() => ({ templateTypes: () => [{ name: '__VLS_ctx', code: '{}' }] }))),
+		() => generateWith(content, plugin(() => ({ scopeTypes: () => [{ name: '__VLS_ctx', code: '{}' }] }))),
 		(error: Error) => error.message.includes(`'test-plugin'`),
 	);
 });

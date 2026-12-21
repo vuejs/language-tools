@@ -6,11 +6,12 @@ import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import { forEachElementNode } from '../../template/forEachTemplateNode.js';
 import type { TemplateScope } from '../../template/templateScope.js';
 import type { IR, IRScriptSetup, IRStyle, TextRange, TypeScript, VueCompilerOptions } from '../../types.js';
+import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenWriter } from '../plugin.js';
 import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context.js';
 import { generateInterpolation } from '../template/interpolation.js';
 import type { TsCode } from '../tsCode.js';
-import { asType, endOfLine, generateTypeAlias, isTsLang, typeAliasRef } from '../writers/index.js';
+import { asType, endOfLine, isTsLang, typeAliasRef } from '../writers/index.js';
 import { generateStyleModuleImports, generateStyleModulesType, type StyleModuleImport } from './modules.js';
 import { generateStyleScopedClasses } from './scopedClassNames.js';
 import { generateStyleScopedClassReferences } from './scopedClassReferences.js';
@@ -32,7 +33,8 @@ export interface StyleCodegenOptions {
  * The style plugin: the types of the scoped classes and the CSS modules, the expressions of `v-bind()` in CSS, the
  * references of the template's class names to the scoped classes, and the types of `useCssModule()`.
  */
-export function createStylePlugin({ ts, ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+export function createStylePlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+	const { ts, ir, analysis, name } = file;
 	const StyleModules = name('StyleModules');
 	const moduleImports = ir.styles.flatMap((style): StyleModuleImport[] =>
 		style.module && typeof style.src === 'object' ? [{ style, src: style.src, name: name(style.name) }] : []
@@ -79,20 +81,16 @@ export function createStylePlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 		templateBody: () => getGeneratedStyle()?.codes ?? [],
 		// links its reads of the bindings that the template function shadows, from outside of it
 		setupBody: () => getGeneratedStyle()?.bindingReferences ?? [],
-		templateContext: () => hasStyleModules() ? [[typeAliasRef(StyleModules, getScriptLang(ir))]] : [],
-		declarations: () => {
+		templateContext: () => hasStyleModules() ? [[typeAliasRef(StyleModules, file)]] : [],
+		// An import, which reads the default export of the file as an importer of it does: that of a CommonJS module and
+		// of an export assignment too, which the type of an import (`typeof import()`) does not read.
+		declarations: () => [...generateStyleModuleImports(ir, moduleImports)],
+		// in the scope, not in the template function: the type reads nothing of the template, and `__VLS_ctx` reading it
+		// through the template's return type makes the template's type depend on itself whenever that type depends on
+		// `$style` (a slot name)
+		scopeTypes: () => {
 			const code = getStyleModulesType();
-			return [
-				...generateStyleModuleImports(ir, moduleImports),
-				// at module scope, not in the template function: the type reads nothing of the template, and `__VLS_ctx`
-				// reading it through the template's return type makes the template's type depend on itself whenever that
-				// type depends on `$style` (a slot name)
-				...code
-					? [[...generateTypeAlias(StyleModules, getScriptLang(ir), function*() {
-						yield* code;
-					})]]
-					: [],
-			];
+			return code ? [{ name: StyleModules, code }] : [];
 		},
 		elementEnd: getElementEnd,
 		rewrite({ scriptSetup }) {
@@ -103,7 +101,7 @@ export function createStylePlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 					ir.scriptSetup!,
 					scriptSetupRanges.useCssModule,
 					getScriptLang(ir),
-					hasStyleModules() ? StyleModules : undefined,
+					hasStyleModules() ? `typeof ${names.handle}.${StyleModules}` : `{}`,
 				);
 			}
 		},
@@ -144,15 +142,14 @@ function* generateCssVars(
 	}
 }
 
-/** Casts each `useCssModule()` call of `<script setup>` to the type of its CSS module, of the type `styleModules`. */
+/** Casts each `useCssModule()` call of `<script setup>` to the type of its CSS module, of the type `type`. */
 function rewriteUseCssModule(
 	writer: VueCodegenWriter,
 	scriptSetup: IRScriptSetup,
 	calls: ScriptSetupRanges['useCssModule'],
 	scriptLang: string,
-	styleModules: string | undefined,
+	type: string,
 ) {
-	const type = styleModules ? typeAliasRef(styleModules, scriptLang) : `{}`;
 	for (const { callExp, exp, arg } of calls) {
 		if (arg) {
 			// the argument is copied as a reference into the cast, and is `any` at the call

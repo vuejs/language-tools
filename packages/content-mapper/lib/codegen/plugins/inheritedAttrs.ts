@@ -1,4 +1,3 @@
-import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import type { TsCode } from '../tsCode.js';
 import { typeAliasRef } from '../writers/index.js';
@@ -32,8 +31,9 @@ import { typeAliasRef } from '../writers/index.js';
 const listenersReceiver = '((props: { [name: `on${Capitalize<string>}`]: unknown }) => void)';
 
 export function createInheritedAttrsPlugin(
-	{ ir, analysis, template, name }: VueCodegenFile,
+	file: VueCodegenFile,
 ): VueCodegenFilePlugin<TsCode> {
+	const { ir, analysis, template, name } = file;
 	const InheritedAttrs = name('InheritedAttrs');
 	const FallthroughTarget = name('FallthroughTarget');
 	const FallthroughRequired = name('FallthroughRequired');
@@ -81,7 +81,7 @@ export function createInheritedAttrsPlugin(
 		},
 		fallthroughLink: () => {
 			const target = hasTarget()
-				? template.fallthroughLinkType(`(${typeAliasRef(FallthroughTarget, getScriptLang(ir))})`)!
+				? template.fallthroughLinkType(`(${typeAliasRef(FallthroughTarget, file)})`)!
 				: undefined;
 			if (!target && readsAttrsElsewhere()) {
 				return [];
@@ -91,7 +91,7 @@ export function createInheritedAttrsPlugin(
 		},
 		fallthroughRequired: () =>
 			hasRequired()
-				? [template.fallthroughRequiredType(`(${typeAliasRef(FallthroughRequired, getScriptLang(ir))})`)!]
+				? [template.fallthroughRequiredType(`(${typeAliasRef(FallthroughRequired, file)})`)!]
 				: [],
 		templateDollars: () => {
 			if (!analysis.getTemplateScope().dollarVars.has('$attrs')) {
@@ -100,7 +100,7 @@ export function createInheritedAttrsPlugin(
 			const type = `import('${analysis.getResolvedOptions().lib}').ComponentPublicInstance['$attrs']`;
 			return [[
 				`{ $attrs: ${type}`,
-				hasInheritedAttrs() ? ` & ${typeAliasRef(InheritedAttrs, getScriptLang(ir))}` : ``,
+				hasInheritedAttrs() ? ` & ${typeAliasRef(InheritedAttrs, file)}` : ``,
 				` }`,
 			]];
 		},

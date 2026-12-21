@@ -4,7 +4,7 @@ import { navigationFeatures } from '../../mappings/features.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { addDefineWithTypeTransforms } from '../script/scriptSetup.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
-import { endOfLine, newLine, typeAliasRef } from '../writers/index.js';
+import { endOfLine, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
 import { generatePropertyKey } from '../writers/stringLiteralKey.js';
 
 /**
@@ -16,8 +16,9 @@ import { generatePropertyKey } from '../writers/stringLiteralKey.js';
  * that may declare the slots. `$slots` is `{}` in a template that renders none.
  */
 export function createSlotsPlugin(
-	{ ir, analysis, template, name }: VueCodegenFile,
+	file: VueCodegenFile,
 ): VueCodegenFilePlugin<TsCode> {
+	const { ir, analysis, template, name } = file;
 	const Slots = name('Slots');
 	const slots = name('slots');
 	const getDefineSlots = () => analysis.getScriptSetupRanges()?.defineSlots;
@@ -48,7 +49,12 @@ export function createSlotsPlugin(
 		return { slots, dynamicSlots, reads, takesOtherSlots };
 	});
 	const getSlotsType = () =>
-		getDefineSlots() || getTemplateSlots() ? typeAliasRef(Slots, getScriptLang(ir)) : undefined;
+		getDefineSlots()
+			// the alias of the type argument of `defineSlots`, which the code of the user declares
+			? isTsLang(getScriptLang(ir)) ? Slots : `typeof ${Slots}`
+			: getTemplateSlots()
+			? typeAliasRef(Slots, file)
+			: undefined;
 	return {
 		templateReads: () => ({ slotOutlets: true }),
 		rewrite({ scriptSetup }) {

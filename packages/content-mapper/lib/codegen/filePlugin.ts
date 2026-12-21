@@ -117,6 +117,10 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 	>(
 		key: K,
 	) => computed(() => getPlugins().flatMap(plugin => (read(plugin, key) ?? []).map(toCodes)));
+	const declarationSlot = (key: 'scopeTypes' | 'templateTypes') =>
+		computed(() =>
+			getPlugins().flatMap(plugin => (read(plugin, key) ?? []).map(({ name, code }) => ({ name, code: toCodes(code) })))
+		);
 	const textSlot = <K extends 'generic' | 'componentSlots' | 'fallthroughLink' | 'fallthroughRequired'>(
 		key: K,
 	) => computed(() => getPlugins().flatMap(plugin => [...read(plugin, key) ?? []]));
@@ -124,11 +128,8 @@ export function mergeSlots(getPlugins: () => readonly FilePlugin[], ir: IR): Mer
 	return {
 		templateContext: listSlot('templateContext'),
 		templateBody: computed(() => getPlugins().flatMap(plugin => (read(plugin, 'templateBody') ?? []).flatMap(toCodes))),
-		templateTypes: computed(() =>
-			getPlugins().flatMap(plugin =>
-				(read(plugin, 'templateTypes') ?? []).map(({ name, code }) => ({ name, code: toCodes(code) }))
-			)
-		),
+		scopeTypes: declarationSlot('scopeTypes'),
+		templateTypes: declarationSlot('templateTypes'),
 		templateDollars: listSlot('templateDollars'),
 		elementEnd: computed(() => {
 			const merged = new Map<CompilerDOM.ElementNode, TsCode[]>();

@@ -199,7 +199,8 @@ export function* generateGeneric(
 	// What the code of the user reads of the template, as the scope of the generated code of a component that is not
 	// generic gives it: one form for the code that a plugin writes into the code of the user.
 	const handleMembers = [
-		...options.slots.templateTypes.map(({ name }) => `${name}: ${name}`),
+		...[...options.slots.scopeTypes, ...options.slots.templateTypes]
+			.map(({ name }) => `${name}: ${typeAliasRef(name, options)}`),
 		...options.dollarVars.size ? [`${names.dollars}: typeof ${names.dollars}`] : [],
 	];
 	if (handleMembers.length) {
@@ -209,7 +210,7 @@ export function* generateGeneric(
 
 	const propTypes = getPublicPropTypes(options);
 	const emitTypes = getComponentEmits(options).functions;
-	const { vueCompilerOptions, scriptLang } = options;
+	const { vueCompilerOptions } = options;
 
 	const { runtime } = getComponentProps(options);
 	if (runtime.length) {
@@ -220,7 +221,7 @@ export function* generateGeneric(
 			`import('${vueCompilerOptions.lib}').ExtractPublicPropTypes<typeof ${names.propsOption}>`,
 		);
 	}
-	const emitProps = emitTypes.length ? typeAliasRef(names.EmitProps, scriptLang) : undefined;
+	const emitProps = emitTypes.length ? typeAliasRef(names.EmitProps, options) : undefined;
 	if (emitProps) {
 		propTypes.push(emitProps);
 	}
@@ -518,16 +519,15 @@ export function addDefineWithTypeTransforms<Slice>(
  * which places their code once for the component and the template to read.
  */
 function* generatePluginTypes(options: ScriptCodegenOptions): Generator<TsCode> {
-	const { scriptLang } = options;
 	const propTypes = getPluginPropTypes(options);
 	if (propTypes.length) {
-		yield* generateTypeAlias(names.PluginProps, scriptLang, function*() {
+		yield* generateTypeAlias(names.PluginProps, options, function*() {
 			yield* intersectTypes(propTypes);
 		});
 	}
 	const emitTypes = getPluginEmitTypes(options);
 	if (emitTypes.length) {
-		yield* generateTypeAlias(names.PluginEmits, scriptLang, function*() {
+		yield* generateTypeAlias(names.PluginEmits, options, function*() {
 			yield* intersectTypes(emitTypes);
 		});
 	}
@@ -549,12 +549,13 @@ export interface ComponentProps {
  * The props of a script setup component, those whose type is not text as the alias of all of them, where the first of
  * them is.
  */
-export function getComponentProps({ scriptSetupRanges, slots, scriptLang }: ScriptCodegenOptions): ComponentProps {
+export function getComponentProps(options: ScriptCodegenOptions): ComponentProps {
+	const { scriptSetupRanges, slots } = options;
 	const props: ComponentProps = { types: [], templateTypes: [], runtime: [], defaults: undefined };
 	if (!scriptSetupRanges) {
 		return props;
 	}
-	const pluginProps = typeAliasRef(names.PluginProps, scriptLang);
+	const pluginProps = typeAliasRef(names.PluginProps, options);
 	let hasPluginProps = false;
 	const defaultProps: string[] = [];
 	const defaults: string[] = [];
@@ -603,12 +604,13 @@ export interface ComponentEmits {
  * The emits of a script setup component, those whose type is not text as the alias of all of them, where the first of
  * them is.
  */
-export function getComponentEmits({ scriptSetupRanges, slots, scriptLang }: ScriptCodegenOptions): ComponentEmits {
+export function getComponentEmits(options: ScriptCodegenOptions): ComponentEmits {
+	const { scriptSetupRanges, slots } = options;
 	const emits: ComponentEmits = { types: [], functions: [] };
 	if (!scriptSetupRanges) {
 		return emits;
 	}
-	const pluginEmits = typeAliasRef(names.PluginEmits, scriptLang);
+	const pluginEmits = typeAliasRef(names.PluginEmits, options);
 	let hasPluginEmits = false;
 	for (const { type, emit } of slots.emits) {
 		if (typeof type === 'object') {
@@ -647,7 +649,7 @@ function getPluginPropTypes({ slots }: ScriptCodegenOptions): (readonly TsCode[]
  */
 export function getPublicPropTypes(options: ScriptCodegenOptions): string[] {
 	return [
-		...getChildrenSlotsType(options) !== undefined ? [typeAliasRef(names.ChildrenProp, options.scriptLang)] : [],
+		...getChildrenSlotsType(options) !== undefined ? [typeAliasRef(names.ChildrenProp, options)] : [],
 		...getComponentProps(options).types,
 	];
 }
@@ -662,7 +664,7 @@ function getChildrenSlotsType(options: ScriptCodegenOptions): string | undefined
 function* generateChildrenProp(options: ScriptCodegenOptions, ctx: ScriptCodegenContext): Generator<string> {
 	const slotsType = getChildrenSlotsType(options);
 	if (slotsType !== undefined) {
-		yield* generateTypeAlias(names.ChildrenProp, options.scriptLang, function*() {
+		yield* generateTypeAlias(names.ChildrenProp, options, function*() {
 			yield ctx.localTypes.PropsChildren(slotsType);
 		});
 	}

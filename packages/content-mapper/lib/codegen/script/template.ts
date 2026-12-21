@@ -13,7 +13,6 @@ import {
 	generateTypedVar,
 	getRefBrandType,
 	intersectTypes,
-	isTsLang,
 	newLine,
 	typeAliasRef,
 } from '../writers/index.js';
@@ -23,7 +22,12 @@ import { getComponentEmits, getComponentProps } from './scriptSetup.js';
 
 /** The slots of the template function, and of the template context that it reads. */
 export interface TemplateFunctionSlots {
-	/** Type aliases at the end of the template, in its scope, which setup and the export read by their names. */
+	/**
+	 * Types in the scope of the generated code, before the template function, which the template, setup and the export
+	 * read, and the code of the user through what the scope gives.
+	 */
+	scopeTypes: TemplateTypeDeclaration[];
+	/** Types at the end of the template, in its scope, which setup and the export read too. */
 	templateTypes: TemplateTypeDeclaration[];
 	/**
 	 * Object types intersected into the `$` names that the template reads and types (`$slots`, `$attrs`, `$refs`,
@@ -56,9 +60,14 @@ export function* generateTemplate(
 	// default export that may set them gives as `selfType`.
 	const unlistedFrom = options.unlistedOptions ? selfType : undefined;
 	const { scriptLang } = options;
-	// Outside of the template function only what is read there or has to be there: what the setup of a generic
-	// component returns reads the props of its emits, a declaration file names the types of the native elements, and
-	// the options may `await`.
+	// Outside of the template function only what is read there or has to be there: the types of the scope, which the
+	// code of the user reads too, what the setup of a generic component returns reads the props of its emits, a
+	// declaration file names the types of the native elements, and the options may `await`.
+	for (const { name, code } of options.slots.scopeTypes) {
+		yield* generateTypeAlias(name, options, function*() {
+			yield* code;
+		});
+	}
 	yield* generateEmitProps(options);
 	if (!assetsDeclared) {
 		for (const { name, code } of assetsOptions) {
@@ -114,7 +123,7 @@ export function* generateTemplate(
 	// reads, and a type that leads back to the component through its instance (a root of the fallthrough link that
 	// binds its state) is resolved only once it is read, after the component (#6508).
 	for (const { name, code } of options.slots.templateTypes) {
-		yield* generateLocalTypeAlias(name, scriptLang, function*() {
+		yield* generateLocalTypeAlias(name, options, function*() {
 			yield* code;
 		});
 	}
@@ -131,7 +140,7 @@ export function* generateTemplate(
 	}
 	yield `return {${newLine}`;
 	for (const name of exportedTypes) {
-		yield `${name}: ${asType(typeAliasRef(name, scriptLang), scriptLang)},${newLine}`;
+		yield `${name}: ${asType(typeAliasRef(name, options), scriptLang)},${newLine}`;
 	}
 	for (const name of exportedValues) {
 		yield `${name},${newLine}`;
@@ -141,35 +150,30 @@ export function* generateTemplate(
 	yield `}${newLine}`;
 	yield `}${endOfLine}`;
 
-	// Consumed only by the parts of setup and the export that apply. A type that the export reads is the type of a value
-	// of its own, which TypeScript infers: a declaration file writes the type of each value that the export reads, and
-	// only that. An alias of the return type of the template would make it write the template function, with every type
-	// that the template passes out, of which one that the declaration cannot name fails the declaration (#6503). A type
-	// that only setup reads stays such an alias, as TypeScript lists each value of the scope of the user's code in a
-	// completion. In JavaScript the value is read by its type there, as an alias of `generateTypeAlias` is; a value that
-	// the template passes out is such a value in any case.
-	const readByExport = getNamesReadByExport(options);
+	// Consumed only by the parts of setup and the export that apply. Each is the type of a value of its own, which
+	// TypeScript infers, and which `typeAliasRef` reads out of the template as it reads the type in it: a declaration
+	// file writes the type of each value that the export reads, and only that. An alias of the return type of the
+	// template would make it write the template function, with every type that the template passes out, of which one
+	// that the declaration cannot name fails the declaration (#6503).
+	// Where the types are aliases (`declaresTypeAliases`), the value has an alias of its type, and a type that only
+	// setup reads is such an alias of the return type and no value, as TypeScript lists each value of the scope of the
+	// user's code in a completion.
+	const aliases = options.typeAliases();
+	const readByExport = aliases ? getNamesReadByExport(options) : undefined;
 	const used = [names.template];
 	for (const name of exportedTypes) {
-		if (readByExport.has(name)) {
+		if (!readByExport || readByExport.has(name)) {
 			yield `const ${name} = ${names.template}().${name}${endOfLine}`;
-			if (isTsLang(scriptLang)) {
+			if (aliases) {
 				yield `type ${name} = typeof ${name}${endOfLine}`;
 			}
 		}
 		else {
-			yield* generateTypeAlias(name, scriptLang, function*() {
-				yield `ReturnType<typeof ${names.template}>['${name}']`;
-			});
+			yield `type ${name} = ReturnType<typeof ${names.template}>['${name}']${endOfLine}`;
 		}
 	}
 	if (exportedTypes.length) {
-		if (isTsLang(scriptLang)) {
-			used.push(asType(`[${exportedTypes.join(`, `)}]`, scriptLang));
-		}
-		else {
-			used.push(...exportedTypes);
-		}
+		used.push(...aliases ? [asType(`[${exportedTypes.join(`, `)}]`, scriptLang)] : exportedTypes);
 	}
 	for (const name of exportedValues) {
 		yield `const ${name} = ${names.template}().${name}${endOfLine}`;
@@ -179,7 +183,8 @@ export function* generateTemplate(
 }
 
 /**
- * The names in the code that the type of the export is made of: the link of the component, its slots, what it exposes,
+ * Where the types are aliases (`declaresTypeAliases`): the names in the code that the type of the export is made of:
+ * the link of the component, its slots, what it exposes,
  * its options, and the statements at module scope, which it may read. Its props, emits and type parameters are not of
  * them, as the template reads those.
  */
@@ -206,7 +211,8 @@ function getNamesReadByExport({ slots }: ScriptCodegenOptions): Set<string> {
  * template function, with the types that read it, where a declaration cannot name it, so that the declaration emitter
  * writes the element types themselves.
  */
-function* generateElementsType({ slots, scriptLang }: ScriptCodegenOptions): Generator<TsCode> {
+function* generateElementsType(options: ScriptCodegenOptions): Generator<TsCode> {
+	const { slots } = options;
 	const [elements] = slots.elements;
 	// the DOM map only when they read it, so that the generated code declares nothing that no code reads; the code of a
 	// plugin is placed in any case, as the code of each slot is
@@ -219,7 +225,7 @@ function* generateElementsType({ slots, scriptLang }: ScriptCodegenOptions): Gen
 	) {
 		return;
 	}
-	yield* generateTypeAlias(names.Elements, scriptLang, function*() {
+	yield* generateTypeAlias(names.Elements, options, function*() {
 		if (elements) {
 			yield* elements;
 		}
@@ -233,7 +239,7 @@ function* generateElementsType({ slots, scriptLang }: ScriptCodegenOptions): Gen
 function* generateEmitProps(options: ScriptCodegenOptions): Generator<TsCode> {
 	const emitTypes = getComponentEmits(options).functions;
 	if (emitTypes.length) {
-		yield* generateTypeAlias(names.EmitProps, options.scriptLang, function*() {
+		yield* generateTypeAlias(names.EmitProps, options, function*() {
 			yield `${names.EmitsToProps}<${names.NormalizeEmits}<`;
 			yield* intersectTypes(emitTypes);
 			yield `>>`;
@@ -305,7 +311,7 @@ function* generateTemplateCtx(
 
 	const propTypes = getComponentProps(options).templateTypes;
 	if (emitTypes.length) {
-		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
+		propTypes.push(typeAliasRef(names.EmitProps, options));
 	}
 	if (propTypes.length) {
 		exps.push(asType(`{ $props: ${propTypes.join(` & `)} }`, scriptLang));

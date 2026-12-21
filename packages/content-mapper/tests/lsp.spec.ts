@@ -794,8 +794,9 @@ test('a type completes few names of the generated code', async () => {
 	]);
 });
 
-// A type that an expression of the template writes is in the template function: of the generated code, it completes
-// what the scope of the user's code has and no type that the template function declares.
+// A type that an expression of the template writes is in the template function, which is in the scope of the generated
+// code: of the generated code, it completes what the scope of the user's code has (the alias of the type argument of
+// a macro, the alias of the export) and no type that the template function or that scope declares.
 test('a type in the template completes no name that the template function declares', async () => {
 	const completion: any = await server.request('textDocument/completion', {
 		textDocument: { uri: templateType.uri },
@@ -806,10 +807,8 @@ test('a type in the template completes no name that the template function declar
 	);
 	assert.ok(labels.includes('Partial'));
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
-		'__VLS_FallthroughTarget',
 		'__VLS_PrettifyGlobal',
 		'__VLS_Props',
-		'__VLS_Slots',
 		'__VLS_helpers',
 	]);
 });

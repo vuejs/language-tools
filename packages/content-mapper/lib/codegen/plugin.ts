@@ -17,7 +17,7 @@ import { getStartEnd } from '../typescript/nodes.js';
 import type { BlockRewrite, BlockSlice, BlockWriter, ScriptBlock } from './rewrite/blockRewrite.js';
 import type { ComponentExports } from './script/index.js';
 import type { TsCode, TsCodeData } from './tsCode.js';
-import { identifierRE } from './writers/index.js';
+import { identifierRE, type TypeWriterFile } from './writers/index.js';
 
 /**
  * A codegen plugin: the `codegen` export of a `plugins` entry's module. It runs for each snapshot of each file, with the
@@ -36,11 +36,10 @@ export interface VueCodegenContext extends VuePluginContext {
 	projectDirectory: string;
 }
 
-export interface VueCodegenFile {
+export interface VueCodegenFile extends TypeWriterFile {
 	/** The TS 7.1 AST API that parsed the IR's script ASTs. */
 	ts: TypeScript;
 	fileName: string;
-	ir: IR;
 	/** Resolved options (with SFC comment options), script and script-setup ranges, template scope. */
 	analysis: ScriptAnalysis;
 	/**
@@ -127,8 +126,14 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	/** Statements in the template function, before the code of the template. */
 	templateBody?(): readonly VueCodegenSlotCode<Code>[];
 	/**
-	 * Type aliases at the end of the template, in its scope, which the template function returns to setup and the
-	 * export; each name is one that `file.name()` gave the plugin.
+	 * Types in the scope of the generated code, before the template function; each name is one that `file.name()` gave
+	 * the plugin, and the code of the plugin reads the type as `typeof <name>`.
+	 */
+	scopeTypes?(): readonly VueCodegenDeclaration<Code>[];
+	/**
+	 * Types at the end of the template, in its scope, which the template function returns to setup and the export;
+	 * each name is one that `file.name()` gave the plugin, and the code of the plugin reads the type as
+	 * `typeof <name>`, in the template and out of it.
 	 */
 	templateTypes?(): readonly VueCodegenDeclaration<Code>[];
 	/**
@@ -438,7 +443,7 @@ const textSlots = ['generic', 'componentSlots', 'fallthroughLink', 'fallthroughR
 
 /**
  * `filePlugin`, which `plugin` gave for a file of `ir`, whose slots throw when they give what is not valid for the
- * file, and whose names in `templateTypes` are of `names`.
+ * file, and whose names in `scopeTypes` and `templateTypes` are of `names`.
  */
 function checkFilePlugin(
 	plugin: string,
@@ -471,11 +476,14 @@ function checkFilePlugin(
 				return texts;
 			};
 		}
-		else if (key === 'templateTypes') {
+		else if (key === 'scopeTypes' || key === 'templateTypes') {
 			checked[key] = () =>
 				toArray<VueCodegenDeclaration>(plugin, key, read()).map(declaration => {
 					if (typeof declaration !== 'object' || declaration === null || !names.has(declaration.name)) {
-						throw invalid(plugin, 'a template type whose name `file.name()` did not give it');
+						throw invalid(
+							plugin,
+							`a ${key === 'scopeTypes' ? 'scope' : 'template'} type whose name \`file.name()\` did not give it`,
+						);
 					}
 					return { name: declaration.name, code: checkSlotCode(plugin, blocks, declaration.code) };
 				});

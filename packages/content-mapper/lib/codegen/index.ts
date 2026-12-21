@@ -25,7 +25,7 @@ import { getSelfMark } from './selfMark.js';
 import { createStylePlugin } from './style/index.js';
 import { generateTemplate } from './template/index.js';
 import type { TsPiece } from './tsCode.js';
-import { typeAliasRef } from './writers/index.js';
+import { declaresTypeAliases, typeAliasRef } from './writers/index.js';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
 export interface ServiceScript {
@@ -166,12 +166,13 @@ function useCodegen(
 	} = analysis;
 
 	const getTemplateVars = () => getGeneratedTemplate()?.vars;
+	const typeAliases = () => getTypeAliases();
 	const template: VueCodegenTemplate = {
 		instanceType(node) {
 			const instance = getTemplateVars()?.componentInstanceVars.get(node);
 			return instance && `typeof ${instance.hoistedVar ?? instance.instanceVar}`;
 		},
-		elementType: tag => `${typeAliasRef(names.Elements, getScriptLang(ir))}['${tag}']`,
+		elementType: tag => `${typeAliasRef(names.Elements, { ir, typeAliases })}['${tag}']`,
 		slotOutletTypes(node) {
 			const outlet = getTemplateVars()?.slotVars.get(node);
 			return outlet && {
@@ -238,6 +239,7 @@ function useCodegen(
 				ts,
 				fileName,
 				ir,
+				typeAliases,
 				analysis,
 				template,
 				name(hint) {
@@ -259,6 +261,10 @@ function useCodegen(
 		return filePlugins;
 	});
 	const slots = mergeSlots(getFilePlugins, ir);
+	const getIsGeneric = computed(() =>
+		!!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getResolvedOptions())
+	);
+	const getTypeAliases = computed(() => declaresTypeAliases(ir, getIsGeneric()));
 
 	const getMark = computed(() => getSelfMark(identity));
 
@@ -286,7 +292,7 @@ function useCodegen(
 			unlistedOptionDirectives: getOptionDirectives().unlisted,
 			dotValueBindings: getDotValueBindings(),
 			inheritAttrs: getInheritAttrs(),
-			isGeneric: !!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getResolvedOptions()),
+			isGeneric: getIsGeneric(),
 			templateScope: getTemplateScope(),
 			slots: {
 				elementEnd: slots.elementEnd(),
@@ -314,6 +320,7 @@ function useCodegen(
 		return generateScript({
 			vueCompilerOptions: getResolvedOptions(),
 			ir,
+			typeAliases,
 			fileName,
 			script: ir.script,
 			scriptSetup: ir.scriptSetup,
@@ -344,6 +351,7 @@ function useCodegen(
 				exports: slots.exports(),
 				templateContext: slots.templateContext(),
 				templateBody: slots.templateBody(),
+				scopeTypes: slots.scopeTypes(),
 				templateTypes: slots.templateTypes(),
 				templateDollars: slots.templateDollars(),
 				componentOptions: slots.componentOptions(),

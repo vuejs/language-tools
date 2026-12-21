@@ -14,10 +14,10 @@ import {
 	asType,
 	endOfLine,
 	generateLocalTypeAlias,
-	generateTypeAlias,
 	isTsLang,
 	newLine,
 	typeAliasRef,
+	type TypeWriterFile,
 } from '../writers/index.js';
 import { type ComponentSlots, isVaporComponent } from './component.js';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context.js';
@@ -35,9 +35,8 @@ import {
 } from './scriptSetup.js';
 import { generateTemplate, getAssetsOptions, type TemplateFunctionSlots } from './template.js';
 
-export interface ScriptCodegenOptions {
+export interface ScriptCodegenOptions extends TypeWriterFile {
 	vueCompilerOptions: VueCompilerOptions;
-	ir: IR;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;
 	/** The file is Vapor: by `vapor` on a block or by the `vapor` option, as Vue's compiler decides it. */
@@ -504,11 +503,11 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 	const parts = getExportParts(options);
 	yield `return (() => {${newLine}`;
 	if (link.length) {
-		yield* generateLocalTypeAlias(names.Fallthrough, scriptLang, function*() {
+		yield* generateLocalTypeAlias(names.Fallthrough, options, function*() {
 			yield `{ ${link.join(`; `)} }`;
 		});
 	}
-	const linkRef = typeAliasRef(names.Fallthrough, scriptLang);
+	const linkRef = typeAliasRef(names.Fallthrough, options);
 	if (parts) {
 		members.push(member(`parts`, parts.type({ component, link: linkRef, slots: optionsSlots?.type })));
 	}
@@ -521,16 +520,16 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 	if (optionsSlots && !optionsSlots.ownCodeReads) {
 		members.push(`slots: ${optionsSlots.type}`);
 	}
-	for (const { name } of options.slots.templateTypes) {
-		members.push(`${name}: ${typeAliasRef(name, scriptLang)}`);
+	for (const { name } of [...options.slots.scopeTypes, ...options.slots.templateTypes]) {
+		members.push(`${name}: ${typeAliasRef(name, options)}`);
 	}
 	if (options.dollarVars.size) {
 		members.push(`${names.dollars}: typeof ${names.dollars}`);
 	}
-	yield* generateLocalTypeAlias(names.Result, scriptLang, function*() {
+	yield* generateLocalTypeAlias(names.Result, options, function*() {
 		yield `{ ${members.join(`; `)} }`;
 	});
-	yield `return ${asType(typeAliasRef(names.Result, scriptLang), scriptLang)}${endOfLine}`;
+	yield `return ${asType(typeAliasRef(names.Result, options), scriptLang)}${endOfLine}`;
 	yield `})()${endOfLine}`;
 }
 
@@ -563,10 +562,7 @@ function* generateGenericComponent(
 		members.length ? ` & { ${members.join(`; `)} }` : ``
 	}`;
 	// one type for the export and for a tag with the name of the file, by which the language server knows such a tag
-	const exportExpression = asType(
-		selfMark === undefined ? componentType : typeAliasRef(names.Exported, options.scriptLang),
-		options.scriptLang,
-	);
+	const exportExpression = asType(selfMark === undefined ? componentType : names.Exported, options.scriptLang);
 	const copies = createScriptSetupCopies(options, rewrites.scriptSetup!, scriptSetup, scriptSetupRanges, false);
 	yield* copies.generateImports();
 
@@ -614,9 +610,7 @@ function* generateGenericComponent(
 
 	yield* generateNamedExports(options, exportExpression);
 	if (selfMark !== undefined) {
-		yield* generateTypeAlias(names.Exported, options.scriptLang, function*() {
-			yield componentType;
-		});
+		yield `type ${names.Exported} = ${componentType}${endOfLine}`;
 	}
 	yield* ctx.localTypes.generate();
 	yield* generateDeclarations(options);

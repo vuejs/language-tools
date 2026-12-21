@@ -413,7 +413,8 @@ exports.codegen = ({ ts, ir }) => {
 |---|---|---|
 | `templateContext` | Object types spread into the template context, after the component instance and before its props and emits | the setup scope of a script setup component, else the module scope |
 | `templateBody` | Statements in the template function, before the code of the template | the setup scope of a script setup component, else the module scope |
-| `templateTypes` | `{ name, code }`: type aliases at the end of the template, each by a name that `file.name()` gave the plugin, which the setup scope and the module scope read too | the scope of the template |
+| `scopeTypes` | `{ name, code }`: types in the scope of the generated code, before the template function, each by a name that `file.name()` gave the plugin. The code of the plugin reads one as `typeof <name>` (in a generic component of TypeScript: as `<name>`, a type alias), in the slots of the setup scope, of the template and of the component | the setup scope of a script setup component, else the module scope |
+| `templateTypes` | `{ name, code }`: types at the end of the template, each by a name that `file.name()` gave the plugin. The code of the plugin reads one as `typeof <name>` (in a generic component of TypeScript: as `<name>`, a type alias), in the slots of the setup scope, of the template and of the component | the scope of the template |
 | `templateDollars` | Object types intersected into the `$` names that the template reads (`$slots`, `$attrs`, `$refs`, `$el`) | the scope of the template |
 | `elementEnd` | A map of elements of the template to code after their props, before their children | the scope of the template at the element |
 | `setupBody` | `<script setup>` only: statements in the setup function, after the user's code | the setup scope |
@@ -434,8 +435,8 @@ Slots combine in `plugins` order, after the code of the built-in plugins. Arrays
 element in `elementEnd` and `exports.names` are concatenated, and names are de-duplicated. For
 `elements`, `exports.default` and `exports.docComment`, the first plugin that sets one wins; one
 plugin at most gives `declaredSlots`. Slots
-that are not valid, such as a doc comment out of its block or a template type that `file.name()` did
-not name, throw.
+that are not valid, such as a doc comment out of its block or a scope type or template type that
+`file.name()` did not name, throw.
 
 `rewrite(writers)` runs after the `rewrite` of the plugins before it. `writers.script` and
 `writers.scriptSetup` are the writers of the plugin for the file's script blocks (`undefined` without

@@ -12,7 +12,8 @@ import { generatePropertyKey } from '../writers/stringLiteralKey.js';
  * The types of the template refs: their type at the end of the template, which the component exposes as `$refs`, and
  * the types of `useTemplateRef()`.
  */
-export function createRefsPlugin({ ir, analysis, template, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+	const { ir, analysis, template, name } = file;
 	const TemplateRefs = name('TemplateRefs');
 	const getTemplateRefs = computed(() => {
 		const { templateRefs } = analysis.getTemplateScope();
@@ -70,18 +71,18 @@ export function createRefsPlugin({ ir, analysis, template, name }: VueCodegenFil
 		},
 		templateDollars: () =>
 			analysis.getTemplateScope().dollarVars.has('$refs')
-				? [[`{ $refs: ${hasTemplateRefs() ? typeAliasRef(TemplateRefs, getScriptLang(ir)) : `{}`} }`]]
+				? [[`{ $refs: ${hasTemplateRefs() ? typeAliasRef(TemplateRefs, file) : `{}`} }`]]
 				: [],
 		componentOptions: () => {
 			const { target, inferComponentDollarRefs } = analysis.getResolvedOptions();
 			const scriptLang = getScriptLang(ir);
 			return target >= 3.5 && inferComponentDollarRefs && hasTemplateRefs()
-				? [`__typeRefs: ${asType(typeAliasRef(TemplateRefs, scriptLang), scriptLang)}`]
+				? [`__typeRefs: ${asType(typeAliasRef(TemplateRefs, file), scriptLang)}`]
 				: [];
 		},
 		exposedInstanceTypes: () =>
 			analysis.getResolvedOptions().inferComponentDollarRefs && hasTemplateRefs()
-				? [`{ $refs: ${typeAliasRef(TemplateRefs, getScriptLang(ir))}; }`]
+				? [`{ $refs: ${typeAliasRef(TemplateRefs, file)}; }`]
 				: [],
 		rewrite({ scriptSetup }) {
 			const scriptSetupRanges = analysis.getScriptSetupRanges();

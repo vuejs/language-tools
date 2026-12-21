@@ -12,7 +12,8 @@ import { endOfLine, generateTypeAlias, generateTypedVar, isTsLang, newLine, type
 type DefineModel = ScriptSetupRanges['defineModel'][number];
 
 /** The props and the emits of the models that `defineModel` declares, and the defaults of their props. */
-export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+	const { ir, analysis, name } = file;
 	const defaultModels = name('defaultModels');
 	const ModelProps = name('ModelProps');
 	const ModelEmit = name('ModelEmit');
@@ -43,7 +44,7 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 				return [];
 			}
 			return [{
-				type: typeAliasRef(ModelProps, getScriptLang(ir)),
+				type: typeAliasRef(ModelProps, file),
 				defaults: defineModels.some(model => model.defaultValue || model.defaultMethod)
 					? `typeof ${defaultModels}`
 					: undefined,
@@ -53,7 +54,7 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			if (!getDefineModels().length) {
 				return [];
 			}
-			return [{ type: typeAliasRef(ModelEmit, getScriptLang(ir)), emit: `typeof ${modelEmit}` }];
+			return [{ type: typeAliasRef(ModelEmit, file), emit: `typeof ${modelEmit}` }];
 		},
 	};
 
@@ -105,7 +106,7 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			yield `void ${defaultModels}${endOfLine}`;
 		}
 
-		yield* generateTypeAlias(ModelProps, scriptLang, function*() {
+		yield* generateTypeAlias(ModelProps, file, function*() {
 			yield `{${newLine}`;
 			for (const codes of propCodes) {
 				yield* codes;
@@ -113,7 +114,7 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			yield `}`;
 		});
 
-		yield* generateTypeAlias(ModelEmit, scriptLang, function*() {
+		yield* generateTypeAlias(ModelEmit, file, function*() {
 			yield `{${newLine}`;
 			for (const codes of emitCodes) {
 				yield* codes;
@@ -123,7 +124,7 @@ export function createModelPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 
 		// avoid `defineModel<...>()` to prevent JS AST issues
 		yield* generateTypedVar('let', modelEmit, scriptLang, function*() {
-			yield `${names.ShortEmits}<${typeAliasRef(ModelEmit, scriptLang)}>`;
+			yield `${names.ShortEmits}<${typeAliasRef(ModelEmit, file)}>`;
 		});
 	}
 }
