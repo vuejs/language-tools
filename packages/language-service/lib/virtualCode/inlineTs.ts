@@ -19,7 +19,7 @@ const formatBrackets = {
 	params: ['(', ') => {};'] as [string, string],
 	// fix https://github.com/vuejs/language-tools/issues/1210
 	// fix https://github.com/vuejs/language-tools/issues/2305
-	curly: ['0 +', '+ 0;'] as [string, string],
+	curly: ['0 ?', ': 0;'] as [string, string],
 	event: ['() => ', ';'] as [string, string],
 	// an arrow function before a statement is a syntax error, in which the formatter can insert a semicolon (`interface I; {`);
 	// the comment keeps the indent of the first line out of the source
@@ -186,41 +186,16 @@ function parse(ts: TypeScript, ir: IR) {
 			const firstLineEmpty = lines[0]!.trim() === '';
 			const lastLineEmpty = lines[lines.length - 1]!.trim() === '';
 
-			if (content.includes('=>')) { // arrow function
-				if (lines.length <= 1 || (!firstLineEmpty && !lastLineEmpty)) {
-					addFormatCodes(
-						content,
-						start,
-						formatBrackets.normal,
-					);
-				}
-				else {
-					addFormatCodes(
-						content,
-						start,
-						['(', ');'],
-					);
-				}
-			}
-			else {
-				if (lines.length <= 1 || (!firstLineEmpty && !lastLineEmpty)) {
-					addFormatCodes(
-						content,
-						start,
-						formatBrackets.curly,
-					);
-				}
-				else {
-					addFormatCodes(
-						content,
-						start,
-						[
-							firstLineEmpty ? '(' : '(0 +',
-							lastLineEmpty ? ');' : '+ 0);',
-						],
-					);
-				}
-			}
+			addFormatCodes(
+				content,
+				start,
+				lines.length <= 1 || (!firstLineEmpty && !lastLineEmpty)
+					? formatBrackets.curly
+					: [
+						firstLineEmpty ? '(' : '(0,',
+						lastLineEmpty ? ');' : '+ 0);',
+					],
+			);
 		}
 	}
 
