@@ -1,7 +1,7 @@
 {
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
-		// TS2883 where `@vue/shared` is no dependency of the project, TS7056 from the second level on for props of a union
+		// TS2883 where `@vue/shared` is no dependency of the project
 		"declaration": false
 	},
 	"include": ["**/*"]

@@ -7,6 +7,10 @@ import interface3 from './interface-3.vue';
 import passesOn2 from './passes-on-2.vue';
 import passesOn3 from './passes-on-3.vue';
 import propsOf3 from './props-of-3.vue';
+import record from './record.vue';
+import restOfObject from './rest-of-object.vue';
+import union1 from './union-1.vue';
+import union3 from './union-3.vue';
 </script>
 
 <template>
@@ -46,4 +50,16 @@ import propsOf3 from './props-of-3.vue';
 	<forgets3 item="a" :bar="1" />
 	<!-- @vue-expect-error -->
 	<passesOn3 item="a" :bar="1" />
+
+	<!-- what they bind has `bar`, which is not asked of their user -->
+	<restOfObject :data="{ bar: 'x', own: 'x' }" />
+	<record :data="{ bar: 'x' }" />
+	<union1 item="a" bar="x" b="x" id="x" />
+	<!-- @vue-expect-error -->
+	<union1 item="a" bar="x" b="x" :id="{}" />
+	<union3 item="a" bar="x" a="x" id="x" />
+	<!-- @vue-expect-error -->
+	<union3 item="a" a="x" />
+	<!-- @vue-expect-error -->
+	<union3 item="a" bar="x" a="x" :id="{}" />
 </template>

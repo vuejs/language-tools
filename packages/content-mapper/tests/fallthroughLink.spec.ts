@@ -13,8 +13,9 @@ import { generate, normalizeCompilerOutput, repositoryRoot, runTsc } from './uti
 // generated code writes one that names a receiver, and no target of the link is `any`, at any level.
 const corpusRoot = path.join(repositoryRoot, 'test-workspace/tsc');
 // not `never`, which a component that nothing receives the attributes of writes: it has no target; and not the
-// lookup types of a generic component, which read the link (`infer`, `unknown`)
-const linkRE = /\b__VLS_(?:fallthrough|ft): (?!never\b|infer\b|unknown\b)/;
+// lookup types of a generic component, which read the link (`infer`, `unknown`), nor what its call passes out, which
+// has the link that its setup function gives (`S<T>['__VLS_ft']`)
+const linkRE = /\b__VLS_(?:fallthrough|ft): (?!never\b|infer\b|unknown\b|\w+(?:<[^\n]*>)?\['__VLS_ft'\])/;
 
 /**
  * Components whose root is a tag that names nothing (which is reported there), `<component>` without `is`, or an

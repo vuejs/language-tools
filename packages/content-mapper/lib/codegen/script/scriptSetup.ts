@@ -285,6 +285,11 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 			? [`__VLS_W extends string = never`, `__VLS_F = {}`, `__VLS_X = ${lookup}, __VLS_W, __VLS_F>`]
 			: [],
 	];
+	const levelMembers = [
+		`props: ${setup}['props']`,
+		`__VLS_ft: ${setup}['__VLS_ft']`,
+		...options.markLink ? [`__VLS_ftOf: '${options.selfMark}'`] : [],
+	];
 	const signature = `${list.length ? `<${list.join(`, `)}>` : ``}(${newLine}`
 		+ `	props: ${setup}['props']${written ? ` & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never)` : ``},${newLine}`
 		// each slot optional, as Vue passes them: Vue's `Component` takes a function whose context parameter accepts its
@@ -300,8 +305,8 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 		// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
 		// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
 		+ `) => import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${names.PrettifyGlobal}<${setup}>${
-			written ? ` & { props?: __VLS_X }` : ``
-		} }`;
+			// beside it, the part of the context that a component with this one as its root passes out (`__VLS_FtTarget`)
+			written ? ` & { props?: __VLS_X }; __VLS_ftLevel: { ${levelMembers.join(`; `)} }` : ``} }`;
 
 	const members = [
 		// it looks the written names up in its own signature, and takes them as an argument; what it needs from its

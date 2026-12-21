@@ -265,6 +265,10 @@ declare namespace __VLS_PrettifyGlobal {
             __ctx?: __VLS_PrettifyGlobal<S<T>> & {
                 props?: __VLS_X;
             };
+            __VLS_ftLevel: {
+                props: S<T>['props'];
+                __VLS_ft: S<T>['__VLS_ft'];
+            };
         }) & {
             readonly __fallthroughAttributes?: true;
             __VLS_ftSetup: typeof __VLS_handle;
@@ -365,6 +369,10 @@ declare namespace __VLS_PrettifyGlobal {
         }, exposed?: S<T>['expose'], setup?: Promise<S<T>>, written?: __VLS_W, forms?: __VLS_F) => import('vue').VNode & {
             __ctx?: __VLS_PrettifyGlobal<S<T>> & {
                 props?: __VLS_X;
+            };
+            __VLS_ftLevel: {
+                props: S<T>['props'];
+                __VLS_ft: S<T>['__VLS_ft'];
             };
         }) & {
             readonly __fallthroughAttributes?: true;
@@ -590,6 +598,10 @@ declare namespace __VLS_PrettifyGlobal {
         }, exposed?: S<Row>['expose'], setup?: Promise<S<Row>>, written?: __VLS_W, forms?: __VLS_F) => import('vue').VNode & {
             __ctx?: __VLS_PrettifyGlobal<S<Row>> & {
                 props?: __VLS_X;
+            };
+            __VLS_ftLevel: {
+                props: S<Row>['props'];
+                __VLS_ft: S<Row>['__VLS_ft'];
             };
         }) & {
             readonly __fallthroughAttributes?: true;
@@ -2383,6 +2395,10 @@ declare namespace __VLS_PrettifyGlobal {
         }, exposed?: S<T>['expose'], setup?: Promise<S<T>>, written?: __VLS_W, forms?: __VLS_F) => import('vue').VNode & {
             __ctx?: __VLS_PrettifyGlobal<S<T>> & {
                 props?: __VLS_X;
+            };
+            __VLS_ftLevel: {
+                props: S<T>['props'];
+                __VLS_ft: S<T>['__VLS_ft'];
             };
         }) & {
             readonly __fallthroughAttributes?: true;

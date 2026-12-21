@@ -103,7 +103,18 @@ test('generic wrappers through their declarations', () => {
 			},
 		});
 		assert.strictEqual(compile(libraryConfig, '--runExternalCode'), '');
+		// the names that these bind depend on a type parameter for TypeScript: they stay a type over the props, which is
+		// written once and not again at the level above
+		const unresolved = ['rest-of-object.d.vue.ts', 'union-1.d.vue.ts', 'union-2.d.vue.ts', 'union-3.d.vue.ts'];
 		for (const file of fs.readdirSync(packageDirectory)) {
+			if (unresolved.includes(file)) {
+				assert.strictEqual(
+					fs.readFileSync(path.join(packageDirectory, file), 'utf8').match(/__VLS_ftReq: \(/g)?.length,
+					1,
+					file,
+				);
+				continue;
+			}
 			assert.doesNotMatch(
 				fs.readFileSync(path.join(packageDirectory, file), 'utf8'),
 				/__VLS_ftReq: \((?!\[(?:never|"[\w-]+"(?: \| "[\w-]+")*)\]\)\[0\];)/,

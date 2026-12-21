@@ -343,8 +343,12 @@ declare global {
 		// - several possible components (`<component :is>` of a union): each by itself, with its own props; a call of
 		//   the union has one result for all of them, which pairs with none;
 		// - one constructor: the props of its call;
-		// - a function whose call returns a context (a generic component): the result of its call as it is. Reduced to
-		//   its props it would be evaluated again for every instantiation of a generic component that falls through to it;
+		// - a function whose call returns a context (a generic component): what the component says a lookup reads of that
+		//   call (`__VLS_ftLevel`), or, where a published one does not say it, the result of the call as it is. Reduced to
+		//   its props here, it would be evaluated again for every instantiation of a generic component that falls through
+		//   to it. The result itself also has what the call looked up for the names that this component binds: a
+		//   declaration file wrote that out at each level, with the levels below it (TS7056 at the second one, where
+		//   TypeScript leaves those names unresolved);
 		// - any other function (a functional component, whose call returns `any` or what it renders): its props, and
 		//   any attribute besides them, as nothing says where its attributes go, unless it declares them. Members of a
 		//   union that are assignable to each other are no union to `__VLS_IsUnion`: their call returns `any`, and each
@@ -356,8 +360,9 @@ declare global {
 			: C extends new(...args: any) => any
 				? V extends { __ctx?: { props?: infer P } } ? ((props: NonNullable<P>) => void) & __VLS_FtLink<C> : never
 			: 0 extends 1 & V ? __VLS_FtFunction<C>
-			: [V] extends [{ __ctx?: any }]
-				? V & ([C] extends [{ __VLS_ft: infer F }] ? { __ctx?: { __VLS_ft: F } } : __VLS_FtOpen<C>)
+			: [V] extends [{ __ctx?: any }] ?
+					& (V extends { __VLS_ftLevel: infer L } ? { __ctx?: L } : V)
+					& ([C] extends [{ __VLS_ft: infer F }] ? { __ctx?: { __VLS_ft: F } } : __VLS_FtOpen<C>)
 			: __VLS_FtFunction<C>;
 		// What a component needs from whoever renders it and the tag does not write (`G`), as names: the props it
 		// requires, and besides them the names its own root needs (`__VLS_ftReq`). A component that renders it as what
