@@ -52,6 +52,7 @@ export function getComponentProps(
 			language,
 			serviceScript,
 			sourceScript,
+			sourceScript,
 			ir.template.startTagEnd + position - (
 				// <Comp :foo-| /> -> { "foo"|: ... }
 				ir.template.content[position - 1] === '-' ? 1 : 0
@@ -62,6 +63,7 @@ export function getComponentProps(
 	position2 ??= toGeneratedOffset(
 		language,
 		serviceScript,
+		sourceScript,
 		sourceScript,
 		ir.template.startTagEnd + node.loc.start.offset,
 		(data: VueCodeInformation) => !!data.__propsCompletion,

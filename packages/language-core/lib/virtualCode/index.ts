@@ -3,114 +3,156 @@ import type { SFCParseResult } from '@vue/compiler-sfc';
 import { computed, signal } from 'alien-signals';
 import type * as ts from 'typescript';
 import { codeFeatures } from '../codegen/codeFeatures';
+import { tsCodegen } from '../plugins/vue-tsx';
 import type { IR, VueCompilerOptions, VueLanguagePluginReturn } from '../types';
 import { useEmbeddedCodes } from './embeddedCodes';
 import { useIR } from './ir';
 
+/**
+ * A version of a file, which never changes. A later version that is given this one as `old` takes over the cells it was
+ * computed with, so that only what the edit changed is computed again; a second one starts with cells of its own.
+ */
 export class VueVirtualCode implements VirtualCode {
 	readonly id = 'main';
+	readonly vueSfc: SFCParseResult | undefined;
+	readonly ir: IR;
+	readonly embeddedCodes: VirtualCode[];
+	readonly mappings: CodeMapping[];
+	private cells: Cells | undefined;
 
-	private _snapshot: {
-		(): ts.IScriptSnapshot;
-		(newSnapshot: ts.IScriptSnapshot): void;
-	};
-	private _parsedSfcResult: () => ReturnType<typeof this.parseSfc>;
-	private _ir: IR;
-	private _embeddedCodes: () => VirtualCode[];
-	private _mappings: () => CodeMapping[];
-
-	get snapshot() {
-		return this._snapshot();
-	}
-	get vueSfc() {
-		return this._parsedSfcResult()?.result;
-	}
-	get ir() {
-		return this._ir;
-	}
 	/** @deprecated use `ir` instead */
 	get sfc() {
-		return this._ir;
-	}
-	get embeddedCodes() {
-		return this._embeddedCodes();
-	}
-	get mappings() {
-		return this._mappings();
+		return this.ir;
 	}
 
 	constructor(
-		public fileName: string,
-		public languageId: string,
-		public initSnapshot: ts.IScriptSnapshot,
-		public vueCompilerOptions: VueCompilerOptions,
-		plugins: VueLanguagePluginReturn[],
+		readonly fileName: string,
+		readonly languageId: string,
+		readonly snapshot: ts.IScriptSnapshot,
+		readonly vueCompilerOptions: VueCompilerOptions,
+		private readonly plugins: VueLanguagePluginReturn[],
 		ts: typeof import('typescript'),
+		old?: VueVirtualCode,
 	) {
-		this._snapshot = signal(initSnapshot);
-		this._parsedSfcResult = computed(lastResult => this.parseSfc(plugins, lastResult));
-		this._ir = useIR(
-			ts,
-			plugins,
-			fileName,
-			this._snapshot,
-			() => this._parsedSfcResult()?.result,
-		);
-		this._embeddedCodes = useEmbeddedCodes(plugins, fileName, this._ir);
-		this._mappings = computed(() => {
-			return [{
-				sourceOffsets: [0],
-				generatedOffsets: [0],
-				lengths: [this._snapshot().getLength()],
-				data: codeFeatures.full,
-			}];
-		});
+		let cells: Cells | undefined;
+		if (old?.cells && old.plugins === plugins && old.fileName === fileName && old.languageId === languageId) {
+			cells = old.cells;
+			old.cells = undefined;
+			cells.setSnapshot(snapshot);
+		}
+		else {
+			cells = createCells(fileName, languageId, snapshot, plugins, ts);
+		}
+		this.embeddedCodes = cells.getEmbeddedCodes();
+		this.vueSfc = cells.getSfc();
+		this.ir = toPlainIR(cells.ir);
+		const codegen = tsCodegen.get(cells.ir);
+		if (codegen) {
+			tsCodegen.set(this.ir, toPlainCodegen(codegen));
+		}
+		this.mappings = [{
+			sourceOffsets: [0],
+			generatedOffsets: [0],
+			lengths: [snapshot.getLength()],
+			data: codeFeatures.full,
+		}];
+		this.cells = cells;
 	}
+}
 
-	update(newSnapshot: ts.IScriptSnapshot) {
-		this._snapshot(newSnapshot);
-	}
+type Cells = ReturnType<typeof createCells>;
 
-	private parseSfc(
-		plugins: VueLanguagePluginReturn[],
-		lastResult?: {
-			snapshot: ts.IScriptSnapshot;
-			result: SFCParseResult;
-			plugin: VueLanguagePluginReturn;
-		},
-	) {
-		const snapshot = this.snapshot;
+function createCells(
+	fileName: string,
+	languageId: string,
+	initSnapshot: ts.IScriptSnapshot,
+	plugins: VueLanguagePluginReturn[],
+	ts: typeof import('typescript'),
+) {
+	const getSnapshot = signal(initSnapshot);
+	const getParsed = computed<ReturnType<typeof parseSfc>>(last =>
+		parseSfc(fileName, languageId, getSnapshot(), plugins, last)
+	);
+	const getSfc = () => getParsed()?.result;
+	const ir = useIR(ts, plugins, fileName, getSnapshot, getSfc);
+	return {
+		setSnapshot: (snapshot: ts.IScriptSnapshot) => getSnapshot(snapshot),
+		getSfc,
+		ir,
+		getEmbeddedCodes: useEmbeddedCodes(plugins, fileName, ir),
+	};
+}
 
-		if (lastResult?.plugin.updateSFC && !lastResult.result.errors.length) {
-			const change = snapshot.getChangeRange(lastResult.snapshot);
-			if (change) {
-				const newSfc = lastResult.plugin.updateSFC(lastResult.result, {
-					start: change.span.start,
-					end: change.span.start + change.span.length,
-					newText: snapshot.getText(change.span.start, change.span.start + change.newLength),
-				});
-				if (newSfc) {
-					// force dirty
-					newSfc.descriptor = JSON.parse(JSON.stringify(newSfc.descriptor));
-					return {
-						snapshot,
-						plugin: lastResult.plugin,
-						result: newSfc,
-					};
-				}
+function toPlainIR(ir: IR): IR {
+	return {
+		content: ir.content,
+		comments: ir.comments,
+		vapor: ir.vapor,
+		template: ir.template && { ...ir.template },
+		script: ir.script && { ...ir.script },
+		scriptSetup: ir.scriptSetup && { ...ir.scriptSetup },
+		styles: [...ir.styles].map(style => ({ ...style })),
+		customBlocks: [...ir.customBlocks].map(block => ({ ...block })),
+	};
+}
+
+function toPlainCodegen<T extends Record<string, () => unknown>>(codegen: T): T {
+	return Object.fromEntries(
+		Object.entries(codegen).map(([name, get]) => {
+			try {
+				const value = get();
+				return [name, () => value];
+			}
+			catch (error) {
+				return [name, () => {
+					throw error;
+				}];
+			}
+		}),
+	) as T;
+}
+
+function parseSfc(
+	fileName: string,
+	languageId: string,
+	snapshot: ts.IScriptSnapshot,
+	plugins: VueLanguagePluginReturn[],
+	last: { snapshot: ts.IScriptSnapshot; result: SFCParseResult; plugin: VueLanguagePluginReturn } | undefined,
+) {
+	const text = snapshot.getText(0, snapshot.getLength());
+	if (last?.plugin.updateSFC && !last.result.errors.length) {
+		const change = snapshot.getChangeRange(last.snapshot);
+		if (change) {
+			// `updateSFC` changes the result it is given, which the last version still has
+			const descriptor = { ...clone(last.result.descriptor), source: text };
+			const result = last.plugin.updateSFC({ descriptor, errors: [] }, {
+				start: change.span.start,
+				end: change.span.start + change.span.length,
+				newText: text.slice(change.span.start, change.span.start + change.newLength),
+			});
+			if (result) {
+				return { snapshot, plugin: last.plugin, result };
 			}
 		}
-
-		for (const plugin of plugins) {
-			const sfc = plugin.parseSFC2?.(this.fileName, this.languageId, snapshot.getText(0, snapshot.getLength()))
-				?? plugin.parseSFC?.(this.fileName, snapshot.getText(0, snapshot.getLength()));
-			if (sfc) {
-				return {
-					snapshot,
-					plugin,
-					result: sfc,
-				};
-			}
+	}
+	for (const plugin of plugins) {
+		const result = plugin.parseSFC2?.(fileName, languageId, text) ?? plugin.parseSFC?.(fileName, text);
+		if (result) {
+			return { snapshot, plugin, result };
 		}
 	}
+}
+
+function clone<T>(value: T): T {
+	if (Array.isArray(value)) {
+		return value.map(clone) as T;
+	}
+	if (typeof value === 'object' && value) {
+		const result: Record<string, unknown> = {};
+		for (const key in value) {
+			result[key] = clone(value[key]);
+		}
+		return result as T;
+	}
+	return value;
 }

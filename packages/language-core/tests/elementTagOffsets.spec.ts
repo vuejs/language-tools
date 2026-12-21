@@ -64,21 +64,3 @@ test('the end tag is found after content that the transforms reshape', () => {
 	assert.deepStrictEqual(getTagOffsets(`<div><p v-if="a"/><p v-else/></div>`, 'div'), [1, 31]);
 	assert.deepStrictEqual(getTagOffsets(`<div>a{{ b }}</div>`, 'div'), [1, 15]);
 });
-
-test('an edit that updates the template in place keeps the end tag', () => {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const before = `<template><div :a="x">{{ y }}</div></template>`;
-	language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(before), 'vue');
-	const ast = (language.scripts.get('/Comp.vue')!.generated!.root as any).ir.template.ast;
-	// `x` becomes `xyz`: only the locations after it move
-	const after = ts.ScriptSnapshot.fromString(`<template><div :a="xyz">{{ y }}</div></template>`);
-	after.getChangeRange = () => ({ span: { start: 20, length: 0 }, newLength: 2 });
-	const ir = (language.scripts.set('/Comp.vue', after, 'vue')!.generated!.root as any).ir.template;
-	assert.strictEqual(ir.ast, ast);
-	const [div] = [...forEachElementNode(ir.ast)];
-	assert.deepStrictEqual(getElementTagOffsets(div!, ir), [1, 23]);
-});

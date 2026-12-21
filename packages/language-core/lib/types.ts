@@ -141,6 +141,7 @@ export interface VueLanguagePluginReturn {
 	isValidFile?(fileName: string, languageId: string): boolean;
 	parseSFC?(fileName: string, content: string): SFCParseResult | undefined;
 	parseSFC2?(fileName: string, languageId: string, content: string): SFCParseResult | undefined;
+	/** May change `oldResult`, which is a copy. Returns what parsing the new text would, or nothing to have it parsed. */
 	updateSFC?(
 		oldResult: SFCParseResult,
 		textChange: { start: number; end: number; newText: string },
@@ -155,10 +156,6 @@ export interface VueLanguagePluginReturn {
 	compileSFCStyle?(lang: string, style: string):
 		| Pick<IRStyle, 'imports' | 'bindings' | 'classNames'>
 		| undefined;
-	updateSFCTemplate?(
-		oldResult: CompilerDOM.CodegenResult,
-		textChange: { start: number; end: number; newText: string },
-	): CompilerDOM.CodegenResult | undefined;
 	getEmbeddedCodes?(fileName: string, ir: IR): { id: string; lang: string }[];
 	resolveEmbeddedCode?(fileName: string, ir: IR, embeddedFile: VueEmbeddedCode): void;
 }

@@ -2,13 +2,11 @@ import type { LanguageServiceContext } from '@volar/language-service';
 import type { NodeTypes } from '@vue/compiler-dom';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, hyphenateTag, VueVirtualCode } from '@vue/language-core';
-import { computedSet } from '@vue/language-core/lib/utils/signals';
 import type { URI } from 'vscode-uri';
 
-const nameCasingGraphs = new WeakMap<VueVirtualCode, {
-	tag: () => Set<TagNameCasing>;
-	attr: () => Set<AttrNameCasing>;
-}>();
+// By template: the versions of a file have the same one until it is edited.
+const tagCasings = new WeakMap<CompilerDOM.RootNode, Set<TagNameCasing>>();
+const attrCasings = new WeakMap<CompilerDOM.RootNode, Set<AttrNameCasing>>();
 
 export const enum TagNameCasing {
 	Kebab,
@@ -34,7 +32,7 @@ export async function getTagNameCasing(context: LanguageServiceContext, uri: URI
 
 	const root = context.language.scripts.get(uri)?.generated?.root;
 	if (root instanceof VueVirtualCode) {
-		const detectedCasings = getNameCasingGraph(root).tag();
+		const detectedCasings = getCasings(root, tagCasings, detectTagCasing);
 		if (detectedCasings.size === 1) {
 			return detectedCasings.values().next().value!;
 		}
@@ -60,7 +58,7 @@ export async function getAttrNameCasing(context: LanguageServiceContext, uri: UR
 
 	const root = context.language.scripts.get(uri)?.generated?.root;
 	if (root instanceof VueVirtualCode) {
-		const detectedCasings = getNameCasingGraph(root).attr();
+		const detectedCasings = getCasings(root, attrCasings, detectAttrCasing);
 		if (detectedCasings.size === 1) {
 			return detectedCasings.values().next().value!;
 		}
@@ -72,26 +70,24 @@ export async function getAttrNameCasing(context: LanguageServiceContext, uri: UR
 	return AttrNameCasing.Camel;
 }
 
-function getNameCasingGraph(code: VueVirtualCode) {
-	let graph = nameCasingGraphs.get(code);
-	if (!graph) {
-		nameCasingGraphs.set(
-			code,
-			graph = {
-				tag: computedSet(() => detectTagCasing(code.ir.template?.ast)),
-				attr: computedSet(() => detectAttrCasing(code.ir.template?.ast)),
-			},
-		);
+function getCasings<T>(
+	{ ir }: VueVirtualCode,
+	cache: WeakMap<CompilerDOM.RootNode, Set<T>>,
+	detect: (ast: CompilerDOM.RootNode) => Set<T>,
+) {
+	const ast = ir.template?.ast;
+	if (!ast) {
+		return new Set<T>();
 	}
-	return graph;
+	let casings = cache.get(ast);
+	if (!casings) {
+		cache.set(ast, casings = detect(ast));
+	}
+	return casings;
 }
 
-function detectAttrCasing(ast: CompilerDOM.RootNode | undefined) {
+function detectAttrCasing(ast: CompilerDOM.RootNode) {
 	const result = new Set<AttrNameCasing>();
-	if (!ast) {
-		return result;
-	}
-
 	for (const node of forEachElementNode(ast)) {
 		for (const prop of node.props) {
 			let name: string;
@@ -119,12 +115,8 @@ function detectAttrCasing(ast: CompilerDOM.RootNode | undefined) {
 	return result;
 }
 
-function detectTagCasing(ast: CompilerDOM.RootNode | undefined) {
+function detectTagCasing(ast: CompilerDOM.RootNode) {
 	const result = new Set<TagNameCasing>();
-	if (!ast) {
-		return result;
-	}
-
 	for (const { tag, tagType } of forEachElementNode(ast)) {
 		if (
 			tagType === 0 satisfies CompilerDOM.ElementTypes.ELEMENT

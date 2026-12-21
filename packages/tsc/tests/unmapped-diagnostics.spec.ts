@@ -33,7 +33,7 @@ test('no unmapped diagnostics', () => {
 			&& diagnostic.start !== undefined
 			&& diagnostic.length !== undefined
 		) {
-			const [serviceScript] = utils.getServiceScript(language, diagnostic.file.fileName);
+			const [serviceScript, targetScript] = utils.getServiceScript(language, diagnostic.file.fileName);
 			if (serviceScript) {
 				let mapped = false;
 				for (
@@ -41,6 +41,7 @@ test('no unmapped diagnostics', () => {
 						undefined,
 						language,
 						serviceScript,
+						targetScript,
 						diagnostic.start,
 						diagnostic.start + diagnostic.length,
 						true,

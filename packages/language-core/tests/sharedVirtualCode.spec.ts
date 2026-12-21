@@ -1,83 +1,77 @@
+import { createLanguage } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import * as ts from 'typescript';
-import {
-	createVueLanguagePlugin,
-	getDefaultCompilerOptions,
-	type VueLanguagePlugin,
-	type VueVirtualCode,
-} from '../index.js';
+import { createVueLanguagePlugin, getDefaultCompilerOptions, type IR, type VueLanguagePlugin } from '../index.js';
 
 const snapshot = ts.ScriptSnapshot.fromString('<template><div /></template>\n');
+const asFileName = (id: string) => id;
 
-// The plugin of the language of one project. The plugins created with the same options share the virtual code of a
-// file between the languages of their projects.
-function createPlugin() {
-	const plugin = createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id);
-	return {
-		acquire: (id: string, languageId = 'vue') => plugin.createVirtualCode!(id, languageId, snapshot, {} as never)!,
-		dispose: (id: string, code: VueVirtualCode) => plugin.disposeVirtualCode!(id, code),
+// The projects of a process are given the same `asFileName`.
+test('generates a file once for the projects with the same options', () => {
+	const files: string[] = [];
+	const recorder: VueLanguagePlugin = () => ({
+		version: 2.2,
+		getEmbeddedCodes(fileName) {
+			files.push(fileName);
+			return [];
+		},
+	});
+	const [a, b, c] = [{}, {}, { strictTemplates: true }].map(options =>
+		createLanguage<string>(
+			[createVueLanguagePlugin(
+				ts,
+				{},
+				{ ...getDefaultCompilerOptions(), plugins: [recorder], ...options },
+				asFileName,
+			)],
+			new Map(),
+			() => {},
+		)
+	);
+	const { root } = a!.scripts.set('/a.vue', snapshot)!.generated!;
+	assert.strictEqual(b!.scripts.set('/a.vue', snapshot)!.generated!.root, root);
+	assert.deepStrictEqual(files, ['/a.vue']);
+
+	assert.notStrictEqual(c!.scripts.set('/a.vue', snapshot)!.generated!.root, root);
+	assert.deepStrictEqual(files, ['/a.vue', '/a.vue']);
+});
+
+// `vue-tsc` keeps the generated script of a file and its mappings, which must not refer to what they are generated from.
+test('the generated script does not keep the parsed file', async () => {
+	setFlagsFromString('--expose-gc');
+	const irs: WeakRef<IR>[] = [];
+	const recorder: VueLanguagePlugin = () => ({
+		version: 2.2,
+		getEmbeddedCodes(_fileName, ir) {
+			irs.push(new WeakRef(ir));
+			return [];
+		},
+	});
+	const plugin = createVueLanguagePlugin(
+		ts,
+		{},
+		{ ...getDefaultCompilerOptions(), plugins: [recorder] },
+		asFileName,
+	);
+	const generate = (text: string) => {
+		const root = plugin.createVirtualCode!('/a.vue', 'vue', ts.ScriptSnapshot.fromString(text), {} as never)!;
+		const { snapshot, mappings } = plugin.typescript!.getServiceScript(root)!.code;
+		return { snapshot, mappings };
 	};
-}
-
-// The language of a project built after another takes over the code of the files they share, instead of generating it
-// again, as long as a language uses it.
-test('keeps the virtual code of a file shared until no language uses it', () => {
-	const id = '/shared-virtual-code/shared.vue';
-	const [a, b, c, d] = [createPlugin(), createPlugin(), createPlugin(), createPlugin()];
-	const code = a.acquire(id);
-	assert.ok(b.acquire(id) === code, 'b shares the code of a');
-
-	a.dispose(id, code);
-	assert.ok(c.acquire(id) === code, 'c shares the code that b still uses');
-
-	b.dispose(id, code);
-	c.dispose(id, code);
-	assert.ok(d.acquire(id) !== code, 'd does not get the code that no language uses');
-});
-
-// A language may dispose a code that is not the shared code of its file: none is shared yet, or the shared one was
-// generated after the language disposed its own.
-test('does not count down the users of a shared code for a code that is not it', () => {
-	const id = '/shared-virtual-code/never-acquired.vue';
-	const [a, b, c] = [createPlugin(), createPlugin(), createPlugin()];
-	const old = a.acquire(id);
-	a.dispose(id, old);
-	a.dispose(id, old);
-	const code = b.acquire(id);
-	assert.ok(code !== old, 'b does not get the code that no language uses');
-
-	a.dispose(id, old);
-	assert.ok(c.acquire(id) === code, 'c shares the code that b still uses');
-});
-
-test('drops a shared code once the languages that use it dispose it, after a code that is not it was disposed', () => {
-	const id = '/shared-virtual-code/dropped.vue';
-	const [a, b, c, d] = [createPlugin(), createPlugin(), createPlugin(), createPlugin()];
-	const old = a.acquire(id);
-	a.dispose(id, old);
-	a.dispose(id, old);
-	const code = b.acquire(id);
-	assert.ok(c.acquire(id) === code, 'c shares the code of b');
-
-	b.dispose(id, code);
-	c.dispose(id, code);
-	assert.ok(d.acquire(id) !== code, 'd does not get the code that no language uses');
-});
-
-// The language of an open document changes in one project after the other.
-test('does not share the code of a file in another language', () => {
-	const id = '/shared-virtual-code/language.vue';
-	const [a, b] = [createPlugin(), createPlugin()];
-	const vue = a.acquire(id);
-	b.acquire(id);
-	a.dispose(id, vue);
-
-	const markdown = a.acquire(id, 'markdown');
-	assert.ok(markdown !== vue, 'a does not get the code that b has in the old language');
-	assert.strictEqual(markdown.languageId, 'markdown');
-	b.dispose(id, vue);
-	assert.ok(b.acquire(id, 'markdown') === markdown, 'b shares the code in the new language');
+	const script = generate(
+		`<script setup lang="ts">const a = 1;</script>\n<template><p :title="a">{{ a }}</p></template>\n`,
+	);
+	// the Vue compiler keeps the options of its last call, which hold what it was called for
+	generate('<template><p /></template>');
+	assert.strictEqual(irs.length, 2);
+	// a `WeakRef` keeps its target until the job that made it is over
+	await new Promise(resolve => setTimeout(resolve));
+	runInNewContext('gc')();
+	assert.strictEqual(irs[0]!.deref(), undefined);
+	assert.ok(script.mappings.length);
 });
 
 // What `vueCompilerOptions.plugins` of a tsconfig resolves to: the function its module exports, with its entry.

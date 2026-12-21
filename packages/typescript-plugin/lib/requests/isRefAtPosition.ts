@@ -18,7 +18,14 @@ export function isRefAtPosition(
 		return false;
 	}
 
-	const position2 = toGeneratedOffset(language, serviceScript, sourceScript, position, isCompletionEnabled);
+	const position2 = toGeneratedOffset(
+		language,
+		serviceScript,
+		sourceScript,
+		sourceScript,
+		position,
+		isCompletionEnabled,
+	);
 	if (!position2) {
 		return false;
 	}
