@@ -149,9 +149,8 @@ export function getInterpolationRanges(virtualCode: VueVirtualCode) {
 	const ranges: [number, number][] = [];
 	if (ir.template?.ast) {
 		for (const node of forEachInterpolationNode(ir.template.ast)) {
-			const [content, start] = parseInterpolationNode(node, ir.template.content);
-			const offset = ir.template.offset + start;
-			ranges.push([offset, offset + content.length]);
+			const [, start, end] = parseInterpolationNode(node, ir.template.content);
+			ranges.push([ir.template.offset + start, ir.template.offset + end]);
 		}
 	}
 	for (const style of ir.styles) {

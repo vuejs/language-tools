@@ -72,6 +72,7 @@ test('interpolation ranges cover every template interpolation and style v-bind()
 	}}
 	{{ baz
 	}}
+	{{ foo &lt; bar &amp;&amp; baz }}
 </template>
 
 <style>
@@ -87,6 +88,7 @@ test('interpolation ranges cover every template interpolation and style v-bind()
 		' () => foo ',
 		'\n\t\tbar\n\t',
 		' baz\n\t',
+		' foo &lt; bar &amp;&amp; baz ',
 		'color',
 	]);
 });

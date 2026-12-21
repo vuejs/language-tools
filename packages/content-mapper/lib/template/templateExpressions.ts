@@ -28,6 +28,7 @@ export function parseVForNode(node: CompilerDOM.ForNode) {
 	};
 }
 
+/** The code of an interpolation, and the range of the template it is read from. */
 export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, template: string) {
 	let start = node.content.loc.start.offset;
 	let end = node.content.loc.end.offset;
@@ -47,6 +48,7 @@ export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, temp
 		template.slice(start, loc.start.offset) + content
 		+ template.slice(Math.max(loc.start.offset, loc.end.offset), end),
 		start,
+		end,
 	] as const;
 }
 
