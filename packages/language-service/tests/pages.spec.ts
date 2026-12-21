@@ -122,5 +122,14 @@ for (
 				assert.strictEqual(selected.at(-1), source);
 			});
 		}
+		else {
+			test('a script that is not checked has a warning', async () => {
+				const uri = URI.parse('file:///scripts');
+				language.scripts.set(uri, stringToSnapshot('<script>a</script>\n<script>b</script>\n'), languageId);
+				const diagnostics = (await service.getDiagnostics(uri)).filter(({ code }) => code === 'unchecked-script');
+				assert.partialDeepStrictEqual(diagnostics, [{ severity: 2, range: { start: { line: 0 }, end: { line: 0 } } }]);
+				assert.strictEqual(diagnostics.length, 1);
+			});
+		}
 	});
 }

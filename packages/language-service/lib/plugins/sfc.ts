@@ -7,7 +7,7 @@ import type {
 	LanguageServicePlugin,
 	SymbolKind,
 } from '@volar/language-service';
-import type { IRBlock } from '@vue/content-mapper';
+import type { IR, IRBlock } from '@vue/content-mapper';
 import { create as createHtmlService } from 'volar-service-html';
 import * as html from 'vscode-html-languageservice';
 import { loadLanguageBlocks } from '../htmlData.js';
@@ -99,20 +99,21 @@ export function create(): LanguageServicePlugin {
 
 					const { ir } = info.root;
 					const originalResult = await htmlServiceInstance.provideDiagnostics?.(document, token);
-					const formatErrors = ir.errors.map((error): Diagnostic => ({
+					const toDiagnostic = (error: IR['errors'][number], severity: Diagnostic['severity']): Diagnostic => ({
 						range: {
 							start: document.positionAt(error.loc?.start.offset ?? 0),
 							end: document.positionAt(error.loc?.end.offset ?? 0),
 						},
-						severity: 1 satisfies typeof DiagnosticSeverity.Error,
+						severity,
 						code: error.code,
 						source: 'vue',
 						message: error.message,
-					}));
+					});
 
 					return [
 						...originalResult ?? [],
-						...formatErrors,
+						...ir.errors.map(error => toDiagnostic(error, 1 satisfies typeof DiagnosticSeverity.Error)),
+						...ir.warnings.map(error => toDiagnostic(error, 2 satisfies typeof DiagnosticSeverity.Warning)),
 					];
 				},
 

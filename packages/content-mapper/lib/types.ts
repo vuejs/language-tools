@@ -184,6 +184,8 @@ export interface VueFormatResult {
 	comments: string[];
 	/** Why the file is not read as written; the language service reports every one. */
 	errors: CompilerDOM.CompilerError[];
+	/** What is not read of a file that has no error; the language service reports every one. */
+	warnings?: CompilerDOM.CompilerError[];
 	template: VueFormatBlock | undefined;
 	script: VueFormatScript | undefined;
 	scriptSetup: VueFormatScriptSetup | undefined;
@@ -336,6 +338,8 @@ export interface IR {
 	comments: string[];
 	/** The `errors` of the format. */
 	errors: readonly CompilerDOM.CompilerError[];
+	/** The `warnings` of the format. */
+	warnings: readonly CompilerDOM.CompilerError[];
 	template: IRTemplate | undefined;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;

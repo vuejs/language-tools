@@ -88,7 +88,9 @@ template is what VitePress gives to Vue — the HTML of the page and the `{{ }}`
 inline code, in indented code and in a fence like `js-vue`, but not in other fences or in `::: v-pre` —
 and `<script>` / `<style>` are the blocks that VitePress takes out of the page, or `"petite-vue"` for
 petite-vue HTML pages, where the page outside `<script>` / `<style>` is the template and its
-expressions can also read globals. A plugin can provide more formats, which `format` selects by name.
+expressions can also read globals. The last classic script and the last module script of such a page
+are checked; the editor marks the others. A plugin can provide more formats, which `format` selects by
+name.
 Register the same package once per format:
 
 ```jsonc
@@ -247,6 +249,7 @@ export const ir: VuePluginModule['ir'] = ({ config, vueCompilerOptions }) => ({
       // `element` range only for a block written as an element, like the blocks of an SFC. `content` is the text of the
       // file; where the format wrote blanks instead, as for a code block of Markdown, the range is in `blanks`. Every
       // block sets its `lang`; the IR has no default language, and reading the `lang` of a block without one throws.
+      // The editor shows the `errors`, and the `warnings` about what is not read of a file without an error.
       parse(fileName, content) { /* return a VueFormatResult */ },
       update(oldResult, { start, end, newText }) { /* optional: return a new result that keeps the objects of oldResult for the untouched blocks (oldResult itself for an edit that changes nothing) without changing oldResult, or undefined to parse the file again */ },
     },

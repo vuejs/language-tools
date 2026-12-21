@@ -42,6 +42,9 @@ export function useIR(
 	const getErrors = computedArray(() => {
 		return getFormatResult()?.errors ?? [];
 	});
+	const getWarnings = computedArray(() => {
+		return getFormatResult()?.warnings ?? [];
+	});
 	const getVapor = computed(() => !!getFormatResult()?.vapor);
 	const getTemplate = useNullableBlock(
 		'template',
@@ -194,6 +197,9 @@ export function useIR(
 		},
 		get errors() {
 			return getErrors();
+		},
+		get warnings() {
+			return getWarnings();
 		},
 		get template() {
 			return getTemplate();

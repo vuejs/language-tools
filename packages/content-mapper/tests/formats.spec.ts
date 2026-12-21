@@ -340,3 +340,38 @@ test('reads the blocks of a petite-vue page as the parser reads its elements', (
 	assert.strictEqual(parse(`<script data-lang="coffee" type="module">const x = 1</script>`).scriptSetup?.lang, 'js');
 	assert.strictEqual(parse(`<style data-lang="scss">a {}</style>`).styles[0]?.lang, 'css');
 });
+test('reads the scripts of a petite-vue page by their type, as a browser does', () => {
+	const read = (content: string) => {
+		const { script, scriptSetup, template, warnings } = petiteVueParser.parse('/a.html', content)!;
+		assert.doesNotMatch(template!.content, /script/);
+		return [script?.content, scriptSetup?.content, warnings!.length];
+	};
+
+	assert.deepStrictEqual(read('<script type=" Module ">a</script>'), [undefined, 'a', 0]);
+	// the template reads the names of a classic script, which it does through a `<script setup>`
+	for (const type of ['', ' type', ' type=""', ' type="text/javascript"', ' type=" Application/JavaScript "']) {
+		assert.deepStrictEqual(read(`<script${type}>a</script>`), ['a', '', 0], type);
+	}
+	for (const type of ['application/json', 'importmap', 'text/x-template', 'text/javascript; charset=utf-8']) {
+		assert.deepStrictEqual(
+			read(`<script type="module">a</script><script type="${type}">{ b }</script>`),
+			[undefined, 'a', 0],
+			type,
+		);
+	}
+	assert.deepStrictEqual(
+		read('<script type="module">a</script><template><p><script>b</script></p></template>'),
+		[undefined, 'a', 0],
+	);
+	assert.deepStrictEqual(read('<script>a</script><script type="module">b</script>'), ['a', 'b', 0]);
+});
+test('says which scripts of a petite-vue page are not checked', () => {
+	const content = '<script> </script>\n<script>a</script>\n<script>b</script>\n<script type="module">c</script>\n';
+	const { script, scriptSetup, warnings } = petiteVueParser.parse('/a.html', content)!;
+
+	assert.deepStrictEqual([script!.content, scriptSetup!.content], ['b', 'c']);
+	assert.deepStrictEqual(
+		warnings!.map(({ code, loc }) => [code, content.slice(loc!.start.offset, loc!.end.offset + 1)]),
+		[['unchecked-script', '<script>a']],
+	);
+});
