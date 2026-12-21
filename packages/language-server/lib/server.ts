@@ -398,6 +398,12 @@ export function startServer() {
 					}
 					catch {}
 				},
+				async getKnownAutoImportComponents(fileName) {
+					try {
+						return await (await connectTypeScriptApi()).getKnownAutoImportComponents(fileName);
+					}
+					catch {}
+				},
 				async getAutoImportValues(fileName) {
 					try {
 						return await (await connectTypeScriptApi()).getAutoImportValues(fileName);

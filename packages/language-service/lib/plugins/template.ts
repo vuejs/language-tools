@@ -2,6 +2,7 @@ import {
 	type CompletionItemKind,
 	type CompletionItemTag,
 	type CompletionList,
+	type CompletionTriggerKind,
 	type LanguageServicePlugin,
 	type Position,
 	type TextDocument,
@@ -23,8 +24,10 @@ import { URI, Utils } from 'vscode-uri';
 import { loadModelModifiersData, loadTemplateData } from '../htmlData.js';
 import { format } from '../htmlFormatter.js';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing.js';
+import type { KnownAutoImportComponents } from '../requests.js';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
 import { isInsideTemplateTag, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { canMatchWord } from '../wordMatch.js';
 import { formatJSDoc, formatTable, supportsHtmlTable } from './template/componentHoverDocs.js';
 
 const EVENT_PROP_REGEX = /^on[A-Z]/;
@@ -43,6 +46,13 @@ const DIRECTIVE_V_FOR_NAME = 'v-for';
 
 // Templates
 const V_FOR_SNIPPET = '="${1:value} in ${2:source}"';
+
+/** The names in scope that a tag of the file can have. */
+interface TagNames {
+	fileName: string;
+	components: string[];
+	elements: string[];
+}
 
 interface AutoImportData {
 	__vue__autoImport: {
@@ -179,6 +189,8 @@ export function create(
 			const vBindModifiers = extractDirectiveModifiers(builtInData.globalAttributes?.find(x => x.name === 'v-bind'));
 			const vModelModifiers = extractModelModifiers(modelData.globalAttributes);
 			const transformedItems = new WeakSet<html.CompletionItem>();
+			/** The names in scope in the last list of tags, when it was incomplete. */
+			let incompleteTagNames: TagNames | undefined;
 			const defaultTags = new Map<string, html.ITagData>();
 
 			for (const tag of defaultDataProvider.provideTags()) {
@@ -201,6 +213,13 @@ export function create(
 						return;
 					}
 
+					// The list that the editor asks for as the word goes on has the same names in scope. To ask for them takes a snapshot
+					// of TypeScript at each key, whose program is checked anew next to the one that the auto imports are read from.
+					const isContinued = completionContext.triggerKind
+						=== 3 satisfies typeof CompletionTriggerKind.TriggerForIncompleteCompletions;
+					const continued = isContinued && incompleteTagNames?.fileName === info.root.fileName
+						? incompleteTagNames
+						: undefined;
 					const prevText = document.getText({ start: { line: 0, character: 0 }, end: position });
 					const hint = prevText.match(/(\S)[\S]*$/)?.[1];
 
@@ -208,7 +227,7 @@ export function create(
 						result: htmlCompletion,
 						info: {
 							tagNameCasing,
-							components,
+							tagNames,
 						},
 					} = await runWithVueDataProvider(
 						info.script.id,
@@ -223,8 +242,9 @@ export function create(
 								completionContext,
 								token,
 							),
+						continued,
 					);
-					const componentSet = new Set(components);
+					const componentSet = new Set(tagNames?.components);
 
 					if (!htmlCompletion) {
 						return;
@@ -239,6 +259,7 @@ export function create(
 
 					await resolveAutoImportPlaceholder(htmlCompletion, info);
 					resolveComponentItemKinds(htmlCompletion);
+					incompleteTagNames = htmlCompletion.isIncomplete ? tagNames : undefined;
 
 					return htmlCompletion;
 
@@ -252,7 +273,11 @@ export function create(
 						}
 						const placeholder = htmlCompletion.items[placeholderIndex]!;
 						const { fileName } = info.root;
-						const components = await tsserver.getAutoImportComponents(fileName) ?? [];
+						const { components, isIncomplete } = await getAutoImportComponents(
+							fileName,
+							/[\w-]*$/.exec(prevText)![0],
+						);
+						htmlCompletion.isIncomplete ||= isIncomplete;
 						const items = components
 							.filter(component => !componentSet.has(component.name))
 							.map((component): html.CompletionItem => ({
@@ -434,6 +459,18 @@ export function create(
 				},
 			};
 
+			/**
+			 * The components that can be imported for the tag `word`. Those known early will do only when one of them can match:
+			 * an editor ends the session at a list in which nothing matches, and would not ask for the others.
+			 */
+			async function getAutoImportComponents(fileName: string, word: string): Promise<KnownAutoImportComponents> {
+				const known = await tsserver.getKnownAutoImportComponents(fileName);
+				if (known && (!known.isIncomplete || known.components.some(({ name }) => canMatchWord(name, word)))) {
+					return known;
+				}
+				return { components: await tsserver.getAutoImportComponents(fileName) ?? [], isIncomplete: false };
+			}
+
 			async function runWithVueDataProvider<T>(
 				sourceDocumentUri: URI,
 				root: VueVirtualCode,
@@ -441,8 +478,16 @@ export function create(
 				hint: string | undefined,
 				mode: 'completion' | 'hover',
 				fn: () => T,
+				continued?: TagNames,
 			) {
-				const { install, sync, uninstall } = await provideHtmlData(sourceDocumentUri, root, position, hint, mode);
+				const { install, sync, uninstall } = await provideHtmlData(
+					sourceDocumentUri,
+					root,
+					position,
+					hint,
+					mode,
+					continued,
+				);
 
 				const previousLock = htmlDataLock;
 				let unlock!: () => void;
@@ -475,6 +520,7 @@ export function create(
 				position: number,
 				hint: string | undefined,
 				mode: 'completion' | 'hover',
+				continued: TagNames | undefined,
 			) {
 				const [tagNameCasing, attrNameCasing] = await Promise.all([
 					getTagNameCasing(context, sourceDocumentUri),
@@ -486,20 +532,18 @@ export function create(
 				const tasks: Promise<void>[] = [];
 				let version = 0;
 				let uninstalled = false;
-				let components: string[] | undefined;
+				let tagNames = continued;
 
 				const provideTags = createProvider({
 					async fetch() {
-						const res = await Promise.all([
-							tsserver.getComponentNames(root.fileName),
-							tsserver.getElementNames(root.fileName),
-						]);
-
-						components = res[0] ?? [];
-						return {
-							components,
-							elements: res[1] ?? [],
-						};
+						if (!tagNames) {
+							const res = await Promise.all([
+								tsserver.getComponentNames(root.fileName),
+								tsserver.getElementNames(root.fileName),
+							]);
+							tagNames = { fileName: root.fileName, components: res[0] ?? [], elements: res[1] ?? [] };
+						}
+						return tagNames;
 					},
 					provide({ components, elements }) {
 						const names = new Set<string>();
@@ -705,7 +749,7 @@ export function create(
 							version,
 							info: {
 								tagNameCasing,
-								components,
+								tagNames,
 							},
 						};
 					},

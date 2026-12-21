@@ -19,6 +19,7 @@ import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests.js';
 import { embeddedCodeIds } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { getWordsStartingWith } from '../wordMatch.js';
 
 const identifierRE = /^[A-Za-z_$][\w$]*$/;
 
@@ -187,7 +188,7 @@ export function create(
 					// a large project has thousands.
 					if (word) {
 						for (const entry of await getAutoImportValues(fileName) ?? []) {
-							if (bindings.has(entry.name) || !hasWordStartingWith(entry.name, word[0]!)) {
+							if (bindings.has(entry.name) || !getWordsStartingWith(entry.name, word[0]!).length) {
 								continue;
 							}
 							items.push({
@@ -247,21 +248,6 @@ export function create(
 			};
 		},
 	};
-}
-
-/**
- * Whether a word of `name` starts with `letter`, which an editor requires of the first letter that is typed. A word
- * starts at an uppercase letter, and at and after a character that is no letter or digit.
- */
-function hasWordStartingWith(name: string, letter: string) {
-	const lowerCaseName = name.toLowerCase();
-	const lowerCaseLetter = letter.toLowerCase();
-	for (let i = lowerCaseName.indexOf(lowerCaseLetter); i !== -1; i = lowerCaseName.indexOf(lowerCaseLetter, i + 1)) {
-		if (i === 0 || /[^a-z\d]/.test(name[i]!) || /[^A-Za-z\d]/.test(name[i - 1]!)) {
-			return true;
-		}
-	}
-	return false;
 }
 
 /** The code of a string in an attribute value, in whose code its quote cannot stand. */

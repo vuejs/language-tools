@@ -21,6 +21,13 @@ export interface AutoImportExport {
 /** A component a module of the project exports. */
 export type AutoImportComponent = AutoImportExport;
 
+/** The components known when a list is asked for that a user waits for. */
+export interface KnownAutoImportComponents {
+	components: AutoImportComponent[];
+	/** Whether the project has more components, or may have. */
+	isIncomplete: boolean;
+}
+
 export interface ComponentPropInfo {
 	name: string;
 	description?: string;
@@ -144,6 +151,13 @@ export interface Requests {
 	getAutoImportComponents(
 		fileName: string,
 	): Response<AutoImportComponent[]>;
+	/**
+	 * What `getAutoImportComponents` gives or, when that takes long in a large project, the components of the project's Vue
+	 * files, which are known early.
+	 */
+	getKnownAutoImportComponents(
+		fileName: string,
+	): Response<KnownAutoImportComponents>;
 	/** The named value exports of the modules of `fileName`'s project, other than external libraries. */
 	getAutoImportValues(
 		fileName: string,

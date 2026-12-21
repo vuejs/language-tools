@@ -8,6 +8,7 @@ import type {
 	DefinitionLocation,
 	ExpectedValue,
 	ExtractPropsInfo,
+	KnownAutoImportComponents,
 	ObjectLiteralKey,
 	ReadValue,
 	TextEdit,
@@ -35,8 +36,10 @@ import {
 	getSymbolIds,
 	getTagType,
 	getUnresolvedName,
+	getVueFileComponents,
 	isRefAtOffset,
 	isUnresolvedTag,
+	type ProjectValueExport,
 	type ProjectValueExports,
 	toCheckedPositions,
 	updateProjectValueExports,
@@ -59,6 +62,9 @@ const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', 
 
 /** How long the snapshot of a request waits for the next one, in milliseconds. */
 const snapshotLifetime = 10_000;
+
+/** How long the components of a project are enumerated before those known so far are answered, in milliseconds. */
+const enumerationPatience = 500;
 
 /** An entry of the TS 7.1 tsconfig option `contentMappers`, whose API leaves the raw config untyped. */
 export interface ContentMapperEntry {
@@ -113,6 +119,11 @@ export interface TypeScriptProjectResolver {
 	 * project for `fileName` until another file changes, so edits to `fileName` itself reuse the answer.
 	 */
 	getAutoImportComponents(fileName: string): Promise<AutoImportComponent[] | undefined>;
+	/**
+	 * What `getAutoImportComponents` gives or, while that is still enumerated after `enumerationPatience`, the components
+	 * of the project's Vue files, which are known early.
+	 */
+	getKnownAutoImportComponents(fileName: string): Promise<KnownAutoImportComponents | undefined>;
 	/**
 	 * The named value exports of the modules of `fileName`'s project, other than external libraries. Cached like
 	 * `getAutoImportComponents`; after another file changed or for another file, only the modules that changed are read again.
@@ -246,6 +257,22 @@ export interface TypeScriptProjectResolver {
 	dispose(): void;
 }
 
+/** The auto-import exports of a project. The values are enumerated without the components, which take the types of variables. */
+interface AutoImportExports {
+	/** The file they were enumerated for. */
+	fileName: string;
+	/** The extensions of the files they come from. */
+	extensions: string[];
+	components?: Promise<AutoImportComponent[]>;
+	/** Set with `components`: what is known of them now. */
+	knownComponents?: Promise<KnownAutoImportComponents>;
+	values?: Promise<AutoImportExport[]>;
+	/** The exports of each module as last read, kept when another file changes or asks, which brings them up to date. */
+	modules?: Promise<ProjectValueExports>;
+	/** The files known to have changed since `modules` were read. */
+	changedFiles: Set<string>;
+}
+
 /**
  * Asks the editor's TypeScript language server which project owns a file, over an API pipe the client opened.
  * `packageJsonPath` is the manifest of the TS 7 installation that server runs, so the client matches it.
@@ -267,20 +294,8 @@ export async function connectTypeScriptProjectResolver(
 	const projects = new Map<string, Promise<TypeScriptProject | undefined>>();
 	/** Per config file, what is known of the `contentMappers` written in it. */
 	const configContentMappers = new Map<string, ConfigContentMappers>();
-	/**
-	 * Per project id, the auto-import exports, the file they were enumerated for and the extensions of the files they come
-	 * from. The values are enumerated without the components, which take the type of each export. `modules` are the
-	 * exports of each module as last read and `changedFiles` the files known to have changed since, kept when another
-	 * file changes or asks, which brings them up to date.
-	 */
-	const autoImportExports = new Map<string, {
-		fileName: string;
-		extensions: string[];
-		components?: Promise<AutoImportComponent[]>;
-		values?: Promise<AutoImportExport[]>;
-		modules?: Promise<ProjectValueExports>;
-		changedFiles: Set<string>;
-	}>();
+	/** Per project id. */
+	const autoImportExports = new Map<string, AutoImportExports>();
 	/** The snapshot of the last request, which no request uses any more. */
 	let lastSnapshot: Snapshot | undefined;
 	let lastSnapshotTimer: ReturnType<typeof setTimeout> | undefined;
@@ -322,17 +337,25 @@ export async function connectTypeScriptProjectResolver(
 		}
 	}
 
+	/** What `fn` gives to `keepOpen` still asks the project after the result of `fn`. */
 	async function withProject<T>(
 		fileName: string,
-		fn: (project: Project) => Promise<T | undefined>,
+		fn: (project: Project, keepOpen: (asking: Promise<unknown>) => void) => Promise<T | undefined>,
 	) {
 		const snapshot = await openSnapshot(fileName);
+		let asking: Promise<unknown> | undefined;
 		try {
 			const project = await snapshot.getDefaultProjectForFile(fileName);
-			return project && await fn(project);
+			return project && await fn(project, promise => asking = promise);
 		}
 		finally {
-			await keepSnapshot(snapshot);
+			if (asking) {
+				const release = () => keepSnapshot(snapshot);
+				asking.then(release, release).catch(() => {});
+			}
+			else {
+				await keepSnapshot(snapshot);
+			}
 		}
 	}
 
@@ -428,20 +451,20 @@ export async function connectTypeScriptProjectResolver(
 	}
 
 	/**
-	 * The auto-import `components` or `values` of the project of `fileName`. Those enumerated for it are answered without
+	 * The auto-import exports of a `kind` of the project of `fileName`. Those enumerated for it are answered without
 	 * asking TypeScript: a snapshot for each key in a template would make TypeScript drop the index of its own auto imports,
 	 * which it builds after the edit, and build it anew.
 	 */
-	async function getAutoImportExports(
+	async function getAutoImportExports<Kind extends 'components' | 'knownComponents' | 'values'>(
 		fileName: string,
-		kind: 'components' | 'values',
-	): Promise<AutoImportExport[] | undefined> {
+		kind: Kind,
+	): Promise<Awaited<AutoImportExports[Kind]> | undefined> {
 		for (const cached of autoImportExports.values()) {
 			if (cached.fileName === fileName && cached[kind]) {
 				return await cached[kind];
 			}
 		}
-		return await withProject(fileName, async project => {
+		return await withProject(fileName, async (project, keepOpen) => {
 			if (autoImportExports.get(project.id)?.fileName !== fileName) {
 				await findExtensions(project, () => project.program.getSourceFileNames());
 			}
@@ -457,31 +480,44 @@ export async function connectTypeScriptProjectResolver(
 				autoImportExports.set(project.id, cached);
 			}
 			if (!cached[kind]) {
-				const previous = kind === 'values' ? cached.modules : undefined;
-				const { changedFiles } = cached;
+				const { program, checker } = project;
+				const { modules: previous, changedFiles } = cached;
 				cached.changedFiles = new Set();
-				const modules = previous
-					? previous.then(
-						previous => updateProjectValueExports(ts, project.program, project.checker, previous, changedFiles),
-						() => getProjectValueExports(ts, project.program, project.checker, undefined),
-					)
-					: getProjectValueExports(
-						ts,
-						project.program,
-						project.checker,
-						kind === 'components' ? fileName => !!getContentMappers(project)?.isVueFile(fileName) : undefined,
-					);
-				const exports = modules.then(({ modules }) => [...modules.values()].flatMap(module => module.exports));
-				cached.modules = modules;
-				if (kind === 'components') {
-					cached.components = exports.then(entries => entries.filter(entry => entry.isComponent));
+				let exports: Promise<ProjectValueExport[]>;
+				if (kind === 'values') {
+					const enumerate = () => getProjectValueExports(ts, program, checker, undefined);
+					cached.modules = previous?.then(
+						previous => updateProjectValueExports(ts, program, checker, previous, changedFiles),
+						enumerate,
+					) ?? enumerate();
+					exports = cached.modules.then(toExports);
+				}
+				else {
+					const isVueFile = (fileName: string) => !!getContentMappers(project)?.isVueFile(fileName);
+					const vueFileComponents = getVueFileComponents(program, checker, isVueFile);
+					// asked next to all modules, the Vue files would be answered with the last of them
+					cached.modules = vueFileComponents.then(() => getProjectValueExports(ts, program, checker, isVueFile));
+					exports = cached.modules.then(toExports);
+					const components = exports.then(entries => entries.filter(entry => entry.isComponent));
+					const all = components.then(components => ({ components, isIncomplete: false }));
+					const patience = new Promise(resolve => setTimeout(resolve, enumerationPatience));
+					const entry = cached;
+					entry.components = components;
+					// one enumeration, however often it is asked for: an editor asks at each key while the list is incomplete
+					entry.knownComponents = Promise.race([
+						all,
+						Promise.all([vueFileComponents, patience]).then(([components]) => ({ components, isIncomplete: true })),
+					]);
+					all.then(() => entry.knownComponents = all, () => {});
 				}
 				cached.values ??= exports.then(entries => entries.filter(entry => entry.exportName !== 'default'));
 				exports.catch(() => autoImportExports.delete(project.id));
 				cached.components?.catch(() => {});
+				cached.knownComponents?.catch(() => {});
 				cached.values.catch(() => {});
+				// the checker of the snapshot is asked until the exports are known
+				keepOpen(exports);
 			}
-			// the checker of the snapshot is asked until the exports are known
 			return await cached[kind];
 		});
 	}
@@ -529,6 +565,9 @@ export async function connectTypeScriptProjectResolver(
 		},
 		getAutoImportComponents(fileName) {
 			return getAutoImportExports(fileName, 'components');
+		},
+		getKnownAutoImportComponents(fileName) {
+			return getAutoImportExports(fileName, 'knownComponents');
 		},
 		getAutoImportValues(fileName) {
 			return getAutoImportExports(fileName, 'values');
@@ -761,6 +800,10 @@ export async function connectTypeScriptProjectResolver(
 			api.close().catch(() => {});
 		},
 	};
+}
+
+function toExports({ modules }: ProjectValueExports) {
+	return [...modules.values()].flatMap(module => module.exports);
 }
 
 /** The `contentMappers` written in a config file. */

@@ -294,6 +294,72 @@ test('the types of the exports whose kind or file tells whether they are compone
 	}
 });
 
+test('the components of the Vue files are known while those of the other modules are enumerated, once', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const { getExportsOfModule } = Checker.prototype;
+	let read!: () => void;
+	const reading = new Promise<void>(resolve => read = resolve);
+	const exportsOfModule = mock.method(
+		Checker.prototype,
+		'getExportsOfModule',
+		async function(this: unknown, ...args: unknown[]) {
+			await reading;
+			return await getExportsOfModule.apply(this, args);
+		},
+	);
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'a.ts': 'export {};\n',
+			'Foo.vue': '<script setup lang="ts" generic="T"></script>\n',
+			'bar.ts': `import { defineComponent } from 'vue';\nexport const Bar = defineComponent({});\n`,
+		});
+		const getKnown = async () => {
+			const { components, isIncomplete } = (await resolver.getKnownAutoImportComponents(toFileName('a.ts')))!;
+			return { names: components.map(component => component.name), isIncomplete };
+		};
+		assert.deepStrictEqual(await getKnown(), { names: ['Foo'], isIncomplete: true });
+		// a question between, which takes a newer snapshot of TypeScript, takes nothing from the enumeration
+		await write({ 'a.ts': 'export const a = 1;\n' });
+		await resolver.getUnresolvedName(toFileName('a.ts'), 0);
+		assert.deepStrictEqual(await getKnown(), { names: ['Foo'], isIncomplete: true });
+
+		read();
+		const components = await resolver.getAutoImportComponents(toFileName('a.ts'));
+		assert.deepStrictEqual(components?.map(component => component.name), ['Foo', 'Bar']);
+		assert.deepStrictEqual(await getKnown(), { names: ['Foo', 'Bar'], isIncomplete: false });
+		const modules = (exportsOfModule.mock.calls as { arguments: { name: string }[] }[]).map(call =>
+			call.arguments[0]!.name
+		);
+		assert.deepStrictEqual(modules, [...new Set(modules)]);
+	}
+	finally {
+		read();
+		exportsOfModule.mock.restore();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the components of a project that are enumerated at once are all known at the first question', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
+			'a.ts': `import { defineComponent } from 'vue';\nexport const Foo = defineComponent({});\n`,
+		});
+		const known = await resolver.getKnownAutoImportComponents(toFileName('a.ts'));
+		assert.deepStrictEqual(known?.components.map(component => component.name), ['Foo']);
+		assert.strictEqual(known?.isIncomplete, false);
+	}
+	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 /** A folder of the test workspace with a project of its own, whose changes the TypeScript language server is told about. */
 function createProjectFolder() {
 	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));

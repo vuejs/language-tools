@@ -355,6 +355,38 @@ export async function updateProjectValueExports(
 	};
 }
 
+/** The components that the Vue files of a program, other than external libraries, export by default. No type is read for them. */
+export async function getVueFileComponents(
+	program: Program,
+	checker: Checker,
+	isVueFile: (fileName: string) => boolean,
+): Promise<AutoImportExport[]> {
+	const modules = await getModules(program, checker, [...await program.getSourceFileNames()].filter(isVueFile).sort());
+	const components = await Promise.all(
+		modules.map(async ({ fileName, moduleSymbol }) =>
+			await checker.getMemberInModuleExports(moduleSymbol, 'default')
+				? toAutoImportExport(program, fileName, 'default', 'variable')
+				: undefined
+		),
+	);
+	return components.filter(component => !!component);
+}
+
+function toAutoImportExport(
+	program: Program,
+	fileName: string,
+	exportName: string,
+	kind: AutoImportExport['kind'],
+): AutoImportExport {
+	return {
+		name: exportName === 'default' ? getSelfComponentName(fileName) : exportName,
+		fileName,
+		exportName,
+		description: path.posix.relative(program.getCurrentDirectory(), fileName),
+		kind,
+	};
+}
+
 type ProjectModule = Awaited<ReturnType<typeof getProjectModules>>['modules'][number];
 
 async function readModules(
@@ -448,16 +480,7 @@ async function readModule(
 			if (!kind) {
 				return [];
 			}
-			return [{
-				name: exportName === 'default'
-					? getSelfComponentName(fileName)
-					: exportName,
-				fileName,
-				exportName,
-				description: path.posix.relative(program.getCurrentDirectory(), fileName),
-				kind,
-				isComponent: isComponent[j] ?? false,
-			}];
+			return [{ ...toAutoImportExport(program, fileName, exportName, kind), isComponent: isComponent[j] ?? false }];
 		}),
 	};
 }
@@ -522,18 +545,20 @@ export async function getNamedValueExports(ts: TypeScript, program: Program, che
 async function getProjectModules(program: Program, checker: Checker) {
 	// The program's order depends on which files are open.
 	const fileNames = [...await program.getSourceFileNames()].sort();
+	return { fileNames, modules: await getModules(program, checker, fileNames) };
+}
+
+/** The modules other than external libraries among `fileNames`, files of a program. */
+async function getModules(program: Program, checker: Checker, fileNames: readonly string[]) {
 	const metadata = await Promise.all(fileNames.map(fileName => program.getSourceFileMetadata(fileName)));
 	const ownFileNames = fileNames.filter((_, i) =>
 		metadata[i] && !metadata[i].isFromExternalLibrary && !metadata[i].isDefaultLibrary
 	);
 	const moduleSymbols = await checker.getSymbolOfSourceFile(ownFileNames);
-	return {
-		fileNames,
-		modules: ownFileNames.flatMap((fileName, i) => {
-			const moduleSymbol = moduleSymbols[i];
-			return moduleSymbol ? [{ fileName, moduleSymbol }] : [];
-		}),
-	};
+	return ownFileNames.flatMap((fileName, i) => {
+		const moduleSymbol = moduleSymbols[i];
+		return moduleSymbol ? [{ fileName, moduleSymbol }] : [];
+	});
 }
 
 /** The name of the identifier at `offset`, a position of the text TypeScript checks, when it resolves to no symbol. */

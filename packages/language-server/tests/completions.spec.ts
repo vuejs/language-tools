@@ -2241,7 +2241,12 @@ async function requestCompletionListToVueServer(fileName: string, languageId: st
 	let document = await prepareDocument(fileName, languageId, content);
 
 	const position = document.positionAt(offset);
-	const completions = await server.vueserver.sendCompletionRequest(document.uri, position);
+	let completions = await server.vueserver.sendCompletionRequest(document.uri, position);
+	// on a slow machine, the components that are in no Vue file may still be enumerated
+	while (completions?.isIncomplete && /<[\w-]*$/.test(content.slice(0, offset))) {
+		await new Promise(resolve => setTimeout(resolve, 100));
+		completions = await server.vueserver.sendCompletionRequest(document.uri, position);
+	}
 	assert.notStrictEqual(completions, undefined);
 
 	return completions!;
