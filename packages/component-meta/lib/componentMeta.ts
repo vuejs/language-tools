@@ -1,4 +1,6 @@
 import * as core from '@vue/language-core';
+import { parseVueCompilerOptions } from '@vue/language-core/lib/parsers/vueCompilerOptions';
+import { posix as path } from 'path-browserify';
 import type * as ts from 'typescript';
 import {
 	inferComponentEmit,
@@ -12,6 +14,7 @@ import { getDefaultsFromScriptSetup } from './scriptSetup';
 import type { ComponentMeta, MetaCheckerSchemaOptions, PropertyMeta } from './types';
 
 const vnodeEventRE = /^onVnode[A-Z]/;
+const validLangs = new Set(['js', 'jsx', 'ts', 'tsx']);
 const publicInstanceInterfaces = new Set([
 	'ComponentPublicInstance',
 	// global properties, augmented by plugins such as vue-router and vue-i18n
@@ -45,7 +48,19 @@ export function getComponentMeta(
 		}
 	}
 
-	let name: string | undefined;
+	const sourceScript = componentFile ? getSourceScript(componentFile.fileName) : undefined;
+	const virtualCode = sourceScript?.generated?.root;
+	const isVue = virtualCode && 'ir' in virtualCode;
+	const isSfcDefault = isVue && (isDefaultExport(ts, componentNode) || isGeneratedExportDeclaration(ts, componentNode));
+	let name: { value: string | undefined } | undefined;
+	// Only plain Vue files can be parsed as SFCs when another checker has updated the shared virtual code.
+	if (
+		sourceScript && isSfcDefault && (sourceScript.snapshot === virtualCode.snapshot || virtualCode.languageId === 'vue')
+	) {
+		// The SFC's IR changes in place on updateFile, even if the caller hasn't read the name yet.
+		name = { value: getSfcName(ts, sourceScript, virtualCode as core.VueVirtualCode) };
+	}
+
 	let docs: ReturnType<typeof getDocs> | undefined;
 	let type: ReturnType<typeof getType> | undefined;
 	let props: ReturnType<typeof getProps> | undefined;
@@ -55,7 +70,7 @@ export function getComponentMeta(
 
 	const meta = {
 		get name() {
-			return name ?? (name = getName());
+			return (name ??= { value: getName() }).value;
 		},
 		get description() {
 			return (docs ??= getDocs()).description;
@@ -202,11 +217,14 @@ export function getComponentMeta(
 	}
 
 	function getName() {
+		if (!componentFile) {
+			return;
+		}
 		let decl = componentNode;
 
 		// const __VLS_export = ...
 		const text = componentFile.text.slice(decl.pos, decl.end);
-		if (text.includes(core.names.export)) {
+		if ((!isVue || isSfcDefault) && text.includes(core.names.export)) {
 			ts.forEachChild(componentFile, child2 => {
 				if (ts.isVariableStatement(child2)) {
 					for (const { name, initializer } of child2.declarationList.declarations) {
@@ -262,4 +280,73 @@ export function getComponentMeta(
 			tags: getJsDocTags(symbol),
 		};
 	}
+}
+
+function isDefaultExport(ts: typeof import('typescript'), node: ts.Node) {
+	return ts.isExportAssignment(node)
+		|| (!!node.parent && ts.isExportAssignment(node.parent) && node.parent.expression === node)
+		|| ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node))
+			&& (ts.getCombinedModifierFlags(node) & ts.ModifierFlags.ExportDefault) === ts.ModifierFlags.ExportDefault);
+}
+
+function isGeneratedExportDeclaration(ts: typeof import('typescript'), node: ts.Node) {
+	if (
+		!ts.isVariableDeclaration(node)
+		|| !ts.isIdentifier(node.name)
+		|| node.name.text !== core.names.export
+		|| !node.initializer
+		|| !node.parent
+		|| !ts.isVariableDeclarationList(node.parent)
+		|| !(node.parent.flags & ts.NodeFlags.Const)
+	) {
+		return false;
+	}
+	const statement = node.parent.parent;
+	return !!statement
+		&& ts.isVariableStatement(statement)
+		&& !!statement.parent
+		&& ts.isSourceFile(statement.parent)
+		&& !statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword);
+}
+
+function getSfcName(
+	ts: typeof import('typescript'),
+	{ snapshot }: core.SourceScript,
+	virtualCode: core.VueVirtualCode,
+) {
+	// Two checkers can share the same virtual code while holding different snapshots of the file.
+	const ir = snapshot === virtualCode.snapshot ? virtualCode.ir : undefined;
+	const codegen = ir && core.tsCodegen.get(ir);
+	if (codegen) {
+		return codegen.getScriptRanges()?.exportDefault?.options?.name?.node.text
+			?? codegen.getScriptSetupRanges()?.defineOptions?.name;
+	}
+
+	const blocks = ir ?? core.parse(snapshot.getText(0, snapshot.getLength())).descriptor;
+	const options = resolveFileVueCompilerOptions(ts, virtualCode, blocks.comments);
+	const script = getScriptAst(blocks.script);
+	const scriptSetup = getScriptAst(blocks.scriptSetup);
+	const scriptName = script && core.parseScriptRanges(ts, script, options).exportDefault?.options?.name?.node.text;
+	return scriptName ?? (scriptSetup && core.parseScriptSetupRanges(ts, scriptSetup, options).defineOptions?.name);
+
+	function getScriptAst(block: { lang?: string; content: string; ast?: ts.SourceFile } | null | undefined) {
+		const lang = block?.lang ?? 'js';
+		if (block && validLangs.has(lang)) {
+			return block.ast ?? ts.createSourceFile('.' + lang, block.content, ts.ScriptTarget.Latest);
+		}
+	}
+}
+
+function resolveFileVueCompilerOptions(
+	ts: typeof import('typescript'),
+	{ fileName, vueCompilerOptions }: core.VueVirtualCode,
+	comments: string[],
+) {
+	const options = parseVueCompilerOptions(comments);
+	if (!options) {
+		return vueCompilerOptions;
+	}
+	const resolver = new core.CompilerOptionsResolver(ts, () => undefined);
+	resolver.addConfig(options, path.dirname(fileName));
+	return resolver.build(vueCompilerOptions);
 }
