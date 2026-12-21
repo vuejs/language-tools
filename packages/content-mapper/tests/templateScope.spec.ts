@@ -190,7 +190,7 @@ test('an expression that the HTML of a template language has twice is analyzed i
 	assert.deepStrictEqual(
 		getExpressions(root).flatMap(expressions => [...expressions.values()])
 			.filter(expression => expression.code.includes('item'))
-			.map(({ references }) => references.map(({ name, local }) => [name, local])),
+			.map(({ references }) => references.filter(({ name }) => name).map(({ name, local }) => [name, local])),
 		[[['item', true]], [['item', false]]],
 	);
 	assert.match(getText(root), /\( item \);[^]*\(  __VLS_ctx\.item \);/);
@@ -216,14 +216,14 @@ test('the code generation reads the locals and the members of a template express
 	const root = createSourceRoot('changedReferences');
 	const start = source.indexOf('value + item') - root.ir.template!.offset;
 	const { references } = getExpressions(root).find(expressions => expressions.has(start))!.get(start)!;
-	const [value, item] = references;
+	const [value, item] = references.filter(({ name }) => name);
 	assert.deepStrictEqual([value!.name, value!.local, item!.name, item!.local], ['value', false, 'item', true]);
 	value!.local = true;
 	item!.member = false;
 
 	const text = getText(root);
 	assert.ok(text.includes(`(value + item);`));
-	// a member claims its characters before the code of its block and its start after it, with one access each
+	// a member claims its characters and its start before the code of its block, with one access each
 	assert.strictEqual(
 		text.split('__VLS_scope.').length,
 		original.split('__VLS_scope.').length - 2,

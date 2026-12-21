@@ -287,10 +287,11 @@ export function createTemplateCodegenContext(
 
 	/**
 	 * A block scope gathers the template identifiers within it as members of `__VLS_scope`; completion is mapped only
-	 * on those members, from the start to the end of each identifier. The code of the block maps up to both edges too,
-	 * and the host asks the first code that maps an offset: `ends`, the code of the identifiers after their starts, goes
-	 * before the code of the block, so that the completion in and at the end of a name is the one of the scope, and
-	 * `starts` after it, so that the completion at the start of a name is the one of the code before the name. A block
+	 * on those members, from the start to the end of each identifier, and in the blanks where a name may be typed. The
+	 * code of the block maps those offsets too, and there TypeScript would complete the scope of the generated code. The
+	 * host asks the first code that maps an offset: `ends`, the code of the members, goes before the code of the block,
+	 * so that the completion of a name is the one of the scope. Only the start of the name of a shorthand property is in
+	 * `starts`, after the code of the block: the code before the name completes the keys of the object there. A block
 	 * whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
 	 */
 	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
@@ -310,21 +311,22 @@ export function createTemplateCodegenContext(
 		}
 		// The cursor can be anywhere in an identifier, and an offset in it maps only to the same character: it has a member
 		// of its own name. That is in a JSDoc type, which TypeScript completes in but does not check: the scope may not have
-		// the name, and resolving the type of every member takes time. Its first edge is in `starts`.
+		// the name, and resolving the type of every member takes time. Its first edge is an access of its own.
 		const typed: TsCode[] = [];
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
 		// The completion of a member lists the members of the scope whatever its name, so an edge of an identifier can map
 		// beside `constructor`, which resolves on any object without being listed. An identifier that is written otherwise
-		// than its name, like `v-my-dir`, has only its end. A missing name is being typed anywhere in the blanks before it,
-		// whose offsets all map to one member: that of the first identifier, so that they add no code, or one of their own.
+		// than its name, like `v-my-dir`, has only its end. A name is being typed anywhere in the blanks of a member with no
+		// name, whose offsets all map to one member: that of the first identifier, so that they add no code, or one of
+		// their own.
 		const missing: TsCode[] = [];
 		for (const [{ block, blanks }, features] of completionMembers) {
 			for (const offset of blanks ?? []) {
 				missing.push(mapped(``, block, offset, features!));
 			}
 		}
-		for (const [{ name, block, offset, sourceName }, features] of completionMembers) {
+		for (const [{ name, block, offset, sourceName, isShorthand }, features] of completionMembers) {
 			if (!name) {
 				continue;
 			}
@@ -345,7 +347,7 @@ export function createTemplateCodegenContext(
 					`,`,
 				);
 			}
-			starts.push(`${names.scope}.`, mapped(``, block, offset, features!), `constructor,`);
+			(isShorthand ? starts : ends).push(`${names.scope}.`, mapped(``, block, offset, features!), `constructor,`);
 		}
 		if (missing.length) {
 			ends.push(`${names.scope}.constructor`, ...missing, `,`);

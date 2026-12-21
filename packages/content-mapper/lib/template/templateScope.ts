@@ -74,10 +74,14 @@ export interface TemplateReference {
 	isNewOperand: boolean;
 	/**
 	 * A local of the expression or of a block scope around it, or a global: the code reads the name as is. The name
-	 * of a statement, argument or array element that the code may go on with is empty: the code is as written there.
+	 * is empty where the code may go on with one and is as written: a statement, argument or array element that it
+	 * leaves out, and the blanks around an expression or a statement.
 	 */
 	local: boolean;
-	/** A member of the nearest block scope. */
+	/**
+	 * A member of the nearest block scope, which completes the name. A name that the expression itself declares, like
+	 * the parameter of a callback, is a member that the block scope does not list: it is among `expressionLocals`.
+	 */
 	member: boolean;
 	/** Of a member, the names that the expression declares around it, which the block scope does not list. */
 	expressionLocals?: string[];
@@ -127,8 +131,13 @@ export interface TemplateScopeMember {
 	 * and comments before a name that the code misses.
 	 */
 	sourceName: string;
-	/** Of a name that the code misses, the offsets in the block where it is being typed: its `sourceName` outside comments. */
+	/**
+	 * Of a member with no name, the offsets in the block where a name may be typed: where the code misses a name, or
+	 * around an expression or a statement, its `sourceName` outside comments.
+	 */
 	blanks?: number[];
+	/** The name of a shorthand property, at whose start the code before it completes the keys of the object. */
+	isShorthand?: boolean;
 }
 
 /** The template, a `v-for`, a slot, an inline handler, or the styles. */
@@ -219,6 +228,8 @@ class BlockScope extends Scope {
 	members: TemplateScopeMember[] = [];
 	memberNames = new Set<string>();
 	memberOffsets = new Map<IRBlock, Set<number>>();
+	/** The offsets of each block where a name may be typed, which members with no name have: each is of one member. */
+	blankOffsets = new Map<IRBlock, Set<number>>();
 	expressions = new Map<IRBlock, Map<number, TemplateExpression>>();
 }
 
@@ -428,11 +439,22 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		blockExpressions.set(start, expression);
 	}
 
-	/** The nearest block scope lists the name, unless a local of the expression around it declares the name. */
-	function record(block: IRBlock, name: string, offset: number, sourceName = name, blanks?: number[]) {
+	/**
+	 * The nearest block scope completes the name as its member, and lists it, unless a local of the expression around
+	 * it declares the name: the template does not read that name, and the block scope has none to read.
+	 */
+	function record(
+		block: IRBlock,
+		name: string,
+		offset: number,
+		sourceName = name,
+		blanks?: number[],
+		isShorthand = false,
+	) {
 		if (isLiteralWhitelisted(name) || name === 'require' || name.startsWith('__VLS_')) {
 			return false;
 		}
+		let isListed = true;
 		for (let i = scopes.length - 1; i >= 0; i--) {
 			const scope = scopes[i]!;
 			if (scope instanceof BlockScope) {
@@ -440,16 +462,22 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				if (!offsets) {
 					scope.memberOffsets.set(block, offsets = new Set());
 				}
-				if (!offsets.has(offset)) {
-					offsets.add(offset);
-					scope.memberNames.add(name);
-					scope.members.push({ name, block, offset, sourceName, blanks });
+				// a name can start where the blanks before it end: each is a member of its own
+				const key = name ? offset : ~offset;
+				if (!offsets.has(key)) {
+					offsets.add(key);
+					if (isListed) {
+						scope.memberNames.add(name);
+					}
+					scope.members.push({ name, block, offset, sourceName, blanks, ...isShorthand && { isShorthand } });
 				}
-				names.add(name);
+				if (isListed) {
+					names.add(name);
+				}
 				return true;
 			}
 			if (scope.has(name)) {
-				return false;
+				isListed = false;
 			}
 		}
 		return false;
@@ -537,18 +565,107 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		// the code that TypeScript does not take into the expression is not written
 		const cut = expression.repair?.end ?? code.length;
+		// each offset where a name may be typed is of one member of the block scope, also where two expressions meet
+		const blockScope = [...scopes].reverse().find(scope => scope instanceof BlockScope)!;
+		let blankOffsets = blockScope.blankOffsets.get(block)!;
+		if (!blankOffsets) {
+			blockScope.blankOffsets.set(block, blankOffsets = new Set());
+		}
+		const isBlank = (blank: number) => !blankOffsets.has(toSource(blank));
+		const recordBlanks = (offset: number, end: number, blanks: number[]) => {
+			blanks = blanks.filter(isBlank);
+			for (const blank of blanks) {
+				blankOffsets.add(toSource(blank));
+			}
+			return !blanks.length || record(block, '', toSource(offset), sourceText(offset, end), blanks.map(toSource));
+		};
 		const recordMissing = (offset: number, end: number) =>
-			record(
-				block,
-				'',
-				toSource(offset),
-				sourceText(offset, end),
+			recordBlanks(
+				offset,
+				end,
 				getBlankOffsets(ts, ast.text, offset + prefix.length, end + prefix.length)
-					.map(blank => toSource(blank - prefix.length)),
+					.map(blank => blank - prefix.length),
 			);
+		/**
+		 * The blanks from `from` to `to` of the text of the syntax tree, where a name may be typed beside the code that
+		 * is there, as a reference with no name. `from` is none of them where a name there would go on with the token
+		 * before it.
+		 */
+		const addBlanks = (
+			from: number,
+			to: number,
+			withFrom: boolean,
+			statementStart?: TemplateReference['statementStart'],
+		) => {
+			const blanks = getBlankOffsets(ts, ast.text, from, to)
+				.filter(blank => withFrom || blank !== from)
+				.map(blank => blank - prefix.length)
+				.filter(blank => blank >= 0 && blank <= cut && isBlank(blank));
+			if (!blanks.length) {
+				return;
+			}
+			references.push({
+				name: '',
+				offset: blanks[0]!,
+				end: blanks.at(-1)!,
+				isShorthand: false,
+				inTypeQuery: false,
+				isNewOperand: false,
+				local: true,
+				member: recordBlanks(blanks[0]!, blanks.at(-1)!, blanks),
+				...statementStart && { statementStart },
+			});
+			addExpressionLocals(references.at(-1)!, depth);
+		};
+		// Before an expression or a statement, a value or a statement can start: up to its first token, from the token
+		// before, which a name right after a word would be part of.
+		const addBlanksBefore = (node: ts.Node) => {
+			const start = ts.skipTrivia(ast.text, node.pos);
+			// an empty node is a name that the code misses, which has the place
+			if (start < node.end) {
+				addBlanks(
+					node.pos,
+					start,
+					!/[\w$]/.test(ast.text[node.pos - 1] ?? ''),
+					ts.isStatement(node) && !ts.isFunctionLikeDeclaration(node.parent)
+						? getStatementBody(ts, node.parent, isHandler)
+						: undefined,
+				);
+			}
+		};
+		// After an expression the code may go on, up to the next token. Not where TypeScript completes something else
+		// than a value: the name of a member after its `.`, and a type that the code misses. The end itself is a place
+		// only after a bracket: a name there would go on with a word or a literal.
+		const typeEnds = new Set<number>();
+		const addBlanksAfter = (node: ts.Node) => {
+			const { end } = node;
+			const last = ast.text[end - 1]!;
+			let isTypeEnd = typeEnds.has(end);
+			if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+				typeEnds.add(end);
+				isTypeEnd = true;
+				// a type that the code misses is being typed
+				if (ts.skipTrivia(ast.text, node.type.pos) >= node.type.end) {
+					return;
+				}
+			}
+			if (last === '.') {
+				return;
+			}
+			addBlanks(end, ts.skipTrivia(ast.text, end), !isTypeEnd && ')]}'.includes(last));
+		};
 		let writes: Set<ts.Node> | undefined;
 		const slotsIds: ts.Identifier[] = [];
 		for (const item of forEachDeclarations(ts, ast, ast, ctx, scope, inNarrowing)) {
+			if ('edge' in item) {
+				if (item.edge === 'before') {
+					addBlanksBefore(item.node);
+				}
+				else {
+					addBlanksAfter(item.node);
+				}
+				continue;
+			}
 			if ('missing' in item) {
 				const offset = item.pos - prefix.length;
 				const end = Math.min(ts.skipTrivia(ast.text, item.pos) - prefix.length, cut);
@@ -582,6 +699,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			// the start of a missing name is before the trivia, which the next token ends
 			const end = Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, cut) + name.length;
 			missingNames = missingNames.filter(node => node !== id);
+			// a name is an expression: it has the blanks around it, but as the key of a shorthand property and in a type
+			const hasEdges = !!name && !isShorthand && !inTypeQuery;
+			if (hasEdges) {
+				addBlanksBefore(id);
+			}
 			references.push({
 				name,
 				offset,
@@ -590,7 +712,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				inTypeQuery,
 				isNewOperand,
 				local: skipped,
-				member: name ? record(block, name, toSource(offset), sourceText(offset, end)) : recordMissing(offset, end),
+				member: name
+					? record(block, name, toSource(offset), sourceText(offset, end), undefined, isShorthand)
+					: recordMissing(offset, end),
 			});
 			addExpressionLocals(references.at(-1)!, depth);
 			const statementStart = getStatementStart(ts, id, isHandler);
@@ -599,6 +723,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			}
 			if (!name && ts.isPropertyAssignment(id.parent) && id.parent.initializer === id) {
 				references.at(-1)!.isMissingValue = true;
+			}
+			if (hasEdges) {
+				addBlanksAfter(id);
 			}
 			if (!isEndTag) {
 				writes ??= collectWrites(ts, ast);

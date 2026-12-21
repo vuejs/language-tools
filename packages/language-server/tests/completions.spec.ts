@@ -393,13 +393,13 @@ for (
 	] as const
 ) {
 	test(`Auto import of the TypeScript language server leaves the template of a file ${name} as it is`, async () => {
-		// after a whole argument, where TypeScript lists what it can import
-		const content = `${script}<template>{{ String('' ) }}</template>\n`;
+		// at a type, where TypeScript lists what it can import: where a value goes, the template scope has none to import
+		const content = `${script}<template>{{ String('' as any) }}</template>\n`;
 		const item = (await requestCompletionListToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
-			content.replace(`'' `, `'' |`),
-		)).find(item => item.label === 'computed');
+			content.replace(`as any`, `as |any`),
+		)).find(item => item.label === 'ComputedRef');
 		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
 		assert.deepStrictEqual(item?.additionalTextEdits?.map(edit => document.offsetAt(edit.range.start)), offsets);
 	});
@@ -720,10 +720,22 @@ const counter = ref(2);
 </script>
 <template>{{ ${expression} }}</template>`,
 	);
-	const names = completions.map(item => item.label);
-	assert.ok(names.includes('count'));
-	assert.ok(names.includes('counter'));
-	assert.ok(!names.includes('value'));
+	// as in a name: the template scope, and from the Vue language server the bindings that the template does not read
+	const vue = (await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+</script>
+<template>{{ ${expression} }}</template>`,
+	)).items.map(item => item.label);
+	const names = [...completions.map(item => item.label), ...vue];
+	assert.deepStrictEqual(
+		names.filter(label => ['count', 'counter', 'ref', 'value', 'window'].includes(label)).sort(),
+		['count', 'counter', 'ref'],
+	);
 });
 
 test('$event argument', async () => {
@@ -789,6 +801,140 @@ test('Template expression completion is limited to the template scope', async ()
 	assert.ok(['$event', 'item', 'list', 'foo', 'Math', 'undefined', '$props'].every(item => labels.includes(item)));
 	assert.ok(!labels.includes('window'));
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')), []);
+});
+
+// TypeScript would complete the scope of the generated code where the code of an expression maps as it is written.
+test('Template expression completion is the template scope wherever a name may be typed', async () => {
+	const script = `
+<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(0);
+const list = [1];
+function fn(..._: unknown[]) {}
+defineProps<{ msg: string }>();
+</script>
+`;
+	for (
+		const template of [
+			// at the start of a name that follows other code
+			`{{ count ? |msg : 1 }}`,
+			`{{ fn(|count) }}`,
+			`<i :title="count + |msg"></i>`,
+			`<i v-if="count && |msg"></i>`,
+			`<i :class="{ a: |count }"></i>`,
+			`<i v-for="item in list">{{ |item }}</i>`,
+			// in the blanks before a name, and before an expression that is no name
+			`{{ | msg }}`,
+			`{{ |(msg) }}`,
+			`{{ |!msg }}`,
+			`{{ |1 + count }}`,
+			`{{ fn(msg, | count) }}`,
+			`<i @click="| fn()"></i>`,
+			// where a statement starts
+			`<i @click="|if (count) fn()"></i>`,
+			`<i @click="() => { |const a = 1; }"></i>`,
+			`<i @click="() => { return |fn() }"></i>`,
+			// after an expression
+			`{{ msg | }}`,
+			`{{ msg |+ count }}`,
+			`{{ fn(msg)| }}`,
+			`{{ fn(msg |) }}`,
+			`<i :style="{ color: msg.length | }"></i>`,
+			// at a name that the expression declares
+			`{{ list.map(par => |par) }}`,
+			`{{ list.map(par => pa|r) }}`,
+			`<i @click="() => { const loc = 1; fn(|loc) }"></i>`,
+			// in the default of a slot parameter, a dynamic argument, and a \`v-bind()\` of a style
+			`<div><Comp v-slot="{ a = |count }" /></div>`,
+			`<Comp v-slot="{ a = |count }" />`,
+			`<i :[|msg]="1"></i>`,
+		]
+	) {
+		const labels = (await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`${script}<template>${template}</template>`,
+		)).map(item => item.label);
+		assert.deepStrictEqual(['msg', 'Math'].filter(name => !labels.includes(name)), [], template);
+		assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_') || label === 'window'), [], template);
+	}
+	const labels = (await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`${script}<template>{{ msg }}</template><style>.a { width: v-bind(count + |count) }</style>`,
+	)).map(item => item.label);
+	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_') || label === 'window'), []);
+});
+
+// TypeScript completes there from the code as it is written, not from the template scope.
+test('Template expression completion of members, keys and types stays that of the code', async () => {
+	const script = `
+<script setup lang="ts">
+defineProps<{ msg: string }>();
+type Local = string;
+</script>
+`;
+	for (
+		const [template, expected] of [
+			[`{{ msg. | }}`, 'length'],
+			[`{{ msg.|length }}`, 'length'],
+			[`<i :style="{ | color: msg }"></i>`, 'backgroundColor?'],
+			[`<i :style="{ color: msg, | }"></i>`, 'backgroundColor?'],
+			[`<i :style="{ |color }"></i>`, 'backgroundColor?'],
+			[`{{ msg as | }}`, 'Local'],
+		] as const
+	) {
+		const labels = (await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`${script}<template>${template}</template>`,
+		)).map(item => item.label);
+		assert.ok(labels.includes(expected), template);
+		assert.ok(!labels.includes('msg'), template);
+	}
+});
+
+test('A name that a template expression declares is no name of the template', async () => {
+	// the Vue language server lists it where the template scope completes
+	for (
+		const [template, name] of [
+			[`{{ list.map(par => |par) }}`, 'par'],
+			[`{{ list.map(par => | par) }}`, 'par'],
+			[`{{ list.map(par => par |) }}`, 'par'],
+			[`<i @click="() => { const loc = 1; |loc }"></i>`, 'loc'],
+		] as const
+	) {
+		const labels = (await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">\nconst list = [1];\n</script>\n<template>${template}</template>`,
+		)).items.map(item => item.label);
+		assert.ok(labels.includes(name), template);
+	}
+	// a binding and the alias of a \`v-for\` of its name stay unused
+	const document = await prepareDocument(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`
+		<template>
+			<div v-for="item in list">{{ list.map(item => item) }}{{ list.map(par => par) }}</div>
+		</template>
+
+		<script lang="ts" setup>
+		const par = 1;
+		const list = [1];
+		</script>
+	`,
+	);
+	const server = await getLanguageServer();
+	const report = await server.typescript('textDocument/diagnostic', { textDocument: { uri: document.uri } });
+	assert.deepStrictEqual(
+		(report.items as { code?: number; range: any }[])
+			.filter(diagnostic => diagnostic.code === 6133)
+			.map(diagnostic => document.getText(diagnostic.range))
+			.sort(),
+		['item', 'par'],
+	);
 });
 
 test('Template expression completion keeps unused variables reported', async () => {

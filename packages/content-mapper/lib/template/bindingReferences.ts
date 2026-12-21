@@ -41,6 +41,16 @@ export interface MissingItem {
 	pos: number;
 }
 
+/**
+ * The edge of an expression or a statement that is no identifier, where the code may go on with a name: before it, a
+ * value or a statement can start; after an expression, what goes on with it. `before` comes with the scopes around
+ * the node, `after` when its own have ended. An identifier has both edges as an item of its own.
+ */
+export interface EdgeItem {
+	edge: 'before' | 'after';
+	node: ts.Node;
+}
+
 export function* forEachDeclarations(
 	ts: TypeScript,
 	node: ts.Node,
@@ -48,7 +58,27 @@ export function* forEachDeclarations(
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
 	inNarrowing: boolean,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
+	const isExpression = !ts.isIdentifier(node) && !ts.isTypeNode(node) && !ts.isOmittedExpression(node)
+		&& ts.isExpression(node);
+	const hasEdges = isExpression || ts.isStatement(node);
+	if (hasEdges) {
+		yield { edge: 'before', node };
+	}
+	yield* forEachDeclarationsIn(ts, node, ast, ctx, scope, inNarrowing);
+	if (isExpression) {
+		yield { edge: 'after', node };
+	}
+}
+
+function* forEachDeclarationsIn(
+	ts: TypeScript,
+	node: ts.Node,
+	ast: ts.SourceFile,
+	ctx: ExpressionScopes,
+	scope: ExpressionScope,
+	inNarrowing: boolean,
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -439,7 +469,7 @@ function* forEachDeclarationsInList(
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
 	inNarrowing: boolean,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	for (const item of items) {
 		yield* forEachDeclarations(ts, item, ast, ctx, scope, inNarrowing);
 	}
@@ -481,8 +511,8 @@ function* forEachNarrowedBy(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-	body: () => Generator<DeclarationItem | MissingItem>,
-): Generator<DeclarationItem | MissingItem> {
+	body: () => Generator<DeclarationItem | MissingItem | EdgeItem>,
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	// The condition's declarations come first (narrowing positions), then the body.
 	if (condition) {
 		yield* forEachDeclarations(ts, condition, ast, ctx, scope, true);
@@ -509,7 +539,7 @@ function* forEachDeclarationsInAssignmentTarget(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -577,7 +607,7 @@ function* forEachDeclarationsInBinding(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	if ('propertyName' in node && node.propertyName && ts.isComputedPropertyName(node.propertyName)) {
 		yield* forEachDeclarations(ts, node.propertyName.expression, ast, ctx, scope, true);
 	}
@@ -603,7 +633,7 @@ function* forEachDeclarationsInFunction(
 		| ts.ConstructorDeclaration,
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	const scope = ctx.scope();
 	if (ts.isFunctionExpression(node) && node.name) {
 		scope.declare(getNodeText(node.name, ast));
@@ -634,7 +664,7 @@ function* forEachDeclarationsInClass(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	for (const typeParam of node.typeParameters ?? []) {
 		yield* forEachDeclarationsInTypeNode(ts, typeParam, ast, ctx, scope);
 	}
@@ -701,7 +731,7 @@ function* forEachDeclarationsInTypeNode(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<DeclarationItem | MissingItem | EdgeItem> {
 	if (ts.isTypeQueryNode(node)) {
 		let id = node.exprName;
 		while (!ts.isIdentifier(id)) {

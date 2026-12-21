@@ -55,9 +55,16 @@ export function* generateInterpolation(
 		rewrite.replace(repair.end, code.length, '');
 	}
 
+	const isOmitted = (offset: number) => omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd);
+	/** Whether a name typed at `offset` would be in code that is not written: with a char around it, all of them omitted. */
+	const isInOmitted = (offset: number) => {
+		const chars = [offset - 1, offset].filter(char => char >= 0 && char < code.length);
+		return chars.length > 0 && chars.every(isOmitted);
+	};
 	for (const reference of references) {
 		const { name, offset, end, isShorthand, local, member } = reference;
-		const omitted = omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd);
+		// the blanks of a reference with no name end where the next token starts, which may be omitted
+		const omitted = name ? isOmitted(offset) : isInOmitted(offset) || isInOmitted(end);
 		if (member && !omitted) {
 			ctx.setMemberFeatures(block, toSource(offset), memberFeatures);
 		}
