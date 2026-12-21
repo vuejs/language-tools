@@ -15,7 +15,7 @@ export type RawVueCompilerOptions =
 	>
 	& {
 		strictTemplates?: boolean;
-		target?: 'auto' | 3 | 3.3 | 3.5 | 3.6 | 99 | number;
+		target?: 'auto' | 3 | 3.3 | 3.4 | 3.5 | 3.6 | 99 | (number & {});
 		plugins?: RawPlugin[];
 	};
 

@@ -6,15 +6,11 @@
 			"properties": {
 				"target": {
 					"default": "auto",
-					"enum": [
-						"auto",
-						3,
-						3.3,
-						3.5,
-						3.6,
-						99
+					"anyOf": [
+						{ "enum": ["auto", 3, 3.3, 3.4, 3.5, 3.6, 99] },
+						{ "type": "number" }
 					],
-					"markdownDescription": "Target version of Vue."
+					"markdownDescription": "Target version of Vue: a minor version such as `3.5`, `99` for the latest one, or `auto` to read it from `node_modules/vue/package.json`."
 				},
 				"lib": {
 					"default": "vue",
