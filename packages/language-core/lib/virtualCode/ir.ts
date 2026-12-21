@@ -28,7 +28,7 @@ export function useIR(
 		setActiveSub(pausedSub);
 		return res;
 	};
-	const getContent = computed(() => {
+	const getFileContent = computed(() => {
 		return getSnapshot().getText(0, getSnapshot().getLength());
 	});
 	const getComments = computedArray(() => {
@@ -191,7 +191,7 @@ export function useIR(
 
 	return {
 		get content() {
-			return getContent();
+			return getFileContent();
 		},
 		get comments() {
 			return getComments();
@@ -219,12 +219,16 @@ export function useIR(
 	function useParseTemplateResult(base: IRBlock) {
 		return computed<{
 			snapshot: ts.IScriptSnapshot;
+			lang: string;
 			template: string;
 			errors: CompilerDOM.CompilerError[];
 			warnings: CompilerDOM.CompilerError[];
 			result?: CompilerDOM.CodegenResult;
 			plugin?: VueLanguagePluginReturn;
 		}>(lastResult => {
+			if (lastResult?.lang !== base.lang) {
+				lastResult = undefined;
+			}
 			if (lastResult?.template === base.content) {
 				return lastResult;
 			}
@@ -250,6 +254,7 @@ export function useIR(
 					if (newResult) {
 						return {
 							snapshot: getUntrackedSnapshot(),
+							lang: base.lang,
 							template: base.content,
 							result: newResult,
 							plugin: lastResult.plugin,
@@ -280,6 +285,7 @@ export function useIR(
 					if (result) {
 						return {
 							snapshot: getUntrackedSnapshot(),
+							lang: base.lang,
 							template: base.content,
 							result,
 							plugin,
@@ -291,6 +297,7 @@ export function useIR(
 				catch (e) {
 					return {
 						snapshot: getUntrackedSnapshot(),
+						lang: base.lang,
 						template: base.content,
 						plugin,
 						errors: [e as CompilerDOM.CompilerError],
@@ -301,6 +308,7 @@ export function useIR(
 
 			return {
 				snapshot: getUntrackedSnapshot(),
+				lang: base.lang,
 				template: base.content,
 				errors,
 				warnings,
@@ -334,13 +342,9 @@ export function useIR(
 		const getContent = computed(() => getBlock().content);
 		const getStartTagEnd = computed(() => getBlock().loc.start.offset);
 		const getEndTagStart = computed(() => getBlock().loc.end.offset);
-		const getStart = computed(() =>
-			getUntrackedSnapshot().getText(0, getStartTagEnd()).lastIndexOf('<' + getBlock().type)
-		);
-		const getEnd = computed(() =>
-			getEndTagStart()
-			+ getUntrackedSnapshot().getText(getEndTagStart(), getUntrackedSnapshot().getLength()).indexOf('>') + 1
-		);
+		// They read the text of the file, which can change while the block does not: `</style>` -> `</style >`
+		const getStart = computed(() => getFileContent().slice(0, getStartTagEnd()).lastIndexOf('<' + getBlock().type));
+		const getEnd = computed(() => getEndTagStart() + getFileContent().slice(getEndTagStart()).indexOf('>') + 1);
 		return {
 			name,
 			get lang() {
