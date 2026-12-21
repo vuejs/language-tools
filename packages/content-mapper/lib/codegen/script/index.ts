@@ -640,9 +640,9 @@ function getOptionsSlots(options: ScriptCodegenOptions) {
  * The parts that the type of the export is written over (`getExportedType`), where the scope gives the component as
  * them: the component as it is, its link where it has one, and the slots that its users read where those are not the
  * slots of its options (`getOptionsSlots`). With `type`, the type of the parts, given the type of each, and with `ref`
- * the type of one of them as module scope reads it, if it is one of them. With the slots they are a tuple, in that
- * order: a declaration file writes the members of a tuple at the depth of the declaration, and those of an object a
- * level deeper, which is four spaces on each line of the component.
+ * the type of one of them as module scope reads it, if it is one of them. They are a tuple, in that order: a
+ * declaration file writes the members of a tuple at the depth of the declaration, and those of an object a level
+ * deeper, which is four spaces on each line of the component.
  */
 function getExportParts(options: ScriptCodegenOptions) {
 	const linked = !!getLinkMembers(options).length;
@@ -654,16 +654,10 @@ function getExportParts(options: ScriptCodegenOptions) {
 	const parts: Part[] = [`component`, ...linked ? [`link` as const] : [], ...exportedSlots ? [`slots` as const] : []];
 	return {
 		type(types: Record<Part, string | undefined>) {
-			return exportedSlots
-				? `[${parts.map(part => types[part]).join(`, `)}]`
-				: `{ ${parts.map(part => `${part}: ${types[part]}`).join(`; `)} }`;
+			return `[${parts.map(part => types[part]).join(`, `)}]`;
 		},
 		ref(part: Part) {
-			return !parts.includes(part)
-				? undefined
-				: exportedSlots
-				? `(typeof ${names.parts})[${parts.indexOf(part)}]`
-				: `typeof ${names.parts}.${part}`;
+			return parts.includes(part) ? `(typeof ${names.parts})[${parts.indexOf(part)}]` : undefined;
 		},
 	};
 }

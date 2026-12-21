@@ -90,7 +90,7 @@ export async function getComponentOptions(
  * The expression that declares the component that `node` is the default export of, in the code that the content mapper
  * generates for a Vue file:
  * - `(__VLS_handle.component)`: the component is declared in the scope of the generated code, `__VLS_handle`;
- * - a cast to a type over `typeof __VLS_parts.component`, of JavaScript and of a component whose users read other
+ * - a cast to a type over `(typeof __VLS_parts)[0]`, of JavaScript and of a component whose users read other
  *   slots than its options have: `__VLS_parts` is `__VLS_handle.parts`, with the component in the scope too, or
  *   `__VLS_handle.partsOf(<component>)`, with the exported expression of the user;
  * - a cast to `typeof <component> & …`, of a generic component: the initializer of that variable;

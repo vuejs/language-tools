@@ -21,11 +21,11 @@ defineDtsEmitTests('dts/jsx-slots', [], emitted => {
 defineDtsEmitTests('dts/js-script-setup', [], emitted => {
 	// The declaration of a JS component writes the types that the one of its `lang="ts"` twin writes. JavaScript declares
 	// no type at module scope that is not an export, so the alias that the twin intersects the component and its link
-	// with is not for it: its export reads them as the two members of a value.
+	// with is not for it: its export reads them as the two elements of a value.
 	const withoutSpace = (text: string) => text.replace(/\s+/g, '');
 	assert.strictEqual(
 		withoutSpace(emitted.get('runtime-props.d.vue.ts')!).replace(
-			/^declareconst__VLS_parts:\{component:(.*);link:(.*);\};declareconst_default:typeof__VLS_parts\.component&typeof__VLS_parts\.link;/,
+			/^declareconst__VLS_parts:\[(.*),(\{.*\})\];declareconst_default:\(typeof__VLS_parts\)\[0\]&\(typeof__VLS_parts\)\[1\];/,
 			'declareconst_default:__VLS_helpers<$1,$2>;',
 		),
 		withoutSpace(emitted.get('runtime-props-ts.d.vue.ts')!.replace('type __VLS_helpers<C, F> = C & F;', '')),
