@@ -722,6 +722,9 @@
 			"path": "./_failed_generic_syntax/tsconfig.json"
 		},
 		{
+			"path": "./_failed_js_generic_target3.5/tsconfig.json"
+		},
+		{
 			"path": "./_failed_modelUpdateListener/tsconfig.json"
 		},
 		{

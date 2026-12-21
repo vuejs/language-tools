@@ -82,11 +82,11 @@ test('no generated code names what is not declared, and no helper type has an er
 				include: ['**/*'],
 			}),
 		);
-		// A file with a syntax error stops the compiler before it resolves any name: the fixtures of syntax errors are
-		// taken out of the program, and they are fixtures of reported errors only.
+		// A file with a syntax error (TS1xxx, or TS8xxx for syntax of TypeScript in JavaScript) stops the compiler before
+		// it resolves any name: the fixtures of syntax errors are taken out of the program, and they are fixtures of reported errors only.
 		let output = normalizeCompilerOutput(runTsc(['-p', directory, '--pretty', 'false']));
 		const syntaxErrors = new Set(
-			[...output.matchAll(/^(.*)\(\d+,\d+\): error TS1\d{3}: /gm)]
+			[...output.matchAll(/^(.*)\(\d+,\d+\): error TS[18]\d{3}: /gm)]
 				// the compiler names files from the directory it runs in
 				.map(match => path.relative(directory, path.resolve(repositoryRoot, match[1]!)).replaceAll('\\', '/')),
 		);

@@ -167,7 +167,7 @@ function generate(options: ScriptCodegenOptions) {
 	};
 	const slices = options.rewriteScripts(rewrites);
 	const codes = renderPluginSlices([...generateWorker(options, rewrites)], slices);
-	if (isGenericComponent(options) && isTsLang(options.scriptLang)) {
+	if (isGenericComponent(options)) {
 		codes.push(...generateLocalHelpers(codes));
 	}
 	checkRendered(rewrites, slices);
@@ -567,7 +567,7 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 function isGenericComponent(options: ScriptCodegenOptions) {
 	const { script, scriptSetup, scriptSetupRanges } = options;
 	return !!scriptSetup && !!scriptSetupRanges && typeof script?.src !== 'object'
-		&& isGenericSetup(scriptSetup, options.slots.generic, options.vueCompilerOptions);
+		&& isGenericSetup(scriptSetup, options.slots.generic, options.scriptLang, options.vueCompilerOptions);
 }
 
 /**
@@ -587,11 +587,9 @@ function* generateGenericSetup(
 	// the component as a tag of its own name has it: as another file imports it
 	yield `const ${names.export} = ${asType(getGenericComponentType(options), options.scriptLang)}${endOfLine}`;
 	yield `void ${names.export}${endOfLine}`;
-	if (isTsLang(options.scriptLang)) {
-		// the namespace of the helpers of the file has their types only
-		yield `const ${names.helpers} = ${asType(helperValuesType, options.scriptLang)}${endOfLine}`;
-		yield `void ${names.helpers}${endOfLine}`;
-	}
+	// the namespace of the helpers of the file has their types only
+	yield `const ${names.helpers} = ${asType(helperValuesType, options.scriptLang)}${endOfLine}`;
+	yield `void ${names.helpers}${endOfLine}`;
 	yield* generateSetupDeclarations(
 		options,
 		options.scriptSetupRanges!,

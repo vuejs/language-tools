@@ -121,18 +121,21 @@ function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {
 
 /**
  * Whether the component of `scriptSetup` is generic, by its `generic` attribute or the codegen plugins; the component
- * is typed as a function then.
+ * is typed as a function then. Not in JavaScript, which has no type parameters: Vue does not read the attribute.
  */
 export function isGenericSetup(
 	scriptSetup: IRScriptSetup,
 	genericSlot: readonly unknown[],
+	scriptLang: string,
 	vueCompilerOptions: VueCompilerOptions,
 ): boolean {
-	return !!scriptSetup.generic
+	return isTsLang(scriptLang) && (
+		!!scriptSetup.generic
 		|| !!genericSlot.length
 		// Vue before 3.6 has no Vapor and compiles a `vapor` SFC as VDOM: a <script setup vapor> keeps the function type
 		// it was given before Vue had a Vapor component type
-		|| (vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
+		|| (vueCompilerOptions.target < 3.6 && scriptSetup.vapor)
+	);
 }
 
 /**
@@ -369,7 +372,16 @@ export function* generateSetupDeclarations(
 	if (macroResults.length) {
 		yield `void ${macroResults.join(`, `)}${endOfLine}`;
 	}
-	yield* options.slots.setupBody;
+	// TypeScript reports the type parameters of a component in JavaScript, which is not generic
+	const { scriptSetup, slots } = options;
+	if (
+		!isTsLang(options.scriptLang) && scriptSetup && (typeof scriptSetup.generic === 'object' || slots.generic.length)
+	) {
+		yield `void (`;
+		yield* generateGenericSetupStart(options, scriptSetup);
+		yield `})${endOfLine}`;
+	}
+	yield* slots.setupBody;
 	yield* generatePropDefaults(options);
 	yield* generatePluginTypes(options);
 	yield* generateChildrenProp(options);

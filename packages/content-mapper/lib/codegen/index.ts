@@ -260,7 +260,7 @@ function useCodegen(
 	});
 	const slots = mergeSlots(getFilePlugins, ir);
 	const getIsGeneric = computed(() =>
-		!!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getResolvedOptions())
+		!!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getScriptLang(ir), getResolvedOptions())
 	);
 
 	const getMark = computed(() => getSelfMark(identity));
