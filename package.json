@@ -22,7 +22,7 @@
 		"@tsslint/compat-eslint": "4.0.0-alpha.1",
 		"@tsslint/config": "4.0.0-alpha.1",
 		"@types/node": "^26.0.1",
-		"dprint": "latest",
+		"dprint": "0.66.3",
 		"eslint": "^9.39.0",
 		"typescript": "npm:typescript@7.1.2"
 	}
