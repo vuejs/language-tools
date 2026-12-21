@@ -23,7 +23,7 @@ export function createAutoInserter(
 	const fakeUri = URI.parse('file:///dummy.txt');
 	const env = createTestEnvironment(() => settings);
 	const language = createLanguage(languages, createUriMap(false), () => {});
-	const languageService = createLanguageService(language, services, env, {});
+	const languageService = createLanguageService(language, services, env);
 
 	return {
 		env,
@@ -68,8 +68,8 @@ const vuePlugin = createVueLanguagePlugin<URI>(
 );
 const vueLanguagePlugin: typeof vuePlugin = {
 	...vuePlugin,
-	createVirtualCode: (uri, languageId, snapshot, ctx) =>
-		languageId === 'vue' ? vuePlugin.createVirtualCode!(uri, languageId, snapshot, ctx) : undefined,
+	createVirtualCode: (uri, languageId, snapshot) =>
+		languageId === 'vue' ? vuePlugin.createVirtualCode!(uri, languageId, snapshot) : undefined,
 };
 const vueServicePLugins = createVueLanguageServicePlugins();
 const autoInserter = createAutoInserter([vueLanguagePlugin], vueServicePLugins);

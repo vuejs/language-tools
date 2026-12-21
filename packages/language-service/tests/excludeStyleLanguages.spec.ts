@@ -43,7 +43,6 @@ function createService(settings: Record<string, unknown>) {
 		language,
 		createVueLanguageServicePlugins(),
 		createTestEnvironment(() => settings),
-		{},
 	);
 	const snapshot = stringToSnapshot(source);
 	language.scripts.set(uri, snapshot, 'vue');
@@ -80,13 +79,13 @@ describe('excludeStyleLanguages', () => {
 				const definition = await languageService.getDefinition(uri, at('$c;'));
 				assert.deepStrictEqual(
 					definition?.map(def => def.targetRange.start.line),
-					expectCss ? [lineOf('$c:')] : [],
+					expectCss ? [lineOf('$c:')] : undefined,
 				);
 
 				const references = await languageService.getReferences(uri, at('$c:'), { includeDeclaration: true });
 				assert.deepStrictEqual(
 					references?.map(ref => ref.range.start.line),
-					expectCss ? [lineOf('\tcolor: $c'), lineOf('$c:')] : [],
+					expectCss ? [lineOf('\tcolor: $c'), lineOf('$c:')] : undefined,
 				);
 
 				const renameRange = await languageService.getRenameRange(uri, at('$c:'));

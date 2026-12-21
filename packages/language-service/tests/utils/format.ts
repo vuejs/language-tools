@@ -25,7 +25,7 @@ function createFormatter(
 	const fakeUri = URI.parse('file:///dummy.txt');
 	const env = createTestEnvironment(() => settings);
 	const language = createLanguage(languages, createUriMap(false), () => {});
-	const languageService = createLanguageService(language, services, env, {});
+	const languageService = createLanguageService(language, services, env);
 
 	return {
 		format,

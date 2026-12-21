@@ -652,9 +652,7 @@ export function startServer() {
 			};
 			for (const plugin of language.plugins) {
 				const languageId = plugin.getLanguageId(uri);
-				const code = languageId && plugin.createVirtualCode?.(uri, languageId, snapshot, {
-					getAssociatedScript: () => undefined,
-				});
+				const code = languageId && plugin.createVirtualCode?.(uri, languageId, snapshot);
 				if (code instanceof VueVirtualCode) {
 					return code;
 				}
@@ -734,7 +732,6 @@ export function startServer() {
 				language,
 				server.languageServicePlugins,
 				createLanguageServiceEnvironment(server, [...server.workspaceFolders.all]),
-				{},
 			);
 			projectPluginFiles.set(languageService, normalizedPluginFiles);
 			projectContentMappers.set(languageService, contentMappers);
@@ -750,8 +747,8 @@ export function startServer() {
 				return {
 					...plugin,
 					getLanguageId: uri => isContentMapperFile(uri) ? plugin.getLanguageId(uri) : undefined,
-					createVirtualCode: (uri, languageId, snapshot, ctx) =>
-						isContentMapperFile(uri) ? plugin.createVirtualCode!(uri, languageId, snapshot, ctx) : undefined,
+					createVirtualCode: (uri, languageId, snapshot) =>
+						isContentMapperFile(uri) ? plugin.createVirtualCode!(uri, languageId, snapshot) : undefined,
 				};
 			}
 		}

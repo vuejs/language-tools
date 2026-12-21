@@ -335,7 +335,7 @@ export function create(
 								sourceScript.snapshot,
 							);
 							const embeddedDocument = context.documents.get(embeddedUri, virtualCode.languageId, virtualCode.snapshot);
-							const map = context.language.maps.get(virtualCode, sourceScript);
+							const map = context.language.maps.get(virtualCode);
 							item = transformCompletionItem(
 								item,
 								embeddedRange =>

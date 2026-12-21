@@ -1,4 +1,10 @@
-import type { CompletionItem, CompletionItemKind, LanguageServicePlugin } from '@volar/language-service';
+import {
+	type CompletionItem,
+	type CompletionItemKind,
+	type LanguageServicePlugin,
+	SpanMapFeature,
+	SpanMapFidelity,
+} from '@volar/language-service';
 import { isStringLiteralLike, type TextRange } from '@vue/content-mapper';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
@@ -29,11 +35,11 @@ export function create(): LanguageServicePlugin {
 						return;
 					}
 
-					const map = context.language.maps.get(info.code, info.script);
+					const map = context.language.maps.get(info.code);
 
-					const sourceOffset = map.virtualToOriginalPositions(document.offsetAt(position))[0]?.position;
+					const { position: sourceOffset, fidelity } = map.virtualToOriginalPosition(document.offsetAt(position));
 					if (
-						sourceOffset === undefined
+						fidelity === SpanMapFidelity.None
 						|| sourceOffset < scriptSetup.offset
 						|| sourceOffset > scriptSetup.offset + scriptSetup.content.length
 					) {
@@ -78,7 +84,10 @@ export function create(): LanguageServicePlugin {
 							return;
 						}
 
-						const generatedOffset = map.originalToVirtualPositions(scriptSetup!.offset + exp.start)[0]?.position;
+						const generatedOffset = map.originalToVirtualPositions(
+							scriptSetup!.offset + exp.start,
+							SpanMapFeature.Completion,
+						)[0]?.position;
 						if (generatedOffset === undefined) {
 							return;
 						}

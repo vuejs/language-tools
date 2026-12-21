@@ -220,7 +220,7 @@ export function create(
 					}
 					const sourceDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
 					const embeddedDocument = context.documents.get(URI.parse(data.uri), info.code.languageId, info.code.snapshot);
-					const map = context.language.maps.get(info.code, info.script);
+					const map = context.language.maps.get(info.code);
 					item = transformCompletionItem(
 						item,
 						embeddedRange => getSourceRange([sourceDocument, embeddedDocument, map], embeddedRange),

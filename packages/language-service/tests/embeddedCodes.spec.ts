@@ -10,7 +10,7 @@ const fileName = '/project/src/Comp.vue';
 
 function getEmbeddedCodes(content: string) {
 	const plugin = createVueLanguagePlugin<string>(loadTypeScript(), getDefaultCompilerOptions(), id => id);
-	return plugin.createVirtualCode!(fileName, 'vue', stringToSnapshot(content), {} as never)!.embeddedCodes;
+	return plugin.createVirtualCode!(fileName, 'vue', stringToSnapshot(content))!.embeddedCodes;
 }
 
 function findCode(codes: VirtualCode[] | undefined, id: string): VirtualCode | undefined {

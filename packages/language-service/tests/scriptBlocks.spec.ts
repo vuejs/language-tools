@@ -105,7 +105,6 @@ async function getDocumentSymbols(content: string) {
 		language,
 		createVueLanguageServicePlugins(),
 		createTestEnvironment(() => ({})),
-		{},
 	);
 	const uri = URI.file('/script.vue');
 	language.scripts.set(uri, stringToSnapshot(content), 'vue');

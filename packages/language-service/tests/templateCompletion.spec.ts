@@ -27,7 +27,6 @@ function createCompleter(answers: Partial<Requests> = {}) {
 			}),
 		),
 		createTestEnvironment(() => ({})),
-		{},
 	);
 	return {
 		/** The labels at the `¦` of `template`, which is the new content of the file, and what they were asked from. */

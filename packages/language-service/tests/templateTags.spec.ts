@@ -17,7 +17,6 @@ function getTemplate(template: string) {
 		'/Comp.vue',
 		'vue',
 		stringToSnapshot(`<template>${template}</template>`),
-		{} as never,
 	)!;
 	return code.ir.template!;
 }

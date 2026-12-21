@@ -502,7 +502,7 @@ function vueFile(file: string): [string, VueVirtualCode] {
 		getLength: () => text.length,
 		getChangeRange: () => undefined,
 	};
-	return [name, plugin.createVirtualCode!(name, 'vue', snapshot, {} as any) as VueVirtualCode];
+	return [name, plugin.createVirtualCode!(name, 'vue', snapshot) as VueVirtualCode];
 }
 
 test('a closed file resolves again when asked later', async () => {

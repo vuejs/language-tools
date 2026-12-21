@@ -1,4 +1,9 @@
-import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/language-service';
+import {
+	type InlayHint,
+	type InlayHintKind,
+	type LanguageServicePlugin,
+	SpanMapFeature,
+} from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, hyphenateAttr } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
@@ -34,7 +39,7 @@ export function create(
 
 					const result: InlayHint[] = [];
 					const attrNameCasing = await getAttrNameCasing(context, info.script.id);
-					const map = context.language.maps.get(info.code, info.script);
+					const map = context.language.maps.get(info.code);
 
 					for (const node of forEachElementNode(template.ast)) {
 						if (cancellationToken.isCancellationRequested) {
@@ -51,7 +56,10 @@ export function create(
 						}
 						const sourceOffset = startTagOffset + node.tag.length;
 
-						const generatedOffset = map.originalToVirtualPositions(template.offset + sourceOffset)[0]?.position;
+						const generatedOffset = map.originalToVirtualPositions(
+							template.offset + sourceOffset,
+							SpanMapFeature.InlayHints,
+						)[0]?.position;
 						if (
 							generatedOffset === undefined
 							|| generatedOffset < document.offsetAt(range.start)
