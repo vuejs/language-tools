@@ -141,5 +141,10 @@ export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, temp
 		end++;
 	}
 
-	return [template.slice(start, loc.start.offset) + content + template.slice(loc.end.offset, end), start] as const;
+	return [
+		template.slice(start, loc.start.offset) + content
+		// the range of an expression of blanks ends before it starts
+		+ template.slice(Math.max(loc.start.offset, loc.end.offset), end),
+		start,
+	] as const;
 }
