@@ -11,6 +11,7 @@
 		"./lib/componentDeclaration": "./lib/componentDeclaration.js",
 		"./lib/componentMeta": "./lib/componentMeta.js",
 		"./lib/declaredEvents": "./lib/declaredEvents.js",
+		"./lib/jsDoc": "./lib/jsDoc.js",
 		"./lib/inferComponentTypes": "./lib/inferComponentTypes.js",
 		"./lib/types": "./lib/types.js",
 		"./package.json": "./package.json"

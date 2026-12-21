@@ -26,6 +26,7 @@ import {
 	getElementAttrs,
 	getElementNames,
 	getEventDefinitions,
+	getEventDescription,
 	getExpectedValues,
 	getNamedValueExports,
 	getObjectLiteralKeys,
@@ -143,6 +144,16 @@ export interface TypeScriptProjectResolver {
 		offset: number,
 		name: string,
 	): Promise<DefinitionLocation[] | undefined>;
+	/**
+	 * The documentation of the event of the listener at `offset` of the Vue file `fileName`, whose argument is `name`, where
+	 * the component whose tag name starts at `tagOffset` declares it, when TypeScript shows none.
+	 */
+	getEventDescription(
+		fileName: string,
+		tagOffset: number,
+		offset: number,
+		name: string,
+	): Promise<string | undefined>;
 	/** The metadata of the component whose tag name starts at `offset` in the source text of the Vue file `fileName`. */
 	getComponentMeta(fileName: string, offset: number): Promise<ComponentMeta | undefined>;
 	/** The intrinsic element names available in the template of the Vue file `fileName`. */
@@ -571,6 +582,12 @@ export async function connectTypeScriptProjectResolver(
 			return withSourceFile(
 				fileName,
 				(project, sourceFile) => getEventDefinitions(ts, project.checker, sourceFile, tagOffset, offset, name),
+			);
+		},
+		getEventDescription(fileName, tagOffset, offset, name) {
+			return withSourceFile(
+				fileName,
+				(project, sourceFile) => getEventDescription(ts, project.checker, sourceFile, tagOffset, offset, name),
 			);
 		},
 		getComponentMeta(fileName, offset) {

@@ -229,6 +229,72 @@ test('rich hover of a Vue file referring to itself by its `defineOptions` name',
 	assert.ok((await getRichHover('SelfNamed.vue', 'Named')).includes('The named label'));
 });
 
+for (
+	const [form, attribute, declaration] of [
+		['call signatures', '', `defineEmits<{\n/** The doc. */ (event: 'fooBar', id: number): void }>()`],
+		['named tuples', '', 'defineEmits<{\n/** The doc. */ fooBar: [id: number] }>()'],
+		['named tuples of a generic component', ' generic="T"', 'defineEmits<{\n/** The doc. */ fooBar: [id: T] }>()'],
+		['a runtime argument', '', 'defineEmits({\n/** The doc. */ fooBar: (id: number) => true })'],
+	] as const
+) {
+	test(`the documentation of an event declared by ${form}, on a listener and in its completion`, async () => {
+		const server = await getLanguageServer();
+		const uri = (name: string) => URI.file(`${testWorkspacePath}/tsconfigProject/${name}`).toString();
+		const child = await server.open(
+			uri('fixture-child.vue'),
+			'vue',
+			`<script setup lang="ts"${attribute}>\n${declaration};\n</script>\n<template><i /></template>`,
+		);
+		const content = `<script setup lang="ts">
+import Child from './fixture-child.vue';
+</script>
+<template><Child @foo-bar="" /><Child @ /></template>`;
+		const parent = await server.open(uri('fixture.vue'), 'vue', content);
+		try {
+			const hover = await server.vueserver.sendHoverRequest(
+				parent.uri,
+				parent.positionAt(content.indexOf('@foo-bar') + 1),
+			);
+			assert.deepStrictEqual(hover?.contents, { kind: 'markdown', value: 'The doc.' });
+			const list = await server.vueserver.sendCompletionRequest(
+				parent.uri,
+				parent.positionAt(content.indexOf('@ />') + 1),
+			);
+			assert.partialDeepStrictEqual(
+				list?.items.find(item => item.label === '@foo-bar')?.documentation,
+				{ value: 'The doc.' },
+			);
+		}
+		finally {
+			await server.close(parent.uri);
+			await server.close(child.uri);
+		}
+	});
+}
+
+test('the documentation of an `on*` prop comes from the TypeScript language server only', async () => {
+	const content = `<script setup lang="ts">
+declare const Child: new () => { $props: {
+	/** The doc. */ onFoo?: () => void } };
+</script>
+<template><Child @foo="" /></template>`;
+	const server = await getLanguageServer();
+	const document = await server.open(
+		URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`).toString(),
+		'vue',
+		content,
+	);
+	try {
+		const position = document.positionAt(content.indexOf('@foo') + 1);
+		assert.strictEqual(await server.vueserver.sendHoverRequest(document.uri, position), null);
+		const hover = await server.typescript('textDocument/hover', { textDocument: { uri: document.uri }, position });
+		assert.ok(hover.contents.value.includes('The doc.'));
+	}
+	finally {
+		await server.close(document.uri);
+	}
+});
+
 async function getRichHover(file: string, tag: string) {
 	const fileName = path.join(testWorkspacePath, 'hoverComponentMeta', file);
 	// The TypeScript language server reads the file from disk, so the document must match it.

@@ -23,6 +23,7 @@ import type { TypeScript } from 'vue-component-meta';
 import { resolveComponentDeclaration } from 'vue-component-meta/lib/componentDeclaration';
 import { getDeclaredEvents } from 'vue-component-meta/lib/declaredEvents';
 import { inferComponentProps, inferFallthroughTargets } from 'vue-component-meta/lib/inferComponentTypes';
+import { getDeclarationDocs } from 'vue-component-meta/lib/jsDoc';
 
 type ElementNode = Parameters<typeof getElementTagOffsets>[0];
 type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).Node;
@@ -570,6 +571,67 @@ export async function getEventDefinitions(
 	return nodes.map(toDefinitionLocation);
 }
 
+/**
+ * The documentation of the event that the listener at `offset`, whose argument is `name`, listens to, where the
+ * component whose tag name starts at `tagOffset` of a Vue file's source text declares it. None when TypeScript shows
+ * the documentation of the listener itself, as it does that of an `on*` prop: the types that make the listener props of
+ * `defineEmits` keep none.
+ */
+export async function getEventDescription(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	tagOffset: number,
+	offset: number,
+	name: string,
+) {
+	for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Hover)) {
+		const symbol = await checker.getSymbolAtLocation(getNodeAt(sourceFile, position, true));
+		if (symbol && await getSymbolDescription(checker, symbol)) {
+			return;
+		}
+	}
+	const component = await getTagType(ts, checker, sourceFile, tagOffset);
+	const getDescription = component && await getEventDescriptions(ts, checker, component);
+	return getDescription?.(name) || undefined;
+}
+
+/** Gives the documentation of the event of a name, in either form, where `component` declares it. */
+async function getEventDescriptions(
+	ts: TypeScript,
+	checker: Checker,
+	{ type, node }: { type: Type; node?: Node },
+) {
+	const declaration = node && await resolveComponentDeclaration(ts, checker, type, node);
+	const events = await getDeclaredEvents(ts, checker, type, declaration);
+	const descriptions = await Promise.all(events.map(async ({ names, signature, property }) => {
+		if (property) {
+			return { names, description: await getSymbolDescription(checker, property) };
+		}
+		const node = await signature?.declaration?.resolve();
+		const docs = node && getDeclarationDocs(ts, node);
+		return { names, description: docs ? printDescription(docs.description, docs.tags) : '' };
+	}));
+	return (name: string) =>
+		descriptions
+			.filter(({ names, description }) => description && names.some(event => camelize(event) === camelize(name)))
+			.map(({ description }) => description)
+			.join('\n\n');
+}
+
+async function getSymbolDescription(checker: Checker, symbol: Symbol) {
+	return printDescription(
+		...await Promise.all([checker.getDocumentationCommentOfSymbol(symbol), checker.getJsDocTagsOfSymbol(symbol)]),
+	);
+}
+
+function printDescription(documentation: string, tags: readonly { name: string; text?: string }[]) {
+	return [
+		documentation,
+		...tags.map(tag => `*@${tag.name}*${tag.text ? ` — ${tag.text}` : ''}`),
+	].filter(Boolean).join('\n\n');
+}
+
 /** The location of `node` in the source text of its file. */
 function toDefinitionLocation(node: Node) {
 	const sourceFile = node.getSourceFile();
@@ -1043,8 +1105,9 @@ export async function getComponentProps(
 	offset: number,
 	expressionLength?: number,
 ): Promise<ComponentPropInfo[] | undefined> {
+	const component = expressionLength === undefined ? await getTagType(ts, checker, sourceFile, offset) : undefined;
 	const componentType = expressionLength === undefined
-		? (await getTagType(ts, checker, sourceFile, offset))?.type
+		? component?.type
 		: await getExpressionType(ts, checker, sourceFile, offset, expressionLength);
 	const type = componentType && await inferComponentProps(checker, componentType);
 	if (!type) {
@@ -1058,6 +1121,7 @@ export async function getComponentProps(
 		}
 	}
 	const props: ComponentPropInfo[] = [];
+	const listeners: ComponentPropInfo[] = [];
 	// a name is listed once, as the level nearest to the component has it
 	const names = new Set<string>();
 	for (const level of levels) {
@@ -1066,18 +1130,11 @@ export async function getComponentProps(
 				continue;
 			}
 			names.add(prop.name);
-			const [documentation, tags, propType] = await Promise.all([
-				checker.getDocumentationCommentOfSymbol(prop),
-				checker.getJsDocTagsOfSymbol(prop),
+			const [description, propType] = await Promise.all([
+				getSymbolDescription(checker, prop),
 				checker.getTypeOfSymbol(prop),
 			]);
-			const info: ComponentPropInfo = {
-				name: prop.name,
-				description: [
-					documentation,
-					...tags.map(tag => `*@${tag.name}*${tag.text ? ` — ${tag.text}` : ''}`),
-				].filter(Boolean).join('\n\n'),
-			};
+			const info: ComponentPropInfo = { name: prop.name, description };
 			// what a component passes on is never required of its user: the component may set it itself
 			if (level.passedOn || prop.flags & ts.SymbolFlags.Optional) {
 				info.optional = true;
@@ -1085,7 +1142,18 @@ export async function getComponentProps(
 			if (!booleanExceptionProps.has(prop.name) && await hasBooleanType(ts, propType)) {
 				info.boolean = true;
 			}
+			// the listeners of the component itself, without those of its VNode, which Vue declares
+			if (!level.passedOn && !description && /^on(?!Vnode)[^a-z]/.test(prop.name)) {
+				listeners.push(info);
+			}
 			props.push(info);
+		}
+	}
+	// the types that make the listener props of `defineEmits` keep no documentation
+	if (component && listeners.length) {
+		const getDescription = await getEventDescriptions(ts, checker, component);
+		for (const listener of listeners) {
+			listener.description = getDescription(listener.name[2]!.toLowerCase() + listener.name.slice(3));
 		}
 	}
 	return props;

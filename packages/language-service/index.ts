@@ -15,6 +15,7 @@ import { create as createCssPlugin } from './lib/plugins/css.js';
 import { create as createVueDirectiveCommentsPlugin } from './lib/plugins/directiveComments.js';
 import { create as createVueDocumentDropPlugin } from './lib/plugins/documentDrop.js';
 import { create as createVueEmmetPlugin } from './lib/plugins/emmet.js';
+import { create as createVueEventHoverPlugin } from './lib/plugins/eventHover.js';
 import { create as createVueExtractFilePlugin } from './lib/plugins/extractFile.js';
 import { create as createVueFormatPerBlockPlugin } from './lib/plugins/formatPerBlock.js';
 import { create as createVueInlayHintsPlugin } from './lib/plugins/inlayHints.js';
@@ -61,6 +62,7 @@ export function createVueLanguageServicePlugins(
 
 		// type aware plugins
 		createVueTemplateReadHoverPlugin(client),
+		createVueEventHoverPlugin(client),
 		createCssPlugin(client),
 		createVueAutoDotValuePlugin(client),
 		createVueDocumentDropPlugin(client),
