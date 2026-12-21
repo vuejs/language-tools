@@ -163,7 +163,7 @@ its `options` gets the same language server behavior.
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `target` | `number \| 'auto'` | `'auto'` | Vue version, e.g. `3.5`; `99` is the latest one. `'auto'` reads from `node_modules/vue/package.json`. |
-| `format` | `string` | `'sfc'` | How files are read: `'sfc'`, `'vitepress'`, `'petite-vue'` (see [Configuration](#configuration)) or one of the `formats` of a plugin. A `format` that nothing provides is an error, and no file is read. |
+| `format` | `'sfc' \| 'vitepress' \| 'petite-vue' \| string` | `'sfc'` | How files are read: by a built-in format (see [Configuration](#configuration)) or one of the `formats` of a plugin. A `format` that nothing provides is an error, and no file is read. |
 | `plugins` | `(string \| { name: string, ... })[]` | `[]` | [Plugins](#plugins) that change how the IR is built, e.g. [`@vue/language-plugin-pug`](../language-plugin-pug), and the code that this mapper generates ([Codegen plugins](#codegen-plugins)). |
 
 ### Type checking options
