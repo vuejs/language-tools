@@ -105,12 +105,7 @@ function createLanguagePlugin<T>(
 			}
 		},
 		typescript: {
-			extraFileExtensions: getAllExtensions(vueCompilerOptions)
-				.map<ts.FileExtensionInfo>(ext => ({
-					extension: ext.slice(1),
-					isMixedContent: true,
-					scriptKind: 7 satisfies ts.ScriptKind.Deferred,
-				})),
+			extraFileExtensions: getAllExtensions(vueCompilerOptions),
 			getServiceScript(root) {
 				for (const code of forEachEmbeddedCode(root)) {
 					if (serviceScriptRE.test(code.id)) {
