@@ -11,9 +11,12 @@
 			"markdownDescription": "Include static language-feature capabilities in source mappings. Set to `false` for CLI-only projects to reduce mapping work while preserving diagnostic spans."
 		},
 		"format": {
-			"enum": ["sfc", "vitepress", "petite-vue"],
+			"anyOf": [
+				{ "enum": ["sfc", "vitepress", "petite-vue"] },
+				{ "type": "string" }
+			],
 			"default": "sfc",
-			"markdownDescription": "How this entry's files are parsed, regardless of their extension: `sfc` for Vue single-file components, `vitepress` for VitePress markdown, `petite-vue` for petite-vue HTML pages."
+			"markdownDescription": "How this entry's files are parsed, regardless of their extension: `sfc` for Vue single-file components, `vitepress` for VitePress markdown, `petite-vue` for petite-vue HTML pages, or the name of a format that one of the `plugins` provides."
 		}
 	}
 }

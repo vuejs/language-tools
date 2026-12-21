@@ -120,6 +120,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 ### VS Code
 
 - **breaking:** the extension needs VS Code 1.100 or later, the first whose Node.js loads ES modules with `require()`. An older VS Code installs the last version that supports it.
+- **fix:** in the `options` of a `contentMappers` entry, the format of a plugin and every Vue version are no longer marked as wrong, and wrong entries of `macros`, `composables`, `plugins`, `optionsWrapper` and the lists of names are.
 
 ## 3.4.4 (2026-12-20)
 
