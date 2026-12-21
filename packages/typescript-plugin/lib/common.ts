@@ -712,8 +712,12 @@ export function resolveCompletionResult<T>(
 			const oldName = item.name;
 			for (const vueExt of vueOptions.extensions) {
 				const suffix = capitalize(vueExt.slice(1)); // .vue -> Vue
-				if (item.source.endsWith(vueExt) && item.name.endsWith(suffix)) {
-					item.name = capitalize(item.name.slice(0, -suffix.length));
+				// TypeScript names a default import after the file: `fooVue` for `foo.vue`, or `foo` since TypeScript 7.1
+				if (
+					item.source.endsWith(vueExt)
+					&& (item.name.endsWith(suffix) || isNamedAfterFile(item.name, item.source, vueExt))
+				) {
+					item.name = capitalize(item.name.endsWith(suffix) ? item.name.slice(0, -suffix.length) : item.name);
 					if (item.insertText) {
 						// #2286, #6283: import statement completions carry the whole statement,
 						// so the name TypeScript derived from the file name has to be swapped out
@@ -735,6 +739,11 @@ export function resolveCompletionResult<T>(
 			}
 		}
 	}
+}
+
+function isNamedAfterFile(name: string, source: string, ext: string) {
+	const base = source.slice(source.lastIndexOf('/') + 1, -ext.length);
+	return name.toLowerCase() === base.replace(/[^\p{ID_Continue}$]/gu, '').toLowerCase();
 }
 
 export type VueCompletionData =

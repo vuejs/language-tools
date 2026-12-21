@@ -53,6 +53,19 @@ test('#6283', () => {
 	});
 });
 
+test('the default import TypeScript 7.1 names after the file without its extension', () => {
+	const entry = resolveImportStatementEntry('someComponent', 'some-component.vue');
+
+	assert.strictEqual(entry.name, 'SomeComponent');
+	assert.strictEqual(entry.insertText, `import SomeComponent$1 from './some-component.vue';`);
+});
+
+test('a named export of a .vue file keeps its name', () => {
+	const entry = resolveImportStatementEntry('helper', 'some-component.vue');
+
+	assert.strictEqual(entry.name, 'helper');
+});
+
 test('#2286', () => {
 	const entry = resolveImportStatementEntry('LogoBaseVue', 'LogoBase.vue');
 
