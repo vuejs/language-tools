@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions, type VirtualCode, type VueLanguagePlugin } from '../index.js';
+import {
+	createVueLanguagePlugin,
+	getDefaultCompilerOptions,
+	type VueLanguagePlugin,
+	type VueVirtualCode,
+} from '../index.js';
 
 // A stand-in for the pug plugin, which gives another AST for the same text.
 const upperCasePlugin: VueLanguagePlugin = ({ modules: { '@vue/compiler-dom': CompilerDOM } }) => ({
@@ -21,7 +26,7 @@ const plugin = createVueLanguagePlugin<string>(
 );
 let files = 0;
 
-function open(text: string, old?: VirtualCode) {
+function open(text: string, old?: VueVirtualCode) {
 	return plugin.createVirtualCode!(`/${files++}.vue`, 'vue', ts.ScriptSnapshot.fromString(text), {} as never, old)!;
 }
 

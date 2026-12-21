@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin, TextDocument } from '@volar/language-service';
-import { hyphenateAttr } from '@vue/language-core';
+import { getMapper, hyphenateAttr } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { resolveEmbeddedCode } from '../utils';
 
@@ -36,7 +36,7 @@ export function create(
 
 					const { ir } = info.root;
 					const scriptBlocks = [ir.script, ir.scriptSetup].filter(block => !!block);
-					const map = context.language.maps.get(info.code, info.script);
+					const map = getMapper(info.script, info.code);
 
 					if (!scriptBlocks.length) {
 						return;

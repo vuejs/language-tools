@@ -2,9 +2,9 @@ import type { LanguageServer } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
 import { createConnection, createServer } from '@volar/language-server/node';
 import {
-	createLanguage,
 	createParsedCommandLine,
 	createParsedCommandLineByJson,
+	createScriptReader,
 	createVueLanguagePlugin,
 } from '@vue/language-core';
 import {
@@ -36,6 +36,14 @@ export function startServer(ts: typeof import('typescript')) {
 
 		let simpleLanguageService: LanguageService | undefined;
 
+		const getExistingLanguageServices = () => {
+			const projects = [...tsconfigProjects.values()];
+			if (simpleLanguageService) {
+				projects.push(simpleLanguageService);
+			}
+			return projects;
+		};
+
 		const result = server.initialize(
 			params,
 			{
@@ -52,6 +60,13 @@ export function startServer(ts: typeof import('typescript')) {
 							tsconfigProjects.clear();
 							file2ProjectInfo.clear();
 							server.languageFeatures.requestRefresh(false);
+						}
+					});
+					server.documents.onDidClose(({ document }) => {
+						const uri = URI.parse(document.uri);
+						for (const { context } of getExistingLanguageServices()) {
+							// a file that is closed has no script any more: reading it drops the last one
+							context.getScript(uri);
 						}
 					});
 				},
@@ -87,13 +102,7 @@ export function startServer(ts: typeof import('typescript')) {
 					}
 					return simpleLanguageService ??= createProjectLanguageService(server, undefined);
 				},
-				getExistingLanguageServices() {
-					const projects = [...tsconfigProjects.values()];
-					if (simpleLanguageService) {
-						projects.push(simpleLanguageService);
-					}
-					return projects;
-				},
+				getExistingLanguageServices,
 				reload() {
 					for (const languageService of tsconfigProjects.values()) {
 						languageService.dispose();
@@ -199,7 +208,7 @@ export function startServer(ts: typeof import('typescript')) {
 			const commonLine = tsconfig && !ts.server.isInferredProjectName(tsconfig)
 				? createParsedCommandLine(ts, ts.sys, tsconfig)
 				: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
-			const language = createLanguage<URI>(
+			const getScript = createScriptReader<URI>(
 				[
 					{
 						getLanguageId: uri => server.documents.get(uri)?.languageId,
@@ -211,19 +220,14 @@ export function startServer(ts: typeof import('typescript')) {
 						uri => uri.fsPath.replace(/\\/g, '/'),
 					),
 				],
-				createUriMap(),
 				uri => {
 					const document = server.documents.get(uri);
-					if (document) {
-						language.scripts.set(uri, document.getSnapshot(), document.languageId);
-					}
-					else {
-						language.scripts.delete(uri);
-					}
+					return document && { id: uri, snapshot: document.getSnapshot(), languageId: document.languageId };
 				},
+				createUriMap(),
 			);
 			return createLanguageService(
-				language,
+				getScript,
 				server.languageServicePlugins,
 				createLanguageServiceEnvironment(server, [...server.workspaceFolders.all]),
 				{},

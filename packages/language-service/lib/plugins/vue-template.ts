@@ -11,6 +11,7 @@ import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers
 import {
 	forEachElementNode,
 	forEachInterpolationNode,
+	getMapper,
 	hyphenateAttr,
 	hyphenateTag,
 	tsCodegen,
@@ -273,7 +274,7 @@ export function create(
 							return;
 						}
 						const offset = document.offsetAt(position);
-						const map = context.language.maps.get(info.code, info.script);
+						const map = getMapper(info.script, info.code);
 						let spliced = false;
 						for (const [sourceOffset] of map.toSourceLocation(offset)) {
 							const autoImport = await tsserver.getAutoImportSuggestions(
@@ -368,7 +369,7 @@ export function create(
 						if (!decoded) {
 							return item;
 						}
-						const sourceScript = context.language.scripts.get(decoded[0]);
+						const sourceScript = context.getScript(decoded[0]);
 						if (!sourceScript) {
 							return item;
 						}
@@ -381,7 +382,7 @@ export function create(
 								sourceScript.snapshot,
 							);
 							const embeddedDocument = context.documents.get(embeddedUri, virtualCode.languageId, virtualCode.snapshot);
-							const map = context.language.maps.get(virtualCode, sourceScript);
+							const map = getMapper(sourceScript, virtualCode);
 							item = transformCompletionItem(
 								item,
 								embeddedRange =>

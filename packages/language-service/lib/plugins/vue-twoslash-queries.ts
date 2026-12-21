@@ -1,4 +1,5 @@
 import type { InlayHint, LanguageServicePlugin, Position } from '@volar/language-service';
+import { getMapper } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
 const twoslashTemplateRE = /<!--\s*\^\?\s*-->/g;
@@ -38,7 +39,7 @@ export function create(
 					}
 
 					for (const [pointerPosition, hoverOffset] of hoverOffsets) {
-						const map = context.language.maps.get(info.code, info.script);
+						const map = getMapper(info.script, info.code);
 						for (const [sourceOffset] of map.toSourceLocation(hoverOffset)) {
 							const quickInfo = await getQuickInfoAtPosition(
 								info.root.fileName,

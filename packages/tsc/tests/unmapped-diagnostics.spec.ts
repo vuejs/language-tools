@@ -1,3 +1,4 @@
+import type { ServiceScriptReader } from '@volar/typescript';
 import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { test } from 'node:test';
@@ -6,7 +7,6 @@ const root = path.resolve(import.meta.dirname, '../../..');
 
 const require = createRequire(import.meta.url);
 const transform = require('@volar/typescript/lib/node/transform.js');
-const utils = require('@volar/typescript/lib/node/utils.js');
 
 test('no unmapped diagnostics', () => {
 	const originalTransform = transform.transformDiagnostic;
@@ -15,7 +15,7 @@ test('no unmapped diagnostics', () => {
 	const unmapped: string[] = [];
 
 	transform.transformDiagnostic = function(
-		language: unknown,
+		getServiceScript: ServiceScriptReader,
 		diagnostic: {
 			file?: { fileName: string; getLineAndCharacterOfPosition(pos: number): { line: number; character: number } };
 			start?: number;
@@ -26,20 +26,19 @@ test('no unmapped diagnostics', () => {
 		program: unknown,
 		isTsc: boolean,
 	) {
-		const result = originalTransform(language, diagnostic, program, isTsc);
+		const result = originalTransform(getServiceScript, diagnostic, program, isTsc);
 		if (
 			result === undefined
 			&& diagnostic.file
 			&& diagnostic.start !== undefined
 			&& diagnostic.length !== undefined
 		) {
-			const [serviceScript, targetScript] = utils.getServiceScript(language, diagnostic.file.fileName);
+			const [serviceScript, targetScript] = getServiceScript(diagnostic.file.fileName);
 			if (serviceScript) {
 				let mapped = false;
 				for (
 					const _ of transform.toSourceRanges(
 						undefined,
-						language,
 						serviceScript,
 						targetScript,
 						diagnostic.start,

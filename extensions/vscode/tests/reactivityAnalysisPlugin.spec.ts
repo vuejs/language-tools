@@ -1,4 +1,5 @@
-import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions, type Language } from '@vue/language-core';
+import { createServiceScripts, type SetupContext } from '@volar/typescript';
+import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import * as ts from 'typescript';
@@ -39,7 +40,7 @@ function createSession(fileNames: string[]) {
 		addProtocolHandler: (name: string, handler: any) => handlers.set(name, handler),
 		getFileAndProject: ({ file }: { file: string }) => ({
 			file,
-			project: { __vue__: { language: projects.get(file)!.language } },
+			project: { __vue__: projects.get(file)!.context },
 		}),
 	};
 	(plugin as any)({ typescript: ts }).create({ session });
@@ -58,16 +59,14 @@ function createSession(fileNames: string[]) {
 // the reactivity analysis asks it to resolve.
 function createProject(fileName: string) {
 	const requestedFileNames: string[] = [];
-	const scripts = new Map();
-	const language: Language<string> = createLanguage<string>(
+	const snapshot = ts.ScriptSnapshot.fromString(source);
+	const context: SetupContext = createServiceScripts(
 		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id)],
-		scripts,
 		id => {
 			requestedFileNames.push(id);
-			if (id === fileName && !scripts.has(id)) {
-				language.scripts.set(id, ts.ScriptSnapshot.fromString(source));
-			}
+			return id === fileName ? { id, snapshot } : undefined;
 		},
+		true,
 	);
-	return { language, requestedFileNames };
+	return { context, requestedFileNames };
 }

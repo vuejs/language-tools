@@ -1,5 +1,5 @@
 import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
-import { createLanguage, createLanguageService, createUriMap } from '@volar/language-service';
+import { createLanguageService, createSourceScript, createUriMap, type SourceScript } from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import type { VueCompletionData } from '@vue/typescript-plugin/lib/common.js';
 import type { Requests } from '@vue/typescript-plugin/lib/requests/index.js';
@@ -138,20 +138,18 @@ describe('Vue template auto-import completion resolve (#6225)', () => {
 				getAutoImportSuggestions,
 				resolveAutoImportCompletionEntry,
 			};
-			const language = createLanguage<URI>(
-				[createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), uri => uri.path)],
-				createUriMap(false),
-				() => {},
-			);
+			const languagePlugin = createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), uri => uri.path);
+			const scripts = createUriMap<SourceScript<URI>>(false);
 			const service = createLanguageService(
-				language,
+				uri => scripts.get(uri),
 				[createVueTemplatePlugin(ts, 'html', client as Requests)],
 				createServiceEnvironment(() => ({})),
 				{},
 			);
 			try {
 				for (const value of fixtures.values()) {
-					language.scripts.set(value.uri, ts.ScriptSnapshot.fromString(value.text), 'vue');
+					const snapshot = ts.ScriptSnapshot.fromString(value.text);
+					scripts.set(value.uri, createSourceScript([languagePlugin], { id: value.uri, snapshot })!);
 				}
 				const olderRequest = service.getCompletionItems(older.uri, older.textEdit.range.end);
 				assert.deepStrictEqual(await Promise.race([older.entered.promise, olderRequest]), [

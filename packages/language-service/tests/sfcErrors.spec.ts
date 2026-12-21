@@ -1,5 +1,5 @@
 import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
-import { createLanguage, createLanguageService, createUriMap } from '@volar/language-service';
+import { createLanguageService, createSourceScript } from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,20 +8,18 @@ import { URI } from 'vscode-uri';
 import { createVueLanguageServicePlugins } from '../index.js';
 
 async function getErrors(fileName: string, languageId: string, source: string) {
-	const language = createLanguage(
+	const uri = URI.file(fileName);
+	const snapshot = ts.ScriptSnapshot.fromString(source);
+	const script = createSourceScript(
 		[createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), uri => uri.path)],
-		createUriMap(false),
-		() => {},
+		{ id: uri, snapshot, languageId },
 	);
 	const languageService = createLanguageService(
-		language,
+		() => script,
 		createVueLanguageServicePlugins(ts),
 		createServiceEnvironment(() => ({})),
 		{},
 	);
-	const uri = URI.file(fileName);
-	const snapshot = ts.ScriptSnapshot.fromString(source);
-	language.scripts.set(uri, snapshot, languageId);
 	const document = languageService.context.documents.get(uri, languageId, snapshot);
 	return (await languageService.getDiagnostics(uri))
 		.map(({ message, range }) => [message, document.offsetAt(range.start), document.getText(range)] as const)

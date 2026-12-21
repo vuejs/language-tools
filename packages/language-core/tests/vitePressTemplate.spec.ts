@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
 import {
-	createLanguage,
+	createSourceScript,
 	createVueLanguagePlugin,
 	forEachEmbeddedCode,
 	getDefaultCompilerOptions,
@@ -14,11 +14,6 @@ import {
 test('the template of a VitePress page covers the page', () => {
 	const options = getDefaultCompilerOptions();
 	options.vitePressExtensions = ['.md'];
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, options, fileName => fileName)],
-		new Map(),
-		() => {},
-	);
 	const source = `# Hello {{ count }}
 
 <script setup>
@@ -28,7 +23,10 @@ const count = ref(0)
 
 <button @click="count++">{{ count + 1 }}</button>
 `;
-	const root = language.scripts.set('/page.md', ts.ScriptSnapshot.fromString(source), 'markdown')!.generated!.root;
+	const root = createSourceScript([createVueLanguagePlugin<string>(ts, {}, options, fileName => fileName)], {
+		id: '/page.md',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!.generated!.root;
 	const { template } = (root as any).ir;
 
 	assert.strictEqual(template.startTagEnd, 0);

@@ -1,3 +1,4 @@
+import type { SetupContext } from '@volar/typescript';
 import { transformFileTextChanges } from '@volar/typescript/lib/node/transform';
 import { createLanguageServicePlugin } from '@volar/typescript/lib/quickstart/createLanguageServicePlugin';
 import * as core from '@vue/language-core';
@@ -38,21 +39,20 @@ export = createLanguageServicePlugin(
 		);
 		addVueCommands();
 
-		let _language: core.Language<string> | undefined;
-		info.languageService = preprocessLanguageService(ts, info.languageService, () => _language);
+		let context: SetupContext | undefined;
+		info.languageService = preprocessLanguageService(ts, info.languageService, () => context);
 
 		return {
 			languagePlugins: [languagePlugin],
-			setup: language => {
-				_language = language;
+			setup: setupContext => {
+				context = setupContext;
 				info.languageService = postprocessLanguageService(
 					ts,
-					language,
+					context,
 					info.languageService,
 					vueOptions,
-					fileName => fileName,
 				);
-				(info.project as any).__vue__ = { language, vueOptions };
+				(info.project as any).__vue__ = { ...context, vueOptions };
 			},
 		};
 
@@ -107,16 +107,14 @@ export = createLanguageServicePlugin(
 				'_vue:collectExtractProps',
 				request => {
 					const [fileName, templateCodeRange]: Parameters<Requests['collectExtractProps']> = request.arguments;
-					const { program, language, sourceScript, virtualCode } = getProjectAndVirtualCode(fileName);
+					const { program, getServiceScript, virtualCode } = getProjectAndVirtualCode(fileName);
 					return createResponse(
 						collectExtractProps(
 							ts,
-							language,
+							getServiceScript,
 							program,
-							sourceScript,
 							virtualCode,
 							templateCodeRange,
-							sourceScript.generated ? sourceScript.snapshot.getLength() : 0,
 						),
 					);
 				},
@@ -137,7 +135,7 @@ export = createLanguageServicePlugin(
 			});
 			session.addProtocolHandler('_vue:getAutoImportSuggestions', request => {
 				const [fileName, position]: Parameters<Requests['getAutoImportSuggestions']> = request.arguments;
-				const { project, language, vueOptions, sourceScript, virtualCode } = getProjectAndVirtualCode(fileName);
+				const { project, getScript, vueOptions, sourceScript, virtualCode } = getProjectAndVirtualCode(fileName);
 				const tsLanguageService = projectToOriginalLanguageService.get(project);
 				if (!tsLanguageService) {
 					return createResponse(undefined);
@@ -146,7 +144,7 @@ export = createLanguageServicePlugin(
 					if (!code.id.startsWith('script_')) {
 						continue;
 					}
-					const map = language.maps.get(code, sourceScript);
+					const map = core.getMapper(sourceScript, code);
 					for (const [tsPosition, mapping] of map.toGeneratedLocation(position)) {
 						if (!(mapping.data as core.VueCodeInformation).__importCompletion) {
 							continue;
@@ -161,8 +159,7 @@ export = createLanguageServicePlugin(
 						if (result) {
 							resolveCompletionResult(
 								ts,
-								language,
-								fileName => fileName,
+								getScript,
 								vueOptions,
 								fileName,
 								position,
@@ -197,8 +194,7 @@ export = createLanguageServicePlugin(
 					if (result) {
 						resolveCompletionResult(
 							ts,
-							language,
-							fileName => fileName,
+							getScript,
 							vueOptions,
 							fileName,
 							position,
@@ -232,7 +228,7 @@ export = createLanguageServicePlugin(
 					return createResponse(undefined);
 				}
 				const { fileName, position, entryName, source } = data.__vue__autoImportSuggestions;
-				const { project, language } = getProject(fileName);
+				const { project, getScript, getServiceScript } = getProject(fileName);
 				const tsLanguageService = projectToOriginalLanguageService.get(project);
 				if (!tsLanguageService) {
 					return createResponse(undefined);
@@ -249,13 +245,13 @@ export = createLanguageServicePlugin(
 				if (details) {
 					for (const codeAction of details.codeActions ?? []) {
 						codeAction.changes = transformFileTextChanges(
-							language,
+							getServiceScript,
 							codeAction.changes,
 							false,
 							core.isCompletionEnabled,
 						);
 					}
-					resolveCompletionEntryDetails(language, details, data);
+					resolveCompletionEntryDetails(getScript, details, data);
 				}
 				return createResponse(details);
 			});
@@ -266,13 +262,12 @@ export = createLanguageServicePlugin(
 			});
 			session.addProtocolHandler('_vue:getComponentMeta', request => {
 				const [fileName, tag]: Parameters<Requests['getComponentMeta']> = request.arguments;
-				const { program, virtualCode, language } = getProjectAndVirtualCode(fileName);
+				const { program, virtualCode, getScript } = getProjectAndVirtualCode(fileName);
 				return createResponse(
 					getComponentMeta(
 						ts,
 						program,
-						language,
-						fileName => language.scripts.get(fileName),
+						getScript,
 						program.getSourceFile(virtualCode.fileName)!,
 						virtualCode,
 						tag,
@@ -286,7 +281,7 @@ export = createLanguageServicePlugin(
 			});
 			session.addProtocolHandler('_vue:getComponentProps', request => {
 				const [fileName, position]: Parameters<Requests['getComponentProps']> = request.arguments;
-				const { project, program, language, sourceScript, virtualCode } = getProjectAndVirtualCode(fileName);
+				const { project, program, getServiceScript, virtualCode } = getProjectAndVirtualCode(fileName);
 				const tsLanguageService = projectToOriginalLanguageService.get(project);
 				if (!tsLanguageService) {
 					return createResponse(undefined);
@@ -296,8 +291,7 @@ export = createLanguageServicePlugin(
 						ts,
 						tsLanguageService,
 						program,
-						language,
-						sourceScript,
+						getServiceScript,
 						virtualCode,
 						position,
 					),
@@ -320,13 +314,12 @@ export = createLanguageServicePlugin(
 			});
 			session.addProtocolHandler('_vue:isRefAtPosition', request => {
 				const [fileName, position]: Parameters<Requests['isRefAtPosition']> = request.arguments;
-				const { program, language, sourceScript, virtualCode } = getProjectAndVirtualCode(fileName);
+				const { program, getServiceScript, virtualCode } = getProjectAndVirtualCode(fileName);
 				return createResponse(
 					isRefAtPosition(
 						ts,
-						language,
+						getServiceScript,
 						program,
-						sourceScript,
 						virtualCode,
 						position,
 					),
@@ -349,7 +342,7 @@ export = createLanguageServicePlugin(
 
 			function getProjectAndVirtualCode(fileName: string) {
 				const project = getProject(fileName);
-				const sourceScript = project.language.scripts.get(fileName);
+				const sourceScript = project.getScript(fileName);
 				if (!sourceScript) {
 					throw new Error('No source script found for file: ' + fileName);
 				}
@@ -378,8 +371,7 @@ export = createLanguageServicePlugin(
 				return {
 					project,
 					program: project.getLanguageService().getProgram()!,
-					language: (project as any).__vue__.language as core.Language<string>,
-					vueOptions: (project as any).__vue__.vueOptions as core.VueCompilerOptions,
+					...(project as any).__vue__ as SetupContext & { vueOptions: core.VueCompilerOptions },
 				};
 			}
 		}

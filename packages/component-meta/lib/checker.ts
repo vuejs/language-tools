@@ -34,8 +34,7 @@ export function createCheckerBase(
 				ts,
 				program.getTypeChecker(),
 				printer,
-				project.language,
-				fileName => project.language.scripts.get(fileName),
+				project.getScript,
 				component.node,
 				component.type,
 				checkerOptions.schema ?? false,
@@ -56,7 +55,7 @@ export function createCheckerBase(
 			fileName = fileName.replace(/\\/g, '/');
 			project.fileNamesSet.delete(fileName);
 			project.scriptSnapshots.delete(fileName);
-			project.language.scripts.delete(fileName);
+			project.scripts.delete(fileName);
 			project.projectVersion++;
 		},
 		reload() {
@@ -93,7 +92,8 @@ export function createCheckerBase(
 			vueOptions,
 			id => id,
 		);
-		const language = core.createLanguage(
+		const scripts = new core.FileMap<core.SourceScript<string>>(ts.sys.useCaseSensitiveFileNames);
+		const getScript = core.createScriptReader<string>(
 			[
 				vueLanguagePlugin,
 				{
@@ -102,10 +102,7 @@ export function createCheckerBase(
 					},
 				},
 			],
-			new core.FileMap(ts.sys.useCaseSensitiveFileNames),
 			fileName => {
-				let snapshot = scriptSnapshots.get(fileName);
-
 				if (!scriptSnapshots.has(fileName)) {
 					const fileText = ts.sys.readFile(fileName);
 					if (fileText !== undefined) {
@@ -115,19 +112,20 @@ export function createCheckerBase(
 						scriptSnapshots.set(fileName, undefined);
 					}
 				}
-				snapshot = scriptSnapshots.get(fileName);
-
-				if (snapshot) {
-					language.scripts.set(fileName, snapshot);
-				}
-				else {
-					language.scripts.delete(fileName);
-				}
+				const snapshot = scriptSnapshots.get(fileName);
+				return snapshot && { id: fileName, snapshot };
 			},
+			scripts,
 		);
-		const { languageServiceHost } = createLanguageServiceHost(ts, ts.sys, language, s => s, projectHost);
+		const { languageServiceHost } = createLanguageServiceHost(
+			ts,
+			ts.sys,
+			[vueLanguagePlugin],
+			getScript,
+			projectHost,
+		);
 		const tsLs = ts.createLanguageService(languageServiceHost);
-		const state = { language, tsLs, scriptSnapshots, fileNamesSet, projectVersion: 0 };
+		const state = { getScript, scripts, tsLs, scriptSnapshots, fileNamesSet, projectVersion: 0 };
 		return state;
 	}
 

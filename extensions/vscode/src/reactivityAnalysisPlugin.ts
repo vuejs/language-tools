@@ -1,13 +1,13 @@
-import { createProxyLanguageService, decorateLanguageServiceHost } from '@volar/typescript';
-import { forEachEmbeddedCode, type Language } from '@vue/language-core';
+import { createProxyLanguageService, decorateLanguageServiceHost, type SetupContext } from '@volar/typescript';
+import { forEachEmbeddedCode, getMapper } from '@vue/language-core';
 import { createAnalyzer } from 'laplacenoma';
 import rulesVue from 'laplacenoma/rules/vue';
 import type * as ts from 'typescript';
 
-// The single-file host reads scripts through the `language` it was decorated with, which in turn
+// The single-file host reads scripts through the context it was decorated with, which in turn
 // reads them through that project's host. Reusing one service across projects would make tsserver
 // attach every analyzed file to the first project, so keep one service per project.
-const languageServices = new WeakMap<Language<string>, ReturnType<typeof createSingleFileLanguageService>>();
+const languageServices = new WeakMap<SetupContext, ReturnType<typeof createSingleFileLanguageService>>();
 
 const analyzer = createAnalyzer({ rules: rulesVue });
 const plugin: ts.server.PluginModuleFactory = ({ typescript: ts }) => {
@@ -51,33 +51,31 @@ function getReactivityAnalysis(
 		project: ts.server.Project;
 	};
 
-	const language: Language<string> | undefined = (project as any).__vue__?.language;
-	if (!language) {
+	const context: SetupContext | undefined = (project as any).__vue__;
+	if (!context) {
 		return;
 	}
 
-	const sourceScript = language.scripts.get(fileName);
-	if (!sourceScript) {
+	const script = context.getScript(fileName);
+	if (!script) {
 		return;
 	}
 
-	let service = languageServices.get(language);
+	let service = languageServices.get(context);
 	if (!service) {
-		languageServices.set(language, service = createSingleFileLanguageService(ts, language));
+		languageServices.set(context, service = createSingleFileLanguageService(ts, context));
 	}
-	if (service.snapshot !== sourceScript.snapshot || service.fileName !== sourceScript.id) {
-		service.snapshot = sourceScript.snapshot;
-		service.fileName = sourceScript.id;
+	if (service.snapshot !== script.snapshot || service.fileName !== script.id) {
+		service.snapshot = script.snapshot;
+		service.fileName = script.id;
 		service.version++;
 	}
 
 	const { languageService } = service;
-	const sourceFile = languageService.getProgram()!.getSourceFile(sourceScript.id)!;
-	const serviceScript = sourceScript.generated?.languagePlugin.typescript?.getServiceScript(
-		sourceScript.generated.root,
-	);
-	const map = serviceScript ? language.maps.get(serviceScript.code, sourceScript) : undefined;
-	const leadingOffset = sourceScript.generated ? sourceScript.snapshot.getLength() : 0;
+	const sourceFile = languageService.getProgram()!.getSourceFile(script.id)!;
+	const [serviceScript] = context.getServiceScript(fileName);
+	const map = serviceScript && getMapper(script, serviceScript.code);
+	const leadingOffset = serviceScript ? script.snapshot.getLength() : 0;
 	const toSourceRange = map
 		? (pos: number, end: number) => {
 			for (const [mappedStart, mappedEnd] of map.toSourceRange(pos - leadingOffset, end - leadingOffset, false)) {
@@ -95,7 +93,7 @@ function getReactivityAnalysis(
 
 function createSingleFileLanguageService(
 	ts: typeof import('typescript'),
-	language: Language<string>,
+	{ getServiceScript }: SetupContext,
 ) {
 	const state = {
 		version: -1,
@@ -113,9 +111,9 @@ function createSingleFileLanguageService(
 		readFile: () => undefined,
 		fileExists: fileName => fileName === state.fileName,
 	};
-	decorateLanguageServiceHost(ts, language, languageServiceHost);
+	decorateLanguageServiceHost(ts, [], fileName => getServiceScript(fileName)[1], languageServiceHost);
 	const proxied = createProxyLanguageService(ts.createLanguageService(languageServiceHost));
-	proxied.initialize(language);
+	proxied.initialize(getServiceScript);
 	return Object.assign(state, { languageService: proxied.proxy });
 }
 
@@ -131,12 +129,12 @@ function getInterpolationRanges(
 		project: ts.server.Project;
 	};
 
-	const language: Language<string> | undefined = (project as any).__vue__?.language;
-	if (!language) {
+	const context: SetupContext | undefined = (project as any).__vue__;
+	if (!context) {
 		return;
 	}
 
-	const sourceScript = language.scripts.get(fileName);
+	const sourceScript = context.getScript(fileName);
 	if (!sourceScript?.generated) {
 		return;
 	}

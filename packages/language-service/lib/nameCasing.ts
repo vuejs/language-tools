@@ -30,7 +30,7 @@ export async function getTagNameCasing(context: LanguageServiceContext, uri: URI
 		return TagNameCasing.Pascal;
 	}
 
-	const root = context.language.scripts.get(uri)?.generated?.root;
+	const root = context.getScript(uri)?.generated?.root;
 	if (root instanceof VueVirtualCode) {
 		const detectedCasings = getCasings(root, tagCasings, detectTagCasing);
 		if (detectedCasings.size === 1) {
@@ -56,7 +56,7 @@ export async function getAttrNameCasing(context: LanguageServiceContext, uri: UR
 		return AttrNameCasing.Camel;
 	}
 
-	const root = context.language.scripts.get(uri)?.generated?.root;
+	const root = context.getScript(uri)?.generated?.root;
 	if (root instanceof VueVirtualCode) {
 		const detectedCasings = getCasings(root, attrCasings, detectAttrCasing);
 		if (detectedCasings.size === 1) {

@@ -1,10 +1,10 @@
 import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
 import {
-	createLanguage,
 	createLanguageService,
-	createUriMap,
+	createSourceScript,
 	type LanguagePlugin,
 	type LanguageServicePlugin,
+	type SourceScript,
 } from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
@@ -22,8 +22,8 @@ export function createAutoInserter(
 
 	const fakeUri = URI.parse('file:///dummy.txt');
 	const env = createServiceEnvironment(() => settings);
-	const language = createLanguage(languages, createUriMap(false), () => {});
-	const languageService = createLanguageService(language, services, env, {});
+	let script: SourceScript<URI> | undefined;
+	const languageService = createLanguageService(() => script, services, env, {});
 
 	return {
 		env,
@@ -44,7 +44,7 @@ export function createAutoInserter(
 		const content = textWithCursor.slice(0, cursorIndex) + insertedText
 			+ textWithCursor.slice(cursorIndex + cursor.length);
 		const snapshot = ts.ScriptSnapshot.fromString(content);
-		language.scripts.set(fakeUri, snapshot, languageId);
+		script = createSourceScript(languages, { id: fakeUri, snapshot, languageId });
 		const document = languageService.context.documents.get(fakeUri, languageId, snapshot);
 		return await languageService.getAutoInsertSnippet(
 			fakeUri,

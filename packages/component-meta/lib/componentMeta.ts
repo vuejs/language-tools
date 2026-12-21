@@ -22,7 +22,6 @@ export function getComponentMeta(
 	ts: typeof import('typescript'),
 	typeChecker: ts.TypeChecker,
 	printer: ts.Printer,
-	language: core.Language,
 	getSourceScript: (fileName: string) => core.SourceScript | undefined,
 	componentNode: ts.Node,
 	componentType: ts.Type,
@@ -102,7 +101,7 @@ export function getComponentMeta(
 			.map(prop => {
 				const {
 					resolveNestedProperties,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+				} = createSchemaResolvers(ts, typeChecker, printer, getSourceScript, options, deprecatedOptions);
 
 				return resolveNestedProperties(prop);
 			})
@@ -134,7 +133,7 @@ export function getComponentMeta(
 			return calls.flatMap(call => {
 				const {
 					resolveEventSignature,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+				} = createSchemaResolvers(ts, typeChecker, printer, getSourceScript, options, deprecatedOptions);
 
 				// `emits: ['a', 'b']` puts all event names into one signature as a union
 				const event = typeChecker.getTypeOfSymbol(call.parameters[0]!);
@@ -158,7 +157,7 @@ export function getComponentMeta(
 			return properties.map(prop => {
 				const {
 					resolveSlotProperties,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+				} = createSchemaResolvers(ts, typeChecker, printer, getSourceScript, options, deprecatedOptions);
 
 				return resolveSlotProperties(prop);
 			});
@@ -186,7 +185,7 @@ export function getComponentMeta(
 			return properties.map(prop => {
 				const {
 					resolveExposedProperties,
-				} = createSchemaResolvers(ts, typeChecker, printer, language, getSourceScript, options, deprecatedOptions);
+				} = createSchemaResolvers(ts, typeChecker, printer, getSourceScript, options, deprecatedOptions);
 
 				return resolveExposedProperties(prop);
 			});
@@ -249,7 +248,6 @@ export function getComponentMeta(
 			ts,
 			typeChecker,
 			printer,
-			language,
 			getSourceScript,
 			options,
 			deprecatedOptions,

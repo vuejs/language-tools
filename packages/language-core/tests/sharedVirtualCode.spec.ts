@@ -1,4 +1,3 @@
-import { createLanguage } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
@@ -9,34 +8,12 @@ import { createVueLanguagePlugin, getDefaultCompilerOptions, type IR, type VueLa
 const snapshot = ts.ScriptSnapshot.fromString('<template><div /></template>\n');
 const asFileName = (id: string) => id;
 
-// The projects of a process are given the same `asFileName`.
-test('generates a file once for the projects with the same options', () => {
-	const files: string[] = [];
-	const recorder: VueLanguagePlugin = () => ({
-		version: 2.2,
-		getEmbeddedCodes(fileName) {
-			files.push(fileName);
-			return [];
-		},
-	});
-	const [a, b, c] = [{}, {}, { strictTemplates: true }].map(options =>
-		createLanguage<string>(
-			[createVueLanguagePlugin(
-				ts,
-				{},
-				{ ...getDefaultCompilerOptions(), plugins: [recorder], ...options },
-				asFileName,
-			)],
-			new Map(),
-			() => {},
-		)
-	);
-	const { root } = a!.scripts.set('/a.vue', snapshot)!.generated!;
-	assert.strictEqual(b!.scripts.set('/a.vue', snapshot)!.generated!.root, root);
-	assert.deepStrictEqual(files, ['/a.vue']);
-
-	assert.notStrictEqual(c!.scripts.set('/a.vue', snapshot)!.generated!.root, root);
-	assert.deepStrictEqual(files, ['/a.vue', '/a.vue']);
+// tsserver generates a file once for the projects that have the same language plugin, and each gives the same `asFileName`.
+test('gives the projects with the same options one language plugin', () => {
+	const createPlugin = (options = {}) =>
+		createVueLanguagePlugin(ts, {}, { ...getDefaultCompilerOptions(), ...options }, asFileName);
+	assert.strictEqual(createPlugin(), createPlugin());
+	assert.notStrictEqual(createPlugin(), createPlugin({ strictTemplates: true }));
 });
 
 // `vue-tsc` keeps the generated script of a file and its mappings, which must not refer to what they are generated from.

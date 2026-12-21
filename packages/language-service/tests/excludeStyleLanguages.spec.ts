@@ -1,5 +1,5 @@
 import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
-import { createLanguage, createLanguageService, createUriMap } from '@volar/language-service';
+import { createLanguageService, createSourceScript } from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -33,19 +33,17 @@ const scssLines = { start: lineOf('<style lang="scss"'), end: lineOf('</style>')
 const isInScss = (line: number) => line > scssLines.start && line < scssLines.end;
 
 function createService(settings: Record<string, unknown>) {
-	const language = createLanguage(
+	const snapshot = ts.ScriptSnapshot.fromString(source);
+	const script = createSourceScript(
 		[createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), () => '')],
-		createUriMap(false),
-		() => {},
+		{ id: uri, snapshot, languageId: 'vue' },
 	);
 	const languageService = createLanguageService(
-		language,
+		() => script,
 		createVueLanguageServicePlugins(ts),
 		createServiceEnvironment(() => settings),
 		{},
 	);
-	const snapshot = ts.ScriptSnapshot.fromString(source);
-	language.scripts.set(uri, snapshot, 'vue');
 	const document = languageService.context.documents.get(uri, 'vue', snapshot);
 	// position at the given offset inside the first occurrence of `text`
 	const at = (text: string, offset = 1) => document.positionAt(source.indexOf(text) + offset);

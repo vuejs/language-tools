@@ -2,18 +2,18 @@ import { NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import { createSourceScript, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
 import * as fileHtml from '../lib/plugins/file-html.js';
 
 const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</script>\n`;
 
 function getRoot(source: string) {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	return language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root as any;
+	return createSourceScript([
+		createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName),
+	], {
+		id: '/Comp.vue',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!.generated!.root as any;
 }
 
 function getScriptCode(source: string) {

@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
 import { dedent } from '../../../tests/dedent.ts';
-import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index.js';
+import {
+	createSourceScript,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+} from '../index.js';
 
 function generate(source: string) {
-	const language = createLanguage<string>(
+	const root = createSourceScript(
 		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root;
+		{ id: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
+	)!.generated!.root;
 	const script = [...forEachEmbeddedCode(root)].find(code => code.id === 'script_ts')!;
 	return script.snapshot.getText(0, script.snapshot.getLength());
 }

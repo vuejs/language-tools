@@ -1,12 +1,6 @@
+import type { ServiceScriptReader } from '@volar/typescript';
 import type { NodeTypes } from '@vue/compiler-dom';
-import {
-	forEachElementNode,
-	isSemanticTokensEnabled,
-	type Language,
-	names,
-	type SourceScript,
-	type VueVirtualCode,
-} from '@vue/language-core';
+import { forEachElementNode, getMapper, isSemanticTokensEnabled, names, type VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { getTemplateBindingRead } from './utils';
 
@@ -23,14 +17,12 @@ interface ExtractPropsInfo {
  */
 export function collectExtractProps(
 	ts: typeof import('typescript'),
-	language: Language,
+	getServiceScript: ServiceScriptReader,
 	program: ts.Program,
-	sourceScript: SourceScript,
 	virtualCode: VueVirtualCode,
 	templateCodeRange: [number, number],
-	leadingOffset: number = 0,
 ): ExtractPropsInfo[] {
-	const serviceScript = sourceScript.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
+	const [serviceScript, targetScript] = getServiceScript(virtualCode.fileName);
 	if (!serviceScript) {
 		return [];
 	}
@@ -38,7 +30,8 @@ export function collectExtractProps(
 	const result = new Map<string, ExtractPropsInfo>();
 	const sourceFile = program.getSourceFile(virtualCode.fileName)!;
 	const checker = program.getTypeChecker();
-	const map = language.maps.get(serviceScript.code, sourceScript);
+	const map = getMapper(targetScript, serviceScript.code);
+	const leadingOffset = targetScript.snapshot.getLength();
 	const { ir } = virtualCode;
 	const selectionStart = ir.template!.startTagEnd + templateCodeRange[0];
 	const selectionEnd = ir.template!.startTagEnd + templateCodeRange[1];

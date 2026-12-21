@@ -11,7 +11,7 @@ export function resolveEmbeddedCode(
 	if (!decoded) {
 		return;
 	}
-	const sourceScript = context.language.scripts.get(decoded[0]);
+	const sourceScript = context.getScript(decoded[0]);
 	if (!sourceScript?.generated) {
 		return;
 	}

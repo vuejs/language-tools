@@ -1,6 +1,6 @@
 import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, getElementTagOffsets, hyphenateAttr } from '@vue/language-core';
+import { forEachElementNode, getElementTagOffsets, getMapper, hyphenateAttr } from '@vue/language-core';
 import { AttrNameCasing, getAttrNameCasing } from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
 
@@ -32,7 +32,7 @@ export function create(
 
 					const result: InlayHint[] = [];
 					const attrNameCasing = await getAttrNameCasing(context, info.script.id);
-					const map = context.language.maps.get(info.code, info.script);
+					const map = getMapper(info.script, info.code);
 
 					for (const node of forEachElementNode(template.ast)) {
 						if (cancellationToken.isCancellationRequested) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
 import {
-	createLanguage,
+	createSourceScript,
 	createVueLanguagePlugin,
 	forEachElementNode,
 	getDefaultCompilerOptions,
@@ -11,12 +11,10 @@ import {
 
 function getTagOffsets(template: string, tag: string) {
 	const source = `<template>${template}</template>`;
-	const language = createLanguage<string>(
+	const root = createSourceScript(
 		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root as any;
+		{ id: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
+	)!.generated!.root as any;
 	const ir = root.ir.template;
 	const node = [...forEachElementNode(ir.ast)].find(node => node.tag === tag)!;
 	return getElementTagOffsets(node, ir);
@@ -39,12 +37,10 @@ test('an end tag closes its element whatever the case of its name', () => {
 
 test('an unclosed element does not take the end tag of a closed child of the same name', () => {
 	const source = `<template><div><div>x</div></template>`;
-	const language = createLanguage<string>(
+	const root = createSourceScript(
 		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root as any;
+		{ id: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
+	)!.generated!.root as any;
 	const ir = root.ir.template;
 	const [outer, inner] = [...forEachElementNode(ir.ast)];
 	assert.deepStrictEqual(getElementTagOffsets(outer!, ir), [1]);

@@ -1,27 +1,24 @@
-/// <reference types="@volar/typescript" />
-
+import type { ServiceScriptReader } from '@volar/typescript';
 import { toGeneratedOffset } from '@volar/typescript/lib/node/transform';
-import { isCompletionEnabled, type Language, type SourceScript, type VueVirtualCode } from '@vue/language-core';
+import { isCompletionEnabled, type VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { forEachTouchingNode, getTemplateBindingRead } from './utils';
 
 export function isRefAtPosition(
 	ts: typeof import('typescript'),
-	language: Language,
+	getServiceScript: ServiceScriptReader,
 	program: ts.Program,
-	sourceScript: SourceScript<string>,
 	virtualCode: VueVirtualCode,
 	position: number,
 ): boolean {
-	const serviceScript = sourceScript.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
+	const [serviceScript, targetScript, sourceScript] = getServiceScript(virtualCode.fileName);
 	if (!serviceScript) {
 		return false;
 	}
 
 	const position2 = toGeneratedOffset(
-		language,
 		serviceScript,
-		sourceScript,
+		targetScript,
 		sourceScript,
 		position,
 		isCompletionEnabled,

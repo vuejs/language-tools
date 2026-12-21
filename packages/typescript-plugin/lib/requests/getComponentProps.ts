@@ -1,12 +1,7 @@
+import type { ServiceScriptReader } from '@volar/typescript';
 import { toGeneratedOffset } from '@volar/typescript/lib/node/transform';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import {
-	forEachElementNode,
-	type Language,
-	type SourceScript,
-	type VueCodeInformation,
-	type VueVirtualCode,
-} from '@vue/language-core';
+import { forEachElementNode, type VueCodeInformation, type VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { booleanExceptionProps, hasBooleanType } from './utils';
 
@@ -21,12 +16,11 @@ export function getComponentProps(
 	ts: typeof import('typescript'),
 	tsLanguageService: ts.LanguageService,
 	program: ts.Program,
-	language: Language,
-	sourceScript: SourceScript<string>,
+	getServiceScript: ServiceScriptReader,
 	virtualCode: VueVirtualCode,
 	position: number,
 ): ComponentPropInfo[] {
-	const serviceScript = sourceScript.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
+	const [serviceScript, targetScript, sourceScript] = getServiceScript(virtualCode.fileName);
 	if (!serviceScript) {
 		return [];
 	}
@@ -49,9 +43,8 @@ export function getComponentProps(
 	let position2: number | undefined;
 	if (node.props.some(prop => position >= prop.loc.start.offset && position <= prop.loc.end.offset)) {
 		position2 = toGeneratedOffset(
-			language,
 			serviceScript,
-			sourceScript,
+			targetScript,
 			sourceScript,
 			ir.template.startTagEnd + position - (
 				// <Comp :foo-| /> -> { "foo"|: ... }
@@ -61,9 +54,8 @@ export function getComponentProps(
 		);
 	}
 	position2 ??= toGeneratedOffset(
-		language,
 		serviceScript,
-		sourceScript,
+		targetScript,
 		sourceScript,
 		ir.template.startTagEnd + node.loc.start.offset,
 		(data: VueCodeInformation) => !!data.__propsCompletion,

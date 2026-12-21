@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
 import {
-	createLanguage,
+	createSourceScript,
 	createVueLanguagePlugin,
 	forEachEmbeddedCode,
 	getDefaultCompilerOptions,
@@ -74,12 +74,11 @@ test('an empty inline style is mapped, for the completion in it', () => {
 });
 
 function getEmbeddedCode(source: string, id: string) {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root;
+	const root =
+		createSourceScript([createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)], {
+			id: '/Comp.vue',
+			snapshot: ts.ScriptSnapshot.fromString(source),
+		})!.generated!.root;
 	return [...forEachEmbeddedCode(root)].find(code => code.id === id)!;
 }
 
