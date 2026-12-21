@@ -90,11 +90,11 @@ function narrowsPropertyAccess(
 /**
  * Whether the generated code reads the reference by its name, which a block scope within may declare again. A local of
  * the expression itself, like the parameter of a callback, is no such name: no code out of the expression reads it, and
- * it is no member of a block scope.
+ * no block scope lists it.
  */
-function readsByName(options: TemplateCodegenOptions, { name, local, member }: TemplateReference) {
+function readsByName(options: TemplateCodegenOptions, { name, local, member, expressionLocals }: TemplateReference) {
 	return local
-		? member
+		? member && !expressionLocals?.includes(name)
 		: options.setupConsts.has(name)
 			|| options.setupRefs.has(name)
 			|| options.setupBindings.has(name);
