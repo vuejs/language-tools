@@ -21,7 +21,8 @@ export function runTsc(projectName: string, typescript = 'typescript') {
 		throw exit;
 	}) as typeof process.exit;
 	process.stdout.write = output => {
-		consoleOutput.push(String(output).trim());
+		// the lines of a message end as the system's do
+		consoleOutput.push(String(output).trim().replaceAll('\r\n', '\n'));
 		return true;
 	};
 	process.argv = [
