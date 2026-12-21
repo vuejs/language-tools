@@ -50,6 +50,14 @@ const blankCompletion = new LspDocument(path.join(workspace, 'BlankCompletion.vu
 const emptyHandler = new LspDocument(path.join(workspace, 'EmptyHandler.vue'));
 const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
 const unfinishedExpressionSpill = new LspDocument(path.join(workspace, 'UnfinishedExpressionSpill.vue'));
+const macroTypeLiteral = new LspDocument(path.join(workspace, 'MacroTypeLiteral.vue'));
+const macroTypeLocal = new LspDocument(path.join(workspace, 'MacroTypeLocal.vue'));
+const macroTypeImported = new LspDocument(path.join(workspace, 'MacroTypeImported.vue'));
+const macroTypesParent = new LspDocument(path.join(workspace, 'MacroTypesParent.vue'));
+const macroTemplateRef = new LspDocument(path.join(workspace, 'MacroTemplateRef.vue'));
+const unnamedMacros = new LspDocument(path.join(workspace, 'UnnamedMacros.vue'));
+const destructuredMacro = new LspDocument(path.join(workspace, 'DestructuredMacro.vue'));
+const macroTypes = new LspDocument(path.join(workspace, 'macroTypes.ts'));
 const documents = [
 	templateNarrowing,
 	shorthand,
@@ -94,6 +102,14 @@ const documents = [
 	emptyHandler,
 	unfinishedExpression,
 	unfinishedExpressionSpill,
+	macroTypeLiteral,
+	macroTypeLocal,
+	macroTypeImported,
+	macroTypesParent,
+	macroTemplateRef,
+	unnamedMacros,
+	destructuredMacro,
+	macroTypes,
 ];
 
 // TypeScript reports what an expression being typed misses at the code after it, which maps to the end of the
@@ -757,22 +773,21 @@ test('the source of a v-for being written completes as an expression', async () 
 });
 
 // TypeScript lists what is in the scope of the user's code: of the generated code, what its one scope gives, which
-// the default export reads in a statement of its own, and what is taken out of the macros of the user's code. The
-// global that holds the helpers is not listed: the alias of its name at module scope has no value.
+// the default export reads in a statement of its own, and the value of `defineExpose`, whose type is that at the place
+// of the call. What a macro without a name returns is not listed, nor the global that holds the helpers: the alias of
+// its name at module scope has no value.
 test('the script block completes few names of the generated code', async () => {
-	const completion: any = await server.request('textDocument/completion', {
-		textDocument: { uri: vForSource.uri },
-		position: vForSource.at('</script>'),
-	});
-	const labels: string[] = (Array.isArray(completion) ? completion : completion?.items ?? []).map((item: any) =>
-		item.label
-	);
-	assert.ok(labels.includes('defineProps'));
-	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), [
-		'__VLS_handle',
-		// what the unnamed `defineProps` returns
-		'__VLS_props',
-	]);
+	for (
+		const [doc, macro, names] of [
+			[vForSource, 'defineProps', ['__VLS_handle']],
+			[unnamedMacros, 'defineEmits', ['__VLS_handle']],
+			[macroTemplateRef, 'defineSlots', ['__VLS_exposed', '__VLS_handle']],
+		] as const
+	) {
+		const labels = (await completionItems(doc, doc.at('</script>'))).map(item => item.label);
+		assert.ok(labels.includes(macro));
+		assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')).sort(), names);
+	}
 });
 
 // Every file of the project gets the global ones, as the completions of a plain `.ts` file do.
@@ -933,4 +948,104 @@ test('an inline handler completes the names of the template scope where a statem
 	assert.deepStrictEqual(report.items.map((diagnostic: any) => emptyHandler.describe(diagnostic.range)), [
 		'16:27 h',
 	]);
+});
+
+/** What `request` gives from each of `starts`, each place with the name of its file. */
+async function fromEach(
+	starts: [LspDocument, ReturnType<LspDocument['at']>][],
+	request: (doc: LspDocument, position: ReturnType<LspDocument['at']>) => Promise<string[]>,
+) {
+	const all: string[][] = [];
+	for (const [doc, position] of starts) {
+		const name = path.basename(doc.fileName, '.vue');
+		all.push((await request(doc, position)).map(text => /^\d/.test(text) ? `${name}:${text}` : text).sort());
+	}
+	return all;
+}
+
+// The type argument of a macro is moved into an alias, which the call and the generated code read: a copy of it would
+// give each member of the type a second declaration, whose references are not those of the first.
+test('a member of the type of a macro has the same references and renames from its declaration, the template and a parent', async () => {
+	const cases: [starts: [LspDocument, ReturnType<LspDocument['at']>][], places: string[]][] = [
+		[
+			[
+				[macroTypeLiteral, macroTypeLiteral.at('literal?')],
+				[macroTypeLiteral, macroTypeLiteral.at('props.literal', 0, 6)],
+				[macroTypeLiteral, macroTypeLiteral.at('{{ literal', 0, 3)],
+				[macroTypesParent, macroTypesParent.at('literal=')],
+			],
+			[
+				'MacroTypeLiteral:1:28 literal',
+				'MacroTypeLiteral:2:6 literal',
+				'MacroTypeLiteral:5:13 literal',
+				'MacroTypesParent:12:19 literal',
+			],
+		],
+		[
+			[
+				[macroTypeLocal, macroTypeLocal.at('local?')],
+				[macroTypeLocal, macroTypeLocal.at('local: renamed')],
+				[macroTypeLocal, macroTypeLocal.at('{{ local', 0, 3)],
+				[macroTypesParent, macroTypesParent.at('local=')],
+			],
+			[
+				'MacroTypeLocal:11:13 local',
+				'MacroTypeLocal:6:1 local',
+				'MacroTypeLocal:8:8 local',
+				'MacroTypesParent:13:17 local',
+			],
+		],
+		[
+			[
+				[macroTypes, macroTypes.at('imported')],
+				[macroTypeImported, macroTypeImported.at('{{ imported', 0, 3)],
+				[macroTypesParent, macroTypesParent.at('imported=')],
+			],
+			['MacroTypeImported:5:13 imported', 'MacroTypesParent:14:20 imported', 'macroTypes.ts:1:1 imported'],
+		],
+	];
+	for (const [starts, places] of cases) {
+		assert.deepStrictEqual(await fromEach(starts, references), starts.map(() => places));
+		assert.deepStrictEqual(await fromEach(starts, rename), starts.map(() => places.map(place => `${place} -> NEW`)));
+	}
+});
+
+// The generated code calls a macro without a name again, in its scope: what the user's code reads of the props and what
+// the template reads are the members of one of the calls.
+test('a prop of a macro without a name has the same references from each place', async () => {
+	const cases: [starts: [LspDocument, ReturnType<LspDocument['at']>][], places: string[]][] = [
+		[
+			[
+				[unnamedMacros, unnamedMacros.at('size: 1')],
+				[unnamedMacros, unnamedMacros.at('props.size', 0, 6)],
+				[unnamedMacros, unnamedMacros.at('$props.size', 0, 7)],
+			],
+			['UnnamedMacros:1:49 size', 'UnnamedMacros:2:60 size', 'UnnamedMacros:7:63 size'],
+		],
+		[
+			[
+				[destructuredMacro, destructuredMacro.at('size: {')],
+				[destructuredMacro, destructuredMacro.at('$props.size', 0, 7)],
+			],
+			['DestructuredMacro:1:31 size', 'DestructuredMacro:1:8 size', 'DestructuredMacro:4:27 size'],
+		],
+	];
+	for (const [starts, places] of cases) {
+		assert.deepStrictEqual(await fromEach(starts, references), starts.map(() => places));
+	}
+});
+
+// The type of the ref is one that the generated code gives, whose own type must not depend on the type argument, nor on
+// the exposed value: each would be `any` for itself (TS7022).
+test('the type of a macro and the exposed value read a template ref', async () => {
+	const hoverText = async (doc: LspDocument, position: ReturnType<LspDocument['at']>) =>
+		JSON.stringify(
+			(await server.request('textDocument/hover', { textDocument: { uri: doc.uri }, position }) as any)?.contents,
+		);
+	assert.match(await hoverText(macroTemplateRef, macroTemplateRef.at('root }')), /ShallowRef<HTMLDivElement \| null/);
+	assert.match(await hoverText(macroTemplateRef, macroTemplateRef.at('root,')), /ShallowRef<HTMLDivElement \| null/);
+	assert.match(await hoverText(macroTypesParent, macroTypesParent.at('.root', 0, 1)), /HTMLDivElement \| null/);
+	assert.match(await hoverText(macroTypesParent, macroTypesParent.at('.later', 0, 1)), /later: number/);
+	// one place, and not the shorthand property itself too
+	assert.deepStrictEqual(await definition(macroTemplateRef, macroTemplateRef.at('root,')), ['2:6 root']);
 });

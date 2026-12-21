@@ -1,9 +1,9 @@
-import { scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
+import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { IRScriptSetup, TextRange, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
 import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite.js';
-import { Boundary, mapped, type TsCode } from '../tsCode.js';
+import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import {
 	asType,
 	endOfLine,
@@ -478,40 +478,79 @@ function cutScriptCode<Slice>(writer: SliceWriter<Slice>, range: TextRange, plac
 	return writer.cut(range.node, { data: { features: scriptBlockFeatures }, placeholder });
 }
 
+/** A call of a macro in the user's code. */
+export interface MacroCall {
+	/** The statement that the call is in. */
+	statement: TextRange;
+	callExp: TextRange;
+	typeArg?: TextRange;
+	/** The runtime argument. */
+	arg?: TextRange;
+	/** The name that the user's code gives what the call returns. */
+	name?: string;
+}
+
+/** The names of what the generated code reads of a call of a macro. */
+export interface MacroNames {
+	/** The alias of the type argument; without it the type argument stays in the call. */
+	type?: string;
+	/** The variable of what the call returns, which only a call without a name has. */
+	value: string;
+}
+
 /**
- * Hoists the type argument of a macro into the alias `typeName`, and an unnamed or destructured call into the variable
- * `defaultName`, which the statement then reads: a call after the start of its statement is cut and placed before the
- * statement, with the alias, and a call that starts its statement is declared in place.
+ * Hoists the type argument of a macro into an alias before the statement of the call, which reads it: a declaration file
+ * names the alias where it would write out the type. What a call without a name returns is a variable of the scope of the
+ * generated code (`generateMacroCall`), unless the user's code reads it too: then the call moves into a variable before
+ * its statement.
  */
-export function addDefineWithTypeTransforms<Slice>(
-	writer: SliceWriter<Slice>,
-	statement: TextRange,
-	callExp: TextRange,
-	typeArg: TextRange | undefined,
-	name: string | undefined,
-	defaultName: string,
-	typeName: string,
-) {
-	const alias: (string | Slice)[] = typeArg
-		? [`type ${typeName} = `, cutScriptCode(writer, typeArg, typeName), endOfLine]
-		: [];
-	if (name && identifierRE.test(name)) {
-		if (alias.length) {
-			writer.insertBefore(statement.start, alias);
-		}
+export function addMacroTransforms<Slice>(writer: SliceWriter<Slice>, call: MacroCall, macroNames: MacroNames) {
+	const { statement, callExp, typeArg } = call;
+	const code: (string | Slice)[] = [];
+	if (typeArg && macroNames.type) {
+		code.push(`type ${macroNames.type} = `, cutScriptCode(writer, typeArg, macroNames.type), endOfLine);
+	}
+	if (!call.name && !isRepeated(call)) {
+		code.push(`const ${macroNames.value} = `, cutScriptCode(writer, callExp, macroNames.value), endOfLine);
+	}
+	if (code.length) {
+		writer.insertBefore(statement.start, code);
+	}
+}
+
+/**
+ * Whether the generated code repeats `call` in its scope, for a variable of what it returns. The members of a runtime
+ * argument have a declaration in each copy of it, so a call with one is repeated only where it is a statement: what the
+ * user's code reads of it, as a destructure, and what the template reads would be two members otherwise, and the
+ * references of one would not have those of the other.
+ */
+export function isRepeated({ statement, callExp, arg, name }: MacroCall): boolean {
+	return !name && (!arg || statement.start === callExp.start);
+}
+
+/**
+ * The call `call` again, where it is repeated (`isRepeated`), as a variable of the scope of the generated code. It has no
+ * errors: those of the user's code are on the call itself.
+ */
+export function* generateMacroCall(block: IRScriptSetup, call: MacroCall, macroNames: MacroNames): Generator<TsCode> {
+	if (!isRepeated(call)) {
 		return;
 	}
-	const declaration = [...alias, `const ${defaultName} = `];
-	if (!name && statement.start === callExp.start && statement.end === callExp.end) {
-		writer.insertBefore(statement.start, declaration);
-		return;
+	const { callExp, typeArg } = call;
+	yield `const ${macroNames.value} = `;
+	if (typeArg) {
+		yield block.content.slice(callExp.start, typeArg.start) + macroNames.type;
 	}
-	if (statement.start < callExp.start) {
-		writer.insertBefore(statement.start, [...declaration, cutScriptCode(writer, callExp, defaultName), endOfLine]);
-		return;
-	}
-	writer.insertBefore(statement.start, declaration);
-	writer.insertAfter(name ? statement.end : callExp.end, [endOfLine, defaultName]);
+	const ignore = yield* Boundary.start(block, 0, 0, synthesizedIgnore);
+	yield {
+		source: block,
+		start: typeArg?.end ?? callExp.start,
+		end: callExp.end,
+		data: { features: navigationFeatures },
+	};
+	yield ignore.end();
+	// a call that is not finished may end in a line comment; its parse errors too are on the call itself
+	yield newLine + endOfLine;
 }
 
 /**

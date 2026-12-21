@@ -2486,6 +2486,96 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
+exports[`content mapper declaration emit: dts/macros 1`] = `
+[
+  "Button.d.vue.ts",
+  "NarrowedExpose.d.vue.ts",
+  "Wrapper1.d.vue.ts",
+  "Wrapper2.d.vue.ts",
+  "Wrapper3.d.vue.ts"
+]
+`;
+
+exports[`content mapper declaration emit: dts/macros 2`] = `
+type __VLS_Props = {
+    label?: string;
+};
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: ([(props: import("vue").ButtonHTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
+
+`;
+
+exports[`content mapper declaration emit: dts/macros 3`] = `
+type __VLS_Props = {
+    checked?: string;
+};
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {
+    checked: string;
+    assigned: string;
+}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
+
+`;
+
+exports[`content mapper declaration emit: dts/macros 4`] = `
+import type { ComponentPropsWithFallthrough } from 'vue-component-type-helpers';
+import Button from './Button.vue';
+type __VLS_Props = ComponentPropsWithFallthrough<typeof Button> & {
+    own1?: string;
+};
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: Extract<typeof Button, new (...args: any) => any> | ([never])[0];
+    __VLS_ftReq: ([never])[0];
+    __VLS_ftOf: '1gcxnxy11d2the';
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
+
+`;
+
+exports[`content mapper declaration emit: dts/macros 5`] = `
+import type { ComponentPropsWithFallthrough } from 'vue-component-type-helpers';
+import Wrapper1 from './Wrapper1.vue';
+type __VLS_Props = ComponentPropsWithFallthrough<typeof Wrapper1> & {
+    own2?: string;
+};
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: Extract<typeof Wrapper1, new (...args: any) => any> | ([never])[0];
+    __VLS_ftReq: ([never])[0];
+    __VLS_ftOf: '1uk4kd31f1dxkl';
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
+
+`;
+
+exports[`content mapper declaration emit: dts/macros 6`] = `
+import type { ComponentPropsWithFallthrough } from 'vue-component-type-helpers';
+import Wrapper2 from './Wrapper2.vue';
+type __VLS_Props = ComponentPropsWithFallthrough<typeof Wrapper2> & {
+    own3?: string;
+};
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: Extract<typeof Wrapper2, new (...args: any) => any> | ([never])[0];
+    __VLS_ftReq: ([never])[0];
+    __VLS_ftOf: 'wup1d8142u8g4';
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
+
+`;
+
 exports[`content mapper declaration emit: dts/options-not-constructor 1`] = `
 [
   "wrap.d.ts",

@@ -39,6 +39,31 @@ defineDtsEmitTests('dts/options-not-constructor', [], (_emitted, errors) => {
 // #6503: the parent has a template ref to a child whose props and emits are interfaces that the child does not export;
 // the declaration of the parent writes what its type reads of the template, not the refs, which name those interfaces
 defineDtsEmitTests('dts/template-ref-private-types');
+// Each wrapper takes the props of the component that it wraps by its type. The declaration of the wrapper names that
+// type as the source writes it: written out, it would hold the declaration of every level below, and the props that the
+// wrapped component had when the wrapper was built. What a component exposes has the types that the values have at the
+// call of `defineExpose`.
+defineDtsEmitTests('dts/macros', [], emitted => {
+	const [first, second, third] = [1, 2, 3].map(level => emitted.get(`Wrapper${level}.d.vue.ts`)!);
+	assert.ok(Math.max(second!.length, third!.length) < first!.length + 50);
+	assert.match(emitted.get('NarrowedExpose.d.vue.ts')!, /\{\s*checked: string;\s*assigned: string;\s*\}/);
+
+	const consumer = `import type { ComponentProps } from 'vue-component-type-helpers';
+import Wrapper3 from './Wrapper3.vue';
+export const added: ComponentProps<typeof Wrapper3>['added'] = 1;
+`;
+	const button = emitted.get('Button.d.vue.ts')!;
+	const update = button.replace('label?: string;', '$& added?: number;');
+	assert.notStrictEqual(update, button);
+	assert.match(
+		checkDeclarations(new Map([...emitted, ['consumer.ts', consumer]])).join('\n'),
+		/^consumer\.ts\(3,\d+\): error TS2339: Property 'added' does not exist/,
+	);
+	assert.deepStrictEqual(
+		checkDeclarations(new Map([...emitted, ['Button.d.vue.ts', update], ['consumer.ts', consumer]])),
+		[],
+	);
+});
 defineDtsEmitTests('content-mapper-codegen/dts', [], emitted => {
 	// the doc comment that the codegen plugin copies onto the export of the component
 	assert.match(
@@ -113,22 +138,28 @@ function defineDtsEmitTests(
 // recheck each output as plain .ts so no `__VLS_` name dangles. Gives the errors of the outputs as that check prints
 // them.
 function assertSelfContained(emitted: Map<string, string>): string[] {
+	const checkFiles = new Map<string, string>();
 	for (const [file, text] of emitted) {
 		assert.ok(!text.includes('/// <reference'));
 		const exportedInternals = text.split('\n').filter(line => /^export\b(?!\s+default\b).*\b__VLS_/.test(line));
 		assert.deepStrictEqual(exportedInternals, [], file);
+		// no `.d.` in the name: TypeScript takes `x.d.<extension>.ts` for a declaration, which `skipLibCheck` skips
+		checkFiles.set(file.replace(/\.d\.(?:[^./]+\.)?ts$/, '') + '.check.ts', text);
 	}
+	const errors = checkDeclarations(checkFiles);
+	const danglingReferences = errors.filter(message => /Cannot find (name|namespace) '__VLS_/.test(message));
+	assert.deepStrictEqual(danglingReferences, []);
+	return errors;
+}
 
+/** The errors that TypeScript alone, without the content mapper, gives for `files`. */
+function checkDeclarations(files: Map<string, string>): string[] {
 	// inside the repository, so that `vue` resolves as it does for the emitted declarations
 	const checkDir = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.dts-check-'));
 	try {
-		const checkFiles: string[] = [];
-		for (const [outputFile, text] of emitted) {
-			// no `.d.` in the name: TypeScript takes `x.d.<extension>.ts` for a declaration, which `skipLibCheck` skips
-			const checkFile = outputFile.replace(/\.d\.(?:[^./]+\.)?ts$/, '') + '.check.ts';
-			fs.mkdirSync(path.dirname(path.join(checkDir, checkFile)), { recursive: true });
-			fs.writeFileSync(path.join(checkDir, checkFile), text);
-			checkFiles.push(checkFile);
+		for (const [file, text] of files) {
+			fs.mkdirSync(path.dirname(path.join(checkDir, file)), { recursive: true });
+			fs.writeFileSync(path.join(checkDir, file), text);
 		}
 		fs.writeFileSync(
 			path.join(checkDir, 'tsconfig.json'),
@@ -139,15 +170,16 @@ function assertSelfContained(emitted: Map<string, string>): string[] {
 					target: 'esnext',
 					module: 'esnext',
 					moduleResolution: 'bundler',
+					// the declaration of `x.vue` is `x.d.vue.ts`
+					allowArbitraryExtensions: true,
 				},
-				files: checkFiles,
+				files: [...files.keys()],
 			}),
 		);
 		const result = runTsc(['-p', checkDir, '--pretty', 'false']);
-		const errors = (result.stdout + result.stderr).split('\n').filter(message => /error TS\d+/.test(message));
-		const danglingReferences = errors.filter(message => /Cannot find (name|namespace) '__VLS_/.test(message));
-		assert.deepStrictEqual(danglingReferences, []);
-		return errors.map(message => message.replace(/^.*\.dts-check-[^/\\]*[/\\]/, ''));
+		return (result.stdout + result.stderr).split('\n')
+			.filter(message => /error TS\d+/.test(message))
+			.map(message => message.replace(/^.*\.dts-check-[^/\\]*[/\\]/, ''));
 	}
 	finally {
 		fs.rmSync(checkDir, { recursive: true, force: true });

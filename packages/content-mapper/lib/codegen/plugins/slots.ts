@@ -2,7 +2,7 @@ import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures } from '../../mappings/features.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
-import { addDefineWithTypeTransforms } from '../script/scriptSetup.js';
+import { addMacroTransforms, generateMacroCall } from '../script/scriptSetup.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { endOfLine, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
 import { generatePropertyKey } from '../writers/stringLiteralKey.js';
@@ -59,14 +59,20 @@ export function createSlotsPlugin(
 		templateReads: () => ({ slotOutlets: true }),
 		rewrite({ scriptSetup }) {
 			const defineSlots = getDefineSlots();
-			if (!scriptSetup || !defineSlots) {
-				return;
+			if (scriptSetup && defineSlots) {
+				addMacroTransforms(scriptSetup, defineSlots, { type: Slots, value: slots });
 			}
-			const { name, statement, callExp, typeArg } = defineSlots;
-			addDefineWithTypeTransforms(scriptSetup, statement, callExp, typeArg, name, slots, Slots);
-			if (!name) {
-				scriptSetup.insertBefore(statement.end, `${newLine}void ${slots}${endOfLine}`);
+		},
+		setupBody: () => {
+			const defineSlots = getDefineSlots();
+			if (!defineSlots || defineSlots.name) {
+				return [];
 			}
+			return [[
+				...generateMacroCall(ir.scriptSetup!, defineSlots, { type: Slots, value: slots }),
+				// only the outlets of the template read it
+				`void ${slots}${endOfLine}`,
+			]];
 		},
 		declaredSlots: () => {
 			const defineSlots = getDefineSlots();

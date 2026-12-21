@@ -25,9 +25,10 @@ export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): No
 		}
 		return false;
 	});
+	// the code of the user does not name every call, and the generated code repeats one that it does not name
 	const call = findVariable(
 		ts,
-		getSetupStatements(ts, sourceFile),
+		[...getSetupStatements(ts, sourceFile), ...getGeneratedStatements(ts, sourceFile)],
 		({ initializer }) =>
 			!!initializer && ts.isCallExpression(initializer) && ts.isIdentifier(initializer.expression)
 			&& macros.has(initializer.expression.text),
