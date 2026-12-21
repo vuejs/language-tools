@@ -782,6 +782,8 @@ test('the script block completes few names of the generated code', async () => {
 			[vForSource, 'defineProps', ['__VLS_handle']],
 			[unnamedMacros, 'defineEmits', ['__VLS_handle']],
 			[macroTemplateRef, 'defineSlots', ['__VLS_exposed', '__VLS_handle']],
+			// its setup is a function, where the scope has the name that the function has outside
+			[generic, 'defineProps', ['__VLS_handle']],
 		] as const
 	) {
 		const labels = (await completionItems(doc, doc.at('</script>'))).map(item => item.label);

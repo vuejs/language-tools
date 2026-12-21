@@ -4,7 +4,7 @@ import { navigationFeatures } from '../../mappings/features.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { addMacroTransforms, generateMacroCall } from '../script/scriptSetup.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
-import { endOfLine, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
+import { endOfLine, isTsLang, newLine } from '../writers/index.js';
 import { generatePropertyKey } from '../writers/stringLiteralKey.js';
 
 /**
@@ -53,7 +53,7 @@ export function createSlotsPlugin(
 			// the alias of the type argument of `defineSlots`, which the code of the user declares
 			? isTsLang(getScriptLang(ir)) ? Slots : `typeof ${Slots}`
 			: getTemplateSlots()
-			? typeAliasRef(Slots, file)
+			? `typeof ${Slots}`
 			: undefined;
 	return {
 		templateReads: () => ({ slotOutlets: true }),

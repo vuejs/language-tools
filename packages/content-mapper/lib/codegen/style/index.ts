@@ -11,7 +11,7 @@ import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenW
 import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context.js';
 import { generateInterpolation } from '../template/interpolation.js';
 import type { TsCode } from '../tsCode.js';
-import { asType, endOfLine, isTsLang, typeAliasRef } from '../writers/index.js';
+import { asType, endOfLine, isTsLang } from '../writers/index.js';
 import { generateStyleModuleImports, generateStyleModulesType, type StyleModuleImport } from './modules.js';
 import { generateStyleScopedClasses } from './scopedClassNames.js';
 import { generateStyleScopedClassReferences } from './scopedClassReferences.js';
@@ -81,7 +81,7 @@ export function createStylePlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 		templateBody: () => getGeneratedStyle()?.codes ?? [],
 		// links its reads of the bindings that the template function shadows, from outside of it
 		setupBody: () => getGeneratedStyle()?.bindingReferences ?? [],
-		templateContext: () => hasStyleModules() ? [[typeAliasRef(StyleModules, file)]] : [],
+		templateContext: () => hasStyleModules() ? [[`typeof ${StyleModules}`]] : [],
 		// An import, which reads the default export of the file as an importer of it does: that of a CommonJS module and
 		// of an export assignment too, which the type of an import (`typeof import()`) does not read.
 		declarations: () => [...generateStyleModuleImports(ir, moduleImports)],

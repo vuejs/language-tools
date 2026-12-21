@@ -148,10 +148,8 @@ type __VLS_helpers<C, F> = C & F;
 `;
 
 exports[`content mapper declaration emit: component-meta 13`] = `
-declare const _default: typeof __VLS_export;
-export default _default;
-declare const __VLS_setup: <T extends string>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: <T extends string>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         plain?: T;
         list?: T[];
         'foo-bar'?: number[];
@@ -170,23 +168,31 @@ declare const __VLS_setup: <T extends string>() => Promise<{
     slots: Record<string, any>;
     emit: ((event: "update:kind", value: T | undefined) => void) & ((event: "update:names", value: string[]) => void);
 }>;
-type __VLS_Setup<T extends string> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T extends string>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<T>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
-};
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+declare const _default: __VLS_PrettifyGlobal.C['type'];
+export default _default;
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: <T extends string>(props: S<T>['props'], ctx?: {
+            attrs: any;
+            emit: S<T>['emit'];
+            slots: Partial<S<T>['slots']>;
+        }, exposed?: S<T>['expose']) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<T>>;
+        };
+    };
+    type S<T extends string> = typeof __VLS_handle<T> extends () => Promise<infer R> ? R : never;
+}
 
 `;
 
 exports[`content mapper declaration emit: component-meta 14`] = `
-declare const __VLS_setup: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: <T>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         foo?: number;
         bar?: T;
         baz?: () => number;
@@ -200,30 +206,31 @@ declare const __VLS_setup: <T>() => Promise<{
     slots: Record<string, any>;
     emit: (event: "update:modelValue", value: number) => void;
 }>;
-type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<T>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
-};
-declare const _default: typeof __VLS_export;
+declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: <T>(props: S<T>['props'], ctx?: {
+            attrs: any;
+            emit: S<T>['emit'];
+            slots: Partial<S<T>['slots']>;
+        }, exposed?: S<T>['expose']) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<T>>;
+        };
+    };
+    type S<T> = typeof __VLS_handle<T> extends () => Promise<infer R> ? R : never;
+}
 
 `;
 
 exports[`content mapper declaration emit: component-meta 15`] = `
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-    __VLS_ftSetup: typeof __VLS_setup;
-};
-export default _default;
-declare const __VLS_setup: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: <T>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         count?: number;
         list?: T[];
         size?: number;
@@ -235,80 +242,91 @@ declare const __VLS_setup: <T>() => Promise<{
     emit: {};
     __VLS_ft: never;
 }>;
-type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<T>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
-        props?: __VLS_X;
-    };
-};
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+declare const _default: __VLS_PrettifyGlobal.C['type'];
+export default _default;
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
-type __VLS_FtExtraInLocal<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
-    props: infer P;
-} ? ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, W & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
-type __VLS_FtTakeFormsLocal<P, K, F> = {
-    [X in K & keyof F]?: P[F[X] & keyof P];
-};
-type __VLS_FtRestLocal<C, N, F, S> = [N] extends [never] ? {} : C extends {
-    __VLS_ft?: infer L;
-    __VLS_ftOf?: infer M;
-    __ctx?: {
-        __VLS_ft: infer L;
-        __VLS_ftOf?: infer M;
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: (<T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = FtExtraIn<S<T>, __VLS_W, __VLS_F>>(props: S<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), ctx?: {
+            attrs: any;
+            emit: S<T>['emit'];
+            slots: Partial<S<T>['slots']>;
+        }, exposed?: S<T>['expose'], setup?: Promise<S<T>>, written?: __VLS_W, forms?: __VLS_F) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<T>> & {
+                props?: __VLS_X;
+            };
+        }) & {
+            readonly __fallthroughAttributes?: true;
+            __VLS_ftSetup: typeof __VLS_handle;
+        };
     };
-} ? M extends S ? {} : [L] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<L, N, F, unknown extends M ? S : S | M> : __VLS_FtLastLocal<C, N>;
-type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
-    [K in N & string]?: unknown;
-} : C extends {
-    __VLS_ftOpen: true;
-} ? {
-    [K in N & string]?: unknown;
-} : C extends new (...args: any) => any ? [C] extends [{
-    readonly __fallthroughAttributes?: true;
-}] ? {} : {
-    [K in N & string]?: unknown;
-} : {};
-type __VLS_FtLevelLocal<C, N, F, S> = C extends new (...args: any) => {
-    $props: infer P;
-} ? __VLS_FtLevelInLocal<P, C, N, F, S> : unknown extends C ? never : C extends {
-    __VLS_ftAll: infer L;
-} ? __VLS_FtAllLocal<L, N, F, S> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N, __VLS_FtFormsAtLocal<C, F>, S>;
-type __VLS_FtLevelInLocal<P, C, N, F, S> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, N & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
-type __VLS_FtAllLocal<L, N, F, S> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N, F, S> & __VLS_FtAllLocal<R, N, F, S> : {};
-type __VLS_FtPropsLocal<C> = C extends {
-    __ctx?: {
+    type S<T> = typeof __VLS_handle<T> extends () => Promise<infer R> ? R : never;
+    type FtExtraIn<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
         props: infer P;
+    } ? ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, W & F[keyof F & keyof P], F>) & FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
+    type FtTakeForms<P, K, F> = {
+        [X in K & keyof F]?: P[F[X] & keyof P];
     };
-} ? {
-    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
-        f(...args: A): R;
-    }['f'] : F : never;
-} : C extends {
-    __ctx?: {
-        props?: infer P;
+    type FtRest<C, N, F, S> = [N] extends [never] ? {} : C extends {
+        __VLS_ft?: infer L;
+        __VLS_ftOf?: infer M;
+        __ctx?: {
+            __VLS_ft: infer L;
+            __VLS_ftOf?: infer M;
+        };
+    } ? M extends S ? {} : [L] extends [never] ? FtLast<C, N> : FtLevel<L, N, F, unknown extends M ? S : S | M> : FtLast<C, N>;
+    type FtLast<C, N> = 0 extends 1 & C ? {
+        [K in N & string]?: unknown;
+    } : C extends {
+        __VLS_ftOpen: true;
+    } ? {
+        [K in N & string]?: unknown;
+    } : C extends new (...args: any) => any ? [C] extends [{
+        readonly __fallthroughAttributes?: true;
+    }] ? {} : {
+        [K in N & string]?: unknown;
+    } : {};
+    type FtLevel<C, N, F, S> = C extends new (...args: any) => {
+        $props: infer P;
+    } ? FtLevelIn<P, C, N, F, S> : unknown extends C ? never : C extends {
+        __VLS_ftAll: infer L;
+    } ? FtAll<L, N, F, S> : FtLevelIn<FtProps<C>, C, N, FtFormsAt<C, F>, S>;
+    type FtLevelIn<P, C, N, F, S> = P extends any ? FtTake<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, N & F[keyof F & keyof P], F>) & FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
+    type FtAll<L, N, F, S> = L extends [infer H, ...infer R] ? FtLevel<H, N, F, S> & FtAll<R, N, F, S> : {};
+    type FtProps<C> = C extends {
+        __ctx?: {
+            props: infer P;
+        };
+    } ? {
+        [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+            f(...args: A): R;
+        }['f'] : F : never;
+    } : C extends {
+        __ctx?: {
+            props?: infer P;
+        };
+    } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
+    type FtFormsAt<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
+        __VLS_ft: unknown;
+    } | {
+        __VLS_ftOpen: true;
+    }) ? F : C extends (...args: any) => any ? {
+        [X in keyof F as 1 extends F[X] ? never : X]: F[X];
+    } : F : F;
+    type FtTake<P, K extends keyof P> = {
+        [X in K]?: P[X];
     };
-} ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
-type __VLS_FtFormsAtLocal<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
-    __VLS_ft: unknown;
-} | {
-    __VLS_ftOpen: true;
-}) ? F : C extends (...args: any) => any ? {
-    [X in keyof F as 1 extends F[X] ? never : X]: F[X];
-} : F : F;
-type __VLS_FtTakeLocal<P, K extends keyof P> = {
-    [X in K]?: P[X];
-};
+}
 
 `;
 
 exports[`content mapper declaration emit: component-meta 16`] = `
-declare const __VLS_setup: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: <T>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         foo?: number;
         bar?: T;
         'foo-bar'?: number[];
@@ -323,85 +341,91 @@ declare const __VLS_setup: <T>() => Promise<{
     emit: (event: "update:title", value: string) => void;
     __VLS_ft: never;
 }>;
-type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<T>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
-        props?: __VLS_X;
-    };
-};
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-    __VLS_ftSetup: typeof __VLS_setup;
-};
+declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
-type __VLS_FtExtraInLocal<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
-    props: infer P;
-} ? ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, W & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
-type __VLS_FtTakeFormsLocal<P, K, F> = {
-    [X in K & keyof F]?: P[F[X] & keyof P];
-};
-type __VLS_FtRestLocal<C, N, F, S> = [N] extends [never] ? {} : C extends {
-    __VLS_ft?: infer L;
-    __VLS_ftOf?: infer M;
-    __ctx?: {
-        __VLS_ft: infer L;
-        __VLS_ftOf?: infer M;
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: (<T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = FtExtraIn<S<T>, __VLS_W, __VLS_F>>(props: S<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), ctx?: {
+            attrs: any;
+            emit: S<T>['emit'];
+            slots: Partial<S<T>['slots']>;
+        }, exposed?: S<T>['expose'], setup?: Promise<S<T>>, written?: __VLS_W, forms?: __VLS_F) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<T>> & {
+                props?: __VLS_X;
+            };
+        }) & {
+            readonly __fallthroughAttributes?: true;
+            __VLS_ftSetup: typeof __VLS_handle;
+        };
     };
-} ? M extends S ? {} : [L] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<L, N, F, unknown extends M ? S : S | M> : __VLS_FtLastLocal<C, N>;
-type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
-    [K in N & string]?: unknown;
-} : C extends {
-    __VLS_ftOpen: true;
-} ? {
-    [K in N & string]?: unknown;
-} : C extends new (...args: any) => any ? [C] extends [{
-    readonly __fallthroughAttributes?: true;
-}] ? {} : {
-    [K in N & string]?: unknown;
-} : {};
-type __VLS_FtLevelLocal<C, N, F, S> = C extends new (...args: any) => {
-    $props: infer P;
-} ? __VLS_FtLevelInLocal<P, C, N, F, S> : unknown extends C ? never : C extends {
-    __VLS_ftAll: infer L;
-} ? __VLS_FtAllLocal<L, N, F, S> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N, __VLS_FtFormsAtLocal<C, F>, S>;
-type __VLS_FtLevelInLocal<P, C, N, F, S> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, N & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
-type __VLS_FtAllLocal<L, N, F, S> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N, F, S> & __VLS_FtAllLocal<R, N, F, S> : {};
-type __VLS_FtPropsLocal<C> = C extends {
-    __ctx?: {
+    type S<T> = typeof __VLS_handle<T> extends () => Promise<infer R> ? R : never;
+    type FtExtraIn<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
         props: infer P;
+    } ? ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, W & F[keyof F & keyof P], F>) & FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
+    type FtTakeForms<P, K, F> = {
+        [X in K & keyof F]?: P[F[X] & keyof P];
     };
-} ? {
-    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
-        f(...args: A): R;
-    }['f'] : F : never;
-} : C extends {
-    __ctx?: {
-        props?: infer P;
+    type FtRest<C, N, F, S> = [N] extends [never] ? {} : C extends {
+        __VLS_ft?: infer L;
+        __VLS_ftOf?: infer M;
+        __ctx?: {
+            __VLS_ft: infer L;
+            __VLS_ftOf?: infer M;
+        };
+    } ? M extends S ? {} : [L] extends [never] ? FtLast<C, N> : FtLevel<L, N, F, unknown extends M ? S : S | M> : FtLast<C, N>;
+    type FtLast<C, N> = 0 extends 1 & C ? {
+        [K in N & string]?: unknown;
+    } : C extends {
+        __VLS_ftOpen: true;
+    } ? {
+        [K in N & string]?: unknown;
+    } : C extends new (...args: any) => any ? [C] extends [{
+        readonly __fallthroughAttributes?: true;
+    }] ? {} : {
+        [K in N & string]?: unknown;
+    } : {};
+    type FtLevel<C, N, F, S> = C extends new (...args: any) => {
+        $props: infer P;
+    } ? FtLevelIn<P, C, N, F, S> : unknown extends C ? never : C extends {
+        __VLS_ftAll: infer L;
+    } ? FtAll<L, N, F, S> : FtLevelIn<FtProps<C>, C, N, FtFormsAt<C, F>, S>;
+    type FtLevelIn<P, C, N, F, S> = P extends any ? FtTake<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, N & F[keyof F & keyof P], F>) & FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
+    type FtAll<L, N, F, S> = L extends [infer H, ...infer R] ? FtLevel<H, N, F, S> & FtAll<R, N, F, S> : {};
+    type FtProps<C> = C extends {
+        __ctx?: {
+            props: infer P;
+        };
+    } ? {
+        [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+            f(...args: A): R;
+        }['f'] : F : never;
+    } : C extends {
+        __ctx?: {
+            props?: infer P;
+        };
+    } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
+    type FtFormsAt<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
+        __VLS_ft: unknown;
+    } | {
+        __VLS_ftOpen: true;
+    }) ? F : C extends (...args: any) => any ? {
+        [X in keyof F as 1 extends F[X] ? never : X]: F[X];
+    } : F : F;
+    type FtTake<P, K extends keyof P> = {
+        [X in K]?: P[X];
     };
-} ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
-type __VLS_FtFormsAtLocal<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
-    __VLS_ft: unknown;
-} | {
-    __VLS_ftOpen: true;
-}) ? F : C extends (...args: any) => any ? {
-    [X in keyof F as 1 extends F[X] ? never : X]: F[X];
-} : F : F;
-type __VLS_FtTakeLocal<P, K extends keyof P> = {
-    [X in K]?: P[X];
-};
+}
 
 `;
 
 exports[`content mapper declaration emit: component-meta 17`] = `
-declare const __VLS_setup: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<import('vue').ExtractPublicPropTypes<{
+declare const __VLS_handle: <T>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<import('vue').ExtractPublicPropTypes<{
         foo: {
             type: NumberConstructor;
             default: number;
@@ -416,25 +440,31 @@ declare const __VLS_setup: <T>() => Promise<{
     slots: Record<string, any>;
     emit: {};
 }>;
-type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<T>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
-};
-declare const _default: typeof __VLS_export;
+declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: <T>(props: S<T>['props'], ctx?: {
+            attrs: any;
+            emit: S<T>['emit'];
+            slots: Partial<S<T>['slots']>;
+        }, exposed?: S<T>['expose']) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<T>>;
+        };
+    };
+    type S<T> = typeof __VLS_handle<T> extends () => Promise<infer R> ? R : never;
+}
 
 `;
 
 exports[`content mapper declaration emit: component-meta 18`] = `
-declare const __VLS_setup: () => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: () => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         foo: number;
     }>;
     expose: (exposed: import('vue').ShallowUnwrapRef<{
@@ -444,27 +474,33 @@ declare const __VLS_setup: () => Promise<{
     slots: Record<string, any>;
     emit: {};
 }>;
-type __VLS_Setup = typeof __VLS_setup extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: (__VLS_props: __VLS_Setup['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup['slots']>;
-}>, __VLS_exposed?: __VLS_Setup['expose'], __VLS_setup?: Promise<__VLS_Setup>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup>;
-};
-declare const _default: typeof __VLS_export & {
+declare const _default: __VLS_PrettifyGlobal.C['type'] & {
     __vapor: true;
 };
 export default _default;
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: (props: S['props'], ctx?: {
+            attrs: any;
+            emit: S['emit'];
+            slots: Partial<S['slots']>;
+        }, exposed?: S['expose']) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S>;
+        };
+    };
+    type S = typeof __VLS_handle extends () => Promise<infer R> ? R : never;
+}
 
 `;
 
 exports[`content mapper declaration emit: component-meta 19`] = `
-declare const __VLS_setup: () => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: () => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         foo: number;
     } & {
         title: string;
@@ -483,19 +519,25 @@ declare const __VLS_setup: () => Promise<{
     };
     emit: ((e: 'bar', data: number) => void) & ((event: "update:title", value: string) => void);
 }>;
-type __VLS_Setup = typeof __VLS_setup extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: (__VLS_props: __VLS_Setup['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup['slots']>;
-}>, __VLS_exposed?: __VLS_Setup['expose'], __VLS_setup?: Promise<__VLS_Setup>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup>;
-};
-declare const _default: typeof __VLS_export;
+declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: (props: S['props'], ctx?: {
+            attrs: any;
+            emit: S['emit'];
+            slots: Partial<S['slots']>;
+        }, exposed?: S['expose']) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S>;
+        };
+    };
+    type S = typeof __VLS_handle extends () => Promise<infer R> ? R : never;
+}
 
 `;
 
@@ -503,8 +545,8 @@ exports[`content mapper declaration emit: component-meta 2`] = `
 export type BaseRow = {
     value: string;
 };
-declare const __VLS_setup: <Row extends BaseRow>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: <Row extends BaseRow>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         nonGeneric: string;
         rows: Row[];
     }>;
@@ -518,79 +560,85 @@ declare const __VLS_setup: <Row extends BaseRow>() => Promise<{
     emit: {};
     __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
 }>;
-type __VLS_Setup<Row extends BaseRow> = typeof __VLS_setup<Row> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <Row extends BaseRow, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<Row>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<Row>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<Row>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<Row>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<Row>['expose'], __VLS_setup?: Promise<__VLS_Setup<Row>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<Row>> & {
-        props?: __VLS_X;
-    };
-};
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-    __VLS_ftSetup: typeof __VLS_setup;
-};
+declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
-type __VLS_FtExtraInLocal<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
-    props: infer P;
-} ? ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, W & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
-type __VLS_FtTakeFormsLocal<P, K, F> = {
-    [X in K & keyof F]?: P[F[X] & keyof P];
-};
-type __VLS_FtRestLocal<C, N, F, S> = [N] extends [never] ? {} : C extends {
-    __VLS_ft?: infer L;
-    __VLS_ftOf?: infer M;
-    __ctx?: {
-        __VLS_ft: infer L;
-        __VLS_ftOf?: infer M;
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: (<Row extends BaseRow, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = FtExtraIn<S<Row>, __VLS_W, __VLS_F>>(props: S<Row>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), ctx?: {
+            attrs: any;
+            emit: S<Row>['emit'];
+            slots: Partial<S<Row>['slots']>;
+        }, exposed?: S<Row>['expose'], setup?: Promise<S<Row>>, written?: __VLS_W, forms?: __VLS_F) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<Row>> & {
+                props?: __VLS_X;
+            };
+        }) & {
+            readonly __fallthroughAttributes?: true;
+            __VLS_ftSetup: typeof __VLS_handle;
+        };
     };
-} ? M extends S ? {} : [L] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<L, N, F, unknown extends M ? S : S | M> : __VLS_FtLastLocal<C, N>;
-type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
-    [K in N & string]?: unknown;
-} : C extends {
-    __VLS_ftOpen: true;
-} ? {
-    [K in N & string]?: unknown;
-} : C extends new (...args: any) => any ? [C] extends [{
-    readonly __fallthroughAttributes?: true;
-}] ? {} : {
-    [K in N & string]?: unknown;
-} : {};
-type __VLS_FtLevelLocal<C, N, F, S> = C extends new (...args: any) => {
-    $props: infer P;
-} ? __VLS_FtLevelInLocal<P, C, N, F, S> : unknown extends C ? never : C extends {
-    __VLS_ftAll: infer L;
-} ? __VLS_FtAllLocal<L, N, F, S> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N, __VLS_FtFormsAtLocal<C, F>, S>;
-type __VLS_FtLevelInLocal<P, C, N, F, S> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, N & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
-type __VLS_FtAllLocal<L, N, F, S> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N, F, S> & __VLS_FtAllLocal<R, N, F, S> : {};
-type __VLS_FtPropsLocal<C> = C extends {
-    __ctx?: {
+    type S<Row extends BaseRow> = typeof __VLS_handle<Row> extends () => Promise<infer R> ? R : never;
+    type FtExtraIn<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
         props: infer P;
+    } ? ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, W & F[keyof F & keyof P], F>) & FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
+    type FtTakeForms<P, K, F> = {
+        [X in K & keyof F]?: P[F[X] & keyof P];
     };
-} ? {
-    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
-        f(...args: A): R;
-    }['f'] : F : never;
-} : C extends {
-    __ctx?: {
-        props?: infer P;
+    type FtRest<C, N, F, S> = [N] extends [never] ? {} : C extends {
+        __VLS_ft?: infer L;
+        __VLS_ftOf?: infer M;
+        __ctx?: {
+            __VLS_ft: infer L;
+            __VLS_ftOf?: infer M;
+        };
+    } ? M extends S ? {} : [L] extends [never] ? FtLast<C, N> : FtLevel<L, N, F, unknown extends M ? S : S | M> : FtLast<C, N>;
+    type FtLast<C, N> = 0 extends 1 & C ? {
+        [K in N & string]?: unknown;
+    } : C extends {
+        __VLS_ftOpen: true;
+    } ? {
+        [K in N & string]?: unknown;
+    } : C extends new (...args: any) => any ? [C] extends [{
+        readonly __fallthroughAttributes?: true;
+    }] ? {} : {
+        [K in N & string]?: unknown;
+    } : {};
+    type FtLevel<C, N, F, S> = C extends new (...args: any) => {
+        $props: infer P;
+    } ? FtLevelIn<P, C, N, F, S> : unknown extends C ? never : C extends {
+        __VLS_ftAll: infer L;
+    } ? FtAll<L, N, F, S> : FtLevelIn<FtProps<C>, C, N, FtFormsAt<C, F>, S>;
+    type FtLevelIn<P, C, N, F, S> = P extends any ? FtTake<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, N & F[keyof F & keyof P], F>) & FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
+    type FtAll<L, N, F, S> = L extends [infer H, ...infer R] ? FtLevel<H, N, F, S> & FtAll<R, N, F, S> : {};
+    type FtProps<C> = C extends {
+        __ctx?: {
+            props: infer P;
+        };
+    } ? {
+        [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+            f(...args: A): R;
+        }['f'] : F : never;
+    } : C extends {
+        __ctx?: {
+            props?: infer P;
+        };
+    } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
+    type FtFormsAt<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
+        __VLS_ft: unknown;
+    } | {
+        __VLS_ftOpen: true;
+    }) ? F : C extends (...args: any) => any ? {
+        [X in keyof F as 1 extends F[X] ? never : X]: F[X];
+    } : F : F;
+    type FtTake<P, K extends keyof P> = {
+        [X in K]?: P[X];
     };
-} ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
-type __VLS_FtFormsAtLocal<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
-    __VLS_ft: unknown;
-} | {
-    __VLS_ftOpen: true;
-}) ? F : C extends (...args: any) => any ? {
-    [X in keyof F as 1 extends F[X] ? never : X]: F[X];
-} : F : F;
-type __VLS_FtTakeLocal<P, K extends keyof P> = {
-    [X in K]?: P[X];
-};
+}
 
 `;
 
@@ -1004,8 +1052,8 @@ export default _default;
 
 exports[`content mapper declaration emit: component-meta 31`] = `
 import type { SignatureEvents } from './documented-events';
-declare const __VLS_setup: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<{
+declare const __VLS_handle: <T>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
         value: T;
     } & {
         onBlur?: (() => any) | undefined;
@@ -1019,19 +1067,25 @@ declare const __VLS_setup: <T>() => Promise<{
     slots: Record<string, any>;
     emit: SignatureEvents;
 }>;
-type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T>(__VLS_props: __VLS_Setup<T>['props'], __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<T>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>>;
-};
-declare const _default: typeof __VLS_export;
+declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: <T>(props: S<T>['props'], ctx?: {
+            attrs: any;
+            emit: S<T>['emit'];
+            slots: Partial<S<T>['slots']>;
+        }, exposed?: S<T>['expose']) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<T>>;
+        };
+    };
+    type S<T> = typeof __VLS_handle<T> extends () => Promise<infer R> ? R : never;
+}
 
 `;
 
@@ -2275,12 +2329,14 @@ exports[`content mapper declaration emit: dts/jsx-slots 1`] = `
 `;
 
 exports[`content mapper declaration emit: dts/jsx-slots 2`] = `
-declare const __VLS_setup: <T>() => Promise<{
-    props: import('vue').PublicProps & __VLS_PrettifyLocal<__VLS_PropsChildren<{
-        default?: (props: {
-            item: T;
-        }) => any;
-    }> & {
+declare const __VLS_handle: <T>() => Promise<{
+    props: import('vue').PublicProps & __VLS_PrettifyGlobal<{
+        $children?: {
+            default?: (props: {
+                item: T;
+            }) => any;
+        } | undefined;
+    } & {
         items: T[];
     }>;
     expose: (exposed: {}) => void;
@@ -2293,82 +2349,85 @@ declare const __VLS_setup: <T>() => Promise<{
     emit: {};
     __VLS_ft: never;
 }>;
-type __VLS_Setup<T> = typeof __VLS_setup<T> extends () => Promise<infer R> ? R : never;
-declare const __VLS_export: <T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = __VLS_FtExtraInLocal<__VLS_Setup<T>, __VLS_W, __VLS_F>>(__VLS_props: __VLS_Setup<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), __VLS_ctx?: __VLS_PrettifyLocal<Pick<__VLS_Setup<T>, 'attrs' | 'emit'> & {
-    slots: Partial<__VLS_Setup<T>['slots']>;
-}>, __VLS_exposed?: __VLS_Setup<T>['expose'], __VLS_setup?: Promise<__VLS_Setup<T>>, __VLS_written?: __VLS_W, __VLS_forms?: __VLS_F) => import('vue').VNode & {
-    __ctx?: __VLS_PrettifyLocal<__VLS_Setup<T>> & {
-        props?: __VLS_X;
-    };
-};
-declare const _default: typeof __VLS_export & {
-    readonly __fallthroughAttributes?: true;
-    __VLS_ftSetup: typeof __VLS_setup;
-};
+declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
-type __VLS_PropsChildren<S> = {
-    [K in keyof (boolean extends (JSX.ElementChildrenAttribute extends never ? true : false) ? {} : JSX.ElementChildrenAttribute)]?: S;
-};
-type __VLS_PrettifyLocal<T> = (T extends any ? {
+type __VLS_PrettifyGlobal<T> = (T extends any ? {
     [K in keyof T]: T[K];
 } : {
     [K in keyof T as K]: T[K];
 }) & {};
-type __VLS_FtExtraInLocal<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
-    props: infer P;
-} ? ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, W & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
-type __VLS_FtTakeFormsLocal<P, K, F> = {
-    [X in K & keyof F]?: P[F[X] & keyof P];
-};
-type __VLS_FtRestLocal<C, N, F, S> = [N] extends [never] ? {} : C extends {
-    __VLS_ft?: infer L;
-    __VLS_ftOf?: infer M;
-    __ctx?: {
-        __VLS_ft: infer L;
-        __VLS_ftOf?: infer M;
+declare namespace __VLS_PrettifyGlobal {
+    type C = {
+        type: (<T, __VLS_W extends string = never, __VLS_F = {}, __VLS_X = FtExtraIn<S<T>, __VLS_W, __VLS_F>>(props: S<T>['props'] & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never), ctx?: {
+            attrs: any;
+            emit: S<T>['emit'];
+            slots: Partial<S<T>['slots']>;
+        }, exposed?: S<T>['expose'], setup?: Promise<S<T>>, written?: __VLS_W, forms?: __VLS_F) => import('vue').VNode & {
+            __ctx?: __VLS_PrettifyGlobal<S<T>> & {
+                props?: __VLS_X;
+            };
+        }) & {
+            readonly __fallthroughAttributes?: true;
+            __VLS_ftSetup: typeof __VLS_handle;
+        };
     };
-} ? M extends S ? {} : [L] extends [never] ? __VLS_FtLastLocal<C, N> : __VLS_FtLevelLocal<L, N, F, unknown extends M ? S : S | M> : __VLS_FtLastLocal<C, N>;
-type __VLS_FtLastLocal<C, N> = 0 extends 1 & C ? {
-    [K in N & string]?: unknown;
-} : C extends {
-    __VLS_ftOpen: true;
-} ? {
-    [K in N & string]?: unknown;
-} : C extends new (...args: any) => any ? [C] extends [{
-    readonly __fallthroughAttributes?: true;
-}] ? {} : {
-    [K in N & string]?: unknown;
-} : {};
-type __VLS_FtLevelLocal<C, N, F, S> = C extends new (...args: any) => {
-    $props: infer P;
-} ? __VLS_FtLevelInLocal<P, C, N, F, S> : unknown extends C ? never : C extends {
-    __VLS_ftAll: infer L;
-} ? __VLS_FtAllLocal<L, N, F, S> : __VLS_FtLevelInLocal<__VLS_FtPropsLocal<C>, C, N, __VLS_FtFormsAtLocal<C, F>, S>;
-type __VLS_FtLevelInLocal<P, C, N, F, S> = P extends any ? __VLS_FtTakeLocal<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeFormsLocal<P, N & F[keyof F & keyof P], F>) & __VLS_FtRestLocal<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
-type __VLS_FtAllLocal<L, N, F, S> = L extends [infer H, ...infer R] ? __VLS_FtLevelLocal<H, N, F, S> & __VLS_FtAllLocal<R, N, F, S> : {};
-type __VLS_FtPropsLocal<C> = C extends {
-    __ctx?: {
+    type S<T> = typeof __VLS_handle<T> extends () => Promise<infer R> ? R : never;
+    type FtExtraIn<S, W, F> = [W] extends [never] ? {} : string extends W ? {} : S extends {
         props: infer P;
+    } ? ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, W & F[keyof F & keyof P], F>) & FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never> : {};
+    type FtTakeForms<P, K, F> = {
+        [X in K & keyof F]?: P[F[X] & keyof P];
     };
-} ? {
-    [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
-        f(...args: A): R;
-    }['f'] : F : never;
-} : C extends {
-    __ctx?: {
-        props?: infer P;
+    type FtRest<C, N, F, S> = [N] extends [never] ? {} : C extends {
+        __VLS_ft?: infer L;
+        __VLS_ftOf?: infer M;
+        __ctx?: {
+            __VLS_ft: infer L;
+            __VLS_ftOf?: infer M;
+        };
+    } ? M extends S ? {} : [L] extends [never] ? FtLast<C, N> : FtLevel<L, N, F, unknown extends M ? S : S | M> : FtLast<C, N>;
+    type FtLast<C, N> = 0 extends 1 & C ? {
+        [K in N & string]?: unknown;
+    } : C extends {
+        __VLS_ftOpen: true;
+    } ? {
+        [K in N & string]?: unknown;
+    } : C extends new (...args: any) => any ? [C] extends [{
+        readonly __fallthroughAttributes?: true;
+    }] ? {} : {
+        [K in N & string]?: unknown;
+    } : {};
+    type FtLevel<C, N, F, S> = C extends new (...args: any) => {
+        $props: infer P;
+    } ? FtLevelIn<P, C, N, F, S> : unknown extends C ? never : C extends {
+        __VLS_ftAll: infer L;
+    } ? FtAll<L, N, F, S> : FtLevelIn<FtProps<C>, C, N, FtFormsAt<C, F>, S>;
+    type FtLevelIn<P, C, N, F, S> = P extends any ? FtTake<P, N & keyof P> & ([keyof F & keyof P] extends [never] ? unknown : FtTakeForms<P, N & F[keyof F & keyof P], F>) & FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S> : never;
+    type FtAll<L, N, F, S> = L extends [infer H, ...infer R] ? FtLevel<H, N, F, S> & FtAll<R, N, F, S> : {};
+    type FtProps<C> = C extends {
+        __ctx?: {
+            props: infer P;
+        };
+    } ? {
+        [X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F ? F extends (...args: infer A) => infer R ? {
+            f(...args: A): R;
+        }['f'] : F : never;
+    } : C extends {
+        __ctx?: {
+            props?: infer P;
+        };
+    } ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
+    type FtFormsAt<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
+        __VLS_ft: unknown;
+    } | {
+        __VLS_ftOpen: true;
+    }) ? F : C extends (...args: any) => any ? {
+        [X in keyof F as 1 extends F[X] ? never : X]: F[X];
+    } : F : F;
+    type FtTake<P, K extends keyof P> = {
+        [X in K]?: P[X];
     };
-} ? NonNullable<P> : C extends (props: infer P, ...args: any) => any ? P : {};
-type __VLS_FtFormsAtLocal<C, F> = 1 extends F[keyof F] ? C extends ((...args: any) => any) & ({
-    __VLS_ft: unknown;
-} | {
-    __VLS_ftOpen: true;
-}) ? F : C extends (...args: any) => any ? {
-    [X in keyof F as 1 extends F[X] ? never : X]: F[X];
-} : F : F;
-type __VLS_FtTakeLocal<P, K extends keyof P> = {
-    [X in K]?: P[X];
-};
+}
 
 `;
 

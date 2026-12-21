@@ -13,6 +13,7 @@ import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/eleme
 import { codeToString } from '../../types.js';
 import { names } from '../names.js';
 import { generateExportDeclareEqual } from '../script/index.js';
+import { ownSetupType } from '../script/localHelpers.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { asType, asTypeCode, endOfLine, generateTypedVar, identifierRE, newLine } from '../writers/index.js';
@@ -260,7 +261,7 @@ export function* generateComponent(
 	}
 
 	if (maybeSelf) {
-		ctx.generatedTypes.add(names.Exported);
+		ctx.readSelfMark();
 	}
 
 	let isCtxVarUsed = false;
@@ -420,7 +421,7 @@ export function* generateComponent(
 	if (needsVar) {
 		// Before the props of the tag, which are checked as they are. The props of a generic component are read from
 		// its setup function: those of the context of its template have its type parameters in their names.
-		const own = `typeof ${options.isGeneric ? names.setup : names.ctx}`;
+		const own = options.isGeneric ? ownSetupType : `typeof ${names.ctx}`;
 		yield `...${
 			asType(
 				maybeSelf

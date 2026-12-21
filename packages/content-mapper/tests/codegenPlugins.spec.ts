@@ -624,27 +624,27 @@ test('declares a template type of a plugin at the end of the template, for setup
 				setupBody: () => [`null! as ${ref(Bar)};`],
 			};
 		});
-	const { text } = generateWith(content, types(name => `typeof ${name}`));
-	// an alias in the last scope of the template, and a value of its type, which the code of a plugin reads by its type
-	assert.ok(text.includes('type __VLS_Foo = { foo: 1 };\nvar __VLS_Foo!: __VLS_Foo;\n'));
-	// out of the template each is the type of a value of its own, which a declaration file writes in place of the
-	// template function (#6503), and no type of the scope that the template is in
-	assert.ok(
-		text.includes(`const __VLS_Foo = __VLS_template().__VLS_Foo;\nconst __VLS_Bar = __VLS_template().__VLS_Bar;\n`),
-	);
-	assert.ok(!/type __VLS_(?:Foo|Bar) = (?:typeof|ReturnType)/.test(text));
-	// The generated code of a generic component is in the scope of the user's code until it has a scope of its own:
-	// the types are aliases there, and what only setup reads adds no value to that scope.
-	// So is a component that only a plugin makes generic.
+	// so is a component that is generic, by its attribute or by a plugin only
 	for (
-		const generic of [
-			generateWith(content.replace('lang="ts"', 'lang="ts" generic="T"'), types(name => name)).text,
-			generateWith(content, types(name => name), plugin(() => ({ generic: () => ['T'] }), 'generic-plugin')).text,
+		const { text } of [
+			generateWith(content, types(name => `typeof ${name}`)),
+			generateWith(content.replace('lang="ts"', 'lang="ts" generic="T"'), types(name => `typeof ${name}`)),
+			generateWith(
+				content,
+				types(name => `typeof ${name}`),
+				plugin(() => ({ generic: () => ['T'] }), 'generic-plugin'),
+			),
 		]
 	) {
-		assert.ok(generic.includes(`const __VLS_Foo = __VLS_template().__VLS_Foo;\ntype __VLS_Foo = typeof __VLS_Foo;`));
-		assert.ok(generic.includes(`type __VLS_Bar = ReturnType<typeof __VLS_template>['__VLS_Bar'];`));
-		assert.ok(!generic.includes(`const __VLS_Bar`));
+		// an alias in the last scope of the template, and a value of its type, which the code of a plugin reads by its
+		// type
+		assert.ok(text.includes('type __VLS_Foo = { foo: 1 };\nvar __VLS_Foo!: __VLS_Foo;\n'));
+		// out of the template each is the type of a value of its own, which a declaration file writes in place of the
+		// template function (#6503), and no type of the scope that the template is in
+		assert.ok(
+			text.includes(`const __VLS_Foo = __VLS_template().__VLS_Foo;\nconst __VLS_Bar = __VLS_template().__VLS_Bar;\n`),
+		);
+		assert.ok(!/type __VLS_(?:Foo|Bar) = (?:typeof|ReturnType)/.test(text));
 	}
 	assert.throws(
 		() => generateWith(content, plugin(() => ({ templateTypes: () => [{ name: '__VLS_ctx', code: '{}' }] }))),
@@ -726,14 +726,18 @@ test('makes the component generic over the type parameters of a plugin, after th
 	const props = `const props = defineProps<{ a: T }>();`;
 	// on setup, on the alias of what setup returns for them, and on the component
 	const alone = generateWith(`<script setup lang="ts">\n${props}\n</script>\n`, typeParameter).text;
-	assert.ok(alone.includes('const __VLS_setup = async <T extends string,>() => {\n'));
-	assert.ok(alone.includes('type __VLS_Setup<T extends string> = typeof __VLS_setup<T> extends '));
-	assert.ok(alone.includes("(<T extends string,>(\n	__VLS_props: __VLS_Setup<T>['props'],\n"));
+	assert.ok(alone.includes('const __VLS_handle = async <T extends string,>() => {\n'));
+	assert.ok(alone.includes('type S<T extends string> = typeof __VLS_handle<T> extends '));
+	assert.ok(alone.includes("type: <T extends string>(\n	props: S<T>['props'],\n"));
 	const after = generateWith(`<script setup lang="ts" generic="const U">\n${props}\n</script>\n`, typeParameter).text;
-	assert.ok(after.includes('const __VLS_setup = async <const U\n,T extends string,>() => {\n'));
+	assert.ok(after.includes('const __VLS_handle = async <const U\n,T extends string,>() => {\n'));
 	// a type alias takes no `const` type parameter
-	assert.ok(after.includes('type __VLS_Setup<U, T extends string> = typeof __VLS_setup<U, T> extends '));
-	assert.ok(after.includes("(<const U, T extends string,>(\n	__VLS_props: __VLS_Setup<U, T>['props'],\n"));
+	assert.ok(after.includes('type S<U, T extends string> = typeof __VLS_handle<U, T> extends '));
+	assert.ok(after.includes("type: <const U, T extends string>(\n	props: S<U, T>['props'],\n"));
+	// the names of these types are none of those that the type parameters repeated beside them read
+	const named = generateWith(`<script setup lang="ts" generic="S extends C">\n${props}\n</script>\n`).text;
+	assert.ok(named.includes('type S_<S extends C> = typeof __VLS_handle<S> extends '));
+	assert.ok(named.includes("type C_ = { type: <S extends C>(\n	props: S_<S>['props'],\n"));
 });
 
 test('checks the slot outlets of the template against the slots that a plugin declares, as the slots of the component', () => {

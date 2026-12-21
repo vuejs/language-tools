@@ -66,14 +66,13 @@ export function isVueFileExport(ts: TypeScript, node: Node) {
  * The options object of the component that `declaration`, an expression from `resolveComponentDeclaration`, declares,
  * if it is given as an object literal.
  */
-export async function getComponentOptions(
+export function getComponentOptions(
 	ts: TypeScript,
-	checker: Checker,
 	declaration: Node,
-): Promise<ObjectLiteralExpression | undefined> {
+): ObjectLiteralExpression | undefined {
 	let node: Node | undefined = declaration;
 	if (isVueFileExport(ts, node)) {
-		node = await resolveVueFileComponent(ts, checker, node);
+		node = resolveVueFileComponent(ts, node);
 		if (!node) {
 			return;
 		}
@@ -93,10 +92,10 @@ export async function getComponentOptions(
  * - a cast to a type over `(typeof __VLS_parts)[0]`, of JavaScript and of a component whose users read other
  *   slots than its options have: `__VLS_parts` is `__VLS_handle.parts`, with the component in the scope too, or
  *   `__VLS_handle.partsOf(<component>)`, with the exported expression of the user;
- * - a cast to `typeof <component> & …`, of a generic component: the initializer of that variable;
- * - `__VLS_handle.componentOf(<component>)`, or the exported expression of the user as it is.
+ * - `__VLS_handle.componentOf(<component>)`, or the exported expression of the user as it is;
+ * - `null!`, cast to a type, of a generic component, which has no options.
  */
-async function resolveVueFileComponent(ts: TypeScript, checker: Checker, node: Node): Promise<Node | undefined> {
+function resolveVueFileComponent(ts: TypeScript, node: Node): Node | undefined {
 	const sourceFile = node.getSourceFile();
 	const findScopeComponent = () =>
 		findVariable(ts, getGeneratedStatements(ts, sourceFile), isNamed(ts, '__VLS_export', '__VLS_base'))
@@ -104,18 +103,6 @@ async function resolveVueFileComponent(ts: TypeScript, checker: Checker, node: N
 	const parts = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_parts'))?.initializer;
 	if (parts) {
 		return ts.isCallExpression(parts) ? parts.arguments[0] : findScopeComponent();
-	}
-	const typeExpression = ts.getJSDocTags(node).filter(ts.isJSDocTypeTag)[0]?.typeExpression;
-	const exportType = ts.isAsExpression(node)
-		? node.type
-		: typeExpression && ts.isJSDocTypeExpression(typeExpression)
-		? typeExpression.type
-		: undefined;
-	const type = exportType && ts.isIntersectionTypeNode(exportType) ? exportType.types[0] : exportType;
-	if (type && ts.isTypeQueryNode(type)) {
-		const symbol = await checker.getSymbolAtLocation(type.exprName);
-		const component = await symbol?.valueDeclaration?.resolve();
-		return component && ts.isVariableDeclaration(component) ? component.initializer : undefined;
 	}
 	const expression = skipOuterExpressions(ts, node);
 	if (isHandleMember(ts, expression, 'component')) {

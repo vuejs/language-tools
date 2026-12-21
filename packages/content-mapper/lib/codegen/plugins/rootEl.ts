@@ -2,7 +2,7 @@ import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import type { TsCode } from '../tsCode.js';
-import { asType, newLine, typeAliasRef } from '../writers/index.js';
+import { asType, newLine } from '../writers/index.js';
 
 /** The type of the root element of the template, which the component exposes as `$el`. */
 export function createRootElPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
@@ -43,18 +43,18 @@ export function createRootElPlugin(file: VueCodegenFile): VueCodegenFilePlugin<T
 		},
 		templateDollars: () =>
 			analysis.getTemplateScope().dollarVars.has('$el')
-				? [[`{ $el: ${hasRootEl() ? typeAliasRef(RootEl, file) : `any`} }`]]
+				? [[`{ $el: ${hasRootEl() ? `typeof ${RootEl}` : `any`} }`]]
 				: [],
 		componentOptions: () => {
 			const { target, inferComponentDollarEl } = analysis.getResolvedOptions();
 			const scriptLang = getScriptLang(ir);
 			return target >= 3.5 && inferComponentDollarEl && hasRootEl()
-				? [`__typeEl: ${asType(typeAliasRef(RootEl, file), scriptLang)}`]
+				? [`__typeEl: ${asType(`typeof ${RootEl}`, scriptLang)}`]
 				: [];
 		},
 		exposedInstanceTypes: () =>
 			analysis.getResolvedOptions().inferComponentDollarEl && hasRootEl()
-				? [`{ $el: ${typeAliasRef(RootEl, file)}; }`]
+				? [`{ $el: typeof ${RootEl}; }`]
 				: [],
 	};
 }

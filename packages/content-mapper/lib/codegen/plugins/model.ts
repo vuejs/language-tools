@@ -7,7 +7,7 @@ import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
-import { endOfLine, generateTypeAlias, generateTypedVar, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
+import { endOfLine, generateTypedVar, isTsLang, newLine } from '../writers/index.js';
 
 type DefineModel = ScriptSetupRanges['defineModel'][number];
 
@@ -44,7 +44,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 				return [];
 			}
 			return [{
-				type: typeAliasRef(ModelProps, file),
+				type: `typeof ${ModelProps}`,
 				defaults: defineModels.some(model => model.defaultValue || model.defaultMethod)
 					? `typeof ${defaultModels}`
 					: undefined,
@@ -54,7 +54,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			if (!getDefineModels().length) {
 				return [];
 			}
-			return [{ type: typeAliasRef(ModelEmit, file), emit: `typeof ${modelEmit}` }];
+			return [{ type: `typeof ${ModelEmit}`, emit: `typeof ${modelEmit}` }];
 		},
 	};
 
@@ -106,7 +106,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			yield `void ${defaultModels}${endOfLine}`;
 		}
 
-		yield* generateTypeAlias(ModelProps, file, function*() {
+		yield* generateTypedVar('let', ModelProps, scriptLang, function*() {
 			yield `{${newLine}`;
 			for (const codes of propCodes) {
 				yield* codes;
@@ -114,7 +114,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			yield `}`;
 		});
 
-		yield* generateTypeAlias(ModelEmit, file, function*() {
+		yield* generateTypedVar('let', ModelEmit, scriptLang, function*() {
 			yield `{${newLine}`;
 			for (const codes of emitCodes) {
 				yield* codes;
@@ -124,7 +124,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 
 		// avoid `defineModel<...>()` to prevent JS AST issues
 		yield* generateTypedVar('let', modelEmit, scriptLang, function*() {
-			yield `${names.ShortEmits}<${typeAliasRef(ModelEmit, file)}>`;
+			yield `${names.ShortEmits}<typeof ${ModelEmit}>`;
 		});
 	}
 }

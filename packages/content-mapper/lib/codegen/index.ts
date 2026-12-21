@@ -26,7 +26,6 @@ import { getSelfMark } from './selfMark.js';
 import { createStylePlugin } from './style/index.js';
 import { generateTemplate } from './template/index.js';
 import type { TsPiece } from './tsCode.js';
-import { declaresTypeAliases, typeAliasRef } from './writers/index.js';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
 export interface ServiceScript {
@@ -167,13 +166,12 @@ function useCodegen(
 	} = analysis;
 
 	const getTemplateVars = () => getGeneratedTemplate()?.vars;
-	const typeAliases = () => getTypeAliases();
 	const template: VueCodegenTemplate = {
 		instanceType(node) {
 			const instance = getTemplateVars()?.componentInstanceVars.get(node);
 			return instance && `typeof ${instance.hoistedVar ?? instance.instanceVar}`;
 		},
-		elementType: tag => `${typeAliasRef(names.Elements, { ir, typeAliases })}['${tag}']`,
+		elementType: tag => `typeof ${names.Elements}['${tag}']`,
 		slotOutletTypes(node) {
 			const outlet = getTemplateVars()?.slotVars.get(node);
 			return outlet && {
@@ -240,7 +238,6 @@ function useCodegen(
 				ts,
 				fileName,
 				ir,
-				typeAliases,
 				analysis,
 				template,
 				name(hint) {
@@ -265,7 +262,6 @@ function useCodegen(
 	const getIsGeneric = computed(() =>
 		!!ir.scriptSetup && isGenericSetup(ir.scriptSetup, slots.generic(), getResolvedOptions())
 	);
-	const getTypeAliases = computed(() => declaresTypeAliases(ir, getIsGeneric()));
 
 	const getMark = computed(() => getSelfMark(identity));
 
@@ -321,7 +317,6 @@ function useCodegen(
 		return generateScript({
 			vueCompilerOptions: getResolvedOptions(),
 			ir,
-			typeAliases,
 			fileName,
 			script: ir.script,
 			scriptSetup: ir.scriptSetup,
@@ -341,6 +336,8 @@ function useCodegen(
 			selfMark: getMark(),
 			// a component among what the attributes fall through to may lead back to this one
 			markLink: [...getTemplateVars()?.fallthroughTargets.values() ?? []].some(({ component }) => component),
+			// the template may render the component itself, and tells it by the mark
+			hasSelfMark: getGeneratedTemplate()?.readsSelfMark ?? false,
 			templateGeneratedTypes: getGeneratedTemplate()?.generatedTypes ?? new Set(),
 			templateCodes: getGeneratedTemplate()?.codes ?? [],
 			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],

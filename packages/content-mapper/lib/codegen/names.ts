@@ -19,14 +19,12 @@ const raw = {
 	propsOption: '',
 	scope: '',
 	self: '',
-	setup: '',
 	src: '',
 	template: '',
 	vForItem: '',
 
 	Elements: '',
 	EmitProps: '',
-	Exported: '',
 	Fallthrough: '',
 	GlobalComponents: '',
 	LocalComponents: '',
@@ -35,7 +33,6 @@ const raw = {
 	PluginProps: '',
 	Result: '',
 	Scope: '',
-	Setup: '',
 	SetupResult: '',
 	StyleScopedClasses: '',
 

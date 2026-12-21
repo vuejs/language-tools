@@ -17,7 +17,7 @@ import { getStartEnd } from '../typescript/nodes.js';
 import type { BlockRewrite, BlockSlice, BlockWriter, ScriptBlock } from './rewrite/blockRewrite.js';
 import type { ComponentExports } from './script/index.js';
 import type { TsCode, TsCodeData } from './tsCode.js';
-import { identifierRE, type TypeWriterFile } from './writers/index.js';
+import { identifierRE } from './writers/index.js';
 
 /**
  * A codegen plugin: the `codegen` export of a `plugins` entry's module. It runs for each snapshot of each file, with the
@@ -36,10 +36,11 @@ export interface VueCodegenContext extends VuePluginContext {
 	projectDirectory: string;
 }
 
-export interface VueCodegenFile extends TypeWriterFile {
+export interface VueCodegenFile {
 	/** The TS 7.1 AST API that parsed the IR's script ASTs. */
 	ts: TypeScript;
 	fileName: string;
+	ir: IR;
 	/** Resolved options (with SFC comment options), script and script-setup ranges, template scope. */
 	analysis: ScriptAnalysis;
 	/**

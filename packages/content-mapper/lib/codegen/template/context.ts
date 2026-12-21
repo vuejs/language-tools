@@ -479,6 +479,7 @@ export function createTemplateCodegenContext(
 	// the `$` variable is the template's, which the code of the styles does not see
 	const dollarVars: ReadonlySet<string> = template ? templateScope.dollarVars : new Set();
 	const generatedTypes = new Set<string>();
+	let readsSelfMark = false;
 	const inheritedAttrTypes = new Set<string>();
 	const fallthroughTargets = new Map<
 		string,
@@ -520,6 +521,10 @@ export function createTemplateCodegenContext(
 		components,
 		dollarVars,
 		generatedTypes,
+		readSelfMark: () => {
+			readsSelfMark = true;
+		},
+		readsSelfMark: () => readsSelfMark,
 		inheritedAttrTypes,
 		fallthroughTargets,
 		fallthroughRequired,

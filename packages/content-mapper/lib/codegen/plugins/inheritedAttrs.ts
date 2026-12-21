@@ -1,6 +1,5 @@
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import type { TsCode } from '../tsCode.js';
-import { typeAliasRef } from '../writers/index.js';
 
 /**
  * What the attributes of the component fall through to, which the component names on its type; a user of the
@@ -81,7 +80,7 @@ export function createInheritedAttrsPlugin(
 		},
 		fallthroughLink: () => {
 			const target = hasTarget()
-				? template.fallthroughLinkType(`(${typeAliasRef(FallthroughTarget, file)})`)!
+				? template.fallthroughLinkType(`(typeof ${FallthroughTarget})`)!
 				: undefined;
 			if (!target && readsAttrsElsewhere()) {
 				return [];
@@ -91,7 +90,7 @@ export function createInheritedAttrsPlugin(
 		},
 		fallthroughRequired: () =>
 			hasRequired()
-				? [template.fallthroughRequiredType(`(${typeAliasRef(FallthroughRequired, file)})`)!]
+				? [template.fallthroughRequiredType(`(typeof ${FallthroughRequired})`)!]
 				: [],
 		templateDollars: () => {
 			if (!analysis.getTemplateScope().dollarVars.has('$attrs')) {
@@ -100,7 +99,7 @@ export function createInheritedAttrsPlugin(
 			const type = `import('${analysis.getResolvedOptions().lib}').ComponentPublicInstance['$attrs']`;
 			return [[
 				`{ $attrs: ${type}`,
-				hasInheritedAttrs() ? ` & ${typeAliasRef(InheritedAttrs, file)}` : ``,
+				hasInheritedAttrs() ? ` & typeof ${InheritedAttrs}` : ``,
 				` }`,
 			]];
 		},

@@ -46,37 +46,43 @@ function getSetupStatements(ts: TypeScript, sourceFile: SourceFile): readonly St
 
 /**
  * The statements that the content mapper generates for a script setup component, after the code of the user: in a
- * scope of their own, which is a function after that code, or the function that the setup function of a component with
- * a `<script>` too returns; in the setup function of a generic component.
+ * scope of their own, which is a function after that code, at the top level or, of a generic component, in its setup
+ * function; or the function that the setup function of a component with a `<script>` too returns.
  */
 export function getGeneratedStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
-	const setup = getSetupFunction(ts, sourceFile);
-	const setupStatements = getBodyStatements(ts, setup);
-	if (!setupStatements) {
-		// `const __VLS_handle = (() => {})()`
-		const scope = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_handle'))?.initializer;
-		return getBodyStatements(ts, scope && getCallee(ts, scope)) ?? sourceFile.statements;
-	}
+	const setupStatements = getSetupStatements(ts, sourceFile);
 	const last = setupStatements.at(-1);
 	// `return async () => {}`
-	return last && ts.isReturnStatement(last) && getBodyStatements(ts, last.expression) || setupStatements;
+	const returned = last && ts.isReturnStatement(last) && getBodyStatements(ts, last.expression);
+	if (returned) {
+		return returned;
+	}
+	// `const __VLS_handle = (() => {})()`
+	const scope = findVariable(ts, setupStatements, isNamed(ts, '__VLS_handle'))?.initializer;
+	return getBodyStatements(ts, scope && getCallee(ts, scope)) ?? setupStatements;
 }
 
 /** The setup function of a component that is generic or has a `<script>` too. */
 function getSetupFunction(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
-	// `const __VLS_setup = async () => {}`
-	const generic = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_setup'))?.initializer;
-	if (generic) {
-		return generic;
+	const scope = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_handle'))?.initializer;
+	if (!scope) {
+		return;
 	}
 	// `const __VLS_handle = __VLS_helpers.setupScope(…, async () => {})`
-	const scope = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_handle'))?.initializer;
 	if (
-		scope && ts.isCallExpression(scope) && ts.isPropertyAccessExpression(scope.expression)
+		ts.isCallExpression(scope) && ts.isPropertyAccessExpression(scope.expression)
 		&& scope.expression.name.text === 'setupScope'
 	) {
 		return scope.arguments.at(-1);
 	}
+	// of a generic component: `const __VLS_handle = async () => {}`, with a `<script>` too
+	// `const __VLS_handle = ((__VLS_self) => async () => {})(…)`
+	const callee = getCallee(ts, scope);
+	return callee === scope
+		? scope
+		: ts.isArrowFunction(callee) && ts.isArrowFunction(callee.body)
+		? callee.body
+		: undefined;
 }
 
 /** The function that the call `node` calls, without its parentheses. */

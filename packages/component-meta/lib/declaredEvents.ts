@@ -35,7 +35,7 @@ export async function getDeclaredEvents(
 	// The names of an array are string literal types, which no type links to the place that writes them: they are read
 	// from the array itself, the argument of `defineEmits` or the `emits` option.
 	const names = node ?? (declaration
-		&& getComponentOption(ts, await getComponentOptions(ts, checker, declaration), 'emits'));
+		&& getComponentOption(ts, getComponentOptions(ts, declaration), 'emits'));
 	const array = names && skipOuterExpressions(ts, names);
 	if (array && ts.isArrayLiteralExpression(array)) {
 		return array.elements.flatMap(element =>

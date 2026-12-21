@@ -3,8 +3,8 @@ import { names } from '../names.js';
 import type { TsCode } from '../tsCode.js';
 import { asType, asTypeCode, intersectTypes, newLine } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
-import type { ScriptCodegenContext } from './context.js';
 import type { ScriptCodegenOptions } from './index.js';
+import { generateTypePropsToOption, generateWithDefaults } from './localTypes.js';
 import {
 	type ComponentProps,
 	getComponentEmits,
@@ -31,7 +31,6 @@ export function isVaporComponent({ isVapor, vueCompilerOptions }: ScriptCodegenO
 
 export function* generateComponent(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<TsCode> {
 	const isVapor = isVaporComponent(options);
@@ -54,7 +53,7 @@ export function* generateComponent(
 	}
 
 	yield* generateEmitsOption(options);
-	yield* generatePropsOption(options, ctx);
+	yield* generatePropsOption(options);
 
 	// without the option, a component takes any slot
 	const slotsType = getSlotsType(options);
@@ -104,7 +103,6 @@ function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> 
 
 function* generatePropsOption(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
 ): Generator<TsCode> {
 	const props = getComponentProps(options);
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !props.runtime.length
@@ -114,7 +112,7 @@ function* generatePropsOption(
 	// the instance type of a component gives the props that have defaults through the runtime option, also next to
 	// `__typeProps`
 	const runtimeCodes = props.defaults || !typeCodes.length
-		? [...generateRuntimePropsOption(options, ctx, props, !!typeCodes.length)]
+		? [...generateRuntimePropsOption(options, props, !!typeCodes.length)]
 		: [];
 
 	if (typeCodes.length) {
@@ -138,7 +136,6 @@ function* generateTypePropsOption(options: ScriptCodegenOptions): Generator<stri
 
 function* generateRuntimePropsOption(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
 	{ types, runtime, defaults }: ComponentProps,
 	hasTypeProps: boolean,
 ): Generator<string | readonly TsCode[]> {
@@ -147,13 +144,11 @@ function* generateRuntimePropsOption(
 		? getPublicPropTypes(options)
 		: [];
 	if (publicTypes.length) {
-		yield ctx.localTypes.scoped(() => ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)));
+		yield generateTypePropsToOption(options, publicTypes.join(` & `));
 	}
 	yield* runtime;
 	// last, so that a prop with a default takes its option from it
 	if (defaults) {
-		yield ctx.localTypes.scoped(() =>
-			ctx.localTypes.WithDefaults(defaults.props.join(' & '), `typeof ${names.propDefaults}`)
-		);
+		yield generateWithDefaults(options, defaults.props.join(' & '), `typeof ${names.propDefaults}`);
 	}
 }

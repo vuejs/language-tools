@@ -107,6 +107,7 @@ function generate(options: TemplateCodegenOptions) {
 		scopeEnd,
 		bindingReferences: ctx.bindingReferences,
 		generatedTypes: ctx.generatedTypes as ReadonlySet<string>,
+		readsSelfMark: ctx.readsSelfMark(),
 		vars,
 	};
 }

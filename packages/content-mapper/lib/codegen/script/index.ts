@@ -10,32 +10,26 @@ import { names } from '../names.js';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
-import {
-	asType,
-	endOfLine,
-	generateLocalTypeAlias,
-	isTsLang,
-	newLine,
-	typeAliasRef,
-	type TypeWriterFile,
-} from '../writers/index.js';
-import { type ComponentSlots, isVaporComponent } from './component.js';
-import { createScriptCodegenContext, type ScriptCodegenContext } from './context.js';
-import { generateLocalHelpers } from './localHelpers.js';
+import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
+import type { ComponentSlots } from './component.js';
+import { generateLocalHelpers, helperValuesType } from './localHelpers.js';
 import {
 	createScriptSetupCopies,
-	generateGeneric,
+	generateGenericComponentTypes,
+	generateGenericSetupStart,
 	generateMacros,
 	generateSetupDeclarations,
-	generateSetupFunction,
+	generateSetupResult,
+	getGenericComponentType,
 	getSlotsType,
-	isGeneric,
+	isGenericSetup,
 	type ScriptSetupCopies,
 	type ScriptSetupSlots,
 } from './scriptSetup.js';
 import { generateTemplate, getAssetsOptions, type TemplateFunctionSlots } from './template.js';
 
-export interface ScriptCodegenOptions extends TypeWriterFile {
+export interface ScriptCodegenOptions {
+	ir: IR;
 	vueCompilerOptions: VueCompilerOptions;
 	script: IRScript | undefined;
 	scriptSetup: IRScriptSetup | undefined;
@@ -54,6 +48,7 @@ export interface ScriptCodegenOptions extends TypeWriterFile {
 	/** Whether the link of the component has its mark: a component is among what its attributes fall through to. */
 	markLink: boolean;
 	/** The names of the types that the code of the template declares. */
+	hasSelfMark: boolean;
 	templateGeneratedTypes: ReadonlySet<string>;
 	/** The code of the template, in its scope. */
 	templateCodes: readonly TsCode[];
@@ -166,18 +161,17 @@ function* generateNavigableExport(ir: IR, code: string): Generator<TsCode> {
 }
 
 function generate(options: ScriptCodegenOptions) {
-	const ctx = createScriptCodegenContext(options);
 	const rewrites: ScriptRewrites = {
 		script: options.script && createBlockRewrite(options.script),
 		scriptSetup: options.scriptSetup && createBlockRewrite(options.scriptSetup),
 	};
 	const slices = options.rewriteScripts(rewrites);
-	const codes = renderPluginSlices([...generateWorker(options, ctx, rewrites)], slices);
-	if (options.scriptSetup && isGeneric(options, options.scriptSetup) && isTsLang(options.scriptLang)) {
+	const codes = renderPluginSlices([...generateWorker(options, rewrites)], slices);
+	if (isGenericComponent(options) && isTsLang(options.scriptLang)) {
 		codes.push(...generateLocalHelpers(codes));
 	}
 	checkRendered(rewrites, slices);
-	return { ...ctx, codes };
+	return { codes };
 }
 
 /**
@@ -214,17 +208,11 @@ function renderPluginSlices(codes: readonly TsCode[], slices: PluginSlices): TsP
 
 function* generateWorker(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
 	rewrites: ScriptRewrites,
 ): Generator<TsCode> {
 	const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName, scriptLang } = options;
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
-
-	if (scriptSetup && scriptSetupRanges && isGeneric(options, scriptSetup) && typeof script?.src !== 'object') {
-		yield* generateGenericComponent(options, ctx, rewrites);
-		return;
-	}
 
 	// Every declaration of the generated code is in one scope that holds no code of the user: a function after the code
 	// of the user, or around it where the code of the user is an argument, so that TypeScript lists none of them in a
@@ -239,7 +227,13 @@ function* generateWorker(
 	// file then writes once, and the scope reads the component as it is through the same value.
 	const parts = getExportParts(options);
 	const viaParts = !!parts;
-	const exportExpression = parts
+	// The setup of a generic component is a function of its type parameters, and the code of the user is in it with the
+	// scope of the generated code. That scope has the name of the function there: it is what the code of the user reads,
+	// with the type parameters, by the same name as in any other component.
+	const isGeneric = isGenericComponent(options);
+	const exportExpression = isGeneric
+		? asType(getGenericComponentType(options), scriptLang)
+		: parts
 		? asType(getExportedType(parts.ref(`component`)!, parts.ref(`link`), parts.ref(`slots`)), scriptLang)
 		: `(${names.handle}.component)`;
 	let namedExportExpression = exportExpression;
@@ -262,6 +256,23 @@ function* generateWorker(
 		...args: Iterable<TsCode>[]
 	): Generator<TsCode> {
 		yield* generateMacros(options);
+		if (isGeneric) {
+			// The component of `<script>` is not a parameter of a function that setup returns, as below: what the code of
+			// the user reads of the template depends on the type parameters, which only the setup function has.
+			yield* generateComponentDeclareEqual(options.ir, scriptSetup!, names.handle);
+			yield* parameters.length ? [`((${parameters.join(`, `)}) => `] : [];
+			yield* generateGenericSetup(options, copies, selfType);
+			if (parameters.length) {
+				yield `)(`;
+				for (const arg of args) {
+					yield* arg;
+					yield `, `;
+				}
+				yield `)`;
+			}
+			yield endOfLine;
+			return;
+		}
 		yield `const ${names.handle} = ${names.setupScope}(`;
 		for (const arg of args) {
 			yield* arg;
@@ -276,7 +287,6 @@ function* generateWorker(
 		}
 		yield* generateSetupDeclarations(
 			options,
-			ctx,
 			scriptSetupRanges!,
 			generateTemplate(options, selfType),
 			generateComponentDeclareEqual(options.ir, scriptSetup!, names.base),
@@ -370,17 +380,21 @@ function* generateWorker(
 	}
 	// only <script setup>
 	else if (scriptSetup && scriptSetupRanges) {
-		const copies = createScriptSetupCopies(options, rewrites.scriptSetup!, scriptSetup, scriptSetupRanges, true);
+		const copies = createScriptSetupCopies(options, rewrites.scriptSetup!, scriptSetup, scriptSetupRanges, !isGeneric);
 		yield* copies.generateImports();
-		yield `const ${names.handle} = (() => {${newLine}`;
-		yield* generateSetupDeclarations(
-			options,
-			ctx,
-			scriptSetupRanges,
-			generateTemplate(options),
-			generateComponentDeclareEqual(options.ir, scriptSetup, names.export),
-		);
-		yield* generateScopeEnd(`typeof ${names.export}`);
+		if (isGeneric) {
+			yield* generateSetupScope(copies, undefined, []);
+		}
+		else {
+			yield `const ${names.handle} = (() => {${newLine}`;
+			yield* generateSetupDeclarations(
+				options,
+				scriptSetupRanges,
+				generateTemplate(options),
+				generateComponentDeclareEqual(options.ir, scriptSetup, names.export),
+			);
+			yield* generateScopeEnd(`typeof ${names.export}`);
+		}
 		yield* generateSyntheticDefaultExport(options, exportExpression);
 	}
 	// only <script>
@@ -444,6 +458,9 @@ function* generateWorker(
 	}
 
 	yield* generateNamedExports(options, namedExportExpression);
+	if (isGeneric) {
+		yield* generateGenericComponentTypes(options);
+	}
 	if (linked && !viaParts) {
 		// A declaration file writes the type of the export, and an intersection with the component written out loses the
 		// name of Vue's type of the component: this alias keeps it. It has the name of the namespace of the helpers, of
@@ -465,11 +482,14 @@ function* generateWorker(
  * component itself.
  */
 function getLinkMembers(options: ScriptCodegenOptions): string[] {
+	if (isGenericComponent(options)) {
+		// they are in what its setup function returns, with its type parameters, and in its type
+		return [];
+	}
 	const { fallthroughLink, fallthroughRequired } = options.slots;
-	const selfMark = options.templateGeneratedTypes.has(names.Exported) ? options.selfMark : undefined;
 	return [
 		...fallthroughLink.length ? [`readonly __fallthroughAttributes?: true`] : [],
-		...selfMark !== undefined ? [`__VLS_self: '${selfMark}'`] : [],
+		...options.hasSelfMark ? [`__VLS_self: '${options.selfMark}'`] : [],
 		...fallthroughLink.length ? [`__VLS_ft: ${fallthroughLink.join(` | `)}`] : [],
 		...fallthroughLink.length && fallthroughRequired.length ? [`__VLS_ftReq: ${fallthroughRequired.join(` | `)}`] : [],
 		// the mark of the component beside its link, where a lookup reads both (`__VLS_FtRest`)
@@ -500,11 +520,14 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 	const parts = getExportParts(options);
 	yield `return (() => {${newLine}`;
 	if (link.length) {
-		yield* generateLocalTypeAlias(names.Fallthrough, options, function*() {
+		yield* generateLocalTypeAlias(names.Fallthrough, options.scriptLang, function*() {
 			yield `{ ${link.join(`; `)} }`;
 		});
 	}
-	const linkRef = typeAliasRef(names.Fallthrough, options);
+	const linkRef = `typeof ${names.Fallthrough}`;
+	if (isGenericComponent(options)) {
+		yield* generateSetupResult(options, options.scriptSetupRanges!);
+	}
 	if (parts) {
 		// The export reads the instance of the component where it has the slots (`getExportedType`). An exported
 		// expression of the user that is no constructor (what another function than Vue's gives) is one here, of `any`,
@@ -525,99 +548,64 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 		members.push(`slots: ${optionsSlots.type}`);
 	}
 	for (const { name } of [...options.slots.scopeTypes, ...options.slots.templateTypes]) {
-		members.push(`${name}: ${typeAliasRef(name, options)}`);
+		members.push(`${name}: typeof ${name}`);
 	}
 	if (options.dollarVars.size) {
 		members.push(`${names.dollars}: typeof ${names.dollars}`);
 	}
-	yield* generateLocalTypeAlias(names.Result, options, function*() {
+	yield* generateLocalTypeAlias(names.Result, options.scriptLang, function*() {
 		yield `{ ${members.join(`; `)} }`;
 	});
-	yield `return ${asType(typeAliasRef(names.Result, options), scriptLang)}${endOfLine}`;
+	yield `return ${asType(`typeof ${names.Result}`, scriptLang)}${endOfLine}`;
 	yield `})()${endOfLine}`;
 }
 
 /**
- * A generic component, whose code is not in a scope of its own yet: the declarations of the generated code are at
- * module scope and in its setup function, with the code of the user.
+ * Whether the component is generic, by `<script setup>`; with the `src` of a `<script>`, the component is that of the
+ * file of `src`.
  */
-function* generateGenericComponent(
+function isGenericComponent(options: ScriptCodegenOptions) {
+	const { script, scriptSetup, scriptSetupRanges } = options;
+	return !!scriptSetup && !!scriptSetupRanges && typeof script?.src !== 'object'
+		&& isGenericSetup(scriptSetup, options.slots.generic, options.vueCompilerOptions);
+}
+
+/**
+ * The setup function of a generic component, whose type parameters are those of the component: the code of the user, and
+ * the scope of the generated code, which gives what the code of the user reads of the template and what setup returns.
+ */
+function* generateGenericSetup(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
-	rewrites: ScriptRewrites,
+	copies: ScriptSetupCopies,
+	selfType: string | undefined,
 ): Generator<TsCode> {
-	const { script, scriptRanges } = options;
-	const scriptSetup = options.scriptSetup!;
-	const scriptSetupRanges = options.scriptSetupRanges!;
-	// Vue's Vapor component type has no props parameter to infer type parameters from, so a generic Vapor component
-	// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
-	const isGenericVapor = isVaporComponent(options);
-	// A generic component names what its attributes fall through to in what its setup returns (`__VLS_ft`), with its
-	// type parameters.
-	const hasLink = !!options.slots.fallthroughLink.length;
-	const selfMark = options.templateGeneratedTypes.has(names.Exported) ? options.selfMark : undefined;
-	const members = [
-		// a generic component looks the written names up in its own signature, and takes them as an argument; what it
-		// needs from its user is read from its setup function, not from that signature
-		...hasLink ? [`readonly __fallthroughAttributes?: true`, `__VLS_ftSetup: typeof ${names.setup}`] : [],
-		...selfMark !== undefined ? [`__VLS_self: '${selfMark}'`] : [],
-	];
-	const componentType = `typeof ${names.export}${isGenericVapor ? ` & { __vapor: true }` : ``}${
-		members.length ? ` & { ${members.join(`; `)} }` : ``
-	}`;
-	// one type for the export and for a tag with the name of the file, by which the language server knows such a tag
-	const exportExpression = asType(selfMark === undefined ? componentType : names.Exported, options.scriptLang);
-	const copies = createScriptSetupCopies(options, rewrites.scriptSetup!, scriptSetup, scriptSetupRanges, false);
-	yield* copies.generateImports();
-
-	let selfType: string | undefined;
-	if (script && scriptRanges) {
-		const { exportDefault } = scriptRanges;
-		if (exportDefault) {
-			yield* generateScriptWithExportDefault(
-				script,
-				rewrites.script!,
-				scriptRanges,
-				exportDefault,
-				options,
-				names.self,
-				exportExpression,
-			);
-			selfType = getTemplateSelf(exportDefault, names.self);
-			if (selfType !== names.self) {
-				// the template is the only reader of the component of `<script>` here
-				yield `void ${names.self}${endOfLine}`;
-			}
-		}
-		else {
-			yield* generateWholeScript(options.ir, script, rewrites.script!);
-			yield* generateSyntheticDefaultExport(options, exportExpression);
-		}
+	// the copies of the options that the template reads are arguments of the scope, as they may `await`
+	const assets = getAssetsOptions(options);
+	yield* generateGenericSetupStart(options, options.scriptSetup!);
+	yield* copies.generateBody();
+	yield `const ${names.handle} = ((${assets.map(({ name }) => name).join(`, `)}) => {${newLine}`;
+	// the component as a tag of its own name has it: as another file imports it
+	yield `const ${names.export} = ${asType(getGenericComponentType(options), options.scriptLang)}${endOfLine}`;
+	yield `void ${names.export}${endOfLine}`;
+	if (isTsLang(options.scriptLang)) {
+		// the namespace of the helpers of the file has their types only
+		yield `const ${names.helpers} = ${asType(helperValuesType, options.scriptLang)}${endOfLine}`;
+		yield `void ${names.helpers}${endOfLine}`;
 	}
-	yield* generateMacros(options);
-	yield* generateGeneric(
+	yield* generateSetupDeclarations(
 		options,
-		ctx,
-		scriptSetup,
-		scriptSetupRanges,
-		generateSetupFunction(options, ctx, scriptSetupRanges, copies, generateTemplate(options, selfType)),
-		name => generateComponentDeclareEqual(options.ir, scriptSetup, name),
+		options.scriptSetupRanges!,
+		generateTemplate(options, selfType, assets, true),
 	);
-	if (!script || !scriptRanges) {
-		yield* generateSyntheticDefaultExport(options, exportExpression);
+	yield* generateResult(options, names.SetupResult);
+	yield `})(`;
+	for (const { code } of assets) {
+		yield* code;
+		yield `, `;
 	}
-
-	for (const block of options.ir.droppedScripts) {
-		yield { source: block, start: 0, end: block.content.length, data: { features: scriptFeatures } };
-		yield newLine;
-	}
-
-	yield* generateNamedExports(options, exportExpression);
-	if (selfMark !== undefined) {
-		yield `type ${names.Exported} = ${componentType}${endOfLine}`;
-	}
-	yield* ctx.localTypes.generate();
-	yield* generateDeclarations(options);
+	yield `)${endOfLine}`;
+	yield `return ${names.handle}.component${endOfLine}`;
+	yield `}`;
 }
 
 function* generateDeclarations({ slots }: ScriptCodegenOptions): Generator<TsCode> {
@@ -810,57 +798,6 @@ function* generateScriptWithExport(
 	}
 	yield* blockRewrite.render(exportDefault.start, exportDefault.end, true, false);
 	yield endOfLine;
-	if (exportDefault.end < script.content.length) {
-		yield* blockRewrite.render(exportDefault.end, script.content.length);
-	}
-}
-
-function* generateScriptWithExportDefault(
-	script: IRScript,
-	blockRewrite: BlockRewrite,
-	scriptRanges: ScriptRanges,
-	exportDefault: NonNullable<ScriptRanges['exportDefault']>,
-	options: ScriptCodegenOptions,
-	varName: string,
-	exportExpression: string,
-): Generator<TsCode> {
-	const { ir, vueCompilerOptions } = options;
-	const componentOptions = scriptRanges.exportDefault?.options;
-	const { expression, isObjectLiteral } = componentOptions ?? exportDefault;
-
-	let wrapLeft: string | undefined;
-	let wrapRight: string | undefined;
-	if (
-		isObjectLiteral
-		&& vueCompilerOptions.optionsWrapper.length
-	) {
-		[wrapLeft, wrapRight] = vueCompilerOptions.optionsWrapper;
-	}
-
-	// the head is the code up to the end of the default export, with the exported expression cut out of it
-	const exported = blockRewrite.cut(expression.node, {
-		data: { features: scriptBlockFeatures },
-		placeholder: exportExpression,
-	});
-
-	yield* generateBlockAnchor(options.ir, script);
-	yield* blockRewrite.render(0, exportDefault.end, true, false);
-	yield endOfLine;
-	yield* generateComponentDeclareEqual(ir, script, varName);
-	if (wrapLeft && wrapRight) {
-		yield wrapLeft;
-		yield* blockRewrite.renderSlice(exported);
-		yield wrapRight;
-	}
-	else {
-		yield* blockRewrite.renderSlice(exported);
-	}
-	yield endOfLine;
-	if (componentOptions?.expose) {
-		yield `const ${names.internal} = ${wrapLeft && wrapRight ? wrapLeft : ``}`;
-		yield* generateInternalOptions(options, script, expression, componentOptions.expose);
-		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
-	}
 	if (exportDefault.end < script.content.length) {
 		yield* blockRewrite.render(exportDefault.end, script.content.length);
 	}

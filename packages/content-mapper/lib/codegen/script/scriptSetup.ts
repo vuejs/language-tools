@@ -7,18 +7,18 @@ import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import {
 	asType,
 	endOfLine,
-	generateTypeAlias,
 	generateTypedVar,
 	identifierRE,
 	intersectTypes,
 	isTsLang,
 	newLine,
-	typeAliasRef,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
-import { generateComponent } from './component.js';
-import type { ScriptCodegenContext } from './context.js';
+import { generateComponent, isVaporComponent } from './component.js';
+import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
+import { getHelperDeclarations } from './localHelpers.js';
+import { generatePropsChildren } from './localTypes.js';
 
 /** The slots of `<script setup>`. */
 export interface ScriptSetupSlots {
@@ -123,10 +123,6 @@ function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {
  * Whether the component of `scriptSetup` is generic, by its `generic` attribute or the codegen plugins; the component
  * is typed as a function then.
  */
-export function isGeneric(options: ScriptCodegenOptions, scriptSetup: IRScriptSetup): boolean {
-	return isGenericSetup(scriptSetup, options.slots.generic, options.vueCompilerOptions);
-}
-
 export function isGenericSetup(
 	scriptSetup: IRScriptSetup,
 	genericSlot: readonly unknown[],
@@ -139,31 +135,15 @@ export function isGenericSetup(
 		|| (vueCompilerOptions.target < 3.6 && scriptSetup.vapor);
 }
 
-/** The type parameters of the component and `more` as the list of a function, which repeats those of setup as text. */
-function getTypeParameterList(options: ScriptCodegenOptions, ...more: string[]) {
-	const list = [...options.typeParameters.map(({ declaration }) => declaration), ...more];
-	return list.length ? `<${list.join(`, `)},>` : ``;
-}
-
 /**
- * A generic component: its setup as a function over the type parameters of the component, then the component as a
- * function over them that reads what setup returns for them. The type parameters are written three times, as
- * TypeScript has no way to pass on a type parameter list: on setup, where the code of setup reads them and the
- * `generic` attribute maps to, and as text on the component and on the alias of what setup returns.
+ * The start of the setup function of a generic component, which has the type parameters of the component: those of the
+ * `generic` attribute map to it, where the code of setup reads them.
  */
-export function* generateGeneric(
+export function* generateGenericSetupStart(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
-	scriptSetupRanges: ScriptSetupRanges,
-	body: Iterable<TsCode>,
-	declare: (name: string) => Iterable<TsCode>,
 ): Generator<TsCode> {
 	const { generic } = scriptSetup;
-	const { typeParameters } = options;
-	// `declare` maps both: the declaration emit errors of the component report on the first that has one, which
-	// is setup for a type of setup that the declaration cannot name
-	yield* declare(names.setup);
 	yield `async `;
 	if (typeof generic === 'object') {
 		const boundary = yield* Boundary.start(
@@ -193,24 +173,21 @@ export function* generateGeneric(
 		}
 		yield `() => {${newLine}`;
 	}
+}
 
-	yield* body;
-
-	// What the code of the user reads of the template, as the scope of the generated code of a component that is not
-	// generic gives it: one form for the code that a plugin writes into the code of the user.
-	const handleMembers = [
-		...[...options.slots.scopeTypes, ...options.slots.templateTypes]
-			.map(({ name }) => `${name}: ${typeAliasRef(name, options)}`),
-		...options.dollarVars.size ? [`${names.dollars}: typeof ${names.dollars}`] : [],
-	];
-	if (handleMembers.length) {
-		yield `const ${names.handle} = null! as { ${handleMembers.join(`; `)} }${endOfLine}`;
-		yield `void ${names.handle}${endOfLine}`;
-	}
-
+/**
+ * What the setup function of a generic component gives, as a type alias (`names.SetupResult`): what the type of the
+ * component (`generateGenericComponentTypes`) reads for its type parameters. An alias, not a type literal where it is
+ * read: with the literal, a setup binding whose type depends on the component itself makes the component's type
+ * circular.
+ */
+export function* generateSetupResult(
+	options: ScriptCodegenOptions,
+	scriptSetupRanges: ScriptSetupRanges,
+): Generator<TsCode> {
+	const { vueCompilerOptions } = options;
 	const propTypes = getPublicPropTypes(options);
 	const emitTypes = getComponentEmits(options).functions;
-	const { vueCompilerOptions } = options;
 
 	const { runtime } = getComponentProps(options);
 	if (runtime.length) {
@@ -221,12 +198,9 @@ export function* generateGeneric(
 			`import('${vueCompilerOptions.lib}').ExtractPublicPropTypes<typeof ${names.propsOption}>`,
 		);
 	}
-	const emitProps = emitTypes.length ? typeAliasRef(names.EmitProps, options) : undefined;
-	if (emitProps) {
-		propTypes.push(emitProps);
+	if (emitTypes.length) {
+		propTypes.push(`typeof ${names.EmitProps}`);
 	}
-	// a type alias, not a type literal in the assertion: with the literal, a setup binding whose type depends on the
-	// component itself makes the component's type circular
 	yield `type ${names.SetupResult} = {${newLine}`;
 	yield `	props: `;
 	yield vueCompilerOptions.target >= 3.4
@@ -235,7 +209,7 @@ export function* generateGeneric(
 			+ ` & import('${vueCompilerOptions.lib}').AllowedComponentProps`
 			+ ` & import('${vueCompilerOptions.lib}').ComponentCustomProps`;
 	if (propTypes.length) {
-		yield ` & ${ctx.localTypes.PrettifyLocal(propTypes.join(` & `))}`;
+		yield ` & ${names.PrettifyGlobal}<${propTypes.join(` & `)}>`;
 	}
 	yield endOfLine;
 	yield `	expose: (exposed: `;
@@ -270,77 +244,113 @@ export function* generateGeneric(
 		}
 	}
 	yield `}${endOfLine}`;
-	yield `return {} as ${names.SetupResult}${endOfLine}`;
-	yield `}${endOfLine}`; // const __VLS_setup = async () => {
+}
 
-	// What setup returns for the type parameters of the component. An alias, which TypeScript resolves once for each
-	// list of type arguments; `Awaited` in its place costs more than the rest of a component (measured).
+/**
+ * The type of a generic component, and the types that it reads. It is a function over the type parameters of the
+ * component that reads what setup gives for them, with the members that `getLinkMembers` gives any other component.
+ * The type parameters are written three times, as TypeScript has no way to pass on a type parameter list to a
+ * signature that has others: on setup, and as text on the function and on the type of what setup gives.
+ *
+ * A declaration file prints a type that depends on a type parameter by its name, so these have names at module scope:
+ * they are the members of a namespace with the name of a helper that is global in any case, so that TypeScript lists no
+ * name in the code of the user for them. Not of the namespace of the helpers, which TypeScript prints as a whole into
+ * a declaration file that names a member of it.
+ */
+export function* generateGenericComponentTypes(options: ScriptCodegenOptions): Generator<string> {
+	const { typeParameters, vueCompilerOptions, slots } = options;
+	const typeNames = getGenericTypeNames(options);
 	const typeArguments = typeParameters.length ? `<${typeParameters.map(({ name }) => name).join(`, `)}>` : ``;
-	yield `type ${names.Setup}${
-		typeParameters.length ? `<${typeParameters.map(parameter => parameter.aliasDeclaration).join(`, `)}>` : ``
-	} = typeof ${names.setup}${typeArguments} extends () => Promise<infer R> ? R : never${endOfLine}`;
-	const setup = `${names.Setup}${typeArguments}`;
+	const setup = `${typeNames.Setup}${typeArguments}`;
 
 	// A generic component that falls through takes the names a call site writes, and their other forms, as type
-	// parameters, inferred from the last arguments, and adds to its props those it does not declare, looked up through what it falls through to: the
-	// lookup needs the type parameters of the call, which only the signature has. The lookup is the default of a type
-	// parameter that nothing infers (`NoInfer`), not a type of the signature: TypeScript walks the types of a
-	// signature, through the levels below, wherever the function type is passed on, and a default only for a call
-	// (measured).
+	// parameters, inferred from the last arguments, and adds to its props those it does not declare, looked up through
+	// what it falls through to: the lookup needs the type parameters of the call, which only the signature has. The
+	// lookup is the default of a type parameter that nothing infers (`NoInfer`), not a type of the signature: TypeScript
+	// walks the types of a signature, through the levels below, wherever the function type is passed on, and a default
+	// only for a call (measured).
 	// Of several roots one renders, and the lookup gives one member for each: the props are distributed over them
 	// (`__VLS_X extends unknown ?`), so that a call site is checked against a union, name by name. Against
 	// `NoInfer` of the union as a whole, a value of a name that not every root declares was accepted.
-	const written = !!options.slots.fallthroughLink.length;
-	yield* declare(names.export);
-	yield `(`;
-	yield getTypeParameterList(
-		options,
+	const written = !!slots.fallthroughLink.length;
+	const lookup = slots.fallthroughRequired.length ? `FtExtraInReq` : `FtExtraIn`;
+	const list = [
+		...typeParameters.map(({ declaration }) => declaration),
 		...written
-			? [
-				`__VLS_W extends string = never`,
-				`__VLS_F = {}`,
-				`__VLS_X = ${
-					(options.slots.fallthroughRequired.length ? ctx.localTypes.FtExtraInReq : ctx.localTypes.FtExtraIn)(
-						setup,
-						`__VLS_W`,
-						`__VLS_F`,
-					)
-				}`,
-			]
+			? [`__VLS_W extends string = never`, `__VLS_F = {}`, `__VLS_X = ${typeNames[lookup]}<${setup}, __VLS_W, __VLS_F>`]
 			: [],
-	);
-	// not names of the generated code: the fourth is in the place where the component took its setup, which a call
-	// counts its arguments from
-	yield `(${newLine}`
-		+ `	__VLS_props: ${setup}['props']${
-			written ? ` & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never)` : ``
-		},${newLine}`
+	];
+	const signature = `${list.length ? `<${list.join(`, `)}>` : ``}(${newLine}`
+		+ `	props: ${setup}['props']${written ? ` & (__VLS_X extends unknown ? NoInfer<__VLS_X> : never)` : ``},${newLine}`
 		// each slot optional, as Vue passes them: Vue's `Component` takes a function whose context parameter accepts its
 		// `Slots`; the slots as declared are in the context that the call returns
-		+ `	${names.ctx}?: ${
-			ctx.localTypes.PrettifyLocal(`Pick<${setup}, 'attrs' | 'emit'> & { slots: Partial<${setup}['slots']> }`)
-		},${newLine}`
-		+ `	${names.exposed}?: ${setup}['expose'],${newLine}`
-		+ `	${names.setup}?: Promise<${setup}>,${newLine}`;
+		+ `	ctx?: { attrs: any; emit: ${setup}['emit']; slots: Partial<${setup}['slots']> },${newLine}`
+		+ `	exposed?: ${setup}['expose'],${newLine}`
+		// the place that published declaration files have for setup, which the calls count the last two arguments from
+		+ (written
+			? `	setup?: Promise<${setup}>,${newLine}`
+				+ `	written?: __VLS_W,${newLine}`
+				+ `	forms?: __VLS_F,${newLine}`
+			: ``)
+		// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
+		// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
+		+ `) => import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${names.PrettifyGlobal}<${setup}>${
+			written ? ` & { props?: __VLS_X }` : ``
+		} }`;
+
+	const members = [
+		// it looks the written names up in its own signature, and takes them as an argument; what it needs from its
+		// user is read from its setup function, not from that signature
+		...written ? [`readonly __fallthroughAttributes?: true`, `__VLS_ftSetup: typeof ${names.handle}`] : [],
+		...options.hasSelfMark ? [`__VLS_self: '${options.selfMark}'`] : [],
+	];
+
+	yield `${helpers[names.PrettifyGlobal]}${newLine}`;
+	yield `declare namespace ${names.PrettifyGlobal} {${newLine}`;
+	yield `type ${typeNames.Component} = { type: ${
+		members.length ? `(${signature}) & { ${members.join(`; `)} }` : signature
+	} }${endOfLine}`;
+	// What setup gives for the type parameters of the component. An alias, which TypeScript resolves once for each list
+	// of type arguments; `Awaited` in its place costs more than the rest of a component (measured).
+	const parameters = typeParameters.map(({ aliasDeclaration }) => aliasDeclaration).join(`, `);
+	yield `type ${typeNames.Setup}${
+		parameters && `<${parameters}>`
+	} = typeof ${names.handle}${typeArguments} extends () => Promise<infer R> ? R : never${endOfLine}`;
 	if (written) {
-		yield `	__VLS_written?: __VLS_W,${newLine}	__VLS_forms?: __VLS_F,${newLine}`;
+		yield getHelperDeclarations([`__VLS_${lookup}`])
+			.replace(/\b__VLS_(?=[A-Z])\w+/g, name => getFreeName(options, name.slice(`__VLS_`.length)));
 	}
-	// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
-	// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
-	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${ctx.localTypes.PrettifyLocal(setup)}${
-		written ? ` & { props?: __VLS_X }` : ``
-	} }))${endOfLine}`;
+	yield `}${newLine}`;
 }
 
-export function* generateSetupFunction(
-	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
-	scriptSetupRanges: ScriptSetupRanges,
-	copies: ScriptSetupCopies,
-	body: Iterable<TsCode>,
-): Generator<TsCode> {
-	yield* copies.generateBody();
-	yield* generateSetupDeclarations(options, ctx, scriptSetupRanges, body);
+/**
+ * The type of a generic component where the generated code has it. A member of a type, not a type with a name:
+ * TypeScript shows the name of an alias in place of what it is. And not written out where the component is exported:
+ * TypeScript checks the types of an expression to give the type of the export, and where components render each other
+ * these types read that export.
+ */
+export function getGenericComponentType(options: ScriptCodegenOptions) {
+	return `${names.PrettifyGlobal}.${getGenericTypeNames(options).Component}['type']${
+		// Vue's Vapor component type has no props parameter to infer type parameters from, so a generic Vapor component
+		// keeps the function type of a generic component; it declares the field Vue's compiler sets on every Vapor component
+		isVaporComponent(options) ? ` & { __vapor: true }` : ``}`;
+}
+
+function getGenericTypeNames(options: ScriptCodegenOptions) {
+	return {
+		Component: getFreeName(options, `C`),
+		Setup: getFreeName(options, `S`),
+		FtExtraIn: getFreeName(options, `FtExtraIn`),
+		FtExtraInReq: getFreeName(options, `FtExtraInReq`),
+	};
+}
+
+/** `name`, changed until it is none of the names in the type parameters of the component, which the types repeat. */
+function getFreeName({ typeParameters }: ScriptCodegenOptions, name: string) {
+	while (typeParameters.some(({ declaration }) => declaration.match(/[\w$]+/g)?.includes(name))) {
+		name += `_`;
+	}
+	return name;
 }
 
 /**
@@ -349,7 +359,6 @@ export function* generateSetupFunction(
  */
 export function* generateSetupDeclarations(
 	options: ScriptCodegenOptions,
-	ctx: ScriptCodegenContext,
 	scriptSetupRanges: ScriptSetupRanges,
 	body: Iterable<TsCode>,
 	output?: Iterable<TsCode>,
@@ -363,12 +372,12 @@ export function* generateSetupDeclarations(
 	yield* options.slots.setupBody;
 	yield* generatePropDefaults(options);
 	yield* generatePluginTypes(options);
-	yield* generateChildrenProp(options, ctx);
+	yield* generateChildrenProp(options);
 	yield* body;
 
 	if (output) {
 		yield* output;
-		yield* generateComponent(options, ctx, scriptSetupRanges);
+		yield* generateComponent(options, scriptSetupRanges);
 		yield endOfLine;
 	}
 }
@@ -560,13 +569,13 @@ export function* generateMacroCall(block: IRScriptSetup, call: MacroCall, macroN
 function* generatePluginTypes(options: ScriptCodegenOptions): Generator<TsCode> {
 	const propTypes = getPluginPropTypes(options);
 	if (propTypes.length) {
-		yield* generateTypeAlias(names.PluginProps, options, function*() {
+		yield* generateTypedVar('let', names.PluginProps, options.scriptLang, function*() {
 			yield* intersectTypes(propTypes);
 		});
 	}
 	const emitTypes = getPluginEmitTypes(options);
 	if (emitTypes.length) {
-		yield* generateTypeAlias(names.PluginEmits, options, function*() {
+		yield* generateTypedVar('let', names.PluginEmits, options.scriptLang, function*() {
 			yield* intersectTypes(emitTypes);
 		});
 	}
@@ -594,7 +603,7 @@ export function getComponentProps(options: ScriptCodegenOptions): ComponentProps
 	if (!scriptSetupRanges) {
 		return props;
 	}
-	const pluginProps = typeAliasRef(names.PluginProps, options);
+	const pluginProps = `typeof ${names.PluginProps}`;
 	let hasPluginProps = false;
 	const defaultProps: string[] = [];
 	const defaults: string[] = [];
@@ -649,7 +658,7 @@ export function getComponentEmits(options: ScriptCodegenOptions): ComponentEmits
 	if (!scriptSetupRanges) {
 		return emits;
 	}
-	const pluginEmits = typeAliasRef(names.PluginEmits, options);
+	const pluginEmits = `typeof ${names.PluginEmits}`;
 	let hasPluginEmits = false;
 	for (const { type, emit } of slots.emits) {
 		if (typeof type === 'object') {
@@ -688,7 +697,7 @@ function getPluginPropTypes({ slots }: ScriptCodegenOptions): (readonly TsCode[]
  */
 export function getPublicPropTypes(options: ScriptCodegenOptions): string[] {
 	return [
-		...getChildrenSlotsType(options) !== undefined ? [typeAliasRef(names.ChildrenProp, options)] : [],
+		...getChildrenSlotsType(options) !== undefined ? [`typeof ${names.ChildrenProp}`] : [],
 		...getComponentProps(options).types,
 	];
 }
@@ -700,21 +709,12 @@ function getChildrenSlotsType(options: ScriptCodegenOptions): string | undefined
 
 // a name, as a declaration file prints the type at each place that reads it, and the slots that the template gives by
 // their structure
-function* generateChildrenProp(options: ScriptCodegenOptions, ctx: ScriptCodegenContext): Generator<string> {
+function* generateChildrenProp(options: ScriptCodegenOptions): Generator<string> {
 	const slotsType = getChildrenSlotsType(options);
 	if (slotsType === undefined) {
 		return;
 	}
-	if (options.typeAliases()) {
-		yield* generateTypeAlias(names.ChildrenProp, options, function*() {
-			yield ctx.localTypes.PropsChildren(slotsType);
-		});
-	}
-	else {
-		yield `const ${names.ChildrenProp} = ${
-			ctx.localTypes.scoped(() => ctx.localTypes.PropsChildren(slotsType))
-		}${endOfLine}`;
-	}
+	yield `const ${names.ChildrenProp} = ${generatePropsChildren(options, slotsType)}${endOfLine}`;
 }
 
 /** The types of what a script setup component exposes, which the codegen plugins add to. */

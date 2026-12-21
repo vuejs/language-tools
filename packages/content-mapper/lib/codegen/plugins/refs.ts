@@ -5,7 +5,7 @@ import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
-import { asType, isTsLang, newLine, typeAliasRef } from '../writers/index.js';
+import { asType, isTsLang, newLine } from '../writers/index.js';
 import { generatePropertyKey } from '../writers/stringLiteralKey.js';
 
 /**
@@ -71,18 +71,18 @@ export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsC
 		},
 		templateDollars: () =>
 			analysis.getTemplateScope().dollarVars.has('$refs')
-				? [[`{ $refs: ${hasTemplateRefs() ? typeAliasRef(TemplateRefs, file) : `{}`} }`]]
+				? [[`{ $refs: ${hasTemplateRefs() ? `typeof ${TemplateRefs}` : `{}`} }`]]
 				: [],
 		componentOptions: () => {
 			const { target, inferComponentDollarRefs } = analysis.getResolvedOptions();
 			const scriptLang = getScriptLang(ir);
 			return target >= 3.5 && inferComponentDollarRefs && hasTemplateRefs()
-				? [`__typeRefs: ${asType(typeAliasRef(TemplateRefs, file), scriptLang)}`]
+				? [`__typeRefs: ${asType(`typeof ${TemplateRefs}`, scriptLang)}`]
 				: [];
 		},
 		exposedInstanceTypes: () =>
 			analysis.getResolvedOptions().inferComponentDollarRefs && hasTemplateRefs()
-				? [`{ $refs: ${typeAliasRef(TemplateRefs, file)}; }`]
+				? [`{ $refs: typeof ${TemplateRefs}; }`]
 				: [],
 		rewrite({ scriptSetup }) {
 			const scriptSetupRanges = analysis.getScriptSetupRanges();

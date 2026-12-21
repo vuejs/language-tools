@@ -1,15 +1,29 @@
 import { names } from '../names.js';
 import type { TsPiece } from '../tsCode.js';
-import { newLine } from '../writers/index.js';
+import { endOfLine, newLine } from '../writers/index.js';
 import { helpers } from './helpers.js';
 
 const referenceRE = new RegExp(`\\b${names.helpers}\\.(\\w+)`, 'g');
+
+// what the generated code of a generic component has in its namespace of the helpers besides copies of them
+const ownSetup = `__VLS_OwnSetup`;
+const values = `__VLS_Values`;
+
+/**
+ * The setup function of a generic component, as the template of the component reads it, where the name of the function
+ * is that of the scope of the generated code.
+ */
+export const ownSetupType = `${names.helpers}.${ownSetup}`;
+
+/** The helpers that are values, as the scope of the generated code of a generic component declares them. */
+export const helperValuesType = `${names.helpers}.${values}`;
 
 /**
  * The helpers that `codes` read, declared in the file, where they hide the global ones. For a generic component: what
  * a helper type gives for a type parameter is not known before the component is used, so a declaration file prints the
  * helper type by its name, and who reads the file has no global helpers. TypeScript keeps the namespace in a
  * declaration file that names one of them, and drops it from any other.
+ * It is a namespace of types only: one with values is a value itself, which TypeScript lists in the code of the user.
  */
 export function* generateLocalHelpers(codes: readonly TsPiece[]): Generator<string> {
 	const used = new Set<string>();
@@ -21,23 +35,43 @@ export function* generateLocalHelpers(codes: readonly TsPiece[]): Generator<stri
 			}
 		}
 	}
-	if (used.size) {
-		yield `declare namespace ${names.helpers} {${newLine}${getHelperDeclarations(used)}}${newLine}`;
+	const readsOwnSetup = used.delete(ownSetup);
+	if (!used.delete(values) && !readsOwnSetup && !used.size) {
+		return;
 	}
+	yield `declare namespace ${names.helpers} {${newLine}`;
+	if (readsOwnSetup) {
+		yield `type ${ownSetup} = typeof ${names.handle}${endOfLine}`;
+	}
+	const declared = [...getReferencedHelpers(used)];
+	const isType = (name: string) => name.startsWith(`__VLS_`);
+	yield `interface ${values} {${newLine}`;
+	for (const name of declared.filter(name => !isType(name))) {
+		// each overload is a line
+		yield helpers[name]!.replace(/^(?:function|const) /gm, ``) + newLine;
+	}
+	yield `}${newLine}`;
+	for (const name of declared.filter(isType)) {
+		yield helpers[name]! + newLine;
+	}
+	yield `}${newLine}`;
 }
 
-/** The declarations of the helpers `used` and of those they read, each once. */
+/** The declarations of the helper types `used` and of those they read, each once. */
 export function getHelperDeclarations(used: Iterable<string>) {
-	const declared = new Set(used);
-	let declarations = ``;
+	return [...getReferencedHelpers(used)].map(name => helpers[name]! + newLine).join(``);
+}
+
+/** The helpers `used` and those that their declarations read. */
+function getReferencedHelpers(used: Iterable<string>) {
+	const result = new Set(used);
 	// grows while it is read
-	for (const name of declared) {
-		declarations += helpers[name]! + newLine;
+	for (const name of result) {
 		for (const reference of getReferences(name)) {
-			declared.add(reference);
+			result.add(reference);
 		}
 	}
-	return declarations;
+	return result;
 }
 
 const references = new Map<string, string[]>();

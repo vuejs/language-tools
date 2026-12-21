@@ -604,7 +604,7 @@ type __VLS_FtHyphenate<S extends string> = S extends `${infer Head}${infer Tail}
 	: S;
 type __VLS_FtOwnProps<X> = X extends () => Promise<{ props: infer P }> ? P : X extends { $props: infer P } ? P : {};
 // The lookup, level by level. A generic component makes it in its own signature, which a declaration file prints:
-// there these types are local types of the file (`__VLS_FtExtraInLocal`).
+// its file has copies of these types (`generateGenericComponentTypes`).
 //
 // For a generic component, from what its setup returns: its props, and its root with the type parameters of the call.
 // As in `__VLS_FtExtra`, the split comes first and only a call with a name the component does not declare reads

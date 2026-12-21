@@ -129,19 +129,19 @@ test('no generated code names what is not declared, and no helper type has an er
 			// the statement the error is in
 			const lines = fs.readFileSync(fileName, 'utf8').split('\n');
 			let start = Number(location[2]) - 1;
-			while (start > 0 && !/^(?:type|var|const|let|function|export|import)\b/.test(lines[start]!)) {
+			while (start > 0 && !/^(?:type|var|const|let|function|export|import|declare)\b/.test(lines[start]!)) {
 				start--;
 			}
-			if (/^type __VLS_Setup</.test(lines[start]!)) {
+			if (/^type S_*</.test(lines[start]!)) {
 				let end = start;
-				while (!lines[end]!.includes('> = typeof __VLS_setup')) {
+				while (!lines[end]!.includes('> = typeof __VLS_handle')) {
 					end++;
 				}
 				const errorLine = Number(location[2]) - 1;
 				return errorLine > end
-					|| errorLine === end && Number(location[3]) > lines[end]!.indexOf('> = typeof __VLS_setup');
+					|| errorLine === end && Number(location[3]) > lines[end]!.indexOf('> = typeof __VLS_handle');
 			}
-			return /^type __VLS_\w+</.test(lines[start]!);
+			return /^type (?:__VLS_|Ft)\w+</.test(lines[start]!);
 		});
 		assert.deepEqual(unresolved, []);
 	}

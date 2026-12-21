@@ -1,5 +1,4 @@
-import { getScriptLang } from '../../ir/scriptAnalysis.js';
-import type { IR, IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 
 export const newLine = `\n`;
@@ -60,56 +59,17 @@ export function* generateTypedVar<T = never>(
 	}
 }
 
-/** What the writers of types read of a file; `useCodegen` gives it to the plugins and to the script generator. */
-export interface TypeWriterFile {
-	ir: IR;
-	/** See `declaresTypeAliases`, which goes with step 6 of the closed-scope rewrite, and this with it. */
-	typeAliases(): boolean;
-}
-
-/**
- * Whether the generated code of a file declares the types that other code of it reads as type aliases, read by their
- * names: in TypeScript, for a generic component, whose generated code is still in the scope of the code of the user,
- * where TypeScript lists each value of the scope in a completion. Else they are values, read by their types
- * (`typeof`): TypeScript lists a type of an enclosing scope where an expression of the template writes a type, and a
- * value only where it writes a value, which the template completes as a member of its scope. And a top-level
- * `@typedef` of JavaScript is an export of the module.
- *
- * Step 6 of the closed-scope rewrite gives the generated code of a generic component a scope of its own: it removes
- * this, and with it `typeAliases` of the files, the alias forms of `generateTypeAlias`, `generateLocalTypeAlias` and
- * `typeAliasRef`, and the two forms of what the template passes out (`script/template.ts`).
- */
-export function declaresTypeAliases(ir: IR, isGeneric: boolean): boolean {
-	return isGeneric && isTsLang(getScriptLang(ir));
-}
-
-// A type that other generated code reads: `let name!: T;`, or `var name = asType(T);` in JS; `type name = T;` where
-// `declaresTypeAliases`. Refer to it through `typeAliasRef`.
-export function* generateTypeAlias<T = never>(
-	name: string,
-	file: TypeWriterFile,
-	type: () => Generator<string | T>,
-): Generator<string | T> {
-	if (file.typeAliases()) {
-		yield `type ${name} = `;
-		yield* type();
-		yield endOfLine;
-	}
-	else {
-		yield* generateTypedVar('let', name, getScriptLang(file.ir), type);
-	}
-}
-
-// A type alias in a function, which a `@typedef` is in JS too, and a variable of its type by the same name, which
-// `typeAliasRef` reads: TypeScript resolves the alias when it is read, e.g. the elements of a tuple once they are read,
-// where a variable typed with `T` resolves all of `T` with the variable. For the last scope of a function, which holds
-// no code that completes: the alias is a type of that scope.
+// A type alias in a function, which a `@typedef` is in JS too, and a variable of its type by the same name, whose type
+// other generated code reads: TypeScript resolves the alias when it is read, e.g. the elements of a tuple once they are
+// read, where a variable typed with `T` resolves all of `T` with the variable. For the last scope of a function, which
+// holds no code that completes: the alias is a type of that scope. Anywhere else a type that other generated code reads
+// is a variable (`generateTypedVar`): TypeScript lists a type of an enclosing scope where an expression of the template
+// writes a type, and a value only where it writes a value, which the template completes as a member of its scope.
 export function* generateLocalTypeAlias<T = never>(
 	name: string,
-	file: TypeWriterFile,
+	lang: string,
 	type: () => Generator<string | T>,
 ): Generator<string | T> {
-	const lang = getScriptLang(file.ir);
 	if (isTsLang(lang)) {
 		yield `type ${name} = `;
 		yield* type();
@@ -120,15 +80,9 @@ export function* generateLocalTypeAlias<T = never>(
 		yield* type();
 		yield `} ${name} */${newLine}`;
 	}
-	if (!file.typeAliases()) {
-		yield* generateTypedVar('var', name, lang, function*() {
-			yield name;
-		});
-	}
-}
-
-export function typeAliasRef(name: string, file: TypeWriterFile): string {
-	return file.typeAliases() ? name : `typeof ${name}`;
+	yield* generateTypedVar('var', name, lang, function*() {
+		yield name;
+	});
 }
 
 // The component library's `Ref` brand, which `__VLS_WithDotValue` takes as a type
