@@ -228,12 +228,16 @@ export function useIR(
 	function useParseTemplateResult(base: IRBlock) {
 		return computed<{
 			snapshot: SourceSnapshot;
+			lang: string;
 			template: string;
 			errors: CompilerDOM.CompilerError[];
 			warnings: CompilerDOM.CompilerError[];
 			result?: TemplateCompileResult;
 			compiler?: TemplateCompiler;
 		}>(lastResult => {
+			if (lastResult?.lang !== base.lang) {
+				lastResult = undefined;
+			}
 			if (lastResult?.template === base.content) {
 				return lastResult;
 			}
@@ -259,6 +263,7 @@ export function useIR(
 					if (newResult) {
 						return {
 							snapshot: getUntrackedSnapshot(),
+							lang: base.lang,
 							template: base.content,
 							result: newResult,
 							compiler: lastResult.compiler,
@@ -282,6 +287,7 @@ export function useIR(
 				if (compiled) {
 					return {
 						snapshot: getUntrackedSnapshot(),
+						lang: base.lang,
 						template: base.content,
 						result: compiled.result,
 						compiler: compiled.compiler,
@@ -293,6 +299,7 @@ export function useIR(
 			catch (e) {
 				return {
 					snapshot: getUntrackedSnapshot(),
+					lang: base.lang,
 					template: base.content,
 					errors: [e as CompilerDOM.CompilerError],
 					warnings,
@@ -301,6 +308,7 @@ export function useIR(
 
 			return {
 				snapshot: getUntrackedSnapshot(),
+				lang: base.lang,
 				template: base.content,
 				errors,
 				warnings,

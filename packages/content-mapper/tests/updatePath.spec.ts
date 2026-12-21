@@ -243,6 +243,15 @@ test('takes an edit of a script, a style and a custom block as a fresh parse doe
 	}
 });
 
+test('takes an edit of only the language of the template as a fresh parse does', () => {
+	const base = `<template>{{ a }}</template>\n${script}`;
+	const offset = at(base, '>{{ a');
+	assertSameAsFresh(base, [
+		{ start: offset, end: offset, newText: ' lang="unknown"' },
+		{ start: offset, end: offset + ' lang="unknown"'.length, newText: '' },
+	]);
+});
+
 test('keeps the options of a file when an edit moves the comment that sets them', () => {
 	const base = `<template>{{ a }}</template>\n<!-- @jsxSlots true -->\n${script}`;
 	const source = createSource('/Comp.vue', base);
