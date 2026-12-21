@@ -663,10 +663,18 @@ function getChildrenSlotsType(options: ScriptCodegenOptions): string | undefined
 // their structure
 function* generateChildrenProp(options: ScriptCodegenOptions, ctx: ScriptCodegenContext): Generator<string> {
 	const slotsType = getChildrenSlotsType(options);
-	if (slotsType !== undefined) {
+	if (slotsType === undefined) {
+		return;
+	}
+	if (options.typeAliases()) {
 		yield* generateTypeAlias(names.ChildrenProp, options, function*() {
 			yield ctx.localTypes.PropsChildren(slotsType);
 		});
+	}
+	else {
+		yield `const ${names.ChildrenProp} = ${
+			ctx.localTypes.scoped(() => ctx.localTypes.PropsChildren(slotsType))
+		}${endOfLine}`;
 	}
 }
 

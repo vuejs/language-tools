@@ -244,7 +244,6 @@ function* generateWorker(
 		: `(${names.handle}.component)`;
 	let namedExportExpression = exportExpression;
 	function* generateScopeEnd(self: string): Generator<TsCode> {
-		yield* ctx.localTypes.generate();
 		yield* generateResult(options, self);
 		yield `})()${endOfLine}`;
 		yield* generateParts();
@@ -282,7 +281,6 @@ function* generateWorker(
 			generateTemplate(options, selfType),
 			generateComponentDeclareEqual(options.ir, scriptSetup!, names.base),
 		);
-		yield* ctx.localTypes.generate();
 		yield* generateResult(options, `typeof ${names.base}`);
 		yield `}${endOfLine}`;
 		yield `})${endOfLine}`;
@@ -415,7 +413,6 @@ function* generateWorker(
 						yield `const ${names.export} = ${self}${endOfLine}`;
 					}
 					yield* generateTemplate(options, internal ? names.internal : names.export, assets, true);
-					yield* ctx.localTypes.generate();
 					yield* generateResult(options, undefined);
 					yield `})(`;
 					for (const [index, arg] of [...internal ? [internal] : [], ...assets.map(({ code }) => code)].entries()) {

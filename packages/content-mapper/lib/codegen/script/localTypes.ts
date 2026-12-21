@@ -1,7 +1,13 @@
 import type { VueCompilerOptions } from '../../types.js';
-import { endOfLine, isTsLang, newLine } from '../writers/index.js';
+import { asType, endOfLine, isTsLang, newLine } from '../writers/index.js';
 import { getHelperDeclarations } from './localHelpers.js';
 
+/**
+ * The helper types that generated code declares itself, as a declaration file prints each type that the component is
+ * made of. The code of a generic component, at module scope and in its setup function, names them and declares those
+ * it named once (`generate`); generated code that is in a scope of its own declares them where it reads them
+ * (`scoped`).
+ */
 export function getLocalTypesGenerator(vueCompilerOptions: VueCompilerOptions, lang: string) {
 	const used = new Set<string>();
 	const isTs = isTsLang(lang);
@@ -99,6 +105,7 @@ type __VLS_TypePropsToOption<T> = {
 	// which keeps the order of the generated helpers.
 	return {
 		generate,
+		scoped,
 		get PrettifyLocal(): (type: string) => string {
 			return instantiate(PrettifyLocal.name);
 		},
@@ -124,6 +131,22 @@ type __VLS_TypePropsToOption<T> = {
 			yield helpers[name]!.generate();
 		}
 		used.clear();
+	}
+
+	/**
+	 * An expression of the type that `type` gives, in a function that declares the helpers that `type` reads: for
+	 * generated code that is in a scope of its own, where a helper of that scope would be a type of the scope that the
+	 * template function is in, and TypeScript would list it where an expression of the template writes a type.
+	 */
+	function scoped(type: () => string): string {
+		const outer = [...used];
+		used.clear();
+		const expression = asType(type(), lang);
+		const declarations = [...generate()].join(``);
+		for (const name of outer) {
+			used.add(name);
+		}
+		return `(() => {${newLine}${declarations}return ${expression}${endOfLine}})()`;
 	}
 
 	// the helper type `name` and those it reads, with the suffix `Local`

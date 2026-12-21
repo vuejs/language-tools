@@ -147,14 +147,13 @@ function* generateRuntimePropsOption(
 		? getPublicPropTypes(options)
 		: [];
 	if (publicTypes.length) {
-		yield asType(ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)), options.scriptLang);
+		yield ctx.localTypes.scoped(() => ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)));
 	}
 	yield* runtime;
 	// last, so that a prop with a default takes its option from it
 	if (defaults) {
-		yield asType(
-			ctx.localTypes.WithDefaults(defaults.props.join(' & '), `typeof ${names.propDefaults}`),
-			options.scriptLang,
+		yield ctx.localTypes.scoped(() =>
+			ctx.localTypes.WithDefaults(defaults.props.join(' & '), `typeof ${names.propDefaults}`)
 		);
 	}
 }
