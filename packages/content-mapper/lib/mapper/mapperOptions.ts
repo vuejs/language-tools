@@ -1,7 +1,8 @@
 import * as path from 'node:path';
 import { resolveVueCompilerOptions } from '../options/compilerOptions.js';
+import { mapperOptionParsers, parseOptions } from '../options/parseOptions.js';
 import type { MapperOptions } from '../protocol.js';
-import type { RawVueCompilerOptions, VuePluginError } from '../types.js';
+import type { VuePluginError } from '../types.js';
 
 /** The directory a project's options and TS 7.1 resolve from. */
 export function getProjectDirectory(configFileName: string | undefined) {
@@ -14,15 +15,15 @@ export function resolveMapperOptions(
 	configFileName: string | undefined,
 	options: MapperOptions | undefined,
 ) {
-	const { languageFeatures, ...rawVueOptions } = options ?? {};
+	const { languageFeatures = true } = parseOptions(mapperOptionParsers, options);
 	const pluginFiles: string[] = [];
 	const pluginErrors: VuePluginError[] = [];
 	return {
-		languageFeatures: languageFeatures !== false,
+		languageFeatures,
 		vueOptions: resolveVueCompilerOptions(
 			readFile,
 			normalizePath(getProjectDirectory(configFileName)),
-			rawVueOptions as RawVueCompilerOptions,
+			options,
 			pluginFiles,
 			pluginErrors,
 		),

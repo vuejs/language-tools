@@ -3,7 +3,6 @@ import { createLanguageServiceEnvironment } from '@volar/language-server/lib/pro
 import { createConnection, createServer, LSPErrorCodes, ResponseError } from '@volar/language-server/node.js';
 import {
 	getComponentIsBinding,
-	type RawVueCompilerOptions,
 	resolveVueCompilerOptions,
 	type TypeScript as CoreTypeScript,
 } from '@vue/content-mapper';
@@ -699,7 +698,7 @@ export function startServer() {
 						resolveVueCompilerOptions(
 							readFileIfExists,
 							rootDir,
-							entry.options as RawVueCompilerOptions,
+							entry.options,
 							pluginFiles,
 						),
 						asFileName,

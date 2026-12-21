@@ -37,13 +37,18 @@ export function isBuiltInFormat(format: string): format is BuiltInFormat {
 	return (builtInFormats as readonly string[]).includes(format);
 }
 
+/** The options that follow from the others, which no config sets. */
+type DerivedOption = 'isDataAttribute' | 'globalTemplateContext';
+
+/** The Vue compiler options as a config sets them. */
 export type RawVueCompilerOptions =
-	& Partial<
-		Omit<VueCompilerOptions, 'target' | 'plugins' | 'isDataAttribute'>
-	>
+	& Partial<Omit<VueCompilerOptions, DerivedOption | 'target' | 'plugins' | 'macros' | 'composables'>>
 	& {
-		target?: 'auto' | 3.3 | 3.5 | 3.6 | 99 | number;
+		/** The minor version of Vue, 99 for the latest, or 'auto' for the installed one. */
+		target?: 'auto' | 3.3 | 3.4 | 3.5 | 3.6 | 99 | (number & {});
 		plugins?: RawPlugin[];
+		macros?: Partial<VueCompilerOptions['macros']>;
+		composables?: Partial<VueCompilerOptions['composables']>;
 	};
 
 export type RawPlugin =

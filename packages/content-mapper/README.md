@@ -148,6 +148,9 @@ throws, a v3 `VueLanguagePlugin` export, or a format or template language that i
 already provided — is reported as an option diagnostic at its `plugins` entry, and a `format` that
 neither the mapper nor a plugin provides is reported at `format`.
 
+A key that is no option, or a value that an option does not take, is reported at its place in the
+tsconfig and has no effect: the rest of the options hold.
+
 ## Vue compiler options
 
 The keys of an entry's `options` other than `languageFeatures` are Vue compiler options, which
@@ -159,7 +162,7 @@ its `options` gets the same language server behavior.
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `target` | `number \| 'auto'` | `'auto'` | Vue version. `'auto'` reads from `node_modules/vue/package.json`. |
+| `target` | `number \| 'auto'` | `'auto'` | Vue version, e.g. `3.5`; `99` is the latest one. `'auto'` reads from `node_modules/vue/package.json`. |
 | `format` | `string` | `'sfc'` | How files are read: `'sfc'`, `'vitepress'`, `'petite-vue'` (see [Configuration](#configuration)) or one of the `formats` of a plugin. A `format` that nothing provides is an error, and no file is read. |
 | `plugins` | `(string \| { name: string, ... })[]` | `[]` | [Plugins](#plugins) that change how the IR is built, e.g. [`@vue/language-plugin-pug`](../language-plugin-pug), and the code that this mapper generates ([Codegen plugins](#codegen-plugins)). |
 
@@ -183,8 +186,9 @@ its `options` gets the same language server behavior.
 
 A top-level comment of an SFC in the form `<!-- @<option> <value> -->`, where `<value>` is JSON, sets
 that option for the file over the options of the entry, e.g. `<!-- @strictCssModules true -->`. A
-comment does not set `target`, `typesRoot` or `plugins`; they stay as the entry resolves them. A
-comment keeps the macro lists that the plugins of the entry add, and a macro list that it sets
+comment does not set `target`, `format`, `typesRoot` or `plugins`; they stay as the entry resolves
+them, and so does an option that the comment gives a value which the option does not take. A comment
+keeps the macro lists that the plugins of the entry add, and a macro list that it sets
 replaces them.
 
 ### Fallthrough attributes

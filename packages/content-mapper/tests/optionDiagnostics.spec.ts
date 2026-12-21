@@ -188,3 +188,54 @@ test('reports invalid option values with their path', () => {
 		],
 	);
 });
+
+test('reports the parts of lists and maps that have no effect with their path', () => {
+	assert.deepStrictEqual(
+		toOptionDiagnostics({
+			fallthroughComponentNames: ['a', 1],
+			dataAttributes: ['data-*', ''],
+			optionsWrapper: ['a('],
+			macros: { defineProps: 'x', defineProp: ['x'] },
+			composables: { useSlots: [1], useSlot: ['x'] },
+			languageFeatures: 'no',
+		}).map(({ path, messageText, code }) => [path.join('.'), messageText, code]),
+		[
+			[
+				'fallthroughComponentNames.1',
+				`Option 'fallthroughComponentNames' entries require a string.`,
+				OptionDiagnosticCode.InvalidOptionType,
+			],
+			[
+				'dataAttributes.1',
+				`Option 'dataAttributes' entries require a glob pattern.`,
+				OptionDiagnosticCode.InvalidOptionType,
+			],
+			[
+				'optionsWrapper',
+				`Option 'optionsWrapper' requires the code before and the code after the component options, or an empty array for none.`,
+				OptionDiagnosticCode.InvalidOptionType,
+			],
+			[
+				'macros.defineProps',
+				`The calls of the macro 'defineProps' are not a list of names.`,
+				OptionDiagnosticCode.InvalidOptionType,
+			],
+			['macros.defineProp', `'defineProp' is not a macro.`, OptionDiagnosticCode.UnknownOption],
+			[
+				'composables.useSlots',
+				`The calls of the composable 'useSlots' are not a list of names.`,
+				OptionDiagnosticCode.InvalidOptionType,
+			],
+			['composables.useSlot', `'useSlot' is not a composable.`, OptionDiagnosticCode.UnknownOption],
+			['languageFeatures', `Option 'languageFeatures' requires a boolean.`, OptionDiagnosticCode.InvalidOptionType],
+		],
+	);
+});
+
+test('takes the names of the members of every object for unknown options', () => {
+	assert.deepStrictEqual(toOptionDiagnostics({ constructor: 1 }), [{
+		path: ['constructor'],
+		messageText: `Unknown option 'constructor'.`,
+		code: OptionDiagnosticCode.UnknownOption,
+	}]);
+});

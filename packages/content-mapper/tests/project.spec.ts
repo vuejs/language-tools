@@ -162,6 +162,50 @@ const count: number = 'wrong';
 		assert.deepStrictEqual(opened.optionDiagnostics!.map(({ path }) => path), [['strictTemplates'], ['typo']]);
 	});
 
+	test('opens a project with options that have no effect, reports them, and applies the others', () => {
+		const projectHandle = 'wrong-options-project';
+		const content = `<script lang="ts">export default { name: 'Foo' }</script>\n<template><div /></template>\n`;
+		const fileName = path.resolve(import.meta.dirname, 'WrongOptions.vue');
+		const transform = (options: Record<string, unknown>, content: string) => {
+			const { optionDiagnostics } = openProject({ configFileName: '', projectHandle, compilerOptions: {}, options });
+			const { text, diagnostics } = transformVue({ projectHandle, fileName, content });
+			closeProject(projectHandle);
+			return { paths: optionDiagnostics!.map(({ path }) => path.join('.')), text, diagnostics };
+		};
+		const valid = transform({ lib: 'custom-vue', target: 99 }, content);
+		assert.ok(valid.text.includes(`'custom-vue'`));
+
+		const wrong = transform({
+			lib: 'custom-vue',
+			target: 99,
+			typesRoot: 1,
+			plugins: 5,
+			dataAttributes: 'data-*',
+			fallthroughComponentNames: [1],
+			optionsWrapper: ['('],
+			macros: { defineProps: 'x' },
+			format: 1,
+		}, content);
+		assert.deepStrictEqual(wrong.paths, [
+			'typesRoot',
+			'plugins',
+			'dataAttributes',
+			'fallthroughComponentNames.0',
+			'optionsWrapper',
+			'macros.defineProps',
+			'format',
+		]);
+		assert.strictEqual(wrong.text, valid.text);
+
+		// a comment of the file has no other values than the entry
+		const commented = transform(
+			{ lib: 'custom-vue', target: 99 },
+			`<!-- @fallthroughComponentNames [1] -->\n<!-- @optionsWrapper ["("] -->\n<!-- @lib 1 -->\n${content}`,
+		);
+		assert.strictEqual(commented.text, valid.text);
+		assert.deepStrictEqual(commented.diagnostics, valid.diagnostics);
+	});
+
 	test('returns a parser-compatible service script extension', () => {
 		const projectHandle = 'service-script-project';
 		openProject({
@@ -523,17 +567,17 @@ const count: number = 'wrong';
 	test('reports an exception thrown by the codegen at the start of the file, with no other code', () => {
 		const projectHandle = 'codegen-exception-project';
 		openProject({
-			configFileName: '',
+			configFileName: path.resolve(import.meta.dirname, '../../../test-workspace/tsc/_failed_#6456/tsconfig.json'),
 			projectHandle,
 			compilerOptions: {},
-			// not an array, so the codegen of an object literal default export throws on reading it
-			options: { optionsWrapper: null },
+			// appends an element that the template does not write, so the codegen throws on not finding its tag
+			options: { plugins: ['./plugin.cjs'] },
 		});
 		try {
 			const result = transformVue({
 				projectHandle,
 				fileName: path.resolve(import.meta.dirname, 'CodegenException.vue'),
-				content: `<script lang="ts">export default {};</script>\n`,
+				content: `<template><div /></template>\n`,
 			});
 			assert.match(result.text, /^\n"\[Vue\] Failed to generate the virtual code: [^"]+" satisfies never;\n$/);
 		}

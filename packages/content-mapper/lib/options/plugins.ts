@@ -7,6 +7,7 @@ import type {
 	VuePluginError,
 	VuePluginModule,
 } from '../types.js';
+import { parseMacros } from './parseOptions.js';
 
 export const legacyPluginMessage =
 	'VueLanguagePlugin functions are no longer supported; export `{ ir: … }` (see the @vue/content-mapper README)';
@@ -45,7 +46,7 @@ export function loadIRPlugins(
 		if (!plugin) {
 			continue;
 		}
-		for (const message of readMacros(plugin, vueCompilerOptions).errors) {
+		for (const message of readMacros(plugin).errors) {
 			loaded.errors.push({ plugin: name, message });
 		}
 		claim('format', plugin.formats, builtIn.formats, formatOwners, loaded.formats);
@@ -94,8 +95,10 @@ export function resolvePluginMacros(vueCompilerOptions: VueCompilerOptions): Vue
 	const macros = { ...vueCompilerOptions.macros };
 	for (const { plugin } of createIRPlugins(vueCompilerOptions)) {
 		if (plugin) {
-			for (const [key, names] of readMacros(plugin, vueCompilerOptions).macros) {
-				macros[key] = [...new Set([...macros[key], ...names])];
+			const added = readMacros(plugin).macros;
+			for (const key in added) {
+				const macro = key as keyof typeof added;
+				macros[macro] = [...new Set([...macros[macro], ...added[macro]!])];
 			}
 		}
 	}
@@ -137,22 +140,10 @@ function createIRPlugins(vueCompilerOptions: VueCompilerOptions) {
 	return created;
 }
 
-/** The `macros` of `plugin` that name a macro of `vueCompilerOptions` with a list of calls, and why the others do not. */
-function readMacros(plugin: VueIRPlugin, vueCompilerOptions: VueCompilerOptions) {
-	const macros: [keyof VueCompilerOptions['macros'], string[]][] = [];
+/** The `macros` of `plugin` that name a macro with a list of calls, and why the others do not. */
+function readMacros(plugin: VueIRPlugin) {
 	const errors: string[] = [];
-	for (const key in plugin.macros) {
-		const names: unknown = plugin.macros[key as keyof VueCompilerOptions['macros']];
-		if (!Object.hasOwn(vueCompilerOptions.macros, key)) {
-			errors.push(`'${key}' is not a macro.`);
-		}
-		else if (!Array.isArray(names) || names.some(name => typeof name !== 'string')) {
-			errors.push(`The calls of the macro '${key}' are not a list of names.`);
-		}
-		else {
-			macros.push([key as keyof VueCompilerOptions['macros'], names]);
-		}
-	}
+	const macros = parseMacros(plugin.macros ?? {}, ['macros'], (_path, message) => errors.push(message)) ?? {};
 	return { macros, errors };
 }
 

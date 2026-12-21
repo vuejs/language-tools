@@ -57,10 +57,8 @@ export interface TransformDiagnostic {
 	code: number;
 }
 
+/** The `options` of a `contentMappers` entry as the config holds them, of which nothing is checked. */
 export interface MapperOptions {
-	languageFeatures?: boolean;
-	/** 'sfc', 'vitepress', 'petite-vue' or a format of a plugin. */
-	format?: string;
 	[option: string]: unknown;
 }
 

@@ -9,7 +9,11 @@ import type {
 	VueCompilerOptions,
 	VuePluginError,
 } from '../types.js';
+import { getDefaultCompilerOptions } from './defaultOptions.js';
+import { parseOptions, vueOptionParsers } from './parseOptions.js';
 import { resolvePluginMacros } from './plugins.js';
+
+export { getDefaultCompilerOptions } from './defaultOptions.js';
 
 export class CompilerOptionsResolver {
 	options: Omit<RawVueCompilerOptions, 'target' | 'typesRoot' | 'plugins'> = {};
@@ -25,46 +29,30 @@ export class CompilerOptionsResolver {
 		public readFile: (fileName: string) => string | undefined,
 	) {}
 
-	addConfig(options: RawVueCompilerOptions, rootDir: string) {
-		for (const key in options) {
-			switch (key) {
-				case 'target':
-					if (options[key] === 'auto') {
-						this.target = this.resolveVueVersion(rootDir);
-					}
-					else {
-						this.target = options[key];
-					}
-					break;
-				case 'typesRoot':
-					if (options[key] !== undefined) {
-						if (path.isAbsolute(options[key])) {
-							this.typesRoot = options[key];
-						}
-						else {
-							this.typesRoot = path.join(rootDir, options[key]);
-						}
-					}
-					break;
-				case 'plugins':
-					// A config that declares `plugins` replaces the inherited list; `[]` clears it
-					if (options.plugins) {
-						({ plugins: this.plugins, files: this.pluginFiles, errors: this.pluginErrors } = resolveVuePlugins(
-							options.plugins,
-							rootDir,
-							this.readFile,
-						));
-					}
-					break;
-				default:
-					// @ts-expect-error
-					this.options[key] = options[key];
-					break;
-			}
+	/** Adds the `options` of a config in `rootDir`, over those added before. What is not a valid option has no effect. */
+	addConfig(options: Readonly<Record<string, unknown>>, rootDir: string) {
+		const { target, typesRoot, plugins, ...others } = parseOptions(vueOptionParsers, options);
+		if (target === 'auto') {
+			this.target = this.resolveVueVersion(rootDir);
 		}
-		if (options.target === undefined) {
+		else if (target !== undefined) {
+			this.target = target;
+		}
+		else {
 			this.target ??= this.resolveVueVersion(rootDir);
 		}
+		if (typesRoot !== undefined) {
+			this.typesRoot = path.isAbsolute(typesRoot) ? typesRoot : path.join(rootDir, typesRoot);
+		}
+		if (plugins) {
+			// A config that declares `plugins` replaces the inherited list; `[]` clears it
+			({ plugins: this.plugins, files: this.pluginFiles, errors: this.pluginErrors } = resolveVuePlugins(
+				plugins,
+				rootDir,
+				this.readFile,
+			));
+		}
+		Object.assign(this.options, others);
 	}
 
 	build(
@@ -96,15 +84,12 @@ export class CompilerOptionsResolver {
 				Object.entries({
 					...defaults.vModelPropName,
 					...this.options.vModelPropName,
-				}).flatMap(([tag, prop]): [string, string | false][] =>
-					// other values, such as the prop-keyed shape of `experimentalModelPropName`, are left to the
-					// option diagnostics of the host
-					prop === false || typeof prop === 'string' ? [[hyphenateTag(tag), prop && camelize(prop)]] : []
-				),
+				}).map(([tag, prop]) => [hyphenateTag(tag), prop && camelize(prop)]),
 			),
 		};
 		// Compiling a glob costs far more than testing it, and codegen tests every prop against these
 		resolvedOptions.isDataAttribute = picomatch(resolvedOptions.dataAttributes);
+		resolvedOptions.globalTemplateContext = resolvedOptions.format === 'petite-vue';
 		resolvedOptions.macros = resolvePluginMacros(resolvedOptions);
 
 		return resolvedOptions;
@@ -127,14 +112,15 @@ export class CompilerOptionsResolver {
 
 /**
  * The Vue compiler options of one TS 7.1 `contentMappers` entry, read from its `options` relative to `rootDir`.
- * Keys that are not Vue compiler options, such as a Content Mapper's own settings, have no effect.
+ * What is not a valid Vue compiler option, such as a Content Mapper's own settings, has no effect; the
+ * `toOptionDiagnostics` of `@vue/content-mapper/mapper` reports it.
  * The files of the `plugins`, as `resolveVuePlugins` lists them, are added to `pluginFiles`, and the entries that fail
  * to load to `pluginErrors`.
  */
 export function resolveVueCompilerOptions(
 	readFile: (fileName: string) => string | undefined,
 	rootDir: string,
-	options: RawVueCompilerOptions = {},
+	options: Readonly<Record<string, unknown>> = {},
 	pluginFiles?: string[],
 	pluginErrors?: VuePluginError[],
 ) {
@@ -142,11 +128,7 @@ export function resolveVueCompilerOptions(
 	resolver.addConfig(options, rootDir);
 	pluginFiles?.push(...resolver.pluginFiles);
 	pluginErrors?.push(...resolver.pluginErrors);
-	const vueOptions = resolver.build();
-	if (vueOptions.format === 'petite-vue') {
-		vueOptions.globalTemplateContext = true;
-	}
-	return vueOptions;
+	return resolver.build();
 }
 
 /**
@@ -229,56 +211,4 @@ function findPackageJson(
 			return;
 		}
 	}
-}
-
-export function getDefaultCompilerOptions(
-	target = 99,
-	lib = 'vue',
-	typesRoot?: string,
-): VueCompilerOptions {
-	const dataAttributes = ['data-*'];
-
-	return {
-		target,
-		lib,
-		typesRoot,
-		format: 'sfc',
-		globalTemplateContext: false,
-		jsxSlots: false,
-		strictCssModules: false,
-		inferComponentDollarEl: false,
-		inferComponentDollarRefs: false,
-		inferTemplateDollarAttrs: false,
-		inferTemplateDollarEl: false,
-		inferTemplateDollarRefs: false,
-		inferTemplateDollarSlots: false,
-		vapor: false,
-		resolveStyleClassNames: 'scoped',
-		fallthroughComponentNames: [
-			'Transition',
-			'KeepAlive',
-			'Teleport',
-			'Suspense',
-		],
-		dataAttributes,
-		isDataAttribute: picomatch(dataAttributes),
-		optionsWrapper: [`(await import('${lib}')).defineComponent(`, `)`],
-		macros: {
-			defineProps: ['defineProps'],
-			defineSlots: ['defineSlots'],
-			defineEmits: ['defineEmits'],
-			defineExpose: ['defineExpose'],
-			defineModel: ['defineModel'],
-			defineOptions: ['defineOptions'],
-			withDefaults: ['withDefaults'],
-		},
-		composables: {
-			useAttrs: ['useAttrs'],
-			useCssModule: ['useCssModule'],
-			useSlots: ['useSlots'],
-			useTemplateRef: ['useTemplateRef', 'templateRef'],
-		},
-		plugins: [],
-		vModelPropName: {},
-	};
 }
