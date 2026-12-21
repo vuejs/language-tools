@@ -25,6 +25,7 @@ import { getDeclaredEvents } from 'vue-component-meta/lib/declaredEvents';
 import { inferComponentProps, inferFallthroughTargets } from 'vue-component-meta/lib/inferComponentTypes';
 import { getDeclarationDocs } from 'vue-component-meta/lib/jsDoc';
 
+type __String = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).__String;
 type ElementNode = Parameters<typeof getElementTagOffsets>[0];
 type Node = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).Node;
 type SignatureDeclaration = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).SignatureDeclaration;
@@ -274,17 +275,17 @@ export interface ProjectValueExports {
 
 /**
  * The value exports of the modules of a program, other than external libraries. A default export is named after its
- * file in PascalCase, as a Vue file refers to itself. Whether an export is a component is known `withComponents`: it
- * takes the type of each export, which costs more than all the rest.
+ * file in PascalCase, as a Vue file refers to itself. Whether an export is a component is known when `isVueFile` is
+ * given: it takes the types of the variables, which cost as much as all the rest.
  */
 export async function getProjectValueExports(
 	ts: TypeScript,
 	program: Program,
 	checker: Checker,
-	withComponents: boolean,
+	isVueFile: ((fileName: string) => boolean) | undefined,
 ): Promise<ProjectValueExports> {
 	const { fileNames, modules } = await getProjectModules(program, checker);
-	return { fileNames, modules: await readModules(ts, program, checker, modules, withComponents) };
+	return { fileNames, modules: await readModules(ts, program, checker, modules, isVueFile) };
 }
 
 /**
@@ -309,7 +310,7 @@ export async function updateProjectValueExports(
 	const sourceFileIds = modules.map(({ moduleSymbol }) => getSourceFileId(ts, moduleSymbol));
 	const readAll = async (read?: ReadonlyMap<string, ModuleValueExports>) => ({
 		fileNames,
-		modules: await readModules(ts, program, checker, modules, false, read),
+		modules: await readModules(ts, program, checker, modules, undefined, read),
 	});
 	if (
 		fileNames.length !== previous.fileNames.length
@@ -340,7 +341,7 @@ export async function updateProjectValueExports(
 	});
 	const read = new Map(
 		await Promise.all(
-			reread.map(async module => [module.fileName, await readModule(ts, program, checker, module, false)] as const),
+			reread.map(async module => [module.fileName, await readModule(ts, program, checker, module, undefined)] as const),
 		),
 	);
 	for (const [fileName, { table }] of read) {
@@ -361,14 +362,14 @@ async function readModules(
 	program: Program,
 	checker: Checker,
 	modules: readonly ProjectModule[],
-	withComponents: boolean,
+	isVueFile: ((fileName: string) => boolean) | undefined,
 	read?: ReadonlyMap<string, ModuleValueExports>,
 ) {
 	return new Map(
 		await Promise.all(modules.map(async module =>
 			[
 				module.fileName,
-				read?.get(module.fileName) ?? await readModule(ts, program, checker, module, withComponents),
+				read?.get(module.fileName) ?? await readModule(ts, program, checker, module, isVueFile),
 			] as const
 		)),
 	);
@@ -379,14 +380,22 @@ async function readModule(
 	program: Program,
 	checker: Checker,
 	{ fileName, moduleSymbol }: ProjectModule,
-	withComponents: boolean,
+	isVueFile: ((fileName: string) => boolean) | undefined,
 ): Promise<ModuleValueExports> {
 	const exports = await checker.getExportsOfModule(moduleSymbol);
 	const targets = await Promise.all(
 		exports.map(async symbol => symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol),
 	);
-	const isComponent = withComponents
-		? await Promise.all((await checker.getTypeOfSymbol(targets)).map(isComponentType))
+	const isComponent = isVueFile
+		? await areComponents(
+			ts,
+			checker,
+			targets,
+			targets.map((target, i) =>
+				exports[i]!.name === 'default' && isVueFile(fileName)
+				|| target.name === 'default' && target.declarations.some(declaration => isVueFile(declaration.path))
+			),
+		)
 		: [];
 	const kinds = targets.map(({ flags }) =>
 		!(flags & ts.SymbolFlags.Value)
@@ -451,6 +460,38 @@ async function readModule(
 			}];
 		}),
 	};
+}
+
+/**
+ * Whether each of `symbols`, exports that are no aliases, is a component. The default export of a Vue file is one
+ * whatever its type, which for a generic component is a function. The type is asked only where neither that nor the
+ * kind of the symbol tells.
+ */
+async function areComponents(
+	ts: TypeScript,
+	checker: Checker,
+	symbols: readonly Symbol[],
+	areOfVueFiles: readonly boolean[],
+) {
+	const result = [...areOfVueFiles];
+	const typed: number[] = [];
+	await Promise.all(symbols.map(async (symbol, i) => {
+		if (result[i] || !(symbol.flags & ts.SymbolFlags.Value)) {
+			return;
+		}
+		if ((symbol.flags & (ts.SymbolFlags.Value | ts.SymbolFlags.Namespace)) !== ts.SymbolFlags.Function) {
+			typed.push(i);
+			return;
+		}
+		// The type of a function has no construct signature, and no other properties than those assigned to the function.
+		const properties = await symbol.getExports();
+		result[i] = componentOptionNames.some(name => properties.has(name));
+	}));
+	const types = await checker.getTypeOfSymbol(typed.map(i => symbols[i]!));
+	await Promise.all(types.map(async (type, j) => {
+		result[typed[j]!] = await isComponentType(type);
+	}));
+	return result;
 }
 
 /** The identity of the AST of a module, which the programs that reuse the AST share. */
@@ -653,6 +694,9 @@ function toLineAndCharacter(text: string, offset: number) {
 	return { line: lines.length - 1, character: lines.at(-1)!.length };
 }
 
+/** The options of which a component options object has one. */
+const componentOptionNames = ['setup', 'render', 'template'] as __String[];
+
 /**
  * A constructor (`DefineComponent`, an SFC's default export, a class component) or a component options object.
  * Plain functions are not counted, as their type cannot tell a functional component from any other function.
@@ -662,7 +706,7 @@ async function isComponentType(type: Type) {
 		return true;
 	}
 	if (type.isObjectType()) {
-		for (const name of ['setup', 'render', 'template']) {
+		for (const name of componentOptionNames) {
 			if (await type.getProperty(name)) {
 				return true;
 			}

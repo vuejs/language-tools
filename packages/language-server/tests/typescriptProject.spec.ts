@@ -226,6 +226,74 @@ test('the auto-import values are listed without the types that tell components',
 	}
 });
 
+test('the auto-import components are the default exports of Vue files, generic ones too, and no other functions', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'a.ts': 'export {};\n',
+			'Generic.vue':
+				`<script lang="ts">export function inVueFile() {}</script>\n<script setup lang="ts" generic="T">defineProps<{ item: T }>();</script>\n`,
+			'Plain.vue': '<template><p /></template>\n',
+			'index.ts': `export { default as Renamed } from './Generic.vue';\n`,
+			'others.ts': [
+				`import { defineComponent } from 'vue';`,
+				'export interface Type { setup(): void }',
+				'export default function () {}',
+				'export function plain() {}',
+				'export function assigned() {}',
+				'assigned.render = () => {};',
+				'export function merged() {}',
+				'export namespace merged { export const template = 1; }',
+				'export function typed() {}',
+				'export namespace typed { export interface setup {} }',
+				'export const arrow = () => {};',
+				'export const Defined = defineComponent({});',
+				'export class Class {}',
+			].join('\n'),
+		});
+		assert.deepStrictEqual(
+			(await resolver.getAutoImportComponents(toFileName('a.ts')))?.map(component => component.name).sort(),
+			['Class', 'Defined', 'Generic', 'Plain', 'Renamed', 'assigned', 'merged'],
+		);
+	}
+	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the types of the exports whose kind or file tells whether they are components are not asked', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	// the types of all exports take half of the time of the first list
+	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const types = mock.method(Checker.prototype, 'getTypeOfSymbol');
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'a.ts': 'export {};\n',
+			'Foo.vue': '<template><p /></template>\n',
+			'index.ts': `export { default as Renamed } from './Foo.vue';\n`,
+			'others.ts': 'export interface Type {}\nexport function plain() {}\nexport const variable = 1;\n',
+		});
+		assert.deepStrictEqual(
+			(await resolver.getAutoImportComponents(toFileName('a.ts')))?.map(component => component.name).sort(),
+			['Foo', 'Renamed'],
+		);
+		const calls = types.mock.calls as { arguments: [symbols: { name: string }[]] }[];
+		assert.deepStrictEqual(calls.flatMap(call => call.arguments[0].map(symbol => symbol.name)), ['variable']);
+	}
+	finally {
+		types.mock.restore();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 /** A folder of the test workspace with a project of its own, whose changes the TypeScript language server is told about. */
 function createProjectFolder() {
 	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));

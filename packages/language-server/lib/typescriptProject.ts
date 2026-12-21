@@ -463,9 +463,14 @@ export async function connectTypeScriptProjectResolver(
 				const modules = previous
 					? previous.then(
 						previous => updateProjectValueExports(ts, project.program, project.checker, previous, changedFiles),
-						() => getProjectValueExports(ts, project.program, project.checker, false),
+						() => getProjectValueExports(ts, project.program, project.checker, undefined),
 					)
-					: getProjectValueExports(ts, project.program, project.checker, kind === 'components');
+					: getProjectValueExports(
+						ts,
+						project.program,
+						project.checker,
+						kind === 'components' ? fileName => !!getContentMappers(project)?.isVueFile(fileName) : undefined,
+					);
 				const exports = modules.then(({ modules }) => [...modules.values()].flatMap(module => module.exports));
 				cached.modules = modules;
 				if (kind === 'components') {
@@ -789,6 +794,12 @@ class ConfigContentMappers implements ContentMappers {
 		return [...this.extensions].some(extension => fileName.endsWith(extension))
 			&& this.getCandidates(fileName).length > 1
 			&& !this.getEntry(fileName);
+	}
+
+	/** Whether `fileName`, a file of the project, is known to be mapped by `@vue/content-mapper`. */
+	isVueFile(fileName: string) {
+		return [...this.extensions].some(extension => fileName.endsWith(extension))
+			&& this.getCandidates(fileName).every(entry => entry.package === '@vue/content-mapper');
 	}
 
 	private getCandidates(fileName: string) {
