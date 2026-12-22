@@ -43,8 +43,11 @@ jobs:
       - name: Download VS Code ${{ env.VSCODE_VERSION }}
         run: |
           mkdir "$RUNNER_TEMP/vscode"
-          curl -fsSL "https://update.code.visualstudio.com/$VSCODE_VERSION/linux-x64/stable" \
-            | tar -xz -C "$RUNNER_TEMP/vscode" --strip-components=1
+          # to a file, as a download that breaks off can only be tried again before it is unpacked
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/vscode.tar.gz" \
+            "https://update.code.visualstudio.com/$VSCODE_VERSION/linux-x64/stable"
+          tar -xzf "$RUNNER_TEMP/vscode.tar.gz" -C "$RUNNER_TEMP/vscode" --strip-components=1
+          rm "$RUNNER_TEMP/vscode.tar.gz"
           du -sh "$RUNNER_TEMP/vscode"
           for profile in trusted restricted typescript-open; do
             mkdir -p "$RUNNER_TEMP/$profile/User"
