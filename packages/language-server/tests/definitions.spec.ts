@@ -113,7 +113,8 @@ test('component tags lead to the component of the binding the template checks ag
 });
 
 test('listeners lead to the events that TypeScript links no declaration to', async () => {
-	const definitions = (search: string) => requestVueDefinitions('ParentEvents.vue', search, search.indexOf('@') + 1);
+	const definitions = (search: string) =>
+		requestVueDefinitions('ParentEvents.vue', search, search.lastIndexOf('@') + 1);
 	assert.deepStrictEqual(await definitions('<EventsCall @foo-bar'), ['EventsCall.vue 2:5-2:13']);
 	assert.deepStrictEqual(await definitions('@two'), ['EventsCall.vue 3:13-3:18']);
 	assert.deepStrictEqual(await definitions('@unknown'), []);
@@ -124,6 +125,18 @@ test('listeners lead to the events that TypeScript links no declaration to', asy
 	// an array declares each event by a string, in `defineEmits` and in the `emits` option
 	assert.deepStrictEqual(await definitions('<EventsArray @foo-bar'), ['EventsArray.vue 1:13-1:22']);
 	assert.deepStrictEqual(await definitions('<EventsOptionsArray @foo-bar'), ['EventsOptionsArray.vue 2:9-2:17']);
+	// also where the array is that of a variable, whose names the types may not have (`string[]`)
+	assert.deepStrictEqual(await definitions('<EventsVariable @foo-bar'), ['eventNames.ts 0:27-0:35']);
+	assert.deepStrictEqual(await definitions('<EventsOptionsVariable @foo-bar'), ['eventNames.ts 0:27-0:35']);
+	assert.deepStrictEqual(await definitions('<EventsOptionsVariable @foo-bar="" @two'), [
+		'EventsOptionsVariable.vue 2:15-2:20',
+	]);
+	// Vue takes the `emits` option of `<script>` where `<script setup>` declares no event
+	assert.deepStrictEqual(await definitions('<EventsBesideSetup @foo-bar'), ['EventsBesideSetup.vue 1:25-1:33']);
+	assert.deepStrictEqual(await definitions('<EventsBesideSetupObject @foo-bar'), [
+		'EventsBesideSetupObject.vue 1:26-1:32',
+	]);
+	assert.deepStrictEqual(await definitions('<EventsBesideModel @foo-bar'), []);
 });
 
 /** The Vue language server's definitions at `search` + `delta` of a file in `hoverComponentMeta`, as it is on disk. */

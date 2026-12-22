@@ -524,6 +524,40 @@ test('Component props', async () => {
 	]);
 });
 
+test('Component events are those that Vue takes, wherever the component declares them', async () => {
+	for (
+		const [component, events] of [
+			['EventsArray', ['@baz', '@foo-bar']],
+			// the type of the component has no name of a `string[]`
+			['EventsVariable', ['@fooBar']],
+			['EventsOptionsVariable', ['@fooBar', '@two']],
+			// the `emits` option of `<script>` where `<script setup>` declares no event
+			['EventsBesideSetup', ['@fooBar']],
+			['EventsBesideSetupObject', ['@fooBar']],
+			['EventsBesideModel', ['@update:modelValue']],
+		] as const
+	) {
+		const { items } = await requestCompletionListToVueServer(
+			'hoverComponentMeta/fixture.vue',
+			'vue',
+			`
+			<template>
+				<Component @| />
+			</template>
+
+			<script setup lang="ts">
+			import Component from './${component}.vue';
+			</script>
+		`,
+		);
+		assert.deepStrictEqual(
+			items.map(item => item.label).filter(label => /^@(foo|baz|two|update)/.test(label)).sort(),
+			events,
+			component,
+		);
+	}
+});
+
 test('Component props come from the component type, without inferring its type parameters', async () => {
 	const items = (await requestCompletionListToVueServer(
 		'tsconfigProject/fixture.vue',

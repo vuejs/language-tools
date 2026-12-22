@@ -44,6 +44,19 @@ export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): No
 	return call?.typeArguments?.[0] ?? call?.arguments[0];
 }
 
+/** Whether a Vue file has a `defineModel`, whose events replace those of the `emits` option of its `<script>`. */
+export function hasModel(ts: TypeScript, sourceFile: SourceFile) {
+	const macros = getMacroNames(ts, sourceFile, 'defineModel');
+	return getSetupStatements(ts, sourceFile).some(statement =>
+		ts.isExpressionStatement(statement)
+			? isCallOf(ts, statement.expression, macros)
+			: ts.isVariableStatement(statement)
+				&& statement.declarationList.declarations.some(({ initializer }) =>
+					!!initializer && isCallOf(ts, initializer, macros)
+				)
+	);
+}
+
 /**
  * What the user gives the options of the script setup component of a Vue file as: the argument of `defineOptions`, then
  * the component of the `<script>` beside it, whose options Vue spreads before those.

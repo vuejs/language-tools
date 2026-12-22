@@ -658,19 +658,18 @@ export async function getEventDescription(
 		}
 	}
 	const component = await getTagType(ts, checker, sourceFile, tagOffset);
-	const getDescription = component && await getEventDescriptions(ts, checker, component);
-	return getDescription?.(name) || undefined;
+	return component && getEventDescriptionOf(name, await getDocumentedEvents(ts, checker, component)) || undefined;
 }
 
-/** Gives the documentation of the event of a name, in either form, where `component` declares it. */
-async function getEventDescriptions(
+/** The events that `component` declares, with their documentation. */
+async function getDocumentedEvents(
 	ts: TypeScript,
 	checker: Checker,
 	{ type, node }: { type: Type; node?: Node },
 ) {
 	const declaration = node && await resolveComponentDeclaration(ts, checker, type, node);
 	const events = await getDeclaredEvents(ts, checker, type, declaration);
-	const descriptions = await Promise.all(events.map(async ({ names, signature, property }) => {
+	return await Promise.all(events.map(async ({ names, signature, property }) => {
 		if (property) {
 			return { names, description: await getSymbolDescription(checker, property) };
 		}
@@ -678,11 +677,14 @@ async function getEventDescriptions(
 		const docs = node && getDeclarationDocs(ts, node);
 		return { names, description: docs ? printDescription(docs.description, docs.tags) : '' };
 	}));
-	return (name: string) =>
-		descriptions
-			.filter(({ names, description }) => description && names.some(event => camelize(event) === camelize(name)))
-			.map(({ description }) => description)
-			.join('\n\n');
+}
+
+/** The documentation of the event called `name`, in either form, among `events`. */
+function getEventDescriptionOf(name: string, events: Awaited<ReturnType<typeof getDocumentedEvents>>) {
+	return events
+		.filter(({ names, description }) => description && names.some(event => camelize(event) === camelize(name)))
+		.map(({ description }) => description)
+		.join('\n\n');
 }
 
 async function getSymbolDescription(checker: Checker, symbol: Symbol) {
@@ -1218,11 +1220,20 @@ export async function getComponentProps(
 			props.push(info);
 		}
 	}
-	// the types that make the listener props of `defineEmits` keep no documentation
-	if (component && listeners.length) {
-		const getDescription = await getEventDescriptions(ts, checker, component);
+	// The types that make the listener props of `defineEmits` keep no documentation, and an index signature in place of
+	// the names of a `string[]`.
+	const takesAnyName = component && (await checker.getIndexInfosOfType(type)).length > 0;
+	if (component && (listeners.length || takesAnyName)) {
+		const events = await getDocumentedEvents(ts, checker, component);
 		for (const listener of listeners) {
-			listener.description = getDescription(listener.name[2]!.toLowerCase() + listener.name.slice(3));
+			listener.description = getEventDescriptionOf(listener.name[2]!.toLowerCase() + listener.name.slice(3), events);
+		}
+		for (const event of takesAnyName ? events.flatMap(event => event.names) : []) {
+			const name = `on${event.charAt(0).toUpperCase()}${event.slice(1)}`;
+			if (event && !names.has(name)) {
+				names.add(name);
+				props.push({ name, optional: true });
+			}
 		}
 	}
 	return props;

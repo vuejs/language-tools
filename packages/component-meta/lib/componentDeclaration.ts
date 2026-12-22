@@ -1,4 +1,4 @@
-import type { Expression, Node, ObjectLiteralExpression, PropertyAssignment } from 'typescript/ast' with {
+import type { Expression, Node, ObjectLiteralExpression } from 'typescript/ast' with {
 	'resolution-mode': 'import',
 };
 import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
@@ -106,16 +106,51 @@ function isHandleMember(ts: TypeScript, node: Node, name: string) {
 		&& ts.isIdentifier(node.expression) && node.expression.text === '__VLS_handle';
 }
 
-/** The value of the option `key` that `options`, the options objects of a component, give as `key: value`. */
+/**
+ * The value of the option `key` that `options`, the options objects of a component, give as `key: value`, or as `key`:
+ * then that name.
+ */
 export function getComponentOption(
 	ts: TypeScript,
 	options: ObjectLiteralExpression[],
 	key: string,
 ): Expression | undefined {
-	const option = options.flatMap(({ properties }) => properties).find(prop =>
-		ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name) && prop.name.text === key
-	) as PropertyAssignment | undefined;
-	return option?.initializer;
+	for (const option of options.flatMap(({ properties }) => properties)) {
+		if (
+			(ts.isPropertyAssignment(option) || ts.isShorthandPropertyAssignment(option))
+			&& ts.isIdentifier(option.name) && option.name.text === key
+		) {
+			return ts.isPropertyAssignment(option) ? option.initializer : option.name;
+		}
+	}
+}
+
+/**
+ * The expression that gives the value of `node`: where that is the name of a variable, also of another file, the one that
+ * the variable is declared with.
+ */
+export async function resolveValue(ts: TypeScript, checker: Checker, node: Node): Promise<Node> {
+	const seen = new Set<Node>();
+	while (true) {
+		node = skipOuterExpressions(ts, node);
+		// a variable that is declared with itself is an error of the user
+		if (!ts.isIdentifier(node) || seen.has(node)) {
+			return node;
+		}
+		seen.add(node);
+		let symbol = ts.isShorthandPropertyAssignment(node.parent)
+			? await checker.getShorthandAssignmentValueSymbol(node.parent)
+			: await checker.getSymbolAtLocation(node);
+		if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
+			symbol = await checker.getAliasedSymbol(symbol);
+		}
+		const declaration = await symbol?.valueDeclaration?.resolve();
+		const value = declaration && getComponentExpression(ts, declaration);
+		if (!value || value === declaration) {
+			return node;
+		}
+		node = value;
+	}
 }
 
 /** The expression that `node` evaluates to, inside parentheses, type assertions, `!` and `satisfies`. */
