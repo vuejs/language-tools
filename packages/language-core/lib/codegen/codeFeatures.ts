@@ -21,6 +21,10 @@ export const codeFeatures = defineCodeFeatures({
 		__importCompletion: true,
 	},
 	/** @internal */
+	instanceCompletionOnly: {
+		__instanceCompletion: true,
+	},
+	/** @internal */
 	verification: {
 		verification: true,
 	},

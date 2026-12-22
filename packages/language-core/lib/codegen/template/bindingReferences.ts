@@ -625,7 +625,9 @@ export function shouldIdentifierSkipped(
 	ctx: TemplateCodegenContext,
 	text: string,
 ) {
-	return ctx.scopes.some(scope => scope.has(text))
+	// the name that TypeScript misses where an expression is still to be typed: any name of the scope may follow
+	return text === ''
+		|| ctx.scopes.some(scope => scope.has(text))
 		// https://github.com/vuejs/core/blob/245230e135152900189f13a4281302de45fdcfaa/packages/compiler-core/src/transforms/transformExpression.ts#L342-L352
 		|| isGloballyAllowed(text)
 		|| isLiteralWhitelisted(text)

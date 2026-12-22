@@ -1,12 +1,15 @@
 import {
 	advancePositionWithClone,
 	createCompilerError,
+	createSimpleExpression,
 	ErrorCodes,
+	findDir,
 	findProp,
 	type ForNode,
 	type ForParseResult,
 	isTemplateNode,
 	NodeTypes,
+	parse,
 	type SimpleExpressionNode,
 } from '@vue/compiler-dom';
 import { findCharacterReferences, toSourceOffset } from '../../codegen/utils/decodedText';
@@ -22,12 +25,15 @@ export const transformFor = createStructuralDirectiveTransform(
 			return;
 		}
 
-		const parseResult = dir.forParseResult;
+		let parseResult = dir.forParseResult;
 		if (!parseResult) {
 			context.onError(
 				createCompilerError(ErrorCodes.X_V_FOR_MALFORMED_EXPRESSION, dir.loc),
 			);
-			return;
+			parseResult = parseWithEmptySource(dir.exp as SimpleExpressionNode);
+			if (!parseResult) {
+				return;
+			}
 		}
 
 		setSourceLocs(parseResult, dir.exp as SimpleExpressionNode);
@@ -63,6 +69,33 @@ export const transformFor = createStructuralDirectiveTransform(
 		};
 	},
 );
+
+/**
+ * The parse result of a `v-for` whose source is still to be typed (`item in `), with an empty expression for it. The
+ * parser gives none for it, but it does with one character more; that character is the whole source only here.
+ */
+function parseWithEmptySource({ content, loc }: SimpleExpressionNode): ForParseResult | undefined {
+	const quote = loc.source.includes('"') ? `'` : `"`;
+	const opener = `<template v-for=${quote}`;
+	const [node] = parse(`${opener}${loc.source}x${quote}></template>`, { onError() {} }).children;
+	const result = node?.type === NodeTypes.ELEMENT ? findDir(node, 'for')?.forParseResult : undefined;
+	if (!result || result.source.loc.start.offset !== opener.length + content.length) {
+		return;
+	}
+	result.source = createSimpleExpression('', false, result.source.loc);
+	for (const node of [result.source, result.value, result.key, result.index]) {
+		if (node) {
+			const start = node.loc.start.offset - opener.length;
+			const end = node === result.source ? start : node.loc.end.offset - opener.length;
+			node.loc = {
+				start: advancePositionWithClone(loc.start, content, start),
+				end: advancePositionWithClone(loc.start, content, end),
+				source: content.slice(start, end),
+			};
+		}
+	}
+	return result;
+}
 
 /**
  * The parser counts the locations of the aliases and the source in the decoded expression, which is shorter than its

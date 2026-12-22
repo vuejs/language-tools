@@ -179,7 +179,13 @@ const plugin: VueLanguagePlugin = ({ modules: { typescript: ts } }) => {
 			else if (node.type === CompilerDOM.NodeTypes.FOR) {
 				const { leftExpressionRange, leftExpressionText } = parseVForNode(node);
 				const { source } = node.parseResult;
-				if (leftExpressionRange && leftExpressionText && source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
+				if (
+					leftExpressionRange
+					&& leftExpressionText
+					&& source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+					// the blank after `item in ` stays until the source is typed
+					&& source.content
+				) {
 					let start = leftExpressionRange.start;
 					let end = source.loc.start.offset + source.loc.source.length;
 					while (template.content[start - 1] === ' ' || template.content[start - 1] === '(') {

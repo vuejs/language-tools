@@ -8,6 +8,7 @@ import { getServiceScript } from '@volar/typescript/lib/node/utils';
 import {
 	isInTemplate,
 	type Language,
+	names,
 	tsCodegen,
 	type VueCodeInformation,
 	type VueCompilerOptions,
@@ -31,6 +32,8 @@ export function preprocessLanguageService(
 				return getQuickInfoAtPosition(target[p]);
 			case 'getCompletionsAtPosition':
 				return getCompletionsAtPosition(target[p]);
+			case 'getCompletionEntryDetails':
+				return getCompletionEntryDetails(target[p]);
 			case 'getSuggestionDiagnostics':
 				return getSuggestionDiagnostics(target[p]);
 			case 'getCodeFixesAtPosition':
@@ -160,59 +163,156 @@ export function preprocessLanguageService(
 	function getCompletionsAtPosition(
 		getCompletionsAtPosition: ts.LanguageService['getCompletionsAtPosition'],
 	): ts.LanguageService['getCompletionsAtPosition'] {
-		return (fileName, position, ...rests) => {
-			const result = getCompletionsAtPosition(fileName, position, ...rests);
+		return (fileName, position, preferences, ...rests) => {
+			const result = getCompletionsAtPosition(fileName, position, preferences, ...rests);
 			if (!result) {
 				return result;
 			}
-			const language = getLanguage();
-			if (!language) {
+			const places = getOtherCompletionPlaces(fileName, position);
+			if (!places) {
 				return result;
 			}
-			const [serviceScript, , sourceScript] = getServiceScript(language, fileName);
-			if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
-				return result;
+			// an object key, a type or a member takes no name of the template
+			if (places.instance !== undefined && result.entries.some(entry => entry.name === names.ctx)) {
+				const isGlobal = createIsGlobal(ts);
+				addEntries(getCompletionsAtPosition(fileName, places.instance, preferences, ...rests), isGlobal);
 			}
-			for (
-				const sourceOffset of toSourceOffsets(
-					sourceScript,
-					language,
-					serviceScript,
-					position,
-					() => true,
-				)
-			) {
-				const generatedOffset2 = toGeneratedOffset(
-					language,
-					serviceScript,
-					sourceScript,
-					sourceOffset[1],
-					(data: VueCodeInformation) => !!data.__importCompletion,
+			if (places.innerScope !== undefined) {
+				addEntries(
+					getCompletionsAtPosition(
+						fileName,
+						places.innerScope,
+						{ ...preferences, includeCompletionsForModuleExports: false },
+						...rests,
+					),
 				);
-				if (generatedOffset2 !== undefined) {
-					const completion2 = getCompletionsAtPosition(fileName, generatedOffset2, ...rests);
-					if (completion2) {
-						const nameToIndex = new Map(result.entries.map((entry, index) => [entry.name, index]));
-						for (const entry of completion2.entries) {
-							if (entry.kind === 'warning') {
-								continue;
-							}
-							if (nameToIndex.has(entry.name)) {
-								const index = nameToIndex.get(entry.name)!;
-								const existingEntry = result.entries[index]!;
-								if (existingEntry.kind === 'warning') {
-									result.entries[index] = entry;
-								}
-							}
-							else {
-								result.entries.push(entry);
-							}
-						}
+			}
+			// the inner scope has all of these names but the auto imports, which are those that the typed text matches
+			if (
+				places.scope !== undefined
+				&& (places.innerScope === undefined || preferences?.includeCompletionsForModuleExports)
+			) {
+				addEntries(getCompletionsAtPosition(fileName, places.scope, preferences, ...rests));
+			}
+			return result;
+
+			function addEntries(
+				completion: ts.CompletionInfo | undefined,
+				givesWay: (entry: ts.CompletionEntry) => boolean = () => false,
+			) {
+				const nameToIndex = new Map(result!.entries.map((entry, index) => [entry.name, index]));
+				for (const entry of completion?.entries ?? []) {
+					// a name that is no identifier replaces the `.` before it
+					if (entry.kind === 'warning' || entry.replacementSpan) {
+						continue;
+					}
+					const index = nameToIndex.get(entry.name);
+					if (index === undefined) {
+						result!.entries.push(entry);
+					}
+					else if (result!.entries[index]!.kind === 'warning' || givesWay(result!.entries[index]!)) {
+						result!.entries[index] = entry;
 					}
 				}
 			}
-			return result;
 		};
+	}
+
+	function getCompletionEntryDetails(
+		getCompletionEntryDetails: ts.LanguageService['getCompletionEntryDetails'],
+	): ts.LanguageService['getCompletionEntryDetails'] {
+		return (fileName, position, ...rests) => {
+			const details = getCompletionEntryDetails(fileName, position, ...rests);
+			const isAmbient = details?.kind !== 'alias' && details?.kindModifiers.split(',').includes('declare');
+			if (details && !isAmbient) {
+				return details;
+			}
+			const places = getOtherCompletionPlaces(fileName, position);
+			if (details) {
+				// a member of the instance goes before a global of its name
+				return getDetails(places?.instance) ?? details;
+			}
+			return getDetails(places?.instance) ?? getDetails(places?.innerScope) ?? getDetails(places?.scope);
+
+			function getDetails(place: number | undefined) {
+				return place !== undefined ? getCompletionEntryDetails(fileName, place, ...rests) : undefined;
+			}
+		};
+	}
+
+	/**
+	 * The names that a template expression can start with are those of the scope and the members of the instance. The
+	 * generated code has them in two places, as it writes `foo` as `__VLS_ctx.foo` when no scope has the name, and
+	 * a completion at `position` lists those of one place. Gives the places that list the others.
+	 */
+	function getOtherCompletionPlaces(fileName: string, position: number) {
+		const language = getLanguage();
+		if (!language) {
+			return;
+		}
+		const [serviceScript, , sourceScript] = getServiceScript(language, fileName);
+		if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
+			return;
+		}
+		const sourceFile = languageService.getProgram()?.getSourceFile(fileName);
+		if (!sourceFile) {
+			return;
+		}
+
+		let inTemplate = false;
+		let innermostScope: ts.Node | undefined;
+		let instanceRead: ts.PropertyAccessExpression | undefined;
+		for (const node of forEachTouchingNode(ts, sourceFile, position)) {
+			if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === names.template) {
+				inTemplate = true;
+			}
+			else if (isScope(node)) {
+				innermostScope = node;
+			}
+			else if (
+				ts.isPropertyAccessExpression(node)
+				&& ts.isIdentifier(node.expression)
+				&& node.expression.text === names.ctx
+				&& position > node.expression.end
+			) {
+				instanceRead = node;
+			}
+		}
+
+		let scope: number | undefined;
+		for (const [, sourceOffset] of toSourceOffsets(sourceScript, language, serviceScript, position, () => true)) {
+			scope ??= toGeneratedOffset(
+				language,
+				serviceScript,
+				sourceScript,
+				sourceOffset,
+				(data: VueCodeInformation) => !!data.__importCompletion,
+			);
+		}
+
+		if (instanceRead) {
+			// a function in the expression has names that the place after the expression has not
+			const isInner = scope !== undefined && innermostScope
+				&& (scope < innermostScope.pos || scope > innermostScope.end);
+			return { scope, innerScope: isInner ? instanceRead.getStart(sourceFile) : undefined };
+		}
+		const instance = inTemplate
+			? serviceScript.code.mappings.find(({ data }) => (data as VueCodeInformation).__instanceCompletion)
+			: undefined;
+		return {
+			scope,
+			instance: instance && instance.generatedOffsets[0]! + sourceScript.snapshot.getLength(),
+		};
+	}
+
+	function isScope(node: ts.Node) {
+		return ts.isFunctionLike(node)
+			|| ts.isBlock(node)
+			|| ts.isCaseBlock(node)
+			|| ts.isForStatement(node)
+			|| ts.isForInStatement(node)
+			|| ts.isForOfStatement(node)
+			|| ts.isCatchClause(node);
 	}
 
 	function getSuggestionDiagnostics(
@@ -687,20 +787,11 @@ export function resolveCompletionResult<T>(
 			isInTemplate(root.ir, position)
 			|| root.ir.styles.some(style => position >= style.startTagEnd && position <= style.endTagStart)
 		) {
-			const globalKinds = new Set(['var', 'function', 'module', 'const']);
-			const globalsOrKeywords = (ts as any).Completions.SortText.GlobalsOrKeywords;
-			const sortTexts = new Set([
-				globalsOrKeywords,
-				'z' + globalsOrKeywords,
-				globalsOrKeywords + '1',
-			]);
+			const isGlobal = createIsGlobal(ts);
 
 			result.entries = result.entries.filter(entry =>
-				!(entry.kind === 'const' && entry.name in vueOptions.macros) && (
-					!globalKinds.has(entry.kind)
-					|| !sortTexts.has(entry.sortText)
-					|| isGloballyAllowed(entry.name)
-				)
+				!(entry.kind === 'const' && entry.name in vueOptions.macros)
+				&& (!isGlobal(entry) || isGloballyAllowed(entry.name))
 			);
 		}
 	}
@@ -739,6 +830,18 @@ export function resolveCompletionResult<T>(
 			}
 		}
 	}
+}
+
+/** Tells the entries of global variables. */
+function createIsGlobal(ts: typeof import('typescript')) {
+	const kinds = new Set<string>(['var', 'function', 'module', 'const']);
+	const globalsOrKeywords = (ts as any).Completions.SortText.GlobalsOrKeywords;
+	const sortTexts = new Set([
+		globalsOrKeywords,
+		'z' + globalsOrKeywords,
+		globalsOrKeywords + '1',
+	]);
+	return (entry: ts.CompletionEntry) => kinds.has(entry.kind) && sortTexts.has(entry.sortText);
 }
 
 function isNamedAfterFile(name: string, source: string, ext: string) {

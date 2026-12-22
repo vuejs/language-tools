@@ -29,8 +29,16 @@ export function* generateInterpolation(
 	inNarrowing: boolean = false,
 	omit: readonly (readonly [start: number, end: number])[] = [],
 ): Generator<Code> {
+	if (prefix === `(`) {
+		prefix = getOpeningParenthesis(options.typescript, block, code);
+	}
 	if (prefix) {
 		yield prefix;
+	}
+
+	// an empty expression still maps to its place, where the first character is typed
+	if (!code) {
+		yield ['', block.name, start, features];
 	}
 
 	const { generateText, toSource } = useDecodedText(block, code, start);
@@ -102,6 +110,22 @@ export function* generateInterpolation(
 	if (suffix) {
 		yield suffix;
 	}
+}
+
+/**
+ * What opens parentheses around the expression `code`. TypeScript reads `(a ? : b)`, a conditional whose value is still
+ * to be typed, as the parameters of an arrow function, which would declare `a`.
+ */
+export function getOpeningParenthesis(ts: typeof import('typescript'), block: IRBlock, code: string) {
+	if (identifierRE.test(code)) {
+		return `(`;
+	}
+	const [statement] = getTypeScriptAST(ts, block, `(${code})`).statements;
+	const isParameterList = statement
+		&& ts.isExpressionStatement(statement)
+		&& ts.isArrowFunction(statement.expression)
+		&& statement.expression.parameters.pos === 1;
+	return isParameterList ? `(void 0, ` : `(`;
 }
 
 interface IdentifierOptions {

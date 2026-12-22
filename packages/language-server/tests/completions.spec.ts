@@ -875,6 +875,115 @@ const counter = ref(2);
 	});
 }
 
+// every place where an expression starts: with nothing typed, and with a name that no scope has yet
+for (
+	const [place, ...locals] of [
+		// where the expression is empty
+		['<template>{{ | }}</template>'],
+		['<template>{{|}}</template>'],
+		['<template><div :title="|"></div></template>'],
+		['<template><Foo :title="|" /></template>'],
+		['<template><div v-if="|"></div></template>'],
+		['<template><div v-show="|"></div></template>'],
+		['<template><input v-model="|"></template>'],
+		['<template><div v-bind="|"></div></template>'],
+		['<template><div @click="|"></div></template>', '$event'],
+		['<template><div v-for="item in [1]" :key="|"></div></template>', 'item'],
+		['<template><div v-for="item in |"></div></template>'],
+		['<template><div /></template>\n<style>div { color: v-bind(|); }</style>'],
+		// where a name is missing
+		['<template>{{ count + | }}</template>'],
+		['<template>{{ !| }}</template>'],
+		['<template>{{ (() => { const x = | })() }}</template>'],
+		['<template><div v-for="item in [1]">{{ (() => { const x = | })() }}</div></template>', 'item'],
+		['<template>{{ count ? | : 1 }}</template>'],
+		['<template><div v-for="item in [1]" @click="item ? | : 1"></div></template>', 'item', '$event'],
+		['<template><div :class="{ a: | }"></div></template>'],
+		['<template><div @click="count = |"></div></template>', '$event'],
+		// where the code is complete
+		['<template>{{ String(|) }}</template>'],
+		['<template>{{ [|] }}</template>'],
+		['<template>{{ (() => { | })() }}</template>'],
+		// in a function of the expression
+		['<template>{{ [1].map(local => |) }}</template>', 'local'],
+		['<template>{{ [1].map(local => lo|) }}</template>', 'local'],
+		['<template><div @click="() => { const local = 1; return lo|; }"></div></template>', 'local'],
+	]
+) {
+	test(`names of a new expression in ${place}`, async () => {
+		const completions = await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+defineProps<{ size: number }>();
+</script>
+${place}`,
+		);
+		const names = completions.map(item => item.name);
+		const expected = ['count', 'counter', 'size', '$attrs', 'Math', ...locals];
+		assert.deepStrictEqual(expected.filter(name => !names.includes(name)), []);
+		assert.strictEqual(new Set(names).size, names.length);
+		assert.ok(!names.includes('window'));
+	});
+}
+
+for (const place of ['{{ count as | }}', '{{ count.| }}', '<Foo v-bind="{ | }" />']) {
+	test(`no names of an expression in ${place}`, async () => {
+		const completions = await requestCompletionListToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
+const count = 1;
+function Foo(props: { size: number }) {}
+</script>
+<template>${place}</template>`,
+		);
+		const names = completions.map(item => item.name);
+		assert.ok(names.length);
+		assert.ok(!names.includes('$attrs'));
+		assert.ok(!names.includes('count'));
+	});
+}
+
+// `name` is also a global variable, which a template does not read
+for (const place of ['{{ | }}', '{{ String(|) }}']) {
+	test(`members of a component without <script setup> in ${place}`, async () => {
+		const content = `<script lang="ts">
+import { defineComponent } from 'vue';
+export default defineComponent({ data: () => ({ name: 1, count: 1 }) });
+</script>
+<template>${place}</template>`;
+		const completions = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.deepStrictEqual(
+			completions.filter(item => ['name', 'count'].includes(item.name)).map(item => [item.name, item.kind]).sort(),
+			[['count', 'property'], ['name', 'property']],
+		);
+		assert.strictEqual(await requestCompletionDisplay(content, 'name'), '(property) name: number');
+	});
+}
+
+for (
+	const [place, name, expected] of [
+		['{{ | }}', 'count', 'const count: 1'],
+		['{{ | }}', 'size', '(property) size: number'],
+		['{{ co| }}', 'count', 'const count: 1'],
+		['{{ [1].map(local => lo|) }}', 'local', '(parameter) local: number'],
+	] as const
+) {
+	test(`details of ${name} in ${place}`, async () => {
+		const content = `<script setup lang="ts">
+const count = 1;
+defineProps<{ size: number }>();
+</script>
+<template>${place}</template>`;
+		await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.strictEqual(await requestCompletionDisplay(content, name), expected);
+	});
+}
+
 test('$event argument', async () => {
 	await requestCompletionItemToTsServer(
 		'fixture.vue',
@@ -1630,6 +1739,21 @@ async function requestCompletionListToTsServer(fileName: string, languageId: str
 	assert.strictEqual(res.success, true);
 
 	return res.body as ts.CompletionEntry[];
+}
+
+/** The declaration that the list shows beside the entry `name` of the `tsconfigProject/fixture.vue` opened last. */
+async function requestCompletionDisplay(content: string, name: string) {
+	const server = await getLanguageServer();
+	const res = await server.tsserver.message({
+		seq: server.nextSeq(),
+		command: 'completionEntryDetails',
+		arguments: {
+			file: path.join(testWorkspacePath, 'tsconfigProject/fixture.vue'),
+			position: content.indexOf('|'),
+			entryNames: [name],
+		},
+	});
+	return res.body?.[0]?.displayParts.map((part: ts.SymbolDisplayPart) => part.text).join('');
 }
 
 async function prepareDocument(fileName: string, languageId: string, content: string) {

@@ -145,6 +145,11 @@ function* generateTemplateCtx(
 	yield `const ${names.ctx} = `;
 	yield* generateSpreadMerge(...exps);
 	yield endOfLine;
+
+	// Where the members of the instance are completed for an expression that reads none yet (`foo(|)`).
+	yield `void ${names.ctx}.`;
+	yield ['', undefined, 0, codeFeatures.instanceCompletionOnly];
+	yield `constructor${endOfLine}`;
 }
 
 function* generateTemplateComponents(

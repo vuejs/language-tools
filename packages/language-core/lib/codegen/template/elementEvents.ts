@@ -11,7 +11,7 @@ import { generateCamelized } from '../utils/camelized';
 import type { TemplateCodegenContext } from './context';
 import { getModelPropName } from './elementProps';
 import type { TemplateCodegenOptions } from './index';
-import { generateInterpolation } from './interpolation';
+import { generateInterpolation, getOpeningParenthesis } from './interpolation';
 
 export function* generateElementEvents(
 	options: TemplateCodegenOptions,
@@ -255,7 +255,8 @@ export function* generateEventExpression(
 			yield* ctx.generateConditionGuards();
 
 			if (isSingleExpression(options.typescript, ast)) {
-				yield `return (`;
+				yield `return `;
+				yield getOpeningParenthesis(options.typescript, options.template, prop.exp.content);
 				yield* codes;
 				yield `)`;
 			}
