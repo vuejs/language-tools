@@ -854,7 +854,13 @@
 			"path": "./fallthroughAttributes_unseen/tsconfig.json"
 		},
 		{
+			"path": "./generic-required-slots/tsconfig.json"
+		},
+		{
 			"path": "./genericBindings/tsconfig.json"
+		},
+		{
+			"path": "./generic_comments/tsconfig.json"
 		},
 		{
 			"path": "./input-radio/tsconfig.json"

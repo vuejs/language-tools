@@ -60,8 +60,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/language-server
       monogram:
-        specifier: github:johnsoncodehk/monogram#f8d299601baf63110f99ff73e4ca292b3bd36496
-        version: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/f8d299601baf63110f99ff73e4ca292b3bd36496
+        specifier: github:johnsoncodehk/monogram#38e20218553a7acbe69df8baad8e11f563a46223
+        version: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/38e20218553a7acbe69df8baad8e11f563a46223
       reactive-vscode:
         specifier: ^1.0.2
         version: 1.0.2(@types/vscode@1.88.0)
@@ -1403,8 +1403,8 @@ packages:
     resolution: {integrity: sha512-7o1wEA2RyMP7Iu7GNba9vc0RWWGACJOCZBJX2GJWip0ikV+wcOsgVuY9uE8CPiyQhkGFSlhuSkZPavN7u1c2Fw==}
     engines: {node: '>=10'}
 
-  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/f8d299601baf63110f99ff73e4ca292b3bd36496:
-    resolution: {gitHosted: true, integrity: sha512-11bO9Rtm/YufDQjZNcXj4SzJA/9BB7F9frQ+Vps5sIpxZAgVmvO9hVK92nt5NjAQ8lLDesc/K62Sxli6lcmXFA==, tarball: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/f8d299601baf63110f99ff73e4ca292b3bd36496}
+  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/38e20218553a7acbe69df8baad8e11f563a46223:
+    resolution: {gitHosted: true, integrity: sha512-AG8jEPVqxRrmSc76sjmRBOG6BBAKf42E+q8hsSOXQtDZZrrfIJVlNr1Qh6ZVDena2/VN+9pPf9LRaBObOd9ACw==, tarball: https://codeload.github.com/johnsoncodehk/monogram/tar.gz/38e20218553a7acbe69df8baad8e11f563a46223}
     version: 0.1.0
 
   ms@2.1.3:
@@ -2463,7 +2463,7 @@ snapshots:
     dependencies:
       brace-expansion: 2.1.2
 
-  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/f8d299601baf63110f99ff73e4ca292b3bd36496: {}
+  monogram@https://codeload.github.com/johnsoncodehk/monogram/tar.gz/38e20218553a7acbe69df8baad8e11f563a46223: {}
 
   ms@2.1.3: {}
 

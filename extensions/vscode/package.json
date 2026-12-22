@@ -560,7 +560,7 @@
 		"@types/vscode": "1.88.0",
 		"@volar/vscode": "workspace:*",
 		"@vue/language-server": "workspace:*",
-		"monogram": "github:johnsoncodehk/monogram#f8d299601baf63110f99ff73e4ca292b3bd36496",
+		"monogram": "github:johnsoncodehk/monogram#38e20218553a7acbe69df8baad8e11f563a46223",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"vscode-ext-gen": "latest",
