@@ -60,9 +60,12 @@ export function* generateComponent(
 	const slotsType = getSlotsType(options);
 	if (slotsType) {
 		// a Vapor component takes the type of its slots, a VDOM component Vue's `SlotsType` of it
+		const publicSlotsType = getVdomSetupSlotsType(options);
 		const type = isVapor
 			? getVaporSlotsType(options, slotsType)
-			: `import('${options.vueCompilerOptions.lib}').SlotsType<${slotsType}>`;
+			: `import('${options.vueCompilerOptions.lib}').SlotsType<${
+				publicSlotsType ? `Partial<${publicSlotsType}>` : slotsType
+			}>`;
 		yield `slots: ${asType(type, options.scriptLang)},${newLine}`;
 	}
 	for (const option of options.slots.componentOptions) {
@@ -70,6 +73,23 @@ export function* generateComponent(
 		yield `,${newLine}`;
 	}
 	yield `})`;
+}
+
+// The native component's setup context must accept an empty slot map for its instance to be assignable to
+// ComponentPublicInstance. The export restores the declared required keys and normalizes non-VNode return types.
+export function getVdomSetupSlotsType(options: ScriptCodegenOptions) {
+	if (!options.scriptSetupRanges?.defineSlots || isVaporComponent(options)) {
+		return;
+	}
+	const type = getSlotsType(options);
+	if (!type) {
+		return;
+	}
+	const slots = `(${type})`;
+	const vnode = `import('${options.vueCompilerOptions.lib}').VNode[]`;
+	return `{ [K in keyof ${slots}]: ${slots}[K] extends ((...args: any) => ${vnode}) | undefined`
+		+ ` ? ${slots}[K] : ${slots}[K] extends ((...args: infer A) => any) | undefined`
+		+ ` ? (...args: A) => ${vnode} : ${slots}[K] }`;
 }
 
 // Vue types a Vapor slot as returning a block, which the slots of `defineSlots` need not return (`(): unknown`): a slots
