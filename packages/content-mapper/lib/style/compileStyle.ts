@@ -5,15 +5,23 @@ export function compileStyle(lang: string, style: string): Pick<IRStyle, 'bindin
 	return {
 		// the Vue compiler drops `//` lines in every style language
 		bindings: [...parseCssBindings(blankComments(style, true))],
-		classNames: [...parseCssClassNames(blankComments(style, lineCommentLangs.has(lang)))],
+		classNames: [...parseCssClassNames(blankComments(style, lineCommentLangs.has(lang)), indentedLangs.has(lang))],
 	};
 }
 
 const lineCommentLangs = new Set(['scss', 'sass', 'less', 'stylus', 'styl']);
+// a deeper line is a block without `{`; PostCSS reads that with SugarSS (`sss`)
+const indentedLangs = new Set(['sass', 'stylus', 'styl', 'sss', 'postcss', 'pcss']);
 
 const cssBindingRE = /\bv-bind\s*\(/g;
 const cssClassNameRE = /\.(?:[a-z_]|-[-a-z_])[-\w]*(?=[\s.,+~>:#)[{])/gi;
-const fragmentRE = /(?<={)[^{]*(?=(?<!\\);)/g;
+// what can hold any text: a string, an unquoted `url()`, an interpolation
+const cssOpaqueRE =
+	/(["'])(?:\\[^]?|(?!\1)[^\\\r\n])*\1?|(?<![\w\\-])url\((?!\s*["'])(?:\\[^]?|[^\\)])*\)?|[#@]\{[^{}]*\}/gi;
+const cssStatementRE = /((?:[^\\{};]+|\\[^]?)+)([{};]|$)/g;
+const indentedStatementRE = /((?:[^\\{};\n]+|\\[^]?)+)([{};\n]|$)/g;
+const atRuleRE = /^\s*@/;
+const selectorAtRuleRE = /^\s*@(?:at-root|custom-selector|extend|nest|scope)\b/i;
 
 function* parseCssBindings(css: string) {
 	for (const match of css.matchAll(cssBindingRE)) {
@@ -73,9 +81,21 @@ function lexBinding(content: string, start: number) {
 	return null;
 }
 
-function* parseCssClassNames(css: string) {
-	css = fillBlank(css, fragmentRE);
-	for (const match of css.matchAll(cssClassNameRE)) {
+/**
+ * A class selector stands in the prelude of a rule, the text before its `{`, and in an at-rule that takes a selector. It
+ * does not stand in a declaration or another statement, which end with `;` or with the block around them.
+ */
+function* parseCssClassNames(css: string, indented: boolean) {
+	const selectors = css
+		.replace(cssOpaqueRE, blank)
+		.replace(indented ? indentedStatementRE : cssStatementRE, (statement, text: string, end: string) => {
+			const hasSelector = atRuleRE.test(text)
+				? selectorAtRuleRE.test(text)
+				// the line may open a block
+				: end === '{' || indented && (end === '\n' || end === '');
+			return hasSelector ? statement : blank(statement);
+		});
+	for (const match of selectors.matchAll(cssClassNameRE)) {
 		yield { text: match[0], offset: match.index };
 	}
 }
@@ -149,11 +169,8 @@ function skipUrl(css: string, i: number) {
 	return i;
 }
 
-function fillBlank(css: string, ...patterns: RegExp[]) {
-	for (const pattern of patterns) {
-		css = css.replace(pattern, match => ' '.repeat(match.length));
-	}
-	return css;
+function blank(text: string) {
+	return ' '.repeat(text.length);
 }
 
 function trimQuotes(text: string, offset: number, trim = true) {

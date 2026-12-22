@@ -68,6 +68,25 @@ test('style class names include leading hyphens and keep their source offsets', 
 	);
 });
 
+test('style class names are those of the selectors', () => {
+	const classNames = (lang: string, css: string) =>
+		createSource('/App.vue', `<style module lang="${lang}">${css}</style>`).ir.styles[0]!.classNames
+			.map(c => c.text).join(' ');
+
+	// a declaration that ends with its block, a string, and the prelude of an at-rule
+	assert.strictEqual(classNames('css', `.a { .b { } background: url(./x.png) }`), '.a .b');
+	assert.strictEqual(classNames('css', `@import "./b.png .c"; .a[href=".png "] { content: ".d { " }`), '.a');
+	assert.strictEqual(classNames('css', `@layer base.sub { .a { } }`), '.a');
+	assert.strictEqual(classNames('css', `@scope (.a) to (.b) { .c { } }`), '.a .b .c');
+	assert.strictEqual(classNames('css', `.a\\{b, .c { color: red\n .d { } }`), '.c .d');
+	assert.strictEqual(classNames('scss', `.a { @include mix.btn { .b #{$c} .d { } } @extend .e }`), '.a .b .d .e');
+	assert.strictEqual(classNames('less', `.m(@a: 1; @b: 2) { } .@{n} .a { .b; .c { } }`), '.a .c');
+
+	// the end of a line opens a block
+	assert.strictEqual(classNames('sass', `.a,\n.b\n  background: url(./x.png)\n  &.c\n    margin: 0\n`), '.a .b .c');
+	assert.strictEqual(classNames('stylus', `.a\n.b\n  background url(./x.png)\n  .c { width: d.e ; }\n`), '.a .b .c');
+});
+
 test('style class names read comments as the style language does', () => {
 	const classNames = (lang: string, css: string) =>
 		createSource('/App.vue', `<style module lang="${lang}">${css}</style>`).ir.styles[0]!.classNames.map(c => c.text);
