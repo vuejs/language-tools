@@ -1,6 +1,6 @@
 /// <reference types="@volar/typescript" />
 
-import { forEachEmbeddedCode, type LanguagePlugin } from '@volar/language-core';
+import { forEachEmbeddedCode, type LanguagePlugin, resolveFileLanguageId } from '@volar/language-core';
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript';
 import * as LanguageCore from '../index';
@@ -89,15 +89,7 @@ function createLanguagePlugin<T>(
 	asFileName: (scriptId: T) => string,
 ): LanguagePlugin<T, VueVirtualCode> {
 	return {
-		getLanguageId(scriptId) {
-			const fileName = asFileName(scriptId);
-			for (const plugin of plugins) {
-				const languageId = plugin.getLanguageId?.(fileName);
-				if (languageId) {
-					return languageId;
-				}
-			}
-		},
+		languages: getLanguages(vueCompilerOptions, plugins),
 		createVirtualCode(scriptId, languageId, snapshot, _ctx, old) {
 			const fileName = asFileName(scriptId);
 			if (plugins.some(plugin => plugin.isValidFile?.(fileName, languageId))) {
@@ -126,6 +118,22 @@ function createLanguagePlugin<T>(
 			},
 		},
 	};
+}
+
+// `isValidFile` of a plugin can take these too
+const tsExtensions = ['.ts', '.mts', '.cts', '.tsx', '.js', '.mjs', '.cjs', '.jsx', '.json'];
+
+function getLanguages(options: VueCompilerOptions, plugins: VueLanguagePluginReturn[]) {
+	// without an extension in the options, only an editor says that a document is one of these
+	const languages: Record<string, string[]> = { vue: [], markdown: [], html: [] };
+	for (const extension of new Set([...getAllExtensions(options), ...tsExtensions])) {
+		const languageId = plugins.map(plugin => plugin.getLanguageId?.(`file${extension}`)).find(id => id)
+			?? resolveFileLanguageId(extension);
+		if (languageId) {
+			(languages[languageId] ??= []).push(extension);
+		}
+	}
+	return languages;
 }
 
 export function getAllExtensions(options: VueCompilerOptions) {

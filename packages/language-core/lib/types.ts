@@ -137,7 +137,13 @@ export interface VueLanguagePluginReturn {
 	name?: string;
 	order?: number;
 	requiredCompilerOptions?: string[];
+	/**
+	 * The language ID of the files with an extension. It is called once for each extension of the options and of TypeScript,
+	 * with the name `file` and that extension. The first plugin that returns an ID decides; to tell files with the same
+	 * extension apart, use `isValidFile`.
+	 */
 	getLanguageId?(fileName: string): string | undefined;
+	/** Whether the file is compiled as an SFC. It is called with the real file name. */
 	isValidFile?(fileName: string, languageId: string): boolean;
 	parseSFC?(fileName: string, content: string): SFCParseResult | undefined;
 	parseSFC2?(fileName: string, languageId: string, content: string): SFCParseResult | undefined;

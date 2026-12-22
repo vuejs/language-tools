@@ -210,9 +210,6 @@ export function startServer(ts: typeof import('typescript')) {
 				: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
 			const getScript = createScriptReader<URI>(
 				[
-					{
-						getLanguageId: uri => server.documents.get(uri)?.languageId,
-					},
 					createVueLanguagePlugin(
 						ts,
 						commonLine.options,

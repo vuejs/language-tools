@@ -1,4 +1,4 @@
-import { createLanguageServiceHost, resolveFileLanguageId, type TypeScriptProjectHost } from '@volar/typescript';
+import { createLanguageServiceHost, type TypeScriptProjectHost } from '@volar/typescript';
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import { getComponentMeta } from './componentMeta';
@@ -94,14 +94,7 @@ export function createCheckerBase(
 		);
 		const scripts = new core.FileMap<core.SourceScript<string>>(ts.sys.useCaseSensitiveFileNames);
 		const getScript = core.createScriptReader<string>(
-			[
-				vueLanguagePlugin,
-				{
-					getLanguageId(fileName) {
-						return resolveFileLanguageId(fileName);
-					},
-				},
-			],
+			[vueLanguagePlugin],
 			fileName => {
 				if (!scriptSnapshots.has(fileName)) {
 					const fileText = ts.sys.readFile(fileName);
