@@ -165,22 +165,21 @@ function useCodegen(
 
 	const getComponentName = computed(() => {
 		let name: string;
+		const { defineOptions } = getScriptSetupRanges() ?? {};
 		const componentOptions = getScriptRanges()?.exportDefault?.options;
-		if (ir.script && componentOptions?.name) {
+		// Vue spreads the options of `defineOptions` after those of `<script>`
+		if (ir.scriptSetup && defineOptions?.name) {
+			name = defineOptions.name;
+		}
+		else if (ir.script && componentOptions?.name) {
 			name = ir.script.content.slice(
 				componentOptions.name.start + 1,
 				componentOptions.name.end - 1,
 			);
 		}
 		else {
-			const { defineOptions } = getScriptSetupRanges() ?? {};
-			if (ir.scriptSetup && defineOptions?.name) {
-				name = defineOptions.name;
-			}
-			else {
-				const baseName = path.basename(fileName);
-				name = baseName.slice(0, baseName.lastIndexOf('.'));
-			}
+			const baseName = path.basename(fileName);
+			name = baseName.slice(0, baseName.lastIndexOf('.'));
 		}
 		return capitalize(camelize(name));
 	});
