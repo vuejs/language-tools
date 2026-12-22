@@ -297,7 +297,8 @@ function* generateGlobalTypesReference(
 	fileName: string,
 ): Generator<Code> {
 	let typesPath: string;
-	if (path.isAbsolute(typesRoot)) {
+	// a document that is not on disk has no path to the types: in tsserver it is `^/untitled/ts-nul-authority/Untitled-1`
+	if (path.isAbsolute(typesRoot) && path.isAbsolute(fileName)) {
 		let relativePath = path.relative(path.dirname(fileName), typesRoot);
 		if (
 			relativePath !== typesRoot
