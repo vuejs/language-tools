@@ -661,7 +661,8 @@ function* generateModels(
 		}
 
 		propCodes.push(generateModelProp(options, scriptSetup, defineModel, propName, modelType));
-		emitCodes.push(generateModelEmit(defineModel, propName, modelType));
+		const emitType = defineModel.emitType ? getRangeText(scriptSetup, defineModel.emitType) : modelType;
+		emitCodes.push(generateModelEmit(defineModel, propName, emitType));
 	}
 
 	if (defaultCodes.length) {
@@ -733,10 +734,10 @@ function* generateModelProp(
 function* generateModelEmit(
 	defineModel: ScriptSetupRanges['defineModel'][number],
 	propName: string,
-	modelType: string,
+	emitType: string,
 ): Generator<Code> {
 	yield `'update:${propName}': [value: `;
-	yield modelType;
+	yield emitType;
 	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
 		yield ` | undefined`;
 	}
