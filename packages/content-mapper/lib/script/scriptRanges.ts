@@ -12,6 +12,8 @@ export function parseScriptRanges(
 ) {
 	let exportDefault:
 		| TextRange & {
+			/** The keywords `export default`. */
+			keywords: { start: number; end: number };
 			expression: TextRange<ts.Expression>;
 			isObjectLiteral: boolean;
 			options?: {
@@ -44,8 +46,10 @@ export function parseScriptRanges(
 
 	sourceFile.forEachChild(child => {
 		if (ts.isExportAssignment(child)) {
+			const statement = getStartEnd(child, sourceFile);
 			exportDefault = {
-				...getStartEnd(child, sourceFile),
+				...statement,
+				keywords: { start: statement.start, end: child.expression.pos },
 				expression: getStartEnd(child.expression, sourceFile),
 				isObjectLiteral: ts.isObjectLiteralExpression(child.expression),
 				options: parseOptionsFromExtression(ts, child.expression, sourceFile),

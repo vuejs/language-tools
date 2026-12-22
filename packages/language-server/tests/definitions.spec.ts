@@ -91,6 +91,63 @@ test('Vue to vue: module specifier', async () => {
 	);
 });
 
+test('a component with a default export of its own leads to it', async () => {
+	const define = `import { defineComponent } from 'vue';\n`;
+	const options = `{ props: { foo: String } }`;
+	const root = `<template><div /></template>`;
+	const slot = `<template><div><slot :foo="1" /></div></template>`;
+	const setup = `<script setup lang="ts">\nconst a = 1;\n</script>\n${root}`;
+	// `[…]` is where the name of the component leads
+	const components = [
+		`<script lang="ts">\n/** The component. */\n[export default] ${options};\n</script>\n${root}`,
+		`<script lang="ts">\n[export default] ${options}\n</script>\n${slot}`,
+		`<script lang="ts">\n${define}[export default] defineComponent(${options});\n</script>\n${root}`,
+		`<script lang="ts">\n${define}[export default] defineComponent(${options});\n</script>\n${slot}`,
+		// a component that reads its own slots
+		`<script lang="ts">\n${define}[export default] defineComponent({ mounted() { this.$slots.a; } });\n</script>\n${slot}`,
+		`<script lang="ts">\nimport type { Component } from 'vue';\n[export default] ${options} as Component;\n</script>\n${root}`,
+		`<script lang="ts">\n${define}const Foo = defineComponent(${options});\n[export default] Foo;\n</script>\n${root}`,
+		// nothing is generated in these statements
+		`<script lang="ts">\n${define}[export default defineComponent(${options})]\n</script>`,
+		`<script lang="ts">\n${define}[export default defineComponent(${options});]\nconst after = 1;\n</script>`,
+		`<script lang="ts">\nexport default class [Foo] { $props!: { foo?: string }; }\n</script>\n${root}`,
+		`<script lang="ts">\n${define}const [foo] = defineComponent(${options});\nexport { foo as default };\n</script>\n${root}`,
+		`<script lang="ts">\n[export default] ${options};\n</script>\n${setup}`,
+		`<script lang="ts">\n[export default] {};\n</script>\n${
+			setup.replace('<script setup', '<script setup generic="T"')
+		}`,
+		`<script>\n[export default] ${options};\n</script>\n${root}`,
+		`<script>\n${define}[export default] defineComponent(${options})\n</script>\n${slot}`,
+		`<script>\n[export default] ${options}\n</script>\n${setup.replace(' lang="ts"', '')}`,
+	];
+	for (const component of components) {
+		const [before, target, after] = component.split(/[[\]]/) as [string, string, string];
+		const child = await prepareDocument('tsconfigProject/foo.vue', 'vue', before + target + after);
+		const [start, end] = [before.length, before.length + target.length].map(offset => {
+			const { line, character } = child.positionAt(offset);
+			return `${line}:${character}`;
+		});
+		const expected = [`tsconfigProject/foo.vue:${start}-${end}`];
+		const parent = (name: string, tag: string) =>
+			`<script setup lang="ts">\nimport ${name} from './foo.vue';\n</script>\n<template><${tag} /></template>`;
+		assert.deepStrictEqual(
+			await requestDefinition('tsconfigProject/fixture1.ts', 'typescript', `import F|oo from './foo.vue';`),
+			expected,
+			component,
+		);
+		assert.deepStrictEqual(
+			await requestDefinition('tsconfigProject/fixture.vue', 'vue', parent('F|oo', 'Foo')),
+			expected,
+			component,
+		);
+		assert.deepStrictEqual(
+			await requestDefinition('tsconfigProject/fixture.vue', 'vue', parent('Foo', 'F|oo')),
+			expected,
+			component,
+		);
+	}
+});
+
 test('global component tags lead to the file declaring the component', async () => {
 	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalChild', 1), ['Child.vue 0:0-0:0']);
 	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalTsChild', 1), [

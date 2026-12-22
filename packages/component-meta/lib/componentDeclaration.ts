@@ -1,4 +1,4 @@
-import type { Expression, Node, ObjectLiteralExpression } from 'typescript/ast' with {
+import type { Expression, Node, ObjectLiteralExpression, SourceFile } from 'typescript/ast' with {
 	'resolution-mode': 'import',
 };
 import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
@@ -84,8 +84,9 @@ export function getComponentOptions(ts: TypeScript, declaration: Node): ObjectLi
  * - `(__VLS_handle.component)`, a cast to a type over `(typeof __VLS_parts)[0]` where `__VLS_parts` is
  *   `__VLS_handle.parts`, or `null!`, cast to a type, of a generic component: the component is declared in the scope of
  *   the generated code, from the script setup of the user;
- * - a cast to such a type where `__VLS_parts` is `__VLS_handle.partsOf(<component>)`, `__VLS_handle.componentOf(<component>)`,
- *   or the exported expression of the user as it is.
+ * - a cast to such a type where `__VLS_parts` is `__VLS_handle.scope.partsOf(<component>)`, `(__VLS_handle.component)`
+ *   where a statement `__VLS_handle.component = <component>` is before it, with the component in a call of
+ *   `__VLS_handle.scope.componentOf` or not, or the exported expression of the user as it is.
  */
 function resolveVueFileOptions(ts: TypeScript, node: Node): Node[] {
 	const sourceFile = node.getSourceFile();
@@ -93,12 +94,32 @@ function resolveVueFileOptions(ts: TypeScript, node: Node): Node[] {
 	const expression = skipOuterExpressions(ts, node);
 	const component = parts
 		? ts.isCallExpression(parts) ? parts.arguments[0] : undefined
-		: isHandleMember(ts, expression, 'component') || expression.kind === ts.SyntaxKind.NullKeyword
+		: isHandleMember(ts, expression, 'component')
+		? findHandleComponent(ts, sourceFile)
+		: expression.kind === ts.SyntaxKind.NullKeyword
 		? undefined
-		: ts.isCallExpression(expression) && isHandleMember(ts, expression.expression, 'componentOf')
-		? expression.arguments[0]
 		: expression;
 	return component ? [component] : findOptionsDeclarations(ts, sourceFile);
+}
+
+/** The component that the statement `__VLS_handle.component = <component>` has. */
+function findHandleComponent(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
+	for (const statement of sourceFile.statements) {
+		if (
+			ts.isExpressionStatement(statement) && ts.isBinaryExpression(statement.expression)
+			&& isHandleMember(ts, statement.expression.left, 'component')
+		) {
+			const component = skipOuterExpressions(ts, statement.expression.right);
+			return ts.isCallExpression(component) && isScopeMember(ts, component.expression, 'componentOf')
+				? component.arguments[0]
+				: component;
+		}
+	}
+}
+
+function isScopeMember(ts: TypeScript, node: Node, name: string) {
+	return ts.isPropertyAccessExpression(node) && node.name.text === name
+		&& isHandleMember(ts, node.expression, 'scope');
 }
 
 function isHandleMember(ts: TypeScript, node: Node, name: string) {

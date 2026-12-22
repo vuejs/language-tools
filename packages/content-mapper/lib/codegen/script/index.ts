@@ -145,7 +145,11 @@ export function getImportedSelfType(fileName: string, exports: readonly Componen
 }
 
 function getImportedMemberType(fileName: string, member: string) {
-	return `typeof import(${JSON.stringify(`./${path.basename(fileName)}`)}).${member}`;
+	return `typeof ${getSelfImport(fileName)}.${member}`;
+}
+
+function getSelfImport(fileName: string) {
+	return `import(${JSON.stringify(`./${path.basename(fileName)}`)})`;
 }
 
 function* generateNavigableExport(ir: IR, code: string): Generator<TsCode> {
@@ -158,6 +162,42 @@ function* generateNavigableExport(ir: IR, code: string): Generator<TsCode> {
 	yield boundary.end();
 	yield ignore.end();
 	yield newLine;
+}
+
+/**
+ * The default export of a `<script>` whose own statement is not in the generated code as the user wrote it: it exports
+ * `expression`, generated code that is not checked. TypeScript leads to a default export, which has no name, only where
+ * one mapping holds the whole statement, so that no code of the user is in it. It leads to `export default` in the
+ * block, and what TypeScript reports on the statement is there too.
+ *
+ * What refers to the component is asked and found at the `default` of an import of the file, which is another mapping of
+ * the keyword of the user: at the statement, the place is the `export` of it.
+ */
+function* generateDefaultExport(
+	{ fileName, scriptLang }: ScriptCodegenOptions,
+	script: IRScript,
+	{ keywords }: NonNullable<ScriptRanges['exportDefault']>,
+	expression: string,
+): Generator<TsCode> {
+	const references = SpanMapFeature.References | SpanMapFeature.DocumentHighlights;
+	const statement = yield* Boundary.start(script, keywords.start, keywords.end, {
+		features: SpanMapFeature.Hover | navigationFeatures & ~(references | SpanMapFeature.Rename),
+	});
+	yield `export default `;
+	const ignore = yield* Boundary.start(script, 0, 0, synthesizedIgnore);
+	yield expression;
+	yield ignore.end();
+	yield `;`;
+	yield statement.end();
+	yield newLine;
+	yield `(${asType(`typeof ${getSelfImport(fileName)}`, scriptLang)}).`;
+	yield {
+		source: script,
+		start: keywords.end - 'default'.length,
+		end: keywords.end,
+		data: { features: references | SpanMapFeature.Hover },
+	};
+	yield endOfLine;
 }
 
 function generate(options: ScriptCodegenOptions) {
@@ -401,11 +441,10 @@ function* generateWorker(
 	else if (script && scriptRanges) {
 		const { exportDefault } = scriptRanges;
 		if (exportDefault) {
-			// The exported expression stays in the default export of the user, which TypeScript checks as written, in its
-			// place among the statements of the block. The scope of the generated code is a statement before it, and
-			// reads the component as another file does, through an import of the file: the expression reads the slots of
-			// the template through what the scope gives, so that it is in no initializer that the scope is in, and the
-			// type of neither depends on which of them TypeScript is asked for first.
+			// The exported expression stays in its place among the statements of the block. The scope of the generated code
+			// is a statement before it, and reads the component as another file does, through an import of the file: the
+			// expression reads the slots of the template through what the scope gives, so that it is in no initializer that
+			// the scope is in, and the type of neither depends on which of them TypeScript is asked for first.
 			const imported = asType(getImportedMemberType(fileName, `default`), scriptLang);
 			namedExportExpression = viaParts ? exportExpression : imported;
 			// The component as the template reads it: the default export, or where that has other slots than the
@@ -422,7 +461,11 @@ function* generateWorker(
 					// which may `await`
 					const assets = getAssetsOptions(options);
 					const parameters = [...internal ? [names.internal] : [], ...assets.map(({ name }) => name)];
-					yield `const ${names.handle} = ((${parameters.join(`, `)}) => {${newLine}`;
+					// The names of the scope and of the component (`generateScriptWithExport`) are properties of one function,
+					// each of which TypeScript resolves by itself, as it does variables.
+					// On a line of its own: the end of the code before it is a place of the user, which is not at a keyword then.
+					yield `${newLine}function ${names.handle}() {}${newLine}`;
+					yield `${handleScope} = ((${parameters.join(`, `)}) => {${newLine}`;
 					if (!internal) {
 						yield `const ${names.export} = ${self}${endOfLine}`;
 					}
@@ -669,6 +712,9 @@ function getExportedType(component: string, link: string | undefined, slots: str
 	].join(` & `);
 }
 
+/** The scope of the generated code of a component whose default export is a statement of the user in `<script>` alone. */
+const handleScope = `${names.handle}.scope`;
+
 /** The name of the function of the result that gives the member `name` of it for a component that is passed to it. */
 function getResultFunction(name: string) {
 	return `${name}Of`;
@@ -695,7 +741,8 @@ function getTemplateCopy(exportDefault: NonNullable<ScriptRanges['exportDefault'
  * The code of `<script>` with a default export, and at the place of its default export the code that `generateScope`
  * gives for the exported expression and, for a component with an `expose` option, the copy of it that the template
  * reads: the scope of the generated code, which the expression is an argument of. The default export follows it, and
- * exports `exportExpression`.
+ * exports `exportExpression`. Where the user has a type assertion on the options, it stays on what is exported, and the
+ * scope takes the options without it.
  */
 function* generateScriptAroundExport(
 	script: IRScript,
@@ -712,7 +759,12 @@ function* generateScriptAroundExport(
 		? vueCompilerOptions.optionsWrapper
 		: [``, ``];
 
-	const exported = blockRewrite.cut(expression.node, {
+	const retyped = !!componentOptions?.retyped;
+	if (!retyped && wrapLeft) {
+		blockRewrite.insertBefore(expression.start, wrapLeft);
+		blockRewrite.insertAfter(expression.end, wrapRight!);
+	}
+	const exported = blockRewrite.cut(retyped ? expression.node : exportDefault.expression.node, {
 		data: { features: scriptBlockFeatures },
 		placeholder: exportExpression,
 	});
@@ -722,24 +774,36 @@ function* generateScriptAroundExport(
 		yield* blockRewrite.render(0, exportDefault.start);
 	}
 	yield* generateScope(
-		[wrapLeft!, ...blockRewrite.renderSlice(exported), wrapRight!],
+		retyped
+			? [wrapLeft!, ...blockRewrite.renderSlice(exported), wrapRight!]
+			: blockRewrite.renderSlice(exported),
 		componentOptions?.expose
 			? [wrapLeft!, ...generateInternalOptions(options, script, expression, componentOptions.expose), wrapRight!]
 			: undefined,
 	);
-	yield* blockRewrite.render(exportDefault.start, exportDefault.end, true, false);
-	yield endOfLine;
+	if (retyped) {
+		yield* blockRewrite.render(exportDefault.start, exportDefault.end, true, false);
+		yield endOfLine;
+	}
+	else {
+		yield* blockRewrite.render(exportDefault.start, exportDefault.keywords.start, true, false);
+		yield* generateDefaultExport(options, script, exportDefault, exportExpression);
+	}
 	if (exportDefault.end < script.content.length) {
 		yield* blockRewrite.render(exportDefault.end, script.content.length);
 	}
 }
 
 /**
- * The code of `<script>` with a default export that stays the export of the component, and before it the code that
- * `generateScope` gives: the scope of the generated code, which takes the copy of the exported expression that the
- * template reads where it reads one (`getTemplateCopy`). The exported expression is passed to the function that the
- * scope gives for it, where it gives one (a component with a link): in its place, or with `partsExpression` in a
- * statement before the export, which then exports `partsExpression`.
+ * The code of `<script>` with a default export, and before the export the code that `generateScope` gives: the scope of
+ * the generated code, which takes the copy of the exported expression that the template reads where it reads one
+ * (`getTemplateCopy`).
+ *
+ * A statement of the user with no generated code in it stays as it is. Of any other, the exported expression is the value
+ * of a statement of its own in the same place: passed to the function that the scope gives for it, where it gives one
+ * (a component with a link, or with `partsExpression`), and the default export after it exports that value, or
+ * `partsExpression` (`generateDefaultExport`). It has a type assertion of the user again, as a declaration file
+ * writes its type as it is in the export.
  */
 function* generateScriptWithExport(
 	script: IRScript,
@@ -750,7 +814,8 @@ function* generateScriptWithExport(
 	generateScope: (internal: TsCode[] | undefined) => Iterable<TsCode>,
 ): Generator<TsCode> {
 	const { vueCompilerOptions } = options;
-	const componentOptions = exportDefault.options;
+	const { content } = script;
+	const { keywords, options: componentOptions } = exportDefault;
 	const { expression, isObjectLiteral } = componentOptions ?? exportDefault;
 	const [wrapLeft, wrapRight] = isObjectLiteral && vueCompilerOptions.optionsWrapper.length === 2
 		? vueCompilerOptions.optionsWrapper
@@ -759,7 +824,7 @@ function* generateScriptWithExport(
 	// The slots are those of the template, which the options read through what the scope gives.
 	const optionsSlots = getOptionsSlots(options);
 	if (optionsSlots && !optionsSlots.ownCodeReads) {
-		const type = `import('${vueCompilerOptions.lib}').SlotsType<typeof ${names.handle}.slots>`;
+		const type = `import('${vueCompilerOptions.lib}').SlotsType<typeof ${handleScope}.slots>`;
 		blockRewrite.insertAfter(
 			optionsSlots.componentOptions.args.start + 1,
 			`${newLine}slots: ${asType(type, options.scriptLang)},`,
@@ -770,15 +835,23 @@ function* generateScriptWithExport(
 	const internal = copy
 		? [wrapLeft!, ...generateInternalOptions(options, script, expression, copy.expose), wrapRight!]
 		: undefined;
-	const parts = partsExpression !== undefined
-		? blockRewrite.cut(expression.node, { data: { features: scriptBlockFeatures }, placeholder: partsExpression })
-		: undefined;
-	if (!parts) {
-		const call = getLinkMembers(options).length
-			? [`${names.handle}.${getResultFunction(`component`)}(`, `)`]
-			: [``, ``];
-		blockRewrite.insertBefore(expression.start, call[0] + wrapLeft);
-		blockRewrite.insertAfter(expression.end, wrapRight + call[1]);
+	const insertCall = (range: TextRange, name: string) => {
+		blockRewrite.insertBefore(range.start, `${handleScope}.${getResultFunction(name)}(`);
+		blockRewrite.insertAfter(range.end, `)`);
+	};
+	if (exportDefault.expression.start >= exportDefault.expression.end) {
+		// the user has not written it yet, which TypeScript reports on the statement as it is
+	}
+	else if (partsExpression !== undefined) {
+		insertCall(exportDefault.expression, `parts`);
+	}
+	else if (getLinkMembers(options).length) {
+		insertCall(expression, `component`);
+	}
+	if (wrapLeft) {
+		// inside the call: of two edits at one place, the later one is nearer to the text
+		blockRewrite.insertBefore(expression.start, wrapLeft);
+		blockRewrite.insertAfter(expression.end, wrapRight!);
 	}
 
 	yield* generateBlockAnchor(options.ir, script);
@@ -786,16 +859,38 @@ function* generateScriptWithExport(
 		yield* blockRewrite.render(0, exportDefault.start);
 	}
 	yield* generateScope(internal);
-	if (parts) {
-		yield `const ${names.parts} = ${names.handle}.${getResultFunction(`parts`)}(${wrapLeft}`;
-		yield* blockRewrite.renderSlice(parts);
-		yield `${wrapRight})${endOfLine}`;
+	if (blockRewrite.render(keywords.start, exportDefault.end, false, false).every(isSourceText)) {
+		yield* blockRewrite.render(exportDefault.start, content.length);
+		// no `;` after the code of the user, which would be the end of its statement
+		yield `void 0${endOfLine}`;
+		return;
 	}
-	yield* blockRewrite.render(exportDefault.start, exportDefault.end, true, false);
+	const component = `${names.handle}.component`;
+	blockRewrite.replace(
+		keywords.start,
+		keywords.end,
+		partsExpression !== undefined ? `const ${names.parts} =` : `${component} =`,
+	);
+	yield* blockRewrite.render(keywords.start, exportDefault.end, true, false);
 	yield endOfLine;
-	if (exportDefault.end < script.content.length) {
-		yield* blockRewrite.render(exportDefault.end, script.content.length);
+	yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
+	const [before, after] = componentOptions?.retyped
+		? [content.slice(keywords.end, expression.start), content.slice(expression.end, exportDefault.expression.end)]
+		: [``, ``];
+	yield* generateDefaultExport(
+		options,
+		script,
+		exportDefault,
+		`${before}${partsExpression ?? `(${component})`}${after}`,
+	);
+	if (exportDefault.end < content.length) {
+		yield* blockRewrite.render(exportDefault.end, content.length);
 	}
+}
+
+/** Whether `code` is text of the user as it is. */
+function isSourceText(code: TsCode) {
+	return typeof code !== 'string' && !isSlice(code) && code.text === undefined;
 }
 
 /**

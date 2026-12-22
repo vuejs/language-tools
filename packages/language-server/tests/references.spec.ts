@@ -129,6 +129,32 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
+test('The `default` of the default export of a component', async () => {
+	const options = `export |default { props: { foo: String } };`;
+	for (
+		const component of [
+			`<script lang="ts">\n${options}\n</script>\n<template><div /></template>`,
+			`<script>\n${options}\n</script>\n<template><div /></template>`,
+			`<script lang="ts">\n${options}\n</script>\n<script setup lang="ts">\nconst a = 1;\n</script>`,
+		]
+	) {
+		await prepareDocument(
+			'tsconfigProject/foo.vue',
+			'vue',
+			`<script setup lang="ts">\nimport Fixture from './fixture.vue';\n</script>\n<template><Fixture /></template>`,
+		);
+		assert.deepStrictEqual(
+			await requestReferences('tsconfigProject/fixture.vue', 'vue', component),
+			[
+				'tsconfigProject/fixture.vue:1:7-1:14',
+				'tsconfigProject/foo.vue:1:7-1:14',
+				'tsconfigProject/foo.vue:3:11-3:18',
+			],
+			component,
+		);
+	}
+});
+
 async function requestReferences(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	assert.ok(offset >= 0);
