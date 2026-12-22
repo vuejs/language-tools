@@ -11,7 +11,7 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentLinks(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'scriptsetup_raw') {
 						return;
 					}

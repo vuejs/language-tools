@@ -13,7 +13,7 @@ export function create(
 		create(context) {
 			return {
 				async provideDocumentHighlights(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.script.id.scheme !== 'file' || info.code.id !== 'main') {
 						return;
 					}

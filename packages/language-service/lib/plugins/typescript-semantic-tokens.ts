@@ -38,7 +38,7 @@ export function create(
 		create(context) {
 			return {
 				async provideDocumentSemanticTokens(document, range, legend) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.script.id.scheme !== 'file' || info.code.id !== 'main') {
 						return;
 					}

@@ -24,7 +24,7 @@ export function create(): LanguageServicePlugin {
 			return [sfcDataProvider];
 		},
 		async getFormattingOptions(document, options, context) {
-			const info = resolveEmbeddedCode(context, document.uri);
+			const info = resolveEmbeddedCode(context, document);
 			if (info?.code.id !== 'root_tags') {
 				return {};
 			}
@@ -90,7 +90,7 @@ export function create(): LanguageServicePlugin {
 				},
 
 				async provideDiagnostics(document, token) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'root_tags') {
 						return [];
 					}
@@ -136,7 +136,7 @@ export function create(): LanguageServicePlugin {
 				},
 
 				provideDocumentSymbols(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'root_tags') {
 						return;
 					}

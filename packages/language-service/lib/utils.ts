@@ -1,27 +1,20 @@
-import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
+import type { EmbeddedDocument, LanguageServiceContext, SourceScript, TextDocument } from '@volar/language-service';
 import type { VueVirtualCode } from '@vue/language-core';
-import { URI } from 'vscode-uri';
+import type { URI } from 'vscode-uri';
+
+export interface VueEmbeddedDocument extends EmbeddedDocument {
+	script: Required<SourceScript<URI>>;
+	root: VueVirtualCode;
+}
 
 export function resolveEmbeddedCode(
 	context: LanguageServiceContext,
-	uriStr: string,
-) {
-	const uri = URI.parse(uriStr);
-	const decoded = context.decodeEmbeddedDocumentUri(uri);
-	if (!decoded) {
-		return;
-	}
-	const sourceScript = context.getScript(decoded[0]);
-	if (!sourceScript?.generated) {
-		return;
-	}
-	const code = sourceScript.generated.embeddedCodes.get(decoded[1]);
-	if (!code) {
-		return;
-	}
-	return {
-		script: sourceScript as Required<SourceScript<URI>>,
-		code,
-		root: sourceScript.generated.root as VueVirtualCode,
+	document: TextDocument | URI,
+): VueEmbeddedDocument | undefined {
+	const embedded = context.getEmbeddedDocument(document);
+	return embedded && {
+		...embedded,
+		script: embedded.script as Required<SourceScript<URI>>,
+		root: embedded.script.generated!.root as VueVirtualCode,
 	};
 }

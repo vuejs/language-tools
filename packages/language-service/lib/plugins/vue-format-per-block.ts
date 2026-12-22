@@ -26,7 +26,7 @@ export function create(): LanguageServicePlugin {
 				},
 			};
 			async function shouldSkip(document: TextDocument): Promise<boolean> {
-				const info = resolveEmbeddedCode(context, document.uri);
+				const info = resolveEmbeddedCode(context, document);
 				if (!info) {
 					return false;
 				}

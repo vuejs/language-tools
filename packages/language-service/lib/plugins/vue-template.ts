@@ -11,7 +11,6 @@ import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers
 import {
 	forEachElementNode,
 	forEachInterpolationNode,
-	getMapper,
 	hyphenateAttr,
 	hyphenateTag,
 	tsCodegen,
@@ -142,7 +141,7 @@ export function create(
 				const templateParser = html.getLanguageService({ useDefaultDataProvider: false });
 
 				htmlService.parseHTMLDocument = document => {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id === 'template') {
 						const templateAst = info.root.ir.template?.ast;
 						if (templateAst) {
@@ -175,7 +174,8 @@ export function create(
 				};
 				htmlService.format = (document, range, options) => {
 					let voidElements: string[] | undefined;
-					const info = resolveEmbeddedCode(context, document.uri);
+					// the document can be one that the HTML service made, with the same URI
+					const info = resolveEmbeddedCode(context, URI.parse(document.uri));
 					const codegen = info && tsCodegen.get(info.root.ir);
 					if (codegen) {
 						const componentNames = new Set([
@@ -217,7 +217,7 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}
@@ -274,9 +274,8 @@ export function create(
 							return;
 						}
 						const offset = document.offsetAt(position);
-						const map = getMapper(info.script, info.code);
 						let spliced = false;
-						for (const [sourceOffset] of map.toSourceLocation(offset)) {
+						for (const [sourceOffset] of info.map.toSourceLocation(offset)) {
 							const autoImport = await tsserver.getAutoImportSuggestions(
 								info.root.fileName,
 								sourceOffset,
@@ -364,25 +363,13 @@ export function create(
 					};
 
 					if (data?.__vue__autoImport || data?.__vue__componentAutoImport) {
-						const embeddedUri = URI.parse(data.__vue__embeddedDocumentUri);
-						const decoded = context.decodeEmbeddedDocumentUri(embeddedUri);
-						if (!decoded) {
-							return item;
-						}
-						const sourceScript = context.getScript(decoded[0]);
-						if (!sourceScript) {
+						const embedded = context.getEmbeddedDocument(URI.parse(data.__vue__embeddedDocumentUri));
+						if (!embedded) {
 							return item;
 						}
 						const details = await tsserver.resolveAutoImportCompletionEntry(data);
 						if (details) {
-							const virtualCode = sourceScript.generated!.embeddedCodes.get(decoded[1])!;
-							const sourceDocument = context.documents.get(
-								sourceScript.id,
-								sourceScript.languageId,
-								sourceScript.snapshot,
-							);
-							const embeddedDocument = context.documents.get(embeddedUri, virtualCode.languageId, virtualCode.snapshot);
-							const map = getMapper(sourceScript, virtualCode);
+							const { source: sourceDocument, document: embeddedDocument, map } = embedded;
 							item = transformCompletionItem(
 								item,
 								embeddedRange =>
@@ -417,7 +404,7 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}

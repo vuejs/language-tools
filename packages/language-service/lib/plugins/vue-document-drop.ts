@@ -22,7 +22,7 @@ export function create(
 					if (document.languageId !== 'html') {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}

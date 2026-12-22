@@ -12,7 +12,7 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 		create(context) {
 			return {
 				async provideInlayHints(document, range) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'main') {
 						return;
 					}

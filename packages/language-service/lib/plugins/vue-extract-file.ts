@@ -36,7 +36,7 @@ export function create(
 						return;
 					}
 
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}
@@ -69,7 +69,7 @@ export function create(
 					const { uri, range, newName } = codeAction.data as ActionData;
 					const [startOffset, endOffset]: [number, number] = range;
 
-					const info = resolveEmbeddedCode(context, uri);
+					const info = resolveEmbeddedCode(context, URI.parse(uri));
 					if (info?.code.id !== 'template') {
 						return codeAction;
 					}
@@ -92,8 +92,7 @@ export function create(
 					const scriptInitialIndent = await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')
 						?? false;
 
-					const document = context.documents.get(URI.parse(uri), info.code.languageId, info.code.snapshot);
-					const sfcDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
+					const { document, source: sfcDocument } = info;
 					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
 					const lastImportNode = getLastImportNode(ts, script.ast);
 

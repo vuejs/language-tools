@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin, TextDocument } from '@volar/language-service';
-import { getMapper, hyphenateAttr } from '@vue/language-core';
+import { hyphenateAttr } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { resolveEmbeddedCode } from '../utils';
 
@@ -18,7 +18,7 @@ export function create(
 		create(context) {
 			return {
 				async provideAutoInsertSnippet(document, selection, change) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (!info?.code.id.startsWith('script_')) {
 						return;
 					}
@@ -36,7 +36,7 @@ export function create(
 
 					const { ir } = info.root;
 					const scriptBlocks = [ir.script, ir.scriptSetup].filter(block => !!block);
-					const map = getMapper(info.script, info.code);
+					const { map } = info;
 
 					if (!scriptBlocks.length) {
 						return;

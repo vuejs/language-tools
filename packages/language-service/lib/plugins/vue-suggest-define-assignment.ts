@@ -1,5 +1,5 @@
 import type { CompletionItem, CompletionItemKind, LanguageServicePlugin } from '@volar/language-service';
-import { getMapper, type TextRange, tsCodegen } from '@vue/language-core';
+import { type TextRange, tsCodegen } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
 export function create(ts: typeof import('typescript')): LanguageServicePlugin {
@@ -12,7 +12,7 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 			return {
 				isAdditionalCompletion: true,
 				async provideCompletionItems(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (!info?.code.id.startsWith('script_')) {
 						return;
 					}
@@ -29,7 +29,7 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 						return;
 					}
 
-					const map = getMapper(info.script, info.code);
+					const { map } = info;
 
 					let sourceOffset: number | undefined;
 					for (const [offset] of map.toSourceLocation(document.offsetAt(position))) {
