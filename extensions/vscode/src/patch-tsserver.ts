@@ -12,17 +12,19 @@ try {
 		const resolvedEntry = fs.realpathSync(entry);
 		const typescriptPath = path.join(path.dirname(resolvedEntry), 'typescript.js');
 		registerModuleTransform(typescriptPath, content => {
+			// a project has the `.vue` files that its `include` matches, but `.vue` is not in the lists of the extensions
+			// of TypeScript and JavaScript: those are what an import can leave out or write as another one
 			content = content.replace(
-				/supportedTSExtensions = .*(?=;)/,
-				(s: string) => s + `.concat([".vue"])`,
+				/function getSupportedExtensions\(/,
+				(s: string) =>
+					`function getSupportedExtensions(options, extraFileExtensions) {
+						return [..._getSupportedExtensions(options, extraFileExtensions), [".vue"]];
+					}\n` + s.replace('getSupportedExtensions', '_getSupportedExtensions'),
 			);
+			// `.vue` files do not count for the 20 MB of files other than TypeScript above which a project gets no language service
 			content = content.replace(
-				/supportedJSExtensions = .*(?=;)/,
-				(s: string) => s + `.concat([".vue"])`,
-			);
-			content = content.replace(
-				/allSupportedExtensions = .*(?=;)/,
-				(s: string) => s + `.concat([".vue"])`,
+				/getFilenameForExceededTotalSizeLimitForNonTsFiles\(name, options, fileNames, propertyReader\) \{/,
+				(s: string) => s + `fileNames = fileNames.filter(file => !propertyReader.getFileName(file).endsWith(".vue"));`,
 			);
 			content = content.replace(
 				/function changeExtension\(/,
