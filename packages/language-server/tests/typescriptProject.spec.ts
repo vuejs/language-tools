@@ -601,13 +601,57 @@ test('a type that wins a name of two `export *` over a value takes the value fro
 	}
 });
 
+test('an export that leads to nothing is not in the auto-import values', async () => {
+	const folder = await createComparedProjectFolder({
+		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
+		'existing.ts': 'export const existing = 1;\n',
+		'exports.ts': [
+			`export { fromMissing } from 'does-not-exist';`,
+			`export * from 'does-not-exist';`,
+			`import imported from 'does-not-exist';`,
+			'export { imported };',
+			`export { existing as renamed, notThere } from './existing';`,
+		].join('\n'),
+		'chain.ts': `export { fromMissing, renamed } from './exports';\n`,
+	});
+	try {
+		assert.deepStrictEqual(await folder.getValues('start'), [
+			'existing existing.ts existing variable',
+			'renamed chain.ts renamed variable',
+			'renamed exports.ts renamed variable',
+		]);
+		assert.deepStrictEqual(await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'fromMissing'), []);
+		assert.strictEqual((await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'renamed'))?.length, 2);
+	}
+	finally {
+		folder.dispose();
+	}
+});
+
+test('an export of a JavaScript package without types is in the auto-import values', async () => {
+	const folder = await createComparedProjectFolder({ 'tsconfig.json': JSON.stringify({ include: ['*.ts'] }) });
+	try {
+		fs.mkdirSync(path.join(folder.dir, 'node_modules/untyped'), { recursive: true });
+		await folder.write({
+			'node_modules/untyped/package.json': JSON.stringify({ name: 'untyped', main: 'index.js' }),
+			'node_modules/untyped/index.js': 'exports.v = 1;\n',
+			'exports.ts': `export { v } from 'untyped';\n`,
+			'chain.ts': `export { v } from './exports';\n`,
+		});
+		assert.deepStrictEqual(await folder.getValues('start'), ['v chain.ts v variable', 'v exports.ts v variable']);
+	}
+	finally {
+		folder.dispose();
+	}
+});
+
 test('a re-export resolved by a new file that is not a module shows in the auto-import values', async () => {
 	const folder = await createComparedProjectFolder({
 		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
 		'chain.ts': `export { v } from 'virtual-pkg';\n`,
 	});
 	try {
-		assert.deepStrictEqual(await folder.getValues('start'), ['v chain.ts v variable']);
+		assert.deepStrictEqual(await folder.getValues('start'), []);
 		// as when packages are installed, which only TypeScript watches
 		await folder.write({ 'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport function v(): void;\n}\n` }, {
 			toResolver: false,

@@ -138,10 +138,15 @@ export async function getModuleSymbol(
 	fileName: string,
 	specifier: string,
 ) {
+	const resolved = await resolveModule(ts, program, fileName, specifier);
+	return resolved && await checker.getSymbolOfSourceFile(resolved.resolvedFileName);
+}
+
+async function resolveModule(ts: TypeScript, program: Program, fileName: string, specifier: string) {
 	for (const mode of [ts.ModuleKind.ESNext, ts.ModuleKind.CommonJS]) {
 		const resolved = await program.getResolvedModule(fileName, specifier, mode);
 		if (resolved) {
-			return await checker.getSymbolOfSourceFile(resolved.resolvedFileName);
+			return resolved;
 		}
 	}
 }
@@ -415,9 +420,7 @@ async function readModule(
 	isVueFile: ((fileName: string) => boolean) | undefined,
 ): Promise<ModuleValueExports> {
 	const exports = await checker.getExportsOfModule(moduleSymbol);
-	const targets = await Promise.all(
-		exports.map(async symbol => symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol),
-	);
+	const targets = await Promise.all(exports.map(symbol => getExportTarget(ts, program, checker, symbol)));
 	const isComponent = isVueFile
 		? await areComponents(
 			ts,
@@ -425,20 +428,24 @@ async function readModule(
 			targets,
 			targets.map((target, i) =>
 				exports[i]!.name === 'default' && isVueFile(fileName)
-				|| target.name === 'default' && target.declarations.some(declaration => isVueFile(declaration.path))
+				|| target?.name === 'default' && target.declarations.some(declaration => isVueFile(declaration.path))
 			),
 		)
 		: [];
-	const kinds = targets.map(({ flags }) =>
-		!(flags & ts.SymbolFlags.Value)
+	const kinds = targets.map(target =>
+		!target || !(target.flags & ts.SymbolFlags.Value)
 			? undefined
-			: flags & ts.SymbolFlags.Class
+			: target.flags & ts.SymbolFlags.Class
 			? 'class' as const
-			: flags & ts.SymbolFlags.Function
+			: target.flags & ts.SymbolFlags.Function
 			? 'function' as const
 			: 'variable' as const
 	);
-	let symbols: { moduleSymbol: Symbol; exports: readonly Symbol[]; targets: readonly Symbol[] } | undefined = {
+	let symbols: {
+		moduleSymbol: Symbol;
+		exports: readonly Symbol[];
+		targets: readonly (Symbol | undefined)[];
+	} | undefined = {
 		moduleSymbol,
 		exports,
 		targets,
@@ -452,7 +459,7 @@ async function readModule(
 			const sourceFileId = getSourceFileId(ts, moduleSymbol);
 			const dependencies = new Set<string>();
 			for (const symbol of [...exports, ...targets]) {
-				for (const declaration of symbol.declarations) {
+				for (const declaration of symbol?.declarations ?? []) {
 					if (declaration.sourceFileId !== sourceFileId) {
 						dependencies.add(declaration.sourceFileId);
 					}
@@ -486,6 +493,43 @@ async function readModule(
 }
 
 /**
+ * What the export `symbol` of a module is, past the modules that it is exported again from; undefined where there is no
+ * such thing: its module is not found, or does not export it. A module without types, of which TypeScript does not know
+ * the exports, may have it.
+ */
+async function getExportTarget(ts: TypeScript, program: Program, checker: Checker, symbol: Symbol) {
+	if (!(symbol.flags & ts.SymbolFlags.Alias)) {
+		return symbol;
+	}
+	const target = await checker.getAliasedSymbol(symbol);
+	return !await checker.isUnknownSymbol(target) || await isOfUntypedModule(ts, program, checker, symbol)
+		? target
+		: undefined;
+}
+
+/** Whether `alias`, which TypeScript does not resolve, comes from a file that it finds and does not read, as JavaScript. */
+async function isOfUntypedModule(ts: TypeScript, program: Program, checker: Checker, alias: Symbol) {
+	const seen = new Set<Symbol>();
+	for (
+		let next: Symbol | undefined = alias;
+		next && next.flags & ts.SymbolFlags.Alias && !seen.has(next);
+		next = await checker.getImmediateAliasedSymbol(next)
+	) {
+		alias = next;
+		seen.add(next);
+	}
+	let node = await alias.declarations[0]?.resolve() as Node | undefined;
+	while (node && !ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) {
+		node = node.parent;
+	}
+	if (!node?.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) {
+		return false;
+	}
+	const resolved = await resolveModule(ts, program, node.getSourceFile().fileName, node.moduleSpecifier.text);
+	return !!resolved && !await program.getSourceFile(resolved.resolvedFileName);
+}
+
+/**
  * Whether each of `symbols`, exports that are no aliases, is a component. The default export of a Vue file is one
  * whatever its type, which for a generic component is a function. The type is asked only where neither that nor the
  * kind of the symbol tells.
@@ -493,13 +537,13 @@ async function readModule(
 async function areComponents(
 	ts: TypeScript,
 	checker: Checker,
-	symbols: readonly Symbol[],
+	symbols: readonly (Symbol | undefined)[],
 	areOfVueFiles: readonly boolean[],
 ) {
 	const result = [...areOfVueFiles];
 	const typed: number[] = [];
 	await Promise.all(symbols.map(async (symbol, i) => {
-		if (result[i] || !(symbol.flags & ts.SymbolFlags.Value)) {
+		if (result[i] || !symbol || !(symbol.flags & ts.SymbolFlags.Value)) {
 			return;
 		}
 		if ((symbol.flags & (ts.SymbolFlags.Value | ts.SymbolFlags.Namespace)) !== ts.SymbolFlags.Function) {
@@ -531,12 +575,9 @@ function isAugmented(ts: TypeScript, moduleSymbol: Symbol) {
 export async function getNamedValueExports(ts: TypeScript, program: Program, checker: Checker, name: string) {
 	const { modules } = await getProjectModules(program, checker);
 	const exports = await Promise.all(modules.map(async ({ fileName, moduleSymbol }) => {
-		let symbol = await checker.getMemberInModuleExports(moduleSymbol, name);
-		const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol;
-		if (!target || !(target.flags & ts.SymbolFlags.Value)) {
-			symbol = undefined;
-		}
-		return symbol && { fileName, symbol };
+		const symbol = await checker.getMemberInModuleExports(moduleSymbol, name);
+		const target = symbol && await getExportTarget(ts, program, checker, symbol);
+		return target && target.flags & ts.SymbolFlags.Value ? { fileName, symbol: symbol! } : undefined;
 	}));
 	return exports.filter(entry => !!entry);
 }
