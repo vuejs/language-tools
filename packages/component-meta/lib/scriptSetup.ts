@@ -13,27 +13,53 @@ export function findPropDefaults(ts: TypeScript, sourceFile: SourceFile): Node |
 
 /** What declares the events in the `defineEmits` of a Vue file: its type argument, otherwise its options. */
 export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
-	// the content mapper declares the macros that the file does not import, under the names of the compiler options
-	const macros = new Set(['defineEmits']);
-	findVariable(ts, sourceFile.statements, ({ name }) => {
-		if (ts.isObjectBindingPattern(name)) {
-			for (const element of name.elements) {
-				if (element.propertyName?.getText() === 'defineEmits') {
-					macros.add(element.name!.getText());
-				}
-			}
-		}
-		return false;
-	});
+	const macros = getMacroNames(ts, sourceFile, 'defineEmits');
 	// the code of the user does not name every call, and the generated code repeats one that it does not name
 	const call = findVariable(
 		ts,
 		[...getSetupStatements(ts, sourceFile), ...getGeneratedStatements(ts, sourceFile)],
-		({ initializer }) =>
-			!!initializer && ts.isCallExpression(initializer) && ts.isIdentifier(initializer.expression)
-			&& macros.has(initializer.expression.text),
+		({ initializer }) => !!initializer && isCallOf(ts, initializer, macros),
 	)?.initializer as CallExpression | undefined;
 	return call?.typeArguments?.[0] ?? call?.arguments[0];
+}
+
+/**
+ * What the user gives the options of the script setup component of a Vue file as: the argument of `defineOptions`, then
+ * the component of the `<script>` beside it, whose options Vue spreads before those.
+ */
+export function findOptionsDeclarations(ts: TypeScript, sourceFile: SourceFile): Node[] {
+	const macros = getMacroNames(ts, sourceFile, 'defineOptions');
+	const defineOptions = getSetupStatements(ts, sourceFile).flatMap(statement =>
+		ts.isExpressionStatement(statement) && isCallOf(ts, statement.expression, macros)
+			? statement.expression.arguments.slice(0, 1)
+			: []
+	);
+	// the component of `<script>` is the first argument of the call that has the setup function
+	const scope = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_handle'))?.initializer;
+	const script = scope && ts.isCallExpression(scope) ? scope.arguments.slice(0, 1) : [];
+	return [...defineOptions, ...script];
+}
+
+/** The names of the macro `name` in a Vue file. */
+function getMacroNames(ts: TypeScript, sourceFile: SourceFile, name: string) {
+	// the content mapper declares the macros that the file does not import, under the names of the compiler options
+	const names = new Set([name]);
+	for (const statement of sourceFile.statements) {
+		for (const declaration of ts.isVariableStatement(statement) ? statement.declarationList.declarations : []) {
+			if (ts.isObjectBindingPattern(declaration.name)) {
+				for (const element of declaration.name.elements) {
+					if (element.propertyName?.getText() === name) {
+						names.add(element.name!.getText());
+					}
+				}
+			}
+		}
+	}
+	return names;
+}
+
+function isCallOf(ts: TypeScript, node: Node, names: Set<string>): node is CallExpression {
+	return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && names.has(node.expression.text);
 }
 
 /**
@@ -49,7 +75,7 @@ function getSetupStatements(ts: TypeScript, sourceFile: SourceFile): readonly St
  * scope of their own, which is a function after that code, at the top level or, of a generic component, in its setup
  * function; or the function that the setup function of a component with a `<script>` too returns.
  */
-export function getGeneratedStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
+function getGeneratedStatements(ts: TypeScript, sourceFile: SourceFile): readonly Statement[] {
 	const setupStatements = getSetupStatements(ts, sourceFile);
 	const last = setupStatements.at(-1);
 	// `return async () => {}`

@@ -2,7 +2,7 @@ import type { Expression, Node, ObjectLiteralExpression, PropertyAssignment } fr
 	'resolution-mode': 'import',
 };
 import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
-import { findVariable, getGeneratedStatements, isNamed } from './scriptSetup.js';
+import { findOptionsDeclarations, findVariable, isNamed } from './scriptSetup.js';
 import type { TypeScript } from './types.js';
 
 /** The expression that declares the component of type `componentType` that `node` declares or refers to. */
@@ -63,54 +63,42 @@ export function isVueFileExport(ts: TypeScript, node: Node) {
 }
 
 /**
- * The options object of the component that `declaration`, an expression from `resolveComponentDeclaration`, declares,
- * if it is given as an object literal.
+ * The options objects that the user gives the component that `declaration`, an expression from
+ * `resolveComponentDeclaration`, declares, as far as they are object literals. The first that has an option decides it.
  */
-export function getComponentOptions(
-	ts: TypeScript,
-	declaration: Node,
-): ObjectLiteralExpression | undefined {
-	let node: Node | undefined = declaration;
-	if (isVueFileExport(ts, node)) {
-		node = resolveVueFileComponent(ts, node);
-		if (!node) {
-			return;
-		}
-	}
-	node = skipOuterExpressions(ts, node);
-	return ts.isObjectLiteralExpression(node)
-		? node
-		: ts.isCallExpression(node) && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])
-		? node.arguments[0]
-		: undefined;
+export function getComponentOptions(ts: TypeScript, declaration: Node): ObjectLiteralExpression[] {
+	const nodes = isVueFileExport(ts, declaration) ? resolveVueFileOptions(ts, declaration) : [declaration];
+	return nodes.flatMap(node => {
+		node = skipOuterExpressions(ts, node);
+		return ts.isObjectLiteralExpression(node)
+			? [node]
+			: ts.isCallExpression(node) && node.arguments[0] && ts.isObjectLiteralExpression(node.arguments[0])
+			? [node.arguments[0]]
+			: [];
+	});
 }
 
 /**
- * The expression that declares the component that `node` is the default export of, in the code that the content mapper
- * generates for a Vue file:
- * - `(__VLS_handle.component)`: the component is declared in the scope of the generated code, `__VLS_handle`;
- * - a cast to a type over `(typeof __VLS_parts)[0]`, of JavaScript and of a component whose users read other
- *   slots than its options have: `__VLS_parts` is `__VLS_handle.parts`, with the component in the scope too, or
- *   `__VLS_handle.partsOf(<component>)`, with the exported expression of the user;
- * - `__VLS_handle.componentOf(<component>)`, or the exported expression of the user as it is;
- * - `null!`, cast to a type, of a generic component, which has no options.
+ * The expressions that give the options of the component that `node` is the default export of, in the code that the
+ * content mapper generates for a Vue file:
+ * - `(__VLS_handle.component)`, a cast to a type over `(typeof __VLS_parts)[0]` where `__VLS_parts` is
+ *   `__VLS_handle.parts`, or `null!`, cast to a type, of a generic component: the component is declared in the scope of
+ *   the generated code, from the script setup of the user;
+ * - a cast to such a type where `__VLS_parts` is `__VLS_handle.partsOf(<component>)`, `__VLS_handle.componentOf(<component>)`,
+ *   or the exported expression of the user as it is.
  */
-function resolveVueFileComponent(ts: TypeScript, node: Node): Node | undefined {
+function resolveVueFileOptions(ts: TypeScript, node: Node): Node[] {
 	const sourceFile = node.getSourceFile();
-	const findScopeComponent = () =>
-		findVariable(ts, getGeneratedStatements(ts, sourceFile), isNamed(ts, '__VLS_export', '__VLS_base'))
-			?.initializer;
 	const parts = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_parts'))?.initializer;
-	if (parts) {
-		return ts.isCallExpression(parts) ? parts.arguments[0] : findScopeComponent();
-	}
 	const expression = skipOuterExpressions(ts, node);
-	if (isHandleMember(ts, expression, 'component')) {
-		return findScopeComponent();
-	}
-	return ts.isCallExpression(expression) && isHandleMember(ts, expression.expression, 'componentOf')
+	const component = parts
+		? ts.isCallExpression(parts) ? parts.arguments[0] : undefined
+		: isHandleMember(ts, expression, 'component') || expression.kind === ts.SyntaxKind.NullKeyword
+		? undefined
+		: ts.isCallExpression(expression) && isHandleMember(ts, expression.expression, 'componentOf')
 		? expression.arguments[0]
 		: expression;
+	return component ? [component] : findOptionsDeclarations(ts, sourceFile);
 }
 
 function isHandleMember(ts: TypeScript, node: Node, name: string) {
@@ -118,13 +106,13 @@ function isHandleMember(ts: TypeScript, node: Node, name: string) {
 		&& ts.isIdentifier(node.expression) && node.expression.text === '__VLS_handle';
 }
 
-/** The value of the option `key` that `options`, a component's options object, gives as `key: value`. */
+/** The value of the option `key` that `options`, the options objects of a component, give as `key: value`. */
 export function getComponentOption(
 	ts: TypeScript,
-	options: ObjectLiteralExpression | undefined,
+	options: ObjectLiteralExpression[],
 	key: string,
 ): Expression | undefined {
-	const option = options?.properties.find(prop =>
+	const option = options.flatMap(({ properties }) => properties).find(prop =>
 		ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name) && prop.name.text === key
 	) as PropertyAssignment | undefined;
 	return option?.initializer;

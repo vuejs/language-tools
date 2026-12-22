@@ -86,7 +86,7 @@ export async function getComponentMetaOfType(
 	const { checker } = project;
 	const table = createTypeTable(ts, project);
 	const declaration = componentNode && await resolveComponentDeclaration(ts, checker, componentType, componentNode);
-	const options = declaration && getComponentOptions(ts, declaration);
+	const options = declaration ? getComponentOptions(ts, declaration) : [];
 
 	const [events, slots, exposed, docs] = await Promise.all([
 		getEvents(),

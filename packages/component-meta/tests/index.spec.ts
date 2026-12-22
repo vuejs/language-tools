@@ -1066,6 +1066,19 @@ describe('vue-component-meta', async () => {
 		assert.strictEqual(meta.name, undefined);
 	});
 
+	test('component-name of defineOptions, and of the `<script>` beside `<script setup>`', async () => {
+		const name = async (file: string, exportName?: string) =>
+			(await getMeta(`component-name-description/${file}.vue`, exportName)).name;
+
+		assert.strictEqual(await name('component-define-options'), 'SetupComponent');
+		assert.strictEqual(await name('component-script-and-generic-setup'), 'ScriptComponent');
+		// of the two, `defineOptions` wins, as in the code that Vue compiles
+		assert.strictEqual(await name('component-define-options-and-script'), 'SetupComponent');
+		// other components of the file have their own name
+		assert.strictEqual(await name('component-define-options-and-script', 'Named'), 'Named');
+		assert.strictEqual(await name('component-define-options-and-script', 'Unnamed'), undefined);
+	});
+
 	test('component-no-name (vue)', async () => {
 		const meta = await getMeta('component-name-description/component-no-name.vue');
 
