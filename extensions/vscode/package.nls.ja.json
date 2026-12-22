@@ -1,4 +1,5 @@
 {
+	"configuration.syntaxHighlightingOnly": "デスクトップ版では、この拡張機能の言語サーバーを起動せずに、Vue の構文ハイライトのみを使用します。Web 版では、TypeScript IntelliSense for Web のインストールの推奨を表示しません。すでにインストールされている場合は、そちらで `typescript-web.supportVue` を false に設定してください。",
 	"configuration.welcome.show": "Vue のウェルカムページを表示します。",
 	"configuration.trace.server": "VS Code と Vue 言語サーバー間の通信をトレースします。",
 	"configuration.server.path": "`@vue/language-server` モジュールへのパス。設定しない場合、拡張機能にバンドルされたサーバーが読み込まれます。",
