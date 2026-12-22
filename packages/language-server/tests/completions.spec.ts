@@ -558,6 +558,40 @@ test('Component events are those that Vue takes, wherever the component declares
 	}
 });
 
+test('A component that emits events of any name lists the listeners that are known by name', async () => {
+	for (
+		const [component, listeners] of [
+			['EventsVariable', ['@fooBar', '@vnodeMounted']],
+			['Options', ['@declared', '@foo', '@vnodeMounted']],
+		] as const
+	) {
+		const { items } = await requestCompletionListToVueServer(
+			'hoverComponentMeta/fixture.vue',
+			'vue',
+			`
+			<template>
+				<${component} @| />
+			</template>
+
+			<script setup lang="ts">
+			import { defineComponent } from 'vue';
+			import EventsVariable from './EventsVariable.vue';
+			const events: string[] = ['foo'];
+			const Options = defineComponent({
+				props: { onDeclared: Function, size: { type: Number, default: 1 } },
+				emits: events,
+			});
+			</script>
+		`,
+		);
+		assert.deepStrictEqual(
+			items.map(item => item.label).filter(label => /^@(foo|declared|vnodeMounted)/.test(label)).sort(),
+			listeners,
+			component,
+		);
+	}
+});
+
 test('Component props come from the component type, without inferring its type parameters', async () => {
 	const items = (await requestCompletionListToVueServer(
 		'tsconfigProject/fixture.vue',

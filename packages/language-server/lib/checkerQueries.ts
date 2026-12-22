@@ -1236,8 +1236,15 @@ export async function getComponentProps(
 	const listeners: ComponentPropInfo[] = [];
 	// a name is listed once, as the level nearest to the component has it
 	const names = new Set<string>();
+	let takesAnyName = false;
 	for (const level of levels) {
-		for (const prop of await checker.getPropertiesOfType(level.props)) {
+		const hasIndex = (await checker.getIndexInfosOfType(level.props)).length > 0;
+		takesAnyName ||= hasIndex && !level.passedOn;
+		const symbols = [
+			...await checker.getPropertiesOfType(level.props),
+			...hasIndex ? await getPropsBeforeOmit(checker, level.props) : [],
+		];
+		for (const prop of symbols) {
 			if (names.has(prop.name)) {
 				continue;
 			}
@@ -1263,7 +1270,6 @@ export async function getComponentProps(
 	}
 	// The types that make the listener props of `defineEmits` keep no documentation, and an index signature in place of
 	// the names of a `string[]`.
-	const takesAnyName = component && (await checker.getIndexInfosOfType(type)).length > 0;
 	if (component && (listeners.length || takesAnyName)) {
 		const events = await getDocumentedEvents(ts, checker, component);
 		for (const listener of listeners) {
@@ -1275,6 +1281,26 @@ export async function getComponentProps(
 				names.add(name);
 				props.push({ name, optional: true });
 			}
+		}
+	}
+	return props;
+}
+
+/**
+ * The props that `type`, the props of a component, are made of by `Omit`, as Vue does to make those with a default
+ * optional. Of a type that takes a listener of any name, `Omit` keeps the index signature without the names that it
+ * covers: the hooks of a VNode, and the `on*` props that the component declares.
+ */
+async function getPropsBeforeOmit(checker: Checker, type: Type) {
+	const props: Symbol[] = [];
+	for (const member of type.isIntersectionType() ? await type.getTypes() : [type]) {
+		const isOmit = (await member.getAliasSymbol())?.name === 'Omit';
+		const [given, omitted] = isOmit ? await member.getAliasTypeArguments() : [];
+		if (given) {
+			const names = new Set(
+				(await getUnionMembers(omitted)).flatMap(type => type.isStringLiteralType() ? [type.value] : []),
+			);
+			props.push(...(await checker.getPropertiesOfType(given)).filter(({ name }) => !names.has(name)));
 		}
 	}
 	return props;
