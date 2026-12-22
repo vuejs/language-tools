@@ -6,12 +6,11 @@ import * as ts from 'typescript';
 import { createVueLanguagePlugin, getDefaultCompilerOptions, type IR, type VueLanguagePlugin } from '../index.js';
 
 const snapshot = ts.ScriptSnapshot.fromString('<template><div /></template>\n');
-const asFileName = (id: string) => id;
 
-// tsserver generates a file once for the projects that have the same language plugin, and each gives the same `asFileName`.
+// tsserver generates a file once for the projects that have the same language plugin.
 test('gives the projects with the same options one language plugin', () => {
 	const createPlugin = (options = {}) =>
-		createVueLanguagePlugin(ts, {}, { ...getDefaultCompilerOptions(), ...options }, asFileName);
+		createVueLanguagePlugin(ts, {}, { ...getDefaultCompilerOptions(), ...options });
 	assert.strictEqual(createPlugin(), createPlugin());
 	assert.notStrictEqual(createPlugin(), createPlugin({ strictTemplates: true }));
 });
@@ -31,7 +30,6 @@ test('the generated script does not keep the parsed file', async () => {
 		ts,
 		{},
 		{ ...getDefaultCompilerOptions(), plugins: [recorder] },
-		asFileName,
 	);
 	const generate = (text: string) => {
 		const root = plugin.createVirtualCode!('/a.vue', 'vue', ts.ScriptSnapshot.fromString(text), {} as never)!;
@@ -57,11 +55,10 @@ function resolvePlugin(plugin: VueLanguagePlugin<any>, entry: { name: string; te
 }
 
 function generateScript(id: string, plugin: VueLanguagePlugin<any>) {
-	const languagePlugin = createVueLanguagePlugin<string>(
+	const languagePlugin = createVueLanguagePlugin(
 		ts,
 		{},
 		{ ...getDefaultCompilerOptions(), plugins: [plugin] },
-		id => id,
 	);
 	const code = languagePlugin.createVirtualCode!(id, 'vue', snapshot, {} as never)!;
 	const { snapshot: script } = languagePlugin.typescript!.getServiceScript(code)!.code;

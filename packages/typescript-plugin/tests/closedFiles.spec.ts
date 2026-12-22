@@ -13,8 +13,8 @@ const text = `<template><p :id="item.name" /></template>
 const vueOptions = getDefaultCompilerOptions();
 const snapshot = ts.ScriptSnapshot.fromString(text);
 const { getScript, getServiceScript } = createServiceScripts(
-	[createVueLanguagePlugin<string>(ts, {}, vueOptions, id => id)],
-	id => id === fileName ? { id, snapshot } : undefined,
+	[createVueLanguagePlugin(ts, {}, vueOptions)],
+	name => name === fileName ? snapshot : undefined,
 	true,
 );
 

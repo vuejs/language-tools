@@ -86,12 +86,7 @@ export function createCheckerBase(
 			getProjectReferences: () => projectReferences,
 		};
 		const scriptSnapshots = new Map<string, ts.IScriptSnapshot | undefined>();
-		const vueLanguagePlugin = core.createVueLanguagePlugin<string>(
-			ts,
-			projectHost.getCompilationSettings(),
-			vueOptions,
-			id => id,
-		);
+		const vueLanguagePlugin = core.createVueLanguagePlugin(ts, projectHost.getCompilationSettings(), vueOptions);
 		const scripts = new core.FileMap<core.SourceScript<string>>(ts.sys.useCaseSensitiveFileNames);
 		const getScript = core.createScriptReader<string>(
 			[vueLanguagePlugin],
@@ -106,8 +101,9 @@ export function createCheckerBase(
 					}
 				}
 				const snapshot = scriptSnapshots.get(fileName);
-				return snapshot && { id: fileName, snapshot };
+				return snapshot && { id: fileName, fileName, snapshot };
 			},
+			fileName => fileName,
 			scripts,
 		);
 		const { languageServiceHost } = createLanguageServiceHost(

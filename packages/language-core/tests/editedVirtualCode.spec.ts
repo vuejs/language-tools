@@ -18,11 +18,10 @@ const upperCasePlugin: VueLanguagePlugin = ({ modules: { '@vue/compiler-dom': Co
 	},
 });
 
-const plugin = createVueLanguagePlugin<string>(
+const plugin = createVueLanguagePlugin(
 	ts,
 	{},
 	{ ...getDefaultCompilerOptions(), plugins: [upperCasePlugin] },
-	id => id,
 );
 let files = 0;
 

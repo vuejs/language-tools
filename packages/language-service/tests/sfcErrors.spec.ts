@@ -11,8 +11,8 @@ async function getErrors(fileName: string, languageId: string, source: string) {
 	const uri = URI.file(fileName);
 	const snapshot = ts.ScriptSnapshot.fromString(source);
 	const script = createSourceScript(
-		[createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), uri => uri.path)],
-		{ id: uri, snapshot, languageId },
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
+		{ id: uri, fileName: uri.path, snapshot, languageId },
 	);
 	const languageService = createLanguageService(
 		() => script,

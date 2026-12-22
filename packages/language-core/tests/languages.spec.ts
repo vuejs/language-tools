@@ -12,9 +12,9 @@ const ts = require('typescript') as typeof import('typescript');
 
 /** The language as which the plugin takes a file, if it does. Only an editor gives a language ID. */
 function createTake(options: Partial<VueCompilerOptions> = {}) {
-	const plugin = createVueLanguagePlugin<string>(ts, {}, { ...getDefaultCompilerOptions(), ...options }, id => id);
+	const plugin = createVueLanguagePlugin(ts, {}, { ...getDefaultCompilerOptions(), ...options });
 	return (id: string, languageId?: string) =>
-		createSourceScript([plugin], { id, languageId, snapshot: ts.ScriptSnapshot.fromString('') })
+		createSourceScript([plugin], { id, fileName: id, languageId, snapshot: ts.ScriptSnapshot.fromString('') })
 			.generated?.root.languageId;
 }
 

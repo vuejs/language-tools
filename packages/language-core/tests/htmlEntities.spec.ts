@@ -74,11 +74,11 @@ test('an empty inline style is mapped, for the completion in it', () => {
 });
 
 function getEmbeddedCode(source: string, id: string) {
-	const root =
-		createSourceScript([createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)], {
-			id: '/Comp.vue',
-			snapshot: ts.ScriptSnapshot.fromString(source),
-		})!.generated!.root;
+	const root = createSourceScript([createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())], {
+		id: '/Comp.vue',
+		fileName: '/Comp.vue',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!.generated!.root;
 	return [...forEachEmbeddedCode(root)].find(code => code.id === id)!;
 }
 

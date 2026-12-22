@@ -138,7 +138,7 @@ describe('Vue template auto-import completion resolve (#6225)', () => {
 				getAutoImportSuggestions,
 				resolveAutoImportCompletionEntry,
 			};
-			const languagePlugin = createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), uri => uri.path);
+			const languagePlugin = createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions());
 			const scripts = createUriMap<SourceScript<URI>>(false);
 			const service = createLanguageService(
 				uri => scripts.get(uri),
@@ -149,7 +149,10 @@ describe('Vue template auto-import completion resolve (#6225)', () => {
 			try {
 				for (const value of fixtures.values()) {
 					const snapshot = ts.ScriptSnapshot.fromString(value.text);
-					scripts.set(value.uri, createSourceScript([languagePlugin], { id: value.uri, snapshot })!);
+					scripts.set(
+						value.uri,
+						createSourceScript([languagePlugin], { id: value.uri, fileName: value.uri.path, snapshot })!,
+					);
 				}
 				const olderRequest = service.getCompletionItems(older.uri, older.textEdit.range.end);
 				assert.deepStrictEqual(await Promise.race([older.entered.promise, olderRequest]), [

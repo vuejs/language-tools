@@ -23,7 +23,6 @@ import { getImportPathForFile } from './lib/requests/getImportPathForFile';
 import { isRefAtPosition } from './lib/requests/isRefAtPosition';
 import { resolveModuleName } from './lib/requests/resolveModuleName';
 
-const asFileName = (id: string) => id;
 const projectToOriginalLanguageService = new WeakMap<ts.server.Project, ts.LanguageService>();
 
 export = createLanguageServicePlugin(
@@ -31,11 +30,10 @@ export = createLanguageServicePlugin(
 		projectToOriginalLanguageService.set(info.project, info.languageService);
 
 		const vueOptions = getVueCompilerOptions();
-		const languagePlugin = core.createVueLanguagePlugin<string>(
+		const languagePlugin = core.createVueLanguagePlugin(
 			ts,
 			info.languageServiceHost.getCompilationSettings(),
 			vueOptions,
-			asFileName,
 		);
 		addVueCommands();
 

@@ -20,11 +20,11 @@ import { vOnClickOutside } from '@vueuse/components';
 	const name = 'v-on-click-outside';
 	const start = source.indexOf(name);
 	const end = start + name.length;
-	const root =
-		createSourceScript([createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)], {
-			id: '/Comp.vue',
-			snapshot: ts.ScriptSnapshot.fromString(source),
-		})!.generated!.root;
+	const root = createSourceScript([createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())], {
+		id: '/Comp.vue',
+		fileName: '/Comp.vue',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!.generated!.root;
 	const script = [...forEachEmbeddedCode(root)].find(code => code.id === 'script_ts')!;
 
 	const spans = script.mappings

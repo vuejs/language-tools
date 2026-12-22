@@ -5,7 +5,6 @@ import * as path from 'node:path';
 import type * as ts from 'typescript';
 
 const windowsPathRE = /\\/g;
-const asFileName = (id: string) => id;
 const retryToken = new Error('[Vue] Extensions changed');
 const { version } = require('./package.json');
 
@@ -24,12 +23,7 @@ export function run(tscPath?: string) {
 				const vueOptions = getVueOptions(ts, options.options, (options.host ?? ts.sys).getCurrentDirectory());
 				const allExtensions = core.getAllExtensions(vueOptions);
 				if (allExtensions.every(ext => runExtensions.has(ext))) {
-					const vueLanguagePlugin = core.createVueLanguagePlugin<string>(
-						ts,
-						options.options,
-						vueOptions,
-						asFileName,
-					);
+					const vueLanguagePlugin = core.createVueLanguagePlugin(ts, options.options, vueOptions);
 					return { languagePlugins: [vueLanguagePlugin] };
 				}
 				else {

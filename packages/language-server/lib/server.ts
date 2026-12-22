@@ -210,17 +210,18 @@ export function startServer(ts: typeof import('typescript')) {
 				: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
 			const getScript = createScriptReader<URI>(
 				[
-					createVueLanguagePlugin(
-						ts,
-						commonLine.options,
-						commonLine.vueOptions,
-						uri => uri.fsPath.replace(/\\/g, '/'),
-					),
+					createVueLanguagePlugin(ts, commonLine.options, commonLine.vueOptions),
 				],
 				uri => {
 					const document = server.documents.get(uri);
-					return document && { id: uri, snapshot: document.getSnapshot(), languageId: document.languageId };
+					return document && {
+						id: uri,
+						fileName: asFileName(uri),
+						snapshot: document.getSnapshot(),
+						languageId: document.languageId,
+					};
 				},
+				URI.file,
 				createUriMap(),
 			);
 			return createLanguageService(
@@ -235,4 +236,14 @@ export function startServer(ts: typeof import('typescript')) {
 	connection.onInitialized(server.initialized);
 
 	connection.onShutdown(server.shutdown);
+}
+
+/** The name that tsserver has for a document, as the TypeScript extension of VS Code gives it. */
+function asFileName({ scheme, authority, path, fragment, fsPath }: URI) {
+	if (scheme === 'file') {
+		return fsPath.replace(/\\/g, '/');
+	}
+	return `^/${scheme}/${authority || 'ts-nul-authority'}${path.startsWith('/') ? '' : '/'}${path}${
+		fragment && `#${fragment}`
+	}`;
 }

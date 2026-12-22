@@ -10,7 +10,7 @@ import type { VueCompilerOptions, VueLanguagePlugin, VueLanguagePluginReturn } f
 import { VueVirtualCode } from './virtualCode';
 
 // Projects with the same options get the same plugin, and the languages with the same plugin share the code of a file.
-const languagePlugins = new WeakMap<Function, Map<string, LanguagePlugin<any, VueVirtualCode>>>();
+const languagePlugins = new WeakMap<typeof import('typescript'), Map<string, LanguagePlugin<VueVirtualCode>>>();
 
 const pluginIds = new WeakMap<VueLanguagePlugin, number>();
 let pluginCount = 0;
@@ -60,38 +60,32 @@ function createVuePlugins(
 	return createPlugins(pluginContext);
 }
 
-/**
- * Give the projects of a process the same `asFileName`, so that they share the code of the files they have in common.
- */
-export function createVueLanguagePlugin<T>(
+export function createVueLanguagePlugin(
 	ts: typeof import('typescript'),
 	compilerOptions: ts.CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
-	asFileName: (scriptId: T) => string,
-): LanguagePlugin<T, VueVirtualCode> {
+): LanguagePlugin<VueVirtualCode> {
 	const plugins = createVuePlugins(ts, compilerOptions, vueCompilerOptions);
 	const key = getOptionsKey(compilerOptions, vueCompilerOptions, plugins);
-	let keyToPlugin = languagePlugins.get(asFileName);
+	let keyToPlugin = languagePlugins.get(ts);
 	if (!keyToPlugin) {
-		languagePlugins.set(asFileName, keyToPlugin = new Map());
+		languagePlugins.set(ts, keyToPlugin = new Map());
 	}
-	let languagePlugin: LanguagePlugin<T, VueVirtualCode> | undefined = keyToPlugin.get(key);
+	let languagePlugin = keyToPlugin.get(key);
 	if (!languagePlugin) {
-		keyToPlugin.set(key, languagePlugin = createLanguagePlugin(ts, vueCompilerOptions, plugins, asFileName));
+		keyToPlugin.set(key, languagePlugin = createLanguagePlugin(ts, vueCompilerOptions, plugins));
 	}
 	return languagePlugin;
 }
 
-function createLanguagePlugin<T>(
+function createLanguagePlugin(
 	ts: typeof import('typescript'),
 	vueCompilerOptions: VueCompilerOptions,
 	plugins: VueLanguagePluginReturn[],
-	asFileName: (scriptId: T) => string,
-): LanguagePlugin<T, VueVirtualCode> {
+): LanguagePlugin<VueVirtualCode> {
 	return {
 		languages: getLanguages(vueCompilerOptions, plugins),
-		createVirtualCode(scriptId, languageId, snapshot, _ctx, old) {
-			const fileName = asFileName(scriptId);
+		createVirtualCode(fileName, languageId, snapshot, _ctx, old) {
 			if (plugins.some(plugin => plugin.isValidFile?.(fileName, languageId))) {
 				return new VueVirtualCode(fileName, languageId, snapshot, vueCompilerOptions, plugins, ts, old);
 			}

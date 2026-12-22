@@ -382,7 +382,7 @@ export function createSchemaResolvers(
 				for (const [start] of map.toSourceLocation(declaration.getStart())) {
 					for (const [end] of map.toSourceLocation(declaration.getEnd())) {
 						return {
-							file: String(sourceScript.id),
+							file: sourceScript.fileName,
 							range: [start, end],
 						};
 					}

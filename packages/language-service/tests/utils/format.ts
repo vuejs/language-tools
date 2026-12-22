@@ -3,15 +3,13 @@ import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/languag
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import * as ts from 'typescript';
-import type { URI } from 'vscode-uri';
 import { createVueLanguageServicePlugins } from '../../index.js';
 
 const resolvedVueOptions = getDefaultCompilerOptions();
-const vueLanguagePlugin = createVueLanguagePlugin<URI>(
+const vueLanguagePlugin = createVueLanguagePlugin(
 	ts,
 	{},
 	resolvedVueOptions,
-	() => '',
 );
 const vueServicePLugins = createVueLanguageServicePlugins(ts);
 const formatter = kit.createFormatter([vueLanguagePlugin], vueServicePLugins);

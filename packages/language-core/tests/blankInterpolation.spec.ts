@@ -12,11 +12,11 @@ import {
 // which an edit of the formatter could then replace.
 test('a blank interpolation is mapped to its blanks alone', () => {
 	const source = '<template>\n\t{{  }}\n\t{{\n\n\t}}\n</template>\n';
-	const root =
-		createSourceScript([createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)], {
-			id: '/Comp.vue',
-			snapshot: ts.ScriptSnapshot.fromString(source),
-		})!.generated!.root;
+	const root = createSourceScript([createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())], {
+		id: '/Comp.vue',
+		fileName: '/Comp.vue',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!.generated!.root;
 	const codes = [...forEachEmbeddedCode(root)].filter(({ id }) => id.startsWith('template_inline_ts_'));
 	assert.deepStrictEqual(
 		codes.map(({ mappings: [mapping] }) =>

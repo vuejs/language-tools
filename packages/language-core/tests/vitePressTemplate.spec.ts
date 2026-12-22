@@ -23,8 +23,9 @@ const count = ref(0)
 
 <button @click="count++">{{ count + 1 }}</button>
 `;
-	const root = createSourceScript([createVueLanguagePlugin<string>(ts, {}, options, fileName => fileName)], {
+	const root = createSourceScript([createVueLanguagePlugin(ts, {}, options)], {
 		id: '/page.md',
+		fileName: '/page.md',
 		snapshot: ts.ScriptSnapshot.fromString(source),
 	})!.generated!.root;
 	const { template } = (root as any).ir;

@@ -12,8 +12,8 @@ import {
 function getTagOffsets(template: string, tag: string) {
 	const source = `<template>${template}</template>`;
 	const root = createSourceScript(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		{ id: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
+		{ id: '/Comp.vue', fileName: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
 	)!.generated!.root as any;
 	const ir = root.ir.template;
 	const node = [...forEachElementNode(ir.ast)].find(node => node.tag === tag)!;
@@ -38,8 +38,8 @@ test('an end tag closes its element whatever the case of its name', () => {
 test('an unclosed element does not take the end tag of a closed child of the same name', () => {
 	const source = `<template><div><div>x</div></template>`;
 	const root = createSourceScript(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		{ id: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
+		{ id: '/Comp.vue', fileName: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
 	)!.generated!.root as any;
 	const ir = root.ir.template;
 	const [outer, inner] = [...forEachElementNode(ir.ast)];

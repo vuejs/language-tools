@@ -15,7 +15,7 @@ import { createVueLanguageServicePlugins } from '../../index.js';
 
 // TODO: migrate to @volar/kit
 export function createAutoInserter(
-	languages: LanguagePlugin<URI>[],
+	languages: LanguagePlugin[],
 	services: LanguageServicePlugin[],
 ) {
 	let settings = {};
@@ -44,7 +44,7 @@ export function createAutoInserter(
 		const content = textWithCursor.slice(0, cursorIndex) + insertedText
 			+ textWithCursor.slice(cursorIndex + cursor.length);
 		const snapshot = ts.ScriptSnapshot.fromString(content);
-		script = createSourceScript(languages, { id: fakeUri, snapshot, languageId });
+		script = createSourceScript(languages, { id: fakeUri, fileName: fakeUri.path, snapshot, languageId });
 		const document = languageService.context.documents.get(fakeUri, languageId, snapshot);
 		return await languageService.getAutoInsertSnippet(
 			fakeUri,
@@ -61,11 +61,10 @@ export function createAutoInserter(
 // util
 
 const vueCompilerOptions = getDefaultCompilerOptions();
-const vueLanguagePlugin = createVueLanguagePlugin<URI>(
+const vueLanguagePlugin = createVueLanguagePlugin(
 	ts,
 	{},
 	vueCompilerOptions,
-	() => '',
 );
 const vueServicePLugins = createVueLanguageServicePlugins(ts);
 const autoInserter = createAutoInserter([vueLanguagePlugin], vueServicePLugins);

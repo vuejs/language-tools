@@ -11,9 +11,10 @@ import {
 
 function generate(source: string) {
 	const sourceScript = createSourceScript([
-		createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName),
+		createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions()),
 	], {
 		id: '/Comp.vue',
+		fileName: '/Comp.vue',
 		snapshot: ts.ScriptSnapshot.fromString(source),
 	})!;
 	const script = [...forEachEmbeddedCode(sourceScript.generated!.root)].find(code => /^script_[jt]s$/.test(code.id))!;

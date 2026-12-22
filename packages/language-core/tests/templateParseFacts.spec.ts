@@ -9,9 +9,10 @@ const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</scr
 
 function getRoot(source: string) {
 	return createSourceScript([
-		createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName),
+		createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions()),
 	], {
 		id: '/Comp.vue',
+		fileName: '/Comp.vue',
 		snapshot: ts.ScriptSnapshot.fromString(source),
 	})!.generated!.root as any;
 }

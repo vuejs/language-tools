@@ -61,10 +61,10 @@ function createProject(fileName: string) {
 	const requestedFileNames: string[] = [];
 	const snapshot = ts.ScriptSnapshot.fromString(source);
 	const context: SetupContext = createServiceScripts(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id)],
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
 		id => {
 			requestedFileNames.push(id);
-			return id === fileName ? { id, snapshot } : undefined;
+			return id === fileName ? snapshot : undefined;
 		},
 		true,
 	);

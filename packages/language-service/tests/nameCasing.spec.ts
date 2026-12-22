@@ -7,11 +7,10 @@ import { URI } from 'vscode-uri';
 import { getAttrNameCasing, getTagNameCasing } from '../lib/nameCasing.js';
 import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing.js';
 
-const vueLanguagePlugin = createVueLanguagePlugin<URI>(
+const vueLanguagePlugin = createVueLanguagePlugin(
 	ts,
 	{},
 	getDefaultCompilerOptions(),
-	uri => uri.path,
 );
 
 function createTestContext() {
@@ -19,7 +18,11 @@ function createTestContext() {
 	return {
 		context: { getScript: () => script, env: {} } as unknown as LanguageServiceContext,
 		setText(id: URI, text: string) {
-			script = createSourceScript([vueLanguagePlugin], { id, snapshot: ts.ScriptSnapshot.fromString(text) });
+			script = createSourceScript([vueLanguagePlugin], {
+				id,
+				fileName: id.path,
+				snapshot: ts.ScriptSnapshot.fromString(text),
+			});
 		},
 	};
 }

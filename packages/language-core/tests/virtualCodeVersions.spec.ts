@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 import * as ts from 'typescript';
 import { createVueLanguagePlugin, getDefaultCompilerOptions, type VueVirtualCode } from '../index.js';
 
-const plugin = createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id);
+const plugin = createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions());
 
 const sources = {
 	setup: `<script setup lang="ts" generic="T extends string">

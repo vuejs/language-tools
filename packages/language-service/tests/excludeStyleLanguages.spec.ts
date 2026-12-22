@@ -35,8 +35,8 @@ const isInScss = (line: number) => line > scssLines.start && line < scssLines.en
 function createService(settings: Record<string, unknown>) {
 	const snapshot = ts.ScriptSnapshot.fromString(source);
 	const script = createSourceScript(
-		[createVueLanguagePlugin<URI>(ts, {}, getDefaultCompilerOptions(), () => '')],
-		{ id: uri, snapshot, languageId: 'vue' },
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
+		{ id: uri, fileName: uri.path, snapshot, languageId: 'vue' },
 	);
 	const languageService = createLanguageService(
 		() => script,
