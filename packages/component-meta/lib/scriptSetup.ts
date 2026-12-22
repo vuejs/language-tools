@@ -5,6 +5,7 @@ export function getDefaultsFromScriptSetup(
 	ts: typeof import('typescript'),
 	printer: ts.Printer,
 	sourceScript: core.SourceScript | undefined,
+	functionProps: Set<string>,
 ) {
 	const virtualCode = sourceScript?.generated?.root as core.VueVirtualCode | undefined;
 	if (!virtualCode) {
@@ -21,6 +22,7 @@ export function getDefaultsFromScriptSetup(
 			printer,
 			sourceFile,
 			scriptSetupRanges,
+			functionProps,
 		);
 	}
 }
@@ -30,6 +32,7 @@ function collectPropDefaultsFromScriptSetup(
 	printer: ts.Printer,
 	sourceFile: ts.SourceFile,
 	scriptSetupRanges: core.ScriptSetupRanges,
+	functionProps: Set<string>,
 ) {
 	const result = new Map<string, string>();
 	// a quoted name gives the prop name without its quotes
@@ -40,9 +43,10 @@ function collectPropDefaultsFromScriptSetup(
 		const obj = findObjectLiteralExpression(ts, scriptSetupRanges.withDefaults.arg.node);
 		if (obj) {
 			for (const prop of obj.properties) {
-				const expNode = resolveDefaultOptionExpression(ts, prop);
-				if (expNode && prop.name) {
-					result.set(getNameText(prop.name), printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile));
+				const name = prop.name && getNameText(prop.name);
+				const expNode = name && resolveDefaultOptionExpression(ts, prop, functionProps.has(name));
+				if (expNode) {
+					result.set(name, printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile));
 				}
 			}
 		}
@@ -77,7 +81,7 @@ function collectPropDefaultsFromScriptSetup(
 				const name = defineModel.name
 					? resolveModelPropName(ts, sourceFile.text.slice(defineModel.name.start, defineModel.name.end))
 					: 'modelValue';
-				const _default = resolveModelOption(ts, printer, sourceFile, obj);
+				const _default = resolveModelOption(ts, printer, sourceFile, obj, functionProps.has(name));
 				if (_default) {
 					result.set(name, _default);
 				}
@@ -121,12 +125,13 @@ function resolveModelOption(
 	printer: ts.Printer,
 	sourceFile: ts.SourceFile,
 	options: ts.ObjectLiteralExpression,
+	isFunctionProp: boolean,
 ) {
 	let _default: string | undefined;
 
 	for (const prop of options.properties) {
 		if (prop.name?.getText(sourceFile) === 'default') {
-			const expNode = resolveDefaultOptionExpression(ts, prop);
+			const expNode = resolveDefaultOptionExpression(ts, prop, isFunctionProp);
 			if (expNode) {
 				_default = printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile);
 			}
@@ -137,12 +142,24 @@ function resolveModelOption(
 }
 
 /**
+ * Whether a prop of type `type` takes nothing but functions. Vue gives such a prop (`type: Function`) its `default` as it
+ * is, and calls a function that is the default of any other prop for the value.
+ */
+export function isFunctionProp(ts: typeof import('typescript'), type: ts.Type) {
+	const types = (type.isUnion() ? type.types : [type]).filter(type => !(type.flags & ts.TypeFlags.Undefined));
+	return types.length > 0
+		&& types.every(type => type.getCallSignatures().length || type.getSymbol()?.name === 'Function');
+}
+
+/**
  * A shorthand default (`key`) gives the same identifier as `key: key`. For functions and methods with an expression
- * body or a single `return` statement, use the returned expression. Otherwise keep the value as written.
+ * body or a single `return` statement, use the returned expression, unless the prop takes the function itself. Otherwise
+ * keep the value as written.
  */
 export function resolveDefaultOptionExpression(
 	ts: typeof import('typescript'),
 	member: ts.ObjectLiteralElementLike,
+	isFunctionProp: boolean,
 ): ts.Node | undefined {
 	// A valid shorthand spans only its name. Print a fresh identifier to omit comments attached to the property.
 	const _default = ts.isPropertyAssignment(member)
@@ -155,8 +172,8 @@ export function resolveDefaultOptionExpression(
 		: ts.isMethodDeclaration(member)
 		? member
 		: undefined;
-	if (!_default) {
-		return;
+	if (!_default || isFunctionProp) {
+		return _default;
 	}
 	if (
 		(ts.isArrowFunction(_default) || ts.isFunctionExpression(_default) || ts.isMethodDeclaration(_default))

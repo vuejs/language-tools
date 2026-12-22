@@ -2202,6 +2202,95 @@ defineProps<{
 	});
 });
 
+describe('defaults of function props', () => {
+	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': ['empty-component/**/*'],
+		},
+		checkerOptions,
+	);
+	const componentPath = path.join(rootDir, 'empty-component/function-defaults.vue');
+
+	function getDefaults(source: string) {
+		checker.updateFile(componentPath, source);
+		const props = checker.getComponentMeta(componentPath).props.filter(prop => !prop.global);
+		return Object.fromEntries(props.map(prop => [prop.name, prop.default]));
+	}
+
+	// Vue gives a prop of `type: Function` its default as it is, and calls the default of any other prop
+	test('props options', () => {
+		assert.deepStrictEqual(
+			getDefaults(`<script lang="ts">
+import { defineComponent, type PropType } from 'vue';
+export default defineComponent({
+	props: {
+		fn: { type: Function, default: () => 1 },
+		typed: { type: Function as PropType<(a: string) => number>, default: (a: string) => a.length },
+		list: { type: Array as PropType<string[]>, default: () => [] },
+		either: { type: [Function, Array], default: () => [] },
+	},
+});
+</script>`),
+			{ fn: '() => 1', typed: '(a: string) => a.length', list: '[]', either: '[]' },
+		);
+	});
+
+	test('withDefaults', () => {
+		assert.deepStrictEqual(
+			getDefaults(`<script setup lang="ts">
+withDefaults(defineProps<{ fn?: () => number; list?: string[]; either?: (() => string[]) | string[] }>(), {
+	fn: () => 1,
+	list: () => [],
+	either: () => [],
+});
+</script>`),
+			{ fn: '() => 1', list: '[]', either: '[]' },
+		);
+	});
+
+	test('defineModel', () => {
+		const { modelValue, list } = getDefaults(`<script setup lang="ts">
+defineModel<() => number>({ default: () => 1 });
+defineModel<string[]>('list', { default: () => [] });
+</script>`);
+		assert.deepStrictEqual({ modelValue, list }, { modelValue: '() => 1', list: '[]' });
+	});
+});
+
+describe('event arguments', () => {
+	test('the schema has a union of tuples', () => {
+		const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+		const checker = createCheckerByJson(
+			rootDir,
+			{
+				'extends': '../tsconfig.base.json',
+				'include': ['empty-component/**/*'],
+			},
+			checkerOptions,
+		);
+		const componentPath = path.join(rootDir, 'empty-component/event-arguments.vue');
+		checker.updateFile(
+			componentPath,
+			`<script setup lang="ts">
+defineEmits<{ change: [a: string] | [a: number, b: string] }>();
+</script>`,
+		);
+		const [event] = checker.getComponentMeta(componentPath).events;
+
+		assert.deepStrictEqual(event!.schema, [{
+			kind: 'enum',
+			type: '[a: string] | [a: number, b: string]',
+			schema: [
+				{ kind: 'array', type: '[a: string]', schema: ['string'] },
+				{ kind: 'array', type: '[a: number, b: string]', schema: ['number', 'string'] },
+			],
+		}]);
+	});
+});
+
 describe('prop names with leading underscores or hyphens', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 	const checker = createCheckerByJson(

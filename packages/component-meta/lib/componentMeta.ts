@@ -8,7 +8,7 @@ import {
 	inferComponentType,
 } from './helpers';
 import { createSchemaResolvers } from './schemaResolvers';
-import { getDefaultsFromScriptSetup } from './scriptSetup';
+import { getDefaultsFromScriptSetup, isFunctionProp } from './scriptSetup';
 import type { ComponentMeta, MetaCheckerSchemaOptions, PropertyMeta } from './types';
 
 const vnodeEventRE = /^onVnode[A-Z]/;
@@ -108,7 +108,12 @@ export function getComponentMeta(
 			})
 			.filter((prop): prop is PropertyMeta => !!prop && !eventProps.has(prop.name));
 
-		const defaults = getDefaultsFromScriptSetup(ts, printer, getSourceScript(componentFile.fileName));
+		const defaults = getDefaultsFromScriptSetup(
+			ts,
+			printer,
+			getSourceScript(componentFile.fileName),
+			new Set(result.filter(prop => isFunctionProp(ts, prop.getTypeObject())).map(prop => prop.name)),
+		);
 
 		for (const prop of result) {
 			if (vnodeEventRE.test(prop.name)) {

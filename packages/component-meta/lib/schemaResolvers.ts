@@ -1,6 +1,6 @@
 import type * as core from '@vue/language-core';
 import type * as ts from 'typescript';
-import { resolveDefaultOptionExpression } from './scriptSetup';
+import { isFunctionProp, resolveDefaultOptionExpression } from './scriptSetup';
 import type { Declaration, EventMeta, ExposeMeta, PropertyMeta, PropertyMetaSchema, SlotMeta } from './types';
 
 const publicPropsInterfaces = new Set([
@@ -88,7 +88,7 @@ export function createSchemaResolvers(
 				for (const option of decl.initializer.properties) {
 					const key = option.name?.getText();
 					if (key === 'default') {
-						const defaultExp = resolveDefaultOptionExpression(ts, option);
+						const defaultExp = resolveDefaultOptionExpression(ts, option, isFunctionProp(ts, subtype));
 						if (defaultExp) {
 							_default = printer.printNode(ts.EmitHint.Unspecified, defaultExp, decl.getSourceFile());
 						}
@@ -225,14 +225,12 @@ export function createSchemaResolvers(
 		let subtype: ts.Type | undefined;
 		let symbol: ts.Symbol | undefined;
 		let subtypeStr = '[]';
-		let getSchema = () => [] as PropertyMetaSchema[];
 
 		if (call.parameters.length >= 2) {
 			symbol = call.parameters[1]!;
 			subtype = typeChecker.getTypeOfSymbol(symbol);
 			if ((call.parameters[1]!.valueDeclaration as any)?.dotDotDotToken) {
 				subtypeStr = getFullyQualifiedName(subtype);
-				getSchema = () => typeChecker.getTypeArguments(subtype! as ts.TypeReference).map(resolveSchema);
 			}
 			else {
 				subtypeStr = '[';
@@ -241,13 +239,6 @@ export function createSchemaResolvers(
 						+ ', ';
 				}
 				subtypeStr = subtypeStr.slice(0, -2) + ']';
-				getSchema = () => {
-					const result: PropertyMetaSchema[] = [];
-					for (let i = 1; i < call.parameters.length; i++) {
-						result.push(resolveSchema(typeChecker.getTypeOfSymbol(call.parameters[i]!)));
-					}
-					return result;
-				};
 			}
 		}
 
@@ -258,7 +249,7 @@ export function createSchemaResolvers(
 			type: subtypeStr,
 			signature: typeChecker.signatureToString(call),
 			get schema() {
-				return schema ??= getSchema();
+				return schema ??= resolveParametersSchema(call.parameters.slice(1));
 			},
 			get declarations() {
 				if (deprecatedOptions.noDeclarations) {
@@ -286,20 +277,23 @@ export function createSchemaResolvers(
 			kind: 'event',
 			type: typeChecker.signatureToString(signature),
 			get schema() {
-				// one entry per parameter; a rest parameter of a tuple or an array, `(...args: [a: A, b: B]) => void`,
-				// gives its elements, as the arguments of an event do
-				return schema ??= signature.parameters.length
-					? signature.parameters.flatMap(param => {
-						const paramType = typeChecker.getTypeOfSymbol(param);
-						return param.valueDeclaration && ts.isParameter(param.valueDeclaration)
-								&& param.valueDeclaration.dotDotDotToken
-								&& (typeChecker.isTupleType(paramType) || typeChecker.isArrayType(paramType))
-							? typeChecker.getTypeArguments(paramType as ts.TypeReference).map(resolveSchema)
-							: [resolveSchema(paramType)];
-					})
-					: undefined;
+				return schema ??= signature.parameters.length ? resolveParametersSchema(signature.parameters) : undefined;
 			},
 		};
+	}
+	/**
+	 * One entry per parameter; a rest parameter of a tuple or an array, `(...args: [a: A, b: B]) => void`, gives its
+	 * elements. One of a union of tuples is an entry itself.
+	 */
+	function resolveParametersSchema(parameters: readonly ts.Symbol[]): PropertyMetaSchema[] {
+		return parameters.flatMap(param => {
+			const paramType = typeChecker.getTypeOfSymbol(param);
+			return param.valueDeclaration && ts.isParameter(param.valueDeclaration)
+					&& param.valueDeclaration.dotDotDotToken
+					&& (typeChecker.isTupleType(paramType) || typeChecker.isArrayType(paramType))
+				? typeChecker.getTypeArguments(paramType as ts.TypeReference).map(resolveSchema)
+				: [resolveSchema(paramType)];
+		});
 	}
 	function resolveSchema(subtype: ts.Type): PropertyMetaSchema {
 		const type = getFullyQualifiedName(subtype);
