@@ -50,6 +50,7 @@ const blankCompletion = new LspDocument(path.join(workspace, 'BlankCompletion.vu
 const emptyHandler = new LspDocument(path.join(workspace, 'EmptyHandler.vue'));
 const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
 const unfinishedExpressionSpill = new LspDocument(path.join(workspace, 'UnfinishedExpressionSpill.vue'));
+const unfinishedConditional = new LspDocument(path.join(workspace, 'UnfinishedConditional.vue'));
 const macroTypeLiteral = new LspDocument(path.join(workspace, 'MacroTypeLiteral.vue'));
 const macroTypeLocal = new LspDocument(path.join(workspace, 'MacroTypeLocal.vue'));
 const macroTypeImported = new LspDocument(path.join(workspace, 'MacroTypeImported.vue'));
@@ -102,6 +103,7 @@ const documents = [
 	emptyHandler,
 	unfinishedExpression,
 	unfinishedExpressionSpill,
+	unfinishedConditional,
 	macroTypeLiteral,
 	macroTypeLocal,
 	macroTypeImported,
@@ -135,6 +137,31 @@ test('an expression that does not parse reports where it ends', async () => {
 			'9:16 : 1003',
 		],
 	);
+});
+
+// In parentheses, `cond ? :` is the start of the parameters of an arrow function to TypeScript. The template has none.
+test('a conditional without its first value is an expression', async () => {
+	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: unfinishedConditional.uri },
+	});
+	assert.deepStrictEqual(
+		report.items.map(diagnostic => `${unfinishedConditional.describe(diagnostic.range)}: ${diagnostic.code}`),
+		[
+			'6:14 : 1003',
+			'7:14 : 1003',
+			'8:17 : 1003',
+			'9:19 : 1003',
+			'10:19 : 1003',
+			'11:26 : 1003',
+			'12:19 : 1003',
+			'13:13 : 1003',
+			'13:26 : 1003',
+		],
+	);
+	const labels = (await completionItems(unfinishedConditional, unfinishedConditional.at('{{ cond ? ', 0, 10)))
+		.map(item => item.label);
+	assert.ok(labels.includes('cond') && labels.includes('other'));
+	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_')), []);
 });
 
 test('an expression that does not parse leaves the code after it whole', async () => {

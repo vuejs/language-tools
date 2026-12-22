@@ -2,6 +2,7 @@ import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from
 import { completionFeatures } from '../../mappings/features.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
+import { notParameters } from '../../template/expressionRepair.js';
 import type { TemplateReference } from '../../template/templateScope.js';
 import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
@@ -29,17 +30,16 @@ export function* generateInterpolation(
 	omit: readonly (readonly [start: number, end: number])[] = [],
 	noRename: readonly (readonly [start: number, end: number])[] = [],
 ): Generator<TsPiece> {
-	if (prefix) {
-		yield prefix;
-	}
-
 	const memberFeatures: VueCodeMarker = { features: features.features & completionFeatures };
 	const featuresWithoutCompletion: VueCodeMarker = {
 		...features,
 		features: features.features & ~completionFeatures,
 	};
 
-	const { references, hasError, repair, missingNames } = ctx.getExpression(block, start, code);
+	const { references, hasError, repair, missingNames, readsAsParameters } = ctx.getExpression(block, start, code);
+	if (prefix) {
+		yield readsAsParameters && prefix.endsWith('(') ? prefix + notParameters : prefix;
+	}
 	const offsets = new DecodedOffsets(block, start, code);
 	const toSource = (offset: number) => offsets.toSource(offset);
 	/** The code from `from` to `end`, mapped by `data`. */

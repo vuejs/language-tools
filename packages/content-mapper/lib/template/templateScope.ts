@@ -23,7 +23,7 @@ import {
 	normalizeAttributeValue,
 } from './elements.js';
 import { getWrittenTagOffsets } from './elementTag.js';
-import { type ExpressionRepair, repairExpression } from './expressionRepair.js';
+import { type ExpressionRepair, isParameterList, notParameters, repairExpression } from './expressionRepair.js';
 import { forEachElementNode } from './forEachTemplateNode.js';
 import {
 	getHandlerForm,
@@ -105,6 +105,11 @@ export interface TemplateExpression {
 	hasError: boolean;
 	/** How the code is written where it does not parse and what is wrong is at its end. */
 	repair?: ExpressionRepair;
+	/**
+	 * Whether the code after a `(` reads as the parameters of an arrow function, like `a ? : b` being typed, so that what
+	 * is before it has to end with `notParameters`.
+	 */
+	readsAsParameters?: boolean;
 	/** The offsets in the code where a name is missing that no reference names, like the name of a member. */
 	missingNames?: number[];
 	/** Of a narrowing position, whether the code accesses a property, like `a.b` or `a[b]`. */
@@ -512,8 +517,22 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		suffix = '',
 		options?: Parameters<typeof readInterpolation>[5],
 	) {
-		const item = listExpression(block, code, prefix, suffix);
-		reads.push(() => readInterpolation(block, code, start, prefix, item, options));
+		let item = listExpression(block, code, prefix, suffix);
+		let readsAsParameters = false;
+		if (item && prefix.endsWith('(')) {
+			relists.push(() => {
+				readsAsParameters = isParameterList(ts, item!.ast!, prefix.length);
+				if (readsAsParameters) {
+					item = list(block, prefix + notParameters + code + suffix);
+				}
+			});
+		}
+		reads.push(() =>
+			readInterpolation(block, code, start, readsAsParameters ? prefix + notParameters : prefix, item, {
+				...options,
+				readsAsParameters,
+			})
+		);
 	}
 
 	/** `item`: the code after `prefix`, or `undefined` for an identifier. */
@@ -523,10 +542,22 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		start: number,
 		prefix: string,
 		item: ListedText | undefined,
-		{ isWriteBack = false, inNarrowing = false, isEndTag = false, isBlankValid = false, isHandler = false } = {},
+		{
+			isWriteBack = false,
+			inNarrowing = false,
+			isEndTag = false,
+			isBlankValid = false,
+			isHandler = false,
+			readsAsParameters = false,
+		} = {},
 	) {
 		const references: TemplateReference[] = [];
-		const expression: TemplateExpression = { code, references, hasError: false };
+		const expression: TemplateExpression = {
+			code,
+			references,
+			hasError: false,
+			...readsAsParameters && { readsAsParameters },
+		};
 		addExpression(block, start, expression);
 		// the code is the source text with its character references decoded
 		const offsets = new DecodedOffsets(block, start, code);

@@ -34,6 +34,27 @@ const reports = {
 };
 
 /**
+ * What goes between a `(` and an expression that TypeScript would read as the parameters of an arrow function there: a
+ * name and a `?` before a `:`, a `,`, a `=` or the `)`, as in `(a ? : b)`, are an optional parameter. The value and the
+ * type of the parentheses stay those of the expression, and `void` keeps it from being reported as unused. It ends with
+ * its last token, as the code after it starts with its blanks.
+ */
+export const notParameters = `void 0,`;
+
+/** Whether the `(` before `offset` opens the parameters of an arrow function. */
+export function isParameterList(ts: TypeScript, ast: ts.SourceFile, offset: number) {
+	let found = false;
+	const visit = (node: ts.Node): undefined => {
+		if (node.pos < offset && node.end >= offset) {
+			found ||= ts.isArrowFunction(node) && node.parameters.pos === offset;
+			node.forEachChild(visit);
+		}
+	};
+	ast.forEachChild(visit);
+	return found;
+}
+
+/**
  * The places in `code`, parsed in `ast` after `prefix`, where a name is missing, which stays missing and reports itself,
  * and the repair of `code`, unless what is wrong is not at its end: a token missing inside the code keeps it as it is.
  */
@@ -49,7 +70,11 @@ export function repairExpression(
 	// the node that the prefix opens and the code fills
 	let slot: ts.Node = ast;
 	const findSlot = (node: ts.Node): undefined => {
-		if (node.pos < codeStart && node.end >= codeStart && ts.skipTrivia(ast.text, node.pos) < codeStart) {
+		if (
+			node.pos < codeStart && node.end >= codeStart && ts.skipTrivia(ast.text, node.pos) < codeStart
+			// not the last token of the prefix
+			&& node.forEachChild(() => true)
+		) {
 			slot = node;
 			node.forEachChild(findSlot);
 		}
@@ -83,7 +108,7 @@ export function repairExpression(
 		if (node.pos === node.end && node.kind !== ts.SyntaxKind.EndOfFile && !node.forEachChild(() => true)) {
 			// a name or a token of no text is one that TypeScript makes up for a missing one
 			if (node.pos > codeEnd) {
-				// the parse made it up out of the code after the expression, like `(a ?)` read as arrow parameters
+				// the parse made it up out of the code after the expression
 				fixable = false;
 			}
 			else if (node.pos > codeStart + end) {
