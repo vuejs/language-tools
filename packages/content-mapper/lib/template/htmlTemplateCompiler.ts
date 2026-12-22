@@ -1,6 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import type { TemplateCompiler, TemplateCompileResult } from '../types.js';
 import { parseTemplate, resolveOptions } from './compileTemplate.js';
+import { compileTemplateHTML } from './compileTemplateHTML.js';
 import { keepsTokenEnd } from './tokenEnd.js';
 
 /**
@@ -23,10 +24,10 @@ export const htmlTemplateCompiler: TemplateCompiler = {
 		const ast = parseTemplate(template, resolvedOptions);
 		// #4583: the parser drops a tag that the template ends in, as while it is typed; closed, it is an element
 		if (errors.some(error => error.code === CompilerDOM.ErrorCodes.EOF_IN_TAG)) {
-			const closedOptions = resolveOptions(options);
-			const closed = parseTemplate(template + '>', closedOptions);
-			CompilerDOM.transform(closed, closedOptions);
-			return { ast: closed, addedSuffix: true };
+			const end = template.length;
+			// the `>` is at the end of the template, not after it, where the file has other text or none
+			const pieces = [{ start: 0, end }, { start: end, end, text: '>' }];
+			return { ast: compileTemplateHTML({ pieces }, template, options), addedSuffix: true };
 		}
 		CompilerDOM.transform(ast, resolvedOptions);
 		// as the compiler does without an `onError`

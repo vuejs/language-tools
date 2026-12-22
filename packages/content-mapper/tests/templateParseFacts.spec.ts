@@ -59,6 +59,34 @@ test('a template that ends inside a start tag gets the element of that tag', () 
 	}
 });
 
+// the `>` that closes the tag is in no file: nothing may be placed after it
+test('a template that ends inside a tag is generated', () => {
+	for (
+		const tag of [
+			`<div`,
+			`<div `,
+			`<div /`,
+			`<div a`,
+			`<div a=`,
+			`<div a="b"`,
+			`<div :a`,
+			`<div @a="foo"`,
+			`<div v-if="foo"`,
+			`<div v-for="a in foo"`,
+			`<Comp`,
+			`<Comp a`,
+			`<Comp :a`,
+			`<Comp #a`,
+			`<slot name="a"`,
+			`<template v-if="foo"`,
+		]
+	) {
+		for (const end of ['', ' ', '\n']) {
+			assert.doesNotThrow(() => generate('/App.vue', setup + `<template><p></p>${tag}${end}</template>`), tag);
+		}
+	}
+});
+
 test('style class names include leading hyphens and keep their source offsets', () => {
 	const css = `.-active, .--wide:hover, .-_item { opacity: .5 }`;
 	const source = `<style module>${css}</style>`;
