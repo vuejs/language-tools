@@ -7,10 +7,11 @@ import type { ScriptCodegenOptions } from './index.js';
 import { generateTypePropsToOption, generateWithDefaults } from './localTypes.js';
 import {
 	type ComponentProps,
-	getComponentEmits,
 	getComponentProps,
 	getExposeTypes,
+	getPublicEmits,
 	getPublicPropTypes,
+	getScriptProps,
 	getSlotsType,
 } from './scriptSetup.js';
 
@@ -82,7 +83,7 @@ function getVaporSlotsType({ vueCompilerOptions: { lib } }: ScriptCodegenOptions
 }
 
 function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> {
-	const { types, functions } = getComponentEmits(options);
+	const { types, functions } = getPublicEmits(options);
 	if (options.vueCompilerOptions.target >= 3.5 && types?.length) {
 		const type = intersectTypes(types);
 		yield `__typeEmits: `;
@@ -93,11 +94,7 @@ function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> 
 		yield `,${newLine}`;
 	}
 	else if (functions.length) {
-		yield `emits: `;
-		yield* generateSpreadMerge(
-			...functions.map(emit => asType(`${names.NormalizeEmits}<${emit}>`, options.scriptLang)),
-		);
-		yield `,${newLine}`;
+		yield `emits: ${asType(`${names.RuntimeEmits}<${functions.join(` & `)}>`, options.scriptLang)},${newLine}`;
 	}
 }
 
@@ -105,13 +102,14 @@ function* generatePropsOption(
 	options: ScriptCodegenOptions,
 ): Generator<TsCode> {
 	const props = getComponentProps(options);
+	const scriptProps = getScriptProps(options);
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !props.runtime.length
 		? [...generateTypePropsOption(options)]
 		: [];
 
 	// the instance type of a component gives the props that have defaults through the runtime option, also next to
 	// `__typeProps`
-	const runtimeCodes = props.defaults || !typeCodes.length
+	const runtimeCodes = props.defaults || scriptProps || !typeCodes.length
 		? [...generateRuntimePropsOption(options, props, !!typeCodes.length)]
 		: [];
 
@@ -147,6 +145,10 @@ function* generateRuntimePropsOption(
 		yield generateTypePropsToOption(options, publicTypes.join(` & `));
 	}
 	yield* runtime;
+	const scriptProps = getScriptProps(options);
+	if (scriptProps) {
+		yield generateWithDefaults(options, scriptProps.types.join(' & '), scriptProps.defaults);
+	}
 	// last, so that a prop with a default takes its option from it
 	if (defaults) {
 		yield generateWithDefaults(options, defaults.props.join(' & '), `typeof ${names.propDefaults}`);

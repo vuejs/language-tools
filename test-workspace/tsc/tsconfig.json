@@ -929,6 +929,9 @@
 			"path": "./script-and-define-options-name/tsconfig.json"
 		},
 		{
+			"path": "./script-options-beside-setup/tsconfig.json"
+		},
+		{
 			"path": "./script-setup-scope/tsconfig.json"
 		},
 		{

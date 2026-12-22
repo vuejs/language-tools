@@ -190,7 +190,7 @@ export function* generateSetupResult(
 ): Generator<TsCode> {
 	const { vueCompilerOptions } = options;
 	const propTypes = getPublicPropTypes(options);
-	const emitTypes = getComponentEmits(options).functions;
+	const { functions: emitTypes, props: emitProps } = getPublicEmits(options);
 
 	const { runtime } = getComponentProps(options);
 	if (runtime.length) {
@@ -201,16 +201,12 @@ export function* generateSetupResult(
 			`import('${vueCompilerOptions.lib}').ExtractPublicPropTypes<typeof ${names.propsOption}>`,
 		);
 	}
-	if (emitTypes.length) {
-		propTypes.push(`typeof ${names.EmitProps}`);
+	if (emitProps !== undefined) {
+		propTypes.push(emitProps);
 	}
 	yield `type ${names.SetupResult} = {${newLine}`;
 	yield `	props: `;
-	yield vueCompilerOptions.target >= 3.4
-		? `import('${vueCompilerOptions.lib}').PublicProps`
-		: `import('${vueCompilerOptions.lib}').VNodeProps`
-			+ ` & import('${vueCompilerOptions.lib}').AllowedComponentProps`
-			+ ` & import('${vueCompilerOptions.lib}').ComponentCustomProps`;
+	yield getVuePropsType(options);
 	if (propTypes.length) {
 		yield ` & ${names.PrettifyGlobal}<${propTypes.join(` & `)}>`;
 	}
@@ -720,6 +716,34 @@ export function getComponentEmits(options: ScriptCodegenOptions): ComponentEmits
 	return emits;
 }
 
+/**
+ * The emits of a script setup component as its users have them, and the type of the props that listen to them: what the
+ * codegen plugins declare, or without any, what the component of the `<script>` beside it declares.
+ */
+export function getPublicEmits(options: ScriptCodegenOptions): ComponentEmits & { props?: string } {
+	const component = options.slots.emits.length ? undefined : getScriptComponentType(options, 'emits');
+	if (component) {
+		const emit = `${names.OptionsEmit}<${component}>`;
+		return { types: undefined, functions: [emit], props: `${names.EmitsToProps}<${names.NormalizeEmits}<${emit}>>` };
+	}
+	const emits = getComponentEmits(options);
+	return { ...emits, props: emits.functions.length ? `typeof ${names.EmitProps}` : undefined };
+}
+
+/**
+ * The component of the `<script>` beside `<script setup>`, whose options Vue spreads into the component before the
+ * props and the emits that the macros declare: it has those of `<script>` where no macro declares any. None where the
+ * code shows that it declares no `option`, as in `{ name: 'App' }`: its type would only make the generated code larger.
+ */
+function getScriptComponentType(
+	{ script, scriptRanges, scriptSetupRanges }: ScriptCodegenOptions,
+	option: 'props' | 'emits',
+) {
+	const exportDefault = script && scriptSetupRanges && scriptRanges?.exportDefault;
+	const options = exportDefault?.options;
+	return exportDefault && (!options || options.hasSpread || options[option]) ? `typeof ${names.self}` : undefined;
+}
+
 /** The types of the emits that the codegen plugins declare by types that are not text, which one alias places. */
 function getPluginEmitTypes({ slots }: ScriptCodegenOptions): (readonly TsCode[])[] {
 	return slots.emits.flatMap(({ type }) => typeof type === 'object' ? [type] : []);
@@ -732,13 +756,33 @@ function getPluginPropTypes({ slots }: ScriptCodegenOptions): (readonly TsCode[]
 
 /**
  * The types of the public props of a script setup component, which the one place that reads them intersects: the
- * result of setup of a generic component, or the props option of any other.
+ * result of setup of a generic component, or the props option of any other. They are those that the codegen plugins
+ * declare, or without any, those of the component of the `<script>` beside it.
  */
 export function getPublicPropTypes(options: ScriptCodegenOptions): string[] {
 	return [
 		...getChildrenSlotsType(options) !== undefined ? [`typeof ${names.ChildrenProp}`] : [],
-		...getComponentProps(options).types,
+		...getScriptProps(options)?.types ?? getComponentProps(options).types,
 	];
+}
+
+/**
+ * The props of the component of the `<script>` beside `<script setup>`, where no macro declares any, and the types of
+ * those that have defaults.
+ */
+export function getScriptProps(options: ScriptCodegenOptions) {
+	const component = options.slots.props.length ? undefined : getScriptComponentType(options, 'props');
+	return component === undefined ? undefined : {
+		types: [`${names.OptionsProps}<${component}, ${getVuePropsType(options)}>`],
+		defaults: `${names.OptionsDefaults}<${component}>`,
+	};
+}
+
+/** The type of the props that Vue gives any component. */
+function getVuePropsType({ vueCompilerOptions: { lib, target } }: ScriptCodegenOptions) {
+	return target >= 3.4
+		? `import('${lib}').PublicProps`
+		: `import('${lib}').VNodeProps & import('${lib}').AllowedComponentProps & import('${lib}').ComponentCustomProps`;
 }
 
 /** The slots that a component takes as its JSX children, with `jsxSlots`. */

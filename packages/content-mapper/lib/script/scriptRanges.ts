@@ -25,6 +25,8 @@ export function parseScriptRanges(
 				inheritAttrs: string | undefined;
 				/** The `expose` property, which the syntax tree shows. */
 				expose: TextRange | undefined;
+				/** Whether the options have a `props` property, or `mixins` or `extends`, which may have one. */
+				props: boolean;
 				/** Whether the options have an `emits` property: the component declares what it emits. */
 				emits: boolean;
 				/** The `slots` property, which declares the slots of the component. */
@@ -121,13 +123,14 @@ export function parseOptionsFromExtression(
 		let exposeProperty: ts.Node | undefined;
 		let slotsProperty: ts.Node | undefined;
 		let readsBeyondTemplate = false;
+		let props = false;
 		let emits = false;
 		obj.forEachChild(node => {
-			const name = (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
-					|| ts.isMethodDeclaration(node))
-					&& ts.isIdentifier(node.name)
-				? _getNodeText(node.name)
+			const name = ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
+					|| ts.isMethodDeclaration(node)
+				? ts.isIdentifier(node.name) || isStringLiteralLike(ts, node.name) ? node.name.text : undefined
 				: undefined;
+			props ||= name === 'props' || name === 'mixins' || name === 'extends';
 			if (name === 'slots') {
 				slotsProperty = node;
 			}
@@ -190,6 +193,7 @@ export function parseOptionsFromExtression(
 			slots: slotsProperty ? _getStartEnd(slotsProperty) : undefined,
 			readsBeyondTemplate,
 			retyped,
+			props,
 			emits,
 		};
 	}
