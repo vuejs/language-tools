@@ -132,7 +132,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 
 ### All packages
 
-- **breaking:** the packages are ES modules only. `require()` of them needs Node.js 20.19, 22.12 or later, which `engines` now declares; on an older Node.js, use `import()`. Only the entry points listed in `exports` can be imported; a deep import of another file fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+- **breaking:** the packages are ES modules only. `require()` of them needs Node.js 20.19, 22.12 or later, which `engines` now declares; on an older Node.js, use `import()`. Of every package but `@vue/content-mapper`, only the entry points listed in `exports` can be imported; a deep import of another file fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
 - **breaking:** `@vue/language-service` reads its HTML data with the `require` of Node.js, so it runs in Node.js only; elsewhere it throws an error that says so when it first reads the data.
 - **perf:** the content mapper and the language server start with the compile cache of Node.js, in the temp directory, as `tsc` does; `NODE_DISABLE_COMPILE_CACHE=1` turns it off. With the cache they start as fast as before the change to ES modules; the first start after an install or update is slower.
 
