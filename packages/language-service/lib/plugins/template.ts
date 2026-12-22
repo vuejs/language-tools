@@ -154,7 +154,10 @@ export function create(
 				};
 				htmlService.format = (document, range, options) => {
 					let voidElements: string[] | undefined;
-					const info = resolveEmbeddedCode(context, document);
+					// the document may be one that the HTML service makes, with the URI of the one it was asked about and tags around its
+					// text for the indentation
+					const info = resolveEmbeddedCode(context, document)
+						?? resolveEmbeddedCode(context, URI.parse(document.uri));
 					if (info) {
 						const componentNames = info.root.scriptAnalysis.getLocalComponents();
 						voidElements = [
