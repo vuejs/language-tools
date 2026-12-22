@@ -285,7 +285,8 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 /**
  * Fingerprints the effective configuration rather than the files it was read from, so projects whose
  * configurations resolve the same, e.g. each through its own `node_modules/vue`, share their transforms
- * in the host's cache.
+ * in the host's cache. A plugin is its file: what it does can depend on the modules beside it, which its text
+ * does not tell.
  */
 function createIdentity(params: OpenProjectParams, configuration: ProjectConfiguration) {
 	const { plugins, isDataAttribute, ...vueOptions } = configuration.vueOptions;
@@ -302,11 +303,11 @@ function createIdentity(params: OpenProjectParams, configuration: ProjectConfigu
 				if (content !== null && path.basename(fileName) === 'package.json') {
 					try {
 						const { name, version } = JSON.parse(content);
-						return `${name}@${version}`;
+						return [fileName, `${name}@${version}`];
 					}
 					catch {}
 				}
-				return content;
+				return [fileName, content];
 			}),
 		]))
 		.digest('hex');

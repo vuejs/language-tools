@@ -143,8 +143,8 @@ replaces the inherited entries, options included. The Vue VS Code extension cont
 conditional JSON schema for these options when the mapper package is `@vue/content-mapper`.
 
 The mapper uses dynamic project configuration so Vue compiler options, the installed Vue
-version, and the plugins participate in cache invalidation: the content of each plugin's entry file
-and the `name@version` of its package, whose `package.json` is watched too.
+version, and the plugins participate in cache invalidation: the path and content of each plugin's
+entry file and the `name@version` of its package, whose `package.json` is watched too.
 
 `plugins` take part in building the IR through their `ir` export (see
 [Plugins](#plugins)). A plugin that fails to load — a missing module, a module that

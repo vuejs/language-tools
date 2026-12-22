@@ -73,17 +73,30 @@ test('an effective option that differs gives another identity', () => {
 	assert.notStrictEqual(open(vue35, { strictTemplates: true }).configIdentity, open(vue35).configIdentity);
 });
 
-test('a plugin file that differs gives another identity', () => {
+test('a plugin file whose text changes gives another identity', () => {
 	const options = { target: 3.5, plugins: ['./plugin.cjs'] };
-	const a = createProject('plugin-a', { 'tsconfig.json': '{}', 'plugin.cjs': plugin('same') });
-	const b = createProject('plugin-b', { 'tsconfig.json': '{}', 'plugin.cjs': plugin('same') });
-	const identity = open(a, options).configIdentity;
-	assert.strictEqual(open(b, options).configIdentity, identity);
+	const configFileName = createProject('plugin-changed', { 'tsconfig.json': '{}', 'plugin.cjs': plugin('before') });
+	const pluginFile = path.join(path.dirname(configFileName), 'plugin.cjs');
+	const { configIdentity } = open(configFileName, options);
+	assert.strictEqual(open(configFileName, options).configIdentity, configIdentity);
 
-	fs.writeFileSync(path.join(path.dirname(b), 'plugin.cjs'), plugin('changed'));
-	const opened = open(b, options);
-	assert.notStrictEqual(opened.configIdentity, identity);
-	assert.deepStrictEqual(opened.watchedFiles, [path.join(path.dirname(b), 'plugin.cjs')]);
+	fs.writeFileSync(pluginFile, plugin('after'));
+	const opened = open(configFileName, options);
+	assert.notStrictEqual(opened.configIdentity, configIdentity);
+	assert.deepStrictEqual(opened.watchedFiles, [pluginFile]);
+});
+
+// what a plugin does can depend on the modules beside it
+test('two plugin files give two identities, whatever their text is', () => {
+	const options = { target: 3.5, plugins: ['./plugin.cjs'] };
+	const [a, b] = ['a', 'b'].map(name =>
+		createProject(`plugin-${name}`, {
+			'tsconfig.json': '{}',
+			'plugin.cjs': `exports.ir = require('./compilers.cjs');\n`,
+			'compilers.cjs': `exports.templateCompilers = { x: () => ({ pieces: ['${name}'] }) };\n`,
+		})
+	);
+	assert.notStrictEqual(open(a!, options).configIdentity, open(b!, options).configIdentity);
 });
 
 test('a plugin file that fails to load is still watched and fingerprinted', () => {
@@ -158,19 +171,19 @@ test('plugins that fail to load are reported as option diagnostics', () => {
 	]);
 });
 
-test('projects in different directories share an identity unless a codegen plugin can read the directory', () => {
-	const files = {
-		'tsconfig.json': '{}',
-		'codegen.cjs': `exports.codegen = () => ({});\n`,
-		'ir.cjs': plugin('ir'),
-	};
-	const first = createProject('project-directory-a', files);
-	const second = createProject('project-directory-b', files);
-	const withCodegen = { target: 3.5, plugins: ['./codegen.cjs'] };
-	const withoutCodegen = { target: 3.5, plugins: ['./ir.cjs'] };
+test('projects with the same plugin file share an identity unless a codegen plugin can read their directory', () => {
+	const [first, second] = ['a', 'b'].map(name =>
+		createProject(`project-directory/${name}`, {
+			'tsconfig.json': '{}',
+			'../codegen.cjs': `exports.codegen = () => ({});\n`,
+			'../ir.cjs': plugin('ir'),
+		})
+	);
+	const withCodegen = { target: 3.5, plugins: ['../codegen.cjs'] };
+	const withoutCodegen = { target: 3.5, plugins: ['../ir.cjs'] };
 
-	assert.notStrictEqual(open(first, withCodegen).configIdentity, open(second, withCodegen).configIdentity);
-	assert.strictEqual(open(first, withoutCodegen).configIdentity, open(second, withoutCodegen).configIdentity);
+	assert.notStrictEqual(open(first!, withCodegen).configIdentity, open(second!, withCodegen).configIdentity);
+	assert.strictEqual(open(first!, withoutCodegen).configIdentity, open(second!, withoutCodegen).configIdentity);
 });
 
 test('codegen exports that are not codegen plugins are reported as option diagnostics', () => {
