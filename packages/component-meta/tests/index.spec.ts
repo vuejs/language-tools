@@ -1968,6 +1968,78 @@ const noTsConfigChecker = createCheckerByJson(
 worker(tsconfigChecker, true);
 worker(noTsConfigChecker, false);
 
+describe('component name', () => {
+	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': ['empty-component/**/*'],
+		},
+		checkerOptions,
+	);
+	const componentPath = path.join(rootDir, 'empty-component/named.vue');
+	const entryPath = path.join(rootDir, 'empty-component/named-entry.ts');
+
+	function getName(source: string) {
+		checker.updateFile(componentPath, source);
+		return checker.getComponentMeta(componentPath).name;
+	}
+
+	test('defineOptions', () => {
+		assert.strictEqual(getName(`<script setup lang="ts">defineOptions({ name: 'Setup' })</script>`), 'Setup');
+		// the default export of the generated code is a cast in a JSDoc comment
+		assert.strictEqual(getName(`<script setup>defineOptions({ name: 'Setup' })</script>`), 'Setup');
+	});
+
+	test('<script> beside <script setup>', () => {
+		assert.strictEqual(
+			getName(`<script>export default { name: 'Script' }</script>\n<script setup>const count = 1</script>`),
+			'Script',
+		);
+	});
+
+	test('defineOptions wins over <script>, as in the code that Vue compiles', () => {
+		assert.strictEqual(
+			getName(`<script>export default { name: 'Script' }</script>
+<script setup>defineOptions({ name: 'Setup' })</script>`),
+			'Setup',
+		);
+	});
+
+	test('re-exports have the name of the component, other components of the file their own', () => {
+		checker.updateFile(
+			componentPath,
+			`<script lang="ts">
+import { defineComponent } from 'vue';
+export const Named = defineComponent({ name: 'Named' });
+export const Unnamed = defineComponent({});
+</script>
+<script setup lang="ts">defineOptions({ name: 'Setup' })</script>`,
+		);
+		checker.updateFile(
+			entryPath,
+			`import Comp, { Unnamed } from './named.vue';
+export { default as Direct } from './named.vue';
+export const Alias = Comp;
+export { Unnamed };
+export default Comp;`,
+		);
+		const getNames = (file: string) =>
+			Object.fromEntries(
+				checker.getExportNames(file).map(name => [name, checker.getComponentMeta(file, name).name]),
+			);
+
+		assert.deepStrictEqual(getNames(componentPath), { Named: 'Named', Unnamed: undefined, default: 'Setup' });
+		assert.deepStrictEqual(getNames(entryPath), {
+			Direct: 'Setup',
+			Alias: 'Setup',
+			Unnamed: undefined,
+			default: 'Setup',
+		});
+	});
+});
+
 describe('strictNullChecks', () => {
 	const strictChecker = createCheckerByJson(
 		path.resolve(import.meta.dirname, '../../../test-workspace/component-meta'),

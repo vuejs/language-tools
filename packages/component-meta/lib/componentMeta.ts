@@ -202,23 +202,15 @@ export function getComponentMeta(
 	}
 
 	function getName() {
-		let decl = componentNode;
-
-		// const __VLS_export = ...
-		const text = componentFile.text.slice(decl.pos, decl.end);
-		if (text.includes(core.names.export)) {
-			ts.forEachChild(componentFile, child2 => {
-				if (ts.isVariableStatement(child2)) {
-					for (const { name, initializer } of child2.declarationList.declarations) {
-						if (name.getText() === core.names.export && initializer) {
-							decl = initializer;
-						}
-					}
-				}
-			});
+		// `export default {} as typeof __VLS_export` or `const __VLS_export = ...`: the component of a Vue file
+		if (componentFile.text.slice(componentNode.pos, componentNode.end).includes(core.names.export)) {
+			const virtualCode = getSourceScript(componentFile.fileName)?.generated?.root as core.VueVirtualCode | undefined;
+			const codegen = virtualCode && core.tsCodegen.get(virtualCode.ir);
+			// Vue spreads the options of `defineOptions` after those of `<script>`
+			return codegen?.getScriptSetupRanges()?.defineOptions?.name
+				?? codegen?.getScriptRanges()?.exportDefault?.options?.name?.node.text;
 		}
-
-		return core.parseOptionsFromExtression(ts, decl, componentFile)?.name?.node.text;
+		return core.parseOptionsFromExtression(ts, componentNode, componentFile)?.name?.node.text;
 	}
 
 	/**
