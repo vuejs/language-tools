@@ -20,8 +20,8 @@ export interface DefineModel {
 	name?: TextRange & { node: ts.Node };
 	type?: TextRange;
 	modifierType?: TextRange;
-	/** The type argument of what the component writes, where its update event gives the parent just that. */
-	emitType?: TextRange;
+	/** The type argument that the update event has, and whether it takes parentheses in a union. */
+	emitType?: TextRange & { needsParentheses: boolean };
 	runtimeType?: TextRange;
 	defaultValue?: TextRange;
 	/** A `default` written as a method, `default(props) {}`, with the range of its name. */
@@ -178,7 +178,7 @@ export function parseScriptSetupRanges(
 				let options: ts.Expression | undefined;
 				let type: TextRange | undefined;
 				let modifierType: TextRange | undefined;
-				let emitType: TextRange | undefined;
+				let emitType: DefineModel['emitType'];
 				let runtimeType: TextRange | undefined;
 				let defaultValue: TextRange | undefined;
 				let defaultMethod: DefineModel['defaultMethod'];
@@ -210,9 +210,15 @@ export function parseScriptSetupRanges(
 					}
 				}
 
-				// the event gives the parent what the `set` option returns, of which Vue has no type
-				if (node.typeArguments?.[3] && !(options && mayHaveSetOption(options))) {
-					emitType = _getStartEnd(node.typeArguments[3]);
+				if (node.typeArguments?.length) {
+					// The fourth is what the component writes. The event gives the parent what the `set` option returns, of which
+					// Vue has no type.
+					const typeNode = !(options && mayHaveSetOption(options)) && node.typeArguments[3] || node.typeArguments[0]!;
+					emitType = {
+						..._getStartEnd(typeNode),
+						needsParentheses: ts.isFunctionTypeNode(typeNode) || ts.isConstructorTypeNode(typeNode)
+							|| ts.isConditionalTypeNode(typeNode),
+					};
 				}
 
 				if (options && ts.isObjectLiteralExpression(options)) {
