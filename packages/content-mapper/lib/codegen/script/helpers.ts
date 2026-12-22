@@ -66,7 +66,7 @@ export const helpers: Record<string, string> = {
 	__VLS_FunctionalComponent: "type __VLS_FunctionalComponent<T, P = {}> = __VLS_FunctionalComponentOf<T, (T extends { $props: infer Props } ? Props : {}) & P>;",
 	__VLS_FunctionalComponentOf: "type __VLS_FunctionalComponentOf<T, Props> = (props: __VLS_NotWeak<Props>, ctx?: any) => { __ctx?: { attrs?: any; slots?: T extends { vapor: true; slots: infer Slots } ? Slots : T extends { $slots: infer Slots } ? Slots : Record<string, any>; emit?: T extends { vapor: true; emit: infer Emit } ? Emit : T extends { $emit: infer Emit } ? Emit : {}; props?: Props; expose?: (exposed: T extends { vapor: true; exposeProxy: infer Exposed } ? NonNullable<Exposed> : T) => void; }; };",
 	__VLS_NotWeak: "type __VLS_NotWeak<P> = [keyof P] extends [never] ? P : P & { [key: symbol]: unknown };",
-	__VLS_IsFunction: "type __VLS_IsFunction<T, K> = K extends keyof T ? unknown extends T[K] ? false : true : false;",
+	__VLS_IsFunction: "type __VLS_IsFunction<T, K> = K extends keyof T ? unknown extends T[K] ? false : [T[K]] extends [undefined] ? false : true : false;",
 	__VLS_HandlerParameters: "type __VLS_HandlerParameters<F> = F extends unknown ? __VLS_OverloadUnion<F> extends infer S ? S extends (...args: infer P) => any ? [P] : never : never : never;",
 	__VLS_HandlerArgs: "type __VLS_HandlerArgs<W> = [W] extends [never] ? any[] : [W] extends [__VLS_UnionToIntersection<W>] ? W extends [infer P] ? P extends [] ? [undefined?] : P : never : any[];",
 	__VLS_UnionToIntersection: "type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends ((arg: infer P) => unknown) ? P : never;",

@@ -494,7 +494,9 @@ type __VLS_FunctionalComponentOf<T, Props> = (
 // The symbol index signature breaks the weakness without accepting another attribute name. A props type of no
 // members is left alone: it already accepts any object, and the signature would make it reject one.
 type __VLS_NotWeak<P> = [keyof P] extends [never] ? P : P & { [key: symbol]: unknown };
+// A fallthrough listener alias can be present as an undefined-only prop.
 type __VLS_IsFunction<T, K> = K extends keyof T ? unknown extends T[K] ? false
+	: [T[K]] extends [undefined] ? false
 	: true
 	: false;
 type __VLS_HandlerParameters<F> = F extends unknown
