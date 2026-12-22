@@ -2161,12 +2161,13 @@ export default All;`,
 	});
 
 	describe('component declarations', () => {
+		const scriptId = componentPath.replace(/\\/g, '/');
 		const language = core.createLanguage<string>(
 			[core.createVueLanguagePlugin<string>(ts, {}, core.getDefaultCompilerOptions(), id => id)],
-			new Map(),
+			new core.FileMap(ts.sys.useCaseSensitiveFileNames),
 			() => {},
 		);
-		afterEach(() => language.scripts.delete(componentPath));
+		afterEach(() => language.scripts.delete(scriptId));
 
 		function getDeclarationName(node: ts.VariableDeclaration) {
 			const typeChecker = checker.getProgram()!.getTypeChecker();
@@ -2197,7 +2198,7 @@ export default All;`,
 					.flatMap(statement => statement.declarationList.declarations)
 					.find(node => node.name.getText() === core.names.export);
 				assert.ok(declaration);
-				const script = language.scripts.set(componentPath, ts.ScriptSnapshot.fromString(source))!;
+				const script = language.scripts.set(file.fileName, ts.ScriptSnapshot.fromString(source))!;
 				if (withoutCodegen) {
 					core.tsCodegen.delete((script.generated!.root as core.VueVirtualCode).ir);
 				}
@@ -2208,7 +2209,8 @@ export default All;`,
 		test('synthetic declaration without a parent, with and without a source file', () => {
 			const source = optionScript('Self');
 			checker.updateFile(componentPath, source);
-			language.scripts.set(componentPath, ts.ScriptSnapshot.fromString(source));
+			const file = checker.getProgram()!.getSourceFile(componentPath)!;
+			language.scripts.set(file.fileName, ts.ScriptSnapshot.fromString(source));
 			const node = ts.factory.createVariableDeclaration(
 				core.names.export,
 				undefined,
@@ -2216,7 +2218,7 @@ export default All;`,
 				ts.factory.createObjectLiteralExpression(),
 			);
 			assert.strictEqual(getDeclarationName(node), undefined);
-			node.getSourceFile = () => checker.getProgram()!.getSourceFile(componentPath)!;
+			node.getSourceFile = () => file;
 			assert.strictEqual(getDeclarationName(node), undefined);
 		});
 	});
