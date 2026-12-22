@@ -11,7 +11,7 @@ import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
-import type { ComponentSlots } from './component.js';
+import { type ComponentSlots, getVdomSetupSlotsType } from './component.js';
 import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
 import {
 	createScriptSetupCopies,
@@ -504,7 +504,13 @@ function* generateWorker(
 	if (isGeneric) {
 		yield* generateGenericComponentTypes(options);
 	}
-	if (linked && !viaParts) {
+	if (!viaParts && !isGeneric && getVdomSetupSlotsType(options)) {
+		// Keep the native component's type in one argument without adding a generated value to script completions.
+		yield `type ${names.helpers}<C extends abstract new (...args: any[]) => any, S, F = {}> = ${
+			getExportedType(`C`, `F`, `S`)
+		}${endOfLine}`;
+	}
+	else if (linked && !viaParts) {
 		// A declaration file writes the type of the export, and an intersection with the component written out loses the
 		// name of Vue's type of the component: this alias keeps it. It has the name of the namespace of the helpers, of
 		// which it is the type meaning only, so that it is no other name in the scope of the user's code.
@@ -560,6 +566,7 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 		self === undefined ? `${getResultFunction(name)}: <C>(component: C) => ${type}` : `${name}: ${type}`;
 	const component = self ?? `C`;
 	const optionsSlots = getOptionsSlots(options);
+	const setupSlots = !isGenericComponent(options) ? getVdomSetupSlotsType(options) : undefined;
 	const parts = getExportParts(options);
 	yield `return (() => {${newLine}`;
 	if (link.length) {
@@ -579,7 +586,21 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 		const partsComponent = self === undefined && parts.ref(`slots`)
 			? `${component} extends abstract new (...args: any) => any ? ${component} : ${component} & (new () => any)`
 			: component;
-		members.push(member(`parts`, parts.type({ component: partsComponent, link: linkRef, slots: optionsSlots?.type })));
+		members.push(
+			member(
+				`parts`,
+				parts.type({
+					component: partsComponent,
+					link: linkRef,
+					slots: setupSlots ?? optionsSlots?.type,
+				}),
+			),
+		);
+	}
+	else if (setupSlots && self !== undefined) {
+		members.push(
+			member(`component`, `${names.helpers}<${component}, ${setupSlots}${link.length ? `, ${linkRef}` : ``}>`),
+		);
 	}
 	else if (link.length) {
 		members.push(member(`component`, `${names.helpers}<${component}, ${linkRef}>`));
@@ -679,7 +700,8 @@ function getOptionsSlots(options: ScriptCodegenOptions) {
  */
 function getExportParts(options: ScriptCodegenOptions) {
 	const linked = !!getLinkMembers(options).length;
-	const exportedSlots = !!getOptionsSlots(options)?.ownCodeReads;
+	const exportedSlots = !!getOptionsSlots(options)?.ownCodeReads
+		|| (!isTsLang(options.scriptLang) && !!getVdomSetupSlotsType(options) && !isGenericComponent(options));
 	if (!exportedSlots && !(linked && !isTsLang(options.scriptLang))) {
 		return;
 	}
