@@ -958,7 +958,9 @@ export default defineComponent({ data: () => ({ name: 1, count: 1 }) });
 <template>${place}</template>`;
 		const completions = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
 		assert.deepStrictEqual(
-			completions.filter(item => ['name', 'count'].includes(item.name)).map(item => [item.name, item.kind]).sort(),
+			completions.filter(item => ['name', 'count'].includes(item.name))
+				.sort((a, b) => a.name.localeCompare(b.name))
+				.map(item => [item.name, item.kind]),
 			[['count', 'property'], ['name', 'property']],
 		);
 		assert.strictEqual(await requestCompletionDisplay(content, 'name'), '(property) name: number');
