@@ -1,4 +1,5 @@
 {
+	"configuration.syntaxHighlightingOnly": "В настольной версии оставить только подсветку синтаксиса Vue, не запуская языковой сервер и плагины TypeScript этого расширения. В веб-версии не предлагать установить TypeScript IntelliSense for Web; если оно уже установлено, задайте там для `typescript-web.supportVue` значение false.",
 	"configuration.welcome.show": "Показывать приветственную страницу Vue.",
 	"configuration.trace.server": "Отслеживать коммуникацию между VS Code и языковым сервером Vue.",
 	"configuration.server.path": "Путь к модулю `@vue/language-server`. Если не установлен, сервер будет загружен из пакета расширения.",
