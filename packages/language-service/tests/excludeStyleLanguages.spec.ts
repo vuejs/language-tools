@@ -83,7 +83,7 @@ describe('excludeStyleLanguages', () => {
 				const references = await languageService.getReferences(uri, at('$c:'), { includeDeclaration: true });
 				assert.deepStrictEqual(
 					references?.map(ref => ref.range.start.line),
-					expectCss ? [lineOf('\tcolor: $c'), lineOf('$c:')] : [],
+					expectCss ? [lineOf('$c:'), lineOf('\tcolor: $c')] : [],
 				);
 
 				const renameRange = await languageService.getRenameRange(uri, at('$c:'));
