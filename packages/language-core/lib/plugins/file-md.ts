@@ -3,12 +3,12 @@ import type { SFCBlock } from '@vue/compiler-sfc';
 import { type Segment, toString } from 'muggle-string';
 import type { VueLanguagePlugin } from '../types';
 import { buildMappings } from '../utils/buildMappings';
+import { getMarkdownTextBlocks } from '../utils/markdownBlocks';
 import { parse } from '../utils/parseSfc';
 
 const frontmatterRE = /^---[\s\S]*?\n---(?:\r?\n|$)/;
-const codeblockRE = /(`{3}|\${2})[\s\S]+?\1/g;
 const codeSnippetImportRE = /^\s*<<<\s*.+/gm;
-const sfcBlockRE = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g;
+const sfcBlockRE = /^<(script|style)\b[^>]*>[\s\S]*?<\/\1>/;
 const htmlTagRE = /(?<=<\/?)([a-z][a-z0-9-]*)\b[^>]*(?=>)/gi;
 const interpolationRE = /(?<=\{\{)[\s\S]*?(?=\}\})/g;
 const inlineCodeRE = /(`{1,2})[^`\n]+\1/g;
@@ -33,9 +33,26 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 				return;
 			}
 
-			for (const pattern of [frontmatterRE, codeblockRE, codeSnippetImportRE]) {
-				content = content.replace(pattern, match => ' '.repeat(match.length));
+			const codes: Segment[] = [];
+			const frontmatterEnd = content.match(frontmatterRE)?.[0].length ?? 0;
+			const blank = (start: number, end: number) => {
+				content = content.slice(0, start) + ' '.repeat(end - start) + content.slice(end);
+			};
+
+			blank(0, frontmatterEnd);
+			for (const { type, start, end } of getMarkdownTextBlocks(content, frontmatterEnd)) {
+				if (type === 'code') {
+					blank(start, end);
+					continue;
+				}
+				const sfcBlock = content.slice(start, end).match(sfcBlockRE)?.[0];
+				if (sfcBlock) {
+					codes.push([sfcBlock, undefined, start]);
+					codes.push('\n\n');
+					blank(start, start + sfcBlock.length);
+				}
 			}
+			content = content.replace(codeSnippetImportRE, match => ' '.repeat(match.length));
 
 			const ambiguousRanges: [number, number][] = [];
 			for (const pattern of [inlineCodeRE, angleBracketRE]) {
@@ -51,22 +68,11 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 				}
 			}
 
-			const codes: Segment[] = [];
-
-			for (const { 0: text, index } of content.matchAll(sfcBlockRE)) {
-				if (ambiguousRanges.some(([start, end]) => index >= start && index < end)) {
-					continue;
-				}
-				codes.push([text, undefined, index]);
-				codes.push('\n\n');
-				content = content.slice(0, index) + ' '.repeat(text.length) + content.slice(index + text.length);
-			}
-
 			for (const [start, end] of ambiguousRanges) {
 				if (semanticRanges.some(range => start >= range[0] && end <= range[1])) {
 					continue;
 				}
-				content = content.slice(0, start) + ' '.repeat(end - start) + content.slice(end);
+				blank(start, end);
 			}
 
 			codes.push('<template>\n');
