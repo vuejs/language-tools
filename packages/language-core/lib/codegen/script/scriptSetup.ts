@@ -737,9 +737,11 @@ function* generateModelEmit(
 	emitType: string,
 ): Generator<Code> {
 	yield `'update:${propName}': [value: `;
-	yield emitType;
 	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
-		yield ` | undefined`;
+		yield `(${emitType}) | undefined`;
+	}
+	else {
+		yield emitType;
 	}
 	yield `]${endOfLine}`;
 }
