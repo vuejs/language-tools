@@ -920,6 +920,9 @@
 			"path": "./rootEl/tsconfig.json"
 		},
 		{
+			"path": "./script-and-define-options-name/tsconfig.json"
+		},
+		{
 			"path": "./script-setup-scope/tsconfig.json"
 		},
 		{

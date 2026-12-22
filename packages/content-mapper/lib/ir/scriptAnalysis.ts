@@ -200,24 +200,23 @@ export function createScriptAnalysis(
 		return value !== 'false';
 	});
 
-	/** The name of the component: its `name` option, its `defineOptions` name, or the name of the file. */
+	/** The name of the component: its `defineOptions` name, its `name` option, or the name of the file. */
 	const getComponentName = computed(() => {
 		let name: string;
+		const { defineOptions } = getScriptSetupRanges() ?? {};
 		const componentOptions = getScriptRanges()?.exportDefault?.options;
-		if (ir.script && componentOptions?.name) {
+		// Vue spreads the options of `defineOptions` after those of `<script>`
+		if (ir.scriptSetup && defineOptions?.name) {
+			name = defineOptions.name;
+		}
+		else if (ir.script && componentOptions?.name) {
 			name = ir.script.content.slice(
 				componentOptions.name.start + 1,
 				componentOptions.name.end - 1,
 			);
 		}
 		else {
-			const { defineOptions } = getScriptSetupRanges() ?? {};
-			if (ir.scriptSetup && defineOptions?.name) {
-				name = defineOptions.name;
-			}
-			else {
-				name = getBaseNameWithoutExtension(fileName);
-			}
+			name = getBaseNameWithoutExtension(fileName);
 		}
 		return capitalize(camelize(name));
 	});
