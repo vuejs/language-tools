@@ -24,26 +24,20 @@ import union3 from './union-3.vue';
 	<!-- @vue-expect-error -->
 	<interface3 />
 
-	<!-- `requires` needs `bar`, which no level binds: the user of each level has to write it -->
+	<!-- `requires` needs `bar`, which no level binds: reported in the one that renders it, and in none of its users -->
 	<forgets1 item="a" bar="x" />
-	<!-- @vue-expect-error -->
 	<forgets1 item="a" />
 	<forgets2 item="a" bar="x" />
-	<!-- @vue-expect-error -->
 	<forgets2 item="a" />
 	<forgets3 item="a" bar="x" />
-	<!-- @vue-expect-error -->
 	<forgets3 item="a" />
 	<passesOn2 item="a" bar="x" />
-	<!-- @vue-expect-error -->
 	<passesOn2 item="a" />
 	<passesOn3 item="a" bar="x" />
-	<!-- @vue-expect-error -->
 	<passesOn3 item="a" />
 	<bindsAndForgets item="a" bar="x" />
-	<!-- @vue-expect-error -->
 	<bindsAndForgets item="a" />
-	<!-- and it has the type that `requires` declares -->
+	<!-- a user that writes it is checked against the type that `requires` declares -->
 	<!-- @vue-expect-error -->
 	<forgets1 item="a" :bar="1" />
 	<!-- @vue-expect-error -->
@@ -51,7 +45,7 @@ import union3 from './union-3.vue';
 	<!-- @vue-expect-error -->
 	<passesOn3 item="a" :bar="1" />
 
-	<!-- what they bind has `bar`, which is not asked of their user -->
+	<!-- what they bind has `bar` -->
 	<restOfObject :data="{ bar: 'x', own: 'x' }" />
 	<record :data="{ bar: 'x' }" />
 	<union1 item="a" bar="x" b="x" id="x" />

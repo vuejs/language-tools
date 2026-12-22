@@ -6,15 +6,7 @@ import { helpers } from './helpers.js';
 // a helper, or the type of the values with the one that is read of it (`getHelperValue`)
 const referenceRE = new RegExp(`\\b${names.helpers}\\.(\\w+)(?:\\)\\.(\\w+))?`, 'g');
 
-// what the generated code of a generic component has in its namespace of the helpers besides copies of them
-const ownSetup = `__VLS_OwnSetup`;
 const values = `__VLS_Values`;
-
-/**
- * The setup function of a generic component, as the template of the component reads it, where the name of the function
- * is that of the scope of the generated code.
- */
-export const ownSetupType = `${names.helpers}.${ownSetup}`;
 
 /** The type of the helpers that are values. */
 const helperValuesType = `${names.helpers}.${values}`;
@@ -52,14 +44,10 @@ export function* generateLocalHelpers(codes: readonly TsPiece[]): Generator<stri
 			}
 		}
 	}
-	const readsOwnSetup = used.delete(ownSetup);
-	if (!used.delete(values) && !readsOwnSetup && !used.size) {
+	if (!used.delete(values) && !used.size) {
 		return;
 	}
 	yield `declare namespace ${names.helpers} {${newLine}`;
-	if (readsOwnSetup) {
-		yield `type ${ownSetup} = typeof ${names.handle}${endOfLine}`;
-	}
 	const declared = [...getReferencedHelpers(used)];
 	const isType = (name: string) => name.startsWith(`__VLS_`);
 	yield `interface ${values} {${newLine}`;

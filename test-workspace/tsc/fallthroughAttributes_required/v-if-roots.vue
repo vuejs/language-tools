@@ -5,6 +5,7 @@ defineProps<{ link?: boolean }>();
 </script>
 
 <template>
+	<!-- @vue-expect-error `bar` is required, and the tag does not set it -->
 	<basic v-if="link" foo="x" />
 	<button v-else />
 </template>

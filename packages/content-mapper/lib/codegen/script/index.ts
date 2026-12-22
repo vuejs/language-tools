@@ -518,23 +518,19 @@ function* generateWorker(
  * The members that the component has besides those of Vue. A component names what its attributes fall through to
  * (`__VLS_ft`; `never` when nothing receives them), which is followed level by level by what reads them, and says with
  * it that it takes no other attribute (`__fallthroughAttributes`). One that does not know where they go names nothing,
- * and takes any attribute and listener besides its props (`__VLS_Attrs`). With it, the names that the user of the
- * component must write (`__VLS_ftReq`): a member, which is resolved when a tag of the component asks for it, and by
- * itself, so that a root that leads back to the component makes that member `any` (nothing is asked) and not the
- * component. With them, the mark of the component (`__VLS_self`), where the template asks which of its roots is the
- * component itself.
+ * and takes any attribute and listener besides its props (`__VLS_Attrs`). With it, the mark of the component
+ * (`__VLS_self`), where the template asks which of its roots is the component itself.
  */
 function getLinkMembers(options: ScriptCodegenOptions): string[] {
 	if (isGenericComponent(options)) {
 		// they are in what its setup function returns, with its type parameters, and in its type
 		return [];
 	}
-	const { fallthroughLink, fallthroughRequired } = options.slots;
+	const { fallthroughLink } = options.slots;
 	return [
 		...fallthroughLink.length ? [`readonly __fallthroughAttributes?: true`] : [],
 		...options.hasSelfMark ? [`__VLS_self: '${options.selfMark}'`] : [],
 		...fallthroughLink.length ? [`__VLS_ft: ${fallthroughLink.join(` | `)}`] : [],
-		...fallthroughLink.length && fallthroughRequired.length ? [`__VLS_ftReq: ${fallthroughRequired.join(` | `)}`] : [],
 		// the mark of the component beside its link, where a lookup reads both (`__VLS_FtRest`)
 		...fallthroughLink.length && options.markLink ? [`__VLS_ftOf: '${options.selfMark}'`] : [],
 	];

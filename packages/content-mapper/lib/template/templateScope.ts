@@ -282,8 +282,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	let readsSlotsDynamically = false;
 	const singleRootNodes = new Set<CompilerDOM.ElementNode | null>();
 	const rootElements: CompilerDOM.ElementNode[] = [];
-	let alwaysSingleRoot = false;
-	const alwaysRendered = new Set<CompilerDOM.ElementNode>();
 	let components = 0;
 	let vForDepth = 0;
 	const handlerForms = new Map<CompilerDOM.DirectiveNode, HandlerForm>();
@@ -314,10 +312,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		if (template.ast) {
 			for (const node of collectSingleRootNodes(vueCompilerOptions, template.ast.children)) {
 				singleRootNodes.add(node);
-			}
-			alwaysSingleRoot = hasAlwaysSingleRoot(vueCompilerOptions, template.ast.children);
-			for (const node of collectAlwaysRendered(template.ast.children)) {
-				alwaysRendered.add(node);
 			}
 			visitTemplateChild(template, isVapor, template.ast);
 			// of the elements that the traversal skips too, whose class names refer to the styles all the same
@@ -382,13 +376,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		singleRootNodes: singleRootNodes as ReadonlySet<CompilerDOM.ElementNode | null>,
 		/** The single roots that are elements rather than fallthrough components, in template order. */
 		rootElements: rootElements as readonly CompilerDOM.ElementNode[],
-		/**
-		 * Whether the template renders one of `singleRootNodes` however it renders: a root `v-if` has a `v-else`, and
-		 * each of its branches is one element.
-		 */
-		alwaysSingleRoot,
-		/** The elements and components that the template renders whatever its state: under no `v-if`, `v-for` or slot. */
-		alwaysRendered: alwaysRendered as ReadonlySet<CompilerDOM.ElementNode>,
 		/** The form of each inline handler. One that is no function has a block scope. */
 		handlerForms: handlerForms as ReadonlyMap<CompilerDOM.DirectiveNode, HandlerForm>,
 		vForAliases: vForAliases as ReadonlyMap<CompilerDOM.ForNode, VForAliases>,
@@ -1490,49 +1477,6 @@ export function createVBindShorthandInlayHintInfo(
 			'[More info](https://github.com/vuejs/core/pull/9451)',
 		].join('\n\n'),
 	};
-}
-
-// Mirrors `collectSingleRootNodes`: whether each way the children render is one of the nodes it collects.
-function hasAlwaysSingleRoot(
-	vueCompilerOptions: VueCompilerOptions,
-	children: CompilerDOM.TemplateChildNode[],
-	treatTemplateAsFragment = false,
-): boolean {
-	children = children.filter(node => node.type !== CompilerDOM.NodeTypes.COMMENT);
-	if (children.length !== 1) {
-		return false;
-	}
-	const child = children[0]!;
-	if (child.type === CompilerDOM.NodeTypes.IF) {
-		return child.branches.some(branch => !branch.condition)
-			&& child.branches.every(branch => hasAlwaysSingleRoot(vueCompilerOptions, branch.children, true));
-	}
-	if (child.type !== CompilerDOM.NodeTypes.ELEMENT) {
-		return false;
-	}
-	if (
-		child.tagType === CompilerDOM.ElementTypes.TEMPLATE && treatTemplateAsFragment
-		|| vueCompilerOptions.fallthroughComponentNames.includes(hyphenateTag(child.tag))
-	) {
-		return hasAlwaysSingleRoot(vueCompilerOptions, child.children);
-	}
-	return true;
-}
-
-function* collectAlwaysRendered(children: CompilerDOM.TemplateChildNode[]): Generator<CompilerDOM.ElementNode> {
-	for (const child of children) {
-		if (child.type !== CompilerDOM.NodeTypes.ELEMENT) {
-			continue;
-		}
-		if (child.tagType === CompilerDOM.ElementTypes.ELEMENT) {
-			yield child;
-			yield* collectAlwaysRendered(child.children);
-		}
-		else if (child.tagType === CompilerDOM.ElementTypes.COMPONENT) {
-			// its children are the content of its slots, which it may not render
-			yield child;
-		}
-	}
 }
 
 function* collectSingleRootNodes(

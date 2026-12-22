@@ -198,7 +198,6 @@ function onText(_s: string) {}
 	<OverCamelRequired :ariaLabel="text" />
 	<!-- @vue-expect-error -->
 	<OverCamelRequired :ariaLabel="1" />
-	<!-- @vue-expect-error -->
 	<OverCamelRequired />
 	<OverKebabRequired foo-bar="x" aria-label="x" />
 	<OverKebabRequired foo-bar="x" :aria-label="text" />
@@ -208,7 +207,6 @@ function onText(_s: string) {}
 	<OverKebabRequired foo-bar="x" :ariaLabel="text" />
 	<!-- @vue-expect-error -->
 	<OverKebabRequired foo-bar="x" :ariaLabel="1" />
-	<!-- @vue-expect-error -->
 	<OverKebabRequired foo-bar="x" />
 	<!-- one of two possible roots declares the prop, the other is an element that takes the attribute -->
 	<OverCamelOrButton aria-label="x" />

@@ -13,7 +13,6 @@ import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/eleme
 import { codeToString } from '../../types.js';
 import { names } from '../names.js';
 import { generateExportDeclareEqual } from '../script/index.js';
-import { ownSetupType } from '../script/localHelpers.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { asType, asTypeCode, endOfLine, generateTypedVar, identifierRE, newLine } from '../writers/index.js';
@@ -104,12 +103,10 @@ export function* generateComponent(
 	const componentVar = ctx.getInternalVariable();
 	// the import the tag resolved to: the name by which the declaration of this component can refer to its root
 	let importName: string | undefined;
-	// the type by which what the tag needs is asked, without the type of the component itself, which names it
-	let needsType = `typeof ${componentVar}`;
 	const shouldInheritAttrs = hasVBindAttrs(options, node);
 	const receivesAttrs = shouldInheritAttrs && !!options.slots.fallthroughAttrs;
-	const isRoot = receivesAttrs && isFallthroughRoot(options, node);
-	const passesThrough = isRoot
+	const passesThrough = receivesAttrs
+		&& isFallthroughRoot(options, node)
 		&& options.vueCompilerOptions.fallthroughComponentNames.includes(hyphenateTag(node.tag));
 	// Whether what receives the attributes may be the component itself: what falls through to it arrives at the other
 	// roots of the component, so it is no target of its own. The names say who may be (`mayBeSelf`), and of those the
@@ -210,19 +207,13 @@ export function* generateComponent(
 			// The component as its users see it, with its mark and what its attributes fall through to, for what may
 			// receive the attributes; elsewhere the component without them.
 			const isSelfName = originalNames.has(options.componentName);
-			const withComponent = (self: string) =>
-				`${names.WithComponent}<'${tag}', typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${self}${
+			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
+				const self = !isSelfName
+					? `void`
+					: maybeSelf && options.importedSelfType || `typeof ${names.export}`;
+				yield `${names.WithComponent}<'${tag}', typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${self}${
 					[...originalNames].map(name => `, '${name}'`).join(``)
 				}>`;
-			if (isSelfName && maybeSelf) {
-				needsType = `${withComponent(`{ __VLS_self: '${options.selfMark}' }`)}['${tag}']`;
-			}
-			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield withComponent(
-					!isSelfName
-						? `void`
-						: maybeSelf && options.importedSelfType || `typeof ${names.export}`,
-				);
 				yield `[`;
 				yield* generateStringLiteralKey(
 					tag,
@@ -348,19 +339,6 @@ export function* generateComponent(
 			writtenNamesArgs.push(asType(formsType, options.scriptLang));
 		}
 	}
-	// What receives the attributes of the component is asked what it needs from whoever renders it and the tag does
-	// not write: its required props, and what its own root needs. Of those the component may not declare some: they
-	// are the attributes its user writes, which the call below takes as given, and names for the user. Not asked:
-	// - a component the attributes pass through to its child (`fallthroughComponentNames`): it takes what the other
-	//   roots take, as the component itself does (`__VLS_FtNeedsNotSelf`), which is given what its user writes;
-	// - `<component :is>`, whose value says what renders: what it needs is not known here, so nothing is asked of the
-	//   user, and what the tag misses is reported at the tag.
-	const needsVar = receivesAttrs && !passesThrough && !resolvesIs
-		? ctx.getInternalVariable()
-		: undefined;
-	if (isRoot && (needsVar || passesThrough)) {
-		ctx.fallthroughRequired.rootCount++;
-	}
 	// unmapped copy for inference only
 	const instanceVar = ctx.getInternalVariable();
 	copies.push(
@@ -373,30 +351,6 @@ export function* generateComponent(
 	yield `const ${functionalVar} = ${names.asFunctionalComponent0}(${componentVar}, ${
 		asType(`typeof ${instanceVar}`, options.scriptLang)
 	}${writtenNamesArgs.map(arg => `, ${arg}`).join(``)})${endOfLine}`;
-	if (needsVar) {
-		yield* generateTypedVar('var', needsVar, options.scriptLang, function*() {
-			// with an object of the names the tag writes
-			const given = writtenNamesType === `never`
-				? `{}`
-				: writtenNames.includes(undefined)
-				// the forms have the written names as keys too
-				? `Record<keyof ${formsType}, any>`
-				: `Record<${writtenNamesType}${otherFormsType ? ` | ${otherFormsType}` : ``}, any>`;
-			yield maybeSelf
-				// the needs of the roots are intersected, those of the others united
-				? `${names.FtNeedsNotSelf}<${needsType}, { v: typeof ${instanceVar} }, ${given}, '${options.selfMark}', ${
-					isRoot ? `unknown` : `never`
-				}>`
-				: `${names.FtNeeds}<${needsType}, typeof ${instanceVar}, ${given}>`;
-		});
-		if (isRoot) {
-			ctx.fallthroughRequired.roots.push(`typeof ${needsVar}`);
-		}
-		else if (options.templateScope.alwaysRendered.has(node)) {
-			ctx.fallthroughRequired.others.push(`typeof ${needsVar}`);
-		}
-	}
-
 	yield* generateExportDeclareEqual(options.template, vnodeVar, node.loc.start.offset, node.loc.end.offset);
 	// a generic call as the argument would infer its type parameters there, not in this call
 	yield `${names.withAttrs}(${componentVar}, ${functionalVar})`;
@@ -421,19 +375,6 @@ export function* generateComponent(
 		features: 0,
 	});
 	yield `{${newLine}`;
-	if (needsVar) {
-		// Before the props of the tag, which are checked as they are. The props of a generic component are read from
-		// its setup function: those of the context of its template have its type parameters in their names.
-		const own = options.isGeneric ? ownSetupType : `typeof ${names.ctx}`;
-		yield `...${
-			asType(
-				maybeSelf
-					? `${names.FtGivenMaybeSelf}<typeof ${componentVar}, typeof ${needsVar}, ${own}, '${options.selfMark}'>`
-					: `${names.FtGiven}<typeof ${needsVar}, ${own}>`,
-				options.scriptLang,
-			)
-		},${newLine}`;
-	}
 	if (formsType) {
 		yield* generateOtherForms(options, props, `${names.FtGivenForms}<typeof ${componentVar}, ${otherFormsType}>`);
 	}

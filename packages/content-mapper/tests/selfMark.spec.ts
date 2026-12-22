@@ -33,7 +33,7 @@ test('the mark of a generic component is beside its link, in what its setup retu
 		'/project/src/Tree.vue',
 		`<script setup lang="ts" generic="T">\nimport X from './Other.vue';\n</script>\n\n<template>\n\t<X />\n</template>\n`,
 	);
-	assert.match(text, /\t__VLS_ft: [^\n]+\n(?:\t__VLS_ftReq: [^\n]+\n)?\t__VLS_ftOf: '\w+';?\n\}/);
+	assert.match(text, /\t__VLS_ft: [^\n]+\n\t__VLS_ftOf: '\w+';?\n\}/);
 });
 
 test('the mark is the same after an edit, and no two files have the same', () => {

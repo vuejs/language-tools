@@ -827,7 +827,6 @@ declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, 
     } & {
         __VLS_ftOpen: true;
     }])[0];
-    __VLS_ftReq: ([never])[0];
     __VLS_ftOf: 's5dder1nxe6ft';
 }>;
 export default _default;
@@ -2768,7 +2767,6 @@ type __VLS_Props = ComponentPropsWithFallthrough<typeof Button> & {
 declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
     __VLS_ft: Extract<typeof Button, new (...args: any) => any> | ([never])[0];
-    __VLS_ftReq: ([never])[0];
     __VLS_ftOf: '1gcxnxy11d2the';
 }>;
 export default _default;
@@ -2785,7 +2783,6 @@ type __VLS_Props = ComponentPropsWithFallthrough<typeof Wrapper1> & {
 declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
     __VLS_ft: Extract<typeof Wrapper1, new (...args: any) => any> | ([never])[0];
-    __VLS_ftReq: ([never])[0];
     __VLS_ftOf: '1uk4kd31f1dxkl';
 }>;
 export default _default;
@@ -2802,7 +2799,6 @@ type __VLS_Props = ComponentPropsWithFallthrough<typeof Wrapper2> & {
 declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
     readonly __fallthroughAttributes?: true;
     __VLS_ft: Extract<typeof Wrapper2, new (...args: any) => any> | ([never])[0];
-    __VLS_ftReq: ([never])[0];
     __VLS_ftOf: 'wup1d8142u8g4';
 }>;
 export default _default;

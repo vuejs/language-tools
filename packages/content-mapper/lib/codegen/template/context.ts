@@ -485,12 +485,6 @@ export function createTemplateCodegenContext(
 		string,
 		{ root: boolean; name?: string; maybeSelf?: boolean; component?: boolean }
 	>();
-	// What the user of the component must write. Of the roots one renders, and a name is the user's to write when
-	// each of them needs it: `roots` has the names each root that is a component needs, and `rootCount` the roots
-	// that say nothing against it (those, and the ones the attributes only pass through). A root that needs nothing
-	// (an element), or whose needs are not known, is not counted, and then the roots ask for nothing. `others` are
-	// the components that bind `$attrs` and render whatever the state of the component.
-	const fallthroughRequired = { roots: [] as string[], rootCount: 0, others: [] as string[] };
 	const componentInstanceVars = new Map<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>();
 	const slotVars = new Map<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>();
 
@@ -527,7 +521,6 @@ export function createTemplateCodegenContext(
 		readsSelfMark: () => readsSelfMark,
 		inheritedAttrTypes,
 		fallthroughTargets,
-		fallthroughRequired,
 		componentInstanceVars,
 		slotVars,
 	};

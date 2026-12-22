@@ -7,6 +7,7 @@ defineProps<{ show?: boolean }>();
 
 <template>
 	<div>
+		<!-- @vue-expect-error `bar` is required, and the tag does not set it -->
 		<basic v-if="show" foo="x" v-bind="$attrs" />
 	</div>
 </template>

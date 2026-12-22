@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// the required `count` of the root falls through from the parent
+// the root misses its required `count`, also where the parent passes it
 import Child from './Child.vue';
 </script>
 
 <template>
+	<!-- @vue-expect-error -->
 	<Child />
 </template>

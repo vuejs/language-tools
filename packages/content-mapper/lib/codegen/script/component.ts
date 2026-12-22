@@ -21,8 +21,6 @@ export interface ComponentSlots {
 	componentOptions: (readonly TsCode[])[];
 	/** Types of what the attributes of the component fall through to, of which one renders. */
 	fallthroughLink: string[];
-	/** Types of the names of the attributes that the user of the component must write. */
-	fallthroughRequired: string[];
 }
 
 // Vue 3.6 compiles a Vapor SFC with a <script setup> (a template-only SFC has a virtual one) into a Vapor component.
