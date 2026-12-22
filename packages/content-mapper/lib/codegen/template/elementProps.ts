@@ -131,7 +131,16 @@ export function* generateElementProps(
 		}
 	}
 
-	for (const prop of props) {
+	// The `v-model` of an element writes its property over an attribute of the same name, like `value`, which HTML and
+	// Vue allow beside it: the attribute goes before it, in a spread, as an object has each name once. A `:value` there
+	// is an error of Vue, and stays one here.
+	const modelPropName = !isComponent && CompilerDOM.findDir(node, 'model')
+		? getModelPropName(node, options.vueCompilerOptions)
+		: undefined;
+	const isOverwritten = (prop: CompilerDOM.ElementNode['props'][number]) =>
+		prop.type === CompilerDOM.NodeTypes.ATTRIBUTE && prop.name === modelPropName;
+
+	for (const prop of [...props.filter(isOverwritten), ...props.filter(prop => !isOverwritten(prop))]) {
 		if (
 			prop.type === CompilerDOM.NodeTypes.DIRECTIVE
 			&& (
@@ -258,7 +267,7 @@ export function* generateElementProps(
 				continue;
 			}
 
-			const shouldSpread = shouldSpreadProp(prop.name);
+			const shouldSpread = isOverwritten(prop) || shouldSpreadProp(prop.name);
 			const shouldCamelize = getShouldCamelize(node, prop, prop.name);
 			writtenNames?.push(prop.name);
 			const features = getPropsCodeFeatures();
