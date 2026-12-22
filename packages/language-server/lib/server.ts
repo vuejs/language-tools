@@ -31,6 +31,7 @@ import {
 	type ContentMapperEntry,
 	type ContentMappers,
 	getComponentModuleExtensions,
+	isVueContentMapper,
 	type TypeScriptProject,
 	type TypeScriptProjectResolver,
 } from './typescriptProject.js';
@@ -130,11 +131,17 @@ export function startServer() {
 				);
 			}
 		}
+		const getEntry = (fileName: string) =>
+			entries.find(entry => entry.extensions?.some(extension => fileName.endsWith(extension)));
 		return {
 			entries,
 			extensions: new Set(entries.flatMap(entry => entry.extensions ?? [])),
-			getEntry: fileName => entries.find(entry => entry.extensions?.some(extension => fileName.endsWith(extension))),
+			getEntry,
 			isUnknown: () => false,
+			isVueFile(fileName) {
+				const entry = getEntry(fileName);
+				return !!entry && isVueContentMapper(entry);
+			},
 		};
 	}
 
@@ -146,7 +153,7 @@ export function startServer() {
 					connectTypeScriptProjectResolver(
 						pipe,
 						packageJsonPath,
-						[...inferredContentMappers?.extensions ?? []],
+						inferredContentMappers,
 						extension => watchExtensions([extension]),
 					),
 			);

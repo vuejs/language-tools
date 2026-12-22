@@ -265,6 +265,97 @@ test('the auto-import components are the default exports of Vue files, generic o
 	}
 });
 
+test('generic components are auto-import components beside another content mapper', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	mapperDirectories.push(dir);
+	try {
+		const packageDir = path.join(dir, 'node_modules/other-mapper');
+		fs.cpSync(path.join(testWorkspacePath, 'otherContentMapper/stub-vue-mapper'), packageDir, { recursive: true });
+		fs.writeFileSync(
+			path.join(packageDir, 'package.json'),
+			JSON.stringify({
+				name: 'other-mapper',
+				typescript: { contentMapper: { exec: ['node', 'server.js'], extensions: ['.foo'] } },
+			}),
+		);
+		await write({
+			// as entries without `extensions` are, either may map each file
+			'tsconfig.json': JSON.stringify({
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper' }, { package: 'other-mapper' }],
+			}),
+			'a.ts': 'export {};\n',
+			'b.foo': '',
+			'Generic.vue': '<script setup lang="ts" generic="T">defineProps<{ item: T }>();</script>\n',
+			'Plain.vue': '<template><p /></template>\n',
+		});
+		assert.deepStrictEqual(
+			(await resolver.getAutoImportComponents(toFileName('a.ts')))?.map(component => component.name).sort(),
+			['Generic', 'Plain'],
+		);
+	}
+	finally {
+		resolver.invalidate();
+	}
+});
+
+test('generic components are auto-import components in a folder without a config', async () => {
+	const workspace = fs.mkdtempSync(path.join(testWorkspacePath, 'no-config-'));
+	const entry = { package: '@vue/content-mapper', extensions: ['.vue'] };
+	// a server of its own: the content mappers that it is told of are for all of its folders
+	const server = await startLspServer(testWorkspacePath);
+	try {
+		fs.writeFileSync(
+			path.join(workspace, 'Generic.vue'),
+			'<script setup lang="ts" generic="T">defineProps<{ item: T }>();</script>\n',
+		);
+		const file = path.join(workspace, 'App.vue');
+		const text = `<script setup lang="ts">import './Generic.vue';</script>\n`;
+		fs.writeFileSync(file, text);
+		const uri = pathToFileURL(file).href;
+		// what the VS Code extension registers for the files outside any config
+		await server.request('custom/setContentMapperContributions', {
+			contributions: [{
+				contributorId: 'Vue.volar',
+				extensions: entry.extensions,
+				inferredProjectContribution: {
+					manifest: {
+						name: entry.package,
+						version: '4.0.0',
+						exec: [process.execPath, path.resolve(import.meta.dirname, '../../content-mapper/server.js')],
+						cwd: workspace,
+						dynamicConfig: true,
+					},
+				},
+			}],
+			openDocuments: [{ uri }],
+		});
+		server.notify('textDocument/didOpen', { textDocument: { uri, languageId: 'vue', version: 1, text } });
+		const { pipe } = await server.request<{ pipe: string }>('custom/initializeAPISession', {});
+		const resolver = await connectTypeScriptProjectResolver(pipe, typescriptPackageJsonPath, {
+			entries: [entry],
+			extensions: new Set(entry.extensions),
+			getEntry: () => entry,
+			isUnknown: () => false,
+			isVueFile: fileName => fileName.endsWith('.vue'),
+		});
+		const fileName = file.replace(/\\/g, '/');
+		assert.deepStrictEqual(await resolver.getProject(fileName), {
+			configFileName: undefined,
+			contentMappers: undefined,
+		});
+		assert.deepStrictEqual(
+			(await resolver.getAutoImportComponents(fileName))?.map(component => component.name).sort(),
+			['App', 'Generic'],
+		);
+		resolver.dispose();
+	}
+	finally {
+		server.close();
+		fs.rmSync(workspace, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+	}
+});
+
 test('the types of the exports whose kind or file tells whether they are components are not asked', async () => {
 	const { dir, toFileName, write } = createProjectFolder();
 	// the types of all exports take half of the time of the first list

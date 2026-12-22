@@ -85,6 +85,12 @@ export interface ContentMappers {
 	getEntry(fileName: string): ContentMapperEntry | undefined;
 	/** Whether several entries may map `fileName`, and it is not known which does. */
 	isUnknown(fileName: string): boolean;
+	/** Whether `@vue/content-mapper` maps `fileName`, a file of the project; undefined when that is not known. */
+	isVueFile(fileName: string): boolean | undefined;
+}
+
+export function isVueContentMapper(entry: ContentMapperEntry) {
+	return entry.package === '@vue/content-mapper';
 }
 
 /** The extensions of the files that can export components: script modules and the files of `contentMappers`. */
@@ -276,13 +282,13 @@ interface AutoImportExports {
 /**
  * Asks the editor's TypeScript language server which project owns a file, over an API pipe the client opened.
  * `packageJsonPath` is the manifest of the TS 7 installation that server runs, so the client matches it.
- * `inferredExtensions` are those of the content mappers the client registers for files outside any config.
+ * `inferredContentMappers` are those that the client registers for files outside any config.
  * `onExtensionFound` is called with each extension found to be mapped by an entry of a config that has no `extensions`.
  */
 export async function connectTypeScriptProjectResolver(
 	pipe: string,
 	packageJsonPath: string,
-	inferredExtensions: readonly string[] = [],
+	inferredContentMappers?: ContentMappers,
 	onExtensionFound?: (extension: string) => void,
 ): Promise<TypeScriptProjectResolver> {
 	const parser = loadTypeScript(packageJsonPath);
@@ -447,7 +453,24 @@ export async function connectTypeScriptProjectResolver(
 
 	/** The extensions of the files of `project` that a content mapper reads. */
 	function getContentMapperExtensions(project: Project) {
-		return project.configFileName ? [...getContentMappers(project)?.extensions ?? []] : [...inferredExtensions];
+		const contentMappers = project.configFileName ? getContentMappers(project) : inferredContentMappers;
+		return [...contentMappers?.extensions ?? []];
+	}
+
+	/** Finds which files of `project` are mapped by `@vue/content-mapper`. */
+	async function findVueFiles(project: Project): Promise<(fileName: string) => boolean> {
+		const contentMappers = project.configFileName ? getContentMappers(project) : inferredContentMappers;
+		if (!contentMappers) {
+			return () => false;
+		}
+		if (contentMappers.entries.length > 1) {
+			await Promise.all(
+				[...await project.program.getSourceFileNames()]
+					.filter(fileName => contentMappers.isVueFile(fileName) === undefined)
+					.map(fileName => findEntry(project, fileName)),
+			);
+		}
+		return fileName => !!contentMappers.isVueFile(fileName);
 	}
 
 	/**
@@ -493,10 +516,11 @@ export async function connectTypeScriptProjectResolver(
 					exports = cached.modules.then(toExports);
 				}
 				else {
-					const isVueFile = (fileName: string) => !!getContentMappers(project)?.isVueFile(fileName);
-					const vueFileComponents = getVueFileComponents(program, checker, isVueFile);
+					const vueFiles = findVueFiles(project);
+					const vueFileComponents = vueFiles.then(isVueFile => getVueFileComponents(program, checker, isVueFile));
 					// asked next to all modules, the Vue files would be answered with the last of them
-					cached.modules = vueFileComponents.then(() => getProjectValueExports(ts, program, checker, isVueFile));
+					cached.modules = Promise.all([vueFiles, vueFileComponents])
+						.then(([isVueFile]) => getProjectValueExports(ts, program, checker, isVueFile));
 					exports = cached.modules.then(toExports);
 					const components = exports.then(entries => entries.filter(entry => entry.isComponent));
 					const all = components.then(components => ({ components, isIncomplete: false }));
@@ -839,10 +863,13 @@ class ConfigContentMappers implements ContentMappers {
 			&& !this.getEntry(fileName);
 	}
 
-	/** Whether `fileName`, a file of the project, is known to be mapped by `@vue/content-mapper`. */
 	isVueFile(fileName: string) {
-		return [...this.extensions].some(extension => fileName.endsWith(extension))
-			&& this.getCandidates(fileName).every(entry => entry.package === '@vue/content-mapper');
+		if (![...this.extensions].some(extension => fileName.endsWith(extension))) {
+			return false;
+		}
+		const entry = this.getEntry(fileName);
+		const areOurs = (entry ? [entry] : this.getCandidates(fileName)).map(isVueContentMapper);
+		return areOurs.includes(true) ? areOurs.includes(false) ? undefined : true : false;
 	}
 
 	private getCandidates(fileName: string) {
