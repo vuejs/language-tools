@@ -15,7 +15,7 @@ import {
 	inferComponentSlots,
 } from './inferComponentTypes.js';
 import { getDeclarationDocs } from './jsDoc.js';
-import { findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup.js';
+import { findDestructuredDefaults, findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup.js';
 import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types.js';
 import { createTypeTable, toDeclarations } from './typeTable.js';
 
@@ -131,7 +131,11 @@ export async function getComponentMetaOfType(
 			let name = prop.name;
 			const [nodes, docs] = await Promise.all([table.resolveNodes(prop.declarations), getDocs(prop)]);
 			const options = getPropOptions(prop, nodes);
-			const _default = options.default ?? defaults.get(name);
+			const members = [...options.defaults, ...defaults.get(name) ?? []];
+			const takesFunction = members.length > 0 && await isFunctionProp(types[i]!);
+			const _default = members
+				.map(member => resolveDefaultOptionExpression(ts, member, takesFunction)?.getText())
+				.find(text => text !== undefined);
 			if (vnodeEventRE.test(name)) {
 				name = 'onVue:' + name['onVnode'.length]?.toLowerCase() + name.slice('onVnode'.length + 1);
 			}
@@ -147,9 +151,24 @@ export async function getComponentMetaOfType(
 		}));
 	}
 
-	/** The defaults that the script setup of a Vue file gives its props, by prop name. */
+	/**
+	 * Whether a prop of type `type` takes nothing but functions. Vue gives such a prop (`type: Function`) its `default` as
+	 * it is, and calls a function that is the default of any other prop for the value.
+	 */
+	async function isFunctionProp(type: Type) {
+		const types = (type.isUnionType() ? await type.getTypes() : [type])
+			.filter(type => !(type.flags & ts.TypeFlags.Undefined));
+		const areFunctions = await Promise.all(
+			types.map(async type =>
+				(await type.getCallSignatures()).length > 0 || (await type.getSymbol())?.name === 'Function'
+			),
+		);
+		return types.length > 0 && areFunctions.every(isFunction => isFunction);
+	}
+
+	/** The nodes that the script setup of a Vue file gives the defaults of its props in, by prop name. */
 	async function getScriptSetupDefaults() {
-		const result = new Map<string, string>();
+		const result = new Map<string, Node[]>();
 		const node = declaration && isVueFileExport(ts, declaration)
 			? findPropDefaults(ts, declaration.getSourceFile())
 			: undefined;
@@ -157,21 +176,17 @@ export async function getComponentMetaOfType(
 			return result;
 		}
 		const type = await checker.getTypeAtLocation(node);
+		const destructured = findDestructuredDefaults(ts, node.getSourceFile());
 		await Promise.all((await type.getProperties()).map(async prop => {
-			for (const decl of await table.resolveNodes(prop.declarations)) {
-				const value = resolveDefaultOptionExpression(ts, decl)?.getText();
-				if (value !== undefined) {
-					result.set(prop.name, value);
-					return;
-				}
-			}
+			const element = destructured.get(prop.name);
+			result.set(prop.name, element ? [element] : await table.resolveNodes(prop.declarations));
 		}));
 		return result;
 	}
 
 	function getPropOptions(prop: Symbol, nodes: Node[]) {
 		let global = false;
-		let _default: string | undefined;
+		const defaults: Node[] = [];
 		let required = !(prop.flags & ts.SymbolFlags.Optional);
 		for (const decl of nodes) {
 			if (isDeclaredIn(decl, publicPropsInterfaces)) {
@@ -183,7 +198,7 @@ export async function getComponentMetaOfType(
 						? option.name.getText()
 						: undefined;
 					if (key === 'default') {
-						_default = resolveDefaultOptionExpression(ts, option)?.getText();
+						defaults.push(option);
 					}
 					else if (key === 'required' && ts.isPropertyAssignment(option) && option.initializer.getText() === 'true') {
 						required = true;
@@ -191,7 +206,7 @@ export async function getComponentMetaOfType(
 				}
 			}
 		}
-		return { global, default: _default, required };
+		return { global, defaults, required };
 	}
 
 	/** Whether `declaration` is a member of an interface or type alias named in `interfaces`. */

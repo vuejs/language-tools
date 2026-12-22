@@ -11,6 +11,27 @@ export function findPropDefaults(ts: TypeScript, sourceFile: SourceFile): Node |
 	return findVariable(ts, getGeneratedStatements(ts, sourceFile), isNamed(ts, '__VLS_propDefaults'))?.name;
 }
 
+/**
+ * The elements with a default of the destructure of `defineProps`, by prop name. Such a default is the value, which the
+ * generated code gives as a function that returns it.
+ */
+export function findDestructuredDefaults(ts: TypeScript, sourceFile: SourceFile) {
+	const macros = getMacroNames(ts, sourceFile, 'defineProps');
+	const pattern = findVariable(
+		ts,
+		getSetupStatements(ts, sourceFile),
+		({ name, initializer }) => ts.isObjectBindingPattern(name) && !!initializer && isCallOf(ts, initializer, macros),
+	)?.name;
+	const result = new Map<string, Node>();
+	for (const element of pattern && ts.isObjectBindingPattern(pattern) ? pattern.elements : []) {
+		const key = element.propertyName ?? element.name;
+		if (element.initializer && key && (ts.isIdentifier(key) || ts.isStringLiteral(key))) {
+			result.set(key.text, element);
+		}
+	}
+	return result;
+}
+
 /** What declares the events in the `defineEmits` of a Vue file: its type argument, otherwise its options. */
 export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): Node | undefined {
 	const macros = getMacroNames(ts, sourceFile, 'defineEmits');
@@ -146,7 +167,8 @@ export function findVariable(
 
 /**
  * The value that a default member (`key: value`, `key` or `key() {}`) gives: what a function returns when its body is
- * that expression or a block of a single `return` of it, otherwise the value as written; for a shorthand, its name.
+ * that expression or a block of a single `return` of it, unless the prop takes the function itself, otherwise the value
+ * as written; for a shorthand, its name; for an element of a destructure, its default.
  * `undefined` for any other node, such as a spread, an accessor or a shorthand that spans more than its name, which is
  * not valid in an object (`key = value`, `key?`, `key!`, `readonly key`).
  */
@@ -154,6 +176,7 @@ export function resolveDefaultOptionExpression(
 	ts: Pick<
 		TypeScript,
 		| 'isArrowFunction'
+		| 'isBindingElement'
 		| 'isBlock'
 		| 'isFunctionExpression'
 		| 'isMethodDeclaration'
@@ -163,7 +186,11 @@ export function resolveDefaultOptionExpression(
 		| 'isShorthandPropertyAssignment'
 	>,
 	member: Node,
+	isFunctionProp: boolean,
 ): Node | undefined {
+	if (ts.isBindingElement(member)) {
+		return member.initializer;
+	}
 	const _default = ts.isPropertyAssignment(member)
 		? member.initializer
 		: ts.isShorthandPropertyAssignment(member)
@@ -171,8 +198,8 @@ export function resolveDefaultOptionExpression(
 		: ts.isMethodDeclaration(member)
 		? member
 		: undefined;
-	if (!_default) {
-		return;
+	if (!_default || isFunctionProp) {
+		return _default;
 	}
 	if (
 		(ts.isArrowFunction(_default) || ts.isFunctionExpression(_default) || ts.isMethodDeclaration(_default))

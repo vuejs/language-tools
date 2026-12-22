@@ -545,7 +545,8 @@ describe('vue-component-meta', async () => {
 
 		assert.partialDeepStrictEqual(props(meta).foo, { required: false, default: '1' });
 		assert.ok(!('default' in props(meta).bar!));
-		assert.partialDeepStrictEqual(props(meta).baz, { required: false, default: '() => 2' });
+		// not called: Vue gives a function prop its default as it is
+		assert.partialDeepStrictEqual(props(meta).baz, { required: false, default: '() => () => 2' });
 		assert.partialDeepStrictEqual(props(meta).modelValue, { required: false, default: '3' });
 	});
 
@@ -573,7 +574,7 @@ describe('vue-component-meta', async () => {
 			list: [false, '[]'],
 			'foo-bar': [false, '[2]'],
 			size: [false, 'size'],
-			method: [false, '() => 1'],
+			method: [false, 'method() {\n\t\t\treturn () => 1;\n\t\t}'],
 			required: [true, undefined],
 			names: [false, '[]'],
 			kind: [false, undefined],
@@ -1152,6 +1153,25 @@ describe('vue-component-meta', async () => {
 		});
 	});
 
+	// Vue gives a prop of `type: Function` its default as it is, and calls the default of any other prop
+	test('defaults of props that take a function', async () => {
+		const defaults = async (file: string) =>
+			Object.fromEntries(
+				declaredProps(await getMeta(`function-defaults/${file}.vue`)).map(prop => [prop.name, prop.default]),
+			);
+
+		assert.deepStrictEqual(await defaults('options'), {
+			fn: '() => 1',
+			typed: '(a: string) => a.length',
+			list: '[]',
+			either: '[]',
+		});
+		const { modelModifiers: _, ...props } = await defaults('with-defaults');
+		assert.deepStrictEqual(props, { fn: '() => 1', list: '[]', either: '[]', modelValue: '() => 1' });
+		// the default of a destructure is the value
+		assert.deepStrictEqual(await defaults('destructure'), { fn: '() => 1', 'foo-bar': '[]' });
+	});
+
 	test('prop names that start with underscores', async () => {
 		const propsOf = async (fileName: string) =>
 			(await getMeta(fileName)).props.filter(prop => !prop.global).map(prop => [prop.name, prop.default]);
@@ -1336,7 +1356,7 @@ test('a shorthand default that spans more than its name, which is not valid in a
 		const object = statement.expression.expression;
 		assert.ok(ast.isObjectLiteralExpression(object));
 		assert.deepStrictEqual(
-			object.properties.map(member => resolveDefaultOptionExpression(ast, member)?.getText()),
+			object.properties.map(member => resolveDefaultOptionExpression(ast, member, false)?.getText()),
 			['valid', undefined, undefined, undefined, undefined],
 		);
 	}
