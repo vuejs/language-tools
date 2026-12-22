@@ -6,10 +6,9 @@ import type { TsCode } from '../tsCode.js';
  * component looks up there the attributes it writes that the component does not declare. The type of the attributes
  * themselves is built only for a template that reads `$attrs`.
  *
- * With it the component names the attributes its user must write: the names that what receives them needs (a
- * required prop of the root, and what that root names in turn) and the template does not set there. They are not
- * reported in the component, which a user who writes them makes work; a name the component declares as a prop does
- * not fall through, and stays reported at the root that misses it.
+ * What receives them is checked like any other tag of the template: a required prop that its tag does not set is
+ * reported there, whether or not a user of the component writes it. Vue's router renders a component without a tag, and
+ * no other place would report the prop.
  *
  * Decided here once for every component, in three answers:
  * - what receives them: the root of the template (one of the roots of its `v-if` branches), and each element that
@@ -35,11 +34,9 @@ export function createInheritedAttrsPlugin(
 	const { ir, analysis, template, name } = file;
 	const InheritedAttrs = name('InheritedAttrs');
 	const FallthroughTarget = name('FallthroughTarget');
-	const FallthroughRequired = name('FallthroughRequired');
 	const usesAttrs = () => analysis.getTemplateScope().dollarVars.has('$attrs');
 	const hasInheritedAttrs = () => usesAttrs() && !!template.fallthroughAttrsType();
 	const hasTarget = () => !!template.fallthroughTargetType();
-	const hasRequired = () => hasTarget() && !!template.fallthroughNeedsType();
 	const mayEmitUndeclared = () => {
 		const scriptRanges = analysis.getScriptRanges();
 		return !!ir.template?.ast
@@ -70,9 +67,6 @@ export function createInheritedAttrsPlugin(
 			if (hasTarget()) {
 				types.push({ name: FallthroughTarget, code: [template.fallthroughTargetType()!] });
 			}
-			if (hasRequired()) {
-				types.push({ name: FallthroughRequired, code: [template.fallthroughNeedsType()!] });
-			}
 			if (hasInheritedAttrs()) {
 				types.push({ name: InheritedAttrs, code: [`Partial<${template.fallthroughAttrsType()!}>`] });
 			}
@@ -88,10 +82,6 @@ export function createInheritedAttrsPlugin(
 			const listeners = mayEmitUndeclared() ? listenersReceiver : undefined;
 			return [target && listeners ? `{ __VLS_ftAll: [${target}, ${listeners}] }` : target ?? listeners ?? `never`];
 		},
-		fallthroughRequired: () =>
-			hasRequired()
-				? [template.fallthroughRequiredType(`(typeof ${FallthroughRequired})`)!]
-				: [],
 		templateDollars: () => {
 			if (!analysis.getTemplateScope().dollarVars.has('$attrs')) {
 				return [];

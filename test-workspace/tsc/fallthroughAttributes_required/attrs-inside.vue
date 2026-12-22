@@ -6,6 +6,7 @@ defineOptions({ inheritAttrs: false });
 
 <template>
 	<div>
+		<!-- @vue-expect-error `bar` is required, and the tag does not set it -->
 		<basic foo="x" v-bind="$attrs" />
 	</div>
 </template>

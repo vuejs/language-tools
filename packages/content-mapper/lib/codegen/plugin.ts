@@ -84,18 +84,6 @@ export interface VueCodegenTemplate {
 	 * import is named by it, the others are the entries of `passedOut`, a type of `fallthroughTargetType()`.
 	 */
 	fallthroughLinkType(passedOut: string): string | undefined;
-	/**
-	 * The type the template passes out for the names that what receives the attributes needs and the template does
-	 * not set on it; `undefined` when nothing that receives them can need a name (an element), or what it needs is not
-	 * known.
-	 */
-	fallthroughNeedsType(): string | undefined;
-	/**
-	 * The type of the names that the user of the component must write, written where the component is declared, from
-	 * the entries of `passedOut`, a type of `fallthroughNeedsType()`: those that every root of the template needs,
-	 * and those of each component that binds `$attrs` besides.
-	 */
-	fallthroughRequiredType(passedOut: string): string | undefined;
 }
 
 /**
@@ -185,12 +173,6 @@ export interface VueCodegenFilePlugin<Code = VueCodegenPiece | VueCodegenSlice> 
 	 * mapper places them in several places.
 	 */
 	fallthroughLink?(): readonly string[];
-	/**
-	 * `<script setup>` or `<script>`: types of the names of the attributes that the user of the component must write,
-	 * as what receives its attributes needs them and the component neither sets nor declares them, which the component
-	 * names (`__VLS_ftReq`). Text, as the mapper places them in several places.
-	 */
-	fallthroughRequired?(): readonly string[];
 	/** Tag → element type maps of native elements; the first of the plugins replaces the DOM one in this file. */
 	elements?(): readonly VueCodegenSlotCode<Code>[];
 	/** Statements at module scope, after the user's code. */
@@ -440,7 +422,7 @@ const codeSlots = [
 	'declarations',
 ] as const;
 
-const textSlots = ['generic', 'componentSlots', 'fallthroughLink', 'fallthroughRequired'] as const;
+const textSlots = ['generic', 'componentSlots', 'fallthroughLink'] as const;
 
 /**
  * `filePlugin`, which `plugin` gave for a file of `ir`, whose slots throw when they give what is not valid for the

@@ -135,10 +135,9 @@ const acceptedUnread: Record<string, string[]> = {
  * the code that reads what the plugin declares is rejected, as without the declaration.
  */
 const accepted: Record<string, string[]> = {
-	// The required props of the root that the parent passes, which the root then misses. A component that does not say
-	// what its attributes fall through to takes any attribute: none is rejected.
+	// A component that does not say what its attributes fall through to takes any attribute: the wrong one is not rejected.
 	'vue:inherited-attrs': [
-		'RequiredRoot.vue(7,3): error TS2345',
+		'RequiredParent.vue(7,2): error vue2578',
 	],
 	// `$style`, and the reads of `v-bind()` in CSS
 	'vue:style': ['Refs.vue(14,15): error TS2339', 'Refs.vue(6,7): error TS6133'],
@@ -149,7 +148,8 @@ const accepted: Record<string, string[]> = {
 		'Parent.vue(23,71): error TS2353',
 		'Parent.vue(26,66): error TS2353',
 	],
-	// the props that `defineProps` declares: their reads in the template, and the props that a parent passes
+	// the props that `defineProps` declares: their reads in the template, the props that a parent passes, and the errors
+	// expected at a missing one and at one of the wrong type
 	'vue:props': [
 		'Child.vue(14,30): error TS2339',
 		'Child.vue(14,42): error TS2339',
@@ -160,6 +160,8 @@ const accepted: Record<string, string[]> = {
 		'InferredChild.vue(8,31): error TS2339',
 		'InferredChild.vue(9,29): error TS2339',
 		'Parent.vue(23,55): error TS2353',
+		'RequiredParent.vue(7,2): error vue2578',
+		'RequiredRoot.vue(7,2): error vue2578',
 	],
 	// the models that `defineModel` declares, which a parent binds: each `v-model` passes the prop and its update
 	// listener, both reported on `v-model` or its argument (none on `Child`, which takes
@@ -176,7 +178,7 @@ for (const disabled of [undefined, ...builtinPlugins.map(({ name }) => name)]) {
 	test(`type checks the fixture without the built-in plugin ${disabled}, which drops only its checks`, () => {
 		// the first line of each diagnostic, without the lines that go on with its message
 		const diagnostics = check(disabled).split('\n').filter(line => line && !/^\s/.test(line)).map(line =>
-			line.replace(/^test-workspace\/content-mapper-builtins\/(.*?error TS\d+).*$/, '$1')
+			line.replace(/^test-workspace\/content-mapper-builtins\/(.*?error (?:TS|vue)\d+).*$/, '$1')
 		);
 		assert.deepStrictEqual(diagnostics, accepted[disabled!] ?? []);
 	});

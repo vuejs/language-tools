@@ -19,62 +19,54 @@ import vIfOnly from './v-if-only.vue';
 </script>
 
 <template>
-	<!-- every root requires `bar`; only one of them requires `baz`, which is not asked of the user -->
-	<!-- @vue-expect-error -->
+	<!-- What the tag in each of these components misses is reported at that tag, in the component: nothing is reported
+	a second time here, and the attributes that fall through are accepted. -->
+
+	<!-- both roots require `bar`, and one of them `baz` -->
 	<bothRequire />
 	<bothRequire bar="x" />
 
-	<!-- a root that may not render (`v-if` without `v-else`), and one of several possible components: nothing is asked -->
+	<!-- a root that may not render (`v-if` without `v-else`), and one of several possible components -->
 	<vIfOnly />
 	<isUnion />
 
 	<!-- `v-bind="$attrs"` on the root sets nothing of its own; an object does, by the names of its type -->
-	<!-- @vue-expect-error -->
 	<attrsOnRoot />
 	<attrsOnRoot bar="x" />
 	<bindObject />
 
-	<!-- a required prop with a default is required all the same, as on a tag of that component -->
-	<!-- @vue-expect-error -->
+	<!-- a required prop with a default -->
 	<overDefault />
 	<overDefault id="b" />
 
-	<!-- nothing receives the attributes (`inheritAttrs: false`, several roots): nothing is asked -->
+	<!-- nothing receives the attributes (`inheritAttrs: false`, several roots) -->
 	<inheritFalse />
 	<multiRoot />
 
-	<!-- `v-bind="$attrs"` on a component inside: asked when that component always renders -->
-	<!-- @vue-expect-error -->
+	<!-- `v-bind="$attrs"` on a component inside, which always renders or not -->
 	<attrsInside />
 	<attrsInside bar="x" />
 	<attrsInsideVIf />
 
 	<!-- a required `v-model` and a required listener of the root -->
-	<!-- @vue-expect-error -->
 	<modelRoot />
 	<modelRoot model-value="x" />
-	<!-- @vue-expect-error -->
 	<listenerRoot />
 	<listenerRoot @pick="() => {}" />
 
 	<!-- a generic root, and a generic component between the root and the user -->
-	<!-- @vue-expect-error -->
 	<overGeneric />
 	<overGeneric :items="[1]" />
-	<!-- @vue-expect-error -->
 	<overGenericWrapper />
 	<overGenericWrapper bar="x" />
 
 	<!-- a root that is no Vue file -->
-	<!-- @vue-expect-error -->
 	<overOpaque />
 	<overOpaque bar="x" />
 
 	<!-- a root in `<Transition>`, and the component itself as one of its roots -->
-	<!-- @vue-expect-error -->
 	<transitionRoot />
 	<transitionRoot bar="x" />
-	<!-- @vue-expect-error -->
 	<selfOrBasic />
 	<selfOrBasic bar="x" />
 </template>

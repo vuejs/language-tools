@@ -236,9 +236,6 @@ export function* generateSetupResult(
 	// what the attributes of the component fall through to, with the type parameters of the component
 	if (options.slots.fallthroughLink.length) {
 		yield `	__VLS_ft: ${options.slots.fallthroughLink.join(` | `)}${endOfLine}`;
-		if (options.slots.fallthroughRequired.length) {
-			yield `	__VLS_ftReq: ${options.slots.fallthroughRequired.join(` | `)}${endOfLine}`;
-		}
 		// the mark of the component beside its link, where a lookup reads both (`__VLS_FtRest`)
 		if (options.markLink) {
 			yield `	__VLS_ftOf: '${options.selfMark}'${endOfLine}`;
@@ -274,13 +271,14 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 	// (`__VLS_X extends unknown ?`), so that a call site is checked against a union, name by name. Against
 	// `NoInfer` of the union as a whole, a value of a name that not every root declares was accepted.
 	const written = !!slots.fallthroughLink.length;
-	const lookup = slots.fallthroughRequired.length
-		? `${typeNames.FtExtraInReq}<${setup}, ${typeNames.FtNamesIn}<${getSetupResult(names.handle)}>`
-		: `${typeNames.FtExtraIn}<${setup}`;
 	const list = [
 		...typeParameters.map(({ declaration }) => declaration),
 		...written
-			? [`__VLS_W extends string = never`, `__VLS_F = {}`, `__VLS_X = ${lookup}, __VLS_W, __VLS_F>`]
+			? [
+				`__VLS_W extends string = never`,
+				`__VLS_F = {}`,
+				`__VLS_X = ${typeNames.FtExtraIn}<${setup}, __VLS_W, __VLS_F>`,
+			]
 			: [],
 	];
 	const levelMembers = [
@@ -307,8 +305,8 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 			written ? ` & { props?: __VLS_X }; __VLS_ftLevel: { ${levelMembers.join(`; `)} }` : ``} }`;
 
 	const members = [
-		// it looks the written names up in its own signature, and takes them as an argument; what it needs from its
-		// user is read from its setup function, not from that signature
+		// it looks the written names up in its own signature, and takes them as an argument; the props that it declares
+		// are read from its setup function, not from that signature
 		...written ? [`readonly __fallthroughAttributes?: true`, `__VLS_ftSetup: typeof ${names.handle}`] : [],
 		...options.hasSelfMark ? [`__VLS_self: '${options.selfMark}'`] : [],
 	];
@@ -325,9 +323,7 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 		getSetupResult(names.handle + typeArguments)
 	}${endOfLine}`;
 	if (written) {
-		yield getHelperDeclarations(
-			slots.fallthroughRequired.length ? [`__VLS_FtExtraInReq`, `__VLS_FtNamesIn`] : [`__VLS_FtExtraIn`],
-		)
+		yield getHelperDeclarations([`__VLS_FtExtraIn`])
 			.replace(/\b__VLS_(?=[A-Z])\w+/g, name => getFreeName(options, name.slice(`__VLS_`.length)));
 	}
 	yield `}${newLine}`;
@@ -356,8 +352,6 @@ function getGenericTypeNames(options: ScriptCodegenOptions) {
 		Component: getFreeName(options, `C`),
 		Setup: getFreeName(options, `S`),
 		FtExtraIn: getFreeName(options, `FtExtraIn`),
-		FtExtraInReq: getFreeName(options, `FtExtraInReq`),
-		FtNamesIn: getFreeName(options, `FtNamesIn`),
 	};
 }
 

@@ -207,20 +207,6 @@ function useCodegen(
 				}] }`
 				: receivers[0]?.type;
 		},
-		fallthroughNeedsType() {
-			const { roots = [], others = [] } = getTemplateVars()?.fallthroughRequired ?? {};
-			return roots.length || others.length ? `[${[...roots, ...others].join(`, `)}]` : undefined;
-		},
-		fallthroughRequiredType(passedOut) {
-			// Of the roots one renders: a name is the user's to write when each of them needs it. What binds `$attrs`
-			// besides receives the attributes too, and needs its own.
-			const { roots = [], others = [] } = getTemplateVars()?.fallthroughRequired ?? {};
-			const required = [
-				...roots.length ? [roots.map((_, i) => `${passedOut}[${i}]`).join(` & `)] : [],
-				...others.map((_, i) => `${passedOut}[${roots.length + i}]`),
-			];
-			return required.length ? required.join(` | `) : undefined;
-		},
 		fallthroughAttrsType() {
 			const attrTypes = [...getTemplateVars()?.inheritedAttrTypes ?? []];
 			return attrTypes.length ? attrTypes.join(` & `) : undefined;
@@ -355,7 +341,6 @@ function useCodegen(
 				templateDollars: slots.templateDollars(),
 				componentOptions: slots.componentOptions(),
 				fallthroughLink: slots.fallthroughLink(),
-				fallthroughRequired: slots.fallthroughRequired(),
 				setupBody: slots.setupBody(),
 				props: slots.props(),
 				emits: slots.emits(),

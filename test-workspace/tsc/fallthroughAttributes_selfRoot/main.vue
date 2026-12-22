@@ -18,7 +18,6 @@ import RootAndBinding from './root-and-binding.vue';
 	<!-- Each of these is one of its own roots, in a way that the path of an import does not show; the other root is
 	`needs.vue`: it requires `label`, and passes the rest to its `<a>`. -->
 	<Alias :depth="1" label="x" href="/x" />
-	<!-- @vue-expect-error -->
 	<Alias :depth="1" />
 	<!-- @vue-expect-error -->
 	<Alias :depth="'x'" label="x" href="/x" />
@@ -30,7 +29,6 @@ import RootAndBinding from './root-and-binding.vue';
 	<Alias :depth="1" label="x" nope="x" />
 
 	<Name :depth="1" label="x" href="/x" />
-	<!-- @vue-expect-error -->
 	<Name :depth="1" />
 	<!-- @vue-expect-error -->
 	<Name :depth="'x'" label="x" href="/x" />
@@ -42,7 +40,6 @@ import RootAndBinding from './root-and-binding.vue';
 	<Name :depth="1" label="x" nope="x" />
 
 	<Reexported :depth="1" label="x" href="/x" />
-	<!-- @vue-expect-error -->
 	<Reexported :depth="1" />
 	<!-- @vue-expect-error -->
 	<Reexported :depth="'x'" label="x" href="/x" />
@@ -74,7 +71,6 @@ import RootAndBinding from './root-and-binding.vue';
 	<IsComputed :depth="1" label="x" nope="x" />
 
 	<GenericAlias item="a" :depth="1" label="x" href="/x" />
-	<!-- @vue-expect-error -->
 	<GenericAlias item="a" :depth="1" />
 	<!-- @vue-expect-error -->
 	<GenericAlias item="a" :depth="'x'" label="x" href="/x" />
@@ -86,7 +82,6 @@ import RootAndBinding from './root-and-binding.vue';
 	<GenericAlias item="a" :depth="1" label="x" nope="x" />
 
 	<GenericName item="a" :depth="1" label="x" href="/x" />
-	<!-- @vue-expect-error -->
 	<GenericName item="a" :depth="1" />
 	<!-- @vue-expect-error -->
 	<GenericName item="a" :depth="'x'" label="x" href="/x" />
@@ -98,7 +93,6 @@ import RootAndBinding from './root-and-binding.vue';
 	<GenericName item="a" :depth="1" label="x" nope="x" />
 
 	<GenericReexported item="a" :depth="1" label="x" href="/x" />
-	<!-- @vue-expect-error -->
 	<GenericReexported item="a" :depth="1" />
 	<!-- @vue-expect-error -->
 	<GenericReexported item="a" :depth="'x'" label="x" href="/x" />

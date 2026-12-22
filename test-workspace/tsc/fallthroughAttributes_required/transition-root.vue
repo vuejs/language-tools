@@ -4,6 +4,7 @@ import basic from './basic.vue';
 
 <template>
 	<Transition>
+		<!-- @vue-expect-error `bar` is required, and the tag does not set it -->
 		<basic foo="x" />
 	</Transition>
 </template>

@@ -31,7 +31,7 @@ test('reports an unused @vue-expect-error by the directive name the user wrote',
 	]);
 });
 
-test('leaves required props to fallthrough attributes but still checks the props passed', () => {
+test('reports the required props that the root of a template misses, and checks the props passed', () => {
 	const result = runTsc([
 		'-p',
 		path.join(repositoryRoot, 'test-workspace/content-mapper-fallthrough/tsconfig.json'),
@@ -40,10 +40,12 @@ test('leaves required props to fallthrough attributes but still checks the props
 		'--pretty',
 		'false',
 	]);
-	assert.strictEqual(
-		normalizeCompilerOutput(result).replaceAll('\\', '/'),
-		"test-workspace/content-mapper-fallthrough/WrongTypeProp.vue(6,10): error TS2322: Type 'number' is not assignable to type 'string'.",
-	);
+	const output = normalizeCompilerOutput(result).replaceAll('\\', '/');
+	assert.deepStrictEqual(output.match(/^\S+: error \w+/gm), [
+		'test-workspace/content-mapper-fallthrough/MissingProp.vue(6,3): error TS2345',
+		'test-workspace/content-mapper-fallthrough/WrongTypeProp.vue(6,10): error TS2322',
+	]);
+	assert.match(output, /Property 'bar' is missing in type '\{ foo: string; \}'/);
 });
 
 test('ignores synthesized virtual regions without overlapping explicit directives', () => {

@@ -82,9 +82,7 @@ test('fallthrough attributes of a library through its declarations', () => {
 });
 
 // `fallthroughAttributes_genericWrappers`: generic components that pass their props on, over several levels. The corpus
-// checks their user against their sources and writes their declarations. What a wrapper binds has to be names there: a
-// type that TypeScript leaves unresolved is written out with all that it reads, at each level that of the level below
-// (1.5 MB at the second one where TypeScript can name its parts, an error elsewhere).
+// checks their user against their sources, and this checks it against their declarations.
 test('generic wrappers through their declarations', () => {
 	const wrappers = path.join(repositoryRoot, 'test-workspace/tsc/fallthroughAttributes_genericWrappers');
 	const directory = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.fallthrough-declarations-'));
@@ -103,25 +101,6 @@ test('generic wrappers through their declarations', () => {
 			},
 		});
 		assert.strictEqual(compile(libraryConfig, '--runExternalCode'), '');
-		// the names that these bind depend on a type parameter for TypeScript: they stay a type over the props, which is
-		// written once and not again at the level above
-		const unresolved = ['rest-of-object.d.vue.ts', 'union-1.d.vue.ts', 'union-2.d.vue.ts', 'union-3.d.vue.ts'];
-		for (const file of fs.readdirSync(packageDirectory)) {
-			if (unresolved.includes(file)) {
-				assert.strictEqual(
-					fs.readFileSync(path.join(packageDirectory, file), 'utf8').match(/__VLS_ftReq: \(/g)?.length,
-					1,
-					file,
-				);
-				continue;
-			}
-			assert.doesNotMatch(
-				fs.readFileSync(path.join(packageDirectory, file), 'utf8'),
-				/__VLS_ftReq: \((?!\[(?:never|"[\w-]+"(?: \| "[\w-]+")*)\]\)\[0\];)/,
-				file,
-			);
-		}
-
 		// the props follow the component whose props they name, of whatever version it is
 		assert.match(
 			fs.readFileSync(path.join(packageDirectory, 'props-of-1.d.vue.ts'), 'utf8'),

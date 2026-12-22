@@ -24,12 +24,6 @@ export interface TemplateVars {
 		string,
 		{ root: boolean; name?: string; maybeSelf?: boolean; component?: boolean }
 	>;
-	/**
-	 * Types of the names that what receives the attributes needs and the template does not set on it. `roots`: of the
-	 * roots of the template, of which one renders; empty when one of them needs nothing, or the template may render
-	 * none of them. `others`: of the components that bind `$attrs` and render whatever the state of the component.
-	 */
-	fallthroughRequired: { roots: readonly string[]; others: readonly string[] };
 }
 
 export interface TemplateCodegenOptions {
@@ -100,14 +94,6 @@ function generate(options: TemplateCodegenOptions) {
 		slotVars: ctx.slotVars,
 		inheritedAttrTypes: ctx.inheritedAttrTypes,
 		fallthroughTargets: ctx.fallthroughTargets,
-		fallthroughRequired: {
-			roots: options.inheritAttrs
-					&& options.templateScope.alwaysSingleRoot
-					&& ctx.fallthroughRequired.rootCount === options.templateScope.singleRootNodes.size
-				? ctx.fallthroughRequired.roots
-				: [],
-			others: ctx.fallthroughRequired.others,
-		},
 	};
 	return {
 		codes,

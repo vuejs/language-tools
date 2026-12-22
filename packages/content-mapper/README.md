@@ -222,14 +222,11 @@ attributes to a `<button>` is an error, and `aria-label` is not.
   whose options have `render`, a `setup` that takes the context, `mixins` or `extends`. So does a
   component that is no Vue file (`defineComponent` in a script, a functional component) and one of
   a library whose declarations do not say what its attributes fall through to.
-- A prop that the root requires, and that the component neither passes it nor declares, is required
-  of whoever uses the component, through every level of wrapping: with `<BaseInput>`, which requires
-  `modelValue`, as the root of `MyField`, the error is at `<MyField />` and not in `MyField`. A prop
-  that the component declares does not fall through: when the root requires one of that name, the
-  component is to pass it, and the error is at the root. Of several roots of which one renders
-  (`v-if` and `v-else`), what every one of them requires is required of the user. A root that may
-  not render (`v-if` without `v-else`) and `<component :is>` require nothing of the user, and so
-  does a component of the two cases above.
+- A required prop that a tag does not set is an error at that tag, also when attributes fall through to
+  it: with `<BaseInput>`, which requires `modelValue`, as the root of `MyField`, the error is in
+  `MyField`, whether `<MyField />` is used by a component, by a router or not at all. A user of
+  `MyField` who writes `model-value` does not change that. Pass the prop in `MyField`, and declare it
+  there when its value is the user's to give.
 - A component that declares no emits and may emit (`$emit` in its template, or a `<script>` with
   component options) takes any listener, as `emit` calls the listener of an event that is not
   declared. With `defineEmits` or `emits`, only the listeners of those events and of the root.
@@ -378,11 +375,10 @@ It names only while `codegen` runs, so that each snapshot gives the plugins the 
 never see the names of the generated code: `file.template` gives, as type code that reads in the
 scope of the template, what the template declares — `instanceType(node)` of a component,
 `elementType(tag)`, `slotOutletTypes(node)`, `fallthroughAttrsType()`, and for the `fallthroughLink`
-and `fallthroughRequired` slots `fallthroughTargetType()`, `fallthroughLinkType(passedOut)`,
-`fallthroughNeedsType()` and `fallthroughRequiredType(passedOut)`. The template declares an instance, the props of the slot outlets and
-the fallthrough attributes only for the plugins that read them by their `templateReads` hook, so
-that a file without them declares nothing that no code reads. The template is open as this data
-only; its walk, scopes and interpolation stay in the mapper.
+slot `fallthroughTargetType()` and `fallthroughLinkType(passedOut)`. The template declares an
+instance, the props of the slot outlets and the fallthrough attributes only for the plugins that read
+them by their `templateReads` hook, so that a file without them declares nothing that no code reads.
+The template is open as this data only; its walk, scopes and interpolation stay in the mapper.
 
 The code of a slot is a `VueCodegenPiece` or pieces in order: plain strings, which map nowhere and
 report no diagnostics, and ranges `{ source, start, end, data: { features }, text? }` of a block
@@ -443,7 +439,6 @@ exports.codegen = ({ ts, ir }) => {
 | `declaredSlots` | Text only: an expression of the slots that the component declares (e.g. what `defineSlots` returns), which each slot outlet of the template is checked against instead of giving types to infer the slots from | the setup scope |
 | `componentSlots` | Text only: object types intersected into the slots of the component (`defineSlots` form), which a parent's slots are checked against; a component that only `<script>` declares takes them as the `slots` option of its options; without one, the component takes any slot, as in Vue | where the mapper declares the component |
 | `fallthroughLink` | Text only: types of what the attributes of the component fall through to, which the component names on its type (`__VLS_ft`; a generic component in the context that its call returns) for a user of the component to look up the attributes it writes that the component does not declare; of several, one renders | where the mapper declares the component |
-| `fallthroughRequired` | Text only: types of the names of the attributes that a user of the component must write, which the component names with what its attributes fall through to; without a `fallthroughLink` it is not read | where the mapper declares the component |
 | `exposedInstanceTypes`, `componentOptions` | `<script setup>` only: object types intersected into what a generic component exposes, and options of a component that is not generic, after its props | where the mapper declares the component |
 | `elements` | The tag → element type map of native elements, which replaces the DOM one in the file | the module scope |
 | `declarations` | Statements at module scope, after the user's code | the module scope |

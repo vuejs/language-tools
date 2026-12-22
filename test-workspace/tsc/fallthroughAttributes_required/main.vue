@@ -9,7 +9,7 @@ import vIfRoots from './v-if-roots.vue';
 </script>
 
 <template>
-	<!-- @vue-expect-error the root requires `bar`, which the wrapper does not set -->
+	<!-- `sets-foo.vue` does not set `bar` on its root, which requires it: reported there, and not a second time here -->
 	<setsFoo />
 	<setsFoo bar="x" />
 	<!-- @vue-expect-error -->
@@ -20,7 +20,6 @@ import vIfRoots from './v-if-roots.vue';
 	<!-- @vue-expect-error -->
 	<setsFoo bar="x" :opt="'s'" foo="y" />
 
-	<!-- @vue-expect-error -->
 	<chain />
 	<chain bar="x" />
 
@@ -30,11 +29,10 @@ import vIfRoots from './v-if-roots.vue';
 
 	<elementRoot />
 
-	<!-- @vue-expect-error -->
 	<generic :item="1" />
 	<generic :item="1" bar="x" />
 
-	<!-- one of the two roots is a `<button>`, which requires nothing -->
+	<!-- one of the two roots is a `<button>` -->
 	<vIfRoots />
 	<vIfRoots bar="x" disabled />
 	<!-- @vue-expect-error -->
