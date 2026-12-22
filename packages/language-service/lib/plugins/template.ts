@@ -104,6 +104,7 @@ export function create(
 		capabilities: {
 			...baseService.capabilities,
 			completionProvider: {
+				resolveProvider: true,
 				triggerCharacters: [
 					...baseService.capabilities.completionProvider?.triggerCharacters ?? [],
 					'@', // vue event shorthand
