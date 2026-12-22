@@ -297,7 +297,7 @@ export function preprocessLanguageService(
 			: undefined;
 		return {
 			scope,
-			instance: instance && instance.generatedOffsets[0]! + sourceScript.snapshot.getLength(),
+			instance: instance && instance.generatedOffsets[0]! + targetScript.snapshot.getLength(),
 		};
 	}
 
