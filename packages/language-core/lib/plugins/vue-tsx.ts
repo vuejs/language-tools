@@ -275,22 +275,26 @@ function useCodegen(
 		return new Set([...bindings].filter(name => /^v[A-Z]/.test(name)));
 	});
 
-	// First pass: collect bindings used in narrowing positions (output discarded);
-	// the second pass (the computeds below) finalizes every access of these with `.value`.
-	const getDotValueBindings = computedSet(() => {
-		const bindings = getSetupBindings();
-		if (!bindings.size) {
-			return bindings;
-		}
-		const names: string[] = [];
-		for (const generated of [generateTemplatePass(new Set()), generateStylePass(new Set())]) {
-			names.push(...generated?.dotValueAccesses ?? []);
-		}
-		return new Set(names);
+	// First pass: finds the bindings used in narrowing positions, of which the second pass reads `.value` at every access.
+	// Without any, its output is the result; otherwise it is not kept.
+	const getFirstPass = computed(() => {
+		const template = generateTemplatePass(new Set());
+		const style = generateStylePass(new Set());
+		const dotValueBindings = new Set([...template?.dotValueAccesses ?? [], ...style?.dotValueAccesses ?? []]);
+		return dotValueBindings.size ? { dotValueBindings } : { dotValueBindings, template, style };
 	});
 
-	const getGeneratedTemplate = computed(() => generateTemplatePass(getDotValueBindings()));
-	const getGeneratedStyle = computed(() => generateStylePass(getDotValueBindings()));
+	const getDotValueBindings = computedSet(() => getFirstPass().dotValueBindings);
+
+	const getGeneratedTemplate = computed(() => {
+		const dotValueBindings = getDotValueBindings();
+		return dotValueBindings.size ? generateTemplatePass(dotValueBindings) : getFirstPass().template;
+	});
+
+	const getGeneratedStyle = computed(() => {
+		const dotValueBindings = getDotValueBindings();
+		return dotValueBindings.size ? generateStylePass(dotValueBindings) : getFirstPass().style;
+	});
 
 	const getReferencedBindings = computedSet(() => {
 		const bindings = getSetupBindings();
