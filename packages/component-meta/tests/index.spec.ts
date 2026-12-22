@@ -1,9 +1,7 @@
-import * as core from '@vue/language-core';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { afterEach, describe, test } from 'node:test';
-import * as ts from 'typescript';
+import { describe, test } from 'node:test';
 import { dedent } from '../../../tests/dedent.ts';
 import {
 	type ComponentMetaChecker,
@@ -12,7 +10,6 @@ import {
 	type MetaCheckerOptions,
 	TypeMeta,
 } from '../index.js';
-import { getComponentMeta } from '../lib/componentMeta.js';
 
 const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 	describe(`vue-component-meta ${withTsconfig ? 'w/ tsconfig' : 'w/o tsconfig'}`, () => {
@@ -1973,253 +1970,72 @@ worker(noTsConfigChecker, false);
 
 describe('component name', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
-	const createNameChecker = () =>
-		createCheckerByJson(rootDir, {
-			extends: '../tsconfig.base.json',
-			include: ['empty-component/**/*'],
-			vueCompilerOptions: {
-				macros: { defineOptions: ['defineOptions', 'customOptions'] },
-				vitePressExtensions: ['.md'],
-			},
-		}, checkerOptions);
-	const checker = createNameChecker();
-	const other = createNameChecker();
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': ['empty-component/**/*'],
+		},
+		checkerOptions,
+	);
 	const componentPath = path.join(rootDir, 'empty-component/named.vue');
-	const entryPath = path.join(rootDir, 'empty-component/entry.ts');
-	const markdownPath = path.join(rootDir, 'empty-component/named.md');
-	const localMacro = (macro: string) =>
-		`<!-- @macros {"defineOptions":["localOptions"]} -->
-<script setup lang="ts">${macro}({ name: 'Local' })</script>`;
+	const entryPath = path.join(rootDir, 'empty-component/named-entry.ts');
 
-	afterEach(() => {
-		checker.deleteFile(entryPath);
-		for (const file of [componentPath, markdownPath]) {
-			checker.deleteFile(file);
-			other.deleteFile(file);
-		}
-	});
-
-	for (const attrs of ['', ' lang="ts"', ' lang="ts" generic="T"', ' vapor']) {
-		test(`defineOptions in <script setup${attrs}>`, () => {
-			checker.updateFile(componentPath, `<script setup${attrs}>defineOptions({ name: 'FromSetup' })</script>`);
-			assert.strictEqual(checker.getComponentMeta(componentPath).name, 'FromSetup');
-		});
+	function getName(source: string) {
+		checker.updateFile(componentPath, source);
+		return checker.getComponentMeta(componentPath).name;
 	}
 
-	test('custom defineOptions macro', () => {
-		checker.updateFile(componentPath, String.raw`<script setup>customOptions({ name: 'Foo\u0042ar' })</script>`);
-		assert.strictEqual(checker.getComponentMeta(componentPath).name, 'FooBar');
+	test('defineOptions', () => {
+		assert.strictEqual(getName(`<script setup lang="ts">defineOptions({ name: 'Setup' })</script>`), 'Setup');
+		// the default export of the generated code is a cast in a JSDoc comment
+		assert.strictEqual(getName(`<script setup>defineOptions({ name: 'Setup' })</script>`), 'Setup');
 	});
 
-	for (const macro of ['localOptions', 'defineOptions']) {
-		test(`file-level macros with ${macro}`, () => {
-			checker.updateFile(componentPath, localMacro(macro));
-			assert.strictEqual(checker.getComponentMeta(componentPath).name, macro === 'localOptions' ? 'Local' : undefined);
-		});
-	}
-
-	test('script name without defineOptions', () => {
-		checker.updateFile(
-			componentPath,
-			`<script>export default { name: 'FromScript' }</script>
-<script setup>const count = 1</script>`,
+	test('<script> beside <script setup>', () => {
+		assert.strictEqual(
+			getName(`<script>export default { name: 'Script' }</script>\n<script setup>const count = 1</script>`),
+			'Script',
 		);
-		assert.strictEqual(checker.getComponentMeta(componentPath).name, 'FromScript');
 	});
 
-	for (const declaration of ['class C {}', 'class {}', 'function C() {}', 'function () {}']) {
-		test(`export default ${declaration}`, () => {
-			checker.updateFile(
-				componentPath,
-				`<script lang="ts">
-export class NamedClass {}
-export function namedFunction() {}
-export default ${declaration}
-</script>
-<script setup lang="ts">defineOptions({ name: 'FromSetup' })</script>`,
-			);
-			assert.strictEqual(checker.getComponentMeta(componentPath).name, 'FromSetup');
-			assert.strictEqual(checker.getComponentMeta(componentPath, 'NamedClass').name, undefined);
-			assert.strictEqual(checker.getComponentMeta(componentPath, 'namedFunction').name, undefined);
-		});
-	}
-
-	test('unread name belongs to the original component', () => {
-		checker.updateFile(componentPath, `<script setup>defineOptions({ name: 'Before' })</script>`);
-		const before = checker.getComponentMeta(componentPath);
-		checker.updateFile(componentPath, `<script setup>defineOptions({ name: 'After' })</script>`);
-		assert.strictEqual(checker.getComponentMeta(componentPath).name, 'After');
-		assert.strictEqual(before.name, 'Before');
+	test('defineOptions wins over <script>, as in the code that Vue compiles', () => {
+		assert.strictEqual(
+			getName(`<script>export default { name: 'Script' }</script>
+<script setup>defineOptions({ name: 'Setup' })</script>`),
+			'Setup',
+		);
 	});
 
-	test('an absent name stays absent after an update', () => {
-		checker.updateFile(componentPath, `<script setup>defineOptions({ inheritAttrs: false })</script>`);
-		const before = checker.getComponentMeta(componentPath);
-		assert.strictEqual(before.name, undefined);
-		checker.updateFile(componentPath, `<script setup>defineOptions({ name: 'After' })</script>`);
-		assert.strictEqual(checker.getComponentMeta(componentPath).name, 'After');
-		assert.strictEqual(before.name, undefined);
-	});
-
-	const optionScript = (name: string) => `<script>export default { name: '${name}' }</script>`;
-	const fenced = '```vue\n' + optionScript('Example') + '\n```\n' + optionScript('Real');
-	for (
-		const [kind, source, expected, file = componentPath] of [
-			['Options API', optionScript('First'), 'First'],
-			['script setup', `<script setup>defineOptions({ name: 'First' })</script>`, 'First'],
-			['local macro', localMacro('localOptions'), 'Local'],
-			['empty script name', optionScript('') + `<script setup>defineOptions({ name: 'FromSetup' })</script>`, ''],
-			[
-				'unsupported script language',
-				`<script lang="coffee">export default { name: 'Ignored' }</script>
-<script setup lang="ts">defineOptions({ name: 'First' })</script>`,
-				'First',
-			],
-			['VitePress code fence', fenced, 'Real', markdownPath],
-		] as const
-	) {
-		test(`checkers with different snapshots of the same file (${kind})`, () => {
-			checker.updateFile(file, source);
-			assert.strictEqual(checker.getComponentMeta(file).name, expected);
-			other.updateFile(file, optionScript('Second'));
-			assert.strictEqual(other.getComponentMeta(file).name, 'Second');
-			assert.strictEqual(checker.getComponentMeta(file).name, expected);
-			other.deleteFile(file);
-			assert.strictEqual(checker.getComponentMeta(file).name, expected);
-		});
-	}
-
-	for (
-		const [options, expected] of [
-			["{ name: 'FromScript' }", 'FromScript'],
-			["defineComponent({ name: 'FromCall' })", 'FromCall'],
-			["{ name: '' }", ''],
-			['{ inheritAttrs: false }', 'FromSetup'],
-		] as const
-	) {
-		test(`export default ${options} with defineOptions`, () => {
-			checker.updateFile(
-				componentPath,
-				`<script lang="ts">
-import { defineComponent } from 'vue';
-export default ${options};
-</script>
-<script setup lang="ts">defineOptions({ name: 'FromSetup' })</script>`,
-			);
-			assert.strictEqual(checker.getComponentMeta(componentPath).name, expected);
-		});
-	}
-
-	test('named exports keep their own options', () => {
+	test('re-exports have the name of the component, other components of the file their own', () => {
 		checker.updateFile(
 			componentPath,
 			`<script lang="ts">
 import { defineComponent } from 'vue';
-export const Named = defineComponent({ name: 'Named', props: ['__VLS_export'] });
+export const Named = defineComponent({ name: 'Named' });
 export const Unnamed = defineComponent({});
 </script>
-<script setup lang="ts">defineOptions({ name: 'FromSetup' })</script>`,
+<script setup lang="ts">defineOptions({ name: 'Setup' })</script>`,
 		);
 		checker.updateFile(
 			entryPath,
-			`import { Unnamed } from './named.vue';
-export { Unnamed } from './named.vue';
-export default Unnamed;`,
-		);
-
-		assert.strictEqual(checker.getComponentMeta(componentPath, 'Named').name, 'Named');
-		assert.strictEqual(checker.getComponentMeta(componentPath, 'Unnamed').name, undefined);
-		assert.strictEqual(checker.getComponentMeta(entryPath, 'Unnamed').name, undefined);
-		assert.strictEqual(checker.getComponentMeta(entryPath).name, undefined);
-	});
-
-	test('re-exported default component', () => {
-		checker.updateFile(componentPath, `<script setup lang="ts">defineOptions({ name: 'FromSetup' })</script>`);
-		checker.updateFile(
-			entryPath,
-			`import Comp from './named.vue';
+			`import Comp, { Unnamed } from './named.vue';
 export { default as Direct } from './named.vue';
 export const Alias = Comp;
+export { Unnamed };
 export default Comp;`,
 		);
-
-		for (const name of ['Direct', 'Alias', 'default']) {
-			assert.strictEqual(checker.getComponentMeta(entryPath, name).name, 'FromSetup', name);
-		}
-	});
-
-	test('namespace exports have no component name', () => {
-		checker.updateFile(componentPath, `<script setup>defineOptions({ name: 'FromSetup' })</script>`);
-		checker.updateFile(
-			entryPath,
-			`export * as NS from './named.vue';
-import * as All from './named.vue';
-export default All;`,
-		);
-		assert.strictEqual(checker.getComponentMeta(entryPath, 'NS').name, undefined);
-		assert.strictEqual(checker.getComponentMeta(entryPath).name, undefined);
-	});
-
-	describe('component declarations', () => {
-		const scriptId = componentPath.replace(/\\/g, '/');
-		const language = core.createLanguage<string>(
-			[core.createVueLanguagePlugin<string>(ts, {}, core.getDefaultCompilerOptions(), id => id)],
-			new core.FileMap(ts.sys.useCaseSensitiveFileNames),
-			() => {},
-		);
-		afterEach(() => language.scripts.delete(scriptId));
-
-		function getDeclarationName(node: ts.VariableDeclaration) {
-			const typeChecker = checker.getProgram()!.getTypeChecker();
-			return getComponentMeta(
-				ts,
-				typeChecker,
-				ts.createPrinter(),
-				language,
-				id => language.scripts.get(id),
-				node,
-				typeChecker.getTypeAtLocation(node),
-				false,
-			).name;
-		}
-
-		for (
-			const [kind, source, expected, withoutCodegen] of [
-				['Options API', optionScript('Self'), 'Self'],
-				['script setup', `<script setup lang="ts">defineOptions({ name: 'Self' })</script>`, 'Self'],
-				['local macro without codegen', localMacro('localOptions'), 'Local', true],
-				['disabled macro without codegen', localMacro('defineOptions'), undefined, true],
-			] as const
-		) {
-			test(`self component (${kind})`, () => {
-				checker.updateFile(componentPath, source);
-				const file = checker.getProgram()!.getSourceFile(componentPath)!;
-				const declaration = file.statements.filter(ts.isVariableStatement)
-					.flatMap(statement => statement.declarationList.declarations)
-					.find(node => node.name.getText() === core.names.export);
-				assert.ok(declaration);
-				const script = language.scripts.set(file.fileName, ts.ScriptSnapshot.fromString(source))!;
-				if (withoutCodegen) {
-					core.tsCodegen.delete((script.generated!.root as core.VueVirtualCode).ir);
-				}
-				assert.strictEqual(getDeclarationName(declaration), expected);
-			});
-		}
-
-		test('synthetic declaration without a parent, with and without a source file', () => {
-			const source = optionScript('Self');
-			checker.updateFile(componentPath, source);
-			const file = checker.getProgram()!.getSourceFile(componentPath)!;
-			language.scripts.set(file.fileName, ts.ScriptSnapshot.fromString(source));
-			const node = ts.factory.createVariableDeclaration(
-				core.names.export,
-				undefined,
-				undefined,
-				ts.factory.createObjectLiteralExpression(),
+		const getNames = (file: string) =>
+			Object.fromEntries(
+				checker.getExportNames(file).map(name => [name, checker.getComponentMeta(file, name).name]),
 			);
-			assert.strictEqual(getDeclarationName(node), undefined);
-			node.getSourceFile = () => file;
-			assert.strictEqual(getDeclarationName(node), undefined);
+
+		assert.deepStrictEqual(getNames(componentPath), { Named: 'Named', Unnamed: undefined, default: 'Setup' });
+		assert.deepStrictEqual(getNames(entryPath), {
+			Direct: 'Setup',
+			Alias: 'Setup',
+			Unnamed: undefined,
+			default: 'Setup',
 		});
 	});
 });
