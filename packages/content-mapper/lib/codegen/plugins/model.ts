@@ -96,7 +96,8 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			}
 
 			propCodes.push(generateModelProp(scriptLang, scriptSetup, defineModel, propName, modelType));
-			emitCodes.push(generateModelEmit(scriptSetup, defineModel, propName, modelType));
+			const emitType = defineModel.emitType ? getRangeText(scriptSetup, defineModel.emitType) : modelType;
+			emitCodes.push(generateModelEmit(scriptSetup, defineModel, propName, emitType));
 		}
 
 		if (defaultCodes.length) {
@@ -172,7 +173,7 @@ function* generateModelEmit(
 	scriptSetup: IRScriptSetup,
 	defineModel: DefineModel,
 	propName: string,
-	modelType: string,
+	emitType: string,
 ): Generator<TsCode> {
 	if (defineModel.name) {
 		// The name declares the update event too, for a definition only: its references and its rename are those of the
@@ -189,7 +190,7 @@ function* generateModelEmit(
 		yield `'update:${propName}'`;
 	}
 	yield `: [value: `;
-	yield modelType;
+	yield emitType;
 	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
 		yield ` | undefined`;
 	}

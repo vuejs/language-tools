@@ -20,6 +20,8 @@ export interface DefineModel {
 	name?: TextRange & { node: ts.Node };
 	type?: TextRange;
 	modifierType?: TextRange;
+	/** The type argument of what the component writes, where its update event gives the parent just that. */
+	emitType?: TextRange;
 	runtimeType?: TextRange;
 	defaultValue?: TextRange;
 	/** A `default` written as a method, `default(props) {}`, with the range of its name. */
@@ -176,6 +178,7 @@ export function parseScriptSetupRanges(
 				let options: ts.Expression | undefined;
 				let type: TextRange | undefined;
 				let modifierType: TextRange | undefined;
+				let emitType: TextRange | undefined;
 				let runtimeType: TextRange | undefined;
 				let defaultValue: TextRange | undefined;
 				let defaultMethod: DefineModel['defaultMethod'];
@@ -205,6 +208,11 @@ export function parseScriptSetupRanges(
 					else {
 						options = node.arguments[0];
 					}
+				}
+
+				// the event gives the parent what the `set` option returns, of which Vue has no type
+				if (node.typeArguments?.[3] && !(options && mayHaveSetOption(options))) {
+					emitType = _getStartEnd(node.typeArguments[3]);
 				}
 
 				if (options && ts.isObjectLiteralExpression(options)) {
@@ -257,6 +265,7 @@ export function parseScriptSetupRanges(
 					name,
 					type,
 					modifierType,
+					emitType,
 					runtimeType,
 					defaultValue,
 					defaultMethod,
@@ -381,6 +390,14 @@ export function parseScriptSetupRanges(
 			visitNode(child, parents);
 			parents.pop();
 		});
+	}
+
+	/** A variable, a spread and a name that is not an identifier may be the `set` option of a model, too. */
+	function mayHaveSetOption(options: ts.Expression) {
+		return !ts.isObjectLiteralExpression(options)
+			|| options.properties.some(property =>
+				ts.isSpreadAssignment(property) || !ts.isIdentifier(property.name) || _getNodeText(property.name) === 'set'
+			);
 	}
 
 	function parseCallExpression(node: ts.CallExpression) {
