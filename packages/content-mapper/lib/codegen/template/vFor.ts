@@ -1,9 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { createSourceRewrite } from 'muggle-string';
 import { scriptFeatures } from '../../mappings/features.js';
-import type { CodeSource } from '../../types.js';
+import { mapDecoded } from '../../template/characterReferences.js';
 import { names } from '../names.js';
-import type { TsCode, TsCodeData } from '../tsCode.js';
 import { asType, endOfLine, newLine } from '../writers/index.js';
 import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
@@ -56,43 +54,24 @@ export function* generateVFor(
 
 	yield `const [`;
 	if (aliases) {
-		// the aliases are the text of the template, with the defaults in it as expressions of the template, and the
-		// character references of the rest decoded
+		// the aliases are the code of the template, with the defaults in it as expressions of the template
 		const { offsets, text, defaultInitializerRanges } = aliases;
-		const rewrite = createSourceRewrite<CodeSource, { data: TsCodeData }>(options.template);
-		for (const [start, end] of defaultInitializerRanges) {
-			rewrite.replace(offsets.toSource(start), offsets.toSource(end), [
-				...generateInterpolation(
-					options,
-					ctx,
-					options.template,
-					{ features: scriptFeatures },
-					text.slice(start, end),
-					offsets.toSource(start),
-				),
-			]);
+		const { template } = options;
+		const data = { features: scriptFeatures };
+		let end = 0;
+		for (const [defaultStart, defaultEnd] of defaultInitializerRanges) {
+			yield* mapDecoded(offsets, text, template, end, defaultStart, data);
+			yield* generateInterpolation(
+				options,
+				ctx,
+				template,
+				data,
+				text.slice(defaultStart, defaultEnd),
+				offsets.toSource(defaultStart),
+			);
+			end = defaultEnd;
 		}
-		for (const reference of offsets.references) {
-			if (defaultInitializerRanges.some(([start, end]) => start <= reference.start && reference.end <= end)) {
-				continue;
-			}
-			const start = offsets.toSource(reference.start);
-			rewrite.replace(start, start + reference.sourceLength, {
-				source: options.template,
-				start,
-				end: start + reference.sourceLength,
-				data: { features: scriptFeatures },
-				text: text.slice(reference.start, reference.end),
-			});
-		}
-		const codes: TsCode[] = [];
-		rewrite.render(
-			aliases.start,
-			offsets.toSource(text.length),
-			piece => codes.push(piece),
-			{ data: { features: scriptFeatures } },
-		);
-		yield* codes;
+		yield* mapDecoded(offsets, text, template, end, text.length, data);
 	}
 	yield `] = ${names.vForItem}${endOfLine}`;
 

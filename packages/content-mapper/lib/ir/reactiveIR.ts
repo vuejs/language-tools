@@ -56,6 +56,9 @@ export function useIR(
 				get ast() {
 					return getParseTemplateResult().result?.ast;
 				},
+				get html() {
+					return getParseTemplateResult().result?.html;
+				},
 				get errors() {
 					return getParseTemplateResult().errors;
 				},

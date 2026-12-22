@@ -161,8 +161,9 @@ function parse(ts: TypeScript, ir: IR) {
 				while (template.content[end] === ' ' || template.content[end] === ')') {
 					end++;
 				}
+				const { loc } = node;
 				addFormatCodes(
-					decodeHTMLAttribute(template.content.slice(start, end)),
+					decodeHTMLAttribute(loc.source.slice(start - loc.start.offset, end - loc.start.offset)),
 					start,
 					formatBrackets.for,
 				);

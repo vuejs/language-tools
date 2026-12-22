@@ -113,12 +113,8 @@ function* generateSlotParameters(
 		return;
 	}
 
-	const { code, start, types } = parameters;
-	const omit: [number, number][] = [
-		[0, `(`.length],
-		...types.filter(type => type !== undefined),
-		[code.length - `) => {}`.length, code.length],
-	];
+	const { types } = parameters;
+	const { content: code, loc: { start: { offset: start } } } = exp;
 
 	yield `const [`;
 	yield* generateInterpolation(
@@ -130,7 +126,7 @@ function* generateSlotParameters(
 		start,
 		undefined,
 		undefined,
-		omit,
+		types.filter(type => type !== undefined),
 	);
 	yield `] = ${names.vSlot}(${names.nonNull}(${slotVar})`;
 

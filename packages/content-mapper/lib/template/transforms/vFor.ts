@@ -122,7 +122,7 @@ function toSourceLocations(result: ForParseResult, exp: DirectiveNode['exp']): F
 /** `alias`, which is at `offset` of the decoded value `exp`, at its place in the source. */
 function relocate(exp: SimpleExpressionNode, alias: SimpleExpressionNode, offset: number): SimpleExpressionNode {
 	const raw = exp.loc.source;
-	const offsets = new DecodedOffsets(raw, 0, exp.content);
+	const offsets = new DecodedOffsets({ content: raw }, 0, exp.content);
 	const sourceStart = offsets.toSource(offset);
 	const sourceEnd = offsets.toSource(offset + alias.content.length);
 	const start = advancePositionWithClone(exp.loc.start, raw.slice(0, sourceStart));

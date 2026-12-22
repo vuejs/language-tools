@@ -22,6 +22,15 @@ export function getDynamicArgExpression(arg: CompilerDOM.SimpleExpressionNode) {
 	return arg.loc.source.slice(1, -1);
 }
 
+/**
+ * The computed key of a dynamic argument like `:[name]`, at the offset of its `[`, and what closes it: nothing, or the
+ * `]` that is missing while the argument is typed.
+ */
+export function getDynamicArgKey(arg: CompilerDOM.SimpleExpressionNode): [code: string, closer: string] {
+	const { source } = arg.loc;
+	return source.endsWith(']') ? [source, ''] : [source.slice(0, -1), ']'];
+}
+
 /** Whether the tag is that of the dynamic component, which renders what its `is` names (`isComponentTag` of Vue). */
 export function isComponentTag(tag: string) {
 	return tag === 'component' || tag === 'Component';

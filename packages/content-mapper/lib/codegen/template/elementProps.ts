@@ -4,7 +4,7 @@ import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mapp
 import { hyphenateAttr } from '../../names.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import { forEachPropStyleScopedClassReference } from '../../style/scopedClassReferences.js';
-import { getDynamicArgExpression, getModelPropName, normalizeAttributeValue } from '../../template/elements.js';
+import { getDynamicArgKey, getModelPropName, normalizeAttributeValue } from '../../template/elements.js';
 import type { IRTemplate, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
@@ -75,16 +75,17 @@ export function* generateElementProps(
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 				&& !prop.arg.isStatic
 			) {
+				const [key, closer] = getDynamicArgKey(prop.arg);
 				failedPropExps?.push(
 					generateInterpolation(
 						options,
 						ctx,
 						options.template,
 						{ features: scriptFeatures },
-						`[${getDynamicArgExpression(prop.arg)}]`,
+						key,
 						prop.arg.loc.start.offset,
 						`(`,
-						`)`,
+						`${closer})`,
 					),
 					generateInterpolation(
 						options,

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import * as path from 'node:path';
 import { test } from 'node:test';
-import { SpanMapKind } from '../lib/protocol.js';
+import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
+import { readFileIfExists } from '../lib/options/readFileIfExists.js';
+import { SpanMapFeature, SpanMapKind } from '../lib/protocol.js';
 import { loadTypeScript } from '../lib/typescript/loadTypeScript.js';
-import { generate } from './utils.ts';
+import { generate, repositoryRoot } from './utils.ts';
 
 // The template compiler decodes the character references of attribute values and interpolations: the code of an
 // expression is the decoded text, and each name in it maps to its own place in the source.
@@ -110,5 +113,51 @@ const list = [{ x: 1 }];
 			),
 			`${name} of ${JSON.stringify(anchor)} is mapped`,
 		);
+	}
+});
+
+// The compiler reads the HTML that pug is converted to, which does not have the indentation or the `| ` of a line of
+// text, nor the `\\` at the end of a line of a string.
+test('maps the names of an expression over several lines of pug to their own place', () => {
+	const source = `<script setup lang="ts">
+const { a, b, c } = { a: 1, b: 2, c: 3 };
+</script>
+
+<template lang="pug">
+p.
+  {{ a
+    + b
+  + c }}
+p
+  | {{
+  |   b + c
+  |   + a
+  | }}
+div(:class="[ \\
+  a, \\
+  b]" v-for="{ x = c } \\
+  in [{ x: a }]")
+Foo(v-slot="{ y = a, \\
+  z = b }") {{ y + z }}
+</template>
+`;
+	const fileName = path.join(repositoryRoot, 'test-workspace/content-mapper-pug/Lines.vue');
+	const { vueOptions } = resolveMapperOptions(readFileIfExists, path.join(path.dirname(fileName), 'tsconfig.json'), {
+		plugins: ['../../packages/language-plugin-pug'],
+	});
+	const { text, mappings } = generate(fileName, source, vueOptions);
+
+	const templateStart = source.indexOf('<template');
+	const names = [...source.matchAll(/\b[a-cxyz]\b/g)].filter(match => match.index > templateStart);
+	assert.strictEqual(names.length, 18);
+	for (const { 0: name, index } of names) {
+		const mapped = mappings
+			.filter(({ originalStart, originalEnd, features = 0 }) =>
+				originalStart <= index && index < originalEnd && features & SpanMapFeature.Definition
+			)
+			.map(({ virtualStart, originalStart }) => text[virtualStart + index - originalStart]);
+		const place = source.slice(index - 4, index + 1);
+		assert.ok(mapped.length, `${JSON.stringify(place)} is mapped`);
+		assert.deepStrictEqual([...new Set(mapped)], [name], JSON.stringify(place));
 	}
 });

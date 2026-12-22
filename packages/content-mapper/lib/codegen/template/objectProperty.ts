@@ -1,7 +1,7 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { camelize } from '@vue/shared';
 import { scriptFeatures } from '../../mappings/features.js';
-import { getDynamicArgExpression } from '../../template/elements.js';
+import { getDynamicArgExpression, getDynamicArgKey } from '../../template/elements.js';
 import type { VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, type TsCode } from '../tsCode.js';
@@ -50,6 +50,7 @@ export function* generateDynamicObjectProperty(
 	// the type of the names of `dataAttributes`, which the key does not name a prop by
 	dataAttributes?: string,
 ): Generator<TsCode> {
+	const [key, closer] = getDynamicArgKey(arg);
 	if (dataAttributes) {
 		// The key that an object of it has, which a name of `dataAttributes` gives none of. The expression is the computed
 		// key of that object, as it is without the names; the brackets of the key map to the argument, which a diagnostic
@@ -61,8 +62,10 @@ export function* generateDynamicObjectProperty(
 			ctx,
 			options.template,
 			{ features: scriptFeatures },
-			`[${getDynamicArgExpression(arg)}]`,
+			key,
 			arg.loc.start.offset,
+			undefined,
+			closer,
 		);
 		yield `: 0 })`;
 		yield mapped(`]`, options.template, arg.loc.end.offset - 1, { features: 0 });
@@ -85,8 +88,10 @@ export function* generateDynamicObjectProperty(
 			ctx,
 			options.template,
 			{ features: scriptFeatures },
-			`[${getDynamicArgExpression(arg)}]`,
+			key,
 			arg.loc.start.offset,
+			undefined,
+			closer,
 		);
 	}
 }

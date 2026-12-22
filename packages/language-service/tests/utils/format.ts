@@ -7,9 +7,12 @@ import {
 	type LanguageServicePlugin,
 } from '@volar/language-service';
 import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
-import { getDefaultCompilerOptions, type VueCompilerOptions } from '@vue/content-mapper';
+import type { VueCompilerOptions } from '@vue/content-mapper';
+import { resolveMapperOptions } from '@vue/content-mapper/lib/mapper/mapperOptions.js';
+import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists.js';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
+import * as path from 'node:path';
 import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../../index.js';
@@ -59,11 +62,17 @@ function createFormatter(
 	}
 }
 
+const { vueOptions } = resolveMapperOptions(
+	readFileIfExists,
+	path.resolve(import.meta.dirname, '../../../../test-workspace/content-mapper-pug/tsconfig.json'),
+	{ plugins: ['../../packages/language-plugin-pug'] },
+);
+
 /** The plugin for the files of `languageId`, which a server chooses by the name of the file. */
 function createPlugin(languageId: string, format: VueCompilerOptions['format']): LanguagePlugin<URI> {
 	const plugin = createVueLanguagePlugin<URI>(
 		loadTypeScript(),
-		{ ...getDefaultCompilerOptions(), format },
+		{ ...vueOptions, format },
 		() => '',
 	);
 	return {

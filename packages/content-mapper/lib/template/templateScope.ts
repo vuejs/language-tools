@@ -17,6 +17,7 @@ import { DecodedOffsets } from './characterReferences.js';
 import {
 	getComponentIsBinding,
 	getDynamicArgExpression,
+	getDynamicArgKey,
 	getModelPropName,
 	getTemplateRef,
 	normalizeAttributeValue,
@@ -110,11 +111,9 @@ export interface TemplateExpression {
 	accessesProperty?: boolean;
 }
 
-/** The parameters of a slot, as the expression `code` at `start` of the template: an arrow function. */
+/** The parameters of a slot, which the value of its directive is. */
 export interface SlotParameters {
-	code: string;
-	start: number;
-	/** The range in `code` of the type annotation of each parameter, if it has one. */
+	/** The range in the value of the type annotation of each parameter, if it has one. */
 	types: ([start: number, end: number] | undefined)[];
 }
 
@@ -530,7 +529,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const expression: TemplateExpression = { code, references, hasError: false };
 		addExpression(block, start, expression);
 		// the code is the source text with its character references decoded
-		const offsets = new DecodedOffsets(block.content, start, code);
+		const offsets = new DecodedOffsets(block, start, code);
 		const toSource = (offset: number) => offsets.toSource(offset);
 		const sourceText = (offset: number, end: number) => block.content.slice(toSource(offset), toSource(end));
 		if (!item) {
@@ -794,7 +793,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			);
 		}
 		else {
-			visitInterpolation(template, `[${getDynamicArgExpression(arg)}]`, arg.loc.start.offset);
+			const [key, closer] = getDynamicArgKey(arg);
+			visitInterpolation(template, key, arg.loc.start.offset, '', closer);
 		}
 	}
 
@@ -950,7 +950,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				reads.push(() =>
 					classBindings.set(prop, {
 						ast: item.ast!,
-						offsets: new DecodedOffsets(template.content, loc.start.offset, content),
+						offsets: new DecodedOffsets(template, loc.start.offset, content),
 					})
 				);
 			}
@@ -1055,18 +1055,19 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		reads.push(() => openScope(scope));
 		if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			scope.declaration = slotDir.exp.loc.start.offset;
-			const item = list(template, `(${slotDir.exp.content}) => {}`);
-			const start = slotDir.exp.loc.start.offset - 1;
+			const { content, loc } = slotDir.exp;
+			const prefix = `(`;
+			const item = list(template, `${prefix}${content}) => {}`);
 			reads.push(() => {
 				const ast = item.ast!;
 				const statement = ast.statements[0];
 				if (statement && ts.isExpressionStatement(statement) && ts.isArrowFunction(statement.expression)) {
 					slotParameters.set(slotDir, {
-						code: item.text,
-						start,
-						types: statement.expression.parameters.map(({ name, type }) => type && [name.end, type.end]),
+						types: statement.expression.parameters.map(({ name, type }) =>
+							type && [name.end - prefix.length, type.end - prefix.length]
+						),
 					});
-					readInterpolation(template, item.text, start, '', item);
+					readInterpolation(template, content, loc.start.offset, prefix, item);
 				}
 				scope.declare(...collectBindingNames(ts, ast, ast));
 			});
@@ -1090,7 +1091,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			const item = list(template, getVForAliasesCode(leftExpressionText));
 			const defaults: (() => void)[] = [];
 			relists.push(() => {
-				const offsets = new DecodedOffsets(template.content, leftExpressionRange.start, leftExpressionText);
+				const offsets = new DecodedOffsets(template, leftExpressionRange.start, leftExpressionText);
 				const aliases = readVForAliases(ts, item.ast!, offsets, leftExpressionText);
 				vForAliases.set(node, aliases);
 				for (const [start, end] of aliases.defaultInitializerRanges) {
@@ -1140,8 +1141,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					&& exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 					&& !arg.isStatic
 				) {
+					const [key, closer] = getDynamicArgKey(arg);
 					failedExpressions.push(
-						() => visitInterpolation(template, `[${getDynamicArgExpression(arg)}]`, arg.loc.start.offset, `(`, `)`),
+						() => visitInterpolation(template, key, arg.loc.start.offset, `(`, `${closer})`),
 						() => visitInterpolation(template, exp.content, exp.loc.start.offset, `() => {`, `}`),
 					);
 				}

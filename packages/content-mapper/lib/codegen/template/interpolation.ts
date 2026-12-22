@@ -40,11 +40,10 @@ export function* generateInterpolation(
 	};
 
 	const { references, hasError, repair, missingNames } = ctx.getExpression(block, start, code);
-	const offsets = new DecodedOffsets(block.content, start, code);
+	const offsets = new DecodedOffsets(block, start, code);
 	const toSource = (offset: number) => offsets.toSource(offset);
 	/** The code from `from` to `end`, mapped by `data`. */
-	const mapCode = <Data extends TsCodeData>(from: number, end: number, data: Data) =>
-		mapDecoded(offsets, code, block, from, end, data);
+	const mapCode = (from: number, end: number, data: VueCodeMarker) => mapDecoded(offsets, code, block, from, end, data);
 	const expression = { content: code };
 	const rewrite = createSourceRewrite<Source, { data: TsCodeData }>(expression);
 	for (const [omitStart, omitEnd] of omit) {

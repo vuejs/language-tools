@@ -258,6 +258,8 @@ export interface VueFormatCustomBlock extends VueFormatBlock {
 /** The AST of a template block. */
 export interface TemplateCompileResult {
 	ast: CompilerDOM.RootNode;
+	/** The pieces of the HTML that a template language converted the template to (see `TemplateHTML`). */
+	html?: Piece[];
 	/** Whether the compiler appended `>` to the template to close a tag that it ends in. */
 	addedSuffix?: boolean;
 }
@@ -367,6 +369,11 @@ export type IRAttr = true | {
 export interface IRBlock extends Omit<VueFormatBlock, 'element'> {
 	name: string;
 	element: VueFormatRange | undefined;
+	/**
+	 * The pieces of the HTML that the compiler reads in place of `content`, if a template language converts it (see
+	 * `TemplateHTML`).
+	 */
+	html?: Piece[];
 }
 
 export interface IRTemplate extends IRBlock {
