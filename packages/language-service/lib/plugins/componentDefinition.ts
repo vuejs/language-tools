@@ -21,7 +21,7 @@ export function create(
 		create(context) {
 			return {
 				async provideDefinition(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const template = info?.root.ir.template;
 					if (info?.code.id !== embeddedCodeIds.template || !template) {
 						return;

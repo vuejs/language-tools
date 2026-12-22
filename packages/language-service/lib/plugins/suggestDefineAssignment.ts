@@ -19,7 +19,7 @@ export function create(): LanguageServicePlugin {
 				isAdditionalCompletion: true,
 				async provideCompletionItems(document, position) {
 					// Volar offers additional completion only in the first document that maps the position, whichever it is.
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (!info) {
 						return;
 					}
@@ -35,7 +35,7 @@ export function create(): LanguageServicePlugin {
 						return;
 					}
 
-					const map = context.language.maps.get(info.code);
+					const { map } = info.embedded;
 
 					const { position: sourceOffset, fidelity } = map.virtualToOriginalPosition(document.offsetAt(position));
 					if (

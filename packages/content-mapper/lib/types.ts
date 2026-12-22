@@ -71,19 +71,6 @@ export interface ResolvedVuePlugin {
 	module: unknown;
 }
 
-/**
- * The text of a file at one version, as the IR reads it. A Volar `IScriptSnapshot` is one; the Content Mapper makes
- * one of the content of a transform request.
- */
-export interface SourceSnapshot {
-	getText(start: number, end: number): string;
-	getLength(): number;
-	/** How the text changed since `oldSnapshot`, if known, which lets the IR update incrementally. */
-	getChangeRange(
-		oldSnapshot: SourceSnapshot,
-	): { span: { start: number; length: number }; newLength: number } | undefined;
-}
-
 /** The `kind` and `features` of the `SpanMapSegment` a generated segment maps by. */
 export interface VueCodeMarker {
 	/** `SpanMapFeature` bits. */

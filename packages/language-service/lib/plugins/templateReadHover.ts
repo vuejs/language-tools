@@ -17,7 +17,7 @@ export function create(
 		create(context) {
 			return {
 				async provideHover(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const block = info?.code.id === embeddedCodeIds.template
 						? info.root.ir.template
 						: info?.root.ir.styles.find((_style, i) => info.code.id === embeddedCodeIds.stylePrefix + i);

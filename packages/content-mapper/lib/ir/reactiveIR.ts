@@ -11,7 +11,6 @@ import type {
 	IRScriptSetup,
 	IRStyle,
 	IRTemplate,
-	SourceSnapshot,
 	TemplateCompiler,
 	TemplateCompileResult,
 	TypeScript,
@@ -19,23 +18,21 @@ import type {
 	VueFormatResult,
 } from '../types.js';
 import { computedArray, reactiveArray } from './signals.js';
+import { getTextChange } from './textChange.js';
 
 export function useIR(
 	ts: TypeScript,
 	pipeline: IRPipeline,
 	fileName: string,
-	getSnapshot: () => SourceSnapshot,
+	getText: () => string,
 	getFormatResult: () => VueFormatResult | undefined,
 ): IR {
-	const getUntrackedSnapshot = () => {
+	const getUntrackedText = () => {
 		const pausedSub = setActiveSub(undefined);
-		const res = getSnapshot();
+		const res = getText();
 		setActiveSub(pausedSub);
 		return res;
 	};
-	const getContent = computed(() => {
-		return getSnapshot().getText(0, getSnapshot().getLength());
-	});
 	const getComments = computedArray(
 		() => getFormatResult()?.comments ?? [],
 		(oldItem, newItem) => oldItem.content === newItem.content && oldItem.offset === newItem.offset,
@@ -191,7 +188,7 @@ export function useIR(
 
 	return {
 		get content() {
-			return getContent();
+			return getText();
 		},
 		get comments() {
 			return getComments();
@@ -227,7 +224,8 @@ export function useIR(
 
 	function useParseTemplateResult(base: IRBlock) {
 		return computed<{
-			snapshot: SourceSnapshot;
+			/** That of the file. */
+			text: string;
 			lang: string;
 			template: string;
 			errors: CompilerDOM.CompilerError[];
@@ -248,29 +246,27 @@ export function useIR(
 				&& !lastResult.errors.length
 				&& !lastResult.warnings.length
 			) {
-				const change = getUntrackedSnapshot().getChangeRange(lastResult.snapshot);
-				if (change) {
-					const pausedSub = setActiveSub(undefined);
-					const templateOffset = base.offset;
-					setActiveSub(pausedSub);
+				const text = getUntrackedText();
+				const change = getTextChange(lastResult.text, text);
+				const pausedSub = setActiveSub(undefined);
+				const templateOffset = base.offset;
+				setActiveSub(pausedSub);
 
-					const newText = getUntrackedSnapshot().getText(change.span.start, change.span.start + change.newLength);
-					const newResult = lastResult.compiler.update(lastResult.result, {
-						start: change.span.start - templateOffset,
-						end: change.span.start - templateOffset + change.span.length,
-						newText,
-					});
-					if (newResult) {
-						return {
-							snapshot: getUntrackedSnapshot(),
-							lang: base.lang,
-							template: base.content,
-							result: newResult,
-							compiler: lastResult.compiler,
-							errors: [],
-							warnings: [],
-						};
-					}
+				const newResult = lastResult.compiler.update(lastResult.result, {
+					start: change.start - templateOffset,
+					end: change.end - templateOffset,
+					newText: change.newText,
+				});
+				if (newResult) {
+					return {
+						text,
+						lang: base.lang,
+						template: base.content,
+						result: newResult,
+						compiler: lastResult.compiler,
+						errors: [],
+						warnings: [],
+					};
 				}
 			}
 
@@ -286,7 +282,7 @@ export function useIR(
 				const compiled = pipeline.compileTemplate(base.lang, base.content, options);
 				if (compiled) {
 					return {
-						snapshot: getUntrackedSnapshot(),
+						text: getUntrackedText(),
 						lang: base.lang,
 						template: base.content,
 						result: compiled.result,
@@ -298,7 +294,7 @@ export function useIR(
 			}
 			catch (e) {
 				return {
-					snapshot: getUntrackedSnapshot(),
+					text: getUntrackedText(),
 					lang: base.lang,
 					template: base.content,
 					errors: [e as CompilerDOM.CompilerError],
@@ -307,7 +303,7 @@ export function useIR(
 			}
 
 			return {
-				snapshot: getUntrackedSnapshot(),
+				text: getUntrackedText(),
 				lang: base.lang,
 				template: base.content,
 				errors,

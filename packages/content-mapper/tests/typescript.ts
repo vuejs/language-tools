@@ -20,11 +20,3 @@ export const ts: TypeScript = {
 		);
 	},
 };
-
-export function createSnapshot(text: string) {
-	return {
-		getText: (start: number, end: number) => text.slice(start, end),
-		getLength: () => text.length,
-		getChangeRange: () => undefined,
-	};
-}

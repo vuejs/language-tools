@@ -75,8 +75,7 @@ export function createReactivityAnalyzer(getSymbolIds: SymbolIdResolver) {
 			fileName: string,
 			offset: number,
 		): Promise<ReactivityAnalysisResult | undefined> {
-			const { ir, snapshot } = virtualCode;
-			const text = snapshot.getText(0, snapshot.getLength());
+			const { ir, text } = virtualCode;
 			let scriptText = text.replace(/[^\r\n]/g, ' ');
 			for (const block of [ir.script, ir.scriptSetup]) {
 				if (block) {

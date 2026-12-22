@@ -633,13 +633,8 @@ test('a .vue file no content mapper covers has no directive names', async () => 
 function vueFile(file: string): [string, VueVirtualCode] {
 	const name = fileName(file);
 	const text = fs.existsSync(name) ? fs.readFileSync(name, 'utf8') : '';
-	const plugin = createVueLanguagePlugin<string>(resolver.parser, getDefaultCompilerOptions(), id => id);
-	const snapshot = {
-		getText: (start: number, end: number) => text.slice(start, end),
-		getLength: () => text.length,
-		getChangeRange: () => undefined,
-	};
-	return [name, plugin.createVirtualCode!(name, 'vue', snapshot) as VueVirtualCode];
+	const plugin = createVueLanguagePlugin(resolver.parser, getDefaultCompilerOptions());
+	return [name, plugin.createVirtualCode(name, text)];
 }
 
 test('a closed file resolves again when asked later', async () => {

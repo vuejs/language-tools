@@ -2,14 +2,8 @@ import type { LanguageServiceContext } from '@volar/language-service';
 import type { NodeTypes } from '@vue/compiler-dom';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, hyphenateTag } from '@vue/content-mapper';
-import { computedSet } from '@vue/content-mapper/lib/ir/signals.js';
 import type { URI } from 'vscode-uri';
 import { VueVirtualCode } from './virtualCode/index.js';
-
-const nameCasingGraphs = new WeakMap<VueVirtualCode, {
-	tag: () => Set<TagNameCasing>;
-	attr: () => Set<AttrNameCasing>;
-}>();
 
 export const enum TagNameCasing {
 	Kebab,
@@ -33,9 +27,9 @@ export async function getTagNameCasing(context: LanguageServiceContext, uri: URI
 		return TagNameCasing.Pascal;
 	}
 
-	const root = context.language.scripts.get(uri)?.generated?.root;
+	const root = context.getScript(uri)?.generated?.root;
 	if (root instanceof VueVirtualCode) {
-		const detectedCasings = getNameCasingGraph(root).tag();
+		const detectedCasings = detectTagCasing(root.ir.template?.ast);
 		if (detectedCasings.size === 1) {
 			return detectedCasings.values().next().value!;
 		}
@@ -59,9 +53,9 @@ export async function getAttrNameCasing(context: LanguageServiceContext, uri: UR
 		return AttrNameCasing.Camel;
 	}
 
-	const root = context.language.scripts.get(uri)?.generated?.root;
+	const root = context.getScript(uri)?.generated?.root;
 	if (root instanceof VueVirtualCode) {
-		const detectedCasings = getNameCasingGraph(root).attr();
+		const detectedCasings = detectAttrCasing(root.ir.template?.ast);
 		if (detectedCasings.size === 1) {
 			return detectedCasings.values().next().value!;
 		}
@@ -71,20 +65,6 @@ export async function getAttrNameCasing(context: LanguageServiceContext, uri: UR
 	}
 
 	return AttrNameCasing.Camel;
-}
-
-function getNameCasingGraph(code: VueVirtualCode) {
-	let graph = nameCasingGraphs.get(code);
-	if (!graph) {
-		nameCasingGraphs.set(
-			code,
-			graph = {
-				tag: computedSet(() => detectTagCasing(code.ir.template?.ast)),
-				attr: computedSet(() => detectAttrCasing(code.ir.template?.ast)),
-			},
-		);
-	}
-	return graph;
 }
 
 function detectAttrCasing(ast: CompilerDOM.RootNode | undefined) {

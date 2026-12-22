@@ -13,7 +13,7 @@ import { readFileIfExists } from '../lib/options/readFileIfExists.js';
 import type { TemplateBlockScope, TemplateExpression, TemplateScope } from '../lib/template/templateScope.js';
 import type { TypeScript } from '../lib/types.js';
 import { loadTypeScript } from '../typescript.js';
-import { createSnapshot, createSource, generateFromSource, repositoryRoot } from './utils.ts';
+import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
 
 const require = createRequire(import.meta.url);
 
@@ -268,14 +268,14 @@ test('the expressions of a template take two requests to the parser, and an edit
 </template>
 <style scoped>.foo { width: v-bind('a.b') }</style>`;
 	const options = getDefaultCompilerOptions();
-	const source = createVueSource(ts, options, createIRPipeline(ts, options), '/a.vue', createSnapshot(content));
+	const source = createVueSource(ts, options, createIRPipeline(ts, options), '/a.vue', content);
 	assert.ok(source.ir.scriptSetup!.ast);
 	requests = [];
 	getText(source);
 	// the second one has what the first one decides: the default of the alias, and the handler that is a function
 	assert.deepStrictEqual(requests.slice(1), [['a.b + 1', '(() => e)']]);
 
-	source.update(createSnapshot(content.replace('c + d', 'c - d')));
+	source.update(content.replace('c + d', 'c - d'));
 	requests = [];
 	getText(source);
 	assert.deepStrictEqual(requests, [['( c - d );\n']]);

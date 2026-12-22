@@ -1,12 +1,9 @@
 import {
-	createLanguage,
 	createLanguageService,
-	createUriMap,
 	type FormattingOptions,
-	type LanguagePlugin,
+	type LanguageServiceHost,
 	type LanguageServicePlugin,
 } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions, type VueCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -14,18 +11,19 @@ import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../../index.js';
 import { createTestEnvironment } from './environment.ts';
+import { createTestHost } from './host.ts';
 import { scriptFormatter } from './scriptFormatter.ts';
 
 function createFormatter(
-	languages: LanguagePlugin<URI>[],
+	getLanguagePlugin: LanguageServiceHost['getLanguagePlugin'],
 	services: LanguageServicePlugin[],
 ) {
 	let settings = {};
 
 	const fakeUri = URI.parse('file:///dummy.txt');
 	const env = createTestEnvironment(() => settings);
-	const language = createLanguage(languages, createUriMap(false), () => {});
-	const languageService = createLanguageService(language, services, env);
+	const host = createTestHost(getLanguagePlugin);
+	const languageService = createLanguageService(host, services, env);
 
 	return {
 		format,
@@ -38,9 +36,8 @@ function createFormatter(
 	};
 
 	async function format(content: string, languageId: string, options: FormattingOptions): Promise<string> {
-		const snapshot = stringToSnapshot(content);
-		language.scripts.set(fakeUri, snapshot, languageId);
-		const document = languageService.context.documents.get(fakeUri, languageId, snapshot);
+		host.set(fakeUri, content, languageId);
+		const { document } = languageService.context.getScript(fakeUri)!;
 		const edits = await languageService.getDocumentFormattingEdits(fakeUri, options, undefined, undefined);
 		if (!edits?.length) {
 			return content;
@@ -59,26 +56,16 @@ function createFormatter(
 	}
 }
 
-/** The plugin for the files of `languageId`, which a server chooses by the name of the file. */
-function createPlugin(languageId: string, format: VueCompilerOptions['format']): LanguagePlugin<URI> {
-	const plugin = createVueLanguagePlugin<URI>(
-		loadTypeScript(),
-		{ ...getDefaultCompilerOptions(), format },
-		() => '',
-	);
-	return {
-		...plugin,
-		createVirtualCode: (uri, id, ...rest) =>
-			id === languageId ? plugin.createVirtualCode!(uri, id, ...rest) : undefined,
-	};
+function createPlugin(format: VueCompilerOptions['format']) {
+	return createVueLanguagePlugin(loadTypeScript(), { ...getDefaultCompilerOptions(), format });
 }
-const languagePlugins = [
-	createPlugin('vue', 'sfc'),
-	createPlugin('markdown', 'vitepress'),
-	createPlugin('html', 'petite-vue'),
-];
+const languagePlugins: Record<string, ReturnType<typeof createPlugin>> = {
+	vue: createPlugin('sfc'),
+	markdown: createPlugin('vitepress'),
+	html: createPlugin('petite-vue'),
+};
 const vueServicePLugins = createVueLanguageServicePlugins(undefined, scriptFormatter);
-const formatter = createFormatter(languagePlugins, vueServicePLugins);
+const formatter = createFormatter(({ languageId }) => languagePlugins[languageId], vueServicePLugins);
 
 export function defineFormatTest(options: {
 	title: string;

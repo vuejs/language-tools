@@ -1,5 +1,4 @@
-import { createLanguage, createLanguageService, createUriMap, type SelectionRange } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { createLanguageService, type SelectionRange } from '@volar/language-service';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -7,6 +6,7 @@ import { describe, test } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../index.js';
 import { createTestEnvironment } from './utils/environment.ts';
+import { createTestHost } from './utils/host.ts';
 import { scriptFormatter } from './utils/scriptFormatter.ts';
 
 const vitepress = `---
@@ -59,20 +59,15 @@ for (
 ) {
 	describe(`${format} page`, () => {
 		const uri = URI.parse('file:///page');
-		const plugin = createVueLanguagePlugin<URI>(
-			loadTypeScript(),
-			{ ...getDefaultCompilerOptions(), format },
-			({ path }) => path,
-		);
-		const language = createLanguage([plugin], createUriMap(false), () => {});
+		const plugin = createVueLanguagePlugin(loadTypeScript(), { ...getDefaultCompilerOptions(), format });
+		const host = createTestHost(() => plugin);
 		const service = createLanguageService(
-			language,
+			host,
 			createVueLanguageServicePlugins(undefined, scriptFormatter),
 			createTestEnvironment(() => ({})),
 		);
-		const snapshot = stringToSnapshot(source);
-		language.scripts.set(uri, snapshot, languageId);
-		const document = service.context.documents.get(uri, languageId, snapshot);
+		host.set(uri, source, languageId);
+		const { document } = service.context.getScript(uri)!;
 
 		async function formatted(text?: string) {
 			const range = text === undefined ? undefined : {
@@ -125,7 +120,7 @@ for (
 		else {
 			test('a script that is not checked has a warning', async () => {
 				const uri = URI.parse('file:///scripts');
-				language.scripts.set(uri, stringToSnapshot('<script>a</script>\n<script>b</script>\n'), languageId);
+				host.set(uri, '<script>a</script>\n<script>b</script>\n', languageId);
 				const diagnostics = (await service.getDiagnostics(uri)).filter(({ code }) => code === 'unchecked-script');
 				assert.partialDeepStrictEqual(diagnostics, [{ severity: 2, range: { start: { line: 0 }, end: { line: 0 } } }]);
 				assert.strictEqual(diagnostics.length, 1);

@@ -1,11 +1,4 @@
-import {
-	createLanguage,
-	createLanguageService,
-	createUriMap,
-	type LanguagePlugin,
-	type LanguageServicePlugin,
-} from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { createLanguageService, type LanguageServiceHost, type LanguageServicePlugin } from '@volar/language-service';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -13,17 +6,18 @@ import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../../index.js';
 import { createTestEnvironment } from './environment.ts';
+import { createTestHost } from './host.ts';
 
 export function createAutoInserter(
-	languages: LanguagePlugin<URI>[],
+	getLanguagePlugin: LanguageServiceHost['getLanguagePlugin'],
 	services: LanguageServicePlugin[],
 ) {
 	let settings = {};
 
 	const fakeUri = URI.parse('file:///dummy.txt');
 	const env = createTestEnvironment(() => settings);
-	const language = createLanguage(languages, createUriMap(false), () => {});
-	const languageService = createLanguageService(language, services, env);
+	const host = createTestHost(getLanguagePlugin);
+	const languageService = createLanguageService(host, services, env);
 
 	return {
 		env,
@@ -43,9 +37,8 @@ export function createAutoInserter(
 		}
 		const content = textWithCursor.slice(0, cursorIndex) + insertedText
 			+ textWithCursor.slice(cursorIndex + cursor.length);
-		const snapshot = stringToSnapshot(content);
-		language.scripts.set(fakeUri, snapshot, languageId);
-		const document = languageService.context.documents.get(fakeUri, languageId, snapshot);
+		host.set(fakeUri, content, languageId);
+		const { document } = languageService.context.getScript(fakeUri)!;
 		return await languageService.getAutoInsertSnippet(
 			fakeUri,
 			document.positionAt(cursorIndex + insertedText.length),
@@ -60,19 +53,12 @@ export function createAutoInserter(
 
 // util
 
-const vueCompilerOptions = getDefaultCompilerOptions();
-const vuePlugin = createVueLanguagePlugin<URI>(
-	loadTypeScript(),
-	vueCompilerOptions,
-	() => '',
-);
-const vueLanguagePlugin: typeof vuePlugin = {
-	...vuePlugin,
-	createVirtualCode: (uri, languageId, snapshot) =>
-		languageId === 'vue' ? vuePlugin.createVirtualCode!(uri, languageId, snapshot) : undefined,
-};
+const vuePlugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
 const vueServicePLugins = createVueLanguageServicePlugins();
-const autoInserter = createAutoInserter([vueLanguagePlugin], vueServicePLugins);
+const autoInserter = createAutoInserter(
+	({ languageId }) => languageId === 'vue' ? vuePlugin : undefined,
+	vueServicePLugins,
+);
 
 export function defineAutoInsertTest(options: {
 	title: string;

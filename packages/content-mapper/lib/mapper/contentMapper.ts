@@ -15,7 +15,7 @@ import type {
 	TransformResult,
 } from '../protocol.js';
 import { toTransformResult } from '../result/transformResult.js';
-import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types.js';
+import type { IRPipeline, TypeScript, VueCompilerOptions, VuePluginError } from '../types.js';
 import {
 	describeResolvedTypeScript,
 	findTypeScriptPackageJson,
@@ -139,21 +139,20 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 			// empty, as TypeScript takes a file that a content mapper failed to transform
 			return { text: '', extension: '.ts', mappings: [], diagnostics: [configuration.missingTypeScript] };
 		}
-		const snapshot = createSnapshot(params.content);
 		const createSource = () =>
 			createVueSource(
 				configuration.ts,
 				configuration.vueOptions,
 				configuration.pipeline,
 				params.fileName,
-				snapshot,
+				params.content,
 				getIdentity(params.fileName),
 			);
 		// out of the list during the transform: a transform that throws leaves no state
 		const index = fileStates.findIndex(({ project, fileName }) => project === state && fileName === params.fileName);
 		let [file] = index >= 0 ? fileStates.splice(index, 1) : [];
 		if (file) {
-			file.source.update(snapshot);
+			file.source.update(params.content);
 		}
 		else {
 			const source = createSource();
@@ -331,41 +330,4 @@ function toPluginDiagnostic(options: OpenProjectParams['options'], error: VuePlu
 /** The diagnostic of a code generation that failed, at the start of the file. */
 function toFailureDiagnostic(messageText: string): TransformDiagnostic {
 	return { messageText, start: 0, length: 0, code: failedGenerationCode };
-}
-
-/**
- * A snapshot of the text of a transform request. The request carries the whole text, so the change since an older
- * snapshot is what lies between their common prefix and suffix.
- */
-function createSnapshot(text: string): SourceSnapshot {
-	let last: [SourceSnapshot, ReturnType<SourceSnapshot['getChangeRange']>] | undefined;
-	return {
-		getText: (start, end) => text.slice(start, end),
-		getLength: () => text.length,
-		getChangeRange(oldSnapshot) {
-			if (last?.[0] !== oldSnapshot) {
-				last = [oldSnapshot, changeBetween(oldSnapshot.getText(0, oldSnapshot.getLength()), text)];
-			}
-			return last[1];
-		},
-	};
-}
-
-function changeBetween(oldText: string, newText: string) {
-	const length = Math.min(oldText.length, newText.length);
-	let start = 0;
-	while (start < length && oldText.charCodeAt(start) === newText.charCodeAt(start)) {
-		start++;
-	}
-	let suffix = 0;
-	while (
-		suffix < length - start
-		&& oldText.charCodeAt(oldText.length - 1 - suffix) === newText.charCodeAt(newText.length - 1 - suffix)
-	) {
-		suffix++;
-	}
-	return {
-		span: { start, length: oldText.length - start - suffix },
-		newLength: newText.length - start - suffix,
-	};
 }

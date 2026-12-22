@@ -8,7 +8,7 @@ import { createVueSource } from '../lib/ir/vueSource.js';
 import { CompilerOptionsResolver, getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import { loadIRPlugins } from '../lib/options/plugins.js';
 import type { VueCompilerOptions } from '../lib/types.js';
-import { createSnapshot, ts } from './typescript.ts';
+import { ts } from './typescript.ts';
 
 const PLUGIN_NAME = '@fixture/vue-language-plugin-pug';
 
@@ -214,7 +214,7 @@ describe('CompilerOptionsResolver', () => {
 			vueCompilerOptions,
 			createIRPipeline(ts, vueCompilerOptions),
 			'/project/App.vue',
-			createSnapshot(`<script setup lang="ts">\nconst props = $defineProps<{ a: string }>();\n</script>\n`),
+			`<script setup lang="ts">\nconst props = $defineProps<{ a: string }>();\n</script>\n`,
 		);
 		assert.strictEqual(source.analysis.getScriptSetupRanges()?.defineProps?.name, 'props');
 
@@ -223,10 +223,8 @@ describe('CompilerOptionsResolver', () => {
 			vueCompilerOptions,
 			createIRPipeline(ts, vueCompilerOptions),
 			'/project/App.vue',
-			createSnapshot(
-				`<!-- @plugins ["./evil.js"] -->\n<!-- @macros { "defineEmits": ["myEmits"] } -->\n`
-					+ `<script setup lang="ts">\nconst props = $defineProps<{ a: string }>();\n</script>\n`,
-			),
+			`<!-- @plugins ["./evil.js"] -->\n<!-- @macros { "defineEmits": ["myEmits"] } -->\n`
+				+ `<script setup lang="ts">\nconst props = $defineProps<{ a: string }>();\n</script>\n`,
 		);
 		const commentOptions = commented.analysis.getResolvedOptions();
 		assert.notStrictEqual(commentOptions, vueCompilerOptions);

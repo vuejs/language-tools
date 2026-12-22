@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { getElementTagOffsets } from '../lib/template/elementTag.js';
 import { forEachElementNode } from '../lib/template/forEachTemplateNode.js';
 import type { IRTemplate } from '../lib/types.js';
-import { createSnapshot, createSource } from './utils.ts';
+import { createSource } from './utils.ts';
 
 function getElements(template: string): [IRTemplate, ElementNode[]] {
 	const ir = createSource('/Comp.vue', `<template>${template}</template>`).ir.template!;
@@ -55,10 +55,7 @@ test('an edit that updates the template in place keeps the end tag', () => {
 	const source = createSource('/Comp.vue', `<template><div :a="x">{{ y }}</div></template>`);
 	const { ast } = source.ir.template!;
 	// `x` becomes `xyz`: only the locations after it move
-	source.update({
-		...createSnapshot(`<template><div :a="xyz">{{ y }}</div></template>`),
-		getChangeRange: () => ({ span: { start: 20, length: 0 }, newLength: 2 }),
-	});
+	source.update(`<template><div :a="xyz">{{ y }}</div></template>`);
 	const ir = source.ir.template!;
 	assert.strictEqual(ir.ast, ast);
 	const [div] = [...forEachElementNode(ir.ast!)];

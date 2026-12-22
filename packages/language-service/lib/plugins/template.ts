@@ -121,7 +121,7 @@ export function create(
 				const templateParser = html.getLanguageService({ useDefaultDataProvider: false });
 
 				htmlService.parseHTMLDocument = document => {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id === embeddedCodeIds.template) {
 						const templateAst = info.root.ir.template?.ast;
 						if (templateAst) {
@@ -154,7 +154,7 @@ export function create(
 				};
 				htmlService.format = (document, range, options) => {
 					let voidElements: string[] | undefined;
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info) {
 						const componentNames = info.root.scriptAnalysis.getLocalComponents();
 						voidElements = [
@@ -208,7 +208,7 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -230,7 +230,7 @@ export function create(
 							tagNames,
 						},
 					} = await runWithVueDataProvider(
-						info.script.id,
+						info.script.uri,
 						info.root,
 						document.offsetAt(position),
 						hint,
@@ -347,34 +347,18 @@ export function create(
 					const data = item.data as AutoImportData | undefined;
 
 					if (data?.__vue__autoImport) {
-						const embeddedUri = URI.parse(data.__vue__autoImport.embeddedDocumentUri);
-						const decoded = context.decodeEmbeddedDocumentUri(embeddedUri);
-						if (!decoded) {
-							return item;
-						}
-						const sourceScript = context.language.scripts.get(decoded[0]);
-						if (!sourceScript) {
+						const embedded = context.getEmbeddedDocument(URI.parse(data.__vue__autoImport.embeddedDocumentUri));
+						if (!embedded) {
 							return item;
 						}
 						const { fileName, component } = data.__vue__autoImport;
 						const edits = await tsserver.getComponentImportEdits(fileName, component);
 						if (edits) {
-							const virtualCode = sourceScript.generated!.embeddedCodes.get(decoded[1])!;
-							const sourceDocument = context.documents.get(
-								sourceScript.id,
-								sourceScript.languageId,
-								sourceScript.snapshot,
-							);
-							const embeddedDocument = context.documents.get(embeddedUri, virtualCode.languageId, virtualCode.snapshot);
-							const map = context.language.maps.get(virtualCode);
+							const sourceDocument = embedded.source;
 							item = transformCompletionItem(
 								item,
-								embeddedRange =>
-									getSourceRange(
-										[sourceDocument, embeddedDocument, map],
-										embeddedRange,
-									),
-								embeddedDocument,
+								embeddedRange => getSourceRange(embedded, embeddedRange),
+								embedded.document,
 								context,
 							);
 							item.additionalTextEdits = edits.map(edit => ({
@@ -400,14 +384,14 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
 					let {
 						result: htmlHover,
 					} = await runWithVueDataProvider(
-						info.script.id,
+						info.script.uri,
 						info.root,
 						document.offsetAt(position),
 						undefined,

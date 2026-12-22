@@ -12,7 +12,7 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentLinks(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.scriptSetupRaw) {
 						return;
 					}
@@ -22,16 +22,10 @@ export function create(): LanguageServicePlugin {
 						return;
 					}
 
-					const templateVirtualCode = info.script.generated.embeddedCodes.get(embeddedCodeIds.template);
-					if (!templateVirtualCode) {
+					const templateDocument = info.documents.get(embeddedCodeIds.template)?.document;
+					if (!templateDocument) {
 						return;
 					}
-					const templateDocumentUri = context.encodeEmbeddedDocumentUri(info.script.id, embeddedCodeIds.template);
-					const templateDocument = context.documents.get(
-						templateDocumentUri,
-						templateVirtualCode.languageId,
-						templateVirtualCode.snapshot,
-					);
 
 					const templateRefs = new Map<string, number[]>();
 					if (ir.template?.ast) {
@@ -64,7 +58,7 @@ export function create(): LanguageServicePlugin {
 							const end = templateDocument.positionAt(offset + name.length);
 							return {
 								range,
-								target: templateDocumentUri
+								target: templateDocument.uri
 									+ `#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`,
 							};
 						}) ?? [];

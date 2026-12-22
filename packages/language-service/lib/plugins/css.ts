@@ -77,7 +77,7 @@ export function create(
 				document: TextDocument,
 				position: css.Position,
 			) {
-				const info = resolveEmbeddedCode(context, document.uri);
+				const info = resolveEmbeddedCode(context, document);
 				if (!info?.code.id.startsWith(embeddedCodeIds.stylePrefix)) {
 					return false;
 				}

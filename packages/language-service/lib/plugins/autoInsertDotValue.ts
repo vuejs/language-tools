@@ -16,7 +16,7 @@ export function create(
 		create(context) {
 			return {
 				async provideAutoInsertSnippet(document, selection, change) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'main') {
 						return;
 					}

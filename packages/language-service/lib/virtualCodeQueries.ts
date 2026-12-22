@@ -1,8 +1,7 @@
-import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
+import type { LanguageServiceContext } from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, type IR, type IRTemplate } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
-import { URI } from 'vscode-uri';
 import type { TextEdit } from './requests.js';
 import type { VueVirtualCode } from './virtualCode/index.js';
 
@@ -43,27 +42,25 @@ export function getWrittenScript(ir: IR) {
 	return block?.element ? block : undefined;
 }
 
+/**
+ * The generated document that `document` is, with the Vue file that it is from. Give it the document that a service plugin is
+ * asked about: for a URI it is the present one, which an edit may have changed since the request came.
+ */
 export function resolveEmbeddedCode(
 	context: LanguageServiceContext,
-	uriStr: string,
+	document: Parameters<LanguageServiceContext['getEmbeddedDocument']>[0],
 ) {
-	const uri = URI.parse(uriStr);
-	const decoded = context.decodeEmbeddedDocumentUri(uri);
-	if (!decoded) {
+	const embedded = context.getEmbeddedDocument(document);
+	if (!embedded) {
 		return;
 	}
-	const sourceScript = context.language.scripts.get(decoded[0]);
-	if (!sourceScript?.generated) {
-		return;
-	}
-	const code = sourceScript.generated.embeddedCodes.get(decoded[1]);
-	if (!code) {
-		return;
-	}
+	const { script, code } = embedded;
 	return {
-		script: sourceScript as Required<SourceScript<URI>>,
+		script,
 		code,
-		root: sourceScript.generated.root as VueVirtualCode,
+		embedded,
+		documents: script.generated!.embeddedDocuments,
+		root: script.generated!.root as VueVirtualCode,
 	};
 }
 

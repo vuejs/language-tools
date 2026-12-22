@@ -94,7 +94,7 @@ export function create(
 
 			return {
 				async provideCompletionItems(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const template = info?.root.ir.template;
 					if (info?.code.id !== embeddedCodeIds.template || !template?.ast) {
 						return;
@@ -214,18 +214,17 @@ export function create(
 					if (!data) {
 						return item;
 					}
-					const info = resolveEmbeddedCode(context, data.uri);
+					const info = resolveEmbeddedCode(context, URI.parse(data.uri));
 					const edits = info && await getComponentImportEdits(data.fileName, data.entry);
 					if (!info || !edits) {
 						return item;
 					}
-					const sourceDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
-					const embeddedDocument = context.documents.get(URI.parse(data.uri), info.code.languageId, info.code.snapshot);
-					const map = context.language.maps.get(info.code);
+					const { embedded } = info;
+					const sourceDocument = embedded.source;
 					item = transformCompletionItem(
 						item,
-						embeddedRange => getSourceRange([sourceDocument, embeddedDocument, map], embeddedRange),
-						embeddedDocument,
+						embeddedRange => getSourceRange(embedded, embeddedRange),
+						embedded.document,
 						context,
 					);
 					// The import edits are in the source document already.

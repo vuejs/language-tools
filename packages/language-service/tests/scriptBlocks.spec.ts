@@ -1,6 +1,5 @@
 import type { DocumentSymbol } from '@volar/language-service';
-import { createLanguage, createLanguageService, createUriMap } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { createLanguageService } from '@volar/language-service';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -8,6 +7,7 @@ import { test } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../index.js';
 import { createTestEnvironment } from './utils/environment.ts';
+import { createTestHost } from './utils/host.ts';
 
 test('the symbols of the script blocks are in their blocks', async () => {
 	assert.deepStrictEqual(
@@ -95,18 +95,14 @@ async function getOutline(content: string) {
 }
 
 async function getDocumentSymbols(content: string) {
-	const vuePlugin = createVueLanguagePlugin<URI>(
-		loadTypeScript(),
-		getDefaultCompilerOptions(),
-		uri => uri.path,
-	);
-	const language = createLanguage<URI>([vuePlugin], createUriMap(false), () => {});
+	const vuePlugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
+	const host = createTestHost(() => vuePlugin);
 	const languageService = createLanguageService(
-		language,
+		host,
 		createVueLanguageServicePlugins(),
 		createTestEnvironment(() => ({})),
 	);
 	const uri = URI.file('/script.vue');
-	language.scripts.set(uri, stringToSnapshot(content), 'vue');
+	host.set(uri, content);
 	return await languageService.getDocumentSymbols(uri) ?? [];
 }

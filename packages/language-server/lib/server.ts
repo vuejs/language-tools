@@ -1,4 +1,4 @@
-import type { IScriptSnapshot, LanguagePlugin, LanguageServer, MessageActionItem } from '@volar/language-server';
+import type { LanguageServer, MessageActionItem } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject.js';
 import { createConnection, createServer, LSPErrorCodes, ResponseError } from '@volar/language-server/node.js';
 import {
@@ -8,11 +8,12 @@ import {
 } from '@vue/content-mapper';
 import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists.js';
 import {
-	createLanguage,
 	createLanguageService,
 	createUriMap,
 	createVueLanguagePlugin,
 	createVueLanguageServicePlugins,
+	getFileName,
+	type LanguagePlugin,
 	type LanguageService,
 	VueVirtualCode,
 } from '@vue/language-service';
@@ -82,6 +83,11 @@ export function startServer() {
 	const projectContentMappers = new WeakMap<LanguageService, ContentMappers | undefined>();
 	/** The files of the `plugins` of each project's language service, which it is created again for when they change. */
 	const projectPluginFiles = new WeakMap<LanguageService, Set<string>>();
+	/** The Vue plugin of a file, in the project of each language service. */
+	const projectVuePlugins = new WeakMap<
+		LanguageService,
+		(fileName: string) => LanguagePlugin<VueVirtualCode> | undefined
+	>();
 	let initialized = false;
 
 	connection.listen();
@@ -656,36 +662,20 @@ export function startServer() {
 		}
 
 		/** The code of a Vue file for `text`, which is that of its document when the client opened it and nothing changed. */
-		function getVueCode({ context: { language } }: LanguageService, fileName: string, text: string) {
-			const uri = URI.file(fileName);
-			const opened = language.scripts.get(uri)?.generated?.root;
-			if (
-				opened instanceof VueVirtualCode
-				&& opened.snapshot.getText(0, opened.snapshot.getLength()) === text
-			) {
+		function getVueCode(languageService: LanguageService, fileName: string, text: string) {
+			const opened = languageService.context.getScript(URI.file(fileName))?.generated?.root;
+			if (opened instanceof VueVirtualCode && opened.text === text) {
 				return opened;
 			}
-			const snapshot: IScriptSnapshot = {
-				getText: (start, end) => text.slice(start, end),
-				getLength: () => text.length,
-				getChangeRange: () => undefined,
-			};
-			for (const plugin of language.plugins) {
-				const languageId = plugin.getLanguageId(uri);
-				const code = languageId && plugin.createVirtualCode?.(uri, languageId, snapshot);
-				if (code instanceof VueVirtualCode) {
-					return code;
-				}
-			}
+			return projectVuePlugins.get(languageService)!(fileName)?.createVirtualCode(fileName, text);
 		}
 
 		async function getVueScript(fileName: string) {
 			const uri = URI.file(fileName);
-			const { language } = (await server.project.getLanguageService(uri)).context;
-			const sourceScript = language.scripts.get(uri);
-			const virtualCode = sourceScript?.generated?.root;
-			if (sourceScript && virtualCode instanceof VueVirtualCode) {
-				return { language, sourceScript, virtualCode };
+			const { context } = await server.project.getLanguageService(uri);
+			const virtualCode = context.getScript(uri)?.generated?.root;
+			if (virtualCode instanceof VueVirtualCode) {
+				return { virtualCode };
 			}
 		}
 
@@ -705,72 +695,40 @@ export function startServer() {
 			project: TypeScriptProject | undefined,
 		) {
 			const configFileName = project?.configFileName;
-			const asFileName = (uri: URI) => uri.fsPath.replace(/\\/g, '/');
 			const contentMappers = configFileName ? project!.contentMappers : inferredContentMappers;
 			const rootDir = (configFileName ? path.dirname(configFileName) : process.cwd()).replace(/\\/g, '/');
 			watchExtensions(getComponentModuleExtensions(contentMappers));
 			const pluginFiles: string[] = [];
 			// Whichever Content Mapper an entry names, its files that the client syncs to this server, which it
 			// selects by Vue language ids, are Vue files.
-			const vuePlugins = contentMappers?.entries.map(entry =>
-				routeByEntry(
+			const vuePlugins = new Map(
+				contentMappers?.entries.map(entry => [
+					entry,
 					createVueLanguagePlugin(
 						parser,
-						resolveVueCompilerOptions(
-							readFileIfExists,
-							rootDir,
-							entry.options,
-							pluginFiles,
-						),
-						asFileName,
+						resolveVueCompilerOptions(readFileIfExists, rootDir, entry.options, pluginFiles),
 					),
-					contentMappers,
-					entry,
-				)
-			) ?? [];
+				]),
+			);
+			/** Like the TypeScript host, hands the Vue plugin of an entry only the files that the entry maps. */
+			const getVuePlugin = (fileName: string) => {
+				const entry = contentMappers?.getEntry(fileName);
+				return entry && vuePlugins.get(entry);
+			};
 			const normalizedPluginFiles = new Set(pluginFiles.map(fileName => fileName.replace(/\\/g, '/')));
 			watchPluginFiles(normalizedPluginFiles);
-			const language = createLanguage<URI>(
-				[
-					{
-						getLanguageId: uri => server.documents.get(uri)?.languageId,
-					},
-					...vuePlugins,
-				],
-				createUriMap(),
-				uri => {
-					const document = server.documents.get(uri);
-					if (document) {
-						language.scripts.set(uri, document.getSnapshot(), document.languageId);
-					}
-					else {
-						language.scripts.delete(uri);
-					}
-				},
-			);
 			const languageService = createLanguageService(
-				language,
+				{
+					getDocument: server.documents.get,
+					getLanguagePlugin: ({ uri }) => getVuePlugin(getFileName(URI.parse(uri))),
+				},
 				server.languageServicePlugins,
 				createLanguageServiceEnvironment(server, [...server.workspaceFolders.all]),
 			);
 			projectPluginFiles.set(languageService, normalizedPluginFiles);
 			projectContentMappers.set(languageService, contentMappers);
+			projectVuePlugins.set(languageService, getVuePlugin);
 			return languageService;
-
-			/** Like the TypeScript host, hands the Vue plugin of `entry` only the files that it maps. */
-			function routeByEntry(
-				plugin: LanguagePlugin<URI>,
-				contentMappers: ContentMappers,
-				entry: ContentMapperEntry,
-			): LanguagePlugin<URI> {
-				const isContentMapperFile = (uri: URI) => contentMappers.getEntry(asFileName(uri)) === entry;
-				return {
-					...plugin,
-					getLanguageId: uri => isContentMapperFile(uri) ? plugin.getLanguageId(uri) : undefined,
-					createVirtualCode: (uri, languageId, snapshot) =>
-						isContentMapperFile(uri) ? plugin.createVirtualCode!(uri, languageId, snapshot) : undefined,
-				};
-			}
 		}
 	});
 

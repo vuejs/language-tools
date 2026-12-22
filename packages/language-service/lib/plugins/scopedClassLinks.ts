@@ -12,7 +12,7 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentLinks(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -45,21 +45,15 @@ export function create(): LanguageServicePlugin {
 							continue;
 						}
 
-						const styleDocumentUri = context.encodeEmbeddedDocumentUri(info.script.id, style.name);
-						const styleVirtualCode = info.script.generated.embeddedCodes.get(style.name);
-						if (!styleVirtualCode) {
+						const styleDocument = info.documents.get(style.name)?.document;
+						if (!styleDocument) {
 							continue;
 						}
-						const styleDocument = context.documents.get(
-							styleDocumentUri,
-							styleVirtualCode.languageId,
-							styleVirtualCode.snapshot,
-						);
 
 						for (const { text, offset } of style.classNames) {
 							const start = styleDocument.positionAt(offset);
 							const end = styleDocument.positionAt(offset + text.length);
-							const target = styleDocumentUri
+							const target = styleDocument.uri
 								+ `#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`;
 							if (!styleClasses.has(text)) {
 								styleClasses.set(text, []);

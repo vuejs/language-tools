@@ -21,7 +21,7 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentSymbols(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const block = info?.code.id === embeddedCodeIds.scriptRaw
 						? info.root.ir.script
 						: info?.code.id === embeddedCodeIds.scriptSetupRaw
