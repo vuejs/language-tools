@@ -238,9 +238,15 @@ export function startServer(ts: typeof import('typescript')) {
 	connection.onShutdown(server.shutdown);
 }
 
+/**
+ * The TypeScript extension of VS Code does not open these in tsserver, as the old version of a file in a diff: what is asked about
+ * one is answered for the file itself.
+ */
+const schemesOfOtherVersions = new Set(['git', 'vsls', 'github', 'azurerepos', 'chat-editing-text-model']);
+
 /** The name that tsserver has for a document, as the TypeScript extension of VS Code gives it. */
 function asFileName({ scheme, authority, path, fragment, fsPath }: URI) {
-	if (scheme === 'file') {
+	if (scheme === 'file' || schemesOfOtherVersions.has(scheme)) {
 		return fsPath.replace(/\\/g, '/');
 	}
 	return `^/${scheme}/${authority || 'ts-nul-authority'}${path.startsWith('/') ? '' : '/'}${path}${

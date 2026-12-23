@@ -21,3 +21,10 @@ defineFormatTest({
 	languageId: 'vue',
 	input: text,
 });
+
+defineFormatTest({
+	title: 'a file that ends in an unfinished tag',
+	languageId: 'vue',
+	input: '<script   setup>\nconst a = 1;\n</script>\n\n<scr',
+	output: '<script setup>\nconst a = 1;\n</script>\n\n<scr',
+});
