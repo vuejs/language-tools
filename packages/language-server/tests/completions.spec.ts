@@ -834,6 +834,11 @@ for (
 		// a name alone, which is a function to Vue until more follows
 		['<div @click="$e|"></div>', '$event'],
 		['<div v-for="item in [1]" @click="|c"></div>', 'item', '$event'],
+		// before a comment, or a blank that is a character reference, that a name follows
+		['{{ |/* c */count }}'],
+		['{{ count + | /* c */ counter }}'],
+		['{{ String(|/* c */ counter) }}'],
+		['<div :title="count +|&#32;counter"></div>'],
 		// where the code is complete
 		['{{ String(|) }}'],
 		['{{ [|] }}'],
