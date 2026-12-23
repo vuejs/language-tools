@@ -159,6 +159,11 @@ export interface VueLanguagePluginReturn {
 		template: string,
 		options: CompilerDOM.CompilerOptions,
 	): CompilerDOM.CodegenResult | undefined;
+	/** @deprecated It is not called any more: `compileSFCTemplate` is, after each edit of the template. */
+	updateSFCTemplate?(
+		oldResult: CompilerDOM.CodegenResult,
+		textChange: { start: number; end: number; newText: string },
+	): CompilerDOM.CodegenResult | undefined;
 	compileSFCStyle?(lang: string, style: string):
 		| Pick<IRStyle, 'imports' | 'bindings' | 'classNames'>
 		| undefined;

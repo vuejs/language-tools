@@ -1,5 +1,5 @@
+import { forEachEmbeddedCode, getMapper, getMappings } from '@volar/language-core';
 import { createProxyLanguageService, decorateLanguageServiceHost, type SetupContext } from '@volar/typescript';
-import { forEachEmbeddedCode, getMapper, getMappings } from '@vue/language-core';
 import { createAnalyzer } from 'laplacenoma';
 import rulesVue from 'laplacenoma/rules/vue';
 import type * as ts from 'typescript';

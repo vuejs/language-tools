@@ -1,5 +1,5 @@
+import { getMapper, type Mapper, type SourceScript, type VirtualCode } from '@volar/language-core';
 import type { SetupContext } from '@volar/typescript';
-import { getMapper, type Mapper, type SourceScript, type VirtualCode } from '@vue/language-core';
 
 /**
  * The parts of the `Language` of Volar.js 2.4 that other TypeScript plugins read from `project.__vue__`, such as those of

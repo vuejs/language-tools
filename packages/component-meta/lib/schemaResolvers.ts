@@ -1,4 +1,4 @@
-import * as core from '@vue/language-core';
+import { getMapper, type SourceScript } from '@volar/language-core';
 import type * as ts from 'typescript';
 import { isFunctionProp, resolveDefaultOptionExpression } from './scriptSetup';
 import type { Declaration, EventMeta, ExposeMeta, PropertyMeta, PropertyMetaSchema, SlotMeta } from './types';
@@ -16,7 +16,7 @@ export function createSchemaResolvers(
 	ts: typeof import('typescript'),
 	typeChecker: ts.TypeChecker,
 	printer: ts.Printer,
-	getSourceScript: (fileName: string) => core.SourceScript | undefined,
+	getSourceScript: (fileName: string) => SourceScript | undefined,
 	options: import('./types').MetaCheckerSchemaOptions,
 	deprecatedOptions: { noDeclarations: boolean; rawType: boolean },
 ) {
@@ -378,7 +378,7 @@ export function createSchemaResolvers(
 				sourceScript.generated.root,
 			);
 			if (serviceScript) {
-				const map = core.getMapper(sourceScript, serviceScript.code);
+				const map = getMapper(sourceScript, serviceScript.code);
 				for (const [start] of map.toSourceLocation(declaration.getStart())) {
 					for (const [end] of map.toSourceLocation(declaration.getEnd())) {
 						return {

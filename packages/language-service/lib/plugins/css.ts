@@ -4,7 +4,7 @@ import type {
 	TextDocument,
 	VirtualCode,
 } from '@volar/language-service';
-import { getMappings, isRenameEnabled } from '@vue/language-core';
+import { getMappings, isRenameEnabled } from '@volar/language-service';
 import { create as baseCreate, type Provide, resolveReference } from 'volar-service-css';
 import type * as css from 'vscode-css-languageservice';
 import { URI } from 'vscode-uri';

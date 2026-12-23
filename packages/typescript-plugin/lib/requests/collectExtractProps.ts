@@ -1,6 +1,7 @@
+import { getMapper } from '@volar/language-core';
 import type { ServiceScriptReader } from '@volar/typescript';
 import type { NodeTypes } from '@vue/compiler-dom';
-import { forEachElementNode, getMapper, isSemanticTokensEnabled, names, type VueVirtualCode } from '@vue/language-core';
+import { forEachElementNode, isSemanticTokensEnabled, names, type VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { getTemplateBindingRead } from './utils';
 

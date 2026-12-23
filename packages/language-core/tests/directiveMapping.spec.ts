@@ -1,13 +1,8 @@
+import { createSourceScript, forEachEmbeddedCode, getMappings } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import {
-	createSourceScript,
-	createVueLanguagePlugin,
-	forEachEmbeddedCode,
-	getDefaultCompilerOptions,
-	getMappings,
-} from '../index.js';
+import { createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
 
 test('mappings within a hyphenated directive name cover the whole name', () => {
 	const source = `<script setup lang="ts">

@@ -1,22 +1,24 @@
-import type { VirtualCode } from '@volar/language-core';
+import type { CodeMapping, VirtualCode } from '@volar/language-core';
 import type { SFCParseResult } from '@vue/compiler-sfc';
 import { computed, signal } from 'alien-signals';
 import type * as ts from 'typescript';
+import { codeFeatures } from '../codegen/codeFeatures';
 import { tsCodegen } from '../plugins/vue-tsx';
 import type { IR, VueCompilerOptions, VueLanguagePluginReturn } from '../types';
-import { useEmbeddedCodes } from './embeddedCodes';
+import { useEmbeddedCodes, type VueEmbeddedVirtualCode } from './embeddedCodes';
 import { useIR } from './ir';
 
 /**
- * A version of a file, which never changes. A later version that is given this one as `old` takes over the cells it was
- * computed with, so that only what the edit changed is computed again; a second one starts with cells of its own.
+ * A version of a file, which only `update` changes. A later version that is given this one as `old` takes over the cells
+ * it was computed with, so that only what the edit changed is computed again; a second one starts with cells of its own.
  */
 export class VueVirtualCode implements VirtualCode {
 	readonly id = 'main';
 	readonly vueSfc: SFCParseResult | undefined;
 	readonly ir: IR;
 	readonly text: string;
-	readonly embeddedCodes: VirtualCode[];
+	readonly mappings: CodeMapping[];
+	readonly embeddedCodes: VueEmbeddedVirtualCode[];
 	private cells: Cells | undefined;
 
 	/** @deprecated use `ir` instead */
@@ -27,10 +29,10 @@ export class VueVirtualCode implements VirtualCode {
 	constructor(
 		readonly fileName: string,
 		readonly languageId: string,
-		snapshot: ts.IScriptSnapshot,
+		readonly snapshot: ts.IScriptSnapshot,
 		readonly vueCompilerOptions: VueCompilerOptions,
 		private readonly plugins: VueLanguagePluginReturn[],
-		ts: typeof import('typescript'),
+		private readonly ts: typeof import('typescript'),
 		old?: VueVirtualCode,
 	) {
 		let cells: Cells | undefined;
@@ -50,7 +52,19 @@ export class VueVirtualCode implements VirtualCode {
 			tsCodegen.set(this.ir, toPlainCodegen(codegen));
 		}
 		this.text = snapshot.getText(0, snapshot.getLength());
+		this.mappings = [{
+			sourceOffsets: [0],
+			generatedOffsets: [0],
+			lengths: [this.text.length],
+			data: codeFeatures.full,
+		}];
 		this.cells = cells;
+	}
+
+	/** For a host of Volar.js 2.4, which keeps one code for a file. One of 2.5 makes another with this one as `old`. */
+	update(snapshot: ts.IScriptSnapshot) {
+		const { fileName, languageId, vueCompilerOptions, plugins, ts } = this;
+		Object.assign(this, new VueVirtualCode(fileName, languageId, snapshot, vueCompilerOptions, plugins, ts, this));
 	}
 }
 

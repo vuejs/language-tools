@@ -1,4 +1,5 @@
-import type { SourceScript, VueVirtualCode } from '@vue/language-core';
+import type { SourceScript } from '@volar/language-core';
+import type { VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
 import type { ComponentMeta } from 'vue-component-meta';
 import { getComponentMeta as _get } from 'vue-component-meta/lib/componentMeta';

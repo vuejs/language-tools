@@ -1,3 +1,4 @@
+import { getMapper, getMappings } from '@volar/language-core';
 import type { SetupContext } from '@volar/typescript';
 import {
 	toGeneratedOffset,
@@ -6,8 +7,6 @@ import {
 	toSourceRanges,
 } from '@volar/typescript/lib/node/transform';
 import {
-	getMapper,
-	getMappings,
 	isInTemplate,
 	names,
 	tsCodegen,

@@ -1,3 +1,4 @@
+import { forEachEmbeddedCode, getMapper } from '@volar/language-core';
 import type { SetupContext } from '@volar/typescript';
 import { transformFileTextChanges } from '@volar/typescript/lib/node/transform';
 import { createLanguageServicePlugin } from '@volar/typescript/lib/quickstart/createLanguageServicePlugin';
@@ -139,11 +140,11 @@ export = createLanguageServicePlugin(
 				if (!tsLanguageService) {
 					return createResponse(undefined);
 				}
-				for (const code of core.forEachEmbeddedCode(virtualCode)) {
+				for (const code of forEachEmbeddedCode(virtualCode)) {
 					if (!code.id.startsWith('script_')) {
 						continue;
 					}
-					const map = core.getMapper(sourceScript, code);
+					const map = getMapper(sourceScript, code);
 					for (const [tsPosition, mapping] of map.toGeneratedLocation(position)) {
 						if (!(mapping.data as core.VueCodeInformation).__importCompletion) {
 							continue;

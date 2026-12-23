@@ -1,3 +1,4 @@
+import type { SourceScript } from '@volar/language-core';
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import {
@@ -22,7 +23,7 @@ export function getComponentMeta(
 	ts: typeof import('typescript'),
 	typeChecker: ts.TypeChecker,
 	printer: ts.Printer,
-	getSourceScript: (fileName: string) => core.SourceScript | undefined,
+	getSourceScript: (fileName: string) => SourceScript | undefined,
 	componentNode: ts.Node,
 	componentType: ts.Type,
 	options: MetaCheckerSchemaOptions,

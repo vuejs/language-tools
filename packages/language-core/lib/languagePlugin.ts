@@ -1,6 +1,10 @@
 /// <reference types="@volar/typescript" />
 
 import { forEachEmbeddedCode, type LanguagePlugin, resolveFileLanguageId } from '@volar/language-core';
+import type {
+	LanguagePlugin as LegacyLanguagePlugin,
+	VirtualCode as LegacyVirtualCode,
+} from '@volar/language-core-2.4';
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript';
 import * as LanguageCore from '../index';
@@ -8,6 +12,7 @@ import { createPlugins } from './plugins';
 import { serviceScriptRE } from './plugins/vue-tsx';
 import type { VueCompilerOptions, VueLanguagePlugin, VueLanguagePluginReturn } from './types';
 import { VueVirtualCode } from './virtualCode';
+import type { VueEmbeddedVirtualCode } from './virtualCode/embeddedCodes';
 
 // Projects with the same options get the same plugin, and the languages with the same plugin share the code of a file.
 const languagePlugins = new WeakMap<typeof import('typescript'), Map<string, LanguagePlugin<VueVirtualCode>>>();
@@ -60,13 +65,35 @@ function createVuePlugins(
 	return createPlugins(pluginContext);
 }
 
-/** @param _asFileName is not used any more: Volar.js gives the file name. */
+/** The language plugin in the form of Volar.js 2.4. */
+export interface LegacyVueLanguagePlugin<T> extends LegacyLanguagePlugin<T, VueVirtualCode> {
+	typescript: {
+		extraFileExtensions: ts.FileExtensionInfo[];
+		getServiceScript(root: LegacyVirtualCode):
+			| { code: VueEmbeddedVirtualCode; extension: string; scriptKind: ts.ScriptKind }
+			| undefined;
+	};
+}
+
+/** For Volar.js 2.5, which gives a plugin the file names. */
+export function createVueLanguagePlugin(
+	ts: typeof import('typescript'),
+	compilerOptions: ts.CompilerOptions,
+	vueCompilerOptions: VueCompilerOptions,
+): LanguagePlugin<VueVirtualCode>;
+/** For Volar.js 2.4, which knows a file by an ID: with `asFileName`, the plugin has the form for it. */
 export function createVueLanguagePlugin<T>(
 	ts: typeof import('typescript'),
 	compilerOptions: ts.CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
-	_asFileName?: (scriptId: T) => string,
-): LanguagePlugin<VueVirtualCode> {
+	asFileName: (scriptId: T) => string,
+): LegacyVueLanguagePlugin<T>;
+export function createVueLanguagePlugin<T>(
+	ts: typeof import('typescript'),
+	compilerOptions: ts.CompilerOptions,
+	vueCompilerOptions: VueCompilerOptions,
+	asFileName?: (scriptId: T) => string,
+): LanguagePlugin<VueVirtualCode> | LegacyVueLanguagePlugin<T> {
 	const plugins = createVuePlugins(ts, compilerOptions, vueCompilerOptions);
 	const key = getOptionsKey(compilerOptions, vueCompilerOptions, plugins);
 	let keyToPlugin = languagePlugins.get(ts);
@@ -77,7 +104,46 @@ export function createVueLanguagePlugin<T>(
 	if (!languagePlugin) {
 		keyToPlugin.set(key, languagePlugin = createLanguagePlugin(ts, vueCompilerOptions, plugins));
 	}
-	return languagePlugin;
+	return asFileName
+		? createLegacyLanguagePlugin(vueCompilerOptions, plugins, languagePlugin, asFileName)
+		: languagePlugin;
+}
+
+function createLegacyLanguagePlugin<T>(
+	vueCompilerOptions: VueCompilerOptions,
+	plugins: VueLanguagePluginReturn[],
+	{ createVirtualCode, typescript }: LanguagePlugin<VueVirtualCode>,
+	asFileName: (scriptId: T) => string,
+): LegacyVueLanguagePlugin<T> {
+	return {
+		getLanguageId(scriptId) {
+			const fileName = asFileName(scriptId);
+			for (const plugin of plugins) {
+				const languageId = plugin.getLanguageId?.(fileName);
+				if (languageId) {
+					return languageId;
+				}
+			}
+		},
+		createVirtualCode: (scriptId, languageId, snapshot) =>
+			createVirtualCode!(asFileName(scriptId), languageId, snapshot, { getAssociatedScript: () => undefined }),
+		updateVirtualCode(_scriptId, code, snapshot) {
+			code.update(snapshot);
+			return code;
+		},
+		typescript: {
+			extraFileExtensions: getAllExtensions(vueCompilerOptions)
+				.map<ts.FileExtensionInfo>(ext => ({
+					extension: ext.slice(1),
+					isMixedContent: true,
+					scriptKind: 7 satisfies ts.ScriptKind.Deferred,
+				})),
+			getServiceScript: root =>
+				typescript!.getServiceScript(root as VueVirtualCode) as ReturnType<
+					LegacyVueLanguagePlugin<T>['typescript']['getServiceScript']
+				>,
+		},
+	};
 }
 
 function createLanguagePlugin(

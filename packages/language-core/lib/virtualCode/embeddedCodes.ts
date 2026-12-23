@@ -1,11 +1,19 @@
-import type { Mapping, VirtualCode } from '@volar/language-core';
+import type { CodeMapping, Mapping, VirtualCode } from '@volar/language-core';
 import { computed } from 'alien-signals';
 import { toString } from 'muggle-string';
+import type * as ts from 'typescript';
 import { codeFeatures } from '../codegen/codeFeatures';
 import { endOfLine, isTsLang, newLine } from '../codegen/utils';
 import { serviceScriptRE } from '../plugins/vue-tsx';
 import type { Code, IR, IRBlock, VueCodeInformation, VueLanguagePluginReturn } from '../types';
 import { buildMappings } from '../utils/buildMappings';
+
+/** A generated code in the forms of Volar.js 2.5, which reads `text`, and of 2.4, which reads `snapshot`. */
+export interface VueEmbeddedVirtualCode extends VirtualCode {
+	snapshot: ts.IScriptSnapshot;
+	mappings: CodeMapping[];
+	embeddedCodes: VueEmbeddedVirtualCode[];
+}
 
 export class VueEmbeddedCode {
 	public parentCodeId?: string;
@@ -45,17 +53,18 @@ export function useEmbeddedCodes(
 	const pluginsResult = plugins.map(useEmbeddedCodesForPlugin);
 
 	return computed(() => {
-		const result: VirtualCode[] = [];
-		const idToCodeMap = new Map<string, VirtualCode>();
+		const result: VueEmbeddedVirtualCode[] = [];
+		const idToCodeMap = new Map<string, VueEmbeddedVirtualCode>();
 		const virtualCodes = pluginsResult
 			.map(getPluginResult => getPluginResult())
 			.flat()
 			.map(
-				({ code, text, mappings }) => {
-					const virtualCode: VirtualCode = {
+				({ code, text, snapshot, mappings }) => {
+					const virtualCode: VueEmbeddedVirtualCode = {
 						id: code.id,
 						languageId: resolveCommonLanguageId(code.lang),
 						text,
+						snapshot,
 						mappings,
 						embeddedCodes: [],
 					};
@@ -71,7 +80,6 @@ export function useEmbeddedCodes(
 			}
 			const parent = idToCodeMap.get(parentCodeId);
 			if (parent) {
-				parent.embeddedCodes ??= [];
 				parent.embeddedCodes.push(virtualCode);
 			}
 			else {
@@ -84,7 +92,7 @@ export function useEmbeddedCodes(
 
 	function useEmbeddedCodesForPlugin(plugin: VueLanguagePluginReturn) {
 		const getMap = computed<
-			Map<string, () => { code: VueEmbeddedCode; text: string }>
+			Map<string, () => { code: VueEmbeddedCode; text: string; snapshot: ts.IScriptSnapshot }>
 		>(
 			prevMap => {
 				if (!plugin.getEmbeddedCodes) {
@@ -92,7 +100,7 @@ export function useEmbeddedCodes(
 				}
 
 				const newCodeList = plugin.getEmbeddedCodes(fileName, ir);
-				const map = new Map<string, () => { code: VueEmbeddedCode; text: string }>();
+				const map = new Map<string, () => { code: VueEmbeddedCode; text: string; snapshot: ts.IScriptSnapshot }>();
 
 				for (const { id, lang } of newCodeList) {
 					const key = id + '__' + lang;
@@ -112,14 +120,16 @@ export function useEmbeddedCodes(
 			const result: {
 				code: VueEmbeddedCode;
 				text: string;
+				snapshot: ts.IScriptSnapshot;
 				mappings: Mapping<VueCodeInformation>[];
 			}[] = [];
 
 			for (const generate of getMap().values()) {
-				const { code, text } = generate();
+				const { code, text, snapshot } = generate();
 				result.push({
 					code,
 					text,
+					snapshot,
 					mappings: getMappingsForCode(code),
 				});
 			}
@@ -154,9 +164,11 @@ export function useEmbeddedCodes(
 			if (failure !== undefined && serviceScriptRE.test(id)) {
 				code.content.push(...generateFailureMarker(lang, failure));
 			}
+			const text = toString(code.content);
 			return {
 				code,
-				text: toString(code.content),
+				text,
+				snapshot: createSnapshot(text),
 			};
 		});
 	}
@@ -252,4 +264,48 @@ function resolveCommonLanguageId(lang: string) {
 			return 'markdown';
 	}
 	return lang;
+}
+
+/** Outside of what generates the text, as a snapshot can outlive it, and its functions keep the scope they are made in. */
+function createSnapshot(newText: string): ts.IScriptSnapshot {
+	const changeRanges = new WeakMap<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
+	return {
+		getText: (start, end) => newText.slice(start, end),
+		getLength: () => newText.length,
+		getChangeRange(oldSnapshot) {
+			if (!changeRanges.has(oldSnapshot)) {
+				changeRanges.set(oldSnapshot, undefined);
+				const oldText = oldSnapshot.getText(0, oldSnapshot.getLength());
+				const changeRange = fullDiffTextChangeRange(oldText, newText);
+				if (changeRange) {
+					changeRanges.set(oldSnapshot, changeRange);
+				}
+			}
+			return changeRanges.get(oldSnapshot);
+		},
+	};
+}
+
+function fullDiffTextChangeRange(oldText: string, newText: string): ts.TextChangeRange | undefined {
+	for (let start = 0; start < oldText.length && start < newText.length; start++) {
+		if (oldText[start] !== newText[start]) {
+			let end = oldText.length;
+			for (let i = 0; i < oldText.length - start && i < newText.length - start; i++) {
+				if (oldText[oldText.length - i - 1] !== newText[newText.length - i - 1]) {
+					break;
+				}
+				end--;
+			}
+			let length = end - start;
+			let newLength = length + (newText.length - oldText.length);
+			if (newLength < 0) {
+				length -= newLength;
+				newLength = 0;
+			}
+			return {
+				span: { start, length },
+				newLength,
+			};
+		}
+	}
 }

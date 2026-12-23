@@ -1,8 +1,9 @@
+import { createSourceScript } from '@volar/language-core';
 import { NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createSourceScript, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import { createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
 import * as fileHtml from '../lib/plugins/file-html.js';
 
 const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</script>\n`;
