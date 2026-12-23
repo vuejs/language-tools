@@ -46,7 +46,7 @@ export class VueVirtualCode implements VirtualCode {
 		}
 		this.embeddedCodes = cells.getEmbeddedCodes();
 		this.vueSfc = cells.getSfc();
-		this.ir = toPlainIR(cells.ir);
+		this.ir = cells.getPlainIR();
 		const codegen = tsCodegen.get(cells.ir);
 		if (codegen) {
 			tsCodegen.set(this.ir, toPlainCodegen(codegen));
@@ -82,25 +82,13 @@ function createCells(
 		parseSfc(fileName, languageId, getSnapshot(), plugins, last)
 	);
 	const getSfc = () => getParsed()?.result;
-	const ir = useIR(ts, plugins, fileName, getSnapshot, getSfc);
+	const { ir, getPlainIR } = useIR(ts, plugins, fileName, getSnapshot, getSfc);
 	return {
 		setSnapshot: (snapshot: ts.IScriptSnapshot) => getSnapshot(snapshot),
 		getSfc,
 		ir,
+		getPlainIR,
 		getEmbeddedCodes: useEmbeddedCodes(plugins, fileName, ir),
-	};
-}
-
-function toPlainIR(ir: IR): IR {
-	return {
-		content: ir.content,
-		comments: ir.comments,
-		vapor: ir.vapor,
-		template: ir.template && { ...ir.template },
-		script: ir.script && { ...ir.script },
-		scriptSetup: ir.scriptSetup && { ...ir.scriptSetup },
-		styles: [...ir.styles].map(style => ({ ...style })),
-		customBlocks: [...ir.customBlocks].map(block => ({ ...block })),
 	};
 }
 

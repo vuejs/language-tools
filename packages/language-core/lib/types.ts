@@ -159,7 +159,10 @@ export interface VueLanguagePluginReturn {
 		template: string,
 		options: CompilerDOM.CompilerOptions,
 	): CompilerDOM.CodegenResult | undefined;
-	/** @deprecated It is not called any more: `compileSFCTemplate` is, after each edit of the template. */
+	/**
+	 * Gives the result for the text after a change, for which it can change `oldResult`, or nothing for a change that needs
+	 * another `compileSFCTemplate`. It is not asked after the tree of `oldResult` was read outside of the plugins.
+	 */
 	updateSFCTemplate?(
 		oldResult: CompilerDOM.CodegenResult,
 		textChange: { start: number; end: number; newText: string },

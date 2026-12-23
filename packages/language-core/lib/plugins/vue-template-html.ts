@@ -1,6 +1,10 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { compileTemplate } from '../template/compile';
+import { isUpdatable, updateTemplate } from '../template/update';
 import type { VueLanguagePlugin } from '../types';
+
+/** Not those of a template with a suffix: only a parse tells whether it still ends inside of a tag. */
+const updatableResults = new WeakSet<CompilerDOM.CodegenResult>();
 
 const plugin: VueLanguagePlugin = () => {
 	return {
@@ -31,12 +35,17 @@ const plugin: VueLanguagePlugin = () => {
 					warnings.forEach(warning => options.onWarn?.(warning));
 				}
 
-				return {
-					ast,
-					code: '',
-					preamble: '',
-					__addedSuffix: addedSuffix,
-				};
+				const result: CompilerDOM.CodegenResult = { ast, code: '', preamble: '' };
+				if (!addedSuffix && isUpdatable(options)) {
+					updatableResults.add(result);
+				}
+				return result;
+			}
+		},
+
+		updateSFCTemplate(oldResult, change) {
+			if (updatableResults.has(oldResult) && updateTemplate(oldResult.ast, change)) {
+				return oldResult;
 			}
 		},
 	};

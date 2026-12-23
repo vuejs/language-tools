@@ -108,6 +108,9 @@ for (const [name, source] of Object.entries(sources)) {
 			let text = source;
 			let snapshot = createSnapshot(text);
 			let code = generate(snapshot);
+			// Of a version that nobody has read, the next one takes more
+			let unread = generate(snapshot);
+			const unreads = [{ code: unread, expected: read(code), message: `round ${round}` }];
 			const edits: string[] = [];
 			for (let i = 0; i < 6; i++) {
 				const start = random(text.length + 1);
@@ -128,6 +131,11 @@ for (const [name, source] of Object.entries(sources)) {
 				assert.strictEqual(read(old), oldContent, `old code, ${message}`);
 				// a second version of the same one
 				assert.strictEqual(read(generate(snapshot, old)), expected, `second code, ${message}`);
+				unread = generate(snapshot, unread);
+				unreads.push({ code: unread, expected, message });
+			}
+			for (const { code, expected, message } of unreads) {
+				assert.strictEqual(read(code), expected, `unread code, ${message}`);
 			}
 		}
 	});
