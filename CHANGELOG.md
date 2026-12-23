@@ -102,6 +102,8 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** a codegen plugin that throws for a JavaScript file is reported at the start of that file with its message. It was TS18069 without the reason, and after five such files TypeScript no longer read any Vue file (TS18070). TypeScript treats the error as a syntax error: it reports the type errors of the project once the plugin no longer throws.
 - **fix:** `<span v-bind="{ 'data-state': 'open' }">` is no error: an object whose keys match `dataAttributes` is accepted on an element, as `data-state="open"` is. An object that shares no name with the element, such as `{ label: 'Name' }`, still reports.
 - **fix:** the completions of a `.ts` file, and of the script of a component, no longer list `__VLS_helpers` where a value is written.
+- **fix:** a `key` on a `<slot>` with `defineSlots` is no unknown prop of the slot (#6535).
+- **fix:** `const [model, modifiers] = defineModel({ type: … })` gives the prop the type of `model`, not that of the function in `default`, or `any` (#6536).
 
 ### Language server
 

@@ -213,12 +213,27 @@ export function parseScriptSetupRanges(
 				if (node.typeArguments?.length) {
 					// The fourth is what the component writes. The event gives the parent what the `set` option returns, of which
 					// Vue has no type.
-					const typeNode = !(options && mayHaveSetOption(options)) && node.typeArguments[3] || node.typeArguments[0]!;
+					const typeNode = !(options && mayHaveOption(options, 'set')) && node.typeArguments[3]
+						|| node.typeArguments[0]!;
 					emitType = {
 						..._getStartEnd(typeNode),
 						needsParentheses: ts.isFunctionTypeNode(typeNode) || ts.isConstructorTypeNode(typeNode)
 							|| ts.isConditionalTypeNode(typeNode),
 					};
+				}
+
+				// `const [model, modifiers] = defineModel()`; with a `get` option, the ref does not have the type of the prop
+				if (
+					ts.isVariableDeclaration(parent)
+					&& ts.isArrayBindingPattern(parent.name)
+					&& !(options && mayHaveOption(options, 'get'))
+				) {
+					const [model] = parent.name.elements;
+					if (
+						model && ts.isBindingElement(model) && !model.dotDotDotToken && model.name && ts.isIdentifier(model.name)
+					) {
+						localName = _getStartEnd(model.name);
+					}
 				}
 
 				if (options && ts.isObjectLiteralExpression(options)) {
@@ -398,11 +413,11 @@ export function parseScriptSetupRanges(
 		});
 	}
 
-	/** A variable, a spread and a name that is not an identifier may be the `set` option of a model, too. */
-	function mayHaveSetOption(options: ts.Expression) {
+	/** A variable, a spread and a name that is not an identifier may be the `get` or `set` option of a model, too. */
+	function mayHaveOption(options: ts.Expression, option: 'get' | 'set') {
 		return !ts.isObjectLiteralExpression(options)
 			|| options.properties.some(property =>
-				ts.isSpreadAssignment(property) || !ts.isIdentifier(property.name) || _getNodeText(property.name) === 'set'
+				ts.isSpreadAssignment(property) || !ts.isIdentifier(property.name) || _getNodeText(property.name) === option
 			);
 	}
 
