@@ -233,7 +233,7 @@ test('the code generation reads the locals and the members of a template express
 
 test('the code generation reads the block scopes of the template from the template scope', () => {
 	const original = getText(createSourceRoot('blockScopes'));
-	assert.ok(original.includes(`__VLS_Scope & { item: typeof item }`));
+	assert.ok(original.includes(`{ item?: any }, null! as { item: typeof item })`));
 
 	const root = createSourceRoot('changedBlockScopes');
 	const [, forNode] = [...root.analysis.getTemplateScope().blockScopes].find(([owner]) =>
@@ -241,7 +241,7 @@ test('the code generation reads the block scopes of the template from the templa
 	)!;
 	forNode.locals.push('extra');
 
-	assert.ok(getText(root).includes(`__VLS_Scope & { item: typeof item; extra: typeof extra }`));
+	assert.ok(getText(root).includes(`null! as { item: typeof item; extra: typeof extra })`));
 });
 
 test('the expressions of a template take two requests to the parser, and an edit sends only the changed one', () => {

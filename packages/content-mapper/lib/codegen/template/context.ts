@@ -6,6 +6,7 @@ import {
 	type TemplateBlockScope,
 	type TemplateBlockScopeOwner,
 	type TemplateScope,
+	type TemplateScopeMember,
 } from '../../template/templateScope.js';
 import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
@@ -19,7 +20,7 @@ import {
 	type TsCode,
 	type TsPiece,
 } from '../tsCode.js';
-import { asType, endOfLine, isTsLang, newLine, omitMembers } from '../writers/index.js';
+import { endOfLine, generateScopeVar, isTsLang, newLine } from '../writers/index.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
@@ -33,11 +34,12 @@ export class CodeSlot {}
 /** Code of the template as its nodes generate it: code, or a slot for code that is generated later. */
 export type TemplateCode = TsCode | CodeSlot;
 
+/** A member of a block scope, and the features that it maps with. */
+type CompletionMember = [member: TemplateScopeMember, features: VueCodeMarker];
+
 export function createTemplateCodegenContext(
 	scriptLang: string,
 	templateScope: TemplateScope,
-	/** The names that the type of the scope around the block scopes lists, as far as the syntax shows them. */
-	scopeNames: ReadonlySet<string>,
 	template: IRTemplate | undefined,
 ) {
 	function getTemplate() {
@@ -298,19 +300,41 @@ export function createTemplateCodegenContext(
 	 */
 	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
 		const scope = blockScopes.pop()!;
-		const completionMembers = scope.members
-			.map(member => [member, memberFeatures.get(member.block)?.get(member.offset)] as const)
-			.filter(([, features]) => features && features.features & completionFeatures);
-		if (!completionMembers.length) {
-			return { ends: [], starts: [] };
+		// The members around which the expression declares names have a list of their own, without the names that these hide.
+		const lists = new Map<string, CompletionMember[]>();
+		for (const member of scope.members) {
+			const features = memberFeatures.get(member.block)?.get(member.offset);
+			if (features && features.features & completionFeatures) {
+				const key = member.expressionLocals?.join() ?? ``;
+				if (!lists.has(key)) {
+					lists.set(key, []);
+				}
+				lists.get(key)!.push([member, features]);
+			}
 		}
+		const ends: TsCode[] = [];
+		const starts: TsCode[] = [];
+		for (const members of lists.values()) {
+			const list = generateMemberList(scope, members, reachesEnd);
+			ends.push(...list.ends);
+			starts.push(...list.starts);
+		}
+		return { ends, starts };
+	}
+
+	/** `scope` is the innermost block scope no longer, and all `members` have the same expression locals. */
+	function generateMemberList(scope: TemplateBlockScope, members: CompletionMember[], reachesEnd: boolean) {
+		const [[{ expressionLocals = [] }]] = members as [CompletionMember];
+		const nearer = new Set([
+			...[scope, ...blockScopes].flatMap(scope => [...scope.locals, ...scope.declared]),
+			...expressionLocals,
+		]);
 		// Only referenced locals are listed: a type query reads the variable,
 		// which would hide its unused diagnostic. The others hide the names around them all the same.
-		const declared = new Set([scope, ...blockScopes].flatMap(scope => [...scope.locals, ...scope.declared]));
-		let type = omitMembers(`typeof ${names.Scope}`, [...declared].filter(name => scopeNames.has(name)));
-		if (scope.locals.length) {
-			type += ` & { ${scope.locals.map(name => `${name}: typeof ${name}`).join(`; `)} }`;
-		}
+		const listed = scope.locals.filter(name => !expressionLocals.includes(name));
+		const own = listed.length
+			? `{ ${listed.map(name => `${name}: typeof ${name}`).join(`; `)} }`
+			: undefined;
 		// The cursor can be anywhere in an identifier, and an offset in it maps only to the same character: it has a member
 		// of its own name. That is in a JSDoc type, which TypeScript completes in but does not check: the scope may not have
 		// the name, and resolving the type of every member takes time. Its first edge is an access of its own.
@@ -323,12 +347,12 @@ export function createTemplateCodegenContext(
 		// than its name, like `v-my-dir`, has only its end. A missing name is being typed anywhere in the blanks before it,
 		// whose offsets all map to one member: that of the first identifier, so that they add no code, or one of their own.
 		const missing: TsCode[] = [];
-		for (const [{ block, blanks }, features] of completionMembers) {
+		for (const [{ block, blanks }, features] of members) {
 			for (const offset of blanks ?? []) {
-				missing.push(mapped(``, block, offset, features!));
+				missing.push(mapped(``, block, offset, features));
 			}
 		}
-		for (const [{ name, block, offset, sourceName, leading = 0, isShorthand }, features] of completionMembers) {
+		for (const [{ name, block, offset, sourceName, leading = 0, isShorthand }, features] of members) {
 			if (!name) {
 				continue;
 			}
@@ -336,7 +360,7 @@ export function createTemplateCodegenContext(
 				const first = String.fromCodePoint(name.codePointAt(0)!);
 				typed.push(
 					`typeof ${names.scope}.${first}`,
-					mapped(name.slice(first.length), block, offset + first.length, features!),
+					mapped(name.slice(first.length), block, offset + first.length, features),
 					...missing.splice(0),
 					`,`,
 				);
@@ -344,14 +368,14 @@ export function createTemplateCodegenContext(
 			else {
 				ends.push(
 					`${names.scope}.constructor`,
-					mapped(``, block, offset + sourceName.length, features!),
+					mapped(``, block, offset + sourceName.length, features),
 					...missing.splice(0),
 					`,`,
 				);
 			}
 			(isShorthand ? starts : ends).push(
 				`${names.scope}.`,
-				mapped(block.content.slice(offset - leading, offset), block, offset - leading, features!),
+				mapped(block.content.slice(offset - leading, offset), block, offset - leading, features),
 				`constructor,`,
 			);
 		}
@@ -363,7 +387,7 @@ export function createTemplateCodegenContext(
 			typed.length || list.length
 				? [
 					`{${newLine}`,
-					`const ${names.scope} = ${asType(type, scriptLang)}${endOfLine}`,
+					generateScopeVar(names.scope, `typeof ${names.Scope}`, nearer, own, scriptLang),
 					...typed.length ? [`/** @type {[`, ...typed, `]} */${newLine}`] : [],
 					...list.length ? [`[`, ...list, `]`] : [names.scope],
 					endOfLine,

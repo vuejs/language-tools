@@ -1,4 +1,5 @@
 import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import { names } from '../names.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 
 export const newLine = `\n`;
@@ -21,12 +22,23 @@ export function asType(type: string, lang: string): string {
 }
 
 /**
- * `type` without its members `omitted`, for the intersection with a type that declares those names nearer: Vue reads
- * the nearer one, and where the types of the two exclude each other, like `1` and `string`, the intersection would be
- * `never`, which has no members at all.
+ * A variable `name` whose members are the names that TypeScript lists in a scope of the template: the members of
+ * `own`, and those of the type `around` but for the names `nearer`. Vue reads the nearer variable, and an intersection of
+ * the two has no members at all where one is a literal or a boolean and excludes the other. Whether `around` has one of
+ * the names is not known here: it may have the members of a type of another file.
  */
-export function omitMembers(type: string, omitted: readonly string[]): string {
-	return omitted.length ? `Omit<${type}, ${omitted.map(name => `'${name}'`).join(` | `)}>` : type;
+export function generateScopeVar(
+	name: string,
+	around: string,
+	nearer: ReadonlySet<string>,
+	own: string | undefined,
+	lang: string,
+): string {
+	if (!nearer.size) {
+		return `const ${name} = ${asType([around, ...own ? [own] : []].join(` & `), lang)}${endOfLine}`;
+	}
+	const args = [around, `{ ${[...nearer].map(name => `${name}?: any`).join(`; `)} }`, ...own ? [own] : []];
+	return `const ${name} = ${names.scopeOf}(${args.map(arg => asType(arg, lang)).join(`, `)})${endOfLine}`;
 }
 
 /** The intersection of `types`, the codes of each parenthesized. */

@@ -8,12 +8,12 @@ import {
 	asTypeCode,
 	endOfLine,
 	generateLocalTypeAlias,
+	generateScopeVar,
 	generateSfcBlockSection,
 	generateTypedVar,
 	getRefBrandArgument,
 	intersectTypes,
 	newLine,
-	omitMembers,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
 import type { ScriptCodegenOptions } from './index.js';
@@ -361,18 +361,17 @@ function* generateTemplateDirectives(
 
 /** What the block scopes of the template and of the styles list; declared when one of them completes a name. */
 function* generateTemplateScope(
-	{ vueCompilerOptions, templateCodes, slots, scopeBindings, hiddenPropNames, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, templateCodes, slots, scopeBindings, templateBindings, scriptLang }: ScriptCodegenOptions,
 ): Generator<TsCode> {
 	if (!readsName([templateCodes, slots.templateBody], names.Scope)) {
 		return;
 	}
-	yield* generateTypedVar('let', names.Scope, scriptLang, function*() {
-		yield omitMembers(`typeof ${names.ctx}`, [...hiddenPropNames]);
-		yield ` & ${names.Globals}`;
-		if (scopeBindings.size) {
-			yield ` & ${generateExposedType(vueCompilerOptions.lib, scopeBindings)}`;
-		}
-	});
+	const own = [
+		names.Globals,
+		...scopeBindings.size ? [generateExposedType(vueCompilerOptions.lib, scopeBindings)] : [],
+	];
+	// A binding that nothing reads yet is not listed, as a type query reads it, but hides the prop of its name.
+	yield generateScopeVar(names.Scope, `typeof ${names.ctx}`, templateBindings, own.join(` & `), scriptLang);
 }
 
 /** Whether one of `codes` reads the declaration `name` of the generated code. */

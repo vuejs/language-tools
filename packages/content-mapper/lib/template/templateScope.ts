@@ -151,6 +151,8 @@ export interface TemplateScopeMember {
 	leading?: number;
 	/** The name of a shorthand property, at whose start the code before it completes the keys of the object. */
 	isShorthand?: boolean;
+	/** The names that the expression declares around it, which hide those of the block scope. */
+	expressionLocals?: string[];
 }
 
 /** The template, a `v-for`, a slot, an inline handler, or the styles. */
@@ -470,6 +472,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					if (isListed) {
 						scope.memberNames.add(name);
 					}
+					const expressionLocals = getExpressionLocals(i + 1);
 					scope.members.push({
 						name,
 						block,
@@ -478,6 +481,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 						blanks,
 						...leading && { leading },
 						...isShorthand && { isShorthand },
+						...expressionLocals.length && { expressionLocals },
 					});
 				}
 				if (isListed) {
@@ -492,9 +496,15 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		return false;
 	}
 
+	/** The names that the scopes of an expression declare, which are those from `depth` on. */
+	function getExpressionLocals(depth: number) {
+		return [...new Set(scopes.slice(depth).flatMap(scope => [...scope]))];
+	}
+
 	function addExpressionLocals(reference: TemplateReference, depth: number) {
-		if (reference.member && scopes.slice(depth).some(scope => scope.size)) {
-			reference.expressionLocals = [...new Set(scopes.slice(depth).flatMap(scope => [...scope]))];
+		const expressionLocals = getExpressionLocals(depth);
+		if (reference.member && expressionLocals.length) {
+			reference.expressionLocals = expressionLocals;
 		}
 	}
 

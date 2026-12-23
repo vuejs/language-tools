@@ -1003,6 +1003,10 @@ for (
 		['interface Props { open: boolean }\ndefineProps<Props>();', '<p v-for="open in list">{{ open }}{{ | }}</p>'],
 		['defineProps({ open: Boolean });', '<Child v-slot="{ row: open }">{{ open }}{{ | }}</Child>'],
 		["defineProps<{ open: boolean }>();\nconst open = ref('');", '{{ open }}{{ | }}'],
+		// what only the types know
+		['defineProps<Imported>();', '<p v-for="open in list">{{ open }}{{ | }}</p>'],
+		["defineProps<Imported>();\nconst open = ref('');", '{{ open }}{{ | }}'],
+		['defineProps<Imported>();', '<p v-for="open in list"><b @click="(e: number) => { open; | }"></b></p>'],
 		["defineModel<boolean>('open');\nconst open = ref('');", '{{ open }}<p v-for="x in list">{{ x }}{{ | }}</p>'],
 		[
 			"defineProps<{ open: boolean }>();\nconst open = ref('');",
@@ -1013,6 +1017,7 @@ for (
 	test(`the scope of ${template} with ${setup.replaceAll('\n', ' ')}`, async () => {
 		const content = `<script setup lang="ts">
 import { ref } from 'vue';
+import type { Imported } from './importedProps';
 import Child from './slotRow.vue';
 const list = [''];
 void [ref, Child];
@@ -1024,6 +1029,11 @@ ${setup}
 			'vue',
 			`<script setup lang="ts">\ndefineSlots<{ default(props: { row: string }): any }>();\n</script>`,
 		);
+		await prepareDocument(
+			'tsconfigProject/importedProps.ts',
+			'typescript',
+			`export interface Imported { open: boolean }`,
+		);
 		const names = [
 			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
 			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
@@ -1032,8 +1042,49 @@ ${setup}
 	});
 }
 
+// the members of an options component, which only its type knows
+for (
+	const [place, name, type] of [
+		[`<p v-for="open in ['a']">{{ open }}{{ | }}</p>`, 'open', undefined],
+		[`<p v-for="open in ['a']">{{ | }}</p>`, 'open', '"a"'],
+		[`<p v-for="row in ['a']">{{ row }}{{ | }}</p>`, 'row', undefined],
+		[`<p v-for="row in ['a']">{{ | }}</p>`, 'row', '"a"'],
+	] as const
+) {
+	test(`${name} is listed once in ${place} of an options component`, async () => {
+		const content = `<script lang="ts">
+import { defineComponent } from 'vue';
+export default defineComponent({ props: { open: Boolean }, data: () => ({ row: true }) });
+</script>
+<template>${place}</template>`;
+		const typescript = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+		const vue = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		const count = (items: readonly { label: string }[], name: string) =>
+			items.filter(item => item.label === name).length;
+		assert.deepStrictEqual([count(typescript, name), count(vue.items, name)], type ? [0, 1] : [1, 0]);
+		assert.strictEqual(count(typescript, '$attrs'), 1);
+		if (type) {
+			const item = await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, name);
+			assert.strictEqual(item.detail, `(property) ${name}: ${type}`);
+		}
+	});
+}
+
+// TypeScript resolves no member of an `Omit` of a type that depends on a type parameter, like the props with defaults
+test('the props of a generic component show their types where no variable hides one', async () => {
+	const content = `<script setup lang="ts" generic="T extends string">
+withDefaults(defineProps<{ size: T; open?: boolean }>(), { open: true });
+const other = 1;
+</script>
+<template>{{ other }}{{ | }}</template>`;
+	const items = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+	const { typescript } = await getLanguageServer();
+	const { detail } = await typescript('completionItem/resolve', items.find(item => item.label === 'size'));
+	assert.strictEqual(detail, '(property) size: T');
+});
+
 // Vue reads the variable, not the prop of its name; both servers have the name, the Vue server while no code reads it.
-// `type`: what the entry of the Vue server shows; the variable of `size => ` has the name once, from around it
+// `type`: what the entry of the Vue server shows
 for (
 	const [setup, template, type] of [
 		['const { size } = defineProps<{ size: number }>();', '{{ | }}', 'number'],
@@ -1052,15 +1103,19 @@ for (
 		['defineProps<{ size: number }>();', `<p v-for="size in ['a']">{{ | }}</p>`, '"a"'],
 		['defineProps<{ size: number }>();', `<p v-for="size in ['a']"><b v-for="x in 3">{{ x }}{{ | }}</b></p>`, '"a"'],
 		['const size = 1;', `<p v-for="size in ['a']">{{ | }}</p>{{ size }}`, '"a"'],
-		['defineProps<{ size: number }>();', '<p @click="(size: string) => { | }"></p>', undefined],
+		['defineProps<{ size: number }>();', '<p @click="(size: string) => { | }"></p>', 'string'],
+		["defineProps<Imported>();\nconst size = ref('');", '{{ | }}', 'string'],
+		['defineProps<Imported>();', `<p v-for="size in ['a']">{{ | }}</p>`, '"a"'],
+		['defineProps<Imported>();', '<p @click="(size: string) => { | }"></p>', 'string'],
+		['', '<p v-for="size in 3">{{ size }}{{ [1].map((size: string) => | ) }}</p>', 'string'],
 		['defineProps<{ size: number }>();', '{{ | }}', undefined],
 	] as const
 ) {
 	test(`size is listed once in ${template} with ${setup.replaceAll('\n', ' ')}`, async () => {
 		const content = `<script setup lang="ts">
-import { computed, toRefs } from 'vue';
+import { computed, ref, toRefs } from 'vue';
 import type { Imported } from './importedProps';
-void [computed, toRefs];
+void [computed, ref, toRefs];
 ${setup}
 </script>
 <template>${template}</template>`;

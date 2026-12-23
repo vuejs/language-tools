@@ -24,6 +24,12 @@ declare global {
 				: [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];
 			vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];
 			nonNull<T>(value: T): NonNullable<T>;
+			// What a scope of the template lists: its `own` names, and those of the scope `around` it that no `nearer` variable
+			// hides. The first signature is for an `around` that has one of these: a type of optional properties takes only a
+			// type that has one of them. The other gives `around` as it is, as its members show their own types only where it
+			// is no type over it: where they depend on a type parameter, TypeScript resolves none of an `Omit`.
+			scopeOf<A extends N, N, O>(around: A, nearer: N, own?: O): Omit<A, keyof N> & O;
+			scopeOf<A, O>(around: A, nearer: unknown, own?: O): A & O;
 			// The scope of the generated code of a component with `<script>` and `<script setup>`: what the function that
 			// the setup function returns gives. That function takes the component of `<script>`, and the copy of it that
 			// the template reads, as parameters, so that the code of setup is in the scope of no name of the generated code.

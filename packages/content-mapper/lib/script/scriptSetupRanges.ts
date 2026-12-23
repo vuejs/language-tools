@@ -31,7 +31,6 @@ export interface DefineModel {
 }
 
 export interface DefineProps extends CallExpressionRange {
-	node: ts.CallExpression;
 	name?: string;
 	destructured?: Map<string, ts.Expression | undefined>;
 	destructuredRest?: string;
@@ -283,7 +282,6 @@ export function parseScriptSetupRanges(
 			}
 			else if (vueCompilerOptions.macros.defineProps.includes(callText)) {
 				defineProps = {
-					node,
 					...parseCallExpressionAssignment(node, parent),
 					statement: getStatementRange(ts, parents, node, sourceFile),
 				};

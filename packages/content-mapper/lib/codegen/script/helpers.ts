@@ -6,6 +6,7 @@ export const helpers: Record<string, string> = {
 	vFor: "vFor<const T>(source: T): T extends number ? [number, number][] : T extends string ? [string, number][] : T extends readonly any[] ? (T extends readonly (infer U)[] ? [U, number] : never)[] : T extends Iterable<any> ? (T extends Iterable<infer V> ? [V, number] : never)[] : [T[keyof T], keyof T extends string ? keyof T : `${keyof T & (string | number)}`, number][];",
 	vSlot: "vSlot<S, D extends S>(slot: S, decl?: D): D extends (...args: infer P) => any ? P : any[];",
 	nonNull: "nonNull<T>(value: T): NonNullable<T>;",
+	scopeOf: "scopeOf<A extends N, N, O>(around: A, nearer: N, own?: O): Omit<A, keyof N> & O;\nscopeOf<A, O>(around: A, nearer: unknown, own?: O): A & O;",
 	setupScope: "setupScope<R>(setup: () => Promise<() => Promise<R>>): R;\nsetupScope<S, R>(self: S, setup: () => Promise<(self: S) => Promise<R>>): R;\nsetupScope<S, I, R>(self: S, internal: I, setup: () => Promise<(self: S, internal: I) => Promise<R>>): R;",
 	looseToNumber: "looseToNumber<T>(val: T): T extends number | `${number}` ? number : number | T;",
 	asFunctionalDirective: "asFunctionalDirective<T, ObjectDirective>(dir: T, od: ObjectDirective): __VLS_DirectiveHook<T extends ObjectDirective ? NonNullable<T[ & keyof T & ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted') ]> : T extends (...args: any) => any ? T : (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void>;",

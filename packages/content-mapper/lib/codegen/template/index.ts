@@ -54,8 +54,6 @@ export interface TemplateCodegenOptions {
 	// Bindings narrowed at least once anywhere in the template/styles; every
 	// access of these is emitted with `.value`.
 	dotValueBindings: Set<string>;
-	/** The names that the scope around the block scopes lists, as far as the syntax shows them. */
-	scopeNames: Set<string>;
 	inheritAttrs: boolean;
 	/** Whether the component is generic: its template is in its setup function, with its type parameters. */
 	isGeneric: boolean;
@@ -71,12 +69,7 @@ export { generate as generateTemplate };
  * the template goes between them.
  */
 function generate(options: TemplateCodegenOptions) {
-	const ctx = createTemplateCodegenContext(
-		options.scriptLang,
-		options.templateScope,
-		options.scopeNames,
-		options.template,
-	);
+	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, options.template);
 	const templateCodes: TemplateCode[] = [];
 	for (const code of generateWorker(options, ctx)) {
 		if (code instanceof CodeSlot) {

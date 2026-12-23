@@ -68,8 +68,8 @@ export interface ScriptCodegenOptions {
 	dotValueBindings: Set<string>;
 	/** Setup bindings that template and style expressions reference. */
 	scopeBindings: Set<string>;
-	/** The props that a setup binding hides, as far as the syntax shows them. */
-	hiddenPropNames: Set<string>;
+	/** The variables of both script blocks that the template and the styles read by name, before any prop. */
+	templateBindings: Set<string>;
 	/** Makes the edits of the codegen plugins in the rewrites of the script blocks, and gives the slices of their cuts. */
 	rewriteScripts(rewrites: ScriptRewrites): PluginSlices;
 }

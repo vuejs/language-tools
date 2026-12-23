@@ -6,7 +6,6 @@ import { getAssetKeys, getBaseNameWithoutExtension, getFileComponentName, normal
 import { parseVueCompilerOptions } from '../options/commentOptions.js';
 import { CompilerOptionsResolver } from '../options/compilerOptions.js';
 import { isScriptLang, type ScriptLang } from '../script/compileScript.js';
-import { collectPropNames } from '../script/propNames.js';
 import { BindingFlag } from '../script/scriptBindings.js';
 import { parseScriptRanges } from '../script/scriptRanges.js';
 import { parseScriptSetupRanges } from '../script/scriptSetupRanges.js';
@@ -84,16 +83,6 @@ export function createScriptAnalysis(
 	});
 
 	const getSetupBindings = computedSet(() => new Set(getBindingFlags().keys()));
-
-	/** The names of the props that the syntax shows (`collectPropNames`). */
-	const getPropNames = computedSet(() => {
-		const ranges = getScriptSetupRanges();
-		if (!ranges) {
-			return new Set<string>();
-		}
-		const asts = [ir.scriptSetup, ir.script].filter(block => !!block && isScriptLang(block.lang));
-		return collectPropNames(ts, ranges, asts.map(block => block!.ast));
-	});
 
 	const getImportBindings = computedSet(() => {
 		const names = new Set<string>();
@@ -253,21 +242,6 @@ export function createScriptAnalysis(
 		return new Set([...templateNames, ...styleNames].filter(name => bindings.has(name) || consts.has(name)));
 	});
 
-	/** The props that a setup binding hides, as far as the syntax shows them: Vue reads the binding. */
-	const getHiddenPropNames = computedSet(() => {
-		const bindings = getSetupBindings();
-		return new Set([...getPropNames()].filter(name => bindings.has(name)));
-	});
-
-	/**
-	 * The names that the scope around the block scopes lists, as far as the syntax shows them, which a local may hide. A
-	 * setup binding is among them once the template or the styles reference it.
-	 */
-	const getScopeNames = computedSet(() => {
-		const hidden = getHiddenPropNames();
-		return new Set([...getScopeBindings(), ...[...getPropNames()].filter(name => !hidden.has(name))]);
-	});
-
 	/**
 	 * The setup bindings that the template or the styles narrow or query the type of at least once: the code
 	 * generation reads their `.value` at every reference, so that the narrowing applies to the same reference chain.
@@ -410,7 +384,6 @@ export function createScriptAnalysis(
 		isOwnName,
 		getMaybeSelfImports,
 		getSetupBindings,
-		getPropNames,
 		getSetupConsts,
 		getSetupRefs,
 		getIsVapor,
@@ -423,8 +396,6 @@ export function createScriptAnalysis(
 		getOptionDirectives,
 		getTemplateScope,
 		getScopeBindings,
-		getHiddenPropNames,
-		getScopeNames,
 		getDotValueBindings,
 		getInlayHints,
 	};

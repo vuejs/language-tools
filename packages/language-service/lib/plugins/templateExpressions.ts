@@ -128,7 +128,7 @@ export function create(
 					const { length: rest } = /^[\w$]*/.exec(document.getText().slice(offset))![0];
 					const replace = { start: insert.start, end: document.positionAt(offset + rest) };
 					const getTextEdit = (newText: string) => rest ? { insert, replace, newText } : { range: insert, newText };
-					const { getSetupBindings, getSetupConsts, getScopeNames, getTemplateScope } = info.root.scriptAnalysis;
+					const { getSetupBindings, getSetupConsts, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
 					const place = getPlaceAt(getTemplateScope(), block, start, offset - word.length, offset);
 					if (!place) {
 						return;
@@ -184,14 +184,15 @@ export function create(
 						}
 					}
 					const bindings = getSetupBindings();
-					// what TypeScript lists at the place: of the names around a `v-for` or a slot not those that it declares
+					const { expressionLocals = [] } = member ?? {};
+					const allLocals = new Set([...expressionLocals, ...locals]);
+					// what TypeScript lists at the place: of the names around it none that a nearer variable hides
 					const listed = new Set([
-						...[...getScopeNames()].filter(name => !locals.includes(name)),
-						...place.scopeLocals,
+						...[...getScopeBindings()].filter(name => !allLocals.has(name)),
+						...place.scopeLocals.filter(name => !expressionLocals.includes(name)),
 						...keywords,
 						...Object.values(info.root.vueCompilerOptions.macros).flat(),
 					]);
-					const allLocals = new Set([...member?.expressionLocals ?? [], ...locals]);
 					for (const name of new Set([...allLocals, ...bindings])) {
 						if (!listed.has(name)) {
 							items.push({

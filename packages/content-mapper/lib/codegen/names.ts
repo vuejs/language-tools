@@ -97,6 +97,7 @@ const helpers = {
 	looseToNumber: '',
 	nonNull: '',
 	resolveDynamicComponent: '',
+	scopeOf: '',
 	setupScope: '',
 	tryAsConstant: '',
 	unwrap: '',
