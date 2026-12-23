@@ -145,7 +145,7 @@ export function* generateElementProps(
 				propName = propName.slice(1);
 			}
 
-			const shouldSpread = !isDom && (propName === 'style' || propName === 'class');
+			const shouldSpread = !isDom && (propName === 'style' || propName === 'class' || isSlotKey(propName));
 			const shouldCamelizeDomProp = isDom
 				&& staticArg
 				&& staticArg.loc.source !== propName
@@ -214,7 +214,7 @@ export function* generateElementProps(
 				continue;
 			}
 
-			const shouldSpread = prop.name === 'style' || prop.name === 'class';
+			const shouldSpread = prop.name === 'style' || prop.name === 'class' || isSlotKey(prop.name);
 			const shouldCamelize = getShouldCamelize(options, node, prop, prop.name);
 			const features = getPropsCodeFeatures(checkUnknownProps && !isFallthroughAttribute(prop.name));
 
@@ -301,6 +301,12 @@ export function* generateElementProps(
 	// does not declare it, so it is not an unknown prop; a declared one is still checked against its type.
 	function isFallthroughAttribute(name: string) {
 		return isComponent && options.vueCompilerOptions.isHtmlAttribute(name);
+	}
+
+	// Vue takes the `key` of a `<slot>` for the fragment that it renders, so it is not an unknown prop of the slot.
+	// A spread leaves only `key` unreported: a slot that declares it still has its type checked.
+	function isSlotKey(name: string) {
+		return node.tagType === CompilerDOM.ElementTypes.SLOT && name === 'key';
 	}
 }
 
