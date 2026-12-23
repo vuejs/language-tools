@@ -1,6 +1,7 @@
 import type { ComponentPublicInstance, VNode } from 'vue';
 import OptionalPanel from './DefineSlots.vue';
 import InterfacePanel from './InterfaceSlots.vue';
+import OverloadedPanel from './OverloadedPublicSlots.vue';
 import Panel from './RequiredPublicSlots.vue';
 
 declare const panel: InstanceType<typeof Panel>;
@@ -25,3 +26,19 @@ declare const interfacePanel: InstanceType<typeof InterfacePanel>;
 const interfaceInstance: ComponentPublicInstance = interfacePanel;
 void interfaceInstance;
 interfacePanel.$slots.default({ value: 'test' });
+
+declare const overloadedPanel: InstanceType<typeof OverloadedPanel>;
+const overloadedInstance: ComponentPublicInstance = overloadedPanel;
+void overloadedInstance;
+const text: VNode[] = overloadedPanel.$slots.default({ kind: 'text', text: 'sample' });
+const count: VNode[] = overloadedPanel.$slots.default({ kind: 'count', count: 2 });
+void [text, count];
+// @ts-expect-error
+overloadedPanel.$slots.default({ kind: 'bad' });
+// @ts-expect-error
+overloadedPanel.$slots.optional({ kind: 'text', text: 'sample' });
+const optionalText: VNode[] | undefined = overloadedPanel.$slots.optional?.({ kind: 'text', text: 'sample' });
+const optionalCount: VNode[] | undefined = overloadedPanel.$slots.optional?.({ kind: 'count', count: 2 });
+void [optionalText, optionalCount];
+// @ts-expect-error
+overloadedPanel.$slots.optional?.({ kind: 'bad' });

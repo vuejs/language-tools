@@ -350,7 +350,7 @@ declare global {
 			:
 				& {
 					[K in keyof S]: S[K] extends Slot | undefined ? S[K]
-						: S[K] extends ((...args: infer A) => any) | undefined ? (...args: A) => ReturnType<Slot>
+						: S[K] extends ((...args: any) => any) | undefined ? __VLS_PublicSlot<NonNullable<S[K]>, ReturnType<Slot>>
 						: S[K];
 				}
 				& {};
@@ -491,6 +491,9 @@ type __VLS_OverloadUnionInner<T, U = unknown> = U & T extends (...args: infer A)
 type __VLS_OverloadUnion<T> = Exclude<
 	__VLS_OverloadUnionInner<(() => never) & T>,
 	T extends () => never ? never : () => never
+>;
+type __VLS_PublicSlot<F, R> = __VLS_UnionToIntersection<
+	__VLS_OverloadUnion<F> extends infer S ? S extends (...args: infer A) => any ? (...args: A) => R : never : never
 >;
 type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F
 	? F extends (event: infer E, ...args: infer A) => any ? { [K in E & string]: (...args: A) => void }
