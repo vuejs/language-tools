@@ -19,7 +19,7 @@
 		"generate-names": "node scripts/generate-names.js"
 	},
 	"dependencies": {
-		"@volar/language-core": "2.5.0-alpha.2",
+		"@volar/language-core": "2.5.0-alpha.3",
 		"@vue/compiler-dom": "^3.5.0",
 		"@vue/shared": "^3.5.0",
 		"alien-signals": "^3.2.1",
@@ -33,7 +33,7 @@
 		"@types/path-browserify": "^1.0.3",
 		"@types/picomatch": "^4.0.3",
 		"@volar/language-core-2.4": "npm:@volar/language-core@~2.4.36",
-		"@volar/typescript": "2.5.0-alpha.2",
+		"@volar/typescript": "2.5.0-alpha.3",
 		"@volar/typescript-2.4": "npm:@volar/typescript@~2.4.36",
 		"@vue/compiler-sfc": "^3.5.0",
 		"typescript": "latest"
