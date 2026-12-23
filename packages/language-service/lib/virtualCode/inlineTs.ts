@@ -65,16 +65,10 @@ function parse(ts: TypeScript, ir: IR) {
 				if (isShorthand) {
 					continue;
 				}
-				if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
-					addFormatCodes(
-						prop.arg.loc.source,
-						prop.arg.loc.start.offset,
-						formatBrackets.normal,
-					);
-				}
 				if (
 					prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 					&& prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY // style='z-index: 2' will compile to {'z-index':'2'}
+					&& isQuoted(prop.exp)
 				) {
 					if (prop.name === 'on' && prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 						const ast = getTypeScriptAST(ts, template, prop.exp.content);
@@ -137,7 +131,7 @@ function parse(ts: TypeScript, ir: IR) {
 		}
 		else if (node.type === CompilerDOM.NodeTypes.IF) {
 			for (const branch of node.branches) {
-				if (branch.condition?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
+				if (branch.condition?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && isQuoted(branch.condition)) {
 					addFormatCodes(
 						branch.condition.content,
 						branch.condition.loc.start.offset,
@@ -198,6 +192,12 @@ function parse(ts: TypeScript, ir: IR) {
 					],
 			);
 		}
+	}
+
+	// A blank ends a value without quotes, and the argument of a directive: a formatter would put one into them.
+	function isQuoted({ loc }: CompilerDOM.SimpleExpressionNode) {
+		const before = template.content[loc.start.offset - 1];
+		return before === '"' || before === "'";
 	}
 
 	function addFormatCodes(code: string, offset: number, wrapper: [string, string]) {
