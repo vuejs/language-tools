@@ -859,6 +859,52 @@ defineProps<{ size: number }>();
 	});
 }
 
+// a style reads the template scope too, whether or not the template has an expression
+for (const template of ['<template>{{ size }}</template>\n', '<template><div /></template>\n', '']) {
+	for (
+		const place of [
+			'v-bind(|)',
+			'v-bind( | )',
+			`v-bind('|')`,
+			'v-bind(c|)',
+			'v-bind(count + |)',
+			'v-bind("count + c|")',
+		]
+	) {
+		test(`names of a new expression in ${place} of a style with the template ${JSON.stringify(template)}`, async () => {
+			const content = `<script setup lang="ts">
+import { ref } from 'vue';
+const count = ref(1);
+const counter = ref(2);
+defineProps<{ size: number }>();
+</script>
+${template}<style>
+.a { color: ${place}; }
+</style>`;
+			const names = [
+				...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+				...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+			].map(item => item.label);
+			const expected = ['count', 'counter', 'size', '$attrs', 'Math'];
+			assert.deepStrictEqual(expected.map(name => names.filter(other => other === name).length), expected.map(() => 1));
+			assert.ok(!names.includes('window'));
+		});
+	}
+}
+
+test('A style completes CSS outside the expression of a v-bind() only', async () => {
+	const complete = async (declaration: string) =>
+		(await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">\nconst count = 1;\n</script>\n<style>\n.a { ${declaration} }\n</style>`,
+		)).items.map(item => item.label).filter(label => ['count', 'inherit', 'red'].includes(label)).sort();
+	assert.deepStrictEqual(await complete('color: |;'), ['inherit', 'red']);
+	assert.deepStrictEqual(await complete('color: v-bind(count) |;'), ['inherit', 'red']);
+	assert.deepStrictEqual(await complete('--color: v-bind(|)'), ['count']);
+	assert.deepStrictEqual(await complete('color: v-bind(count.|)'), []);
+});
+
 for (const place of ['{{ count as | }}', '{{ count.| }}']) {
 	test(`no names of the template scope in ${place}`, async () => {
 		const names = (await requestCompletionListToTsServer(

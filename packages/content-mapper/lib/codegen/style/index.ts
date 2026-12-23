@@ -112,7 +112,7 @@ function generateStyle(options: StyleCodegenOptions) {
 	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, undefined);
 	ctx.enterBlockScope(options.styles);
 	const blockCodes: TsCode[] = [
-		...generateStyleScopedClasses(options, ctx),
+		...generateStyleScopedClasses(options),
 		...generateCssVars(options, ctx),
 		...ctx.syntaxReports,
 	];

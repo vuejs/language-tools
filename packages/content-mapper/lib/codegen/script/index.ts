@@ -47,9 +47,7 @@ export interface ScriptCodegenOptions {
 	selfMark: string;
 	/** Whether the link of the component has its mark: a component is among what its attributes fall through to. */
 	markLink: boolean;
-	/** The names of the types that the code of the template declares. */
 	hasSelfMark: boolean;
-	templateGeneratedTypes: ReadonlySet<string>;
 	/** The code of the template, in its scope. */
 	templateCodes: readonly TsCode[];
 	/** Type queries that link template reads of shadowed bindings back to the setup bindings. */

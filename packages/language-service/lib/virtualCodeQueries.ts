@@ -1,10 +1,10 @@
 import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, type IR, type IRTemplate } from '@vue/content-mapper';
+import { forEachElementNode, type IR, type IRStyle, type IRTemplate } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
 import { URI } from 'vscode-uri';
 import type { TextEdit } from './requests.js';
-import type { VueVirtualCode } from './virtualCode/index.js';
+import { embeddedCodeIds, type VueVirtualCode } from './virtualCode/index.js';
 
 /**
  * Places the TypeScript import edits for an SFC whose script has no content: the position TypeScript
@@ -65,6 +65,21 @@ export function resolveEmbeddedCode(
 		code,
 		root: sourceScript.generated.root as VueVirtualCode,
 	};
+}
+
+/** The block whose expressions read the template scope that is the embedded code `id`: the template, or a style. */
+export function getExpressionBlock(ir: IR, id: string) {
+	return id === embeddedCodeIds.template ? ir.template : getStyle(ir, id);
+}
+
+/** The style that is the embedded code `id`. */
+export function getStyle(ir: IR, id: string) {
+	return ir.styles.find((_style, i) => id === embeddedCodeIds.stylePrefix + i);
+}
+
+/** The `v-bind()` of `style` whose expression holds `offset` of its content. */
+export function getStyleBindingAt(style: IRStyle, offset: number) {
+	return style.bindings.find(({ offset: start, text }) => start <= offset && offset <= start + text.length);
 }
 
 /** The component element whose tag name, in its start or end tag, `offset` in the template content touches, and the range of that name. */

@@ -2,7 +2,7 @@ import { navigationFeatures } from '../../mappings/features.js';
 import { codeToString } from '../../types.js';
 import { names } from '../names.js';
 import { isSlice } from '../plugin.js';
-import type { TsCode, TsPiece } from '../tsCode.js';
+import type { TsCode } from '../tsCode.js';
 import {
 	asType,
 	asTypeCode,
@@ -177,12 +177,9 @@ function* generateElementsType(options: ScriptCodegenOptions): Generator<TsCode>
 	const [elements] = slots.elements;
 	// the DOM map only when they read it, so that the generated code declares nothing that no code reads; the code of a
 	// plugin is placed in any case, as the code of each slot is
-	const typeCodes = [...slots.templateTypes.map(({ code }) => code), ...slots.templateDollars];
 	if (
 		!elements
-		&& !typeCodes.some(code =>
-			codeToString(code.filter((code): code is TsPiece => !isSlice(code))).includes(names.Elements)
-		)
+		&& !readsName([...slots.templateTypes.map(({ code }) => code), ...slots.templateDollars], names.Elements)
 	) {
 		return;
 	}
@@ -361,10 +358,11 @@ function* generateTemplateDirectives(
 	});
 }
 
+/** What the block scopes of the template and of the styles list; declared when one of them completes a name. */
 function* generateTemplateScope(
-	{ vueCompilerOptions, templateGeneratedTypes, scopeBindings, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, templateCodes, slots, scopeBindings, scriptLang }: ScriptCodegenOptions,
 ): Generator<TsCode> {
-	if (!templateGeneratedTypes.has(names.Scope)) {
+	if (!readsName([templateCodes, slots.templateBody], names.Scope)) {
 		return;
 	}
 	yield* generateTypedVar('let', names.Scope, scriptLang, function*() {
@@ -373,6 +371,11 @@ function* generateTemplateScope(
 			yield ` & ${generateExposedType(vueCompilerOptions.lib, scopeBindings)}`;
 		}
 	});
+}
+
+/** Whether one of `codes` reads the declaration `name` of the generated code. */
+function readsName(codes: readonly (readonly TsCode[])[], name: string) {
+	return codes.some(code => code.some(code => !isSlice(code) && codeToString([code]).includes(name)));
 }
 
 function generateExposedType(lib: string, bindings: Set<string>): string {

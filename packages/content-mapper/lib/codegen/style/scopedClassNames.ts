@@ -1,5 +1,4 @@
 import { names } from '../names.js';
-import type { TemplateCodegenContext } from '../template/context.js';
 import type { TsCode } from '../tsCode.js';
 import { endOfLine, generateTypedVar } from '../writers/index.js';
 import { generateClassProperty } from './common.js';
@@ -8,7 +7,6 @@ import { generateStyleScopedClassReference } from './scopedClassReferences.js';
 
 export function* generateStyleScopedClasses(
 	{ vueCompilerOptions, styles, scriptLang }: StyleCodegenOptions,
-	ctx: TemplateCodegenContext,
 ): Generator<TsCode> {
 	const { resolveStyleClassNames } = vueCompilerOptions;
 	if (!resolveStyleClassNames) {
@@ -18,7 +16,6 @@ export function* generateStyleScopedClasses(
 	if (!scopedStyles.length) {
 		return;
 	}
-	ctx.generatedTypes.add(names.StyleScopedClasses);
 
 	const visited = new Set<string>();
 	const deferredGenerates: Generator<TsCode>[] = [];

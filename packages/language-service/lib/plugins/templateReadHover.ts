@@ -1,6 +1,5 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
-import { embeddedCodeIds } from '../virtualCode/index.js';
-import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { getExpressionBlock, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 /**
  * Shows the value that a name of the template, or of a `v-bind()` in a style, reads: a ref unwrapped, or a binding narrowed
@@ -18,9 +17,7 @@ export function create(
 			return {
 				async provideHover(document, position) {
 					const info = resolveEmbeddedCode(context, document.uri);
-					const block = info?.code.id === embeddedCodeIds.template
-						? info.root.ir.template
-						: info?.root.ir.styles.find((_style, i) => info.code.id === embeddedCodeIds.stylePrefix + i);
+					const block = info && getExpressionBlock(info.root.ir, info.code.id);
 					const value = info && block
 						&& await getReadValue(info.root.fileName, block.offset + document.offsetAt(position));
 					if (!value) {

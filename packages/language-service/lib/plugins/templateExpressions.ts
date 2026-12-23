@@ -9,7 +9,7 @@ import type * as CompilerDOM from '@vue/compiler-dom';
 import {
 	collectBindingNames,
 	forEachInterpolationNode,
-	type IRTemplate,
+	type IRBlock,
 	parseVForNode,
 	type TemplateScope,
 	type ts,
@@ -17,8 +17,7 @@ import {
 } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests.js';
-import { embeddedCodeIds } from '../virtualCode/index.js';
-import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { getExpressionBlock, getStyleBindingAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 import { getWordsStartingWith } from '../wordMatch.js';
 
 const identifierRE = /^[A-Za-z_$][\w$]*$/;
@@ -73,10 +72,11 @@ interface AutoImportData {
 }
 
 /**
- * Completes, at the start of an identifier in template expressions, the JavaScript keywords, the setup bindings and
- * template locals in scope, and the not yet imported value exports of the project. The TypeScript completion of
- * template expressions lists only the template scope, which names a binding or local once the template uses it, and
- * where a shorthand property is being typed, only the template scope: there the keys of the object come from here.
+ * Completes, at the start of an identifier in the expressions of the template and of `v-bind()` in the styles, the
+ * JavaScript keywords, the setup bindings and template locals in scope, and the not yet imported value exports of the
+ * project. The TypeScript completion of these expressions lists only the template scope, which names a binding or local
+ * once one of them uses it, and where a shorthand property is being typed, only the template scope: there the keys of
+ * the object come from here.
  */
 export function create(
 	{ getAutoImportValues, getComponentImportEdits, getExpectedValues, getObjectLiteralKeys }:
@@ -95,14 +95,15 @@ export function create(
 			return {
 				async provideCompletionItems(document, position) {
 					const info = resolveEmbeddedCode(context, document.uri);
-					const template = info?.root.ir.template;
-					if (info?.code.id !== embeddedCodeIds.template || !template?.ast) {
+					const block = info && getExpressionBlock(info.root.ir, info.code.id);
+					if (!block) {
 						return;
 					}
-					const { ast } = template;
 					const offset = document.offsetAt(position);
 					const locals: string[] = [];
-					const start = getExpressionStartAt(info.root.ts, ast, offset, locals);
+					const start = 'bindings' in block
+						? getStyleBindingAt(block, offset)?.offset
+						: block.ast && getExpressionStartAt(info.root.ts, block.ast, offset, locals);
 					if (start === undefined) {
 						return;
 					}
@@ -123,12 +124,12 @@ export function create(
 					// TypeScript answers a name that a member of the template scope reads from the member, which lists the template
 					// scope: not the names that the expression declares around it, nor, at a shorthand property, the keys of the
 					// object; a keyword is no shorthand property.
-					const member = getMemberAt(getTemplateScope(), template, offset - word.length);
+					const member = getMemberAt(getTemplateScope(), block, offset - word.length);
 					const attributeQuote = /(['"])\s*$/.exec(document.getText().slice(0, start))?.[1];
 					const quote = attributeQuote === "'" ? '"' : "'";
 					const enums = new Set<string>();
 					if (member?.isShorthand) {
-						const keys = await getObjectLiteralKeys(fileName, template.offset + offset - word.length) ?? [];
+						const keys = await getObjectLiteralKeys(fileName, block.offset + offset - word.length) ?? [];
 						for (const { name, optional } of keys) {
 							items.push({
 								label: optional ? `${name}?` : name,
@@ -152,7 +153,7 @@ export function create(
 						}
 					}
 					if (member?.isMissingValue && !word) {
-						for (const { kind, text } of await getExpectedValues(fileName, template.offset + member.start) ?? []) {
+						for (const { kind, text } of await getExpectedValues(fileName, block.offset + member.start) ?? []) {
 							if (kind === 'enum') {
 								enums.add(text);
 								continue;
@@ -258,13 +259,13 @@ function toStringLiteral(text: string, quote: string, attributeQuote: string | u
 }
 
 /**
- * The reference whose name a member of the template scope reads and that takes `offset` of the template: at the start
- * of its name and in the blanks before it that are its place, or in the blanks before a missing name. It is the same
- * in each block scope that has the expression. Its `start` is its offset in the template.
+ * The reference whose name a member of the template scope reads and that takes `offset` of the block: at the start of
+ * its name and in the blanks before it that are its place, or in the blanks before a missing name. It is the same in
+ * each block scope that has the expression. Its `start` is its offset in the block.
  */
-function getMemberAt(templateScope: TemplateScope, template: IRTemplate, offset: number) {
+function getMemberAt(templateScope: TemplateScope, block: IRBlock, offset: number) {
 	for (const { expressions } of templateScope.blockScopes.values()) {
-		for (const [start, { code, references }] of expressions.get(template) ?? []) {
+		for (const [start, { code, references }] of expressions.get(block) ?? []) {
 			if (offset >= start && offset <= start + code.length) {
 				const reference = references.find(reference =>
 					reference.member

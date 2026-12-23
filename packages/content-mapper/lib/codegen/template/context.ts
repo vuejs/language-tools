@@ -302,7 +302,6 @@ export function createTemplateCodegenContext(
 		if (!completionMembers.length) {
 			return { ends: [], starts: [] };
 		}
-		generatedTypes.add(names.Scope);
 		// Only referenced locals are listed: a type query reads the variable,
 		// which would hide its unused diagnostic.
 		let type = `typeof ${names.Scope}`;
@@ -478,7 +477,6 @@ export function createTemplateCodegenContext(
 	const components: (() => string)[] = [];
 	// the `$` variable is the template's, which the code of the styles does not see
 	const dollarVars: ReadonlySet<string> = template ? templateScope.dollarVars : new Set();
-	const generatedTypes = new Set<string>();
 	let readsSelfMark = false;
 	const inheritedAttrTypes = new Set<string>();
 	const fallthroughTargets = new Map<
@@ -520,7 +518,6 @@ export function createTemplateCodegenContext(
 		generateHoistVariables,
 		components,
 		dollarVars,
-		generatedTypes,
 		readSelfMark: () => {
 			readsSelfMark = true;
 		},

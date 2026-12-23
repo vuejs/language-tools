@@ -338,7 +338,6 @@ function useCodegen(
 			markLink: [...getTemplateVars()?.fallthroughTargets.values() ?? []].some(({ component }) => component),
 			// the template may render the component itself, and tells it by the mark
 			hasSelfMark: getGeneratedTemplate()?.readsSelfMark ?? false,
-			templateGeneratedTypes: getGeneratedTemplate()?.generatedTypes ?? new Set(),
 			templateCodes: getGeneratedTemplate()?.codes ?? [],
 			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],
 			templateScopeEnd: getGeneratedTemplate()?.scopeEnd ?? [],

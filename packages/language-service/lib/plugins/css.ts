@@ -1,8 +1,7 @@
 import type { LanguageServicePlugin, LanguageServicePluginInstance, TextDocument } from '@volar/language-service';
 import { create as baseCreate, type Provide } from 'volar-service-css';
 import type * as css from 'vscode-css-languageservice';
-import { embeddedCodeIds } from '../virtualCode/index.js';
-import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { getStyle, getStyleBindingAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(
 	{ isRenamedByTypeScript }: import('../requests.js').Requests,
@@ -31,6 +30,15 @@ export function create(
 						);
 					}
 					return diagnostics;
+				},
+				/** The expression of a `v-bind()` completes as those of the template. */
+				async provideCompletionItems(document, position, ...rest) {
+					const info = resolveEmbeddedCode(context, document.uri);
+					const style = info && getStyle(info.root.ir, info.code.id);
+					if (style && getStyleBindingAt(style, document.offsetAt(position))) {
+						return;
+					}
+					return baseServiceInstance.provideCompletionItems?.(document, position, ...rest);
 				},
 				/** TypeScript navigates the class names and `v-bind()` expressions it checks. */
 				async provideReferences(document, position) {
@@ -78,10 +86,7 @@ export function create(
 				position: css.Position,
 			) {
 				const info = resolveEmbeddedCode(context, document.uri);
-				if (!info?.code.id.startsWith(embeddedCodeIds.stylePrefix)) {
-					return false;
-				}
-				const block = info.root.ir.styles.find(style => style.name === info.code.id);
+				const block = info && getStyle(info.root.ir, info.code.id);
 				if (!block) {
 					return false;
 				}
