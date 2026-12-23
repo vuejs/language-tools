@@ -11,10 +11,12 @@ import {
 	forEachInterpolationNode,
 	type IRBlock,
 	parseVForNode,
+	type TemplateReference,
 	type TemplateScope,
 	type ts,
 	type TypeScript,
 } from '@vue/content-mapper';
+import { DecodedOffsets } from '@vue/content-mapper/lib/template/characterReferences.js';
 import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests.js';
 import { getExpressionBlock, getStyleBindingAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
@@ -119,12 +121,16 @@ export function create(
 					const replace = { start: insert.start, end: document.positionAt(offset + rest) };
 					const getTextEdit = (newText: string) => rest ? { insert, replace, newText } : { range: insert, newText };
 					const { getSetupBindings, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
+					const place = getPlaceAt(getTemplateScope(), block, start, offset - word.length, offset);
+					if (!place) {
+						return;
+					}
 					const { fileName } = info.root;
 					const items: CompletionItem[] = [];
 					// TypeScript answers a name that a member of the template scope reads from the member, which lists the template
 					// scope: not the names that the expression declares around it, nor, at a shorthand property, the keys of the
 					// object; a keyword is no shorthand property.
-					const member = getMemberAt(getTemplateScope(), block, offset - word.length);
+					const { member } = place;
 					const attributeQuote = /(['"])\s*$/.exec(document.getText().slice(0, start))?.[1];
 					const quote = attributeQuote === "'" ? '"' : "'";
 					const enums = new Set<string>();
@@ -153,7 +159,8 @@ export function create(
 						}
 					}
 					if (member?.isMissingValue && !word) {
-						for (const { kind, text } of await getExpectedValues(fileName, block.offset + member.start) ?? []) {
+						const values = await getExpectedValues(fileName, block.offset + place.toSource(member.offset));
+						for (const { kind, text } of values ?? []) {
 							if (kind === 'enum') {
 								enums.add(text);
 								continue;
@@ -259,23 +266,40 @@ function toStringLiteral(text: string, quote: string, attributeQuote: string | u
 }
 
 /**
- * The reference whose name a member of the template scope reads and that takes `offset` of the block: at the start of
- * its name and in the blanks before it that are its place, or in the blanks before a missing name. It is the same in
- * each block scope that has the expression. Its `start` is its offset in the block.
+ * The place of the word from `wordStart` to `offset` in the expression at `start` of the block, if the names of the
+ * template scope belong there: where a member of the scope takes it (`member`), at the start of its name and in the
+ * blanks before it that are its place, or in the blanks before a missing name; at the end of a keyword that a missing
+ * name follows; and in the rest of code that does not parse, which TypeScript does not have. TypeScript answers any other
+ * place from the code alone: a type, the key of an object, the name of a declaration, the end of an expression.
  */
-function getMemberAt(templateScope: TemplateScope, block: IRBlock, offset: number) {
+function getPlaceAt(
+	templateScope: TemplateScope,
+	block: IRBlock,
+	start: number,
+	wordStart: number,
+	offset: number,
+): { member?: TemplateReference; toSource(offset: number): number } | undefined {
+	// an expression is the same in each block scope that has it
 	for (const { expressions } of templateScope.blockScopes.values()) {
-		for (const [start, { code, references }] of expressions.get(block) ?? []) {
-			if (offset >= start && offset <= start + code.length) {
-				const reference = references.find(reference =>
-					reference.member
-					&& start + reference.offset - (reference.leading ?? 0) <= offset
-					&& offset <= start + reference.end
-				);
-				if (reference) {
-					return { ...reference, start: start + reference.offset };
-				}
+		for (const [codeStart, { code, references, repair }] of expressions.get(block) ?? []) {
+			if (codeStart < start || codeStart > wordStart) {
+				continue;
 			}
+			const offsets = new DecodedOffsets(block, codeStart, code);
+			if (offset > offsets.toSource(code.length)) {
+				continue;
+			}
+			const nameStart = offsets.toCode(wordStart);
+			const getMember = (offset: number) =>
+				references.find(({ member, offset: start, leading = 0, end }) =>
+					member && start - leading <= offset && offset <= end
+				);
+			const member = getMember(nameStart);
+			const isUnwritten = repair && repair.end < code.length && repair.end <= nameStart;
+			if (member || isUnwritten || getMember(offsets.toCode(offset))) {
+				return { member, toSource: offset => offsets.toSource(offset) };
+			}
+			return;
 		}
 	}
 }

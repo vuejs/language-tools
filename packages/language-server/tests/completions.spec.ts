@@ -905,15 +905,86 @@ test('A style completes CSS outside the expression of a v-bind() only', async ()
 	assert.deepStrictEqual(await complete('color: v-bind(count.|)'), []);
 });
 
-for (const place of ['{{ count as | }}', '{{ count.| }}']) {
+// the places of a type, of a member, of a key of an object with a known type, and of a name that the code declares
+for (
+	const place of [
+		'{{ count as | }}',
+		'{{ count as co| }}',
+		'{{ ((x: |) => x)(count) }}',
+		'<p :title="count satisfies |"></p>',
+		'<p v-for="x in count as |"></p>',
+		'<p @click="let x: |"></p>',
+		'{{ count.| }}',
+		'<Foo v-bind="{ | }" />',
+		'<Foo v-bind="{ |size: count }" />',
+		'<p :style="{ | }"></p>',
+		'<p @click="const co| = count"></p>',
+		'{{ ((co|) => count)(1) }}',
+		'{{ (function co|() {})() }}',
+	]
+) {
 	test(`no names of the template scope in ${place}`, async () => {
-		const names = (await requestCompletionListToTsServer(
-			'tsconfigProject/fixture.vue',
-			'vue',
-			`<script setup lang="ts">\nconst count = 1;\n</script>\n<template>${place}</template>`,
-		)).map(item => item.label);
-		assert.ok(names.length);
-		assert.deepStrictEqual(names.filter(name => ['$attrs', 'count'].includes(name)), []);
+		const content = `<script setup lang="ts">
+const count = 1;
+const counter = 2;
+function Foo(props: { size: number }) {}
+</script>
+<template>${place}</template>`;
+		const typescript = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+			.map(item => item.label);
+		const vue = (await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items
+			.map(item => item.label);
+		assert.deepStrictEqual(
+			[...typescript, ...vue].filter(name => ['$attrs', 'count', 'counter'].includes(name)),
+			[],
+		);
+		assert.deepStrictEqual(vue.filter(name => typescript.includes(name)), []);
+	});
+}
+
+// TypeScript lists what the code around sees: at the key of an object without a known type and at the end of a value,
+// where a script lists its variables too, and at a keyword that is a value
+for (const place of ['<p :class="{ | }"></p>', '{{ count | }}', '{{ this| }}', '<p @click="true|"></p>']) {
+	test(`names of a place that is not of a name in ${place}`, async () => {
+		const content = `<script setup lang="ts">
+const count = 1;
+const counter = 2;
+</script>
+<template>${place}</template>`;
+		const names = [
+			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+		].map(item => item.label);
+		const expected = ['count', 'counter', 'typeof'];
+		assert.deepStrictEqual(expected.map(name => names.filter(other => other === name).length), expected.map(() => 1));
+	});
+}
+
+// a character reference is one character of the code and more of the attribute; a keyword may be the start of a name;
+// what follows a value is not in the code that TypeScript has
+for (
+	const [place, expected] of [
+		['<p :title="count &amp;&amp; c|"></p>', ['count', 'counter']],
+		['<p :title="lit(&quot;x&quot;, |)"></p>', [`'y'`, 'count', 'counter']],
+		['{{ new| }}', ['count', 'counter', 'newest']],
+		['<p @click="do|"></p>', ['count', 'counter', 'double']],
+		['{{ count inst| }}', ['instanceof']],
+	] as const
+) {
+	test(`names in ${place}`, async () => {
+		const content = `<script setup lang="ts">
+const count = 1;
+const counter = 2;
+const newest = 3;
+const double = 4;
+function lit(a: 'x', b: 'y') {}
+</script>
+<template>${place}</template>`;
+		const names = [
+			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+		].map(item => item.label);
+		assert.deepStrictEqual(expected.map(name => names.filter(other => other === name).length), expected.map(() => 1));
 	});
 }
 
