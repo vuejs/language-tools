@@ -13,6 +13,7 @@ import {
 	getRefBrandArgument,
 	intersectTypes,
 	newLine,
+	omitMembers,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
 import type { ScriptCodegenOptions } from './index.js';
@@ -360,13 +361,14 @@ function* generateTemplateDirectives(
 
 /** What the block scopes of the template and of the styles list; declared when one of them completes a name. */
 function* generateTemplateScope(
-	{ vueCompilerOptions, templateCodes, slots, scopeBindings, scriptLang }: ScriptCodegenOptions,
+	{ vueCompilerOptions, templateCodes, slots, scopeBindings, propNames, scriptLang }: ScriptCodegenOptions,
 ): Generator<TsCode> {
 	if (!readsName([templateCodes, slots.templateBody], names.Scope)) {
 		return;
 	}
 	yield* generateTypedVar('let', names.Scope, scriptLang, function*() {
-		yield `typeof ${names.ctx} & ${names.Globals}`;
+		yield omitMembers(`typeof ${names.ctx}`, [...scopeBindings].filter(name => propNames.has(name)));
+		yield ` & ${names.Globals}`;
 		if (scopeBindings.size) {
 			yield ` & ${generateExposedType(vueCompilerOptions.lib, scopeBindings)}`;
 		}

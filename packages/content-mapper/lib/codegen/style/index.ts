@@ -26,6 +26,7 @@ export interface StyleCodegenOptions {
 	setupConsts: Set<string>;
 	setupBindings: Set<string>;
 	dotValueBindings: Set<string>;
+	scopeNames: Set<string>;
 	templateScope: TemplateScope;
 }
 
@@ -53,6 +54,7 @@ export function createStylePlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			setupConsts: analysis.getSetupConsts(),
 			setupBindings: analysis.getSetupBindings(),
 			dotValueBindings: analysis.getDotValueBindings(),
+			scopeNames: analysis.getScopeNames(),
 			templateScope: analysis.getTemplateScope(),
 		});
 	});
@@ -109,7 +111,12 @@ export function createStylePlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 }
 
 function generateStyle(options: StyleCodegenOptions) {
-	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, undefined);
+	const ctx = createTemplateCodegenContext(
+		options.scriptLang,
+		options.templateScope,
+		options.scopeNames,
+		undefined,
+	);
 	ctx.enterBlockScope(options.styles);
 	const blockCodes: TsCode[] = [
 		...generateStyleScopedClasses(options),

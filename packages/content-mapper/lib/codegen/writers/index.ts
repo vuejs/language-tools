@@ -20,6 +20,15 @@ export function asType(type: string, lang: string): string {
 	return isTsLang(lang) ? `${tsEmptyValue} as ${type}` : `/** @type {${type}} */ (${jsEmptyValue})`;
 }
 
+/**
+ * `type` without its members `omitted`, for the intersection with a type that declares those names nearer: Vue reads
+ * the nearer one, and where the types of the two exclude each other, like `1` and `string`, the intersection would be
+ * `never`, which has no members at all.
+ */
+export function omitMembers(type: string, omitted: readonly string[]): string {
+	return omitted.length ? `Omit<${type}, ${omitted.map(name => `'${name}'`).join(` | `)}>` : type;
+}
+
 /** The intersection of `types`, the codes of each parenthesized. */
 export function intersectTypes(types: readonly (string | readonly TsCode[])[]): TsCode[] {
 	return types.flatMap((type, index) => [

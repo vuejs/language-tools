@@ -993,6 +993,45 @@ ul
 	});
 }
 
+// a variable hides the one of its name around it, and has nothing of its type: an intersection of the two has no members
+// where one is a literal or a boolean and excludes the other, and TypeScript then lists nothing at all
+for (
+	const [setup, template] of [
+		['const open = 1;', '{{ open }}<p v-for="open in list">{{ | }}</p>'],
+		['const open = 1;', '{{ open }}<p v-for="open in list"><b v-for="x in list">{{ x }}{{ | }}</b></p>'],
+		['defineProps<{ open: boolean }>();', '<p v-for="open in list">{{ open }}{{ | }}</p>'],
+		['interface Props { open: boolean }\ndefineProps<Props>();', '<p v-for="open in list">{{ open }}{{ | }}</p>'],
+		['defineProps({ open: Boolean });', '<Child v-slot="{ row: open }">{{ open }}{{ | }}</Child>'],
+		["defineProps<{ open: boolean }>();\nconst open = ref('');", '{{ open }}{{ | }}'],
+		["defineModel<boolean>('open');\nconst open = ref('');", '{{ open }}<p v-for="x in list">{{ x }}{{ | }}</p>'],
+		[
+			"defineProps<{ open: boolean }>();\nconst open = ref('');",
+			'<p></p></template><style>p { color: v-bind(open); width: v-bind(|) }</style><template lang="html">',
+		],
+	] as const
+) {
+	test(`the scope of ${template} with ${setup.replaceAll('\n', ' ')}`, async () => {
+		const content = `<script setup lang="ts">
+import { ref } from 'vue';
+import Child from './slotRow.vue';
+const list = [''];
+void [ref, Child];
+${setup}
+</script>
+<template>${template}</template>`;
+		await prepareDocument(
+			'tsconfigProject/slotRow.vue',
+			'vue',
+			`<script setup lang="ts">\ndefineSlots<{ default(props: { row: string }): any }>();\n</script>`,
+		);
+		const names = [
+			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+		].map(item => item.label);
+		assert.deepStrictEqual(names.filter(name => ['open', '$attrs'].includes(name)).sort(), ['$attrs', 'open']);
+	});
+}
+
 // what TypeScript shows of a name that the template reads already, with the documentation of the variable
 for (
 	const [place, expected] of [

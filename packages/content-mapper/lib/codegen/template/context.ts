@@ -19,7 +19,7 @@ import {
 	type TsCode,
 	type TsPiece,
 } from '../tsCode.js';
-import { asType, endOfLine, isTsLang, newLine } from '../writers/index.js';
+import { asType, endOfLine, isTsLang, newLine, omitMembers } from '../writers/index.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
@@ -36,6 +36,8 @@ export type TemplateCode = TsCode | CodeSlot;
 export function createTemplateCodegenContext(
 	scriptLang: string,
 	templateScope: TemplateScope,
+	/** The names that the type of the scope around the block scopes lists, as far as the syntax shows them. */
+	scopeNames: ReadonlySet<string>,
 	template: IRTemplate | undefined,
 ) {
 	function getTemplate() {
@@ -304,7 +306,7 @@ export function createTemplateCodegenContext(
 		}
 		// Only referenced locals are listed: a type query reads the variable,
 		// which would hide its unused diagnostic.
-		let type = `typeof ${names.Scope}`;
+		let type = omitMembers(`typeof ${names.Scope}`, scope.locals.filter(name => scopeNames.has(name)));
 		if (scope.locals.length) {
 			type += ` & { ${scope.locals.map(name => `${name}: typeof ${name}`).join(`; `)} }`;
 		}
