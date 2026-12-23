@@ -128,7 +128,7 @@ export function create(
 					const { length: rest } = /^[\w$]*/.exec(document.getText().slice(offset))![0];
 					const replace = { start: insert.start, end: document.positionAt(offset + rest) };
 					const getTextEdit = (newText: string) => rest ? { insert, replace, newText } : { range: insert, newText };
-					const { getSetupBindings, getSetupConsts, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
+					const { getSetupBindings, getSetupConsts, getScopeNames, getTemplateScope } = info.root.scriptAnalysis;
 					const place = getPlaceAt(getTemplateScope(), block, start, offset - word.length, offset);
 					if (!place) {
 						return;
@@ -184,9 +184,9 @@ export function create(
 						}
 					}
 					const bindings = getSetupBindings();
-					// what TypeScript lists at the place
+					// what TypeScript lists at the place: of the names around a `v-for` or a slot not those that it declares
 					const listed = new Set([
-						...getScopeBindings(),
+						...[...getScopeNames()].filter(name => !locals.includes(name)),
 						...place.scopeLocals,
 						...keywords,
 						...Object.values(info.root.vueCompilerOptions.macros).flat(),

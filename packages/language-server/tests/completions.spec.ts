@@ -1032,6 +1032,55 @@ ${setup}
 	});
 }
 
+// Vue reads the variable, not the prop of its name; both servers have the name, the Vue server while no code reads it.
+// `type`: what the entry of the Vue server shows; the variable of `size => ` has the name once, from around it
+for (
+	const [setup, template, type] of [
+		['const { size } = defineProps<{ size: number }>();', '{{ | }}', 'number'],
+		['const { size = 1 } = defineProps<{ size?: number }>();', '{{ | }}', 'number'],
+		['const { size } = defineProps<Imported>();', '{{ | }}', 'number'],
+		['const { size } = toRefs(defineProps<Imported>());', '{{ | }}', 'number'],
+		['const props = defineProps<Imported>();\nconst { size } = toRefs(props);', '{{ | }}', 'number'],
+		['const props = defineProps<Imported>();\nconst size = props.size;', '{{ | }}', 'number'],
+		[
+			'const props = defineProps<{ size: number }>();\nconst size = computed(() => `${props.size}`);',
+			'{{ | }}',
+			'string',
+		],
+		["const size = defineModel<string>('size');", '{{ | }}', 'string | undefined'],
+		['const { size } = defineProps<{ size: number }>();', '{{ size }}{{ | }}', undefined],
+		['defineProps<{ size: number }>();', `<p v-for="size in ['a']">{{ | }}</p>`, '"a"'],
+		['defineProps<{ size: number }>();', `<p v-for="size in ['a']"><b v-for="x in 3">{{ x }}{{ | }}</b></p>`, '"a"'],
+		['const size = 1;', `<p v-for="size in ['a']">{{ | }}</p>{{ size }}`, '"a"'],
+		['defineProps<{ size: number }>();', '<p @click="(size: string) => { | }"></p>', undefined],
+		['defineProps<{ size: number }>();', '{{ | }}', undefined],
+	] as const
+) {
+	test(`size is listed once in ${template} with ${setup.replaceAll('\n', ' ')}`, async () => {
+		const content = `<script setup lang="ts">
+import { computed, toRefs } from 'vue';
+import type { Imported } from './importedProps';
+void [computed, toRefs];
+${setup}
+</script>
+<template>${template}</template>`;
+		await prepareDocument(
+			'tsconfigProject/importedProps.ts',
+			'typescript',
+			`export interface Imported { size: number }`,
+		);
+		const typescript = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+		const vue = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		// TypeScript lists an optional property with a `?`
+		const count = (items: readonly { label: string }[]) => items.filter(item => /^size\??$/.test(item.label)).length;
+		assert.deepStrictEqual([count(typescript), count(vue.items)], type ? [0, 1] : [1, 0]);
+		if (type) {
+			const item = await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, 'size');
+			assert.strictEqual(item.detail, `(property) size: ${type}`);
+		}
+	});
+}
+
 // what TypeScript shows of a name that the template reads already, with the documentation of the variable
 for (
 	const [place, expected] of [

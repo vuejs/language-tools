@@ -330,7 +330,7 @@ function useCodegen(
 			unlistedOptions: getUnlistedOptions(),
 			dotValueBindings: getDotValueBindings(),
 			scopeBindings: getScopeBindings(),
-			propNames: analysis.getPropNames(),
+			hiddenPropNames: analysis.getHiddenPropNames(),
 			scriptRanges: getScriptRanges(),
 			scriptSetupRanges: getScriptSetupRanges(),
 			typeParameters: getTypeParameters(),

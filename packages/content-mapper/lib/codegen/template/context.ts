@@ -305,8 +305,9 @@ export function createTemplateCodegenContext(
 			return { ends: [], starts: [] };
 		}
 		// Only referenced locals are listed: a type query reads the variable,
-		// which would hide its unused diagnostic.
-		let type = omitMembers(`typeof ${names.Scope}`, scope.locals.filter(name => scopeNames.has(name)));
+		// which would hide its unused diagnostic. The others hide the names around them all the same.
+		const declared = new Set([scope, ...blockScopes].flatMap(scope => [...scope.locals, ...scope.declared]));
+		let type = omitMembers(`typeof ${names.Scope}`, [...declared].filter(name => scopeNames.has(name)));
 		if (scope.locals.length) {
 			type += ` & { ${scope.locals.map(name => `${name}: typeof ${name}`).join(`; `)} }`;
 		}

@@ -253,8 +253,20 @@ export function createScriptAnalysis(
 		return new Set([...templateNames, ...styleNames].filter(name => bindings.has(name) || consts.has(name)));
 	});
 
-	/** The names that the scope around the block scopes lists, as far as the syntax shows them: a local may hide one. */
-	const getScopeNames = computedSet(() => new Set([...getScopeBindings(), ...getPropNames()]));
+	/** The props that a setup binding hides, as far as the syntax shows them: Vue reads the binding. */
+	const getHiddenPropNames = computedSet(() => {
+		const bindings = getSetupBindings();
+		return new Set([...getPropNames()].filter(name => bindings.has(name)));
+	});
+
+	/**
+	 * The names that the scope around the block scopes lists, as far as the syntax shows them, which a local may hide. A
+	 * setup binding is among them once the template or the styles reference it.
+	 */
+	const getScopeNames = computedSet(() => {
+		const hidden = getHiddenPropNames();
+		return new Set([...getScopeBindings(), ...[...getPropNames()].filter(name => !hidden.has(name))]);
+	});
 
 	/**
 	 * The setup bindings that the template or the styles narrow or query the type of at least once: the code
@@ -411,6 +423,7 @@ export function createScriptAnalysis(
 		getOptionDirectives,
 		getTemplateScope,
 		getScopeBindings,
+		getHiddenPropNames,
 		getScopeNames,
 		getDotValueBindings,
 		getInlayHints,
