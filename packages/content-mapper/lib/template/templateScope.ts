@@ -1268,7 +1268,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					const [key, closer] = getDynamicArgKey(arg);
 					failedExpressions.push(
 						() => visitInterpolation(template, key, arg.loc.start.offset, `(`, `${closer})`),
-						() => visitInterpolation(template, exp.content, exp.loc.start.offset, `() => {`, `}`),
+						() => visitEventExpression(template, prop),
 					);
 				}
 				else if (!arg && exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {

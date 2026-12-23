@@ -104,6 +104,7 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **fix:** the completions of a `.ts` file, and of the script of a component, no longer list `__VLS_helpers` where a value is written.
 - **fix:** a `key` on a `<slot>` with `defineSlots` is no unknown prop of the slot (#6535).
 - **fix:** `const [model, modifiers] = defineModel({ type: … })` gives the prop the type of `model`, not that of the function in `default`, or `any` (#6536).
+- **fix:** `$event`, and the parameters of a function, are known in the handler of an event with a dynamic name, `@[name]="save($event)"`.
 
 ### Language server
 

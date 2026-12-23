@@ -87,15 +87,11 @@ export function* generateElementProps(
 						`(`,
 						`${closer})`,
 					),
-					generateInterpolation(
-						options,
-						ctx,
-						options.template,
-						{ features: scriptFeatures },
-						prop.exp.content,
-						prop.exp.loc.start.offset,
-						`() => {`,
-						`}`,
+					// Which event it is, is not known here: its arguments are `any`, and so are the parameters of a function.
+					generateSatisfies(
+						generateEventExpression(options, ctx, prop, `any[]`),
+						`((...args: any[]) => any) | {} | null | undefined`,
+						options.scriptLang,
 					),
 				);
 			}
