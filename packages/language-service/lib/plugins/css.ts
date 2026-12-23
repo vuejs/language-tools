@@ -32,7 +32,7 @@ export function create(
 					return diagnostics;
 				},
 				/** The expression of a `v-bind()` completes as those of the template. */
-				async provideCompletionItems(document, position, ...rest) {
+				provideCompletionItems(document, position, ...rest) {
 					const info = resolveEmbeddedCode(context, document.uri);
 					const style = info && getStyle(info.root.ir, info.code.id);
 					if (style && getStyleBindingAt(style, document.offsetAt(position))) {
