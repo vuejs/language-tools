@@ -403,13 +403,15 @@ function* generateWorker(
 				options,
 				exportExpression,
 				(exported, internal) =>
-					generateSetupScope(
-						copies,
-						getTemplateSelf(exportDefault, names.self),
-						[names.self, ...internal ? [names.internal] : []],
-						exported,
-						...internal ? [internal] : [],
-					),
+					exported
+						? generateSetupScope(
+							copies,
+							getTemplateSelf(exportDefault, names.self),
+							[names.self, ...internal ? [names.internal] : []],
+							exported,
+							...internal ? [internal] : [],
+						)
+						: generateSetupScope(copies, undefined, []),
 			);
 		}
 		else {
@@ -737,12 +739,27 @@ function getTemplateCopy(exportDefault: NonNullable<ScriptRanges['exportDefault'
 	return options && (options.expose || options.retyped) ? { expose: options.expose } : undefined;
 }
 
+/** Whether the user has not written the expression of the default export yet, which the parser reports. */
+function isUnfinished({ expression }: NonNullable<ScriptRanges['exportDefault']>) {
+	return expression.start >= expression.end;
+}
+
+/** The text of the default export before and after its options where a type assertion of the user is on them. */
+function getAssertionText({ content }: IRScript, exportDefault: NonNullable<ScriptRanges['exportDefault']>) {
+	const { keywords, options, expression } = exportDefault;
+	return options?.retyped
+		? [content.slice(keywords.end, options.expression.start), content.slice(options.expression.end, expression.end)]
+		: [``, ``];
+}
+
 /**
  * The code of `<script>` with a default export, and at the place of its default export the code that `generateScope`
  * gives for the exported expression and, for a component with an `expose` option, the copy of it that the template
  * reads: the scope of the generated code, which the expression is an argument of. The default export follows it, and
- * exports `exportExpression`. Where the user has a type assertion on the options, it stays on what is exported, and the
- * scope takes the options without it.
+ * exports `exportExpression`. Where the user has a type assertion on the options, the scope takes the options without
+ * it: the assertion is on `exportExpression` in a statement of its own, which has the code of the user, and again in
+ * the export, which is generated as a whole (`generateDefaultExport`). An export without an expression gives the
+ * scope none; what the user writes there next is in a statement of its own too.
  */
 function* generateScriptAroundExport(
 	script: IRScript,
@@ -750,14 +767,27 @@ function* generateScriptAroundExport(
 	exportDefault: NonNullable<ScriptRanges['exportDefault']>,
 	options: ScriptCodegenOptions,
 	exportExpression: string,
-	generateScope: (exported: TsCode[], internal: TsCode[] | undefined) => Iterable<TsCode>,
+	generateScope: (exported: TsCode[] | undefined, internal: TsCode[] | undefined) => Iterable<TsCode>,
 ): Generator<TsCode> {
 	const { vueCompilerOptions } = options;
-	const componentOptions = exportDefault.options;
+	const { keywords, options: componentOptions } = exportDefault;
 	const { expression, isObjectLiteral } = componentOptions ?? exportDefault;
 	const [wrapLeft, wrapRight] = isObjectLiteral && vueCompilerOptions.optionsWrapper.length === 2
 		? vueCompilerOptions.optionsWrapper
 		: [``, ``];
+
+	yield* generateBlockAnchor(options.ir, script);
+	if (exportDefault.start > 0) {
+		yield* blockRewrite.render(0, exportDefault.start);
+	}
+	if (isUnfinished(exportDefault)) {
+		yield* generateScope(undefined, undefined);
+		yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
+		yield* generateDefaultExport(options, script, exportDefault, exportExpression);
+		yield `void `;
+		yield* blockRewrite.render(keywords.end, script.content.length);
+		return;
+	}
 
 	const retyped = !!componentOptions?.retyped;
 	if (!retyped && wrapLeft) {
@@ -768,11 +798,6 @@ function* generateScriptAroundExport(
 		data: { features: scriptBlockFeatures },
 		placeholder: exportExpression,
 	});
-
-	yield* generateBlockAnchor(options.ir, script);
-	if (exportDefault.start > 0) {
-		yield* blockRewrite.render(0, exportDefault.start);
-	}
 	yield* generateScope(
 		retyped
 			? [wrapLeft!, ...blockRewrite.renderSlice(exported), wrapRight!]
@@ -782,13 +807,12 @@ function* generateScriptAroundExport(
 			: undefined,
 	);
 	if (retyped) {
-		yield* blockRewrite.render(exportDefault.start, exportDefault.end, true, false);
+		yield* blockRewrite.render(keywords.end, exportDefault.end, true, false);
 		yield endOfLine;
 	}
-	else {
-		yield* blockRewrite.render(exportDefault.start, exportDefault.keywords.start, true, false);
-		yield* generateDefaultExport(options, script, exportDefault, exportExpression);
-	}
+	yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
+	const [before, after] = getAssertionText(script, exportDefault);
+	yield* generateDefaultExport(options, script, exportDefault, `${before}${exportExpression}${after}`);
 	if (exportDefault.end < script.content.length) {
 		yield* blockRewrite.render(exportDefault.end, script.content.length);
 	}
@@ -839,8 +863,8 @@ function* generateScriptWithExport(
 		blockRewrite.insertBefore(range.start, `${handleScope}.${getResultFunction(name)}(`);
 		blockRewrite.insertAfter(range.end, `)`);
 	};
-	if (exportDefault.expression.start >= exportDefault.expression.end) {
-		// the user has not written it yet, which TypeScript reports on the statement as it is
+	if (isUnfinished(exportDefault)) {
+		// TypeScript reports the statement as it is
 	}
 	else if (partsExpression !== undefined) {
 		insertCall(exportDefault.expression, `parts`);
@@ -874,9 +898,7 @@ function* generateScriptWithExport(
 	yield* blockRewrite.render(keywords.start, exportDefault.end, true, false);
 	yield endOfLine;
 	yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
-	const [before, after] = componentOptions?.retyped
-		? [content.slice(keywords.end, expression.start), content.slice(expression.end, exportDefault.expression.end)]
-		: [``, ``];
+	const [before, after] = getAssertionText(script, exportDefault);
 	yield* generateDefaultExport(
 		options,
 		script,

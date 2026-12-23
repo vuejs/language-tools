@@ -51,6 +51,7 @@ const emptyHandler = new LspDocument(path.join(workspace, 'EmptyHandler.vue'));
 const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
 const unfinishedExpressionSpill = new LspDocument(path.join(workspace, 'UnfinishedExpressionSpill.vue'));
 const unfinishedConditional = new LspDocument(path.join(workspace, 'UnfinishedConditional.vue'));
+const unfinishedExport = new LspDocument(path.join(workspace, 'UnfinishedExport.vue'));
 const macroTypeLiteral = new LspDocument(path.join(workspace, 'MacroTypeLiteral.vue'));
 const macroTypeLocal = new LspDocument(path.join(workspace, 'MacroTypeLocal.vue'));
 const macroTypeImported = new LspDocument(path.join(workspace, 'MacroTypeImported.vue'));
@@ -104,6 +105,7 @@ const documents = [
 	unfinishedExpression,
 	unfinishedExpressionSpill,
 	unfinishedConditional,
+	unfinishedExport,
 	macroTypeLiteral,
 	macroTypeLocal,
 	macroTypeImported,
@@ -797,6 +799,22 @@ test('the source of a v-for being written completes as an expression', async () 
 		assert.ok((await labelsAt(search)).includes('mission'), search);
 	}
 	assert.ok(!(await labelsAt('"item in"')).includes('mission'));
+});
+
+// The export that is being typed has no expression to give to the setup of the component. The file has its code all the
+// same, and the export is that of the component, so that the files that import it have it too.
+test('a default export without an expression beside a setup completes, and reports only the expression', async () => {
+	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: unfinishedExport.uri },
+	});
+	assert.deepStrictEqual(
+		report.items.map(diagnostic => `${unfinishedExport.describe(diagnostic.range)}: ${diagnostic.code}`),
+		['3:0 : 1109'],
+	);
+	const completion = async (search: string, delta: number) =>
+		(await completionItems(unfinishedExport, unfinishedExport.at(search, 0, delta))).map(item => item.label);
+	assert.ok((await completion('export default ', 'export default '.length)).includes('options'));
+	assert.ok((await completion('{{ ', '{{ '.length)).includes('count'));
 });
 
 // TypeScript lists what is in the scope of the user's code: of the generated code, what its one scope gives, which

@@ -116,9 +116,13 @@ test('a component with a default export of its own leads to it', async () => {
 		`<script lang="ts">\n[export default] {};\n</script>\n${
 			setup.replace('<script setup', '<script setup generic="T"')
 		}`,
+		`<script lang="ts">\nimport type { Component } from 'vue';\n[export default] ${options} as Component;\n</script>\n${setup}`,
 		`<script>\n[export default] ${options};\n</script>\n${root}`,
 		`<script>\n${define}[export default] defineComponent(${options})\n</script>\n${slot}`,
 		`<script>\n[export default] ${options}\n</script>\n${setup.replace(' lang="ts"', '')}`,
+		`<script>\n[export default] /** @type {import('vue').Component} */ (${options})\n</script>\n${
+			setup.replace(' lang="ts"', '')
+		}`,
 	];
 	for (const component of components) {
 		const [before, target, after] = component.split(/[[\]]/) as [string, string, string];
