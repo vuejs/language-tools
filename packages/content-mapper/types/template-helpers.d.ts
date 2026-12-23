@@ -94,10 +94,13 @@ declare global {
 			):
 				| __VLS_ResolveComponentName<T, Components, Elements>
 				| __VLS_ElementsComponent<Elements, __VLS_ElementName<T, Components, Elements>>;
-			// Those of names that only a type knows.
+			// Those of names that only a type knows. A name that has no other form of its own gets no key for itself: it may be
+			// the other form of a second name (`onFooBar` beside `onFoo-bar`, which Vue makes of the event `foo-bar`).
 			ftForms<W extends string>(
 				written: W,
-			): { [X in W as __VLS_FtOtherForm<X>]: X } & { [X in W]: __VLS_FtOtherForm<X> };
+			):
+				& { [X in W as __VLS_FtOtherForm<X>]: X }
+				& { [X in W as __VLS_FtOtherForm<X> extends never ? never : X]: __VLS_FtOtherForm<X> };
 			// The props of a component with what it takes besides them. Overloads, not a conditional type of the function,
 			// so that a generic component keeps its type parameters; one that declares its attributes is left as it is, and so
 			// is one of several call signatures, which the inference of the last overload would reduce to its last one.
@@ -494,9 +497,7 @@ type __VLS_FunctionalComponentOf<T, Props> = (
 // The symbol index signature breaks the weakness without accepting another attribute name. A props type of no
 // members is left alone: it already accepts any object, and the signature would make it reject one.
 type __VLS_NotWeak<P> = [keyof P] extends [never] ? P : P & { [key: symbol]: unknown };
-// A fallthrough listener alias can be present as an undefined-only prop.
 type __VLS_IsFunction<T, K> = K extends keyof T ? unknown extends T[K] ? false
-	: [T[K]] extends [undefined] ? false
 	: true
 	: false;
 type __VLS_HandlerParameters<F> = F extends unknown

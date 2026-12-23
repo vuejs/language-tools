@@ -379,8 +379,7 @@ export function* generateComponent(
 			const given = writtenNamesType === `never`
 				? `{}`
 				: writtenNames.includes(undefined)
-				// the forms have the written names as keys too
-				? `Record<keyof ${formsType}, any>`
+				? `Record<${writtenNamesType} | keyof ${formsType}, any>`
 				: `Record<${writtenNamesType}${otherFormsType ? ` | ${otherFormsType}` : ``}, any>`;
 			yield maybeSelf
 				// the needs of the roots are intersected, those of the others united
