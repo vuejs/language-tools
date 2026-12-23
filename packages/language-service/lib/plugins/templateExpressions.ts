@@ -175,9 +175,10 @@ export function create(
 						}
 					}
 					const bindings = getSetupBindings();
+					// what TypeScript lists at the place
 					const listed = new Set([
 						...getScopeBindings(),
-						...getTemplateScope().templateNames,
+						...place.scopeLocals,
 						...keywords,
 						...Object.values(info.root.vueCompilerOptions.macros).flat(),
 					]);
@@ -270,6 +271,7 @@ function toStringLiteral(text: string, quote: string, attributeQuote: string | u
  * blanks before it that are its place, or in the blanks before a missing name; at the end of a keyword that a missing
  * name follows; and in the rest of code that does not parse, which TypeScript does not have. TypeScript answers any other
  * place from the code alone: a type, the key of an object, the name of a declaration, the end of an expression.
+ * `scopeLocals`: the names of the template's `v-for`s and slots that the template scope lists there.
  */
 function getPlaceAt(
 	templateScope: TemplateScope,
@@ -277,9 +279,9 @@ function getPlaceAt(
 	start: number,
 	wordStart: number,
 	offset: number,
-): { member?: TemplateReference; toSource(offset: number): number } | undefined {
-	// an expression is the same in each block scope that has it
-	for (const { expressions } of templateScope.blockScopes.values()) {
+): { member?: TemplateReference; scopeLocals: readonly string[]; toSource(offset: number): number } | undefined {
+	// an expression is the same in each block scope that has it, and TypeScript answers from the first one
+	for (const { expressions, locals: scopeLocals } of templateScope.blockScopes.values()) {
 		for (const [codeStart, { code, offsets, references, repair }] of expressions.get(block) ?? []) {
 			if (!offsets || codeStart < start || codeStart > wordStart || offset > offsets.toSource(code.length)) {
 				continue;
@@ -292,7 +294,7 @@ function getPlaceAt(
 			const member = getMember(nameStart);
 			const isUnwritten = repair && repair.end < code.length && repair.end <= nameStart;
 			if (member || isUnwritten || getMember(offsets.toCode(offset))) {
-				return { member, toSource: offset => offsets.toSource(offset) };
+				return { member, scopeLocals, toSource: offset => offsets.toSource(offset) };
 			}
 			return;
 		}

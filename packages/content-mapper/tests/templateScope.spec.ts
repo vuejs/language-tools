@@ -191,7 +191,8 @@ test('an expression that the HTML of a template language has twice is analyzed i
 		getExpressions(root).flatMap(expressions => [...expressions.values()])
 			.filter(expression => expression.code.includes('item'))
 			.map(({ references }) => references.map(({ name, local }) => [name, local])),
-		[[['item', true]], [['item', false]]],
+		// the template before the `v-for` in it, as the code of a scope starts with what completes its names
+		[[['item', false]], [['item', true]]],
 	);
 	assert.match(getText(root), /\( item \);[^]*\(  __VLS_ctx\.item \);/);
 });

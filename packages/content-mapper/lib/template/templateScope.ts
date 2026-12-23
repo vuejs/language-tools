@@ -234,7 +234,10 @@ class Scope extends Set<string> implements ExpressionScope {
 	}
 }
 
-class BlockScope extends Scope {
+class BlockScope extends Scope implements TemplateBlockScope {
+	readonly declared: ReadonlySet<string> = this;
+	/** Known when the block scope ends. */
+	locals: string[] = [];
 	/** Of a `v-for` or a slot, the offset in the template's content of the code that declares its names. */
 	declaration?: number;
 	read = new Set<string>();
@@ -273,7 +276,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	const variableAccesses: VariableAccess[] = [];
 	const inlayHints: InlayHintInfo[] = [];
 	const dotValueBindings = new Set<string>();
-	const blockScopes = new Map<TemplateBlockScopeOwner, TemplateBlockScope>();
+	const blockScopes = new Map<TemplateBlockScopeOwner, BlockScope>();
 
 	let names = templateNames;
 	const scopes: Scope[] = [];
@@ -303,7 +306,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	if (ir.template) {
 		const template = ir.template;
 		const scope = new BlockScope();
-		reads.push(() => openScope(scope));
+		reads.push(() => openBlockScope(scope, template));
 		if (vueCompilerOptions.inferTemplateDollarSlots) {
 			dollarVars.add('$slots');
 		}
@@ -332,21 +335,21 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				}
 			}
 		}
-		reads.push(() => closeBlockScope(scope, template));
+		reads.push(() => closeBlockScope(scope));
 	}
 
 	if (ir.styles.length) {
 		const scope = new BlockScope();
 		reads.push(() => {
 			names = styleNames;
-			openScope(scope);
+			openBlockScope(scope, ir.styles);
 		});
 		for (const style of ir.styles) {
 			for (const binding of style.bindings) {
 				visitInterpolation(style, binding.text, binding.offset, `(`, `)`);
 			}
 		}
-		reads.push(() => closeBlockScope(scope, ir.styles));
+		reads.push(() => closeBlockScope(scope));
 	}
 
 	parseListed();
@@ -364,6 +367,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		variableAccesses,
 		inlayHints,
 		dotValueBindings,
+		/** In the order of the code that completes their members, which each has at its start. */
 		blockScopes: blockScopes as ReadonlyMap<TemplateBlockScopeOwner, TemplateBlockScope>,
 		/** The `$` names that the template reads from the variable of the code generation rather than the context. */
 		dollarVars: dollarVars as ReadonlySet<string>,
@@ -428,17 +432,17 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		return scope;
 	}
 
-	function closeBlockScope(scope: BlockScope, owner: TemplateBlockScopeOwner) {
+	function openBlockScope(scope: BlockScope, owner: TemplateBlockScopeOwner) {
+		blockScopes.set(owner, scope);
+		return openScope(scope);
+	}
+
+	function closeBlockScope(scope: BlockScope) {
 		scope.end();
 		const isDeclared = (name: string) =>
 			scope.has(name) || scopes.some(scope => scope instanceof BlockScope && scope.has(name));
 		const memberNames = [scope, ...scopes].flatMap(scope => scope instanceof BlockScope ? [...scope.memberNames] : []);
-		blockScopes.set(owner, {
-			declared: new Set(scope),
-			members: scope.members,
-			expressions: scope.expressions,
-			locals: [...new Set([...scope.read, ...memberNames.filter(isDeclared)])],
-		});
+		scope.locals = [...new Set([...scope.read, ...memberNames.filter(isDeclared)])];
 	}
 
 	function addExpression(block: IRBlock, start: number, expression: TemplateExpression) {
@@ -1088,7 +1092,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			visitDynamicObjectProperty(template, slotDir.arg, true);
 		}
 		const scope = new BlockScope();
-		reads.push(() => openScope(scope));
+		reads.push(() => openBlockScope(scope, node));
 		if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			scope.declaration = slotDir.exp.loc.start.offset;
 			const { content, loc } = slotDir.exp;
@@ -1111,7 +1115,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		for (const child of node.children) {
 			visitTemplateChild(template, isVapor, child);
 		}
-		reads.push(() => closeBlockScope(scope, node));
+		reads.push(() => closeBlockScope(scope));
 	}
 
 	function visitVFor(template: IRTemplate, isVapor: boolean, node: CompilerDOM.ForNode) {
@@ -1121,7 +1125,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			visitInterpolation(template, source.content, source.loc.start.offset, `(`, `)`);
 		}
 		const scope = new BlockScope();
-		reads.push(() => openScope(scope));
+		reads.push(() => openBlockScope(scope, node));
 		if (leftExpressionRange && leftExpressionText) {
 			scope.declaration = leftExpressionRange.start;
 			const item = list(template, getVForAliasesCode(leftExpressionText));
@@ -1148,7 +1152,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			visitTemplateChild(template, isVapor, child, false, true);
 		}
 		vForDepth--;
-		reads.push(() => closeBlockScope(scope, node));
+		reads.push(() => closeBlockScope(scope));
 	}
 
 	function visitElementProps(
@@ -1338,11 +1342,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				readInterpolation(template, code, start, `(`, item, { isHandler: true });
 				return;
 			}
-			const scope = openScope(new BlockScope());
+			const scope = openBlockScope(new BlockScope(), prop);
 			scope.declare('$event');
 			scope.read.add('$event');
 			readInterpolation(template, code, start, '', item, { isHandler: true });
-			closeBlockScope(scope, prop);
+			closeBlockScope(scope);
 			inlayHints.push({
 				blockName: 'template',
 				offset: start,

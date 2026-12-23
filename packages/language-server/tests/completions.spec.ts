@@ -960,6 +960,39 @@ const counter = 2;
 	});
 }
 
+// the scope that TypeScript lists at a place has the locals that this scope reads, not those of the same name that another
+// one does; the body of a pug mixin is in the scope of each of its calls
+for (
+	const [name, template] of [
+		['item', '<template><p v-for="item in list">{{ item }}</p>{{ list.map(item => it|) }}</template>'],
+		['item', '<template><p v-for="item in list">{{ item }}</p><p v-for="item in list">{{ | }}</p></template>'],
+		['item', '<template><p v-for="item in list"><b v-for="x in list">{{ item }}</b>{{ | }}</p></template>'],
+		['item', '<template><p v-for="item in list">{{ item }}{{ | }}</p></template>'],
+		['$event', '<template><p @click="$event"></p><p @click="$event => { | }"></p></template>'],
+		[
+			'item',
+			`<template lang="pug">
+mixin row
+  b {{ i| }}
+ul
+  li(v-for="item in list") {{ item }}
+    +row
++row
+</template>`,
+		],
+	] as const
+) {
+	test(`the local ${name} is listed once in ${template.replaceAll('\n', ' ')}`, async () => {
+		const fileName = template.includes('"pug"') ? 'tsconfigPug/fixture.vue' : 'tsconfigProject/fixture.vue';
+		const content = `<script setup lang="ts">\nconst list = [1];\n</script>\n${template}`;
+		const names = [
+			...await requestCompletionListToTsServer(fileName, 'vue', content),
+			...(await requestCompletionListToVueServer(fileName, 'vue', content)).items,
+		].map(item => item.label);
+		assert.deepStrictEqual(names.filter(other => other === name), [name]);
+	});
+}
+
 // a character reference is one character of the code and more of the attribute; a keyword may be the start of a name;
 // what follows a value is not in the code that TypeScript has
 for (
