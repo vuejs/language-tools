@@ -1,8 +1,13 @@
-import { createSourceScript, forEachEmbeddedCode, getMapper } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import {
+	createSourceScript,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+	getMapper,
+} from '../index.js';
 
 function generate(source: string) {
 	const sourceScript = createSourceScript([

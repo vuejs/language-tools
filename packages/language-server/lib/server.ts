@@ -1,10 +1,14 @@
 import type { LanguageServer } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
 import { createConnection, createServer } from '@volar/language-server/node';
-import { createParsedCommandLine, createParsedCommandLineByJson, createVueLanguagePlugin } from '@vue/language-core';
+import {
+	createParsedCommandLine,
+	createParsedCommandLineByJson,
+	createScriptReader,
+	createVueLanguagePlugin,
+} from '@vue/language-core';
 import {
 	createLanguageService,
-	createScriptReader,
 	createUriMap,
 	createVueLanguageServicePlugins,
 	type LanguageService,

@@ -1,8 +1,8 @@
-import { createSourceScript } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
 import {
+	createSourceScript,
 	createVueLanguagePlugin,
 	forEachElementNode,
 	getDefaultCompilerOptions,

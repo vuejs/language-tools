@@ -1,16 +1,9 @@
+import { createLanguage, FileMap, forEachEmbeddedCode, type Language } from '@volar/language-core-2.4';
 import * as volar24 from '@volar/typescript-2.4';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import {
-	createLanguage,
-	createVueLanguagePlugin,
-	FileMap,
-	forEachEmbeddedCode,
-	getDefaultCompilerOptions,
-	type Language,
-	VueVirtualCode,
-} from '../index.js';
+import { createVueLanguagePlugin, getDefaultCompilerOptions, VueVirtualCode } from '../index.js';
 
 // Tools with a host of Volar.js 2.4 accept any 3.x of this package, and nothing else here has such a host.
 

@@ -1,8 +1,12 @@
-import { createSourceScript, forEachEmbeddedCode } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import {
+	createSourceScript,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+} from '../index.js';
 
 // The blanks of an interpolation being typed are its code, once: a mapping of more text covers the `}}` after them,
 // which an edit of the formatter could then replace.

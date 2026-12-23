@@ -1,10 +1,6 @@
 /// <reference types="@volar/typescript" />
 
 import { forEachEmbeddedCode, type LanguagePlugin, resolveFileLanguageId } from '@volar/language-core';
-import type {
-	LanguagePlugin as LegacyLanguagePlugin,
-	VirtualCode as LegacyVirtualCode,
-} from '@volar/language-core-2.4';
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript';
 import * as LanguageCore from '../index';
@@ -65,11 +61,24 @@ function createVuePlugins(
 	return createPlugins(pluginContext);
 }
 
-/** The language plugin in the form of Volar.js 2.4. */
-export interface LegacyVueLanguagePlugin<T> extends LegacyLanguagePlugin<T, VueVirtualCode> {
+/** The language plugin in the form of Volar.js 2.4, whose types are not here: `tests/volar24.spec.ts` checks it with them. */
+export interface LegacyVueLanguagePlugin<T> {
+	getLanguageId(scriptId: T): string | undefined;
+	createVirtualCode(
+		scriptId: T,
+		languageId: string,
+		snapshot: ts.IScriptSnapshot,
+		ctx?: unknown,
+	): VueVirtualCode | undefined;
+	updateVirtualCode(
+		scriptId: T,
+		virtualCode: VueVirtualCode,
+		newSnapshot: ts.IScriptSnapshot,
+		ctx?: unknown,
+	): VueVirtualCode;
 	typescript: {
 		extraFileExtensions: ts.FileExtensionInfo[];
-		getServiceScript(root: LegacyVirtualCode):
+		getServiceScript(root: { id: string }):
 			| { code: VueEmbeddedVirtualCode; extension: string; scriptKind: ts.ScriptKind }
 			| undefined;
 	};

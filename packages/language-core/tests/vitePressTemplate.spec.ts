@@ -1,8 +1,14 @@
-import { createSourceScript, forEachEmbeddedCode, getMappings } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions, isInTemplate } from '../index.js';
+import {
+	createSourceScript,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+	getMappings,
+	isInTemplate,
+} from '../index.js';
 
 // The template of a VitePress page is the page around its blocks: editor features that ask whether an offset is
 // in the template need its range and its content offset.

@@ -1,9 +1,8 @@
-import { createSourceScript } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import { createSourceScript, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
 
 const typesRoot = '/project/node_modules/@vue/language-core/types';
 

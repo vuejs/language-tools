@@ -1,6 +1,5 @@
-import { forEachEmbeddedCode } from '@volar/language-core';
 import { createServiceScripts } from '@volar/typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
+import { createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';

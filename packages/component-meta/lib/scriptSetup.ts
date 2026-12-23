@@ -1,11 +1,10 @@
-import type { SourceScript } from '@volar/language-core';
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 
 export function getDefaultsFromScriptSetup(
 	ts: typeof import('typescript'),
 	printer: ts.Printer,
-	sourceScript: SourceScript | undefined,
+	sourceScript: core.SourceScript | undefined,
 	functionProps: Set<string>,
 ) {
 	const virtualCode = sourceScript?.generated?.root as core.VueVirtualCode | undefined;

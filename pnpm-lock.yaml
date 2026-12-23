@@ -38,9 +38,6 @@ importers:
       '@types/vscode':
         specifier: 1.88.0
         version: 1.88.0
-      '@volar/language-core':
-        specifier: 2.5.0-alpha.2
-        version: 2.5.0-alpha.2
       '@volar/typescript':
         specifier: 2.5.0-alpha.2
         version: 2.5.0-alpha.2(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)
@@ -89,9 +86,6 @@ importers:
 
   packages/component-meta:
     dependencies:
-      '@volar/language-core':
-        specifier: 2.5.0-alpha.2
-        version: 2.5.0-alpha.2
       '@volar/typescript':
         specifier: 2.5.0-alpha.2
         version: 2.5.0-alpha.2(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)
@@ -119,9 +113,6 @@ importers:
       '@volar/language-core':
         specifier: 2.5.0-alpha.2
         version: 2.5.0-alpha.2
-      '@volar/language-core-2.4':
-        specifier: npm:@volar/language-core@~2.4.36
-        version: '@volar/language-core@2.4.36'
       '@vue/compiler-dom':
         specifier: ^3.5.0
         version: 3.5.48
@@ -153,6 +144,9 @@ importers:
       '@types/picomatch':
         specifier: ^4.0.3
         version: 4.0.3
+      '@volar/language-core-2.4':
+        specifier: npm:@volar/language-core@~2.4.36
+        version: '@volar/language-core@2.4.36'
       '@volar/typescript':
         specifier: 2.5.0-alpha.2
         version: 2.5.0-alpha.2(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)
@@ -313,9 +307,6 @@ importers:
 
   packages/typescript-plugin:
     dependencies:
-      '@volar/language-core':
-        specifier: 2.5.0-alpha.2
-        version: 2.5.0-alpha.2
       '@volar/typescript':
         specifier: 2.5.0-alpha.2
         version: 2.5.0-alpha.2(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)

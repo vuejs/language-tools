@@ -1,4 +1,3 @@
-import { createScriptReader, FileMap, type SourceScript } from '@volar/language-core';
 import { createLanguageServiceHost, type TypeScriptProjectHost } from '@volar/typescript';
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
@@ -88,8 +87,8 @@ export function createCheckerBase(
 		};
 		const scriptSnapshots = new Map<string, ts.IScriptSnapshot | undefined>();
 		const vueLanguagePlugin = core.createVueLanguagePlugin(ts, projectHost.getCompilationSettings(), vueOptions);
-		const scripts = new FileMap<SourceScript<string>>(ts.sys.useCaseSensitiveFileNames);
-		const getScript = createScriptReader<string>(
+		const scripts = new core.FileMap<core.SourceScript<string>>(ts.sys.useCaseSensitiveFileNames);
+		const getScript = core.createScriptReader<string>(
 			[vueLanguagePlugin],
 			fileName => {
 				if (!scriptSnapshots.has(fileName)) {

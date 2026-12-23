@@ -1,8 +1,14 @@
-import { createSourceScript, forEachEmbeddedCode, getMappings, type VirtualCode } from '@volar/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import {
+	createSourceScript,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+	getMappings,
+	type VirtualCode,
+} from '../index.js';
 
 // The template compiler decodes character references in attribute values and interpolations;
 // the generated code is that decoded expression, and each name in it maps to its place in the source.

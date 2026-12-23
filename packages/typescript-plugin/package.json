@@ -15,7 +15,6 @@
 		"directory": "packages/typescript-plugin"
 	},
 	"dependencies": {
-		"@volar/language-core": "2.5.0-alpha.2",
 		"@volar/typescript": "2.5.0-alpha.2",
 		"@vue/language-core": "workspace:*",
 		"@vue/shared": "^3.5.0",

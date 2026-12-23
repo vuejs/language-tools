@@ -17,5 +17,4 @@ export { names } from './lib/codegen/names';
 export { camelizeCode } from './lib/codegen/utils/camelized';
 export { tsCodegen } from './lib/plugins/vue-tsx';
 
-// what this package has given since 3.0; the packages here take Volar.js 2.5 from `@volar/language-core`
-export * from '@volar/language-core-2.4';
+export * from '@volar/language-core';
