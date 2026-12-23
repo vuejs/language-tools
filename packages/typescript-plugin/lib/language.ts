@@ -16,7 +16,7 @@ export interface LegacyLanguage {
 	};
 }
 
-export function createLegacyLanguage({ getScript }: Pick<SetupContext, 'getScript'>): LegacyLanguage {
+export function createLegacyLanguage({ getScript, getServiceScript }: SetupContext): LegacyLanguage {
 	const codeToScript = new WeakMap<VirtualCode, SourceScript<string>>();
 
 	return {
@@ -37,7 +37,13 @@ export function createLegacyLanguage({ getScript }: Pick<SetupContext, 'getScrip
 			},
 		},
 		maps: {
-			get: (code, script) => getMapper(script, code),
+			get(code, script) {
+				// What the plugin of Nuxt changes in the map of a file has to show in the answers: it is the one that these use.
+				const [serviceScript, , sourceScript] = getServiceScript(script.fileName);
+				return serviceScript?.code.id === code.id && sourceScript?.snapshot === script.snapshot
+					? getMapper(sourceScript, serviceScript.code)
+					: getMapper(script, code);
+			},
 		},
 	};
 }

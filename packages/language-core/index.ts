@@ -1,6 +1,7 @@
 export * from './lib/codegen/codeFeatures';
 export * from './lib/codegen/template';
 export * from './lib/compilerOptions';
+export * from './lib/language';
 export * from './lib/languagePlugin';
 export * from './lib/parsers/scriptRanges';
 export * from './lib/parsers/scriptSetupRanges';

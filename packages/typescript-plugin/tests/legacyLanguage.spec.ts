@@ -1,5 +1,5 @@
 import { createServiceScripts } from '@volar/typescript';
-import { createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '@vue/language-core';
+import { createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions, getMapper } from '@vue/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
@@ -18,7 +18,7 @@ for (const isOpen of [true, false]) {
 		name => name === fileName ? snapshot : undefined,
 		isOpen,
 	);
-	const language = createLegacyLanguage({ getScript });
+	const language = createLegacyLanguage({ getScript, getServiceScript });
 	const source = text.indexOf('essage');
 	const [expected] = getServiceScript(fileName);
 
@@ -44,6 +44,24 @@ for (const isOpen of [true, false]) {
 }
 
 test('has nothing for a file that is not there', () => {
-	const { getScript } = createServiceScripts([], () => undefined, true);
-	assert.strictEqual(createLegacyLanguage({ getScript }).scripts.get('/none.vue'), undefined);
+	const scripts = createServiceScripts([], () => undefined, true);
+	assert.strictEqual(createLegacyLanguage(scripts).scripts.get('/none.vue'), undefined);
+});
+
+test('gives the map that the answers are made with, also for a file that is opened after it was read', () => {
+	let isOpen = false;
+	const { getScript, getServiceScript } = createServiceScripts(
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
+		name => name === fileName ? snapshot : undefined,
+		true,
+		() => isOpen,
+	);
+	const language = createLegacyLanguage({ getScript, getServiceScript });
+	for (isOpen of [false, true]) {
+		const [serviceScript, , sourceScript] = getServiceScript(fileName);
+		const script = language.scripts.get(fileName)!;
+		const { root, languagePlugin } = script.generated!;
+		const { code } = languagePlugin.typescript!.getServiceScript(root)!;
+		assert.strictEqual(language.maps.get(code, script), getMapper(sourceScript!, serviceScript!.code));
+	}
 });
