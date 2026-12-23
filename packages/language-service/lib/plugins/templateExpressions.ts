@@ -185,7 +185,10 @@ export function create(
 					}
 					const bindings = getSetupBindings();
 					const { expressionLocals = [] } = member ?? {};
-					const allLocals = new Set([...expressionLocals, ...locals]);
+					// A name that is the whole handler is a function to Vue, whose code has no `$event`: what follows the name can make
+					// it a statement, like `$event.preventDefault()`, which has it.
+					const handlerLocals = member?.statementStart === 'handler' ? ['$event'] : [];
+					const allLocals = new Set([...expressionLocals, ...locals, ...handlerLocals]);
 					// what TypeScript lists at the place: of the names around it none that a nearer variable hides
 					const listed = new Set([
 						...[...getScopeBindings()].filter(name => !allLocals.has(name)),

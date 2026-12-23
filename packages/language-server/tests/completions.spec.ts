@@ -831,6 +831,9 @@ for (
 		['<div v-for="item in [1]" @click="item ? | : 1"></div>', 'item', '$event'],
 		['<div :class="{ a: | }"></div>'],
 		['<div @click="count = |"></div>', '$event'],
+		// a name alone, which is a function to Vue until more follows
+		['<div @click="$e|"></div>', '$event'],
+		['<div v-for="item in [1]" @click="|c"></div>', 'item', '$event'],
 		// where the code is complete
 		['{{ String(|) }}'],
 		['{{ [|] }}'],
@@ -1266,6 +1269,14 @@ export default defineComponent({ data: () => ({ name: 1, count: 1 }) });
 			await Promise.all(items.map(async item => (await typescript('completionItem/resolve', item)).detail)),
 			['(property) count: number', '(property) name: number'],
 		);
+	});
+}
+
+for (const place of ['<div @click="() => { $e| }"></div>', '<div @click="$|, () => 1"></div>', '{{ $e| }}']) {
+	test(`no $event of the Vue server in ${place}`, async () => {
+		const content = `<template>${place}</template>`;
+		const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.ok(items.every(item => item.label !== '$event'));
 	});
 }
 
