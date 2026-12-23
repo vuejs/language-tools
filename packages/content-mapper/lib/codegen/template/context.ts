@@ -290,13 +290,13 @@ export function createTemplateCodegenContext(
 	}
 
 	/**
-	 * A block scope gathers the template identifiers within it as members of `__VLS_scope`; completion is mapped only
-	 * on those members, from the blanks before each identifier to its end. The code of the block maps those offsets
-	 * too, and at the start of a name TypeScript would complete the scope of the generated code there. The host asks the
-	 * first code that maps an offset: `ends`, the code of the members, goes before the code of the block, so that the
-	 * completion of a name is the one of the scope. Only the start of the name of a shorthand property is in `starts`,
-	 * after the code of the block: the code before the name completes the keys of the object there. A block
-	 * whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
+	 * A block scope gathers the template identifiers within it, and the places where one may be typed, as members of
+	 * `__VLS_scope`; the completion of names is mapped only on those members, from the blanks before each identifier to
+	 * its end. The code of the block maps those offsets too, where TypeScript would complete the scope of the generated
+	 * code. The host asks the first code that maps an offset: `ends`, the code of the members, goes before the code of the
+	 * block, so that the completion of a name is the one of the scope. Only the start of the name of a shorthand property
+	 * is in `starts`, after the code of the block: the code before the name completes the keys of the object there. A
+	 * block whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
 	 */
 	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
 		const scope = blockScopes.pop()!;
@@ -337,50 +337,28 @@ export function createTemplateCodegenContext(
 			: undefined;
 		// The cursor can be anywhere in an identifier, and an offset in it maps only to the same character: it has a member
 		// of its own name. That is in a JSDoc type, which TypeScript completes in but does not check: the scope may not have
-		// the name, and resolving the type of every member takes time. Its first edge is an access of its own.
+		// the name, and resolving the type of every member takes time. All other places are one member: a member completes
+		// the scope whatever its name, and also in the blanks between its `.` and its name, so that the places are written
+		// there one after another as the blanks that they are, before `constructor`, which resolves on any object without
+		// being listed. An identifier that is written otherwise than its name, like `v-my-dir`, has only its edges.
 		const typed: TsCode[] = [];
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
-		// The completion of a member lists the members of the scope whatever its name, so an edge of an identifier can map
-		// beside `constructor`, which resolves on any object without being listed. Its start maps with the blanks before
-		// the name as they are written, where TypeScript completes the member too. An identifier that is written otherwise
-		// than its name, like `v-my-dir`, has only its end. A missing name is being typed anywhere in the blanks before it,
-		// whose offsets all map to one member: that of the first identifier, so that they add no code, or one of their own.
-		const missing: TsCode[] = [];
-		for (const [{ block, blanks }, features] of members) {
-			for (const offset of blanks ?? []) {
-				missing.push(mapped(``, block, offset, features));
-			}
-		}
-		for (const [{ name, block, offset, sourceName, leading = 0, isShorthand }, features] of members) {
-			if (!name) {
-				continue;
-			}
-			if (name === sourceName) {
+		for (const [{ name, block, offset, sourceName, places, isShorthand }, features] of members) {
+			if (name && name === sourceName) {
 				const first = String.fromCodePoint(name.codePointAt(0)!);
 				typed.push(
 					`typeof ${names.scope}.${first}`,
 					mapped(name.slice(first.length), block, offset + first.length, features),
-					...missing.splice(0),
 					`,`,
 				);
 			}
-			else {
-				ends.push(
-					`${names.scope}.constructor`,
-					mapped(``, block, offset + sourceName.length, features),
-					...missing.splice(0),
-					`,`,
-				);
+			else if (name) {
+				ends.push(mapped(``, block, offset + sourceName.length, features));
 			}
-			(isShorthand ? starts : ends).push(
-				`${names.scope}.`,
-				mapped(block.content.slice(offset - leading, offset), block, offset - leading, features),
-				`constructor,`,
-			);
-		}
-		if (missing.length) {
-			ends.push(`${names.scope}.constructor`, ...missing, `,`);
+			for (const [start, end] of places) {
+				(isShorthand ? starts : ends).push(mapped(block.content.slice(start, end), block, start, features));
+			}
 		}
 		// each block reads the scope it declares, so one with no member declares none
 		const withScope = (typed: TsCode[], list: TsCode[]): TsCode[] =>
@@ -389,7 +367,7 @@ export function createTemplateCodegenContext(
 					`{${newLine}`,
 					generateScopeVar(names.scope, `typeof ${names.Scope}`, nearer, own, scriptLang),
 					...typed.length ? [`/** @type {[`, ...typed, `]} */${newLine}`] : [],
-					...list.length ? [`[`, ...list, `]`] : [names.scope],
+					...list.length ? [`${names.scope}.`, ...list, `constructor`] : [names.scope],
 					endOfLine,
 					`}${newLine}`,
 				]

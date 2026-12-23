@@ -13,4 +13,5 @@ const Child = defineComponent({ emits: { change: (value: { alpha: string; beta: 
 	<Child @change="$event.al" />
 	<p v-for="$event in ['']" @click="$event."></p>
 	<p @click="() => $event."></p>
+	<p @click="$event. "></p>
 </template>

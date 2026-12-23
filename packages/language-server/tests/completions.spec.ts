@@ -393,12 +393,12 @@ for (
 	] as const
 ) {
 	test(`Auto import of the TypeScript language server leaves the template of a file ${name} as it is`, async () => {
-		// after a whole argument, where TypeScript lists what it can import
-		const content = `${script}<template>{{ String('' ) }}</template>\n`;
+		// at the key of an object, where TypeScript lists what it can import
+		const content = `${script}<template>{{ String({ }) }}</template>\n`;
 		const item = (await requestCompletionListToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
-			content.replace(`'' `, `'' |`),
+			content.replace(`({ `, `({ |`),
 		)).find(item => item.label === 'computed');
 		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
 		assert.deepStrictEqual(item?.additionalTextEdits?.map(edit => document.offsetAt(edit.range.start)), offsets);
@@ -843,7 +843,28 @@ for (
 		['{{ String(|) }}'],
 		['{{ [|] }}'],
 		['{{ (() => { | })() }}'],
+		// before what is no name
+		['{{ |1 }}'],
+		["{{ |'a' }}"],
+		['{{ |!count }}'],
+		['{{ String(count,| 1) }}'],
+		['<div :title="[1, |{ count }]"></div>'],
+		['<div v-for="item in |[count]" :key="item"></div>'],
+		['<div @click="|if (count) {}"></div>', '$event'],
+		['{{ (() => { |return 1 })() }}'],
+		// after an expression, where a script lists its variables too, and at a keyword
+		['{{ count | }}'],
+		['{{ count |}}'],
+		['{{ count.toFixed |}}'],
+		['{{ String(1)|.length }}'],
+		['{{ (count as any) | }}'],
+		['{{ typeof| count }}'],
+		['{{ this| }}'],
+		['<p @click="true|"></p>', '$event'],
+		['<p :title="|null"></p>'],
 		// in a function of the expression
+		['{{ [1].map(local => |1) }}', 'local'],
+		['{{ (() => { const local = 1; |return 1 })() }}', 'local'],
 		['{{ [1].map(local => |) }}', 'local'],
 		['{{ [1].map(local => lo|) }}', 'local'],
 		['<div @click="() => { const local = 1; return lo|; }"></div>', 'local'],
@@ -861,9 +882,9 @@ defineProps<{ size: number }>();
 			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
 			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
 		].map(item => item.label);
-		const expected = ['count', 'counter', 'size', '$attrs', 'Math', ...locals];
+		const expected = ['count', 'counter', 'size', '$attrs', 'Math', 'typeof', ...locals];
 		assert.deepStrictEqual(expected.map(name => names.filter(other => other === name).length), expected.map(() => 1));
-		assert.ok(!names.includes('window'));
+		assert.deepStrictEqual(names.filter(name => name === 'window' || name.startsWith('__VLS_')), []);
 	});
 }
 
@@ -913,6 +934,18 @@ test('A style completes CSS outside the expression of a v-bind() only', async ()
 	assert.deepStrictEqual(await complete('color: v-bind(count.|)'), []);
 });
 
+// TypeScript completes the word there from the code around, so that names of the Vue server would be listed twice
+test('no names at a word that starts where a name may be typed but is no name', async () => {
+	for (const place of ['{{ co| => 1 }}', '{{ count as| any }}', '<p @click="if| (count) {}"></p>']) {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">\nconst count = 1;\nconst counter = 2;\n</script>\n<template>${place}</template>`,
+		);
+		assert.deepStrictEqual(items.map(item => item.label).filter(label => ['counter', 'typeof'].includes(label)), []);
+	}
+});
+
 // the places of a type, of a member, of a key of an object with a known type, and of a name that the code declares
 for (
 	const place of [
@@ -923,6 +956,7 @@ for (
 		'<p v-for="x in count as |"></p>',
 		'<p @click="let x: |"></p>',
 		'{{ count.| }}',
+		'{{ [count. |, 1] }}',
 		'<Foo v-bind="{ | }" />',
 		'<Foo v-bind="{ |size: count }" />',
 		'<p :style="{ | }"></p>',
@@ -950,9 +984,8 @@ function Foo(props: { size: number }) {}
 	});
 }
 
-// TypeScript lists what the code around sees: at the key of an object without a known type and at the end of a value,
-// where a script lists its variables too, and at a keyword that is a value
-for (const place of ['<p :class="{ | }"></p>', '{{ count | }}', '{{ this| }}', '<p @click="true|"></p>']) {
+// TypeScript lists what the code around sees at the key of an object without a known type
+for (const place of ['<p :class="{ | }"></p>']) {
 	test(`names of a place that is not of a name in ${place}`, async () => {
 		const content = `<script setup lang="ts">
 const count = 1;

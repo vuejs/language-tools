@@ -302,9 +302,9 @@ function toStringLiteral(text: string, quote: string, attributeQuote: string | u
 /**
  * The place of the word from `wordStart` to `offset` in the expression at `start` of the block, if the names of the
  * template scope belong there: where a member of the scope takes it (`member`), at the start of its name and in the
- * blanks before it that are its place, or in the blanks before a missing name; at the end of a keyword that a missing
- * name follows; and in the rest of code that does not parse, which TypeScript does not have. TypeScript answers any other
- * place from the code alone: a type, the key of an object, the name of a declaration, the end of an expression.
+ * blanks that are its place, before it or, where no name is, before or after an expression or a statement; at the end of
+ * a keyword that such a place follows; and in the rest of code that does not parse, which TypeScript does not have.
+ * TypeScript answers any other place from the code alone: a type, the key of an object, the name of a declaration.
  * `scopeLocals`: the names of the template's `v-for`s and slots that the template scope lists there.
  */
 function getPlaceAt(
@@ -326,8 +326,10 @@ function getPlaceAt(
 					member && start - leading <= offset && offset <= end
 				);
 			const member = getMember(nameStart);
+			// a word at a place without a name is no name: a keyword, or the parameter of an arrow function
+			const isName = member && (member.name || wordStart === offset);
 			const isUnwritten = repair && repair.end < code.length && repair.end <= nameStart;
-			if (member || isUnwritten || getMember(offsets.toCode(offset))) {
+			if (isName || isUnwritten || getMember(offsets.toCode(offset))) {
 				return { member, scopeLocals, toSource: offset => offsets.toSource(offset) };
 			}
 			return;

@@ -1013,6 +1013,7 @@ test('a path from $event completes the members of the event and reports $event o
 			'$event.al',
 			`['']" @click="$event.`,
 			'() => $event.',
+			'"$event. ',
 		]
 	) {
 		labels[search] = (await completionItems(eventPath, eventPath.at(search, 0, search.length)))
@@ -1030,6 +1031,8 @@ test('a path from $event completes the members of the event and reports $event o
 		[`['']" @click="$event.`]: ['at'],
 		// a function is the handler whatever follows
 		'() => $event.': [],
+		// after a blank, which is where the name is missing too
+		'"$event. ': ['preventDefault'],
 	});
 	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
 		textDocument: { uri: eventPath.uri },
@@ -1045,6 +1048,8 @@ test('a path from $event completes the members of the event and reports $event o
 			'13:42 : 1003',
 			'14:18 $event: 2339',
 			'14:25 : 1003',
+			'15:12 $event: 2339',
+			'15:20 : 1003',
 			'7:12 $event: 2339',
 			'7:19 : 1003',
 			'8:12 $event: 2339',

@@ -190,7 +190,7 @@ test('an expression that the HTML of a template language has twice is analyzed i
 	assert.deepStrictEqual(
 		getExpressions(root).flatMap(expressions => [...expressions.values()])
 			.filter(expression => expression.code.includes('item'))
-			.map(({ references }) => references.map(({ name, local }) => [name, local])),
+			.map(({ references }) => references.filter(({ name }) => name).map(({ name, local }) => [name, local])),
 		// the template before the `v-for` in it, as the code of a scope starts with what completes its names
 		[[['item', false]], [['item', true]]],
 	);
@@ -224,10 +224,10 @@ test('the code generation reads the locals and the members of a template express
 
 	const text = getText(root);
 	assert.ok(text.includes(`(value + item);`));
-	// a member claims its characters before the code of its block and its start after it, with one access each
+	// a member claims its characters with an access of its own, and its start in the one of all members
 	assert.strictEqual(
 		text.split('__VLS_scope.').length,
-		original.split('__VLS_scope.').length - 2,
+		original.split('__VLS_scope.').length - 1,
 	);
 });
 

@@ -41,6 +41,16 @@ export interface MissingItem {
 	pos: number;
 }
 
+/**
+ * An expression or a statement, before what it holds: a name may be typed before and after it, in the scopes around it,
+ * whether its first and last tokens are names or not.
+ */
+export interface EdgesItem {
+	edgesOf: ts.Node;
+}
+
+export type ReferenceItem = DeclarationItem | MissingItem | EdgesItem;
+
 export function* forEachDeclarations(
 	ts: TypeScript,
 	node: ts.Node,
@@ -48,7 +58,10 @@ export function* forEachDeclarations(
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
 	inNarrowing: boolean,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<ReferenceItem> {
+	if (ts.isExpression(node) || ts.isStatement(node)) {
+		yield { edgesOf: node };
+	}
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -87,6 +100,7 @@ export function* forEachDeclarations(
 	}
 	else if (ts.isNewExpression(node)) {
 		if (ts.isIdentifier(node.expression)) {
+			yield { edgesOf: node.expression };
 			yield {
 				id: node.expression,
 				isShorthand: false,
@@ -439,7 +453,7 @@ function* forEachDeclarationsInList(
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
 	inNarrowing: boolean,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<ReferenceItem> {
 	for (const item of items) {
 		yield* forEachDeclarations(ts, item, ast, ctx, scope, inNarrowing);
 	}
@@ -481,8 +495,8 @@ function* forEachNarrowedBy(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-	body: () => Generator<DeclarationItem | MissingItem>,
-): Generator<DeclarationItem | MissingItem> {
+	body: () => Generator<ReferenceItem>,
+): Generator<ReferenceItem> {
 	// The condition's declarations come first (narrowing positions), then the body.
 	if (condition) {
 		yield* forEachDeclarations(ts, condition, ast, ctx, scope, true);
@@ -509,7 +523,8 @@ function* forEachDeclarationsInAssignmentTarget(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<ReferenceItem> {
+	yield { edgesOf: node };
 	if (ts.isIdentifier(node)) {
 		yield {
 			id: node,
@@ -577,7 +592,7 @@ function* forEachDeclarationsInBinding(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<ReferenceItem> {
 	if ('propertyName' in node && node.propertyName && ts.isComputedPropertyName(node.propertyName)) {
 		yield* forEachDeclarations(ts, node.propertyName.expression, ast, ctx, scope, true);
 	}
@@ -603,7 +618,7 @@ function* forEachDeclarationsInFunction(
 		| ts.ConstructorDeclaration,
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<ReferenceItem> {
 	const scope = ctx.scope();
 	if (ts.isFunctionExpression(node) && node.name) {
 		scope.declare(getNodeText(node.name, ast));
@@ -634,7 +649,7 @@ function* forEachDeclarationsInClass(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<ReferenceItem> {
 	for (const typeParam of node.typeParameters ?? []) {
 		yield* forEachDeclarationsInTypeNode(ts, typeParam, ast, ctx, scope);
 	}
@@ -701,7 +716,7 @@ function* forEachDeclarationsInTypeNode(
 	ast: ts.SourceFile,
 	ctx: ExpressionScopes,
 	scope: ExpressionScope,
-): Generator<DeclarationItem | MissingItem> {
+): Generator<ReferenceItem> {
 	if (ts.isTypeQueryNode(node)) {
 		let id = node.exprName;
 		while (!ts.isIdentifier(id)) {
