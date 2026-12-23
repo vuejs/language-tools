@@ -47,6 +47,16 @@ for (
 			'<script setup>\nconst a = ref(), b = ref();\n</script>\n<template>{{ a }}{{ b }}</template>\n',
 			'<script setup>\nconst a = ref(), b = ref();\n</script>\n<template>{{ b }}{{ a }}</template>\n',
 		],
+		[
+			'a ref that the template narrows now',
+			'<script setup>\nconst a = ref(), b = ref();\n</script>\n<template>{{ a.x }}{{ b }}</template>\n',
+			'<script setup>\nconst a = ref(), b = ref();\n</script>\n<template>{{ a.x }}{{ b.x }}</template>\n',
+		],
+		[
+			'a ref that the template does not narrow any more',
+			'<script setup>\nconst a = ref(), b = ref();\n</script>\n<template>{{ a.x }}{{ b.x }}</template>\n',
+			'<script setup>\nconst a = ref(), b = ref();\n</script>\n<template>{{ a }}{{ b.x }}</template>\n',
+		],
 	] as const
 ) {
 	test(`gives the same after an edit of only ${name} as for a file opened with that text`, () => {
