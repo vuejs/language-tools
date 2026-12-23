@@ -29,6 +29,7 @@ import {
 	getHandlerForm,
 	getVForAliasesCode,
 	type HandlerForm,
+	isHandlerBody,
 	parseInterpolationNode,
 	parseVForNode,
 	readVForAliases,
@@ -110,6 +111,8 @@ export interface TemplateExpression {
 	hasError: boolean;
 	/** How the code is written where it does not parse and what is wrong is at its end. */
 	repair?: ExpressionRepair;
+	/** Whether a token is missing inside the code, which is written as it is: no copy of the code parses. */
+	isBroken?: boolean;
 	/**
 	 * Whether the code after a `(` reads as the parameters of an arrow function, like `a ? : b` being typed, so that what
 	 * is before it has to end with `notParameters`.
@@ -391,7 +394,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		singleRootNodes: singleRootNodes as ReadonlySet<CompilerDOM.ElementNode | null>,
 		/** The single roots that are elements rather than fallthrough components, in template order. */
 		rootElements: rootElements as readonly CompilerDOM.ElementNode[],
-		/** The form of each inline handler. One that is no function has a block scope. */
+		/** The form of each inline handler. One that is the body of the handler has a block scope. */
 		handlerForms: handlerForms as ReadonlyMap<CompilerDOM.DirectiveNode, HandlerForm>,
 		vForAliases: vForAliases as ReadonlyMap<CompilerDOM.ForNode, VForAliases>,
 		/** The parameters of the slots by their `v-slot`, unless their code does not parse as parameters. */
@@ -610,7 +613,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		let missingNames: ts.Node[] = [];
 		if (expression.hasError) {
-			({ repair: expression.repair, missingNames } = repairExpression(ts, ast, prefix, code));
+			const { isBroken, ...result } = repairExpression(ts, ast, prefix, code);
+			({ repair: expression.repair, missingNames } = result);
+			if (isBroken) {
+				expression.isBroken = true;
+			}
 		}
 		// the code that TypeScript does not take into the expression is not written
 		const cut = expression.repair?.end ?? code.length;
@@ -1351,12 +1358,12 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		relists.push(() => {
 			const form = getHandlerForm(ts, body.ast!);
 			handlerForms.set(prop, form);
-			item = form === 'function'
-				? listExpression(template, code, `(`, `)`)
-				: listExpression(template, code, '', '');
+			item = isHandlerBody(form)
+				? listExpression(template, code, '', '')
+				: listExpression(template, code, `(`, `)`);
 		});
 		reads.push(() => {
-			if (handlerForms.get(prop) === 'function') {
+			if (!isHandlerBody(handlerForms.get(prop)!)) {
 				readInterpolation(template, code, start, `(`, item, { isHandler: true });
 				return;
 			}

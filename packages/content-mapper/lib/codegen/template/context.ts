@@ -438,6 +438,28 @@ export function createTemplateCodegenContext(
 	/** The places in the text of a piece where a name is missing, which the unmapped copies of the props name. */
 	const missingNames = new Map<TsPiece, number[]>();
 
+	/** `code` with a name in each place where one is missing, for a copy of the code, which has to parse. */
+	function fillMissingNames(code: TsPiece): TsPiece[] {
+		const offsets = missingNames.get(code);
+		if (!offsets || typeof code === 'string') {
+			return [code];
+		}
+		const filled: TsPiece[] = [];
+		const { text = '' } = code;
+		let from = 0;
+		for (const offset of offsets) {
+			filled.push(
+				{ ...code, start: code.start + from, end: code.start + offset, text: text.slice(from, offset) },
+				names.missing,
+			);
+			from = offset;
+		}
+		if (from < text.length) {
+			filled.push({ ...code, start: code.start + from, text: text.slice(from) });
+		}
+		return filled;
+	}
+
 	// conditions -----------------------------------------------------------------
 
 	// Active branch conditions; inline-handler closures replay the guards of the ones that they do not keep.
@@ -531,6 +553,7 @@ export function createTemplateCodegenContext(
 		bindingReferences,
 		syntaxReports,
 		missingNames,
+		fillMissingNames,
 		conditions,
 		addCondition,
 		generateConditionGuards,

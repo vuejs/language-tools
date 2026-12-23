@@ -56,14 +56,15 @@ export function isParameterList(ts: TypeScript, ast: ts.SourceFile, offset: numb
 
 /**
  * The places in `code`, parsed in `ast` after `prefix`, where a name is missing, which stays missing and reports itself,
- * and the repair of `code`, unless what is wrong is not at its end: a token missing inside the code keeps it as it is.
+ * and the repair of `code`, unless what is wrong is not at its end: a token missing inside the code (`isBroken`) keeps it
+ * as it is.
  */
 export function repairExpression(
 	ts: TypeScript,
 	ast: ts.SourceFile,
 	prefix: string,
 	code: string,
-): { missingNames: ts.Node[]; repair?: ExpressionRepair } {
+): { missingNames: ts.Node[]; repair?: ExpressionRepair; isBroken?: boolean } {
 	const codeStart = prefix.length;
 	const codeEnd = codeStart + code.length;
 
@@ -150,7 +151,10 @@ export function repairExpression(
 		}
 	};
 	contents.forEach(visit);
-	if (!fixable || (end === code.length && !closers.length)) {
+	if (!fixable) {
+		return { missingNames, isBroken: true };
+	}
+	if (end === code.length && !closers.length) {
 		return { missingNames };
 	}
 	const report = missingNames.length

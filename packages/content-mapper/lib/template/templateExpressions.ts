@@ -78,20 +78,29 @@ export function isCompoundExpression(ts: TypeScript, ast: ts.SourceFile) {
 }
 
 /**
- * The code of an inline handler: a `function` or a reference to one, which is the handler itself, or the body of the
- * handler, which is a single `expression` that it returns or `statements`.
+ * The code of an inline handler: a `function` or a `path` to one, like `foo.bar`, which is the handler itself, or the
+ * body of the handler, which is a single `expression` that it returns or `statements`.
  */
-export type HandlerForm = 'function' | 'expression' | 'statements';
+export type HandlerForm = 'function' | 'path' | 'expression' | 'statements';
 
 export function getHandlerForm(ts: TypeScript, ast: ts.SourceFile): HandlerForm {
 	if (!isCompoundExpression(ts, ast)) {
-		return 'function';
+		const statement = ast.statements[0]!;
+		return ts.isExpressionStatement(statement)
+				&& !ts.isArrowFunction(getUnwrappedExpression(ts, statement.expression))
+			? 'path'
+			: 'function';
 	}
 	return ast.statements.length === 1
 			&& ts.isExpressionStatement(ast.statements[0]!)
 			&& ast.text[ast.endOfFileToken.pos - 1] !== ';'
 		? 'expression'
 		: 'statements';
+}
+
+/** Whether the code is the body of the handler rather than the handler itself. */
+export function isHandlerBody(form: HandlerForm) {
+	return form === 'expression' || form === 'statements';
 }
 
 /** The aliases of a `v-for` with their text, if it has any. */

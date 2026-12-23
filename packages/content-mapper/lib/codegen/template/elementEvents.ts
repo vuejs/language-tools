@@ -1,11 +1,12 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, hyphenate } from '@vue/shared';
-import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
+import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
 import { getModelPropName } from '../../template/elements.js';
+import { isHandlerBody } from '../../template/templateExpressions.js';
 import type { CodeSource, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { Boundary, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { endOfLine, generateTypedVar, identifierRE, isTsLang, newLine } from '../writers/index.js';
 import type { TemplateCodegenContext } from './context.js';
@@ -299,8 +300,8 @@ export function* generateEventExpression(
 	argsType: string,
 ): Generator<TsCode> {
 	if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-		const form = options.templateScope.handlerForms.get(prop);
-		const isCompound = form !== 'function';
+		const form = options.templateScope.handlerForms.get(prop)!;
+		const isCompound = isHandlerBody(form);
 		// the code of a single expression returns
 		const returns = form === 'expression';
 		const interpolation = generateInterpolation(
@@ -329,12 +330,54 @@ export function* generateEventExpression(
 			yield `}`;
 		}
 		else {
-			yield* interpolation;
+			const codes = [...interpolation];
+			const completion = form === 'path'
+				? [...generateEventPathCompletion(options, ctx, prop.exp, codes, argsType)]
+				: [];
+			yield* completion.length ? [`(`, ...completion, `, `, ...codes, `)`] : codes;
 		}
 	}
 	else {
 		yield `() => {}`;
 	}
+}
+
+/**
+ * To Vue a handler that is a path like `$event.target` is a path to a function, and there is no `$event` that it could
+ * start with, which its code `codes` reports. But this is also how `$event.target.focus()` starts while it is typed,
+ * which has the `$event`: a copy of the code that has it too completes the path, and does nothing else.
+ */
+function* generateEventPathCompletion(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	{ content, loc }: CompilerDOM.SimpleExpressionNode,
+	codes: readonly TsPiece[],
+	argsType: string,
+): Generator<TsCode> {
+	const { references, isBroken } = ctx.getExpression(options.template, loc.start.offset, content);
+	if (
+		isBroken
+		|| options.setupBindings.has('$event')
+		|| !references.some(({ name, local }) => name === '$event' && !local)
+	) {
+		return;
+	}
+	const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
+	yield `void (`;
+	yield* generateEventParameter(options, argsType);
+	yield `((${names.ctx}) => `;
+	for (const code of codes.flatMap(ctx.fillMissingNames)) {
+		if (typeof code === 'string') {
+			yield code;
+			continue;
+		}
+		const { data } = code;
+		const features = data && 'features' in data ? data.features & completionFeatures : 0;
+		yield features ? { ...code, data: { ...data, features } } : code.text ?? ``;
+	}
+	yield `)({ ...${names.ctx}, $event })${endOfLine}`;
+	yield `})`;
+	yield ignore.end();
 }
 
 export function* generateModelEventExpression(

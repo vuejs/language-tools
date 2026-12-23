@@ -48,6 +48,7 @@ const blankExpression = new LspDocument(path.join(workspace, 'BlankExpression.vu
 const blankInterpolation = new LspDocument(path.join(workspace, 'BlankInterpolation.vue'));
 const blankCompletion = new LspDocument(path.join(workspace, 'BlankCompletion.vue'));
 const emptyHandler = new LspDocument(path.join(workspace, 'EmptyHandler.vue'));
+const eventPath = new LspDocument(path.join(workspace, 'EventPath.vue'));
 const unfinishedExpression = new LspDocument(path.join(workspace, 'UnfinishedExpression.vue'));
 const unfinishedExpressionSpill = new LspDocument(path.join(workspace, 'UnfinishedExpressionSpill.vue'));
 const unfinishedConditional = new LspDocument(path.join(workspace, 'UnfinishedConditional.vue'));
@@ -102,6 +103,7 @@ const documents = [
 	blankInterpolation,
 	blankCompletion,
 	emptyHandler,
+	eventPath,
 	unfinishedExpression,
 	unfinishedExpressionSpill,
 	unfinishedConditional,
@@ -995,6 +997,61 @@ test('an inline handler completes the names of the template scope where a statem
 	assert.deepStrictEqual(report.items.map((diagnostic: any) => emptyHandler.describe(diagnostic.range)), [
 		'16:27 h',
 	]);
+});
+
+// Vue takes a path as the handler itself, which is given no `$event`: the path is an error. It is also how a statement
+// starts while it is typed, which has the `$event`, so that the members complete, by a copy that reports nothing.
+test('a path from $event completes the members of the event and reports $event once', async () => {
+	const labels: Record<string, string[]> = {};
+	for (
+		const search of [
+			'"$event.',
+			'"$event.pre',
+			'target?.',
+			'HTMLAnchorElement).',
+			'@change="$event.',
+			'$event.al',
+			`['']" @click="$event.`,
+			'() => $event.',
+		]
+	) {
+		labels[search] = (await completionItems(eventPath, eventPath.at(search, 0, search.length)))
+			.map(item => item.label)
+			.filter(label => ['addEventListener', 'alpha', 'at', 'beta', 'href', 'preventDefault'].includes(label));
+	}
+	assert.deepStrictEqual(labels, {
+		'"$event.': ['preventDefault'],
+		'"$event.pre': ['preventDefault'],
+		'target?.': ['addEventListener'],
+		'HTMLAnchorElement).': ['addEventListener', 'href'],
+		'@change="$event.': ['alpha', 'beta'],
+		'$event.al': ['alpha', 'beta'],
+		// the `$event` of the `v-for`
+		[`['']" @click="$event.`]: ['at'],
+		// a function is the handler whatever follows
+		'() => $event.': [],
+	});
+	const report: { items: { range: any; code: number }[] } = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: eventPath.uri },
+	});
+	assert.deepStrictEqual(
+		report.items.map(diagnostic => `${eventPath.describe(diagnostic.range)}: ${diagnostic.code}`).sort(),
+		[
+			'10:13 $event: 2339',
+			'10:49 : 1003',
+			'11:17 $event: 2339',
+			'11:24 : 1003',
+			'12:17 $event: 2339',
+			'13:42 : 1003',
+			'14:18 $event: 2339',
+			'14:25 : 1003',
+			'7:12 $event: 2339',
+			'7:19 : 1003',
+			'8:12 $event: 2339',
+			'9:12 $event: 2339',
+			'9:27 : 1003',
+		],
+	);
 });
 
 /** What `request` gives from each of `starts`, each place with the name of its file. */

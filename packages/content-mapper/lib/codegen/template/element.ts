@@ -280,17 +280,7 @@ export function* generateComponent(
 		writtenNames,
 	)];
 	// the copies need code that parses: a name where a name is missing, which the call reports
-	const propsStr = codeToString((propCodes as TsPiece[]).map(code => {
-		const offsets = ctx.missingNames.get(code);
-		if (!offsets || typeof code === 'string') {
-			return code;
-		}
-		let text = code.text ?? '';
-		for (const offset of [...offsets].reverse()) {
-			text = text.slice(0, offset) + names.missing + text.slice(offset);
-		}
-		return text;
-	}));
+	const propsStr = codeToString((propCodes as TsPiece[]).flatMap(ctx.fillMissingNames));
 
 	// The instance type comes from a real construct call with a copy of the props: only a call resolves the
 	// overloads of the component and infers its type parameters from the props, including intersections of
