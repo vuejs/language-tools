@@ -238,7 +238,7 @@ function* generateElementsType(
 	if (ctx.generatedTypes.has(names.RootEl)) {
 		types.push(...ctx.singleRootElTypes);
 	}
-	if (!types.some(type => type.startsWith(names.Elements))) {
+	if (!types.some(type => type.startsWith(typeAliasRef(names.Elements, options.scriptLang)))) {
 		return;
 	}
 

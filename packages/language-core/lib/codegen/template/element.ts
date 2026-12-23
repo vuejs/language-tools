@@ -418,7 +418,7 @@ export function* generateElement(
 
 	const templateRef = getTemplateRef(node);
 	if (templateRef) {
-		let typeExp = `${names.Elements}['${node.tag}']`;
+		let typeExp = `${typeAliasRef(names.Elements, options.scriptLang)}['${node.tag}']`;
 		if (ctx.inVFor) {
 			typeExp += `[]`;
 		}
@@ -427,7 +427,7 @@ export function* generateElement(
 	if (
 		ctx.singleRootNodes.has(node) && (ctx.dollarVars.has('$el') || options.vueCompilerOptions.inferComponentDollarEl)
 	) {
-		ctx.singleRootElTypes.add(`${names.Elements}['${node.tag}']`);
+		ctx.singleRootElTypes.add(`${typeAliasRef(names.Elements, options.scriptLang)}['${node.tag}']`);
 	}
 
 	if (hasVBindAttrs(options, ctx, node)) {
