@@ -275,25 +275,31 @@ function useCodegen(
 		return new Set([...bindings].filter(name => /^v[A-Z]/.test(name)));
 	});
 
-	// First pass: finds the bindings used in narrowing positions, of which the second pass reads `.value` at every access.
-	// Without any, its output is the result; otherwise it is not kept.
-	const getFirstPass = computed(() => {
-		const template = generateTemplatePass(new Set());
-		const style = generateStylePass(new Set());
+	// The bindings used in narrowing positions are read by `.value` at every access, and a pass over the template finds them.
+	// It is made with those of the last version, which an edit seldom changes: its output is the result if it finds the same.
+	const getFirstPass = computed<{
+		dotValueBindings: Set<string>;
+		result?: { template: ReturnType<typeof generateTemplatePass>; style: ReturnType<typeof generateStylePass> };
+	}>(last => {
+		const expected = last?.dotValueBindings ?? new Set<string>();
+		const template = generateTemplatePass(expected);
+		const style = generateStylePass(expected);
 		const dotValueBindings = new Set([...template?.dotValueAccesses ?? [], ...style?.dotValueAccesses ?? []]);
-		return dotValueBindings.size ? { dotValueBindings } : { dotValueBindings, template, style };
+		return dotValueBindings.size === expected.size && [...dotValueBindings].every(name => expected.has(name))
+			? { dotValueBindings, result: { template, style } }
+			: { dotValueBindings };
 	});
 
 	const getDotValueBindings = computedSet(() => getFirstPass().dotValueBindings);
 
 	const getGeneratedTemplate = computed(() => {
-		const dotValueBindings = getDotValueBindings();
-		return dotValueBindings.size ? generateTemplatePass(dotValueBindings) : getFirstPass().template;
+		const { result } = getFirstPass();
+		return result ? result.template : generateTemplatePass(getDotValueBindings());
 	});
 
 	const getGeneratedStyle = computed(() => {
-		const dotValueBindings = getDotValueBindings();
-		return dotValueBindings.size ? generateStylePass(dotValueBindings) : getFirstPass().style;
+		const { result } = getFirstPass();
+		return result ? result.style : generateStylePass(getDotValueBindings());
 	});
 
 	const getReferencedBindings = computedSet(() => {
