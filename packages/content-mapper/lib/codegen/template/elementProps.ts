@@ -361,7 +361,9 @@ export function* generateElementProps(
 	function shouldSpreadProp(name: string) {
 		// Spreading fallthrough attributes still checks their values against declared props.
 		return name === 'style' || name === 'class'
-			|| (isComponent && options.vueCompilerOptions.isDataAttribute(name));
+			|| (isComponent && options.vueCompilerOptions.isDataAttribute(name))
+			// Vue takes the `key` of a `<slot>` for the fragment that it renders.
+			|| (node.tagType === CompilerDOM.ElementTypes.SLOT && name === 'key');
 	}
 }
 
