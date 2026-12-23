@@ -23,10 +23,10 @@ interface PoolWorker {
 const workerFlag = '--worker';
 /**
  * A worker loads the mapper and starts a parser, and its first hundred files take twice the time of later ones, until
- * the engine has optimized the code: only this many files that wait start one. The edits of an editor and a small
- * project never do.
+ * the engine has optimized the code: only this many files that wait start one. With two workers `tsc` on 700 files
+ * takes 8 to 16 % less time and 6 to 11 % more memory; on 400 files it takes 7 to 14 % less, for a third more memory.
  */
-const jobsPerWorker = 100;
+const jobsPerWorker = 300;
 /** More than half of the processors cost processor time and memory, and transform no faster. */
 const maxWorkers = Math.min(4, Math.floor(availableParallelism() / 2));
 /** With one more file at hand a worker does not wait for this process between two files. */

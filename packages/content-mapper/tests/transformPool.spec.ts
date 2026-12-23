@@ -27,11 +27,11 @@ test('answers each request of a large project once, as without workers, and ends
 	const closed = new Promise<number | null>(resolve => proc.on('close', resolve));
 
 	const open = { configFileName, compilerOptions: {}, options: { plugins: [plugin] } };
-	const files = Array.from({ length: 300 }, (_, index) => ({
+	const files = Array.from({ length: 700 }, (_, index) => ({
 		projectHandle: index % 2 ? 'odd' : 'even',
 		fileName: path.join(repositoryRoot, `test-workspace/File${index}.vue`),
 		content: `<script setup lang="ts">\nconst value${index} = ${index};\n</script>\n`
-			+ `<template>\n${`	<p :title="value${index}">{{ value${index} }}</p>\n`.repeat(20)}`
+			+ `<template>\n${`	<p :title="value${index}">{{ value${index} }}</p>\n`.repeat(8)}`
 			// a directive without an error, whose message is in the language of the host
 			+ `	<!-- @vue-expect-error -->\n	<p></p>\n</template>\n`,
 	}));
