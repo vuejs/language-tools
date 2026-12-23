@@ -1,6 +1,6 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import type { SFCBlock, SFCParseResult } from '@vue/compiler-sfc';
-import { computed, setActiveSub } from 'alien-signals';
+import { computed } from 'alien-signals';
 import type * as ts from 'typescript';
 import type {
 	IR,
@@ -22,12 +22,6 @@ export function useIR(
 	getSnapshot: () => ts.IScriptSnapshot,
 	getParseSfcResult: () => SFCParseResult | undefined,
 ): IR {
-	const getUntrackedSnapshot = () => {
-		const pausedSub = setActiveSub(undefined);
-		const res = getSnapshot();
-		setActiveSub(pausedSub);
-		return res;
-	};
 	const getFileContent = computed(() => {
 		return getSnapshot().getText(0, getSnapshot().getLength());
 	});
@@ -218,7 +212,6 @@ export function useIR(
 
 	function useParseTemplateResult(base: IRBlock) {
 		return computed<{
-			snapshot: ts.IScriptSnapshot;
 			lang: string;
 			template: string;
 			errors: CompilerDOM.CompilerError[];
@@ -239,29 +232,13 @@ export function useIR(
 				&& !lastResult.errors.length
 				&& !lastResult.warnings.length
 			) {
-				const change = getUntrackedSnapshot().getChangeRange(lastResult.snapshot);
-				if (change) {
-					const pausedSub = setActiveSub(undefined);
-					const templateOffset = base.startTagEnd;
-					setActiveSub(pausedSub);
-
-					const newText = getUntrackedSnapshot().getText(change.span.start, change.span.start + change.newLength);
-					const newResult = lastResult.plugin.updateSFCTemplate(lastResult.result, {
-						start: change.span.start - templateOffset,
-						end: change.span.start - templateOffset + change.span.length,
-						newText,
-					});
-					if (newResult) {
-						return {
-							snapshot: getUntrackedSnapshot(),
-							lang: base.lang,
-							template: base.content,
-							result: newResult,
-							plugin: lastResult.plugin,
-							errors: [],
-							warnings: [],
-						};
-					}
+				// Not the change range of the file: it can reach beyond the template, whose text is not always that of the file
+				const newResult = lastResult.plugin.updateSFCTemplate(
+					lastResult.result,
+					getTextChange(lastResult.template, base.content),
+				);
+				if (newResult) {
+					return { ...lastResult, template: base.content, result: newResult };
 				}
 			}
 
@@ -284,7 +261,6 @@ export function useIR(
 					const result = plugin.compileSFCTemplate?.(base.lang, base.content, options);
 					if (result) {
 						return {
-							snapshot: getUntrackedSnapshot(),
 							lang: base.lang,
 							template: base.content,
 							result,
@@ -296,7 +272,6 @@ export function useIR(
 				}
 				catch (e) {
 					return {
-						snapshot: getUntrackedSnapshot(),
 						lang: base.lang,
 						template: base.content,
 						plugin,
@@ -307,7 +282,6 @@ export function useIR(
 			}
 
 			return {
-				snapshot: getUntrackedSnapshot(),
 				lang: base.lang,
 				template: base.content,
 				errors,
@@ -391,4 +365,17 @@ export function useIR(
 
 function mergeObject<T, K>(a: T, b: K): T & K {
 	return Object.defineProperties(a, Object.getOwnPropertyDescriptors(b)) as T & K;
+}
+
+function getTextChange(oldText: string, newText: string) {
+	const maxLength = Math.min(oldText.length, newText.length);
+	let start = 0;
+	while (start < maxLength && oldText[start] === newText[start]) {
+		start++;
+	}
+	let end = 0;
+	while (end < maxLength - start && oldText.at(-end - 1) === newText.at(-end - 1)) {
+		end++;
+	}
+	return { start, end: oldText.length - end, newText: newText.slice(start, newText.length - end) };
 }
