@@ -60,10 +60,12 @@ function createVuePlugins(
 	return createPlugins(pluginContext);
 }
 
-export function createVueLanguagePlugin(
+/** @param _asFileName is not used any more: Volar.js gives the file name. */
+export function createVueLanguagePlugin<T>(
 	ts: typeof import('typescript'),
 	compilerOptions: ts.CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
+	_asFileName?: (scriptId: T) => string,
 ): LanguagePlugin<VueVirtualCode> {
 	const plugins = createVuePlugins(ts, compilerOptions, vueCompilerOptions);
 	const key = getOptionsKey(compilerOptions, vueCompilerOptions, plugins);
