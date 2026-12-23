@@ -209,12 +209,15 @@
 			},
 			"patterns": [
 				{
-					"match": "\"[^\">]*\"",
-					"name": "string.quoted.double.html.vue"
-				},
-				{
-					"match": "'[^'>]*'",
-					"name": "string.quoted.single.html.vue"
+					"match": "(\"[^\">]*\")|('[^'>]*')",
+					"captures": {
+						"1": {
+							"name": "string.quoted.double.html.vue"
+						},
+						"2": {
+							"name": "string.quoted.single.html.vue"
+						}
+					}
 				},
 				{
 					"match": "[^\\s>\"']+",
@@ -222,37 +225,10 @@
 				}
 			]
 		},
-		"entity-numeric": {
-			"match": "(&)#(?:[xX][0-9a-fA-F]+|[0-9]+)(;)",
-			"name": "constant.character.entity.html",
-			"captures": {
-				"1": {
-					"name": "punctuation.definition.entity.html"
-				},
-				"2": {
-					"name": "punctuation.definition.entity.html"
-				}
-			}
-		},
-		"entity-named": {
-			"match": "(&)(?:A(?:Elig|MP|acute|breve|c(?:irc|y)|fr|grave|lpha|macr|nd|o(?:gon|pf)|pplyFunction|ring|s(?:cr|sign)|tilde|uml)|B(?:a(?:ckslash|r(?:v|wed))|cy|e(?:cause|rnoullis|ta)|fr|opf|reve|scr|umpeq)|C(?:Hcy|OPY|a(?:cute|p(?:italDifferentialD)?|yleys)|c(?:aron|edil|irc|onint)|dot|e(?:dilla|nterDot)|fr|hi|ircle(?:Dot|Minus|Plus|Times)|lo(?:ckwiseContourIntegral|seCurly(?:DoubleQuote|Quote))|o(?:lon(?:e)?|n(?:gruent|int|tourIntegral)|p(?:f|roduct)|unterClockwiseContourIntegral)|ross|scr|up(?:Cap)?)|D(?:D(?:otrahd)?|Jcy|Scy|Zcy|a(?:gger|rr|shv)|c(?:aron|y)|el(?:ta)?|fr|i(?:a(?:critical(?:Acute|Do(?:t|ubleAcute)|Grave|Tilde)|mond)|fferentialD)|o(?:pf|t(?:(?:Dot|Equal))?|uble(?:ContourIntegral|Do(?:t|wnArrow)|L(?:eft(?:Arrow|RightArrow|Tee)|ong(?:Left(?:Arrow|RightArrow)|RightArrow))|Right(?:Arrow|Tee)|Up(?:Arrow|DownArrow)|VerticalBar)|wn(?:Arrow(?:(?:Bar|UpArrow))?|Breve|Left(?:RightVector|TeeVector|Vector(?:Bar)?)|Right(?:TeeVector|Vector(?:Bar)?)|Tee(?:Arrow)?|arrow))|s(?:cr|trok))|E(?:NG|TH|acute|c(?:aron|irc|y)|dot|fr|grave|lement|m(?:acr|pty(?:SmallSquare|VerySmallSquare))|o(?:gon|pf)|psilon|qu(?:al(?:Tilde)?|ilibrium)|s(?:cr|im)|ta|uml|x(?:ists|ponentialE))|F(?:cy|fr|illed(?:SmallSquare|VerySmallSquare)|o(?:pf|rAll|uriertrf)|scr)|G(?:Jcy|T|amma(?:d)?|breve|c(?:edil|irc|y)|dot|fr|g|opf|reater(?:Equal(?:Less)?|FullEqual|Greater|Less|SlantEqual|Tilde)|scr|t)|H(?:ARDcy|a(?:cek|t)|circ|fr|ilbertSpace|o(?:pf|rizontalLine)|s(?:cr|trok)|ump(?:DownHump|Equal))|I(?:Ecy|Jlig|Ocy|acute|c(?:irc|y)|dot|fr|grave|m(?:(?:a(?:cr|ginaryI)|plies))?|n(?:t(?:e(?:gral|rsection))?|visible(?:Comma|Times))|o(?:gon|pf|ta)|scr|tilde|u(?:kcy|ml))|J(?:c(?:irc|y)|fr|opf|s(?:cr|ercy)|ukcy)|K(?:Hcy|Jcy|appa|c(?:edil|y)|fr|opf|scr)|L(?:Jcy|T|a(?:cute|mbda|ng|placetrf|rr)|c(?:aron|edil|y)|e(?:ft(?:A(?:ngleBracket|rrow(?:(?:Bar|RightArrow))?)|Ceiling|Do(?:ubleBracket|wn(?:TeeVector|Vector(?:Bar)?))|Floor|Right(?:Arrow|Vector)|T(?:ee(?:(?:Arrow|Vector))?|riangle(?:(?:Bar|Equal))?)|Up(?:DownVector|TeeVector|Vector(?:Bar)?)|Vector(?:Bar)?|arrow|rightarrow)|ss(?:EqualGreater|FullEqual|Greater|Less|SlantEqual|Tilde))|fr|l(?:eftarrow)?|midot|o(?:ng(?:Left(?:Arrow|RightArrow)|RightArrow|left(?:arrow|rightarrow)|rightarrow)|pf|wer(?:LeftArrow|RightArrow))|s(?:cr|h|trok)|t)|M(?:ap|cy|e(?:diumSpace|llintrf)|fr|inusPlus|opf|scr|u)|N(?:Jcy|acute|c(?:aron|edil|y)|e(?:gative(?:MediumSpace|Thi(?:ckSpace|nSpace)|VeryThinSpace)|sted(?:GreaterGreater|LessLess)|wLine)|fr|o(?:Break|nBreakingSpace|pf|t(?:(?:C(?:ongruent|upCap)|DoubleVerticalBar|E(?:lement|qual(?:Tilde)?|xists)|Greater(?:(?:Equal|FullEqual|Greater|Less|SlantEqual|Tilde))?|Hump(?:DownHump|Equal)|Le(?:ftTriangle(?:(?:Bar|Equal))?|ss(?:(?:Equal|Greater|Less|SlantEqual|Tilde))?)|Nested(?:GreaterGreater|LessLess)|Precedes(?:(?:Equal|SlantEqual))?|R(?:everseElement|ightTriangle(?:(?:Bar|Equal))?)|S(?:quareSu(?:bset(?:Equal)?|perset(?:Equal)?)|u(?:bset(?:Equal)?|cceeds(?:(?:Equal|SlantEqual|Tilde))?|perset(?:Equal)?))|Tilde(?:(?:Equal|FullEqual|Tilde))?|VerticalBar))?)|scr|tilde|u)|O(?:Elig|acute|c(?:irc|y)|dblac|fr|grave|m(?:acr|ega|icron)|opf|penCurly(?:DoubleQuote|Quote)|r|s(?:cr|lash)|ti(?:lde|mes)|uml|ver(?:B(?:ar|rac(?:e|ket))|Parenthesis))|P(?:artialD|cy|fr|hi|i|lusMinus|o(?:incareplane|pf)|r(?:(?:ecedes(?:(?:Equal|SlantEqual|Tilde))?|ime|o(?:duct|portion(?:al)?)))?|s(?:cr|i))|Q(?:UOT|fr|opf|scr)|R(?:Barr|EG|a(?:cute|ng|rr(?:tl)?)|c(?:aron|edil|y)|e(?:verse(?:E(?:lement|quilibrium)|UpEquilibrium))?|fr|ho|ight(?:A(?:ngleBracket|rrow(?:(?:Bar|LeftArrow))?)|Ceiling|Do(?:ubleBracket|wn(?:TeeVector|Vector(?:Bar)?))|Floor|T(?:ee(?:(?:Arrow|Vector))?|riangle(?:(?:Bar|Equal))?)|Up(?:DownVector|TeeVector|Vector(?:Bar)?)|Vector(?:Bar)?|arrow)|o(?:pf|undImplies)|rightarrow|s(?:cr|h)|uleDelayed)|S(?:H(?:CHcy|cy)|OFTcy|acute|c(?:(?:aron|edil|irc|y))?|fr|hort(?:DownArrow|LeftArrow|RightArrow|UpArrow)|igma|mallCircle|opf|q(?:rt|uare(?:(?:Intersection|Su(?:bset(?:Equal)?|perset(?:Equal)?)|Union))?)|scr|tar|u(?:b(?:set(?:Equal)?)?|c(?:ceeds(?:(?:Equal|SlantEqual|Tilde))?|hThat)|m|p(?:(?:erset(?:Equal)?|set))?))|T(?:HORN|RADE|S(?:Hcy|cy)|a(?:b|u)|c(?:aron|edil|y)|fr|h(?:e(?:refore|ta)|i(?:ckSpace|nSpace))|ilde(?:(?:Equal|FullEqual|Tilde))?|opf|ripleDot|s(?:cr|trok))|U(?:a(?:cute|rr(?:ocir)?)|br(?:cy|eve)|c(?:irc|y)|dblac|fr|grave|macr|n(?:der(?:B(?:ar|rac(?:e|ket))|Parenthesis)|ion(?:Plus)?)|o(?:gon|pf)|p(?:Arrow(?:(?:Bar|DownArrow))?|DownArrow|Equilibrium|Tee(?:Arrow)?|arrow|downarrow|per(?:LeftArrow|RightArrow)|si(?:lon)?)|ring|scr|tilde|uml)|V(?:Dash|bar|cy|dash(?:l)?|e(?:e|r(?:bar|t(?:ical(?:Bar|Line|Separator|Tilde))?|yThinSpace))|fr|opf|scr|vdash)|W(?:circ|edge|fr|opf|scr)|X(?:fr|i|opf|scr)|Y(?:Acy|Icy|Ucy|acute|c(?:irc|y)|fr|opf|scr|uml)|Z(?:Hcy|acute|c(?:aron|y)|dot|e(?:roWidthSpace|ta)|fr|opf|scr)|a(?:acute|breve|c(?:(?:E|d|irc|ute|y))?|elig|f(?:r)?|grave|l(?:e(?:fsym|ph)|pha)|m(?:a(?:cr|lg)|p)|n(?:d(?:(?:and|d|slope|v))?|g(?:(?:e|le|msd(?:a(?:a|b|c|d|e|f|g|h))?|rt(?:vb(?:d)?)?|s(?:ph|t)|zarr))?)|o(?:gon|pf)|p(?:(?:E|acir|e|id|os|prox(?:eq)?))?|ring|s(?:cr|t|ymp(?:eq)?)|tilde|uml|w(?:conint|int))|b(?:Not|a(?:ck(?:cong|epsilon|prime|sim(?:eq)?)|r(?:vee|wed(?:ge)?))|brk(?:tbrk)?|c(?:ong|y)|dquo|e(?:caus(?:e)?|mptyv|psi|rnou|t(?:a|h|ween))|fr|ig(?:c(?:ap|irc|up)|o(?:dot|plus|times)|s(?:qcup|tar)|triangle(?:down|up)|uplus|vee|wedge)|karow|l(?:a(?:ck(?:lozenge|square|triangle(?:(?:down|left|right))?)|nk)|k(?:1(?:2|4)|34)|ock)|n(?:e(?:quiv)?|ot)|o(?:pf|t(?:tom)?|wtie|x(?:D(?:L|R|l|r)|H(?:(?:D|U|d|u))?|U(?:L|R|l|r)|V(?:(?:H|L|R|h|l|r))?|box|d(?:L|R|l|r)|h(?:(?:D|U|d|u))?|minus|plus|times|u(?:L|R|l|r)|v(?:(?:H|L|R|h|l|r))?))|prime|r(?:eve|vbar)|s(?:cr|emi|im(?:e)?|ol(?:(?:b|hsub))?)|u(?:ll(?:et)?|mp(?:(?:E|e(?:q)?))?))|c(?:a(?:cute|p(?:(?:and|brcup|c(?:ap|up)|dot|s))?|r(?:et|on))|c(?:a(?:ps|ron)|edil|irc|ups(?:sm)?)|dot|e(?:dil|mptyv|nt(?:erdot)?)|fr|h(?:cy|eck(?:mark)?|i)|ir(?:(?:E|c(?:(?:eq|le(?:arrow(?:left|right)|d(?:R|S|ast|circ|dash))))?|e|fnint|mid|scir))?|lubs(?:uit)?|o(?:lon(?:e(?:q)?)?|m(?:ma(?:t)?|p(?:(?:fn|le(?:ment|xes)))?)|n(?:g(?:dot)?|int)|p(?:f|rod|y(?:sr)?))|r(?:arr|oss)|s(?:cr|u(?:b(?:e)?|p(?:e)?))|tdot|u(?:darr(?:l|r)|e(?:pr|sc)|larr(?:p)?|p(?:(?:brcap|c(?:ap|up)|dot|or|s))?|r(?:arr(?:m)?|ly(?:eq(?:prec|succ)|vee|wedge)|ren|vearrow(?:left|right))|vee|wed)|w(?:conint|int)|ylcty)|d(?:Arr|Har|a(?:gger|leth|rr|sh(?:v)?)|b(?:karow|lac)|c(?:aron|y)|d(?:(?:a(?:gger|rr)|otseq))?|e(?:g|lta|mptyv)|f(?:isht|r)|har(?:l|r)|i(?:am(?:(?:ond(?:suit)?|s))?|e|gamma|sin|v(?:(?:ide(?:ontimes)?|onx))?)|jcy|lc(?:orn|rop)|o(?:llar|pf|t(?:(?:eq(?:dot)?|minus|plus|square))?|ublebarwedge|wn(?:arrow|downarrows|harpoon(?:left|right)))|r(?:bkarow|c(?:orn|rop))|s(?:c(?:r|y)|ol|trok)|t(?:dot|ri(?:f)?)|u(?:arr|har)|wangle|z(?:cy|igrarr))|e(?:D(?:Dot|ot)|a(?:cute|ster)|c(?:aron|ir(?:c)?|olon|y)|dot|e|f(?:Dot|r)|g(?:(?:rave|s(?:dot)?))?|l(?:(?:inters|l|s(?:dot)?))?|m(?:acr|pty(?:(?:set|v))?|sp(?:1(?:3|4))?)|n(?:g|sp)|o(?:gon|pf)|p(?:ar(?:sl)?|lus|si(?:(?:lon|v))?)|q(?:c(?:irc|olon)|s(?:im|lant(?:gtr|less))|u(?:als|est|iv(?:DD)?)|vparsl)|r(?:Dot|arr)|s(?:cr|dot|im)|t(?:a|h)|u(?:ml|ro)|x(?:cl|ist|p(?:ectation|onentiale)))|f(?:allingdotseq|cy|emale|f(?:ilig|l(?:ig|lig)|r)|ilig|jlig|l(?:at|lig|tns)|nof|o(?:pf|r(?:all|k(?:v)?))|partint|r(?:a(?:c(?:1(?:2|3|4|5|6|8)|2(?:3|5)|3(?:4|5|8)|45|5(?:6|8)|78)|sl)|own)|scr)|g(?:E(?:l)?|a(?:cute|mma(?:d)?|p)|breve|c(?:irc|y)|dot|e(?:(?:l|q(?:(?:q|slant))?|s(?:(?:cc|dot(?:o(?:l)?)?|l(?:es)?))?))?|fr|g(?:g)?|imel|jcy|l(?:(?:E|a|j))?|n(?:E|ap(?:prox)?|e(?:q(?:q)?)?|sim)|opf|rave|s(?:cr|im(?:(?:e|l))?)|t(?:(?:c(?:c|ir)|dot|lPar|quest|r(?:a(?:pprox|rr)|dot|eq(?:less|qless)|less|sim)))?|v(?:ertneqq|nE))|h(?:Arr|a(?:irsp|lf|milt|r(?:dcy|r(?:(?:cir|w))?))|bar|circ|e(?:arts(?:uit)?|llip|rcon)|fr|ks(?:earow|warow)|o(?:arr|mtht|ok(?:leftarrow|rightarrow)|pf|rbar)|s(?:cr|lash|trok)|y(?:bull|phen))|i(?:acute|c(?:(?:irc|y))?|e(?:cy|xcl)|f(?:f|r)|grave|i(?:(?:i(?:int|nt)|nfin|ota))?|jlig|m(?:a(?:cr|g(?:e|line|part)|th)|of|ped)|n(?:(?:care|fin(?:tie)?|odot|t(?:(?:cal|e(?:gers|rcal)|larhk|prod))?))?|o(?:cy|gon|pf|ta)|prod|quest|s(?:cr|in(?:(?:E|dot|s(?:v)?|v))?)|t(?:ilde)?|u(?:kcy|ml))|j(?:c(?:irc|y)|fr|math|opf|s(?:cr|ercy)|ukcy)|k(?:appa(?:v)?|c(?:edil|y)|fr|green|hcy|jcy|opf|scr)|l(?:A(?:arr|rr|tail)|Barr|E(?:g)?|Har|a(?:cute|emptyv|gran|mbda|ng(?:(?:d|le))?|p|quo|rr(?:(?:b(?:fs)?|fs|hk|lp|pl|sim|tl))?|t(?:(?:ail|e(?:s)?))?)|b(?:arr|brk|r(?:ac(?:e|k)|k(?:e|sl(?:d|u))))|c(?:aron|e(?:dil|il)|ub|y)|d(?:ca|quo(?:r)?|r(?:dhar|ushar)|sh)|e(?:(?:ft(?:arrow(?:tail)?|harpoon(?:down|up)|leftarrows|right(?:arrow(?:s)?|harpoons|squigarrow)|threetimes)|g|q(?:(?:q|slant))?|s(?:(?:cc|dot(?:o(?:r)?)?|g(?:es)?|s(?:approx|dot|eq(?:gtr|qgtr)|gtr|sim)))?))?|f(?:isht|loor|r)|g(?:E)?|h(?:ar(?:d|u(?:l)?)|blk)|jcy|l(?:(?:arr|corner|hard|tri))?|m(?:idot|oust(?:ache)?)|n(?:E|ap(?:prox)?|e(?:q(?:q)?)?|sim)|o(?:a(?:ng|rr)|brk|ng(?:left(?:arrow|rightarrow)|mapsto|rightarrow)|oparrow(?:left|right)|p(?:ar|f|lus)|times|w(?:ast|bar)|z(?:(?:enge|f))?)|par(?:lt)?|r(?:arr|corner|har(?:d)?|m|tri)|s(?:aquo|cr|h|im(?:(?:e|g))?|q(?:b|uo(?:r)?)|trok)|t(?:(?:c(?:c|ir)|dot|hree|imes|larr|quest|r(?:Par|i(?:(?:e|f))?)))?|ur(?:dshar|uhar)|v(?:ertneqq|nE))|m(?:DDot|a(?:cr|l(?:e|t(?:ese)?)|p(?:sto(?:(?:down|left|up))?)?|rker)|c(?:omma|y)|dash|easuredangle|fr|ho|i(?:cro|d(?:(?:ast|cir|dot))?|nus(?:(?:b|d(?:u)?))?)|l(?:cp|dr)|nplus|o(?:dels|pf)|p|s(?:cr|tpos)|u(?:(?:ltimap|map))?)|n(?:G(?:g|t(?:v)?)|L(?:eft(?:arrow|rightarrow)|l|t(?:v)?)|Rightarrow|V(?:Dash|dash)|a(?:bla|cute|ng|p(?:(?:E|id|os|prox))?|tur(?:al(?:s)?)?)|b(?:sp|ump(?:e)?)|c(?:a(?:p|ron)|edil|ong(?:dot)?|up|y)|dash|e(?:(?:Arr|ar(?:hk|r(?:ow)?)|dot|quiv|s(?:ear|im)|xist(?:s)?))?|fr|g(?:E|e(?:(?:q(?:(?:q|slant))?|s))?|sim|t(?:r)?)|h(?:Arr|arr|par)|i(?:(?:s(?:d)?|v))?|jcy|l(?:Arr|E|arr|dr|e(?:(?:ft(?:arrow|rightarrow)|q(?:(?:q|slant))?|s(?:s)?))?|sim|t(?:ri(?:e)?)?)|mid|o(?:pf|t(?:(?:in(?:(?:E|dot|v(?:a|b|c)))?|ni(?:v(?:a|b|c))?))?)|p(?:ar(?:(?:allel|sl|t))?|olint|r(?:(?:cue|e(?:c(?:eq)?)?))?)|r(?:Arr|arr(?:(?:c|w))?|ightarrow|tri(?:e)?)|s(?:c(?:(?:cue|e|r))?|hort(?:mid|parallel)|im(?:e(?:q)?)?|mid|par|qsu(?:be|pe)|u(?:b(?:(?:E|e|set(?:eq(?:q)?)?))?|cc(?:eq)?|p(?:(?:E|e|set(?:eq(?:q)?)?))?))|t(?:gl|ilde|lg|riangle(?:left(?:eq)?|right(?:eq)?))|u(?:m(?:(?:ero|sp))?)?|v(?:Dash|Harr|ap|dash|g(?:e|t)|infin|l(?:Arr|e|t(?:rie)?)|r(?:Arr|trie)|sim)|w(?:Arr|ar(?:hk|r(?:ow)?)|near))|o(?:S|a(?:cute|st)|c(?:ir(?:c)?|y)|d(?:ash|blac|iv|ot|sold)|elig|f(?:cir|r)|g(?:on|rave|t)|h(?:bar|m)|int|l(?:arr|c(?:ir|ross)|ine|t)|m(?:acr|ega|i(?:cron|d|nus))|opf|p(?:ar|erp|lus)|r(?:(?:arr|d(?:(?:er(?:of)?|f|m))?|igof|or|slope|v))?|s(?:cr|lash|ol)|ti(?:lde|mes(?:as)?)|uml|vbar)|p(?:ar(?:(?:a(?:llel)?|s(?:im|l)|t))?|cy|er(?:cnt|iod|mil|p|tenk)|fr|h(?:i(?:v)?|mmat|one)|i(?:(?:tchfork|v))?|l(?:an(?:ck(?:h)?|kv)|us(?:(?:acir|b|cir|d(?:o|u)|e|mn|sim|two))?)|m|o(?:intint|pf|und)|r(?:(?:E|ap|cue|e(?:c(?:(?:approx|curlyeq|eq|n(?:approx|eqq|sim)|sim))?)?|ime(?:s)?|n(?:E|ap|sim)|o(?:d|f(?:alar|line|surf)|p(?:to)?)|sim|urel))?|s(?:cr|i)|uncsp)|q(?:fr|int|opf|prime|scr|u(?:at(?:ernions|int)|est(?:eq)?|ot))|r(?:A(?:arr|rr|tail)|Barr|Har|a(?:c(?:e|ute)|dic|emptyv|ng(?:(?:d|e|le))?|quo|rr(?:(?:ap|b(?:fs)?|c|fs|hk|lp|pl|sim|tl|w))?|t(?:ail|io(?:nals)?))|b(?:arr|brk|r(?:ac(?:e|k)|k(?:e|sl(?:d|u))))|c(?:aron|e(?:dil|il)|ub|y)|d(?:ca|ldhar|quo(?:r)?|sh)|e(?:al(?:(?:ine|part|s))?|ct|g)|f(?:isht|loor|r)|h(?:ar(?:d|u(?:l)?)|o(?:v)?)|i(?:ght(?:arrow(?:tail)?|harpoon(?:down|up)|left(?:arrows|harpoons)|rightarrows|squigarrow|threetimes)|ng|singdotseq)|l(?:arr|har|m)|moust(?:ache)?|nmid|o(?:a(?:ng|rr)|brk|p(?:ar|f|lus)|times)|p(?:ar(?:gt)?|polint)|rarr|s(?:aquo|cr|h|q(?:b|uo(?:r)?))|t(?:hree|imes|ri(?:(?:e|f|ltri))?)|uluhar|x)|s(?:acute|bquo|c(?:(?:E|a(?:p|ron)|cue|e(?:dil)?|irc|n(?:E|ap|sim)|polint|sim|y))?|dot(?:(?:b|e))?|e(?:Arr|ar(?:hk|r(?:ow)?)|ct|mi|swar|tm(?:inus|n)|xt)|fr(?:own)?|h(?:arp|c(?:hcy|y)|ort(?:mid|parallel)|y)|i(?:gma(?:(?:f|v))?|m(?:(?:dot|e(?:q)?|g(?:E)?|l(?:E)?|ne|plus|rarr))?)|larr|m(?:a(?:llsetminus|shp)|eparsl|i(?:d|le)|t(?:e(?:s)?)?)|o(?:ftcy|l(?:b(?:ar)?)?|pf)|pa(?:des(?:uit)?|r)|q(?:c(?:ap(?:s)?|up(?:s)?)|su(?:b(?:(?:e|set(?:eq)?))?|p(?:(?:e|set(?:eq)?))?)|u(?:(?:ar(?:e|f)|f))?)|rarr|s(?:cr|etmn|mile|tarf)|t(?:ar(?:f)?|r(?:aight(?:epsilon|phi)|ns))|u(?:b(?:(?:E|dot|e(?:dot)?|mult|n(?:E|e)|plus|rarr|s(?:et(?:(?:eq(?:q)?|neq(?:q)?))?|im|u(?:b|p))))?|cc(?:(?:approx|curlyeq|eq|n(?:approx|eqq|sim)|sim))?|m|ng|p(?:(?:1|2|3|E|d(?:ot|sub)|e(?:dot)?|hs(?:ol|ub)|larr|mult|n(?:E|e)|plus|s(?:et(?:(?:eq(?:q)?|neq(?:q)?))?|im|u(?:b|p))))?)|w(?:Arr|ar(?:hk|r(?:ow)?)|nwar)|zlig)|t(?:a(?:rget|u)|brk|c(?:aron|edil|y)|dot|elrec|fr|h(?:e(?:re(?:4|fore)|ta(?:(?:sym|v))?)|i(?:ck(?:approx|sim)|nsp)|k(?:ap|sim)|orn)|i(?:lde|mes(?:(?:b(?:ar)?|d))?|nt)|o(?:ea|p(?:(?:bot|cir|f(?:ork)?))?|sa)|prime|r(?:ade|i(?:angle(?:(?:down|left(?:eq)?|q|right(?:eq)?))?|dot|e|minus|plus|sb|time)|pezium)|s(?:c(?:r|y)|hcy|trok)|w(?:ixt|ohead(?:leftarrow|rightarrow)))|u(?:Arr|Har|a(?:cute|rr)|br(?:cy|eve)|c(?:irc|y)|d(?:arr|blac|har)|f(?:isht|r)|grave|h(?:ar(?:l|r)|blk)|l(?:c(?:orn(?:er)?|rop)|tri)|m(?:acr|l)|o(?:gon|pf)|p(?:arrow|downarrow|harpoon(?:left|right)|lus|si(?:(?:h|lon))?|uparrows)|r(?:c(?:orn(?:er)?|rop)|ing|tri)|scr|t(?:dot|ilde|ri(?:f)?)|u(?:arr|ml)|wangle)|v(?:Arr|Bar(?:v)?|Dash|a(?:ngrt|r(?:epsilon|kappa|nothing|p(?:hi|i|ropto)|r(?:ho)?|s(?:igma|u(?:bsetneq(?:q)?|psetneq(?:q)?))|t(?:heta|riangle(?:left|right))))|cy|dash|e(?:e(?:(?:bar|eq))?|llip|r(?:bar|t))|fr|ltri|nsu(?:b|p)|opf|prop|rtri|s(?:cr|u(?:bn(?:E|e)|pn(?:E|e)))|zigzag)|w(?:circ|e(?:d(?:bar|ge(?:q)?)|ierp)|fr|opf|p|r(?:eath)?|scr)|x(?:c(?:ap|irc|up)|dtri|fr|h(?:Arr|arr)|i|l(?:Arr|arr)|map|nis|o(?:dot|p(?:f|lus)|time)|r(?:Arr|arr)|s(?:cr|qcup)|u(?:plus|tri)|vee|wedge)|y(?:ac(?:ute|y)|c(?:irc|y)|en|fr|icy|opf|scr|u(?:cy|ml))|z(?:acute|c(?:aron|y)|dot|e(?:etrf|ta)|fr|hcy|igrarr|opf|scr|w(?:j|nj)))(;)",
-			"name": "constant.character.entity.named.html",
-			"captures": {
-				"1": {
-					"name": "punctuation.definition.entity.html"
-				},
-				"2": {
-					"name": "punctuation.definition.entity.html"
-				}
-			}
-		},
 		"entities": {
 			"patterns": [
 				{
-					"include": "#entity-numeric"
-				},
-				{
-					"include": "#entity-named"
+					"include": "#entity-numeric-to-entity-named"
 				},
 				{
 					"match": "(&)(?>(?:A(?:Elig|MP|acute|circ|grave|ring|tilde|uml)|C(?:OPY|cedil)|E(?:TH|acute|circ|grave|uml)|GT|I(?:acute|circ|grave|uml)|LT|Ntilde|O(?:acute|circ|grave|slash|tilde|uml)|QUOT|REG|THORN|U(?:acute|circ|grave|uml)|Yacute|a(?:acute|c(?:irc|ute)|elig|grave|mp|ring|tilde|uml)|brvbar|c(?:cedil|e(?:dil|nt)|opy|urren)|d(?:eg|ivide)|e(?:acute|circ|grave|th|uml)|frac(?:1(?:2|4)|34)|gt|i(?:acute|circ|excl|grave|quest|uml)|l(?:aquo|t)|m(?:acr|i(?:cro|ddot))|n(?:bsp|ot|tilde)|o(?:acute|circ|grave|rd(?:f|m)|slash|tilde|uml)|p(?:ara|lusmn|ound)|quot|r(?:aquo|eg)|s(?:ect|hy|up(?:1|2|3)|zlig)|t(?:horn|imes)|u(?:acute|circ|grave|ml|uml)|y(?:acute|en|uml)))",
@@ -268,10 +244,7 @@
 		"value-entities": {
 			"patterns": [
 				{
-					"include": "#entity-numeric"
-				},
-				{
-					"include": "#entity-named"
+					"include": "#entity-numeric-to-entity-named"
 				},
 				{
 					"match": "(&)(?>(?:A(?:Elig|MP|acute|circ|grave|ring|tilde|uml)|C(?:OPY|cedil)|E(?:TH|acute|circ|grave|uml)|GT|I(?:acute|circ|grave|uml)|LT|Ntilde|O(?:acute|circ|grave|slash|tilde|uml)|QUOT|REG|THORN|U(?:acute|circ|grave|uml)|Yacute|a(?:acute|c(?:irc|ute)|elig|grave|mp|ring|tilde|uml)|brvbar|c(?:cedil|e(?:dil|nt)|opy|urren)|d(?:eg|ivide)|e(?:acute|circ|grave|th|uml)|frac(?:1(?:2|4)|34)|gt|i(?:acute|circ|excl|grave|quest|uml)|l(?:aquo|t)|m(?:acr|i(?:cro|ddot))|n(?:bsp|ot|tilde)|o(?:acute|circ|grave|rd(?:f|m)|slash|tilde|uml)|p(?:ara|lusmn|ound)|quot|r(?:aquo|eg)|s(?:ect|hy|up(?:1|2|3)|zlig)|t(?:horn|imes)|u(?:acute|circ|grave|ml|uml)|y(?:acute|en|uml)))(?![=a-zA-Z0-9])",
@@ -382,7 +355,7 @@
 		},
 		"block-html": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:html)\"|'(?:html)'|(?:html)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:html)\"|'(?:html)'|(?:html)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -442,7 +415,7 @@
 		},
 		"block-vue": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:vue)\"|'(?:vue)'|(?:vue)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:vue)\"|'(?:vue)'|(?:vue)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -502,7 +475,7 @@
 		},
 		"block-md": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:md)\"|'(?:md)'|(?:md)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:md)\"|'(?:md)'|(?:md)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -562,7 +535,7 @@
 		},
 		"block-json": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:json)\"|'(?:json)'|(?:json)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:json)\"|'(?:json)'|(?:json)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -622,7 +595,7 @@
 		},
 		"block-jsonc": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:jsonc)\"|'(?:jsonc)'|(?:jsonc)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:jsonc)\"|'(?:jsonc)'|(?:jsonc)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -682,7 +655,7 @@
 		},
 		"block-json5": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:json5)\"|'(?:json5)'|(?:json5)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:json5)\"|'(?:json5)'|(?:json5)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -742,7 +715,7 @@
 		},
 		"block-yaml": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:yaml)\"|'(?:yaml)'|(?:yaml)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:yaml)\"|'(?:yaml)'|(?:yaml)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -802,7 +775,7 @@
 		},
 		"block-toml": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:toml)\"|'(?:toml)'|(?:toml)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:toml)\"|'(?:toml)'|(?:toml)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -862,7 +835,7 @@
 		},
 		"block-gql": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:gql)\"|'(?:gql)'|(?:gql)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:gql)\"|'(?:gql)'|(?:gql)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -913,7 +886,7 @@
 		},
 		"block-graphql": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:graphql)\"|'(?:graphql)'|(?:graphql)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*(?<![^\\s])lang\\s*=\\s*(?:\"(?:graphql)\"|'(?:graphql)'|(?:graphql)(?=[\\s>]|$)))((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -1673,7 +1646,7 @@
 		},
 		"raw-script-close": {
 			"name": "meta.script.html.vue",
-			"begin": "^(\\s*(?:(?!<script\\b).)+?)(</)(script)(?=\\s*(?:>|$))",
+			"begin": "^((?:[^<\\n]++|(?!<(?:script\\b|/script(?=\\s*(?:>|$)))).)++)(</)(script)(?=\\s*(?:>|$))",
 			"beginCaptures": {
 				"1": {
 					"name": "source.js",
@@ -2720,7 +2693,7 @@
 		},
 		"any-block": {
 			"name": "meta.block.html.vue",
-			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))([a-zA-Z][^\\t\\n\\f\\r />]*)\\b((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
+			"begin": "(<)(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?:[\\s/>]|$))((?>[a-zA-Z][^\\t\\n\\f\\r />]*\\b)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*\\b)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)(?<!/)(>)",
 			"beginCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.begin.html.vue"
@@ -3362,7 +3335,7 @@
 		},
 		"body-raw-script-close": {
 			"name": "meta.script.html",
-			"begin": "^(\\s*(?:(?!<script\\b).)+?)(</)(script)(?=\\s*(?:>|$))",
+			"begin": "^((?:[^<\\n]++|(?!<(?:script\\b|/script(?=\\s*(?:>|$)))).)++)(</)(script)(?=\\s*(?:>|$))",
 			"beginCaptures": {
 				"1": {
 					"name": "meta.embedded.block.html source.js",
@@ -3842,12 +3815,15 @@
 			},
 			"patterns": [
 				{
-					"match": "\"[^\">]*\"",
-					"name": "string.quoted.double.html"
-				},
-				{
-					"match": "'[^'>]*'",
-					"name": "string.quoted.single.html"
+					"match": "(\"[^\">]*\")|('[^'>]*')",
+					"captures": {
+						"1": {
+							"name": "string.quoted.double.html"
+						},
+						"2": {
+							"name": "string.quoted.single.html"
+						}
+					}
 				},
 				{
 					"match": "[^\\s>\"']+",
@@ -3952,7 +3928,7 @@
 				},
 				{
 					"name": "meta.v-pre.vue",
-					"begin": "(<)((?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\\s/>]|$))(?!(?:script|style)(?=[\\s/>]|$))[a-zA-Z][^\\t\\n\\f\\r />]*)(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*?(?<![^\\s])(?:v-pre(?:[:.][^\\t\\n\\f\\r />=]*)?)(?=[\\s/>=]|$))",
+					"begin": "(<)((?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)(?=[\\s/>]|$))(?!(?:script|style)(?=[\\s/>]|$))(?:(?>[a-zA-Z][^\\t\\n\\f\\r />]*)|(?=[a-zA-Z][^\\t\\n\\f\\r />]*)(?=[^\\s/>\"']*+(?![\\t\\n\\f\\r />]|$))[a-zA-Z][^\\t\\n\\f\\r />]*))(?=(?:[^>\"']|\"[^\"]*\"|'[^']*')*?(?<![^\\s])(?:v-pre(?:[:.][^\\t\\n\\f\\r />=]*)?)(?=[\\s/>=]|$))",
 					"beginCaptures": {
 						"1": {
 							"name": "meta.tag.html punctuation.definition.tag.begin.html"
@@ -4113,7 +4089,7 @@
 		"inert-attribute": {
 			"patterns": [
 				{
-					"begin": "(?<=[\\s<\"'\\]])([^\\t\\n\\f\\r />=<\\x00]+)(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))([^\\t\\n\\f\\r />=<\\x00]+)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -4251,7 +4227,7 @@
 		"attribute": {
 			"patterns": [
 				{
-					"begin": "(?<=[\\s<\"'\\]])(on[A-Za-z0-9_]+)(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))(on[A-Za-z0-9_]+)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -4329,16 +4305,7 @@
 							"contentName": "string.quoted.double.html source.js",
 							"patterns": [
 								{
-									"match": "([^\"]*)(?=\")",
-									"captures": {
-										"1": {
-											"patterns": [
-												{
-													"include": "source.js"
-												}
-											]
-										}
-									}
+									"include": "#source-js-vqvk"
 								},
 								{
 									"include": "source.js"
@@ -4370,16 +4337,7 @@
 							"contentName": "string.quoted.single.html source.js",
 							"patterns": [
 								{
-									"match": "([^']*)(?=')",
-									"captures": {
-										"1": {
-											"patterns": [
-												{
-													"include": "source.js"
-												}
-											]
-										}
-									}
+									"include": "#source-js-ztow"
 								},
 								{
 									"include": "source.js"
@@ -4459,16 +4417,7 @@
 									"contentName": "string.quoted.double.html source.js",
 									"patterns": [
 										{
-											"match": "([^\"]*)(?=\")",
-											"captures": {
-												"1": {
-													"patterns": [
-														{
-															"include": "source.js"
-														}
-													]
-												}
-											}
+											"include": "#source-js-vqvk"
 										},
 										{
 											"include": "source.js"
@@ -4497,16 +4446,7 @@
 									"contentName": "string.quoted.single.html source.js",
 									"patterns": [
 										{
-											"match": "([^']*)(?=')",
-											"captures": {
-												"1": {
-													"patterns": [
-														{
-															"include": "source.js"
-														}
-													]
-												}
-											}
+											"include": "#source-js-ztow"
 										},
 										{
 											"include": "source.js"
@@ -4518,7 +4458,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(style)(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))(style)(?=[=\\s/>]|$)",
 					"name": "meta.attribute.style.vue",
 					"beginCaptures": {
 						"1": {
@@ -4640,7 +4580,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(generic)(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))(generic)(?=[=\\s/>]|$)",
 					"name": "meta.attribute.generic.vue",
 					"beginCaptures": {
 						"1": {
@@ -4860,7 +4800,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(?:(v-if|v-else-if|v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))(?:(v-if|v-else-if|v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?(?=[=\\s/>]|$)",
 					"name": "meta.attribute.directive.control.vue",
 					"beginCaptures": {
 						"1": {
@@ -4928,7 +4868,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(?:(v-slot)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?|(v-[^\\t\\n\\f\\r />=<:.]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?)(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))(?:(v-slot)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?|(v-[^\\t\\n\\f\\r />=<:.]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.]+|[a-zA-Z_][A-Za-z0-9_\\-]*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|:|@|#))*)))?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?)(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.]+)))*))?(?=[=\\s/>]|$)",
 					"name": "meta.attribute.directive.vue",
 					"beginCaptures": {
 						"1": {
@@ -5142,7 +5082,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])([a-zA-Z_][A-Za-z0-9_\\-]*)((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:\\[[^\\t\\n\\f\\r />=<.]*)|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(?:[^\\t\\n\\f\\r />=<.]+)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))([a-zA-Z_][A-Za-z0-9_\\-]*)((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:\\[[^\\t\\n\\f\\r />=<.]*)|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(?:[^\\t\\n\\f\\r />=<.]+)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -5163,7 +5103,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<\"'\\]])(?:(\\[[^\\]\\t\\n\\f\\r />=<]*\\]|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:\\[[^\\t\\n\\f\\r />=<.]*)|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(?:[^\\t\\n\\f\\r />=<.]+)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
+					"begin": "(?:^|(?<=[\\s<\"'\\]]))(?:(\\[[^\\]\\t\\n\\f\\r />=<]*\\]|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.]+)|(?:[a-zA-Z_][A-Za-z0-9_\\-]*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:\\[[^\\t\\n\\f\\r />=<.]*)|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[][^\\t\\n\\f\\r />=<.\\[]*)|(?:[^\\t\\n\\f\\r />=<.]+)|:|\\.|@|#))*)(?=[=\\s/>]|$)",
 					"beginCaptures": {
 						"1": {
 							"name": "entity.other.attribute-name.html"
@@ -5198,7 +5138,7 @@
 		"vue-directives": {
 			"patterns": [
 				{
-					"begin": "(?<=[\\s<(,)\"'\\]])(style)(?=[=\\s/>(,)]|$)",
+					"begin": "(?:^|(?<=[\\s<(,)\"'\\]]))(style)(?=[=\\s/>(,)]|$)",
 					"name": "meta.attribute.style.vue",
 					"beginCaptures": {
 						"1": {
@@ -5320,7 +5260,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<(,)\"'\\]])(?:(v-if|v-else-if|v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?(?=[=\\s/>(,)]|$)",
+					"begin": "(?:^|(?<=[\\s<(,)\"'\\]]))(?:(v-if|v-else-if|v-else)|(v-for))(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?(?=[=\\s/>(,)]|$)",
 					"name": "meta.attribute.directive.control.vue",
 					"beginCaptures": {
 						"1": {
@@ -5388,7 +5328,7 @@
 					]
 				},
 				{
-					"begin": "(?<=[\\s<(,)\"'\\]])(?:(v-slot)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?|(v-[^\\t\\n\\f\\r />=<:.(,)]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?)(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?(?=[=\\s/>(,)]|$)",
+					"begin": "(?:^|(?<=[\\s<(,)\"'\\]]))(?:(v-slot)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?)?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?|(v-[^\\t\\n\\f\\r />=<:.(,)]+)(?:(:)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?)?|(?:(:)|(@)|(\\.))(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?|(#)(?:(?:(?:(\\[)([^\\]\\t\\n\\f\\r />=<]*)(\\]))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)|(?:(v-[^\\t\\n\\f\\r />=<:.(,)]+|(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*|[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|(:)|(@|#))((?:(?:(?:v-[^\\t\\n\\f\\r />=<:.(,)]+)|(?:(?![(,)])[a-zA-Z_](?:(?![(,)])[A-Za-z0-9_\\-])*)|(?:\\[[^\\]\\t\\n\\f\\r />=<]*\\])|(?:[^\\t\\n\\f\\r />=<a-zA-Z_:.@#\\[(,)][^\\t\\n\\f\\r />=<.\\[(,)]*)|:|@|#))*)))?(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?)(?:(\\.)((?:(?:\\.|(?:[^\\t\\n\\f\\r />=<.(,)]+)))*))?(?=[=\\s/>(,)]|$)",
 					"name": "meta.attribute.directive.vue",
 					"beginCaptures": {
 						"1": {
@@ -5440,12 +5380,7 @@
 						"12": {
 							"patterns": [
 								{
-									"match": "(?:(\\.|[^\\t\\n\\f\\r />=<.(,)]+))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#entity-attribute-name-izer"
 								}
 							]
 						},
@@ -5584,12 +5519,7 @@
 						"44": {
 							"patterns": [
 								{
-									"match": "(?:(\\.|[^\\t\\n\\f\\r />=<.(,)]+))",
-									"captures": {
-										"1": {
-											"name": "entity.other.attribute-name.html.vue"
-										}
-									}
+									"include": "#entity-attribute-name-izer"
 								}
 							]
 						},
@@ -6748,6 +6678,61 @@
 		},
 		"slot-rest-repeated-part": {
 			"match": "(?:(\\.|[^\\t\\n\\f\\r />=<.]+))",
+			"captures": {
+				"1": {
+					"name": "entity.other.attribute-name.html.vue"
+				}
+			}
+		},
+		"entity-numeric-to-entity-named": {
+			"match": "((&)#(?:[xX][0-9a-fA-F]+|[0-9]+)(;))|((&)(?:A(?:Elig|MP|acute|breve|c(?:irc|y)|fr|grave|lpha|macr|nd|o(?:gon|pf)|pplyFunction|ring|s(?:cr|sign)|tilde|uml)|B(?:a(?:ckslash|r(?:v|wed))|cy|e(?:cause|rnoullis|ta)|fr|opf|reve|scr|umpeq)|C(?:Hcy|OPY|a(?:cute|p(?:italDifferentialD)?|yleys)|c(?:aron|edil|irc|onint)|dot|e(?:dilla|nterDot)|fr|hi|ircle(?:Dot|Minus|Plus|Times)|lo(?:ckwiseContourIntegral|seCurly(?:DoubleQuote|Quote))|o(?:lon(?:e)?|n(?:gruent|int|tourIntegral)|p(?:f|roduct)|unterClockwiseContourIntegral)|ross|scr|up(?:Cap)?)|D(?:D(?:otrahd)?|Jcy|Scy|Zcy|a(?:gger|rr|shv)|c(?:aron|y)|el(?:ta)?|fr|i(?:a(?:critical(?:Acute|Do(?:t|ubleAcute)|Grave|Tilde)|mond)|fferentialD)|o(?:pf|t(?:(?:Dot|Equal))?|uble(?:ContourIntegral|Do(?:t|wnArrow)|L(?:eft(?:Arrow|RightArrow|Tee)|ong(?:Left(?:Arrow|RightArrow)|RightArrow))|Right(?:Arrow|Tee)|Up(?:Arrow|DownArrow)|VerticalBar)|wn(?:Arrow(?:(?:Bar|UpArrow))?|Breve|Left(?:RightVector|TeeVector|Vector(?:Bar)?)|Right(?:TeeVector|Vector(?:Bar)?)|Tee(?:Arrow)?|arrow))|s(?:cr|trok))|E(?:NG|TH|acute|c(?:aron|irc|y)|dot|fr|grave|lement|m(?:acr|pty(?:SmallSquare|VerySmallSquare))|o(?:gon|pf)|psilon|qu(?:al(?:Tilde)?|ilibrium)|s(?:cr|im)|ta|uml|x(?:ists|ponentialE))|F(?:cy|fr|illed(?:SmallSquare|VerySmallSquare)|o(?:pf|rAll|uriertrf)|scr)|G(?:Jcy|T|amma(?:d)?|breve|c(?:edil|irc|y)|dot|fr|g|opf|reater(?:Equal(?:Less)?|FullEqual|Greater|Less|SlantEqual|Tilde)|scr|t)|H(?:ARDcy|a(?:cek|t)|circ|fr|ilbertSpace|o(?:pf|rizontalLine)|s(?:cr|trok)|ump(?:DownHump|Equal))|I(?:Ecy|Jlig|Ocy|acute|c(?:irc|y)|dot|fr|grave|m(?:(?:a(?:cr|ginaryI)|plies))?|n(?:t(?:e(?:gral|rsection))?|visible(?:Comma|Times))|o(?:gon|pf|ta)|scr|tilde|u(?:kcy|ml))|J(?:c(?:irc|y)|fr|opf|s(?:cr|ercy)|ukcy)|K(?:Hcy|Jcy|appa|c(?:edil|y)|fr|opf|scr)|L(?:Jcy|T|a(?:cute|mbda|ng|placetrf|rr)|c(?:aron|edil|y)|e(?:ft(?:A(?:ngleBracket|rrow(?:(?:Bar|RightArrow))?)|Ceiling|Do(?:ubleBracket|wn(?:TeeVector|Vector(?:Bar)?))|Floor|Right(?:Arrow|Vector)|T(?:ee(?:(?:Arrow|Vector))?|riangle(?:(?:Bar|Equal))?)|Up(?:DownVector|TeeVector|Vector(?:Bar)?)|Vector(?:Bar)?|arrow|rightarrow)|ss(?:EqualGreater|FullEqual|Greater|Less|SlantEqual|Tilde))|fr|l(?:eftarrow)?|midot|o(?:ng(?:Left(?:Arrow|RightArrow)|RightArrow|left(?:arrow|rightarrow)|rightarrow)|pf|wer(?:LeftArrow|RightArrow))|s(?:cr|h|trok)|t)|M(?:ap|cy|e(?:diumSpace|llintrf)|fr|inusPlus|opf|scr|u)|N(?:Jcy|acute|c(?:aron|edil|y)|e(?:gative(?:MediumSpace|Thi(?:ckSpace|nSpace)|VeryThinSpace)|sted(?:GreaterGreater|LessLess)|wLine)|fr|o(?:Break|nBreakingSpace|pf|t(?:(?:C(?:ongruent|upCap)|DoubleVerticalBar|E(?:lement|qual(?:Tilde)?|xists)|Greater(?:(?:Equal|FullEqual|Greater|Less|SlantEqual|Tilde))?|Hump(?:DownHump|Equal)|Le(?:ftTriangle(?:(?:Bar|Equal))?|ss(?:(?:Equal|Greater|Less|SlantEqual|Tilde))?)|Nested(?:GreaterGreater|LessLess)|Precedes(?:(?:Equal|SlantEqual))?|R(?:everseElement|ightTriangle(?:(?:Bar|Equal))?)|S(?:quareSu(?:bset(?:Equal)?|perset(?:Equal)?)|u(?:bset(?:Equal)?|cceeds(?:(?:Equal|SlantEqual|Tilde))?|perset(?:Equal)?))|Tilde(?:(?:Equal|FullEqual|Tilde))?|VerticalBar))?)|scr|tilde|u)|O(?:Elig|acute|c(?:irc|y)|dblac|fr|grave|m(?:acr|ega|icron)|opf|penCurly(?:DoubleQuote|Quote)|r|s(?:cr|lash)|ti(?:lde|mes)|uml|ver(?:B(?:ar|rac(?:e|ket))|Parenthesis))|P(?:artialD|cy|fr|hi|i|lusMinus|o(?:incareplane|pf)|r(?:(?:ecedes(?:(?:Equal|SlantEqual|Tilde))?|ime|o(?:duct|portion(?:al)?)))?|s(?:cr|i))|Q(?:UOT|fr|opf|scr)|R(?:Barr|EG|a(?:cute|ng|rr(?:tl)?)|c(?:aron|edil|y)|e(?:verse(?:E(?:lement|quilibrium)|UpEquilibrium))?|fr|ho|ight(?:A(?:ngleBracket|rrow(?:(?:Bar|LeftArrow))?)|Ceiling|Do(?:ubleBracket|wn(?:TeeVector|Vector(?:Bar)?))|Floor|T(?:ee(?:(?:Arrow|Vector))?|riangle(?:(?:Bar|Equal))?)|Up(?:DownVector|TeeVector|Vector(?:Bar)?)|Vector(?:Bar)?|arrow)|o(?:pf|undImplies)|rightarrow|s(?:cr|h)|uleDelayed)|S(?:H(?:CHcy|cy)|OFTcy|acute|c(?:(?:aron|edil|irc|y))?|fr|hort(?:DownArrow|LeftArrow|RightArrow|UpArrow)|igma|mallCircle|opf|q(?:rt|uare(?:(?:Intersection|Su(?:bset(?:Equal)?|perset(?:Equal)?)|Union))?)|scr|tar|u(?:b(?:set(?:Equal)?)?|c(?:ceeds(?:(?:Equal|SlantEqual|Tilde))?|hThat)|m|p(?:(?:erset(?:Equal)?|set))?))|T(?:HORN|RADE|S(?:Hcy|cy)|a(?:b|u)|c(?:aron|edil|y)|fr|h(?:e(?:refore|ta)|i(?:ckSpace|nSpace))|ilde(?:(?:Equal|FullEqual|Tilde))?|opf|ripleDot|s(?:cr|trok))|U(?:a(?:cute|rr(?:ocir)?)|br(?:cy|eve)|c(?:irc|y)|dblac|fr|grave|macr|n(?:der(?:B(?:ar|rac(?:e|ket))|Parenthesis)|ion(?:Plus)?)|o(?:gon|pf)|p(?:Arrow(?:(?:Bar|DownArrow))?|DownArrow|Equilibrium|Tee(?:Arrow)?|arrow|downarrow|per(?:LeftArrow|RightArrow)|si(?:lon)?)|ring|scr|tilde|uml)|V(?:Dash|bar|cy|dash(?:l)?|e(?:e|r(?:bar|t(?:ical(?:Bar|Line|Separator|Tilde))?|yThinSpace))|fr|opf|scr|vdash)|W(?:circ|edge|fr|opf|scr)|X(?:fr|i|opf|scr)|Y(?:Acy|Icy|Ucy|acute|c(?:irc|y)|fr|opf|scr|uml)|Z(?:Hcy|acute|c(?:aron|y)|dot|e(?:roWidthSpace|ta)|fr|opf|scr)|a(?:acute|breve|c(?:(?:E|d|irc|ute|y))?|elig|f(?:r)?|grave|l(?:e(?:fsym|ph)|pha)|m(?:a(?:cr|lg)|p)|n(?:d(?:(?:and|d|slope|v))?|g(?:(?:e|le|msd(?:a(?:a|b|c|d|e|f|g|h))?|rt(?:vb(?:d)?)?|s(?:ph|t)|zarr))?)|o(?:gon|pf)|p(?:(?:E|acir|e|id|os|prox(?:eq)?))?|ring|s(?:cr|t|ymp(?:eq)?)|tilde|uml|w(?:conint|int))|b(?:Not|a(?:ck(?:cong|epsilon|prime|sim(?:eq)?)|r(?:vee|wed(?:ge)?))|brk(?:tbrk)?|c(?:ong|y)|dquo|e(?:caus(?:e)?|mptyv|psi|rnou|t(?:a|h|ween))|fr|ig(?:c(?:ap|irc|up)|o(?:dot|plus|times)|s(?:qcup|tar)|triangle(?:down|up)|uplus|vee|wedge)|karow|l(?:a(?:ck(?:lozenge|square|triangle(?:(?:down|left|right))?)|nk)|k(?:1(?:2|4)|34)|ock)|n(?:e(?:quiv)?|ot)|o(?:pf|t(?:tom)?|wtie|x(?:D(?:L|R|l|r)|H(?:(?:D|U|d|u))?|U(?:L|R|l|r)|V(?:(?:H|L|R|h|l|r))?|box|d(?:L|R|l|r)|h(?:(?:D|U|d|u))?|minus|plus|times|u(?:L|R|l|r)|v(?:(?:H|L|R|h|l|r))?))|prime|r(?:eve|vbar)|s(?:cr|emi|im(?:e)?|ol(?:(?:b|hsub))?)|u(?:ll(?:et)?|mp(?:(?:E|e(?:q)?))?))|c(?:a(?:cute|p(?:(?:and|brcup|c(?:ap|up)|dot|s))?|r(?:et|on))|c(?:a(?:ps|ron)|edil|irc|ups(?:sm)?)|dot|e(?:dil|mptyv|nt(?:erdot)?)|fr|h(?:cy|eck(?:mark)?|i)|ir(?:(?:E|c(?:(?:eq|le(?:arrow(?:left|right)|d(?:R|S|ast|circ|dash))))?|e|fnint|mid|scir))?|lubs(?:uit)?|o(?:lon(?:e(?:q)?)?|m(?:ma(?:t)?|p(?:(?:fn|le(?:ment|xes)))?)|n(?:g(?:dot)?|int)|p(?:f|rod|y(?:sr)?))|r(?:arr|oss)|s(?:cr|u(?:b(?:e)?|p(?:e)?))|tdot|u(?:darr(?:l|r)|e(?:pr|sc)|larr(?:p)?|p(?:(?:brcap|c(?:ap|up)|dot|or|s))?|r(?:arr(?:m)?|ly(?:eq(?:prec|succ)|vee|wedge)|ren|vearrow(?:left|right))|vee|wed)|w(?:conint|int)|ylcty)|d(?:Arr|Har|a(?:gger|leth|rr|sh(?:v)?)|b(?:karow|lac)|c(?:aron|y)|d(?:(?:a(?:gger|rr)|otseq))?|e(?:g|lta|mptyv)|f(?:isht|r)|har(?:l|r)|i(?:am(?:(?:ond(?:suit)?|s))?|e|gamma|sin|v(?:(?:ide(?:ontimes)?|onx))?)|jcy|lc(?:orn|rop)|o(?:llar|pf|t(?:(?:eq(?:dot)?|minus|plus|square))?|ublebarwedge|wn(?:arrow|downarrows|harpoon(?:left|right)))|r(?:bkarow|c(?:orn|rop))|s(?:c(?:r|y)|ol|trok)|t(?:dot|ri(?:f)?)|u(?:arr|har)|wangle|z(?:cy|igrarr))|e(?:D(?:Dot|ot)|a(?:cute|ster)|c(?:aron|ir(?:c)?|olon|y)|dot|e|f(?:Dot|r)|g(?:(?:rave|s(?:dot)?))?|l(?:(?:inters|l|s(?:dot)?))?|m(?:acr|pty(?:(?:set|v))?|sp(?:1(?:3|4))?)|n(?:g|sp)|o(?:gon|pf)|p(?:ar(?:sl)?|lus|si(?:(?:lon|v))?)|q(?:c(?:irc|olon)|s(?:im|lant(?:gtr|less))|u(?:als|est|iv(?:DD)?)|vparsl)|r(?:Dot|arr)|s(?:cr|dot|im)|t(?:a|h)|u(?:ml|ro)|x(?:cl|ist|p(?:ectation|onentiale)))|f(?:allingdotseq|cy|emale|f(?:ilig|l(?:ig|lig)|r)|ilig|jlig|l(?:at|lig|tns)|nof|o(?:pf|r(?:all|k(?:v)?))|partint|r(?:a(?:c(?:1(?:2|3|4|5|6|8)|2(?:3|5)|3(?:4|5|8)|45|5(?:6|8)|78)|sl)|own)|scr)|g(?:E(?:l)?|a(?:cute|mma(?:d)?|p)|breve|c(?:irc|y)|dot|e(?:(?:l|q(?:(?:q|slant))?|s(?:(?:cc|dot(?:o(?:l)?)?|l(?:es)?))?))?|fr|g(?:g)?|imel|jcy|l(?:(?:E|a|j))?|n(?:E|ap(?:prox)?|e(?:q(?:q)?)?|sim)|opf|rave|s(?:cr|im(?:(?:e|l))?)|t(?:(?:c(?:c|ir)|dot|lPar|quest|r(?:a(?:pprox|rr)|dot|eq(?:less|qless)|less|sim)))?|v(?:ertneqq|nE))|h(?:Arr|a(?:irsp|lf|milt|r(?:dcy|r(?:(?:cir|w))?))|bar|circ|e(?:arts(?:uit)?|llip|rcon)|fr|ks(?:earow|warow)|o(?:arr|mtht|ok(?:leftarrow|rightarrow)|pf|rbar)|s(?:cr|lash|trok)|y(?:bull|phen))|i(?:acute|c(?:(?:irc|y))?|e(?:cy|xcl)|f(?:f|r)|grave|i(?:(?:i(?:int|nt)|nfin|ota))?|jlig|m(?:a(?:cr|g(?:e|line|part)|th)|of|ped)|n(?:(?:care|fin(?:tie)?|odot|t(?:(?:cal|e(?:gers|rcal)|larhk|prod))?))?|o(?:cy|gon|pf|ta)|prod|quest|s(?:cr|in(?:(?:E|dot|s(?:v)?|v))?)|t(?:ilde)?|u(?:kcy|ml))|j(?:c(?:irc|y)|fr|math|opf|s(?:cr|ercy)|ukcy)|k(?:appa(?:v)?|c(?:edil|y)|fr|green|hcy|jcy|opf|scr)|l(?:A(?:arr|rr|tail)|Barr|E(?:g)?|Har|a(?:cute|emptyv|gran|mbda|ng(?:(?:d|le))?|p|quo|rr(?:(?:b(?:fs)?|fs|hk|lp|pl|sim|tl))?|t(?:(?:ail|e(?:s)?))?)|b(?:arr|brk|r(?:ac(?:e|k)|k(?:e|sl(?:d|u))))|c(?:aron|e(?:dil|il)|ub|y)|d(?:ca|quo(?:r)?|r(?:dhar|ushar)|sh)|e(?:(?:ft(?:arrow(?:tail)?|harpoon(?:down|up)|leftarrows|right(?:arrow(?:s)?|harpoons|squigarrow)|threetimes)|g|q(?:(?:q|slant))?|s(?:(?:cc|dot(?:o(?:r)?)?|g(?:es)?|s(?:approx|dot|eq(?:gtr|qgtr)|gtr|sim)))?))?|f(?:isht|loor|r)|g(?:E)?|h(?:ar(?:d|u(?:l)?)|blk)|jcy|l(?:(?:arr|corner|hard|tri))?|m(?:idot|oust(?:ache)?)|n(?:E|ap(?:prox)?|e(?:q(?:q)?)?|sim)|o(?:a(?:ng|rr)|brk|ng(?:left(?:arrow|rightarrow)|mapsto|rightarrow)|oparrow(?:left|right)|p(?:ar|f|lus)|times|w(?:ast|bar)|z(?:(?:enge|f))?)|par(?:lt)?|r(?:arr|corner|har(?:d)?|m|tri)|s(?:aquo|cr|h|im(?:(?:e|g))?|q(?:b|uo(?:r)?)|trok)|t(?:(?:c(?:c|ir)|dot|hree|imes|larr|quest|r(?:Par|i(?:(?:e|f))?)))?|ur(?:dshar|uhar)|v(?:ertneqq|nE))|m(?:DDot|a(?:cr|l(?:e|t(?:ese)?)|p(?:sto(?:(?:down|left|up))?)?|rker)|c(?:omma|y)|dash|easuredangle|fr|ho|i(?:cro|d(?:(?:ast|cir|dot))?|nus(?:(?:b|d(?:u)?))?)|l(?:cp|dr)|nplus|o(?:dels|pf)|p|s(?:cr|tpos)|u(?:(?:ltimap|map))?)|n(?:G(?:g|t(?:v)?)|L(?:eft(?:arrow|rightarrow)|l|t(?:v)?)|Rightarrow|V(?:Dash|dash)|a(?:bla|cute|ng|p(?:(?:E|id|os|prox))?|tur(?:al(?:s)?)?)|b(?:sp|ump(?:e)?)|c(?:a(?:p|ron)|edil|ong(?:dot)?|up|y)|dash|e(?:(?:Arr|ar(?:hk|r(?:ow)?)|dot|quiv|s(?:ear|im)|xist(?:s)?))?|fr|g(?:E|e(?:(?:q(?:(?:q|slant))?|s))?|sim|t(?:r)?)|h(?:Arr|arr|par)|i(?:(?:s(?:d)?|v))?|jcy|l(?:Arr|E|arr|dr|e(?:(?:ft(?:arrow|rightarrow)|q(?:(?:q|slant))?|s(?:s)?))?|sim|t(?:ri(?:e)?)?)|mid|o(?:pf|t(?:(?:in(?:(?:E|dot|v(?:a|b|c)))?|ni(?:v(?:a|b|c))?))?)|p(?:ar(?:(?:allel|sl|t))?|olint|r(?:(?:cue|e(?:c(?:eq)?)?))?)|r(?:Arr|arr(?:(?:c|w))?|ightarrow|tri(?:e)?)|s(?:c(?:(?:cue|e|r))?|hort(?:mid|parallel)|im(?:e(?:q)?)?|mid|par|qsu(?:be|pe)|u(?:b(?:(?:E|e|set(?:eq(?:q)?)?))?|cc(?:eq)?|p(?:(?:E|e|set(?:eq(?:q)?)?))?))|t(?:gl|ilde|lg|riangle(?:left(?:eq)?|right(?:eq)?))|u(?:m(?:(?:ero|sp))?)?|v(?:Dash|Harr|ap|dash|g(?:e|t)|infin|l(?:Arr|e|t(?:rie)?)|r(?:Arr|trie)|sim)|w(?:Arr|ar(?:hk|r(?:ow)?)|near))|o(?:S|a(?:cute|st)|c(?:ir(?:c)?|y)|d(?:ash|blac|iv|ot|sold)|elig|f(?:cir|r)|g(?:on|rave|t)|h(?:bar|m)|int|l(?:arr|c(?:ir|ross)|ine|t)|m(?:acr|ega|i(?:cron|d|nus))|opf|p(?:ar|erp|lus)|r(?:(?:arr|d(?:(?:er(?:of)?|f|m))?|igof|or|slope|v))?|s(?:cr|lash|ol)|ti(?:lde|mes(?:as)?)|uml|vbar)|p(?:ar(?:(?:a(?:llel)?|s(?:im|l)|t))?|cy|er(?:cnt|iod|mil|p|tenk)|fr|h(?:i(?:v)?|mmat|one)|i(?:(?:tchfork|v))?|l(?:an(?:ck(?:h)?|kv)|us(?:(?:acir|b|cir|d(?:o|u)|e|mn|sim|two))?)|m|o(?:intint|pf|und)|r(?:(?:E|ap|cue|e(?:c(?:(?:approx|curlyeq|eq|n(?:approx|eqq|sim)|sim))?)?|ime(?:s)?|n(?:E|ap|sim)|o(?:d|f(?:alar|line|surf)|p(?:to)?)|sim|urel))?|s(?:cr|i)|uncsp)|q(?:fr|int|opf|prime|scr|u(?:at(?:ernions|int)|est(?:eq)?|ot))|r(?:A(?:arr|rr|tail)|Barr|Har|a(?:c(?:e|ute)|dic|emptyv|ng(?:(?:d|e|le))?|quo|rr(?:(?:ap|b(?:fs)?|c|fs|hk|lp|pl|sim|tl|w))?|t(?:ail|io(?:nals)?))|b(?:arr|brk|r(?:ac(?:e|k)|k(?:e|sl(?:d|u))))|c(?:aron|e(?:dil|il)|ub|y)|d(?:ca|ldhar|quo(?:r)?|sh)|e(?:al(?:(?:ine|part|s))?|ct|g)|f(?:isht|loor|r)|h(?:ar(?:d|u(?:l)?)|o(?:v)?)|i(?:ght(?:arrow(?:tail)?|harpoon(?:down|up)|left(?:arrows|harpoons)|rightarrows|squigarrow|threetimes)|ng|singdotseq)|l(?:arr|har|m)|moust(?:ache)?|nmid|o(?:a(?:ng|rr)|brk|p(?:ar|f|lus)|times)|p(?:ar(?:gt)?|polint)|rarr|s(?:aquo|cr|h|q(?:b|uo(?:r)?))|t(?:hree|imes|ri(?:(?:e|f|ltri))?)|uluhar|x)|s(?:acute|bquo|c(?:(?:E|a(?:p|ron)|cue|e(?:dil)?|irc|n(?:E|ap|sim)|polint|sim|y))?|dot(?:(?:b|e))?|e(?:Arr|ar(?:hk|r(?:ow)?)|ct|mi|swar|tm(?:inus|n)|xt)|fr(?:own)?|h(?:arp|c(?:hcy|y)|ort(?:mid|parallel)|y)|i(?:gma(?:(?:f|v))?|m(?:(?:dot|e(?:q)?|g(?:E)?|l(?:E)?|ne|plus|rarr))?)|larr|m(?:a(?:llsetminus|shp)|eparsl|i(?:d|le)|t(?:e(?:s)?)?)|o(?:ftcy|l(?:b(?:ar)?)?|pf)|pa(?:des(?:uit)?|r)|q(?:c(?:ap(?:s)?|up(?:s)?)|su(?:b(?:(?:e|set(?:eq)?))?|p(?:(?:e|set(?:eq)?))?)|u(?:(?:ar(?:e|f)|f))?)|rarr|s(?:cr|etmn|mile|tarf)|t(?:ar(?:f)?|r(?:aight(?:epsilon|phi)|ns))|u(?:b(?:(?:E|dot|e(?:dot)?|mult|n(?:E|e)|plus|rarr|s(?:et(?:(?:eq(?:q)?|neq(?:q)?))?|im|u(?:b|p))))?|cc(?:(?:approx|curlyeq|eq|n(?:approx|eqq|sim)|sim))?|m|ng|p(?:(?:1|2|3|E|d(?:ot|sub)|e(?:dot)?|hs(?:ol|ub)|larr|mult|n(?:E|e)|plus|s(?:et(?:(?:eq(?:q)?|neq(?:q)?))?|im|u(?:b|p))))?)|w(?:Arr|ar(?:hk|r(?:ow)?)|nwar)|zlig)|t(?:a(?:rget|u)|brk|c(?:aron|edil|y)|dot|elrec|fr|h(?:e(?:re(?:4|fore)|ta(?:(?:sym|v))?)|i(?:ck(?:approx|sim)|nsp)|k(?:ap|sim)|orn)|i(?:lde|mes(?:(?:b(?:ar)?|d))?|nt)|o(?:ea|p(?:(?:bot|cir|f(?:ork)?))?|sa)|prime|r(?:ade|i(?:angle(?:(?:down|left(?:eq)?|q|right(?:eq)?))?|dot|e|minus|plus|sb|time)|pezium)|s(?:c(?:r|y)|hcy|trok)|w(?:ixt|ohead(?:leftarrow|rightarrow)))|u(?:Arr|Har|a(?:cute|rr)|br(?:cy|eve)|c(?:irc|y)|d(?:arr|blac|har)|f(?:isht|r)|grave|h(?:ar(?:l|r)|blk)|l(?:c(?:orn(?:er)?|rop)|tri)|m(?:acr|l)|o(?:gon|pf)|p(?:arrow|downarrow|harpoon(?:left|right)|lus|si(?:(?:h|lon))?|uparrows)|r(?:c(?:orn(?:er)?|rop)|ing|tri)|scr|t(?:dot|ilde|ri(?:f)?)|u(?:arr|ml)|wangle)|v(?:Arr|Bar(?:v)?|Dash|a(?:ngrt|r(?:epsilon|kappa|nothing|p(?:hi|i|ropto)|r(?:ho)?|s(?:igma|u(?:bsetneq(?:q)?|psetneq(?:q)?))|t(?:heta|riangle(?:left|right))))|cy|dash|e(?:e(?:(?:bar|eq))?|llip|r(?:bar|t))|fr|ltri|nsu(?:b|p)|opf|prop|rtri|s(?:cr|u(?:bn(?:E|e)|pn(?:E|e)))|zigzag)|w(?:circ|e(?:d(?:bar|ge(?:q)?)|ierp)|fr|opf|p|r(?:eath)?|scr)|x(?:c(?:ap|irc|up)|dtri|fr|h(?:Arr|arr)|i|l(?:Arr|arr)|map|nis|o(?:dot|p(?:f|lus)|time)|r(?:Arr|arr)|s(?:cr|qcup)|u(?:plus|tri)|vee|wedge)|y(?:ac(?:ute|y)|c(?:irc|y)|en|fr|icy|opf|scr|u(?:cy|ml))|z(?:acute|c(?:aron|y)|dot|e(?:etrf|ta)|fr|hcy|igrarr|opf|scr|w(?:j|nj)))(;))",
+			"captures": {
+				"1": {
+					"name": "constant.character.entity.html"
+				},
+				"2": {
+					"name": "punctuation.definition.entity.html"
+				},
+				"3": {
+					"name": "punctuation.definition.entity.html"
+				},
+				"4": {
+					"name": "constant.character.entity.named.html"
+				},
+				"5": {
+					"name": "punctuation.definition.entity.html"
+				},
+				"6": {
+					"name": "punctuation.definition.entity.html"
+				}
+			}
+		},
+		"source-js-vqvk": {
+			"match": "([^\"]*)(?=\")",
+			"captures": {
+				"1": {
+					"patterns": [
+						{
+							"include": "source.js"
+						}
+					]
+				}
+			}
+		},
+		"source-js-ztow": {
+			"match": "([^']*)(?=')",
+			"captures": {
+				"1": {
+					"patterns": [
+						{
+							"include": "source.js"
+						}
+					]
+				}
+			}
+		},
+		"entity-attribute-name-izer": {
+			"match": "(?:(\\.|[^\\t\\n\\f\\r />=<.(,)]+))",
 			"captures": {
 				"1": {
 					"name": "entity.other.attribute-name.html.vue"
