@@ -15,7 +15,7 @@ function generate(source: string) {
 		{ id: '/Comp.vue', fileName: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
 	)!.generated!.root;
 	const script = [...forEachEmbeddedCode(root)].find(code => code.id === 'script_ts')!;
-	return script.snapshot.getText(0, script.snapshot.getLength());
+	return script.text;
 }
 
 function generateTemplateBindings(source: string) {

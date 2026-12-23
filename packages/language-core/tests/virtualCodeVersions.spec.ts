@@ -74,9 +74,9 @@ const generate = (snapshot: IScriptSnapshot, old?: VueVirtualCode) =>
 	plugin.createVirtualCode!('/a.vue', 'vue', snapshot, {} as never, old)!;
 
 /** All that a consumer can read of a code, but for the plugins and options it was generated with. */
-function read({ vueSfc, ir, embeddedCodes, mappings }: VueVirtualCode) {
+function read({ vueSfc, ir, embeddedCodes }: VueVirtualCode) {
 	const read = new Set<unknown>();
-	return JSON.stringify({ vueSfc, ir, embeddedCodes: embeddedCodes.map(readCode), mappings }, (key, value) => {
+	return JSON.stringify({ vueSfc, ir, embeddedCodes: embeddedCodes.map(readCode) }, (key, value) => {
 		if (typeof value !== 'object' || !value) {
 			return typeof value === 'symbol' ? 'symbol' : value;
 		}
@@ -91,11 +91,11 @@ function read({ vueSfc, ir, embeddedCodes, mappings }: VueVirtualCode) {
 	});
 }
 
-function readCode({ id, languageId, snapshot, mappings, embeddedCodes }: VirtualCode): unknown {
+function readCode({ id, languageId, text, mappings, embeddedCodes }: VirtualCode): unknown {
 	return {
 		id,
 		languageId,
-		text: snapshot.getText(0, snapshot.getLength()),
+		text,
 		mappings,
 		embeddedCodes: embeddedCodes?.map(readCode),
 	};
@@ -172,10 +172,10 @@ test('a code does not keep the ones before it', async () => {
 test('an edit keeps the parts it does not change', () => {
 	const old = generate(createSnapshot(sources.setup));
 	const code = generate(createSnapshot(sources.setup.replace('margin: 0', 'margin: 1')), old);
-	const getSnapshot = ({ embeddedCodes }: VueVirtualCode, id: string) =>
-		embeddedCodes.flatMap(code => [...forEachEmbeddedCode(code)]).find(code => code.id === id)!.snapshot;
-	assert.notStrictEqual(getSnapshot(code, 'style_0'), getSnapshot(old, 'style_0'));
-	assert.strictEqual(getSnapshot(code, 'template'), getSnapshot(old, 'template'));
+	const getCode = ({ embeddedCodes }: VueVirtualCode, id: string) =>
+		embeddedCodes.flatMap(code => [...forEachEmbeddedCode(code)]).find(code => code.id === id)!;
+	assert.notStrictEqual(getCode(code, 'style_0').text, getCode(old, 'style_0').text);
+	assert.strictEqual(getCode(code, 'template').text, getCode(old, 'template').text);
 	assert.strictEqual(code.ir.template!.ast, old.ir.template!.ast);
 	assert.strictEqual(code.ir.scriptSetup!.ast, old.ir.scriptSetup!.ast);
 });

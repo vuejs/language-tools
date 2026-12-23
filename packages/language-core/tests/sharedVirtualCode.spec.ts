@@ -31,10 +31,10 @@ test('the generated script does not keep the parsed file', async () => {
 		{},
 		{ ...getDefaultCompilerOptions(), plugins: [recorder] },
 	);
-	const generate = (text: string) => {
-		const root = plugin.createVirtualCode!('/a.vue', 'vue', ts.ScriptSnapshot.fromString(text), {} as never)!;
-		const { snapshot, mappings } = plugin.typescript!.getServiceScript(root)!.code;
-		return { snapshot, mappings };
+	const generate = (source: string) => {
+		const root = plugin.createVirtualCode!('/a.vue', 'vue', ts.ScriptSnapshot.fromString(source), {} as never)!;
+		const { text, mappings } = plugin.typescript!.getServiceScript(root)!.code;
+		return { text, mappings };
 	};
 	const script = generate(
 		`<script setup lang="ts">const a = 1;</script>\n<template><p :title="a">{{ a }}</p></template>\n`,
@@ -46,7 +46,7 @@ test('the generated script does not keep the parsed file', async () => {
 	await new Promise(resolve => setTimeout(resolve));
 	runInNewContext('gc')();
 	assert.strictEqual(irs[0]!.deref(), undefined);
-	assert.ok(script.mappings.length);
+	assert.ok(script.mappings?.length);
 });
 
 // What `vueCompilerOptions.plugins` of a tsconfig resolves to: the function its module exports, with its entry.
@@ -61,8 +61,7 @@ function generateScript(id: string, plugin: VueLanguagePlugin<any>) {
 		{ ...getDefaultCompilerOptions(), plugins: [plugin] },
 	);
 	const code = languagePlugin.createVirtualCode!(id, 'vue', snapshot, {} as never)!;
-	const { snapshot: script } = languagePlugin.typescript!.getServiceScript(code)!.code;
-	return script.getText(0, script.getLength());
+	return languagePlugin.typescript!.getServiceScript(code)!.code.text;
 }
 
 test('does not share the code of a file between projects that configure a plugin differently', () => {

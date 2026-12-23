@@ -1,4 +1,4 @@
-import type { LanguageServicePlugin } from '@volar/language-service';
+import { type LanguageServicePlugin, TextDocument } from '@volar/language-service';
 import { tsCodegen } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
@@ -36,10 +36,11 @@ export function create(): LanguageServicePlugin {
 						if (!styleVirtualCode) {
 							continue;
 						}
-						const styleDocument = context.documents.get(
-							styleDocumentUri,
+						const styleDocument = TextDocument.create(
+							styleDocumentUri.toString(),
 							styleVirtualCode.languageId,
-							styleVirtualCode.snapshot,
+							0,
+							styleVirtualCode.text,
 						);
 
 						for (const { text, offset } of style.classNames) {

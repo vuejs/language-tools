@@ -19,7 +19,7 @@ test('a blank interpolation is mapped to its blanks alone', () => {
 	})!.generated!.root;
 	const codes = [...forEachEmbeddedCode(root)].filter(({ id }) => id.startsWith('template_inline_ts_'));
 	assert.deepStrictEqual(
-		codes.map(({ mappings: [mapping] }) =>
+		codes.map(({ mappings: [mapping] = [] }) =>
 			source.slice(mapping!.sourceOffsets[0]!, mapping!.sourceOffsets[0]! + mapping!.lengths[0]!)
 		),
 		['  ', '\n\n\t'],

@@ -26,7 +26,7 @@ function getScriptCode(source: string) {
 		}
 	})(getRoot(source).embeddedCodes);
 	const code = codes.find(code => code.id.startsWith('script_'))!;
-	return { code, text: code.snapshot.getText(0, code.snapshot.getLength()) as string };
+	return { code, text: code.text as string };
 }
 
 test('an empty block starts at the end of its start tag, whatever its attributes hold', () => {

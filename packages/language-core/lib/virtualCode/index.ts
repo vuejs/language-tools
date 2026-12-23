@@ -1,8 +1,7 @@
-import type { CodeMapping, VirtualCode } from '@volar/language-core';
+import type { VirtualCode } from '@volar/language-core';
 import type { SFCParseResult } from '@vue/compiler-sfc';
 import { computed, signal } from 'alien-signals';
 import type * as ts from 'typescript';
-import { codeFeatures } from '../codegen/codeFeatures';
 import { tsCodegen } from '../plugins/vue-tsx';
 import type { IR, VueCompilerOptions, VueLanguagePluginReturn } from '../types';
 import { useEmbeddedCodes } from './embeddedCodes';
@@ -16,8 +15,8 @@ export class VueVirtualCode implements VirtualCode {
 	readonly id = 'main';
 	readonly vueSfc: SFCParseResult | undefined;
 	readonly ir: IR;
+	readonly text: string;
 	readonly embeddedCodes: VirtualCode[];
-	readonly mappings: CodeMapping[];
 	private cells: Cells | undefined;
 
 	/** @deprecated use `ir` instead */
@@ -28,7 +27,7 @@ export class VueVirtualCode implements VirtualCode {
 	constructor(
 		readonly fileName: string,
 		readonly languageId: string,
-		readonly snapshot: ts.IScriptSnapshot,
+		snapshot: ts.IScriptSnapshot,
 		readonly vueCompilerOptions: VueCompilerOptions,
 		private readonly plugins: VueLanguagePluginReturn[],
 		ts: typeof import('typescript'),
@@ -50,12 +49,7 @@ export class VueVirtualCode implements VirtualCode {
 		if (codegen) {
 			tsCodegen.set(this.ir, toPlainCodegen(codegen));
 		}
-		this.mappings = [{
-			sourceOffsets: [0],
-			generatedOffsets: [0],
-			lengths: [snapshot.getLength()],
-			data: codeFeatures.full,
-		}];
+		this.text = snapshot.getText(0, snapshot.getLength());
 		this.cells = cells;
 	}
 }

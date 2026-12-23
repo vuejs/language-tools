@@ -1,5 +1,5 @@
 import { createProxyLanguageService, decorateLanguageServiceHost, type SetupContext } from '@volar/typescript';
-import { forEachEmbeddedCode, getMapper } from '@vue/language-core';
+import { forEachEmbeddedCode, getMapper, getMappings } from '@vue/language-core';
 import { createAnalyzer } from 'laplacenoma';
 import rulesVue from 'laplacenoma/rules/vue';
 import type * as ts from 'typescript';
@@ -141,16 +141,15 @@ function getInterpolationRanges(
 
 	const ranges: [number, number][] = [];
 	for (const code of forEachEmbeddedCode(sourceScript.generated.root)) {
-		const codeText = code.snapshot.getText(0, code.snapshot.getLength());
 		if (
 			(
 				code.id.startsWith('template_inline_ts_')
-				&& codeText.startsWith('0 +')
-				&& codeText.endsWith('+ 0;')
+				&& code.text.startsWith('0 +')
+				&& code.text.endsWith('+ 0;')
 			)
 			|| (code.id.startsWith('style_') && code.id.endsWith('_inline_ts'))
 		) {
-			for (const mapping of code.mappings) {
+			for (const mapping of getMappings(code)) {
 				for (let i = 0; i < mapping.sourceOffsets.length; i++) {
 					ranges.push([
 						mapping.sourceOffsets[i]!,

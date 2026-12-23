@@ -12,8 +12,8 @@ function getTypesReference(fileName: string) {
 		[plugin],
 		{ id: fileName, fileName, snapshot: ts.ScriptSnapshot.fromString('<template></template>') },
 	).generated!;
-	const { snapshot } = plugin.typescript!.getServiceScript(root)!.code;
-	return snapshot.getText(0, snapshot.getLength()).match(/<reference types="(.*)\/template-helpers\.d\.ts"/)![1];
+	const { text } = plugin.typescript!.getServiceScript(root)!.code;
+	return text.match(/<reference types="(.*)\/template-helpers\.d\.ts"/)![1];
 }
 
 test('refers to the types by a path relative to the file', () => {
