@@ -57,6 +57,14 @@ export interface ReadValue {
 	types: string[];
 }
 
+/** A variable that a name of the template can read. */
+export interface VariableInfo {
+	/** As a hover prints the type of the value that the template reads. */
+	type: string;
+	/** Markdown, empty without a documentation. */
+	description: string;
+}
+
 /** A quick fix that imports an unresolved name. */
 export interface ImportFix {
 	title: string;
@@ -100,6 +108,16 @@ export interface Requests {
 		fileName: string,
 		position: number,
 	): Response<ReadValue>;
+	/**
+	 * What `name` is for an expression of the template, or of a `v-bind()` in a style, at `position` of `fileName`'s source
+	 * text, where a name can stand. `isUnwrapped`: the template unwraps a ref that the variable has.
+	 */
+	getVariableInfo(
+		fileName: string,
+		position: number,
+		name: string,
+		isUnwrapped: boolean,
+	): Response<VariableInfo>;
 	/**
 	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
 	 * `position` of `fileName`'s source text, other than those that the literal sets elsewhere.

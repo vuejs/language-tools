@@ -993,6 +993,66 @@ ul
 	});
 }
 
+// what TypeScript shows of a name that the template reads already, with the documentation of the variable
+for (
+	const [place, expected] of [
+		['{{ | }}', {
+			count: ['number', 'the number'],
+			injected: ['number | undefined', undefined],
+			handler: ['(() => void) | undefined', undefined],
+			kept: ['Ref<number, number>', undefined],
+			fn: ['(a: string) => void', 'the function\n\n*@deprecated* — use another'],
+			imported: ['number', 'the imported ref'],
+		}],
+		['<p v-for="(item, index) in list">{{ | }}</p>', {
+			item: ['Ref<number, number>', undefined],
+			index: ['number', undefined],
+		}],
+		['<p v-for="item in [1]">{{ list.map(item => | ) }}</p>', { item: ['Ref<number, number>', undefined] }],
+		['<p @click="const count = \'\'; |"></p>', { count: ['""', undefined] }],
+		['<p @click="((count: string) => count)(\'\'); |"></p>', { count: ['number', 'the number'] }],
+		['<Child v-slot="{ row }"><p :title="ro|"></p></Child>', { row: ['string', undefined] }],
+		['<p></p></template><style>p { color: v-bind(|) }</style><template lang="html">', {
+			count: ['number', 'the number'],
+		}],
+	] as const
+) {
+	test(`the type and the documentation of the variables in ${place}`, async () => {
+		const content = `<script setup lang="ts">
+import { inject, ref, type Ref } from 'vue';
+import { imported } from './imported';
+/** the number */
+const count = ref(1);
+const injected = inject<Ref<number>>('injected');
+const handler = inject<Ref<() => void>>('handler');
+const { kept } = defineProps<{ kept: Ref<number> }>();
+const list = [ref(1)];
+/**
+ * the function
+ * @deprecated use another
+ */
+function fn(a: string) {}
+declare const Child: new () => { $slots: { default(props: { row: string }): any } };
+</script>
+<template>${place}</template>`;
+		await prepareDocument(
+			'tsconfigProject/imported.ts',
+			'typescript',
+			`import { ref } from 'vue';\n/** the imported ref */\nexport const imported = ref(1);`,
+		);
+		const actual: Record<string, unknown> = {};
+		for (const name of Object.keys(expected)) {
+			const item = await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, name);
+			const { documentation } = item;
+			actual[name] = [
+				item.detail?.replace(`(property) ${name}: `, ''),
+				typeof documentation === 'object' ? documentation.value : documentation,
+			];
+		}
+		assert.deepStrictEqual(actual, expected);
+	});
+}
+
 // a character reference is one character of the code and more of the attribute; a keyword may be the start of a name;
 // what follows a value is not in the code that TypeScript has
 for (

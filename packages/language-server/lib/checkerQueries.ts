@@ -16,6 +16,7 @@ import type {
 	ExtractPropsInfo,
 	ObjectLiteralKey,
 	ReadValue,
+	VariableInfo,
 } from '@vue/language-service/lib/requests';
 import { camelize, hyphenate } from '@vue/shared';
 import * as path from 'node:path';
@@ -860,7 +861,11 @@ export async function isRefAtOffset(ts: TypeScript, checker: Checker, sourceFile
 		return false;
 	}
 	const type = await getTypeOfRead(ts, checker, sourceFile, identifier, offset);
-	for (const prop of await type?.getProperties() ?? []) {
+	return !!type && await isRefType(ts, type);
+}
+
+async function isRefType(ts: TypeScript, type: Type) {
+	for (const prop of await type.getProperties()) {
 		for (const declaration of prop.declarations) {
 			const node = await declaration.resolve();
 			if (
@@ -875,6 +880,102 @@ export async function isRefAtOffset(ts: TypeScript, checker: Checker, sourceFile
 		}
 	}
 	return false;
+}
+
+/**
+ * What `name` is for an expression at `offset` of a Vue file's source text, where a name can stand: its type, that of the
+ * value if the template unwraps it (`isUnwrapped`) and it is a ref, and its documentation.
+ */
+export async function getVariableInfo(
+	ts: TypeScript,
+	checker: Checker,
+	sourceFile: SourceFile,
+	offset: number,
+	name: string,
+	isUnwrapped: boolean,
+): Promise<VariableInfo | undefined> {
+	// The place maps to the member of the template scope that completes it and then to the code of the expression, which
+	// alone has the names that the expression declares.
+	const position = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Completion).at(-1);
+	if (position === undefined) {
+		return;
+	}
+	const node = getNodeAtName(ts, sourceFile, position);
+	const symbol = await checker.resolveName(name, ts.SymbolFlags.Value, node);
+	if (!symbol) {
+		return;
+	}
+	const type = await getTypeOfSymbol(ts, checker, symbol, node);
+	const [types, description] = await Promise.all([
+		isUnwrapped ? getUnwrappedTypes(ts, checker, type) : [type],
+		getSymbolDescription(
+			checker,
+			symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol,
+		),
+	]);
+	const texts = await Promise.all(types.map(type => printType(ts, checker, type, node)));
+	return {
+		type: texts.length > 1
+			? texts.map(text => text.includes('=>') ? `(${text})` : text).join(' | ')
+			: texts[0]!,
+		description,
+	};
+}
+
+/**
+ * The innermost node around `position` of the checked text, where a name can stand. One that misses its last name, like
+ * `item => ` in `list.map(item => )`, ends before the blanks that `position` is after.
+ */
+function getNodeAtName(ts: TypeScript, sourceFile: SourceFile, position: number) {
+	const missesLastName = (node: Node): boolean => {
+		if (node.pos === node.end) {
+			return ts.isIdentifier(node);
+		}
+		let last: Node | undefined;
+		node.forEachChild(child => {
+			last = child;
+		});
+		return last?.end === node.end && missesLastName(last);
+	};
+	let node: Node = sourceFile;
+	while (true) {
+		const child: Node | undefined = node.forEachChild(child =>
+			child.pos <= position && position < child.end ? child : undefined
+		) ?? node.forEachChild(child =>
+			child.end <= position && position <= ts.skipTrivia(sourceFile.text, child.end) && missesLastName(child)
+				? child
+				: undefined
+		);
+		if (!child) {
+			return node;
+		}
+		node = child;
+	}
+}
+
+/** The types that are together what the template reads of a variable of the type `type`: the value of a ref. */
+async function getUnwrappedTypes(ts: TypeScript, checker: Checker, type: Type): Promise<Type[]> {
+	const members = type.isUnionType() ? await type.getTypes() : [type];
+	const values = new Set<Type>();
+	const others = new Set<Type>();
+	for (const member of members) {
+		const value = await isRefType(ts, member) ? await member.getProperty('value') : undefined;
+		if (value) {
+			values.add(await checker.getTypeOfSymbol(value));
+		}
+		else {
+			others.add(member);
+		}
+	}
+	if (!values.size) {
+		return [type];
+	}
+	for (const value of values) {
+		for (const member of value.isUnionType() ? await value.getTypes() : [value]) {
+			others.delete(member);
+		}
+	}
+	return [...values, ...others];
 }
 
 /**

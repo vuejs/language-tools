@@ -12,6 +12,7 @@ import type {
 	ObjectLiteralKey,
 	ReadValue,
 	TextEdit,
+	VariableInfo,
 } from '@vue/language-service/lib/requests';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -36,6 +37,7 @@ import {
 	getSymbolIds,
 	getTagType,
 	getUnresolvedName,
+	getVariableInfo,
 	getVueFileComponents,
 	isRefAtOffset,
 	isUnresolvedTag,
@@ -214,6 +216,16 @@ export interface TypeScriptProjectResolver {
 	 * TypeScript's own hover does not show them.
 	 */
 	getReadValue(fileName: string, offset: number): Promise<ReadValue | undefined>;
+	/**
+	 * What `name` is for an expression of the template at `offset` in the source text of the Vue file `fileName`;
+	 * `isUnwrapped`: the template unwraps a ref that the variable has.
+	 */
+	getVariableInfo(
+		fileName: string,
+		offset: number,
+		name: string,
+		isUnwrapped: boolean,
+	): Promise<VariableInfo | undefined>;
 	/**
 	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
 	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
@@ -717,6 +729,12 @@ export async function connectTypeScriptProjectResolver(
 			return withSourceFile(
 				fileName,
 				(project, sourceFile) => getReadValue(ts, project.checker, sourceFile, offset),
+			);
+		},
+		getVariableInfo(fileName, offset, name, isUnwrapped) {
+			return withSourceFile(
+				fileName,
+				(project, sourceFile) => getVariableInfo(ts, project.checker, sourceFile, offset, name, isUnwrapped),
 			);
 		},
 		getObjectLiteralKeys(fileName, offset) {

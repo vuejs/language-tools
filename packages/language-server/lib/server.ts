@@ -528,6 +528,12 @@ export function startServer() {
 					}
 					catch {}
 				},
+				async getVariableInfo(fileName, position, name, isUnwrapped) {
+					try {
+						return await (await connectTypeScriptApi()).getVariableInfo(fileName, position, name, isUnwrapped);
+					}
+					catch {}
+				},
 				async getObjectLiteralKeys(fileName, position) {
 					try {
 						return await (await connectTypeScriptApi()).getObjectLiteralKeys(fileName, position);

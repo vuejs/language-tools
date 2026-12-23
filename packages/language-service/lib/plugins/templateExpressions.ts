@@ -72,6 +72,15 @@ interface AutoImportData {
 	};
 }
 
+interface VariableData {
+	__vue__variable: {
+		fileName: string;
+		/** The place of the name in the source text. */
+		position: number;
+		isUnwrapped: boolean;
+	};
+}
+
 /**
  * Completes, at the start of an identifier in the expressions of the template and of `v-bind()` in the styles, the
  * JavaScript keywords, the setup bindings and template locals in scope, and the not yet imported value exports of the
@@ -80,7 +89,7 @@ interface AutoImportData {
  * the object come from here.
  */
 export function create(
-	{ getAutoImportValues, getComponentImportEdits, getExpectedValues, getObjectLiteralKeys }:
+	{ getAutoImportValues, getComponentImportEdits, getExpectedValues, getObjectLiteralKeys, getVariableInfo }:
 		import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
@@ -119,7 +128,7 @@ export function create(
 					const { length: rest } = /^[\w$]*/.exec(document.getText().slice(offset))![0];
 					const replace = { start: insert.start, end: document.positionAt(offset + rest) };
 					const getTextEdit = (newText: string) => rest ? { insert, replace, newText } : { range: insert, newText };
-					const { getSetupBindings, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
+					const { getSetupBindings, getSetupConsts, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
 					const place = getPlaceAt(getTemplateScope(), block, start, offset - word.length, offset);
 					if (!place) {
 						return;
@@ -182,13 +191,21 @@ export function create(
 						...keywords,
 						...Object.values(info.root.vueCompilerOptions.macros).flat(),
 					]);
-					for (const name of new Set([...member?.expressionLocals ?? [], ...locals, ...bindings])) {
+					const allLocals = new Set([...member?.expressionLocals ?? [], ...locals]);
+					for (const name of new Set([...allLocals, ...bindings])) {
 						if (!listed.has(name)) {
 							items.push({
 								label: name,
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
 								textEdit: getTextEdit(name),
 								...enums.has(name) && { preselect: true },
+								data: {
+									__vue__variable: {
+										fileName,
+										position: block.offset + offset - word.length,
+										isUnwrapped: !allLocals.has(name) && !getSetupConsts().has(name),
+									},
+								} satisfies VariableData,
 							});
 						}
 					}
@@ -218,6 +235,19 @@ export function create(
 				},
 
 				async resolveCompletionItem(item) {
+					const variable = (item.data as VariableData | undefined)?.__vue__variable;
+					if (variable) {
+						const { fileName, position, isUnwrapped } = variable;
+						const info = await getVariableInfo(fileName, position, item.label, isUnwrapped);
+						if (info) {
+							// as TypeScript shows a name that the template reads
+							item.detail = `(property) ${item.label}: ${info.type}`;
+							item.documentation = info.description
+								? { kind: 'markdown', value: info.description }
+								: undefined;
+						}
+						return item;
+					}
 					const data = (item.data as AutoImportData | undefined)?.__vue__autoImportValue;
 					if (!data) {
 						return item;
