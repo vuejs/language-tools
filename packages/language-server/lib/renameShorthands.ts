@@ -1,4 +1,4 @@
-import { forEachElementNode } from '@vue/content-mapper';
+import { forEachElementNode, type IRTemplate } from '@vue/content-mapper';
 import type { VueVirtualCode } from '@vue/language-service';
 import { camelize, hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
@@ -461,12 +461,37 @@ function createNameReader(ts: TypeScript) {
 }
 
 /**
- * The names of the template that TypeScript may not be able to write, at their offsets in the source text of the file:
- * the names of props, also where they are no shorthands, and the shorthands of object literals.
+ * The names of the template and of the `v-bind()`s in the styles that TypeScript may not be able to write, at their
+ * offsets in the source text of the file: the names of props, also where they are no shorthands, and the shorthands of
+ * object literals.
  */
 function* getTemplateNames({ ir, scriptAnalysis }: VueVirtualCode): Generator<TemplateName> {
-	const { template } = ir;
-	if (!template?.ast) {
+	if (ir.template) {
+		yield* getPropNames(ir.template);
+	}
+	// the scopes of the whole template are resolved only where the attributes do not have all
+	for (const { expressions } of scriptAnalysis.getTemplateScope().blockScopes.values()) {
+		for (const [block, blockExpressions] of expressions) {
+			for (const { offsets, references } of blockExpressions.values()) {
+				for (const { name, isShorthand, end } of references) {
+					if (offsets && isShorthand && name) {
+						const nameEnd = block.offset + offsets.toSource(end);
+						yield {
+							start: block.offset + offsets.toSource(end - name.length),
+							end: nameEnd,
+							replacedEnd: nameEnd,
+							valueName: name,
+							write: (key = name, value = name) => key === value ? key : `${key}: ${value}`,
+						};
+					}
+				}
+			}
+		}
+	}
+}
+
+function* getPropNames(template: IRTemplate): Generator<TemplateName> {
+	if (!template.ast) {
 		return;
 	}
 	for (const { props } of forEachElementNode(template.ast)) {
@@ -493,23 +518,6 @@ function* getTemplateNames({ ir, scriptAnalysis }: VueVirtualCode): Generator<Te
 			}
 			else if (prop.type === 6 || prop.name === 'bind' || prop.name === 'model') {
 				yield { ...range, replacedEnd: range.end, write: newKey => toPropName(newKey ?? source, source) };
-			}
-		}
-	}
-	// the scopes of the whole template are resolved only where the attributes do not have all
-	for (const { expressions } of scriptAnalysis.getTemplateScope().blockScopes.values()) {
-		for (const [expressionStart, { references }] of expressions.get(template) ?? []) {
-			for (const { name, isShorthand, end } of references) {
-				if (isShorthand && name) {
-					const nameEnd = template.offset + expressionStart + end;
-					yield {
-						start: nameEnd - name.length,
-						end: nameEnd,
-						replacedEnd: nameEnd,
-						valueName: name,
-						write: (key = name, value = name) => key === value ? key : `${key}: ${value}`,
-					};
-				}
 			}
 		}
 	}

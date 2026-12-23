@@ -226,6 +226,30 @@ const forms: Form[] = [
 		'<style>\np { color: v-bind(NEW); }\n</style>\n',
 	),
 	form(
+		'{ count } in a v-bind() in style',
+		declareFn + importRef + 'const |count = ref(0);',
+		'<p />',
+		declareFn + importRef + 'const NEW = ref(0);',
+		'<p />',
+		'<style>\np { color: v-bind("fn({ |count })"); }\n</style>\n',
+		'<style>\np { color: v-bind("fn({ count: NEW })"); }\n</style>\n',
+	),
+	// the code of an expression is the source text with its character references decoded, at other offsets then
+	form(
+		'{ count } after a character reference, attributes',
+		declareFn + importRef + 'const |count = ref(0);',
+		'<p v-if="|count &lt; 1" :title="|count &amp;&amp; fn({ |count })" @click="fn(&#39;&quot;&#39;, { |count })" />',
+		declareFn + importRef + 'const NEW = ref(0);',
+		'<p v-if="NEW &lt; 1" :title="NEW &amp;&amp; fn({ count: NEW })" @click="fn(&#39;&quot;&#39;, { count: NEW })" />',
+	),
+	form(
+		'{ count } after a character reference, interpolation',
+		declareFn + importRef + 'const |count = ref(0);',
+		'{{ |count &amp;&amp; fn({ |count }) }}',
+		declareFn + importRef + 'const NEW = ref(0);',
+		'{{ NEW &amp;&amp; fn({ count: NEW }) }}',
+	),
+	form(
 		'v-bind="{ count }"',
 		importChild + importRef + 'const |count = ref(0);',
 		'<Child v-bind="{ |count }" />',

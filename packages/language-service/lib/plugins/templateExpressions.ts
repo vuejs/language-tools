@@ -16,7 +16,6 @@ import {
 	type ts,
 	type TypeScript,
 } from '@vue/content-mapper';
-import { DecodedOffsets } from '@vue/content-mapper/lib/template/characterReferences.js';
 import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests.js';
 import { getExpressionBlock, getStyleBindingAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
@@ -281,12 +280,8 @@ function getPlaceAt(
 ): { member?: TemplateReference; toSource(offset: number): number } | undefined {
 	// an expression is the same in each block scope that has it
 	for (const { expressions } of templateScope.blockScopes.values()) {
-		for (const [codeStart, { code, references, repair }] of expressions.get(block) ?? []) {
-			if (codeStart < start || codeStart > wordStart) {
-				continue;
-			}
-			const offsets = new DecodedOffsets(block, codeStart, code);
-			if (offset > offsets.toSource(code.length)) {
+		for (const [codeStart, { code, offsets, references, repair }] of expressions.get(block) ?? []) {
+			if (!offsets || codeStart < start || codeStart > wordStart || offset > offsets.toSource(code.length)) {
 				continue;
 			}
 			const nameStart = offsets.toCode(wordStart);

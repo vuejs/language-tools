@@ -100,6 +100,11 @@ export interface TemplateReference {
 /** The identifiers that the code of a template expression, or an identifier like a component tag, references. */
 export interface TemplateExpression {
 	code: string;
+	/**
+	 * Where the code is in the block, as every other offset is one in the code, whose character references are decoded.
+	 * An identifier like a component tag has none, as the block can have it in another spelling.
+	 */
+	offsets?: DecodedOffsets;
 	references: TemplateReference[];
 	/** The code does not parse as the code generation writes it, like `foo.` or `foo(` being typed. */
 	hasError: boolean;
@@ -552,15 +557,15 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		} = {},
 	) {
 		const references: TemplateReference[] = [];
+		const offsets = new DecodedOffsets(block, start, code);
 		const expression: TemplateExpression = {
 			code,
+			offsets,
 			references,
 			hasError: false,
 			...readsAsParameters && { readsAsParameters },
 		};
 		addExpression(block, start, expression);
-		// the code is the source text with its character references decoded
-		const offsets = new DecodedOffsets(block, start, code);
 		const toSource = (offset: number) => offsets.toSource(offset);
 		const sourceText = (offset: number, end: number) => block.content.slice(toSource(offset), toSource(end));
 		if (!item) {
