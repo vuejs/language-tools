@@ -10,6 +10,7 @@ import {
 	resolveCompletionResult,
 	type VueCompletionData,
 } from './lib/common';
+import { createLegacyLanguage } from './lib/language';
 import type { Requests } from './lib/requests';
 import { collectExtractProps } from './lib/requests/collectExtractProps';
 import { getComponentDirectives } from './lib/requests/getComponentDirectives';
@@ -50,7 +51,7 @@ export = createLanguageServicePlugin(
 					info.languageService,
 					vueOptions,
 				);
-				(info.project as any).__vue__ = { ...context, vueOptions };
+				(info.project as any).__vue__ = { ...context, vueOptions, language: createLegacyLanguage(context) };
 			},
 		};
 
