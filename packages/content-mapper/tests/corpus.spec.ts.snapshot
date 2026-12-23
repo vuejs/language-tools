@@ -12,7 +12,7 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/#6345/main.vue(7,12): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
   "test-workspace/tsc/#6345/main.vue(8,24): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
   "test-workspace/tsc/#6345/main.vue(9,22): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.",
-  "test-workspace/tsc/#6349/main.vue(32,26): error TS2339: Property 'titel' does not exist on type 'Readonly<{ title?: (() => VNode<RendererNode, RendererElement, { [key: string]: any; }>[]) | undefined; }>'.",
+  "test-workspace/tsc/#6349/main.vue(32,26): error TS2339: Property 'titel' does not exist on type 'Readonly<{ title?: (() => VNode<RendererNode, RendererElement, { [key: string]: any; }>[]) | undefined; }> & Readonly<{ title?: (() => VNode<RendererNode, RendererElement, ...>[]) | undefined; }>'.",
   "test-workspace/tsc/#6349/main.vue(35,27): error TS2339: Property 'titel' does not exist on type 'Readonly<{ title?: ((props: {}) => any) | undefined; }>'.",
   "test-workspace/tsc/#6349/main.vue(37,22): error TS2339: Property 'titel' does not exist on type 'Readonly<{}>'.",
   "test-workspace/tsc/#6349/main.vue(40,38): error TS2339: Property 'titel' does not exist on type '__VLS_Slots'.",

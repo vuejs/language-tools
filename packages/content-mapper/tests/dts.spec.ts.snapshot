@@ -1471,21 +1471,18 @@ import type { MyExposed } from './my-exposed';
 type __VLS_Props = {
     label: string;
 };
+type __VLS_Slots = {
+    default: () => VNode[];
+};
 declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, MyExposed, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     click: (event: Event) => any;
 }, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{
     onClick?: ((event: Event) => any) | undefined;
-}>, {}, import("vue").SlotsType<Partial<{
-    default: () => VNode[];
-}>>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
-    default: () => VNode[];
-}, {}>;
+}>, {}, import("vue").SlotsType<Partial<__VLS_Slots>>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, new (...args: any[]) => {
+    $slots: Readonly<__VLS_Slots>;
+}>;
 export default _default;
-type __VLS_helpers<C extends abstract new (...args: any[]) => any, S, F = {}> = Omit<C, never> & {
-    new (...args: any[]): Omit<InstanceType<C>, '$slots'> & {
-        $slots: Readonly<S>;
-    };
-} & F;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -1983,40 +1980,16 @@ export {};
 `;
 
 exports[`content mapper declaration emit: component-meta 66`] = `
-declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<Partial<{
-    default: (props: {
-        num: number;
-    }) => import("vue").VNode[];
-    'named-slot': (props: {
-        str: string;
-    }) => import("vue").VNode[];
-    vbind: (props: {
-        num: number;
-        str: string;
-    }) => import("vue").VNode[];
-    'no-bind': () => import("vue").VNode[];
-}>>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
-    default: (props: {
-        num: number;
-    }) => import("vue").VNode[];
-    'named-slot': (props: {
-        str: string;
-    }) => import("vue").VNode[];
-    vbind: (props: {
-        num: number;
-        str: string;
-    }) => import("vue").VNode[];
-    'no-bind': () => import("vue").VNode[];
-}, {
+import type { MySlots } from './my-slots';
+declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<Partial<MySlots>>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
+    new (...args: any[]): {
+        $slots: Readonly<MySlots>;
+    };
     readonly __fallthroughAttributes?: true;
     __VLS_ft: never;
 }>;
 export default _default;
-type __VLS_helpers<C extends abstract new (...args: any[]) => any, S, F = {}> = Omit<C, never> & {
-    new (...args: any[]): Omit<InstanceType<C>, '$slots'> & {
-        $slots: Readonly<S>;
-    };
-} & F;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -2311,21 +2284,23 @@ declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props 
     }) => any;
     title?: ((p: {
         y: string;
-    }) => import('vue').VNode[]) | undefined;
-}>>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
-    default: (p: {
-        x: number;
-    }) => any;
-    title?: ((p: {
-        y: string;
-    }) => import('vue').VNode[]) | undefined;
-}, {}>;
+    }) => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+        [key: string]: any;
+    }>[]) | undefined;
+}>>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, new (...args: any[]) => {
+    $slots: Readonly<{
+        default: (p: {
+            x: number;
+        }) => any;
+        title?: ((p: {
+            y: string;
+        }) => import("vue").VNode<import("vue").RendererNode, import("vue").RendererElement, {
+            [key: string]: any;
+        }>[]) | undefined;
+    }>;
+}>;
 export default _default;
-type __VLS_helpers<C extends abstract new (...args: any[]) => any, S, F = {}> = Omit<C, never> & {
-    new (...args: any[]): Omit<InstanceType<C>, '$slots'> & {
-        $slots: Readonly<S>;
-    };
-} & F;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 
@@ -2344,10 +2319,10 @@ declare const _default: import("vue").DefineVaporComponent<import("vue").Compone
 }, string, {
     default: (p: {
         x: number;
-    }) => import('vue').Block;
+    }) => any;
     title?: ((p: {
         y: string;
-    }) => import('vue').Block) | undefined;
+    }) => import("vue").Block) | undefined;
 }, {
     focus(): void;
 }, import("vue").Block, {}, false, import("vue").VaporPublicProps, __VLS_Props & {
@@ -2680,24 +2655,15 @@ declare const _default: __VLS_helpers<import("vue").DefineComponent<{
     $children?: __VLS_Slots | undefined;
 } & __VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{
     $children?: __VLS_Slots | undefined;
-} & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<Partial<{
-    default?: (props: {
-        msg: string;
-    }) => any;
-}>>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
-    default?: (props: {
-        msg: string;
-    }) => any;
-}, {
+} & __VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<Partial<__VLS_Slots>>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
+    new (...args: any[]): {
+        $slots: Readonly<__VLS_Slots>;
+    };
     readonly __fallthroughAttributes?: true;
     __VLS_ft: never;
 }>;
 export default _default;
-type __VLS_helpers<C extends abstract new (...args: any[]) => any, S, F = {}> = Omit<C, never> & {
-    new (...args: any[]): Omit<InstanceType<C>, '$slots'> & {
-        $slots: Readonly<S>;
-    };
-} & F;
+type __VLS_helpers<C, F> = C & F;
 
 `;
 

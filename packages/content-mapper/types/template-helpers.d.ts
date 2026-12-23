@@ -335,6 +335,19 @@ declare global {
 		type __VLS_OptionsEmit<T> = 0 extends 1 & T ? {}
 			: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? {} : E
 			: {};
+		// The slots `S` that a component declares, as Vue types slots. Vue's `Slot` (of a Vapor component `VaporSlot`) says
+		// what a slot returns, which the slots of `defineSlots` need not return (`(): unknown`): a type with one such slot is
+		// no slots of a component of Vue. A parent is checked against the names and the props of the slots only, so such
+		// slots take what Vue's return. The intersection with `{}` takes the name of this type off (see `__VLS_EmitsOption`).
+		type __VLS_PublicSlots<S, Slot extends (...args: any) => any> = Readonly<S> extends
+			{ readonly [name: string]: Slot | undefined } ? S
+			:
+				& {
+					[K in keyof S]: S[K] extends Slot | undefined ? S[K]
+						: S[K] extends ((...args: infer A) => any) | undefined ? (...args: A) => ReturnType<Slot>
+						: S[K];
+				}
+				& {};
 		// the entries that the `K` option of the component `T` registers by name, without the index signature by which
 		// Vue's option types allow any name
 		type __VLS_OptionAssets<T, K extends string> = T extends { [P in K]?: infer A } ? {

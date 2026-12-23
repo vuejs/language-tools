@@ -14,7 +14,7 @@ import {
 	newLine,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
-import { generateComponent, isVaporComponent } from './component.js';
+import { generateComponent, generatePublicSlots, isVaporComponent } from './component.js';
 import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
 import { getHelperDeclarations } from './localHelpers.js';
@@ -36,6 +36,8 @@ export interface ScriptSetupSlots {
 	generic: string[];
 	/** Object types intersected into the slots of the component, e.g. what `defineSlots` declares; else any slot. */
 	componentSlots: string[];
+	/** An expression of the slots that the component declares, of which it may require some. */
+	declaredSlots: string | undefined;
 }
 
 export interface PropsDeclaration {
@@ -399,6 +401,7 @@ export function* generateSetupDeclarations(
 	yield* body;
 
 	if (output) {
+		yield* generatePublicSlots(options);
 		yield* output;
 		yield* generateComponent(options, scriptSetupRanges);
 		yield endOfLine;

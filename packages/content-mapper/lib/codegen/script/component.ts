@@ -1,7 +1,7 @@
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import { names } from '../names.js';
 import type { TsCode } from '../tsCode.js';
-import { asType, asTypeCode, intersectTypes, newLine } from '../writers/index.js';
+import { asType, asTypeCode, endOfLine, generateTypedVar, intersectTypes, newLine } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
 import type { ScriptCodegenOptions } from './index.js';
 import { generateTypePropsToOption, generateWithDefaults } from './localTypes.js';
@@ -56,15 +56,16 @@ export function* generateComponent(
 	yield* generateEmitsOption(options);
 	yield* generatePropsOption(options);
 
-	// without the option, a component takes any slot
+	// Without the option, a component takes any slot. A Vapor component takes the type of its slots, a VDOM component Vue's
+	// `SlotsType` of it, with the slots that it declares as none required: Vue types the context of `setup` by it, and
+	// each component is to be a `ComponentPublicInstance`, whose `setup` takes a context without slots. What is required
+	// is so in the type of the instance (`getLinkMembers`).
 	const slotsType = getSlotsType(options);
 	if (slotsType) {
-		// a Vapor component takes the type of its slots, a VDOM component Vue's `SlotsType` of it
-		const publicSlotsType = getVdomSetupSlotsType(options);
 		const type = isVapor
-			? getVaporSlotsType(options, slotsType)
+			? `typeof ${names.publicSlots}`
 			: `import('${options.vueCompilerOptions.lib}').SlotsType<${
-				publicSlotsType ? `Partial<${publicSlotsType}>` : slotsType
+				hasPublicSlots(options) ? `Partial<typeof ${names.publicSlots}>` : slotsType
 			}>`;
 		yield `slots: ${asType(type, options.scriptLang)},${newLine}`;
 	}
@@ -75,31 +76,30 @@ export function* generateComponent(
 	yield `})`;
 }
 
-// The native component's setup context must accept an empty slot map for its instance to be assignable to
-// ComponentPublicInstance. The export restores the declared required keys and normalizes non-VNode return types.
-export function getVdomSetupSlotsType(options: ScriptCodegenOptions) {
-	if (!options.scriptSetupRanges?.defineSlots || isVaporComponent(options)) {
-		return;
-	}
-	const type = getSlotsType(options);
-	if (!type) {
-		return;
-	}
-	const slots = `(${type})`;
-	const vnode = `import('${options.vueCompilerOptions.lib}').VNode[]`;
-	return `{ [K in keyof ${slots}]: ${slots}[K] extends ((...args: any) => ${vnode}) | undefined`
-		+ ` ? ${slots}[K] : ${slots}[K] extends ((...args: infer A) => any) | undefined`
-		+ ` ? (...args: A) => ${vnode} : ${slots}[K] }`;
+/**
+ * Whether the component of `<script setup>` has its slots as Vue types slots, from a variable (`generatePublicSlots`):
+ * one of Vapor, and one that declares them. The slots that the template gives are optional, and return `any`.
+ */
+function hasPublicSlots(options: ScriptCodegenOptions) {
+	return getSlotsType(options) !== undefined
+		&& (isVaporComponent(options) || options.slots.declaredSlots !== undefined);
 }
 
-// Vue types a Vapor slot as returning a block, which the slots of `defineSlots` need not return (`(): unknown`): a slots
-// type with one such slot fails `defineVaporComponent`, and the component falls back to taking any slot. A parent is
-// checked against the names and the props of the slots only, so such slots take Vue's return type instead.
-function getVaporSlotsType({ vueCompilerOptions: { lib } }: ScriptCodegenOptions, slotsType: string) {
-	const slots = `(${slotsType})`;
-	return `${slots} extends Record<string, import('${lib}').VaporSlot> ? ${slots}`
-		+ ` : { [K in keyof ${slots}]: ${slots}[K] extends ((...args: infer A) => any) | undefined`
-		+ ` ? (...args: A) => import('${lib}').Block : ${slots}[K] }`;
+/** The type of the slots of the instance, for a component whose options do not say which slots it requires. */
+export function getInstanceSlots(options: ScriptCodegenOptions) {
+	return hasPublicSlots(options) && !isVaporComponent(options) ? `Readonly<typeof ${names.publicSlots}>` : undefined;
+}
+
+// a variable, as a declaration file prints the type of it, and not the name of the helper
+export function* generatePublicSlots(options: ScriptCodegenOptions): Generator<string> {
+	if (!hasPublicSlots(options)) {
+		return;
+	}
+	const slot = `import('${options.vueCompilerOptions.lib}').${isVaporComponent(options) ? `VaporSlot` : `Slot`}`;
+	yield* generateTypedVar('let', names.publicSlots, options.scriptLang, function*() {
+		yield `${names.PublicSlots}<${getSlotsType(options)}, ${slot}>`;
+	});
+	yield `void ${names.publicSlots}${endOfLine}`;
 }
 
 function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> {

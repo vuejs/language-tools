@@ -11,7 +11,7 @@ import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
-import { type ComponentSlots, getVdomSetupSlotsType } from './component.js';
+import { type ComponentSlots, getInstanceSlots } from './component.js';
 import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
 import {
 	createScriptSetupCopies,
@@ -504,13 +504,7 @@ function* generateWorker(
 	if (isGeneric) {
 		yield* generateGenericComponentTypes(options);
 	}
-	if (!viaParts && !isGeneric && getVdomSetupSlotsType(options)) {
-		// Keep the native component's type in one argument without adding a generated value to script completions.
-		yield `type ${names.helpers}<C extends abstract new (...args: any[]) => any, S, F = {}> = ${
-			getExportedType(`C`, `F`, `S`)
-		}${endOfLine}`;
-	}
-	else if (linked && !viaParts) {
+	if (linked && !viaParts) {
 		// A declaration file writes the type of the export, and an intersection with the component written out loses the
 		// name of Vue's type of the component: this alias keeps it. It has the name of the namespace of the helpers, of
 		// which it is the type meaning only, so that it is no other name in the scope of the user's code.
@@ -521,7 +515,8 @@ function* generateWorker(
 }
 
 /**
- * The members that the component has besides those of Vue. A component names what its attributes fall through to
+ * The members that the component has besides those of Vue. A component that declares its slots has them on its
+ * instance, by a signature that TypeScript puts together with that of Vue's component. A component names what its attributes fall through to
  * (`__VLS_ft`; `never` when nothing receives them), which is followed level by level by what reads them, and says with
  * it that it takes no other attribute (`__fallthroughAttributes`). One that does not know where they go names nothing,
  * and takes any attribute and listener besides its props (`__VLS_Attrs`). With it, the names that the user of the
@@ -535,8 +530,11 @@ function getLinkMembers(options: ScriptCodegenOptions): string[] {
 		// they are in what its setup function returns, with its type parameters, and in its type
 		return [];
 	}
+	const { scriptSetup, script } = options;
 	const { fallthroughLink, fallthroughRequired } = options.slots;
+	const instanceSlots = scriptSetup && typeof script?.src !== 'object' ? getInstanceSlots(options) : undefined;
 	return [
+		...instanceSlots ? [`new (...args: any[]): { $slots: ${instanceSlots} }`] : [],
 		...fallthroughLink.length ? [`readonly __fallthroughAttributes?: true`] : [],
 		...options.hasSelfMark ? [`__VLS_self: '${options.selfMark}'`] : [],
 		...fallthroughLink.length ? [`__VLS_ft: ${fallthroughLink.join(` | `)}`] : [],
@@ -566,7 +564,6 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 		self === undefined ? `${getResultFunction(name)}: <C>(component: C) => ${type}` : `${name}: ${type}`;
 	const component = self ?? `C`;
 	const optionsSlots = getOptionsSlots(options);
-	const setupSlots = !isGenericComponent(options) ? getVdomSetupSlotsType(options) : undefined;
 	const parts = getExportParts(options);
 	yield `return (() => {${newLine}`;
 	if (link.length) {
@@ -586,21 +583,7 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 		const partsComponent = self === undefined && parts.ref(`slots`)
 			? `${component} extends abstract new (...args: any) => any ? ${component} : ${component} & (new () => any)`
 			: component;
-		members.push(
-			member(
-				`parts`,
-				parts.type({
-					component: partsComponent,
-					link: linkRef,
-					slots: setupSlots ?? optionsSlots?.type,
-				}),
-			),
-		);
-	}
-	else if (setupSlots && self !== undefined) {
-		members.push(
-			member(`component`, `${names.helpers}<${component}, ${setupSlots}${link.length ? `, ${linkRef}` : ``}>`),
-		);
+		members.push(member(`parts`, parts.type({ component: partsComponent, link: linkRef, slots: optionsSlots?.type })));
 	}
 	else if (link.length) {
 		members.push(member(`component`, `${names.helpers}<${component}, ${linkRef}>`));
@@ -700,8 +683,7 @@ function getOptionsSlots(options: ScriptCodegenOptions) {
  */
 function getExportParts(options: ScriptCodegenOptions) {
 	const linked = !!getLinkMembers(options).length;
-	const exportedSlots = !!getOptionsSlots(options)?.ownCodeReads
-		|| (!isTsLang(options.scriptLang) && !!getVdomSetupSlotsType(options) && !isGenericComponent(options));
+	const exportedSlots = !!getOptionsSlots(options)?.ownCodeReads;
 	if (!exportedSlots && !(linked && !isTsLang(options.scriptLang))) {
 		return;
 	}

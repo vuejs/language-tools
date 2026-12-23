@@ -362,6 +362,7 @@ function useCodegen(
 				expose: slots.expose(),
 				generic: slots.generic(),
 				componentSlots: slots.componentSlots(),
+				declaredSlots: slots.declaredSlots(),
 				exposedInstanceTypes: slots.exposedInstanceTypes(),
 			},
 			rewriteScripts: rewrites => rewriteScripts(getFilePlugins(), rewrites),
