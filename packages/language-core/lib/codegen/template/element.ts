@@ -267,7 +267,7 @@ export function* generateComponent(
 	yield boundary2.end();
 	yield `, ...${names.functionalComponentArgsRest}(${functionalVar}))${endOfLine}`;
 
-	yield* generateFailedExpressions(options, ctx, failedPropExps);
+	yield* generateFailedExpressions(failedPropExps);
 	yield* generateElementEvents(
 		options,
 		ctx,
@@ -413,12 +413,12 @@ export function* generateElement(
 		yield `})${endOfLine}`;
 	}
 
-	yield* generateFailedExpressions(options, ctx, failedPropExps);
+	yield* generateFailedExpressions(failedPropExps);
 	yield* generateElementDirectives(options, ctx, node);
 
 	const templateRef = getTemplateRef(node);
 	if (templateRef) {
-		let typeExp = `${names.Elements}['${node.tag}']`;
+		let typeExp = `${typeAliasRef(names.Elements, options.scriptLang)}['${node.tag}']`;
 		if (ctx.inVFor) {
 			typeExp += `[]`;
 		}
@@ -427,7 +427,7 @@ export function* generateElement(
 	if (
 		ctx.singleRootNodes.has(node) && (ctx.dollarVars.has('$el') || options.vueCompilerOptions.inferComponentDollarEl)
 	) {
-		ctx.singleRootElTypes.add(`${names.Elements}['${node.tag}']`);
+		ctx.singleRootElTypes.add(`${typeAliasRef(names.Elements, options.scriptLang)}['${node.tag}']`);
 	}
 
 	if (hasVBindAttrs(options, ctx, node)) {
@@ -474,7 +474,7 @@ export function* generateFragment(
 		yield boundary.end();
 		yield `)${endOfLine}`;
 
-		yield* generateFailedExpressions(options, ctx, failedPropExps);
+		yield* generateFailedExpressions(failedPropExps);
 	}
 
 	for (const child of node.children) {
@@ -490,22 +490,9 @@ function isDomPropBinding(prop: CompilerDOM.ElementNode['props'][number]) {
 		&& !prop.modifiers.some(modifier => modifier.content === 'attr');
 }
 
-function* generateFailedExpressions(
-	options: TemplateCodegenOptions,
-	ctx: TemplateCodegenContext,
-	failedPropExps: FailedPropExpressions[],
-): Generator<Code> {
-	for (const { code, offset, prefix, suffix } of failedPropExps) {
-		yield* generateInterpolation(
-			options,
-			ctx,
-			options.template,
-			codeFeatures.all,
-			code,
-			offset,
-			prefix,
-			suffix,
-		);
+function* generateFailedExpressions(failedPropExps: FailedPropExpressions[]): Generator<Code> {
+	for (const codes of failedPropExps) {
+		yield* codes;
 		yield endOfLine;
 	}
 }

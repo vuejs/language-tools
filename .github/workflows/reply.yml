@@ -7,6 +7,10 @@
 # The comment ends with the login of who ran the workflow and a link to the run,
 # so that it stays clear who decided what it says. Whoever can run the workflows
 # of this repository can comment and close through it.
+#
+# A pull request is closed here only when its change is not taken. One whose
+# change is taken has to end as merged: merge the pull request, or where it has
+# conflicts or needs commits on top, merge its head into the branch and push.
 
 name: reply
 
@@ -26,7 +30,7 @@ on:
         type: boolean
         default: false
       reason:
-        description: Why it is closed (issues only)
+        description: Why it is closed (a pull request only as not planned or duplicate)
         type: choice
         options:
           - completed
@@ -61,12 +65,17 @@ jobs:
             echo "::error::The comment is empty"
             exit 1
           fi
+          is_pull_request="$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER" --jq 'has("pull_request")')"
+          if [[ "$CLOSE" == true && "$is_pull_request" == true && "$REASON" == completed ]]; then
+            echo "::error::#$NUMBER is a pull request, and nothing was posted. If its change is taken, merge it instead, or merge its head into the branch and push: GitHub shows it as merged then (where its commits are in already under other hashes, with git merge -s ours --no-ff <head>). If its change is not taken, give the reason 'not planned' or 'duplicate'."
+            exit 1
+          fi
           footer="<sub>Posted for [$ACTOR]($GITHUB_SERVER_URL/$ACTOR) by [this workflow run]($RUN_URL).</sub>"
           # a pull request is an issue for both calls
           gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="$BODY"$'\n\n'"$footer" --jq .html_url
           if [[ "$CLOSE" == true ]]; then
             # only an issue has a reason
-            if [[ "$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER" --jq 'has("pull_request")')" == true ]]; then
+            if [[ "$is_pull_request" == true ]]; then
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUMBER" -f state=closed --jq '"closed: " + .html_url'
             else
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUMBER" -f state=closed -f state_reason="${REASON// /_}" --jq '"closed as " + .state_reason + ": " + .html_url'
