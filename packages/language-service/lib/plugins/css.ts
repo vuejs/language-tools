@@ -4,7 +4,7 @@ import type {
 	TextDocument,
 	VirtualCode,
 } from '@volar/language-service';
-import { isRenameEnabled } from '@vue/language-core';
+import { getMappings, isRenameEnabled } from '@vue/language-core';
 import { create as baseCreate, type Provide, resolveReference } from 'volar-service-css';
 import type * as css from 'vscode-css-languageservice';
 import { URI } from 'vscode-uri';
@@ -164,7 +164,7 @@ export function create(
 				}
 
 				const offset = document.offsetAt(position) + block.startTagEnd;
-				for (const { sourceOffsets, lengths, data } of script.mappings) {
+				for (const { sourceOffsets, lengths, data } of getMappings(script)) {
 					if (!sourceOffsets.length || !isRenameEnabled(data)) {
 						continue;
 					}

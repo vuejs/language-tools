@@ -30,10 +30,10 @@ function open(text: string, old?: VueVirtualCode) {
 }
 
 function read(code: ReturnType<typeof open>) {
-	const { snapshot } = plugin.typescript!.getServiceScript(code)!.code;
+	const { text } = plugin.typescript!.getServiceScript(code)!.code;
 	const { template, script, scriptSetup, styles } = code.ir;
 	return {
-		script: snapshot.getText(0, snapshot.getLength()),
+		script: text,
 		blocks: [template, script, scriptSetup, ...styles].map(block => block && [block.name, block.start, block.end]),
 	};
 }

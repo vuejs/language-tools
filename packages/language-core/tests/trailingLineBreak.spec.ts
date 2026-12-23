@@ -18,7 +18,7 @@ function generate(source: string) {
 		snapshot: ts.ScriptSnapshot.fromString(source),
 	})!;
 	const script = [...forEachEmbeddedCode(sourceScript.generated!.root)].find(code => /^script_[jt]s$/.test(code.id))!;
-	const text = script.snapshot.getText(0, script.snapshot.getLength());
+	const { text } = script;
 	return {
 		text,
 		ast: ts.createSourceFile(`/Comp.${script.id.slice('script_'.length)}`, text, ts.ScriptTarget.Latest, true),

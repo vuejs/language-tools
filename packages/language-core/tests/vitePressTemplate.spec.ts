@@ -6,6 +6,7 @@ import {
 	createVueLanguagePlugin,
 	forEachEmbeddedCode,
 	getDefaultCompilerOptions,
+	getMappings,
 	isInTemplate,
 } from '../index.js';
 
@@ -40,7 +41,7 @@ const count = ref(0)
 	assert.ok(node.loc.start.offset <= offset && offset < node.loc.end.offset);
 	assert.strictEqual(template.content.slice(offset, offset + 'count + 1'.length), 'count + 1');
 	const script = [...forEachEmbeddedCode(root)].find(code => code.id.startsWith('script_'))!;
-	assert.ok(script.mappings.some(mapping => mapping.sourceOffsets.includes(offset)));
+	assert.ok(getMappings(script).some(mapping => mapping.sourceOffsets.includes(offset)));
 
 	// the blocks of the page are not in the template
 	assert.ok(isInTemplate((root as any).ir, offset));

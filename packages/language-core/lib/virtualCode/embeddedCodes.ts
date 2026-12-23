@@ -1,7 +1,6 @@
 import type { Mapping, VirtualCode } from '@volar/language-core';
 import { computed } from 'alien-signals';
 import { toString } from 'muggle-string';
-import type * as ts from 'typescript';
 import { codeFeatures } from '../codegen/codeFeatures';
 import { endOfLine, isTsLang, newLine } from '../codegen/utils';
 import { serviceScriptRE } from '../plugins/vue-tsx';
@@ -52,11 +51,11 @@ export function useEmbeddedCodes(
 			.map(getPluginResult => getPluginResult())
 			.flat()
 			.map(
-				({ code, snapshot, mappings }) => {
+				({ code, text, mappings }) => {
 					const virtualCode: VirtualCode = {
 						id: code.id,
 						languageId: resolveCommonLanguageId(code.lang),
-						snapshot,
+						text,
 						mappings,
 						embeddedCodes: [],
 					};
@@ -85,7 +84,7 @@ export function useEmbeddedCodes(
 
 	function useEmbeddedCodesForPlugin(plugin: VueLanguagePluginReturn) {
 		const getMap = computed<
-			Map<string, () => { code: VueEmbeddedCode; snapshot: ts.IScriptSnapshot }>
+			Map<string, () => { code: VueEmbeddedCode; text: string }>
 		>(
 			prevMap => {
 				if (!plugin.getEmbeddedCodes) {
@@ -93,7 +92,7 @@ export function useEmbeddedCodes(
 				}
 
 				const newCodeList = plugin.getEmbeddedCodes(fileName, ir);
-				const map = new Map<string, () => { code: VueEmbeddedCode; snapshot: ts.IScriptSnapshot }>();
+				const map = new Map<string, () => { code: VueEmbeddedCode; text: string }>();
 
 				for (const { id, lang } of newCodeList) {
 					const key = id + '__' + lang;
@@ -112,15 +111,15 @@ export function useEmbeddedCodes(
 		return computed(() => {
 			const result: {
 				code: VueEmbeddedCode;
-				snapshot: ts.IScriptSnapshot;
+				text: string;
 				mappings: Mapping<VueCodeInformation>[];
 			}[] = [];
 
 			for (const generate of getMap().values()) {
-				const { code, snapshot } = generate();
+				const { code, text } = generate();
 				result.push({
 					code,
-					snapshot,
+					text,
 					mappings: getMappingsForCode(code),
 				});
 			}
@@ -157,7 +156,7 @@ export function useEmbeddedCodes(
 			}
 			return {
 				code,
-				snapshot: createSnapshot(toString(code.content)),
+				text: toString(code.content),
 			};
 		});
 	}
@@ -227,50 +226,6 @@ function* generateFailureMarker(lang: string, message: string): Generator<Code> 
 	yield ` never`;
 	yield ['', undefined, 0, features];
 	yield endOfLine;
-}
-
-/** Outside of what generates the text, as a snapshot can outlive it, and its functions keep the scope they are made in. */
-function createSnapshot(newText: string): ts.IScriptSnapshot {
-	const changeRanges = new WeakMap<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
-	return {
-		getText: (start, end) => newText.slice(start, end),
-		getLength: () => newText.length,
-		getChangeRange(oldSnapshot) {
-			if (!changeRanges.has(oldSnapshot)) {
-				changeRanges.set(oldSnapshot, undefined);
-				const oldText = oldSnapshot.getText(0, oldSnapshot.getLength());
-				const changeRange = fullDiffTextChangeRange(oldText, newText);
-				if (changeRange) {
-					changeRanges.set(oldSnapshot, changeRange);
-				}
-			}
-			return changeRanges.get(oldSnapshot);
-		},
-	};
-}
-
-function fullDiffTextChangeRange(oldText: string, newText: string): ts.TextChangeRange | undefined {
-	for (let start = 0; start < oldText.length && start < newText.length; start++) {
-		if (oldText[start] !== newText[start]) {
-			let end = oldText.length;
-			for (let i = 0; i < oldText.length - start && i < newText.length - start; i++) {
-				if (oldText[oldText.length - i - 1] !== newText[newText.length - i - 1]) {
-					break;
-				}
-				end--;
-			}
-			let length = end - start;
-			let newLength = length + (newText.length - oldText.length);
-			if (newLength < 0) {
-				length -= newLength;
-				newLength = 0;
-			}
-			return {
-				span: { start, length },
-				newLength,
-			};
-		}
-	}
 }
 
 function resolveCommonLanguageId(lang: string) {

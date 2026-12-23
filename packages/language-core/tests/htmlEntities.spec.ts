@@ -6,6 +6,7 @@ import {
 	createVueLanguagePlugin,
 	forEachEmbeddedCode,
 	getDefaultCompilerOptions,
+	getMappings,
 	type VirtualCode,
 } from '../index.js';
 
@@ -27,7 +28,7 @@ const c = 'c';
 </template>
 `;
 	const script = getEmbeddedCode(source, 'script_ts');
-	const generated = script.snapshot.getText(0, script.snapshot.getLength());
+	const generated = script.text;
 
 	const sourceFile = ts.createSourceFile('/Comp.vue.ts', generated, ts.ScriptTarget.Latest);
 	assert.deepStrictEqual(
@@ -44,7 +45,7 @@ const c = 'c';
 	for (const [name, anchor] of [['c', '&amp;&amp; c }}'], ['b', '&amp;&amp; b"']] as const) {
 		const offset = source.indexOf(anchor) + anchor.indexOf(name, '&amp;&amp;'.length);
 		assert.ok(
-			script.mappings.some(mapping =>
+			getMappings(script).some(mapping =>
 				mapping.sourceOffsets.some((start, i) => start === offset && mapping.lengths[i] === 1)
 			),
 			`${name} at ${offset} is mapped`,
@@ -59,16 +60,16 @@ test('character references in an inline style', () => {
 `;
 	const style = getEmbeddedCode(source, 'template_inline_css');
 	assert.strictEqual(
-		style.snapshot.getText(0, style.snapshot.getLength()),
+		style.text,
 		`x { font-family: "Arial", serif; color: red }\n`,
 	);
 	assertSameText(source, style);
-	assert.strictEqual(style.mappings.length, 3);
+	assert.strictEqual(getMappings(style).length, 3);
 });
 
 test('an empty inline style is mapped, for the completion in it', () => {
 	const source = '<template><div style="" /></template>\n';
-	const { mappings } = getEmbeddedCode(source, 'template_inline_css');
+	const mappings = getMappings(getEmbeddedCode(source, 'template_inline_css'));
 	assert.deepStrictEqual(mappings.map(mapping => mapping.sourceOffsets), [[source.indexOf('""') + 1]]);
 	assert.ok(mappings[0]!.data.completion);
 });
@@ -84,11 +85,11 @@ function getEmbeddedCode(source: string, id: string) {
 
 /** Every mapped piece of an attribute value or interpolation is the same text in the source and in the generated code. */
 function assertSameText(source: string, code: VirtualCode) {
-	const generated = code.snapshot.getText(0, code.snapshot.getLength());
+	const generated = code.text;
 	const expressions = [...source.matchAll(/="([^"]*)"|\{\{(.*?)\}\}/g)]
 		.filter(match => match.index > source.indexOf('<template>'))
 		.map(match => [match.index, match.index + match[0].length] as const);
-	for (const mapping of code.mappings) {
+	for (const mapping of getMappings(code)) {
 		for (let i = 0; i < mapping.sourceOffsets.length; i++) {
 			if (!expressions.some(([start, end]) => start <= mapping.sourceOffsets[i]! && mapping.sourceOffsets[i]! < end)) {
 				continue;

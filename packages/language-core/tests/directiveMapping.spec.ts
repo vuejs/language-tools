@@ -6,6 +6,7 @@ import {
 	createVueLanguagePlugin,
 	forEachEmbeddedCode,
 	getDefaultCompilerOptions,
+	getMappings,
 } from '../index.js';
 
 test('mappings within a hyphenated directive name cover the whole name', () => {
@@ -27,7 +28,7 @@ import { vOnClickOutside } from '@vueuse/components';
 	})!.generated!.root;
 	const script = [...forEachEmbeddedCode(root)].find(code => code.id === 'script_ts')!;
 
-	const spans = script.mappings
+	const spans = getMappings(script)
 		.map(mapping =>
 			mapping.sourceOffsets.map((offset, i) => [offset, offset + (mapping.lengths[i] ?? 0)] as const)
 				.filter(([rangeStart, rangeEnd]) => rangeEnd > rangeStart)

@@ -7,6 +7,7 @@ import {
 } from '@volar/typescript/lib/node/transform';
 import {
 	getMapper,
+	getMappings,
 	isInTemplate,
 	names,
 	tsCodegen,
@@ -102,7 +103,7 @@ export function preprocessLanguageService(
 					(data: VueCodeInformation) => !!data.__importCompletion,
 				);
 				if (generateRange2 !== undefined) {
-					const variableName = serviceScript.code.snapshot.getText(
+					const variableName = serviceScript.code.text.slice(
 						generateRange2[0] - leadingOffset,
 						generateRange2[1] - leadingOffset,
 					);
@@ -293,7 +294,7 @@ export function preprocessLanguageService(
 			return { scope, innerScope: isInner ? instanceRead.getStart(sourceFile) : undefined };
 		}
 		const instance = inTemplate
-			? serviceScript.code.mappings.find(({ data }) => (data as VueCodeInformation).__instanceCompletion)
+			? getMappings(serviceScript.code).find(({ data }) => (data as VueCodeInformation).__instanceCompletion)
 			: undefined;
 		return {
 			scope,
@@ -344,7 +345,7 @@ export function preprocessLanguageService(
 						(data: VueCodeInformation) => !data.__importCompletion,
 					);
 					if (generateRange2 !== undefined) {
-						const variableName = serviceScript.code.snapshot.getText(
+						const variableName = serviceScript.code.text.slice(
 							generateRange2[0] - leadingOffset,
 							generateRange2[1] - leadingOffset,
 						);

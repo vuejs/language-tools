@@ -541,8 +541,8 @@
 	"devDependencies": {
 		"@types/node": "^26.0.1",
 		"@types/vscode": "1.88.0",
-		"@volar/typescript": "2.5.0-alpha.1",
-		"@volar/vscode": "2.5.0-alpha.1",
+		"@volar/typescript": "2.5.0-alpha.2",
+		"@volar/vscode": "2.5.0-alpha.2",
 		"@vue/language-core": "workspace:*",
 		"@vue/language-server": "workspace:*",
 		"@vue/typescript-plugin": "workspace:*",
@@ -551,8 +551,9 @@
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"typescript": "latest",
-		"volar-service-typescript": "0.0.73-alpha.0",
+		"volar-service-typescript": "0.0.73-alpha.1",
 		"vscode-ext-gen": "latest",
+		"vscode-languageclient": "^9.0.1",
 		"vscode-oniguruma": "latest",
 		"vscode-textmate": "latest"
 	}

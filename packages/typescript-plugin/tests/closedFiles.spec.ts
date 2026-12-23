@@ -60,7 +60,7 @@ test('finds the references of a file from its text, unless one can be in a style
 
 test('renames in a file without all of its generated code', () => {
 	const [serviceScript] = getServiceScript(fileName);
-	const generated = serviceScript!.code.snapshot.getText(0, serviceScript!.code.snapshot.getLength());
+	const generated = serviceScript!.code.text;
 	const location = { fileName, textSpan: { start: text.length + generated.indexOf('name'), length: 4 } };
 
 	assert.strictEqual(
