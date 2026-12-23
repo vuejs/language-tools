@@ -221,7 +221,9 @@ attributes to a `<button>` is an error, and `aria-label` is not.
   one without a template, one that calls `useAttrs()` or reads `$attrs` in an expression, and one
   whose options have `render`, a `setup` that takes the context, `mixins` or `extends`. So does a
   component that is no Vue file (`defineComponent` in a script, a functional component) and one of
-  a library whose declarations do not say what its attributes fall through to.
+  a library whose declarations do not say what its attributes fall through to. `WithFallthrough` of
+  [`vue-component-type-helpers`](../component-type-helpers/README.md) says it for such a component, and
+  a misspelt prop or listener on it is an error then.
 - A required prop that a tag does not set is an error at that tag, also when attributes fall through to
   it: with `<BaseInput>`, which requires `modelValue`, as the root of `MyField`, the error is in
   `MyField`, whether `<MyField />` is used by a component, by a router or not at all. A user of

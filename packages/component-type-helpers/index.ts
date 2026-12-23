@@ -50,6 +50,16 @@ export type ComponentPropsWithFallthrough<T> =
 	& ComponentProps<T>
 	& OmitEach<ComponentFallthrough<T>, keyof ComponentProps<T>>;
 
+/**
+ * The component `T`, whose type does not say what its attributes fall through to, with `Attrs` as the props of what
+ * they fall through to; `never` when nothing receives them. An attribute or a listener that is neither a prop of the
+ * component nor in `Attrs` is an error in a template then, as for a component of a Vue file.
+ */
+export type WithFallthrough<T, Attrs = never> = T & {
+	readonly __fallthroughAttributes?: true;
+	__VLS_ft: [Attrs] extends [never] ? never : (props: Attrs) => void;
+};
+
 type FallthroughTarget<T> = T extends { __VLS_ft: infer F } ? F
 	: T extends { __ctx?: { __VLS_ft: infer F } } ? F
 	: T extends (...args: any) => { __ctx?: { __VLS_ft: infer F } } ? F
