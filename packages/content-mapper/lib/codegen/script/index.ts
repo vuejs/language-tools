@@ -516,11 +516,11 @@ function* generateWorker(
 
 /**
  * The members that the component has besides those of Vue. A component that declares its slots has them on its
- * instance, by a signature that TypeScript puts together with that of Vue's component. A component names what its attributes fall through to
- * (`__VLS_ft`; `never` when nothing receives them), which is followed level by level by what reads them, and says with
- * it that it takes no other attribute (`__fallthroughAttributes`). One that does not know where they go names nothing,
- * and takes any attribute and listener besides its props (`__VLS_Attrs`). With it, the mark of the component
- * (`__VLS_self`), where the template asks which of its roots is the component itself.
+ * instance, by a signature that TypeScript puts together with that of Vue's component. A component names what its
+ * attributes fall through to (`__VLS_ft`; `never` when nothing receives them), which is followed level by level by what
+ * reads them, and says with it that it takes no other attribute (`__fallthroughAttributes`). One that does not know
+ * where they go names nothing, and takes any attribute and listener besides its props (`__VLS_Attrs`). With it, the
+ * mark of the component (`__VLS_self`), where the template asks which of its roots is the component itself.
  */
 function getLinkMembers(options: ScriptCodegenOptions): string[] {
 	if (isGenericComponent(options)) {
