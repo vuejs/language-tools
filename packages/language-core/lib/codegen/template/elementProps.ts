@@ -19,13 +19,8 @@ import { generateDynamicObjectProperty, generateObjectProperty, getDynamicArgExp
 const starGlobRE = /^[-\w:.*]+$/;
 const starsRE = /\*+/g;
 
-/** An expression whose code is generated after the element, where it takes no type from it: its code and offset. */
-export interface FailedPropExpressions {
-	code: string;
-	offset: number;
-	prefix: string;
-	suffix: string;
-}
+/** The code of an expression that is generated after the element, where it takes no type from it. */
+export type FailedPropExpressions = Iterable<Code>;
 
 export function* generateElementProps(
 	options: TemplateCodegenOptions,
@@ -73,29 +68,21 @@ export function* generateElementProps(
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 				&& !prop.arg.isStatic
 			) {
-				failedPropExps?.push({
-					code: `[${getDynamicArgExpression(prop.arg)}]`,
-					offset: prop.arg.loc.start.offset,
-					prefix: `(`,
-					suffix: `)`,
-				});
-				failedPropExps?.push({
-					code: prop.exp.content,
-					offset: prop.exp.loc.start.offset,
-					prefix: `() => {`,
-					suffix: `}`,
-				});
+				failedPropExps?.push(
+					generateFailedExpression(`[${getDynamicArgExpression(prop.arg)}]`, prop.arg.loc.start.offset),
+				);
+				// Which event it is, is not known here: its arguments are `any`, and so are the parameters of a function.
+				failedPropExps?.push(generateSatisfies(
+					generateEventExpression(options, ctx, prop, `any[]`),
+					`((...args: any[]) => any) | {} | null | undefined`,
+					options.scriptLang,
+				));
 			}
 			else if (
 				!prop.arg
 				&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 			) {
-				failedPropExps?.push({
-					code: prop.exp.content,
-					offset: prop.exp.loc.start.offset,
-					prefix: `(`,
-					suffix: `)`,
-				});
+				failedPropExps?.push(generateFailedExpression(prop.exp.content, prop.exp.loc.start.offset));
 			}
 		}
 	}
@@ -125,12 +112,7 @@ export function* generateElementProps(
 				|| options.vueCompilerOptions.isDataAttribute(propName)
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
-					failedPropExps?.push({
-						code: prop.exp.content,
-						offset: prop.exp.loc.start.offset,
-						prefix: `(`,
-						suffix: `)`,
-					});
+					failedPropExps?.push(generateFailedExpression(prop.exp.content, prop.exp.loc.start.offset));
 				}
 				continue;
 			}
@@ -264,12 +246,7 @@ export function* generateElementProps(
 			&& prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 		) {
 			if (prop.exp.loc.source === '$attrs') {
-				failedPropExps?.push({
-					code: prop.exp.content,
-					offset: prop.exp.loc.start.offset,
-					prefix: `(`,
-					suffix: `)`,
-				});
+				failedPropExps?.push(generateFailedExpression(prop.exp.content, prop.exp.loc.start.offset));
 			}
 			else {
 				const boundary = yield* Boundary.start(
@@ -295,6 +272,10 @@ export function* generateElementProps(
 				yield `,${newLine}`;
 			}
 		}
+	}
+
+	function generateFailedExpression(code: string, offset: number) {
+		return generateInterpolation(options, ctx, options.template, codeFeatures.all, code, offset, `(`, `)`);
 	}
 
 	// An HTML attribute (`htmlAttributes`) on a component falls through to its root element when the component
