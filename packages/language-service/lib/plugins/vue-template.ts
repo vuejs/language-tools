@@ -186,6 +186,11 @@ export function create(
 							.filter(tag => tag.void)
 							.map(tag => tag.name)
 							.filter(tag => !componentNames.has(tag) && !componentNames.has(capitalize(tag)));
+						// of a petite-vue page
+						voidElements.push('!doctype');
+					}
+					if (info?.root.ir.template?.startTagEnd === 0) {
+						options = { ...options, endWithNewline: options.endWithNewline ?? document.getText().endsWith('\n') };
 					}
 					return format(document, range, options, voidElements);
 				};

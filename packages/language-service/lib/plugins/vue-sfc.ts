@@ -81,7 +81,11 @@ export function create(): LanguageServicePlugin {
 							}
 						}
 						else if (virtualCode.id === 'template') {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.template.initialIndent') ?? true) {
+							// the template of a petite-vue page is the page itself, not a part of it in tags
+							if (sourceScript.generated.root.ir.template?.startTagEnd === 0) {
+								options.level = 0;
+							}
+							else if (await context.env.getConfiguration<boolean>?.('vue.format.template.initialIndent') ?? true) {
 								options.initialIndentLevel++;
 							}
 						}
