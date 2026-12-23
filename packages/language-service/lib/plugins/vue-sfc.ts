@@ -80,8 +80,12 @@ export function create(): LanguageServicePlugin {
 								options.initialIndentLevel++;
 							}
 						}
+						else if (virtualCode.id === 'root_tags') {
+							// it is the file itself, not a part of it in tags
+							options.level = 0;
+						}
 						else if (virtualCode.id === 'template') {
-							// the template of a petite-vue page is the page itself, not a part of it in tags
+							// so is the template of a petite-vue page
 							if (sourceScript.generated.root.ir.template?.startTagEnd === 0) {
 								options.level = 0;
 							}

@@ -92,6 +92,11 @@ export function create(
 					const scriptInitialIndent = await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')
 						?? false;
 
+					// after an edit that came meanwhile, `range` is another part of the template
+					if (resolveEmbeddedCode(context, URI.parse(uri))?.root !== info.root) {
+						return codeAction;
+					}
+
 					const { document, source: sfcDocument } = info;
 					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
 					const lastImportNode = getLastImportNode(ts, script.ast);

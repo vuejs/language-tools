@@ -368,12 +368,10 @@ export function create(
 					};
 
 					if (data?.__vue__autoImport || data?.__vue__componentAutoImport) {
-						const embedded = context.getEmbeddedDocument(URI.parse(data.__vue__embeddedDocumentUri));
-						if (!embedded) {
-							return item;
-						}
 						const details = await tsserver.resolveAutoImportCompletionEntry(data);
-						if (details) {
+						// not before the request: the details are for the file as it is after an edit that came meanwhile
+						const embedded = context.getEmbeddedDocument(URI.parse(data.__vue__embeddedDocumentUri));
+						if (details && embedded) {
 							const { source: sourceDocument, document: embeddedDocument, map } = embedded;
 							item = transformCompletionItem(
 								item,
