@@ -149,6 +149,18 @@ test('.value after a ref in an object property in the template', async () => {
 
 const openedDocuments: TextDocument[] = [];
 
+for (const [template, expected] of [['<p>|', '$0</p>'], ['<p>{{ [] as Array<number>| }}</p>', undefined]] as const) {
+	test(`The end tag inserted at ${template}`, async () => {
+		assert.strictEqual(
+			await requestAutoInsert(
+				'tsconfigProject/fixture.vue',
+				`<script setup lang="ts"></script>\n<template>${template}</template>`,
+			) ?? undefined,
+			expected,
+		);
+	});
+}
+
 afterEach(async () => {
 	const server = await getLanguageServer();
 	for (const document of openedDocuments) {

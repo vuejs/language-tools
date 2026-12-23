@@ -1053,6 +1053,32 @@ declare const Child: new () => { $slots: { default(props: { row: string }): any 
 	});
 }
 
+// the `<` of an expression opens no tag, in it or after it
+for (
+	const [place, expected] of [
+		['{{ list as Array<|> }}', []],
+		['{{ count <| }}', []],
+		['{{ count < | }}', []],
+		["{{ '<|' }}", []],
+		['{{ count <list.length }} text |', []],
+		['{{ count <list.length }} <|', ['div']],
+		['{{ count <list.length }} <p |></p>', ['v-if']],
+	] as const
+) {
+	test(`the tags and attributes in ${place}`, async () => {
+		const [before, after] = `<script setup lang="ts">
+const count = 1;
+const list = [1];
+</script>
+<template><b>${place}</b></template>`.split('|') as [string, string];
+		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', before + after);
+		const { vueserver } = await getLanguageServer();
+		const list = await vueserver.sendCompletionRequest(document.uri, document.positionAt(before.length));
+		const labels = list?.items.map(item => item.label) ?? [];
+		assert.deepStrictEqual(labels.filter(label => ['div', 'v-if'].includes(label)), expected);
+	});
+}
+
 // a character reference is one character of the code and more of the attribute; a keyword may be the start of a name;
 // what follows a value is not in the code that TypeScript has
 for (

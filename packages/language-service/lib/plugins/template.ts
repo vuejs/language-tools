@@ -9,6 +9,7 @@ import {
 	transformCompletionItem,
 } from '@volar/language-service';
 import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers.js';
+import type * as CompilerDOM from '@vue/compiler-dom';
 import {
 	forEachElementNode,
 	forEachInterpolationNode,
@@ -121,6 +122,46 @@ export function create(
 				// `htmlService` has the data of the last request when it parses, or none
 				const templateParser = html.getLanguageService({ useDefaultDataProvider: false });
 
+				// To HTML, an interpolation is text, in which `<` opens a tag. What scans the text of a template gets it with
+				// the interpolations blanked out.
+				const markups = new WeakMap<html.TextDocument, html.TextDocument>();
+				const getMarkup = (document: html.TextDocument, templateAst: CompilerDOM.RootNode) => {
+					let markup = markups.get(document);
+					if (!markup) {
+						let text = document.getText();
+						for (const { loc: { start, end } } of forEachInterpolationNode(templateAst)) {
+							text = text.slice(0, start.offset)
+								+ ' '.repeat(end.offset - start.offset)
+								+ text.slice(end.offset);
+						}
+						markup = Object.create(document, {
+							getText: {
+								value: (range?: html.Range) =>
+									range ? text.slice(document.offsetAt(range.start), document.offsetAt(range.end)) : text,
+							},
+						}) as html.TextDocument;
+						markups.set(document, markup);
+					}
+					return markup;
+				};
+				// not the selection ranges, which are those of the text, nor the formatter, which writes it
+				for (
+					const method of [
+						'doComplete2',
+						'doHover',
+						'doQuoteComplete',
+						'doTagComplete',
+						'findDocumentLinks',
+						'getFoldingRanges',
+					] as const
+				) {
+					const scan = htmlService[method] as (document: html.TextDocument, ...args: unknown[]) => never;
+					htmlService[method] = (document: html.TextDocument, ...args: unknown[]) => {
+						const info = resolveEmbeddedCode(context, document.uri);
+						const templateAst = info?.code.id === embeddedCodeIds.template ? info.root.ir.template?.ast : undefined;
+						return scan(templateAst ? getMarkup(document, templateAst) : document, ...args);
+					};
+				}
 				htmlService.parseHTMLDocument = document => {
 					const info = resolveEmbeddedCode(context, document.uri);
 					if (info?.code.id === embeddedCodeIds.template) {
@@ -139,16 +180,7 @@ export function create(
 									tags: defaultDataProvider.provideTags().filter(tag => tag.void && !components.has(tag.name)),
 								}),
 							]);
-							let text = document.getText();
-							for (const node of forEachInterpolationNode(templateAst)) {
-								text = text.substring(0, node.loc.start.offset)
-									+ ' '.repeat(node.loc.end.offset - node.loc.start.offset)
-									+ text.substring(node.loc.end.offset);
-							}
-							return templateParser.parseHTMLDocument({
-								...document,
-								getText: () => text,
-							});
+							return templateParser.parseHTMLDocument(getMarkup(document, templateAst));
 						}
 					}
 					return parseHTMLDocument(document);
