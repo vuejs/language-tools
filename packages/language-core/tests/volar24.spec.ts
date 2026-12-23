@@ -1,4 +1,5 @@
 import { createLanguage, FileMap, forEachEmbeddedCode, type Language } from '@volar/language-core-2.4';
+import { proxyCreateProgram } from '@volar/typescript';
 import * as volar24 from '@volar/typescript-2.4';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -93,4 +94,31 @@ test('a code is the same object after an update, with what the new text gives', 
 		code,
 	);
 	assert.deepStrictEqual(read(code), read(create(texts[1])));
+});
+
+// rolldown-plugin-dts, vite-plugin-checker and mkdist take Volar.js from where `vue-tsc` is installed.
+test('a host of Volar.js 2.5 checks a component with the plugin that a tool made for 2.4 asks for', () => {
+	const files: Record<string, string> = {
+		'/main.ts': `import Comp from './Comp.vue';\nnew Comp({ count: 'text' });`,
+		'/Comp.vue': `<script lang="ts">\nexport default class { constructor(props: { count: number }) {} }\n</script>\n`,
+	};
+	const host = ts.createCompilerHost(options);
+	const { fileExists, readFile, getSourceFile } = host;
+	host.fileExists = name => name in files || fileExists(name);
+	host.readFile = name => files[name] ?? readFile(name);
+	host.getSourceFile = (name, ...args) =>
+		name in files ? ts.createSourceFile(name, files[name]!, args[0]) : getSourceFile(name, ...args);
+	const program = proxyCreateProgram(
+		ts,
+		ts.createProgram,
+		(ts, { options }) => [createVueLanguagePlugin<string>(ts, options, getDefaultCompilerOptions(), id => id)],
+	)({
+		rootNames: ['/main.ts'],
+		options: { ...options, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler },
+		host,
+	});
+	const errors = program.getSemanticDiagnostics(program.getSourceFile('/main.ts'));
+	assert.deepStrictEqual(errors.map(({ code, start }) => [code, files['/main.ts']!.slice(start).split(':')[0]]), [
+		[2322, 'count'],
+	]);
 });

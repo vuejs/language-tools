@@ -15,7 +15,7 @@ import vueTsx from './plugins/vue-tsx';
 import { validVersions, type VueLanguagePlugin } from './types';
 
 export function createPlugins(pluginContext: Parameters<VueLanguagePlugin>[0]) {
-	const plugins: VueLanguagePlugin[] = [
+	const ownPlugins: VueLanguagePlugin[] = [
 		useVueFilePlugin,
 		useMdFilePlugin,
 		useHtmlFilePlugin,
@@ -30,11 +30,10 @@ export function createPlugins(pluginContext: Parameters<VueLanguagePlugin>[0]) {
 		vueSfcCustomBlocks,
 		vueSfcScriptsFormat,
 		vueSfcTemplate,
-		...pluginContext.vueCompilerOptions.plugins,
 	];
 
-	const pluginInstances = plugins
-		.flatMap(plugin => {
+	const pluginInstances = [...ownPlugins, ...pluginContext.vueCompilerOptions.plugins]
+		.flatMap((plugin, index) => {
 			try {
 				const moduleConfig = (plugin as any).__moduleConfig ?? {};
 				const instance = plugin({ ...pluginContext, config: moduleConfig });
@@ -45,6 +44,9 @@ export function createPlugins(pluginContext: Parameters<VueLanguagePlugin>[0]) {
 				}
 				else {
 					instance.name ??= moduleConfig.name;
+					if (index < ownPlugins.length) {
+						instance.requiredCompilerOptions ??= [];
+					}
 				}
 				return instance;
 			}

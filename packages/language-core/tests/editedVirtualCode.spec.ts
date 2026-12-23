@@ -23,10 +23,8 @@ const plugin = createVueLanguagePlugin(
 	{},
 	{ ...getDefaultCompilerOptions(), plugins: [upperCasePlugin] },
 );
-let files = 0;
-
 function open(text: string, old?: VueVirtualCode) {
-	return plugin.createVirtualCode!(`/${files++}.vue`, 'vue', ts.ScriptSnapshot.fromString(text), {} as never, old)!;
+	return plugin.createVirtualCode!('/a.vue', 'vue', ts.ScriptSnapshot.fromString(text), {} as never, old)!;
 }
 
 function read(code: ReturnType<typeof open>) {

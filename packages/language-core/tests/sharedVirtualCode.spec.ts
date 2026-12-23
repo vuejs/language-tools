@@ -15,6 +15,27 @@ test('gives the projects with the same options one language plugin', () => {
 	assert.notStrictEqual(createPlugin(), createPlugin({ strictTemplates: true }));
 });
 
+// As the plugin of vue-router, which reads `rootDir`, and that of Vue Macros, which reads `configFilePath`.
+test('gives each project its own plugins if one of them does not say which compiler options it reads', () => {
+	const generate = (rootDir: string, requiredCompilerOptions?: string[]) => {
+		const reader: VueLanguagePlugin = ({ compilerOptions }) => ({
+			version: 2.2,
+			requiredCompilerOptions,
+			resolveEmbeddedCode(_fileName, _ir, code) {
+				code.content.push(`// ${compilerOptions.rootDir}`);
+			},
+		});
+		const options = { ...getDefaultCompilerOptions(), plugins: [reader] };
+		return ['/a', '/b'].map(dir => createVueLanguagePlugin(ts, { rootDir: dir + rootDir }, options)).map(plugin => {
+			const code = plugin.createVirtualCode!('/c.vue', 'vue', snapshot, {} as never)!;
+			return plugin.typescript!.getServiceScript(code)!.code.text.match(/\/\/ (.*)$/)![1];
+		});
+	};
+	assert.deepStrictEqual(generate('/src'), ['/a/src', '/b/src']);
+	assert.deepStrictEqual(generate('/src', ['rootDir']), ['/a/src', '/b/src']);
+	assert.deepStrictEqual(generate('/src', ['target']), ['/a/src', '/a/src']);
+});
+
 // `vue-tsc` keeps the generated script of a file and its mappings, which must not refer to what they are generated from.
 test('the generated script does not keep the parsed file', async () => {
 	setFlagsFromString('--expose-gc');

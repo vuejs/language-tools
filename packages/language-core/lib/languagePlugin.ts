@@ -10,7 +10,7 @@ import type { VueCompilerOptions, VueLanguagePlugin, VueLanguagePluginReturn } f
 import { VueVirtualCode } from './virtualCode';
 import type { VueEmbeddedVirtualCode } from './virtualCode/embeddedCodes';
 
-// Projects with the same options get the same plugin, and the languages with the same plugin share the code of a file.
+// Projects with the same options get the same plugin, and the hosts of the same plugin share the code of a file.
 const languagePlugins = new WeakMap<typeof import('typescript'), Map<string, LanguagePlugin<VueVirtualCode>>>();
 
 const pluginIds = new WeakMap<VueLanguagePlugin, number>();
@@ -25,19 +25,26 @@ function getPluginId(plugin: VueLanguagePlugin) {
 	return id;
 }
 
-/** The same for plugins that generate the same code of a file. */
+/** The same for plugins that generate the same code of a file, or `undefined` if one of them does not say what it reads. */
 function getOptionsKey(
 	compilerOptions: ts.CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
 	plugins: VueLanguagePluginReturn[],
 ) {
+	const requiredCompilerOptions = new Set<string>();
+	for (const plugin of plugins) {
+		if (!plugin.requiredCompilerOptions) {
+			return;
+		}
+		plugin.requiredCompilerOptions.forEach(key => requiredCompilerOptions.add(key));
+	}
 	return JSON.stringify([
 		vueCompilerOptions.plugins.map(plugin => [getPluginId(plugin), (plugin as any).__moduleConfig]),
 		...Object.keys(vueCompilerOptions)
 			.filter(key => key !== 'plugins')
 			.sort()
 			.map(key => [key, vueCompilerOptions[key as keyof VueCompilerOptions]]),
-		...[...new Set(plugins.flatMap(plugin => plugin.requiredCompilerOptions ?? []))]
+		...[...requiredCompilerOptions]
 			.sort()
 			.map(key => [key, compilerOptions[key as keyof ts.CompilerOptions]]),
 	]);
@@ -61,14 +68,18 @@ function createVuePlugins(
 	return createPlugins(pluginContext);
 }
 
-/** The language plugin in the form of Volar.js 2.4, whose types are not here: `tests/volar24.spec.ts` checks it with them. */
-export interface LegacyVueLanguagePlugin<T> {
+/**
+ * A language plugin for hosts of Volar.js 2.4 and 2.5. The types of 2.4 are not here: `tests/volar24.spec.ts` checks it with
+ * them.
+ */
+export interface LegacyVueLanguagePlugin<T> extends Pick<LanguagePlugin, 'languages'> {
 	getLanguageId(scriptId: T): string | undefined;
 	createVirtualCode(
 		scriptId: T,
 		languageId: string,
 		snapshot: ts.IScriptSnapshot,
 		ctx?: unknown,
+		old?: VueVirtualCode,
 	): VueVirtualCode | undefined;
 	updateVirtualCode(
 		scriptId: T,
@@ -84,13 +95,15 @@ export interface LegacyVueLanguagePlugin<T> {
 	};
 }
 
-/** For Volar.js 2.5, which gives a plugin the file names. */
 export function createVueLanguagePlugin(
 	ts: typeof import('typescript'),
 	compilerOptions: ts.CompilerOptions,
 	vueCompilerOptions: VueCompilerOptions,
 ): LanguagePlugin<VueVirtualCode>;
-/** For Volar.js 2.4, which knows a file by an ID: with `asFileName`, the plugin has the form for it. */
+/**
+ * With `asFileName`, which a host of Volar.js 2.4 needs as it knows a file by an ID, the plugin works in both: a tool can take
+ * Volar.js from where `vue-tsc` is, and then has the version of that. A host of 2.5 gives the file name as the ID.
+ */
 export function createVueLanguagePlugin<T>(
 	ts: typeof import('typescript'),
 	compilerOptions: ts.CompilerOptions,
@@ -109,22 +122,26 @@ export function createVueLanguagePlugin<T>(
 	if (!keyToPlugin) {
 		languagePlugins.set(ts, keyToPlugin = new Map());
 	}
-	let languagePlugin = keyToPlugin.get(key);
+	let languagePlugin = key !== undefined ? keyToPlugin.get(key) : undefined;
 	if (!languagePlugin) {
-		keyToPlugin.set(key, languagePlugin = createLanguagePlugin(ts, vueCompilerOptions, plugins));
+		languagePlugin = createLanguagePlugin(ts, vueCompilerOptions, plugins);
+		if (key !== undefined) {
+			keyToPlugin.set(key, languagePlugin);
+		}
 	}
 	return asFileName
-		? createLegacyLanguagePlugin(vueCompilerOptions, plugins, languagePlugin, asFileName)
+		? createLegacyLanguagePlugin(languagePlugin, vueCompilerOptions, plugins, asFileName)
 		: languagePlugin;
 }
 
 function createLegacyLanguagePlugin<T>(
+	{ languages, createVirtualCode, typescript }: LanguagePlugin<VueVirtualCode>,
 	vueCompilerOptions: VueCompilerOptions,
 	plugins: VueLanguagePluginReturn[],
-	{ createVirtualCode, typescript }: LanguagePlugin<VueVirtualCode>,
 	asFileName: (scriptId: T) => string,
 ): LegacyVueLanguagePlugin<T> {
 	return {
+		languages,
 		getLanguageId(scriptId) {
 			const fileName = asFileName(scriptId);
 			for (const plugin of plugins) {
@@ -134,8 +151,8 @@ function createLegacyLanguagePlugin<T>(
 				}
 			}
 		},
-		createVirtualCode: (scriptId, languageId, snapshot) =>
-			createVirtualCode!(asFileName(scriptId), languageId, snapshot, { getAssociatedScript: () => undefined }),
+		createVirtualCode: (scriptId, languageId, snapshot, _ctx, old) =>
+			createVirtualCode!(asFileName(scriptId), languageId, snapshot, { getAssociatedScript: () => undefined }, old),
 		updateVirtualCode(_scriptId, code, snapshot) {
 			code.update(snapshot);
 			return code;

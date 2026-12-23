@@ -136,6 +136,11 @@ export interface VueLanguagePluginReturn {
 	version: typeof validVersions[number];
 	name?: string;
 	order?: number;
+	/**
+	 * The names of the `compilerOptions` that the plugin reads. The projects of a workspace in which these are the same share
+	 * one instance of the plugin and the code of the files they have in common. Without this list the plugin may read any of
+	 * them, and each project gets its own.
+	 */
 	requiredCompilerOptions?: string[];
 	/**
 	 * The language ID of the files with an extension. It is called once for each extension of the options and of TypeScript,

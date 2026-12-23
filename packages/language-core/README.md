@@ -21,16 +21,16 @@ Creates a Vue language plugin for integration with Volar language services.
 
 ```typescript
 import { createVueLanguagePlugin } from '@vue/language-core';
-import type { LanguagePlugin } from '@volar/language-core';
 import ts from 'typescript';
 
-const plugin: LanguagePlugin<string> = createVueLanguagePlugin(
+const plugin = createVueLanguagePlugin(
   ts,
   compilerOptions,    // ts.CompilerOptions
   vueCompilerOptions, // VueCompilerOptions
-  (scriptId) => scriptId  // asFileName: Converts scriptId to a file name
 );
 ```
+
+If your tool uses Volar.js 2.4, or takes it from where `vue-tsc` is installed, add a fourth parameter that gives the file name of a script ID, such as `id => id`. The plugin then works with both versions.
 
 ### `createParsedCommandLine`
 
