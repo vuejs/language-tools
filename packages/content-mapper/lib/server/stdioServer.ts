@@ -9,6 +9,8 @@ import type {
 	TransformResult,
 } from '../protocol.js';
 import { getUnusedExpectErrorMessage } from '../result/unusedExpectErrorMessages.js';
+import { readMessages, writeMessage } from './messages.js';
+import { createTransformPool } from './transformPool.js';
 
 interface RequestMessage {
 	jsonrpc: '2.0';
@@ -19,7 +21,7 @@ interface RequestMessage {
 
 /** Runs a content mapper process: reads protocol messages from stdin and writes results to stdout. */
 export function runMapperServer(mapper: ContentMapper) {
-	let input = Buffer.alloc(0);
+	const pool = createTransformPool(body => writeMessage(process.stdout, body));
 	let unusedExpectErrorMessage = getUnusedExpectErrorMessage();
 
 	console.log =
@@ -28,38 +30,28 @@ export function runMapperServer(mapper: ContentMapper) {
 		console.debug =
 			(...args: unknown[]) => console.error(...args);
 
-	process.stdin.on('data', chunk => {
-		input = Buffer.concat([input, typeof chunk === 'string' ? Buffer.from(chunk) : chunk]);
-		readMessages();
-	});
-	process.stdin.on('error', fail);
-
-	function readMessages() {
-		while (true) {
-			const headerEnd = input.indexOf('\r\n\r\n');
-			if (headerEnd < 0) {
+	readMessages(process.stdin, body => {
+		const message = JSON.parse(body.toString('utf8')) as RequestMessage;
+		switch (message.method) {
+			case 'initialize':
+				pool.initialize(body);
+				break;
+			case 'openProject':
+				pool.openProject((message.params as OpenProjectParams).projectHandle, body);
+				break;
+			case 'closeProject':
+				pool.closeProject((message.params as CloseProjectParams).projectHandle, body);
+				break;
+			case 'transform':
+				pool.transform({
+					projectHandle: (message.params as TransformParams).projectHandle,
+					body,
+					run: () => handleMessage(message),
+				});
 				return;
-			}
-
-			const header = input.subarray(0, headerEnd).toString('ascii');
-			const lengthMatch = /^Content-Length:\s*(\d+)$/im.exec(header);
-			if (!lengthMatch?.[1]) {
-				fail(new Error('Missing Content-Length header'));
-				return;
-			}
-
-			const contentLength = Number(lengthMatch[1]);
-			const messageStart = headerEnd + 4;
-			const messageEnd = messageStart + contentLength;
-			if (input.length < messageEnd) {
-				return;
-			}
-
-			const message = JSON.parse(input.subarray(messageStart, messageEnd).toString('utf8')) as RequestMessage;
-			input = input.subarray(messageEnd);
-			handleMessage(message);
 		}
-	}
+		handleMessage(message);
+	}, fail);
 
 	function handleMessage(message: RequestMessage) {
 		try {
@@ -73,17 +65,17 @@ export function runMapperServer(mapper: ContentMapper) {
 				? localizeDiagnosticDirectives(mapper.transform(message.params as TransformParams))
 				: undefined;
 			if (result === undefined && message.method !== 'closeProject') {
-				writeMessage({
+				write({
 					jsonrpc: '2.0',
 					id: message.id,
 					error: { code: -32601, message: `Unknown method ${message.method}` },
 				});
 				return;
 			}
-			writeMessage({ jsonrpc: '2.0', id: message.id, result: result ?? null });
+			write({ jsonrpc: '2.0', id: message.id, result: result ?? null });
 		}
 		catch (error) {
-			writeMessage({
+			write({
 				jsonrpc: '2.0',
 				id: message.id,
 				error: {
@@ -116,10 +108,8 @@ export function runMapperServer(mapper: ContentMapper) {
 		return result;
 	}
 
-	function writeMessage(message: unknown) {
-		const body = Buffer.from(JSON.stringify(message));
-		process.stdout.write(`Content-Length: ${body.length}\r\n\r\n`);
-		process.stdout.write(body);
+	function write(message: unknown) {
+		writeMessage(process.stdout, Buffer.from(JSON.stringify(message)));
 	}
 
 	function fail(error: unknown) {
