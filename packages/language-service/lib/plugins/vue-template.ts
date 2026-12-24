@@ -368,9 +368,17 @@ export function create(
 					};
 
 					if (data?.__vue__autoImport || data?.__vue__componentAutoImport) {
-						const details = await tsserver.resolveAutoImportCompletionEntry(data);
-						// not before the request: the details are for the file as it is after an edit that came meanwhile
-						const embedded = context.getEmbeddedDocument(URI.parse(data.__vue__embeddedDocumentUri));
+						const uri = URI.parse(data.__vue__embeddedDocumentUri);
+						let embedded = context.getEmbeddedDocument(uri);
+						let details: Awaited<ReturnType<typeof tsserver.resolveAutoImportCompletionEntry>>;
+						let text: string | undefined;
+						do {
+							text = embedded?.source.getText();
+							details = await tsserver.resolveAutoImportCompletionEntry(data);
+							embedded = context.getEmbeddedDocument(uri);
+							// after an edit that came meanwhile, the details can be for the text before or after it
+						}
+						while (embedded?.source.getText() !== text);
 						if (details && embedded) {
 							const { source: sourceDocument, document: embeddedDocument, map } = embedded;
 							item = transformCompletionItem(

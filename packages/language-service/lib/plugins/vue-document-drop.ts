@@ -54,12 +54,13 @@ export function create(
 						code.id === (ir.scriptSetup ? 'scriptsetup_raw' : 'script_raw')
 					)!;
 					const lastImportNode = getLastImportNode(ts, script.ast);
-					const incomingFileName = URI.parse(importUri).fsPath.replace(/\\/g, '/');
+					const incomingFileName = toPath(URI.parse(importUri));
 
 					let importPath = await getImportPathForFile(info.root.fileName, incomingFileName);
 
 					if (!importPath) {
-						importPath = path.relative(path.dirname(info.root.fileName), incomingFileName)
+						// not the name of the file: that of a document which is not on disk is no path
+						importPath = path.relative(path.dirname(toPath(info.script.id)), incomingFileName)
 							|| importUri.slice(importUri.lastIndexOf('/') + 1);
 
 						if (!importPath.startsWith('./') && !importPath.startsWith('../')) {
@@ -109,4 +110,8 @@ export function create(
 			};
 		},
 	};
+}
+
+function toPath(uri: URI) {
+	return uri.fsPath.replace(/\\/g, '/');
 }
