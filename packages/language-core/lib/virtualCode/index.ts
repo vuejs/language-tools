@@ -9,7 +9,7 @@ import { useEmbeddedCodes, type VueEmbeddedVirtualCode } from './embeddedCodes';
 import { useIR } from './ir';
 
 /**
- * A version of a file, which only `update` changes. A later version that is given this one as `old` takes over the cells
+ * A version of a file, which does not change. A later version that is given this one as `old` takes over the cells
  * it was computed with, so that only what the edit changed is computed again; a second one starts with cells of its own.
  */
 export class VueVirtualCode implements VirtualCode {
@@ -61,7 +61,7 @@ export class VueVirtualCode implements VirtualCode {
 		this.cells = cells;
 	}
 
-	/** For a host of Volar.js 2.4, which keeps one code for a file. One of 2.5 makes another with this one as `old`. */
+	/** @deprecated Make another one with this one as `old`; removed in v4. */
 	update(snapshot: ts.IScriptSnapshot) {
 		const { fileName, languageId, vueCompilerOptions, plugins, ts } = this;
 		Object.assign(this, new VueVirtualCode(fileName, languageId, snapshot, vueCompilerOptions, plugins, ts, this));

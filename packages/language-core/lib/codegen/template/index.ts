@@ -43,7 +43,9 @@ function generate(options: TemplateCodegenOptions) {
 		}
 		codes.push(code);
 	}
-	return { ...ctx, codes };
+	// Its elements are those of the tree, which the next edit can change.
+	const { singleRootNodes: _, ...result } = ctx;
+	return { ...result, codes };
 }
 
 function* generateWorker(

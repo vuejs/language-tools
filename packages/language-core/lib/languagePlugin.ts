@@ -69,8 +69,8 @@ function createVuePlugins(
 }
 
 /**
- * A language plugin for hosts of Volar.js 2.4 and 2.5. The types of 2.4 are not here: `tests/volar24.spec.ts` checks it with
- * them.
+ * A language plugin for hosts of Volar.js 2.4 and 2.5; removed in v4. The types of 2.4 are not here: `tests/volar24.spec.ts`
+ * checks it with them.
  */
 export interface LegacyVueLanguagePlugin<T> extends Pick<LanguagePlugin, 'languages'> {
 	getLanguageId(scriptId: T): string | undefined;
@@ -86,7 +86,7 @@ export interface LegacyVueLanguagePlugin<T> extends Pick<LanguagePlugin, 'langua
 		virtualCode: VueVirtualCode,
 		newSnapshot: ts.IScriptSnapshot,
 		ctx?: unknown,
-	): VueVirtualCode;
+	): VueVirtualCode | undefined;
 	typescript: {
 		extraFileExtensions: ts.FileExtensionInfo[];
 		getServiceScript(root: { id: string }):
@@ -103,6 +103,8 @@ export function createVueLanguagePlugin(
 /**
  * With `asFileName`, which a host of Volar.js 2.4 needs as it knows a file by an ID, the plugin works in both: a tool can take
  * Volar.js from where `vue-tsc` is, and then has the version of that. A host of 2.5 gives the file name as the ID.
+ *
+ * @deprecated Use Volar.js 2.5 and leave out `asFileName`; removed in v4.
  */
 export function createVueLanguagePlugin<T>(
 	ts: typeof import('typescript'),
@@ -140,6 +142,9 @@ function createLegacyLanguagePlugin<T>(
 	plugins: VueLanguagePluginReturn[],
 	asFileName: (scriptId: T) => string,
 ): LegacyVueLanguagePlugin<T> {
+	const generate: LegacyVueLanguagePlugin<T>['createVirtualCode'] = (scriptId, languageId, snapshot, _ctx, old) =>
+		createVirtualCode!(asFileName(scriptId), languageId, snapshot, { getAssociatedScript: () => undefined }, old);
+
 	return {
 		languages,
 		getLanguageId(scriptId) {
@@ -151,12 +156,8 @@ function createLegacyLanguagePlugin<T>(
 				}
 			}
 		},
-		createVirtualCode: (scriptId, languageId, snapshot, _ctx, old) =>
-			createVirtualCode!(asFileName(scriptId), languageId, snapshot, { getAssociatedScript: () => undefined }, old),
-		updateVirtualCode(_scriptId, code, snapshot) {
-			code.update(snapshot);
-			return code;
-		},
+		createVirtualCode: generate,
+		updateVirtualCode: (scriptId, old, snapshot, ctx) => generate(scriptId, old.languageId, snapshot, ctx, old),
 		typescript: {
 			extraFileExtensions: getAllExtensions(vueCompilerOptions)
 				.map<ts.FileExtensionInfo>(ext => ({

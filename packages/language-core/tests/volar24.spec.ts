@@ -72,7 +72,7 @@ test('a host of Volar.js 2.4 checks a component, also after an edit', () => {
 	assert.strictEqual(getErrors().length, 0);
 });
 
-test('a code is the same object after an update, with what the new text gives', () => {
+test('an update gives what the new text gives, and leaves the code before it as it was', () => {
 	const plugin = createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id);
 	const context = { getAssociatedScript: () => undefined };
 	const create = (text: string) =>
@@ -89,11 +89,12 @@ test('a code is the same object after an update, with what the new text gives', 
 	assert.ok(code instanceof VueVirtualCode);
 	assert.deepStrictEqual(plugin.typescript.extraFileExtensions.map(({ extension }) => extension), ['vue']);
 	assert.strictEqual(plugin.getLanguageId('/Comp.vue'), 'vue');
-	assert.strictEqual(
-		plugin.updateVirtualCode!('/Comp.vue', code, ts.ScriptSnapshot.fromString(texts[1]), context),
-		code,
-	);
-	assert.deepStrictEqual(read(code), read(create(texts[1])));
+	const updated = plugin.updateVirtualCode('/Comp.vue', code, ts.ScriptSnapshot.fromString(texts[1]), context)!;
+	assert.deepStrictEqual(read(updated), read(create(texts[1])));
+	assert.deepStrictEqual(read(code), read(create(texts[0])));
+
+	code.update(ts.ScriptSnapshot.fromString(texts[1]));
+	assert.deepStrictEqual(read(code), read(updated));
 });
 
 // rolldown-plugin-dts, vite-plugin-checker and mkdist take Volar.js from where `vue-tsc` is installed.

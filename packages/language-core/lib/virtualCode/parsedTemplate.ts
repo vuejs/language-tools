@@ -42,10 +42,11 @@ function createParsedTemplate(
 	plugins: VueLanguagePluginReturn[],
 	lang: string,
 	content: string,
-	{ plugin, result, errors, warnings }: ReturnType<typeof compile>,
+	{ errors, warnings, ...initial }: ReturnType<typeof compile>,
 ): ParsedTemplate {
 	let isRead = false;
-	let isGivenAway = false;
+	// Not there once the tree is given away.
+	let compiled: Pick<ReturnType<typeof compile>, 'plugin' | 'result'> | undefined = initial;
 
 	return {
 		lang,
@@ -53,24 +54,21 @@ function createParsedTemplate(
 		errors,
 		warnings,
 		get ast() {
-			return result?.ast;
+			return compiled?.result?.ast;
 		},
 		readAst() {
 			isRead = true;
-			if (isGivenAway) {
-				isGivenAway = false;
-				({ result } = compile(plugins, lang, content));
-			}
-			return result?.ast;
+			compiled ??= compile(plugins, lang, content);
+			return compiled.result?.ast;
 		},
 		update(newContent) {
+			const { plugin, result } = compiled ?? {};
 			if (isRead || !result || !plugin?.updateSFCTemplate || errors.length || warnings.length) {
 				return;
 			}
 			const newResult = plugin.updateSFCTemplate(result, getTextChange(content, newContent));
 			// also if there is none: a plugin can find out late that it needs a compile
-			isGivenAway = true;
-			result = undefined;
+			compiled = undefined;
 			return newResult
 				&& createParsedTemplate(plugins, lang, newContent, { plugin, result: newResult, errors, warnings });
 		},

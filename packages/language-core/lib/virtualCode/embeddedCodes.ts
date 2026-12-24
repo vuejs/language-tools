@@ -8,7 +8,10 @@ import { serviceScriptRE } from '../plugins/vue-tsx';
 import type { Code, IR, IRBlock, VueCodeInformation, VueLanguagePluginReturn } from '../types';
 import { buildMappings } from '../utils/buildMappings';
 
-/** A generated code in the forms of Volar.js 2.5, which reads `text`, and of 2.4, which reads `snapshot`. */
+/**
+ * A generated code in the forms of Volar.js 2.5, which reads `text`, and of 2.4, which reads `snapshot`; that one is removed
+ * in v4. It is here and not in the plugin for 2.4, as tools such as gql.tada make a `VueVirtualCode` on their own.
+ */
 export interface VueEmbeddedVirtualCode extends VirtualCode {
 	snapshot: ts.IScriptSnapshot;
 	mappings: CodeMapping[];

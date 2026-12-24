@@ -22,7 +22,10 @@ const versions = [
 function createLanguages(sync: () => void = () => {}) {
 	return [createLanguage, createLanguage24 as unknown as typeof createLanguage].map(create =>
 		create<string>(
-			[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id)] as any[],
+			[
+				createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), id => id),
+				{ getLanguageId: name => name.endsWith('.ts') ? 'typescript' : undefined },
+			],
 			new FileMap(true),
 			sync,
 		)
@@ -39,7 +42,7 @@ test('a script has the codes and the mappings that it has in Volar.js 2.4, after
 			assert.strictEqual(scripts.set(fileName, snapshot), script);
 			return [...script.generated!.embeddedCodes.values()].map(code => {
 				assert.strictEqual(scripts.fromVirtualCode(code), script);
-				const map = maps.get(code, script as any);
+				const map = maps.get(code, script);
 				assert.deepStrictEqual([...maps.forEach(code)], [[script, map]]);
 				return {
 					id: code.id,
@@ -63,7 +66,7 @@ test('a script that is deleted is gone, and one that no plugin takes has no code
 		scripts.set(fileName, ts.ScriptSnapshot.fromString(versions[0]!));
 		scripts.delete(fileName);
 		assert.strictEqual(scripts.get(fileName), undefined);
-		assert.strictEqual(scripts.set('/a.ts', ts.ScriptSnapshot.fromString(''), 'typescript')!.generated, undefined);
+		assert.strictEqual(scripts.set('/a.ts', ts.ScriptSnapshot.fromString(''))!.generated, undefined);
 		assert.strictEqual(scripts.get('/a.ts')!.languageId, 'typescript');
 	}
 	assert.strictEqual(synced, 4);

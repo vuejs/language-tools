@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions, type VueVirtualCode } from '../index.js';
+import { createVueLanguagePlugin, getDefaultCompilerOptions, tsCodegen, type VueVirtualCode } from '../index.js';
 
 const plugin = createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions());
 
@@ -47,6 +47,10 @@ const b = 1;
 { "a": "b" }
 </i18n>
 `,
+	'one root': `<template>
+	<p :title="a.b">{{ a + b }} text</p>
+</template>
+`,
 };
 
 // What closes or opens a block, an element, an attribute, a string, a comment or an expression.
@@ -76,7 +80,8 @@ const generate = (snapshot: IScriptSnapshot, old?: VueVirtualCode) =>
 /** All that a consumer can read of a code, but for the plugins and options it was generated with. */
 function read({ vueSfc, ir, embeddedCodes }: VueVirtualCode) {
 	const read = new Set<unknown>();
-	return JSON.stringify({ vueSfc, ir, embeddedCodes: embeddedCodes.map(readCode) }, (key, value) => {
+	const codegen = Object.entries(tsCodegen.get(ir)!).map(([name, get]) => [name, get()]);
+	return JSON.stringify({ vueSfc, ir, codegen, embeddedCodes: embeddedCodes.map(readCode) }, (key, value) => {
 		if (typeof value !== 'object' || !value) {
 			return typeof value === 'symbol' ? 'symbol' : value;
 		}

@@ -30,7 +30,7 @@ const plugin = createVueLanguagePlugin(
 );
 ```
 
-If your tool uses Volar.js 2.4, or takes it from where `vue-tsc` is installed, add a fourth parameter that gives the file name of a script ID, such as `id => id`. The plugin then works with both versions.
+If your tool uses Volar.js 2.4, or takes it from where `vue-tsc` is installed, add a fourth parameter that gives the file name of a script ID, such as `id => id`. The plugin then works with both versions. v4 no longer has this parameter.
 
 ### `createParsedCommandLine`
 

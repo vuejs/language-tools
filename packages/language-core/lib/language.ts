@@ -1,42 +1,32 @@
-import { defaultMapperFactory, forEachEmbeddedCode, type Mapper, type VirtualCode } from '@volar/language-core';
+import { forEachEmbeddedCode, getMapper, type Mapper, type VirtualCode } from '@volar/language-core';
 import type * as ts from 'typescript';
 import type { LegacyVueLanguagePlugin } from './languagePlugin';
+import type { VueVirtualCode } from './virtualCode';
+import type { VueEmbeddedVirtualCode } from './virtualCode/embeddedCodes';
 
-/** What a tool for Volar.js 2.4 has as a language plugin: that of `createVueLanguagePlugin` with `asFileName`, or its own. */
-export interface LegacyLanguagePlugin<T> {
-	getLanguageId?(scriptId: T): string | undefined;
-	createVirtualCode?(
-		scriptId: T,
-		languageId: string,
-		snapshot: ts.IScriptSnapshot,
-		ctx: { getAssociatedScript(scriptId: T): undefined },
-		old?: any,
-	): VirtualCode | undefined;
-	typescript?: unknown;
-}
-
-export interface LegacySourceScript<T, P = LegacyLanguagePlugin<T>> {
+export interface LegacySourceScript<T> {
 	id: T;
 	languageId: string;
 	snapshot: ts.IScriptSnapshot;
 	generated?: {
-		root: VirtualCode & { snapshot: ts.IScriptSnapshot };
-		languagePlugin: P;
-		embeddedCodes: Map<string, VirtualCode & { snapshot: ts.IScriptSnapshot }>;
+		root: VueVirtualCode;
+		languagePlugin: Partial<LegacyVueLanguagePlugin<T>>;
+		embeddedCodes: Map<string, VueEmbeddedVirtualCode>;
 	};
 }
 
-export interface Language<T = unknown, P = LegacyLanguagePlugin<T>> {
-	plugins: P[];
+export interface Language<T = unknown> {
+	/** That of `createVueLanguagePlugin` with `asFileName`, and any that only names the language of other files. */
+	plugins: Partial<LegacyVueLanguagePlugin<T>>[];
 	scripts: {
-		get(id: T, includeFsFiles?: boolean, shouldRegister?: boolean): LegacySourceScript<T, P> | undefined;
-		set(id: T, snapshot: ts.IScriptSnapshot, languageId?: string): LegacySourceScript<T, P> | undefined;
+		get(id: T, includeFsFiles?: boolean, shouldRegister?: boolean): LegacySourceScript<T> | undefined;
+		set(id: T, snapshot: ts.IScriptSnapshot, languageId?: string): LegacySourceScript<T> | undefined;
 		delete(id: T): void;
-		fromVirtualCode(virtualCode: VirtualCode): LegacySourceScript<T, P>;
+		fromVirtualCode(virtualCode: VirtualCode): LegacySourceScript<T>;
 	};
 	maps: {
-		get(virtualCode: VirtualCode, sourceScript: LegacySourceScript<T, P>): Mapper;
-		forEach(virtualCode: VirtualCode): Generator<[sourceScript: LegacySourceScript<T, P>, map: Mapper]>;
+		get(virtualCode: VirtualCode, sourceScript: LegacySourceScript<T>): Mapper;
+		forEach(virtualCode: VirtualCode): Generator<[sourceScript: LegacySourceScript<T>, map: Mapper]>;
 	};
 }
 
@@ -45,16 +35,15 @@ export interface Language<T = unknown, P = LegacyLanguagePlugin<T>> {
  *
  * That version has it in `@volar/language-core`, 2.5 has not, and published tools take it from here with any 3.x.
  *
- * @deprecated Use `createSourceScript` or `createScriptReader`.
+ * @deprecated Use `createSourceScript` or `createScriptReader`; removed in v4.
  */
-export function createLanguage<T, P extends LegacyLanguagePlugin<T> = LegacyVueLanguagePlugin<T>>(
-	plugins: P[],
+export function createLanguage<T>(
+	plugins: Partial<LegacyVueLanguagePlugin<T>>[],
 	scriptRegistry: Map<T, any>,
 	sync: (id: T, includeFsFiles: boolean, shouldRegister: boolean) => void,
-): Language<T, P> {
-	const scripts: Map<T, LegacySourceScript<T, P>> = scriptRegistry;
-	const codeToScript = new WeakMap<VirtualCode, LegacySourceScript<T, P>>();
-	const codeToMapper = new WeakMap<VirtualCode, Mapper>();
+): Language<T> {
+	const scripts: Map<T, LegacySourceScript<T>> = scriptRegistry;
+	const codeToScript = new WeakMap<VirtualCode, LegacySourceScript<T>>();
 
 	return {
 		plugins,
@@ -75,7 +64,7 @@ export function createLanguage<T, P extends LegacyLanguagePlugin<T> = LegacyVueL
 				if (old?.snapshot === snapshot && old.languageId === languageId) {
 					return old;
 				}
-				const script: LegacySourceScript<T, P> = { id, languageId, snapshot };
+				const script: LegacySourceScript<T> = { id, languageId, snapshot };
 				script.generated = generate(script, old?.languageId === languageId ? old.generated : undefined);
 				scripts.set(id, script);
 				return script;
@@ -94,9 +83,9 @@ export function createLanguage<T, P extends LegacyLanguagePlugin<T> = LegacyVueL
 	};
 
 	function generate(
-		script: LegacySourceScript<T, P>,
-		old: LegacySourceScript<T, P>['generated'],
-	): LegacySourceScript<T, P>['generated'] {
+		script: LegacySourceScript<T>,
+		old: LegacySourceScript<T>['generated'],
+	): LegacySourceScript<T>['generated'] {
 		for (const languagePlugin of plugins) {
 			const root = languagePlugin.createVirtualCode?.(
 				script.id,
@@ -106,21 +95,17 @@ export function createLanguage<T, P extends LegacyLanguagePlugin<T> = LegacyVueL
 				old?.languagePlugin === languagePlugin ? old.root : undefined,
 			);
 			if (root) {
-				const embeddedCodes = new Map<string, any>();
+				const embeddedCodes = new Map<string, VueEmbeddedVirtualCode>();
 				for (const code of forEachEmbeddedCode(root)) {
 					codeToScript.set(code, script);
-					embeddedCodes.set(code.id, code);
+					embeddedCodes.set(code.id, code as VueEmbeddedVirtualCode);
 				}
-				return { root: embeddedCodes.get(root.id), languagePlugin, embeddedCodes };
+				return { root, languagePlugin, embeddedCodes };
 			}
 		}
 	}
 
 	function getMap(virtualCode: VirtualCode) {
-		let map = codeToMapper.get(virtualCode);
-		if (!map) {
-			codeToMapper.set(virtualCode, map = defaultMapperFactory(virtualCode.mappings ?? []));
-		}
-		return map;
+		return getMapper({ fileName: String(codeToScript.get(virtualCode)?.id) }, virtualCode);
 	}
 }
