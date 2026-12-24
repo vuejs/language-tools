@@ -103,3 +103,29 @@ test('a part of a template is not extracted after an edit', async () => {
 		assert.strictEqual(!!result, after === text);
 	}
 });
+
+test('a part of a template is not extracted if another one is there when the action is chosen', async () => {
+	const text = '<template>\n\t<p>a</p>\n\t<p>b</p>\n</template>\n<script setup lang="ts">\nconst a = 1;\n</script>\n';
+	for (
+		const [after, isExtracted] of [
+			[text.replace('<p>a</p>', '<b>new</b><p>a</p>'), false],
+			[text.replace('<p>b</p>', '<p>c</p>'), false],
+			[text.replace('const a', 'const other = 2, a'), true],
+			[text.replace('</template>', '\t<p>c</p>\n</template>'), true],
+		] as const
+	) {
+		const { service, edit, document } = open(text, { collectExtractProps: () => [] });
+		const start = text.indexOf('<p>b');
+		const [action] = await service.getCodeActions(
+			uri,
+			{ start: document.positionAt(start), end: document.positionAt(start + '<p>b</p>'.length) },
+			{ diagnostics: [], only: ['refactor'] },
+		) ?? [];
+		edit(after);
+		const { edit: result } = await service.resolveCodeAction(action!);
+		assert.strictEqual(!!result, isExtracted, after);
+		if (result) {
+			assert.match(JSON.stringify(result), /<p>b<\/p>/);
+		}
+	}
+});
