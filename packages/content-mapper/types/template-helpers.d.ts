@@ -485,9 +485,17 @@ type __VLS_HandlerArgs<W> = [W] extends [never] ? any[]
 // fix https://github.com/vuejs/language-tools/issues/926
 type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends
 	((arg: infer P) => unknown) ? P : never;
-type __VLS_OverloadUnionInner<T, U = unknown> = U & T extends (...args: infer A) => infer R ? U extends T ? never
-	: __VLS_OverloadUnionInner<T, Pick<T, keyof T> & U & ((...args: A) => R)> | ((...args: A) => R)
+// The last overload of `T` is taken off by an identical one in front of it, so that the next is the one before it. One
+// with type parameters of its own has no identical one, as `infer` gives it without them, and would come again forever:
+// the overloads before it are not seen.
+type __VLS_OverloadUnionInner<T, U = unknown, Last = unknown> = U & T extends (...args: infer A) => infer R
+	? U extends T ? never
+	: __VLS_IsSame<Last, (...args: A) => R> extends true ? never
+	:
+		| __VLS_OverloadUnionInner<T, Pick<T, keyof T> & U & ((...args: A) => R), (...args: A) => R>
+		| ((...args: A) => R)
 	: never;
+type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 type __VLS_OverloadUnion<T> = Exclude<
 	__VLS_OverloadUnionInner<(() => never) & T>,
 	T extends () => never ? never : () => never

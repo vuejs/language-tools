@@ -42,3 +42,7 @@ const optionalCount: VNode[] | undefined = overloadedPanel.$slots.optional?.({ k
 void [optionalText, optionalCount];
 // @ts-expect-error
 overloadedPanel.$slots.optional?.({ kind: 'bad' });
+const generic: VNode[] = overloadedPanel.$slots.generic({ item: 1, list: ['a'] });
+void generic;
+// @ts-expect-error
+overloadedPanel.$slots.generic({ item: 1 });
