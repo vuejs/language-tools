@@ -1,5 +1,5 @@
 import type { SetupContext } from '@volar/typescript';
-import { transformFileTextChanges } from '@volar/typescript/lib/node/transform';
+import { getMappingOffset, transformFileTextChanges } from '@volar/typescript/lib/node/transform';
 import { createLanguageServicePlugin } from '@volar/typescript/lib/quickstart/createLanguageServicePlugin';
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
@@ -134,7 +134,10 @@ export = createLanguageServicePlugin(
 			});
 			session.addProtocolHandler('_vue:getAutoImportSuggestions', request => {
 				const [fileName, position]: Parameters<Requests['getAutoImportSuggestions']> = request.arguments;
-				const { project, getScript, vueOptions, sourceScript, virtualCode } = getProjectAndVirtualCode(fileName);
+				const { project, getScript, getServiceScript, vueOptions, sourceScript, virtualCode } =
+					getProjectAndVirtualCode(fileName);
+				const [serviceScript, targetScript] = getServiceScript(fileName);
+				const leadingOffset = serviceScript ? getMappingOffset(serviceScript, targetScript) : 0;
 				const tsLanguageService = projectToOriginalLanguageService.get(project);
 				if (!tsLanguageService) {
 					return createResponse(undefined);
@@ -148,7 +151,7 @@ export = createLanguageServicePlugin(
 						if (!(mapping.data as core.VueCodeInformation).__importCompletion) {
 							continue;
 						}
-						const tsPosition2 = tsPosition + sourceScript.snapshot.getLength();
+						const tsPosition2 = tsPosition + leadingOffset;
 						const result = tsLanguageService.getCompletionsAtPosition(
 							fileName,
 							tsPosition2,
@@ -176,7 +179,7 @@ export = createLanguageServicePlugin(
 								}
 								data.__vue__autoImportSuggestions = {
 									fileName,
-									position: tsPosition + sourceScript.snapshot.getLength(),
+									position: tsPosition + leadingOffset,
 									entryName: data.__vue__componentAutoImport?.oldName ?? entry.name,
 									source: entry.source,
 								};

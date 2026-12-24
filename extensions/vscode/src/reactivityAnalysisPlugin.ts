@@ -1,4 +1,5 @@
 import { createProxyLanguageService, decorateLanguageServiceHost, type SetupContext } from '@volar/typescript';
+import { getMappingOffset } from '@volar/typescript/lib/node/transform';
 import { forEachEmbeddedCode, getMapper, getMappings } from '@vue/language-core';
 import { createAnalyzer } from 'laplacenoma';
 import rulesVue from 'laplacenoma/rules/vue';
@@ -73,9 +74,9 @@ function getReactivityAnalysis(
 
 	const { languageService } = service;
 	const sourceFile = languageService.getProgram()!.getSourceFile(script.id)!;
-	const [serviceScript] = context.getServiceScript(fileName);
+	const [serviceScript, targetScript] = context.getServiceScript(fileName);
 	const map = serviceScript && getMapper(script, serviceScript.code);
-	const leadingOffset = serviceScript ? script.snapshot.getLength() : 0;
+	const leadingOffset = serviceScript ? getMappingOffset(serviceScript, targetScript) : 0;
 	const toSourceRange = map
 		? (pos: number, end: number) => {
 			for (const [mappedStart, mappedEnd] of map.toSourceRange(pos - leadingOffset, end - leadingOffset, false)) {

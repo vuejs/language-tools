@@ -1,5 +1,6 @@
 import type { SetupContext } from '@volar/typescript';
 import {
+	getMappingOffset,
 	toGeneratedOffset,
 	toGeneratedRange,
 	toSourceOffsets,
@@ -72,7 +73,7 @@ export function preprocessLanguageService(
 			const { root, serviceScript, targetScript, sourceScript } = file;
 			const { ir } = root;
 			const codegen = tsCodegen.get(ir);
-			const leadingOffset = sourceScript.snapshot.getLength();
+			const leadingOffset = getMappingOffset(serviceScript, targetScript);
 			const sourceRanges = [
 				...toSourceRanges(
 					sourceScript,
@@ -298,7 +299,7 @@ export function preprocessLanguageService(
 			: undefined;
 		return {
 			scope,
-			instance: instance && instance.generatedOffsets[0]! + targetScript.snapshot.getLength(),
+			instance: instance && instance.generatedOffsets[0]! + getMappingOffset(serviceScript, targetScript),
 		};
 	}
 
@@ -323,7 +324,7 @@ export function preprocessLanguageService(
 			}
 			const { root, serviceScript, targetScript, sourceScript } = file;
 			const codegen = tsCodegen.get(root.ir);
-			const leadingOffset = sourceScript.snapshot.getLength();
+			const leadingOffset = getMappingOffset(serviceScript, targetScript);
 			for (const diagnostic of result) {
 				for (
 					const sourceRange of toSourceRanges(
@@ -508,11 +509,10 @@ function getMappedFile({ getServiceScript }: SetupContext, fileName: string) {
 	if (!serviceScript) {
 		return;
 	}
-	const { snapshot } = targetScript;
 	return {
 		map: getMapper(targetScript, serviceScript.code),
-		leadingOffset: serviceScript.preventLeadingOffset ? 0 : snapshot.getLength(),
-		snapshot,
+		leadingOffset: getMappingOffset(serviceScript, targetScript),
+		snapshot: targetScript.snapshot,
 	};
 }
 

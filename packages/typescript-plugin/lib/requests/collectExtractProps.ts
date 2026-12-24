@@ -1,4 +1,5 @@
 import type { ServiceScriptReader } from '@volar/typescript';
+import { getMappingOffset } from '@volar/typescript/lib/node/transform';
 import type { NodeTypes } from '@vue/compiler-dom';
 import { forEachElementNode, getMapper, isSemanticTokensEnabled, names, type VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
@@ -31,7 +32,7 @@ export function collectExtractProps(
 	const sourceFile = program.getSourceFile(virtualCode.fileName)!;
 	const checker = program.getTypeChecker();
 	const map = getMapper(targetScript, serviceScript.code);
-	const leadingOffset = targetScript.snapshot.getLength();
+	const leadingOffset = getMappingOffset(serviceScript, targetScript);
 	const { ir } = virtualCode;
 	const selectionStart = ir.template!.startTagEnd + templateCodeRange[0];
 	const selectionEnd = ir.template!.startTagEnd + templateCodeRange[1];

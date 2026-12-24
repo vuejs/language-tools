@@ -4,6 +4,8 @@ import { getMapper, type Mapper, type SourceScript, type VirtualCode } from '@vu
 /**
  * The parts of the `Language` of Volar.js 2.4 that other TypeScript plugins read from `project.__vue__`, such as those of
  * WebStorm, Nuxt and prettify-ts.
+ *
+ * @deprecated Use `getScript` and `getServiceScript` of `project.__vue__`; removed in v4.
  */
 export interface LegacyLanguage {
 	scripts: {
