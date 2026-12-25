@@ -82,6 +82,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `script/close-tag-after-code.vue` | `</script>` right after code on the last line, with a one-line and a multi-line open tag, for every `lang` | new |
 | `script/generic-multi-line.vue`, `script/generic-next-line-quoted.vue` | `generic` over several lines, its value on the next line, in either quote, without quotes, a default `=` before the line end | new |
 | `sfc/custom-block-langs.vue` | a custom block in a `lang` the test has no grammar for | new |
+| `sfc/custom-block-lang-script-style.vue` | a custom block in each `lang` a `<script>`, a `<style>` or a `<template>` takes; one that leaves its last statement open (`type A =`) | new |
 | `sfc/custom-block-lang-html-directives.vue` | directives and `{{ }}` in `<docs lang="html">` | new |
 | `sfc/custom-block-open-tag-multi-line.vue` | a custom block whose open tag spans lines: the `>` on its own line, after the last attribute, followed by text; a self-closing tag with `/>` on a later line | new |
 | `sfc/custom-block-close-tag-after-content.vue` | a custom block closed on the line of its last text: one line, and over several lines, with a one-line and a multi-line open tag | new |
@@ -91,6 +92,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template/script-in-template-type-open-tag-multi-line.vue`, `template/script-in-template-type-close-next-line.vue` | `<script type="text/x-template">` (and `text/html`) in the template with a multi-line open tag, or its `>` of the close tag on the next line | new |
 | `template/script-in-template-open-tag-multi-line-one-line-body.vue` | a `type="module"` script in the template with a multi-line open tag and the body on one line | new |
 | `template/directive-argument-pieces.vue`, `template-pug/directive-argument-pieces.vue` | an argument with a `v-` or `[…]` piece after `:`, `@`, `#` or `.` (`:a:v-b`, `:a[b]`, `:a.b:v-c`, `v-if:a[b]`) | new |
+| `template/event-handler-statements.vue`, `template-pug/event-handler-statements.vue` | statements in `@event` / `v-on:event` (`if`, `const`, `for`), one expression, and the object of `v-on` | new |
 | `sfc/entities.vue` | character references outside and inside the template | new |
 | `template/doctype.vue`, `template/doctype-public-identifier.vue`, `template/doctype-multi-line.vue`, `sfc/doctype.vue`, `template/script-in-template-type-doctype.vue` | `<!DOCTYPE html>` in the template (first, after an element, in each letter case, with a public identifier and a system literal in quotes, over lines, nested), between the blocks, and in an x-template script | new |
 | `template/entities.vue`, `template/entities-legacy-names.vue`, `template/entities-attribute-value.vue` | character references in text and in attribute values: known and misspelt names, numeric forms, the legacy names without `;` (`&amp`, `&noti;`, `&ampx`) and, in a value, a legacy name before `=`, a letter or a digit | new |
@@ -98,6 +100,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `sfc/lang-unquoted-*.vue` | `lang=ts`, `lang=scss`, `lang=less`, `lang=stylus`, `lang=pug` without quotes select the dialect, one file per block | new |
 | `style/single-line-langs.vue`, `style/single-line-attrs.vue`, `style/single-line-attrs-close-next-line.vue`, `style/open-tag-multi-line-langs.vue`, `style/lang-sass-open-tag-multi-line.vue` | the one-line and multi-line open tag for every style `lang`, with attributes, the close tag on the next line | new |
 | `style/close-tag-after-code.vue` | `</style>` right after CSS on the last line, multi-line open tag, for every `lang` | new |
+| `style/one-line-at-rule.vue` | `.b { @apply p-4; }`, one-line and multi-line open tag: the blocks after it are not CSS | new |
 | `template/open-tag-multi-line.vue` | `<template` with its attributes on the next line, html, pug and another `lang` | new |
 | `template/lang-other.vue`, `lang-other-single-line.vue`, `lang-other-open-tag-multi-line.vue` | a `lang` no grammar is listed for (`ejs`) is drawn as the template | new |
 | `template/nested-template-close-multi-line.vue` | a nested `</template` whose `>` is on the next line | new |

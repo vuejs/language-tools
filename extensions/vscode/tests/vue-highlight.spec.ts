@@ -71,6 +71,18 @@ describe('vue embed boundary', () => {
 		assert.ok(find(t, 'const', s => s.includes('source.js') && s.includes('storage.type')));
 	});
 
+	it('a one-line rule with an at-rule (`.b { @apply p-4; }`) — the next blocks are not CSS', async () => {
+		const t = await tokenize(
+			'<style>\n.b { @apply p-4; }\n</style>\n<script setup lang="ts">\nconst a = 1\n</script>\n<style\n  scoped\n>\n.c { @apply p-4; }\n</style>\n<docs>\nlast\n</docs>',
+		);
+		assert.ok(find(t, 'p-4', s => s.includes('source.css')) ?? find(t, 'apply', s => s.includes('source.css')));
+		assert.ok(find(t, 'const', s => s.includes('source.ts') && s.includes('storage.type')));
+		assert.strictEqual(
+			t.some(tk => ['script', 'docs', 'last'].includes(tk.text) && tk.scopes.includes('source.css')),
+			false,
+		);
+	});
+
 	it('#3999: multi-line `<script lang="ts">` start tag — body still embeds as TS', async () => {
 		const t = await tokenize('<script\n  lang="ts"\n>\nconst mlx = 1\n</script>');
 		assert.ok(find(t, 'const', s => s.includes('source.ts') && s.includes('storage.type')));
@@ -127,14 +139,53 @@ describe('vue interpolation expression scoping', () => {
 	});
 });
 
+// A listener's value (`@click`, `v-on:click`) holds statements: Vue wraps it in a function's body when it has a `;`.
+// Every other directive's value is an expression, the object of an argument-less `v-on` too.
+describe('vue event handler statements', () => {
+	const value = (attr: string, lang = '') =>
+		tokenize(
+			lang
+				? `<template lang="pug">\ndiv(${attr})\n</template>`
+				: `<template>\n  <b ${attr} id="after">x</b>\n</template>`,
+		);
+	const isKeyword = (toks: TextTok[], text: string) =>
+		toks.find(t => t.text === text)?.scopes.split(' ').some(s => /^(keyword\.control|storage\.type)/.test(s)) ?? false;
+
+	for (const head of ['@click', 'v-on:click', '@click.stop', '@update:show', '@[name]']) {
+		it(`${head}="if (x) { go(); }": if is a keyword`, async () => {
+			const t = await value(`${head}="if (x) { go(); }"`);
+			assert.ok(isKeyword(t, 'if'));
+			assert.ok(find(t, 'go', s => s.includes('entity.name.function')));
+			assert.ok(find(t, 'after', s => s.includes('string.quoted') && !s.includes('source.ts')));
+		});
+	}
+	it('`const` / `for` / `return` in a handler are keywords', async () => {
+		const t = await value('@click="const a = 1; for (const b of c) go(b); return a"');
+		for (const word of ['const', 'for', 'return']) {
+			assert.ok(isKeyword(t, word), word);
+		}
+	});
+	it('in pug too', async () => assert.ok(isKeyword(await value('@click="if (x) { go(); }"', 'pug'), 'if')));
+	it('a handler over several lines, finished or not, ends at its closing quote', async () => {
+		for (const body of ['if (x) {\n    go();\n  }', 'const a =', 'let b:', 'if (', 'a = {']) {
+			const t = await value(`@click="\n  ${body}\n"`);
+			assert.ok(find(t, 'after', s => s.includes('string.quoted') && !s.includes('source.ts')), body);
+		}
+	});
+	it('`v-on="{ if: a }"` and `:a="if (x) b"` stay expressions', async () => {
+		assert.strictEqual(isKeyword(await value('v-on="{ if: a }"'), 'if'), false);
+		assert.strictEqual(isKeyword(await value(':a="if (x) b"'), 'if'), false);
+	});
+});
+
 // A `<style lang="X">` body must embed the CSS dialect the grammar declares, at every structural
 // position. Oracle = the grammar's own embed map (closed loop, no hand-written grammar needed).
 describe('vue raw-style embed', () => {
-	const style = (grammar.embeds as { tag?: string | string[]; language: string; lang?: Record<string, string> }[])
-		.find(e => Array.isArray(e.tag) && e.tag.includes('style'))!;
+	const styles = (grammar.embeds as { tag?: string | string[]; language?: string; lang?: Record<string, string> }[])
+		.filter(e => Array.isArray(e.tag) && e.tag.includes('style'));
 	const dialects: [string | null, string][] = [
-		[null, style.language],
-		...Object.entries(style.lang as Record<string, string>).map(([k, v]) => [k, v] as [string, string]),
+		[null, styles.find(e => e.language && !e.lang)!.language!],
+		...styles.flatMap(e => Object.entries(e.lang ?? {})),
 	];
 	const witnesses = (lang: string | null) => {
 		const open = lang === null ? '<style>' : `<style lang="${lang}">`;
@@ -154,6 +205,42 @@ describe('vue raw-style embed', () => {
 			});
 		}
 	}
+});
+
+// A custom block in a language a `<script>` or a `<style>` takes is drawn as there, and ends at its own close tag
+// whatever its language leaves open.
+describe('vue custom block languages', () => {
+	const langs: Record<string, [body: string, text: string, scope: string]> = {
+		ts: ['export default { a: 1 }', 'export', 'source.ts'],
+		tsx: ['export default <b />', 'export', 'source.tsx'],
+		js: ['export default { a: 1 }', 'export', 'source.js'],
+		jsx: ['export default <b />', 'export', 'source.js.jsx'],
+		coffee: ['a = 1', '1', 'source.coffee'],
+		css: ['.b { @apply p-4; }', 'b', 'source.css'],
+		scss: ['.b { top: 0; }', 'b', 'source.css.scss'],
+		less: ['b { top: 0; }', 'top', 'source.css.less'],
+		pug: ['p hello', 'p', 'text.pug'],
+	};
+	for (const [lang, [body, text, scope]] of Object.entries(langs)) {
+		it(`<config lang="${lang}">`, async () => {
+			for (const open of [`<config lang="${lang}">`, `<config\n  lang="${lang}"\n>`]) {
+				const t = await tokenize(`${open}\n${body}\n</config>\n<script>\nconst z = 1\n</script>`);
+				assert.ok(t.some(tk => tk.text.includes(text) && tk.scopes.split(' ').includes(scope)), open);
+				assert.ok(
+					find(
+						t,
+						'const',
+						s => s.startsWith('text.html.vue') && s.includes('source.js ') && s.includes('storage.type'),
+					),
+					open,
+				);
+			}
+		});
+	}
+	it('`type A =` before the close tag of a `lang="ts"` block does not reach the next block', async () => {
+		const t = await tokenize('<config lang="ts">\ntype A =\n</config>\n<script>\nconst z = 1\n</script>');
+		assert.ok(find(t, 'const', s => s.includes('source.js') && !s.includes('source.ts')));
+	});
 });
 
 // Real reported issues against the Vue grammar — a regression corpus. Each check looks up the
