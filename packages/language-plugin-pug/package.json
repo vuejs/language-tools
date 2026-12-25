@@ -1,6 +1,6 @@
 {
 	"name": "@vue/language-plugin-pug",
-	"version": "4.0.0-alpha.18",
+	"version": "4.0.0-alpha.19",
 	"license": "MIT",
 	"type": "module",
 	"engines": {
