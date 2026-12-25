@@ -297,7 +297,10 @@ declare global {
 			Comp,
 			Emits,
 			TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
-			NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
+			// without the index signature of a component that declares no events, which takes any name
+			NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E
+				? { [K in keyof E as string extends K ? never : number extends K ? never : K]: E[K] }
+				: never,
 		> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
 		// The `emits` option of the events `T` that `defineEmits` declares by properties, `{ save: [id: number] }`: what Vue
 		// makes of `__typeEmits`, but mapped from the keys of `T`, so that the events keep their declarations. No option
