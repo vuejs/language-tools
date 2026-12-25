@@ -496,10 +496,13 @@ type __VLS_OverloadUnionInner<T, U = unknown, Last = unknown> = U & T extends (.
 		| ((...args: A) => R)
 	: never;
 type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-type __VLS_OverloadUnion<T> = Exclude<
-	__VLS_OverloadUnionInner<(() => never) & T>,
-	T extends () => never ? never : () => never
->;
+// Each function of a union, such as the `emit` of `<component :is="a ? A : B">`, has its overloads taken on its own:
+// together, one comes again before the others are seen.
+type __VLS_OverloadUnion<T> = T extends (...args: any) => any ? Exclude<
+		__VLS_OverloadUnionInner<(() => never) & T>,
+		T extends () => never ? never : () => never
+	>
+	: never;
 type __VLS_PublicSlot<F, R> = __VLS_UnionToIntersection<
 	__VLS_OverloadUnion<F> extends infer S ? S extends (...args: infer A) => any ? (...args: A) => R : never : never
 >;
