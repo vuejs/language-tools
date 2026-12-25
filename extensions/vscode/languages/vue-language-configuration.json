@@ -99,27 +99,27 @@
 	"colorizedBracketPairs": [],
 	"folding": {
 		"markers": {
-			"start": "^\\s*<!--\\s*#region\\b.*-->",
+			"start": "^\\s*<!--\\s*#region\\b\\s*(?<label>.*?)\\s*-->",
 			"end": "^\\s*<!--\\s*#endregion\\b.*-->"
 		}
 	},
 	"onEnterRules": [
 		{
-			"beforeText": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([a-zA-Z][^\\t\\n\\f\\r />]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
+			"beforeText": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style)(?![A-Za-z0-9_:.\\-]))([a-zA-Z][^\\t\\n\\f\\r />]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
 			"afterText": "^</([a-zA-Z][^\\t\\n\\f\\r />]*)\\s*>",
 			"action": {
 				"indent": "indentOutdent"
 			}
 		},
 		{
-			"beforeText": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style))([a-zA-Z][^\\t\\n\\f\\r />]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
+			"beforeText": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style)(?![A-Za-z0-9_:.\\-]))([a-zA-Z][^\\t\\n\\f\\r />]*)(?:(?:[^\"'/>]|\"[^\"]*\"|'[^']*')*?(?!/)>)[^<]*$",
 			"action": {
 				"indent": "indent"
 			}
 		}
 	],
 	"indentationRules": {
-		"increaseIndentPattern": "<(?!\\?|(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style)\\b|[^>]*/>)([A-Za-z0-9_:.\\-]+)(?=\\s|>)\\b[^>]*>(?!.*</\\1>)|<!--(?!.*-->)|\\{[^}\"']*$",
+		"increaseIndentPattern": "<(?!\\?|(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr|script|style)(?![A-Za-z0-9_:.\\-])|[^>]*/>)([A-Za-z0-9_:.\\-]+)(?=\\s|>)\\b[^>]*>(?!.*</\\1>)|<!--(?!.*-->)|\\{[^}\"']*$",
 		"decreaseIndentPattern": "^\\s*(</[A-Za-z0-9_:.\\-]+\\b[^>]*>|-->|\\})"
 	}
 }
