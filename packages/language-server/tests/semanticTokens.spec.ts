@@ -63,6 +63,26 @@ const Foo = {} as import('vue').DefineComponent;
 	);
 });
 
+test('a git view of a file has the tokens of its components', async () => {
+	const server = await getLanguageServer();
+	const fileContent = `<script setup lang="ts">
+const Foo = {} as import('vue').DefineComponent;
+</script>
+
+<template><Foo /></template>
+`;
+	const document = await prepareDocument('semanticTokensGit.vue', 'vue', fileContent);
+
+	// the editor does not open it in tsserver
+	const gitView = await prepareDocument(
+		URI.from({ scheme: 'git', path: URI.parse(document.uri).path, query: '{"ref":"~"}' }),
+		'vue',
+		fileContent,
+	);
+	const { data } = (await server.vueserver.sendSemanticTokensRequest(gitView.uri))!;
+	assert.deepStrictEqual(data.slice(0, 3), [4, '<template><'.length, 'Foo'.length]);
+});
+
 async function prepareDocument(uriOrFileName: string | URI, languageId: string, content: string) {
 	const server = await getLanguageServer();
 	const uri = typeof uriOrFileName === 'string'

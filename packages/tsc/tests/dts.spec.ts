@@ -58,11 +58,10 @@ function defineDtsEmitTests(
 			vueOptions.target = 99;
 			vueOptions.extensions = ['vue', 'cext'];
 		}
-		const vueLanguagePlugin = core.createVueLanguagePlugin<string>(
+		const vueLanguagePlugin = core.createVueLanguagePlugin(
 			ts,
 			options.options,
 			vueOptions,
-			id => id,
 		);
 		return [vueLanguagePlugin];
 	});

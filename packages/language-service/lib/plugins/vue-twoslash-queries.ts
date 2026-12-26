@@ -15,7 +15,7 @@ export function create(
 		create(context) {
 			return {
 				async provideInlayHints(document, range) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template' && !info?.code.id.startsWith('script_')) {
 						return;
 					}
@@ -23,7 +23,6 @@ export function create(
 					const hoverOffsets: [Position, number][] = [];
 					const inlayHints: InlayHint[] = [];
 					const twoslashRE = info.code.id === 'template' ? twoslashTemplateRE : twoslashScriptRE;
-					const sourceDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
 
 					for (const pointer of document.getText(range).matchAll(twoslashRE)) {
 						const offset = pointer.index + pointer[0].indexOf('^?') + document.offsetAt(range.start);
@@ -38,11 +37,10 @@ export function create(
 					}
 
 					for (const [pointerPosition, hoverOffset] of hoverOffsets) {
-						const map = context.language.maps.get(info.code, info.script);
-						for (const [sourceOffset] of map.toSourceLocation(hoverOffset)) {
+						for (const [sourceOffset] of info.map.toSourceLocation(hoverOffset)) {
 							const quickInfo = await getQuickInfoAtPosition(
 								info.root.fileName,
-								sourceDocument.positionAt(sourceOffset),
+								info.source.positionAt(sourceOffset),
 							);
 							if (quickInfo) {
 								inlayHints.push({

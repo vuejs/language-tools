@@ -350,6 +350,8 @@ export function createTemplateCodegenContext() {
 	const dollarVars = new Set<string>();
 	const inlayHints: InlayHintInfo[] = [];
 	const generatedTypes = new Set<string>();
+	// The class names in `class` attributes and bindings, which the language service links to the styles.
+	const scopedClassReferences: [className: string, offset: number][] = [];
 	const inheritedAttrVars = new Set<string>();
 	const singleRootElTypes = new Set<string>();
 	const singleRootNodes = new Set<CompilerDOM.ElementNode | null>();
@@ -387,6 +389,7 @@ export function createTemplateCodegenContext() {
 		dollarVars,
 		inlayHints,
 		generatedTypes,
+		scopedClassReferences,
 		inheritedAttrVars,
 		singleRootElTypes,
 		singleRootNodes,

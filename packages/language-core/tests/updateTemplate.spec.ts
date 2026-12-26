@@ -61,18 +61,17 @@ const countUpdates: VueLanguagePlugin = ctx => {
 };
 
 const createPlugin = (...plugins: VueLanguagePlugin[]) =>
-	createVueLanguagePlugin<string>(ts, {}, { ...getDefaultCompilerOptions(), plugins }, id => id);
+	createVueLanguagePlugin(ts, {}, { ...getDefaultCompilerOptions(), plugins });
 
 const plugin = createPlugin(countUpdates);
-let files = 0;
 
-function open(text: string, by = plugin, ext = 'vue') {
+/** A version for a text, made from an earlier one if there is one. */
+function open(
+	text: string,
+	{ by = plugin, ext = 'vue', old }: { by?: typeof plugin; ext?: string; old?: VueVirtualCode } = {},
+) {
 	const languageId = ext === 'md' ? 'markdown' : 'vue';
-	return by.createVirtualCode!(`/${files++}.${ext}`, languageId, ts.ScriptSnapshot.fromString(text), {} as never)!;
-}
-
-function edit(code: VueVirtualCode, text: string, by = plugin) {
-	by.updateVirtualCode!('', code, ts.ScriptSnapshot.fromString(text), {} as never);
+	return by.createVirtualCode!(`/a.${ext}`, languageId, ts.ScriptSnapshot.fromString(text), {} as never, old)!;
 }
 
 /** All that a consumer can read of the template and of what is generated for it. */
@@ -82,10 +81,9 @@ function read(code: VueVirtualCode) {
 		ast,
 		errors: errors?.map(({ code, loc }) => [code, loc]),
 		warnings: warnings?.map(({ code, loc }) => [code, loc]),
-		codes: [...forEachEmbeddedCode(code)].map(({ id, snapshot, mappings }) => [
+		codes: [...forEachEmbeddedCode(code)].map(({ id, text, mappings }) => [
 			id,
-			// has the path of the file, or of the types from it
-			snapshot.getText(0, snapshot.getLength()).replace(/^\/\/\/ <reference .*$/gm, ''),
+			text,
 			JSON.stringify(mappings, (_key, value) => typeof value === 'symbol' ? 'symbol' : value),
 		]),
 	};
@@ -94,22 +92,21 @@ function read(code: VueVirtualCode) {
 const inSfc = (template: string) =>
 	`<script setup lang="ts">\nconst a = 1 as any;\n</script>\n\n<template>\n${template}\n</template>\n`;
 
-/** Opens the text without what is between the marks, puts it in, and compares with a file opened with it. */
+/** Puts what is between the marks into the text without it, and takes it out again. */
 function assertEdit(marked: string, { by = plugin, ext = 'vue' } = {}) {
-	const [before, inserted, after] = marked.split('¦') as [string, string, string];
+	const [start, inserted, end] = marked.split('¦') as [string, string, string];
 	const wrap = ext === 'md' ? (text: string) => text : inSfc;
-	const code = open(wrap(before + after), by, ext);
-	read(code);
+	const texts = [start + end, start + inserted + end, start + end].map(wrap);
+	const codes: VueVirtualCode[] = [];
 	updates = 0;
-	edit(code, wrap(before + inserted + after), by);
-	const actual = read(code);
-	const updated = updates > 0;
-	assert.deepStrictEqual(actual, read(open(wrap(before + inserted + after), by, ext)), marked);
-
-	// and back
-	edit(code, wrap(before + after), by);
-	assert.deepStrictEqual(read(code), read(open(wrap(before + after), by, ext)), `without the insertion: ${marked}`);
-	return updated;
+	for (const text of texts) {
+		codes.push(open(text, { by, ext, old: codes.at(-1) }));
+	}
+	// Whoever reads a tree keeps it, so that the ones before are read last
+	for (const i of [2, 1, 0]) {
+		assert.deepStrictEqual(read(codes[i]!), read(open(texts[i]!, { by, ext })), `version ${i} of ${marked}`);
+	}
+	return updates === 2;
 }
 
 function compile(template: string) {
@@ -232,10 +229,38 @@ test('gives the same after an edit in a Markdown page, where code is not a part 
 test('gives the same after an edit of the script and the template at once', () => {
 	const before = inSfc('<p>{{ a }}</p>');
 	const after = before.replace('const a = 1', 'const a = 1, b = 2').replace('{{ a }}', '{{ a.c }}');
-	const code = open(before);
-	read(code);
-	edit(code, after);
-	assert.deepStrictEqual(read(code), read(open(after)));
+	assert.deepStrictEqual(read(open(after, { old: open(before) })), read(open(after)));
+});
+
+test('leaves a tree as it is once it was read', () => {
+	const texts = ['{{ a }}', '{{ ab }}', '{{ abc }}'].map(inSfc);
+	const [first, second, third] = texts.map(text => read(open(text)).ast);
+	const code = open(texts[0]!);
+	const { ast } = code.ir.template!;
+	updates = 0;
+	const next = open(texts[1]!, { old: code });
+	assert.strictEqual(updates, 0);
+	assert.strictEqual(code.ir.template!.ast, ast);
+	assert.deepStrictEqual(ast, first);
+
+	// The next one was not read, but it is after the edit of it
+	const last = open(texts[2]!, { old: next });
+	assert.strictEqual(updates, 1);
+	assert.deepStrictEqual(next.ir.template!.ast, second);
+	assert.strictEqual(next.ir.template!.ast, next.ir.template!.ast);
+	assert.deepStrictEqual(last.ir.template!.ast, third);
+});
+
+test('keeps the tree that several versions have, once it was read from one of them', () => {
+	const text = inSfc('{{ a }}');
+	const first = open(text);
+	const second = open(text.replace('const a = 1', 'const a = 2'), { old: first });
+	const { ast } = first.ir.template!;
+	assert.strictEqual(second.ir.template!.ast, ast);
+	updates = 0;
+	open(inSfc('{{ ab }}'), { old: second });
+	assert.strictEqual(updates, 0);
+	assert.deepStrictEqual(ast, read(open(text)).ast);
 });
 
 test('gives the same after an edit with a plugin that has its own rules for the text of an expression', () => {

@@ -141,7 +141,7 @@ export function create(
 				const templateParser = html.getLanguageService({ useDefaultDataProvider: false });
 
 				htmlService.parseHTMLDocument = document => {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id === 'template') {
 						const templateAst = info.root.ir.template?.ast;
 						if (templateAst) {
@@ -174,7 +174,8 @@ export function create(
 				};
 				htmlService.format = (document, range, options) => {
 					let voidElements: string[] | undefined;
-					const info = resolveEmbeddedCode(context, document.uri);
+					// the document can be one that the HTML service made, with the same URI
+					const info = resolveEmbeddedCode(context, URI.parse(document.uri));
 					const codegen = info && tsCodegen.get(info.root.ir);
 					if (codegen) {
 						const componentNames = new Set([
@@ -185,13 +186,13 @@ export function create(
 							.filter(tag => tag.void)
 							.map(tag => tag.name)
 							.filter(tag => !componentNames.has(tag) && !componentNames.has(capitalize(tag)));
+						// of a petite-vue page
+						voidElements.push('!doctype');
 					}
-					// An interpolation is one word of the text: the blanks in it are those of its strings and are kept, no line is
-					// broken in it, and no `<` in it starts a tag. Its lines are for the formatter of its code.
-					const templating = options.templating === true
-						? true
-						: ['handlebars' as const, ...options.templating || []];
-					return format(document, range, { ...options, templating }, voidElements);
+					if (info?.root.ir.template?.startTagEnd === 0) {
+						options = { ...options, endWithNewline: options.endWithNewline ?? document.getText().endsWith('\n') };
+					}
+					return format(document, range, options, voidElements);
 				};
 			}
 
@@ -221,7 +222,7 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}
@@ -278,9 +279,8 @@ export function create(
 							return;
 						}
 						const offset = document.offsetAt(position);
-						const map = context.language.maps.get(info.code, info.script);
 						let spliced = false;
-						for (const [sourceOffset] of map.toSourceLocation(offset)) {
+						for (const [sourceOffset] of info.map.toSourceLocation(offset)) {
 							const autoImport = await tsserver.getAutoImportSuggestions(
 								info.root.fileName,
 								sourceOffset,
@@ -368,25 +368,19 @@ export function create(
 					};
 
 					if (data?.__vue__autoImport || data?.__vue__componentAutoImport) {
-						const embeddedUri = URI.parse(data.__vue__embeddedDocumentUri);
-						const decoded = context.decodeEmbeddedDocumentUri(embeddedUri);
-						if (!decoded) {
-							return item;
+						const uri = URI.parse(data.__vue__embeddedDocumentUri);
+						let embedded = context.getEmbeddedDocument(uri);
+						let details: Awaited<ReturnType<typeof tsserver.resolveAutoImportCompletionEntry>>;
+						let text: string | undefined;
+						do {
+							text = embedded?.source.getText();
+							details = await tsserver.resolveAutoImportCompletionEntry(data);
+							embedded = context.getEmbeddedDocument(uri);
+							// after an edit that came meanwhile, the details can be for the text before or after it
 						}
-						const sourceScript = context.language.scripts.get(decoded[0]);
-						if (!sourceScript) {
-							return item;
-						}
-						const details = await tsserver.resolveAutoImportCompletionEntry(data);
-						if (details) {
-							const virtualCode = sourceScript.generated!.embeddedCodes.get(decoded[1])!;
-							const sourceDocument = context.documents.get(
-								sourceScript.id,
-								sourceScript.languageId,
-								sourceScript.snapshot,
-							);
-							const embeddedDocument = context.documents.get(embeddedUri, virtualCode.languageId, virtualCode.snapshot);
-							const map = context.language.maps.get(virtualCode, sourceScript);
+						while (embedded?.source.getText() !== text);
+						if (details && embedded) {
+							const { source: sourceDocument, document: embeddedDocument, map } = embedded;
 							item = transformCompletionItem(
 								item,
 								embeddedRange =>
@@ -421,7 +415,7 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}

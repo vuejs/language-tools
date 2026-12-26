@@ -1,4 +1,4 @@
-import type { LanguageServicePlugin } from '@volar/language-service';
+import { type LanguageServicePlugin, TextDocument } from '@volar/language-service';
 import { tsCodegen } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
@@ -11,7 +11,7 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentLinks(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'scriptsetup_raw') {
 						return;
 					}
@@ -28,10 +28,11 @@ export function create(): LanguageServicePlugin {
 						return;
 					}
 					const templateDocumentUri = context.encodeEmbeddedDocumentUri(info.script.id, 'template');
-					const templateDocument = context.documents.get(
-						templateDocumentUri,
+					const templateDocument = TextDocument.create(
+						templateDocumentUri.toString(),
 						templateVirtualCode.languageId,
-						templateVirtualCode.snapshot,
+						0,
+						templateVirtualCode.text,
 					);
 
 					const templateRefs = codegen?.getGeneratedTemplate()?.templateRefs;

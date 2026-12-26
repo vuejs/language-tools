@@ -3,15 +3,13 @@ import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/languag
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import * as ts from 'typescript';
-import type { URI } from 'vscode-uri';
 import { createVueLanguageServicePlugins } from '../../index.js';
 
 const resolvedVueOptions = getDefaultCompilerOptions();
-const vueLanguagePlugin = createVueLanguagePlugin<URI>(
+const vueLanguagePlugin = createVueLanguagePlugin(
 	ts,
 	{},
 	resolvedVueOptions,
-	() => '',
 );
 const vueServicePLugins = createVueLanguageServicePlugins(ts);
 const formatter = kit.createFormatter([vueLanguagePlugin], vueServicePLugins);
@@ -22,6 +20,7 @@ export function defineFormatTest(options: {
 	output?: string;
 	languageId: string;
 	settings?: any;
+	insertFinalNewline?: boolean;
 }) {
 	describe(`format: ${options.title}`, () => {
 		it(`format`, async () => {
@@ -30,7 +29,7 @@ export function defineFormatTest(options: {
 			const formatted = await formatter.format(
 				options.input,
 				options.languageId,
-				{ insertSpaces: false, tabSize: 4 },
+				{ insertSpaces: false, tabSize: 4, insertFinalNewline: options.insertFinalNewline },
 			);
 
 			assert.strictEqual(formatted.replace(/\r\n/g, '\n'), (options.output ?? options.input).replace(/\r\n/g, '\n'));

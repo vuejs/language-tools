@@ -1,20 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import { createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
 
 const options = getDefaultCompilerOptions();
 options.vitePressExtensions = ['.md'];
-const language = createLanguage<string>(
-	[createVueLanguagePlugin<string>(ts, {}, options, fileName => fileName)],
-	new Map(),
-	() => {},
-);
+const plugin = createVueLanguagePlugin(ts, {}, options);
 
 /** The interpolations of the template of a page, and its script. */
 function readPage(lines: string[]) {
 	const snapshot = ts.ScriptSnapshot.fromString(lines.join('\n'));
-	const { ir } = language.scripts.set('/page.md', snapshot, 'markdown')!.generated!.root as any;
+	const { ir } = plugin.createVirtualCode!('/page.md', 'markdown', snapshot, {} as never) as any;
 	return {
 		interpolations: ir.template.content.match(/(?<=\{\{ ).*?(?= \}\})/g) ?? [],
 		script: ir.scriptSetup.content.trim(),

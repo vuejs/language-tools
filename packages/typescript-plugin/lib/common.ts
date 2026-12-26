@@ -1,13 +1,15 @@
+import type { SetupContext } from '@volar/typescript';
 import {
+	getMappingOffset,
 	toGeneratedOffset,
 	toGeneratedRange,
 	toSourceOffsets,
 	toSourceRanges,
 } from '@volar/typescript/lib/node/transform';
-import { getServiceScript } from '@volar/typescript/lib/node/utils';
 import {
+	getMapper,
+	getMappings,
 	isInTemplate,
-	type Language,
 	names,
 	tsCodegen,
 	type VueCodeInformation,
@@ -23,7 +25,7 @@ const windowsPathRE = /\\/g;
 export function preprocessLanguageService(
 	ts: typeof import('typescript'),
 	languageService: ts.LanguageService,
-	getLanguage: () => Language<any> | undefined,
+	getContext: () => SetupContext | undefined,
 ) {
 	const proxyCache = new Map<string | symbol, Function | undefined>();
 	const getProxyMethod = (target: ts.LanguageService, p: string | symbol) => {
@@ -64,22 +66,19 @@ export function preprocessLanguageService(
 			if (!result) {
 				return result;
 			}
-			const language = getLanguage();
-			if (!language) {
+			const file = readVueFile(getContext(), fileName);
+			if (!file) {
 				return result;
 			}
-			const [serviceScript, , sourceScript] = getServiceScript(language, fileName);
-			if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
-				return result;
-			}
-			const { ir } = sourceScript.generated.root;
+			const { root, serviceScript, targetScript, sourceScript } = file;
+			const { ir } = root;
 			const codegen = tsCodegen.get(ir);
-			const leadingOffset = sourceScript.snapshot.getLength();
+			const leadingOffset = getMappingOffset(serviceScript, targetScript);
 			const sourceRanges = [
 				...toSourceRanges(
 					sourceScript,
-					language,
 					serviceScript,
+					targetScript,
 					result.textSpan.start,
 					result.textSpan.start + result.textSpan.length,
 					true,
@@ -97,15 +96,15 @@ export function preprocessLanguageService(
 			}
 			for (const sourceRange of sourceRanges) {
 				const generateRange2 = toGeneratedRange(
-					language,
 					serviceScript,
+					targetScript,
 					sourceScript,
 					sourceRange[1],
 					sourceRange[2],
 					(data: VueCodeInformation) => !!data.__importCompletion,
 				);
 				if (generateRange2 !== undefined) {
-					const variableName = serviceScript.code.snapshot.getText(
+					const variableName = serviceScript.code.text.slice(
 						generateRange2[0] - leadingOffset,
 						generateRange2[1] - leadingOffset,
 					);
@@ -246,14 +245,11 @@ export function preprocessLanguageService(
 	 * a completion at `position` lists those of one place. Gives the places that list the others.
 	 */
 	function getOtherCompletionPlaces(fileName: string, position: number) {
-		const language = getLanguage();
-		if (!language) {
+		const file = readVueFile(getContext(), fileName);
+		if (!file) {
 			return;
 		}
-		const [serviceScript, , sourceScript] = getServiceScript(language, fileName);
-		if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
-			return;
-		}
+		const { serviceScript, targetScript, sourceScript } = file;
 		const sourceFile = languageService.getProgram()?.getSourceFile(fileName);
 		if (!sourceFile) {
 			return;
@@ -280,10 +276,12 @@ export function preprocessLanguageService(
 		}
 
 		let scope: number | undefined;
-		for (const [, sourceOffset] of toSourceOffsets(sourceScript, language, serviceScript, position, () => true)) {
+		for (
+			const [, sourceOffset] of toSourceOffsets(sourceScript, serviceScript, targetScript, position, () => true)
+		) {
 			scope ??= toGeneratedOffset(
-				language,
 				serviceScript,
+				targetScript,
 				sourceScript,
 				sourceOffset,
 				(data: VueCodeInformation) => !!data.__importCompletion,
@@ -297,11 +295,11 @@ export function preprocessLanguageService(
 			return { scope, innerScope: isInner ? instanceRead.getStart(sourceFile) : undefined };
 		}
 		const instance = inTemplate
-			? serviceScript.code.mappings.find(({ data }) => (data as VueCodeInformation).__instanceCompletion)
+			? getMappings(serviceScript.code).find(({ data }) => (data as VueCodeInformation).__instanceCompletion)
 			: undefined;
 		return {
 			scope,
-			instance: instance && instance.generatedOffsets[0]! + sourceScript.snapshot.getLength(),
+			instance: instance && instance.generatedOffsets[0]! + getMappingOffset(serviceScript, targetScript),
 		};
 	}
 
@@ -320,22 +318,19 @@ export function preprocessLanguageService(
 	): ts.LanguageService['getSuggestionDiagnostics'] {
 		return (fileName, ...rests) => {
 			const result = getSuggestionDiagnostics(fileName, ...rests);
-			const language = getLanguage();
-			if (!language) {
+			const file = readVueFile(getContext(), fileName);
+			if (!file) {
 				return result;
 			}
-			const [serviceScript, , sourceScript] = getServiceScript(language, fileName);
-			if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
-				return result;
-			}
-			const codegen = tsCodegen.get(sourceScript.generated.root.ir);
-			const leadingOffset = sourceScript.snapshot.getLength();
+			const { root, serviceScript, targetScript, sourceScript } = file;
+			const codegen = tsCodegen.get(root.ir);
+			const leadingOffset = getMappingOffset(serviceScript, targetScript);
 			for (const diagnostic of result) {
 				for (
 					const sourceRange of toSourceRanges(
 						sourceScript,
-						language,
 						serviceScript,
+						targetScript,
 						diagnostic.start,
 						diagnostic.start + diagnostic.length,
 						true,
@@ -343,15 +338,15 @@ export function preprocessLanguageService(
 					)
 				) {
 					const generateRange2 = toGeneratedRange(
-						language,
 						serviceScript,
+						targetScript,
 						sourceScript,
 						sourceRange[1],
 						sourceRange[2],
 						(data: VueCodeInformation) => !data.__importCompletion,
 					);
 					if (generateRange2 !== undefined) {
-						const variableName = serviceScript.code.snapshot.getText(
+						const variableName = serviceScript.code.text.slice(
 							generateRange2[0] - leadingOffset,
 							generateRange2[1] - leadingOffset,
 						);
@@ -376,19 +371,16 @@ export function preprocessLanguageService(
 			if (!errorCodes.includes(2339)) {
 				return result;
 			}
-			const language = getLanguage();
-			if (!language) {
+			const file = readVueFile(getContext(), fileName);
+			if (!file) {
 				return result;
 			}
-			const [serviceScript, , sourceScript] = getServiceScript(language, fileName);
-			if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
-				return result;
-			}
+			const { serviceScript, targetScript, sourceScript } = file;
 			for (
 				const sourceRange of toSourceRanges(
 					sourceScript,
-					language,
 					serviceScript,
+					targetScript,
 					start,
 					end,
 					true,
@@ -396,8 +388,8 @@ export function preprocessLanguageService(
 				)
 			) {
 				const generateRange2 = toGeneratedRange(
-					language,
 					serviceScript,
+					targetScript,
 					sourceScript,
 					sourceRange[1],
 					sourceRange[2],
@@ -429,8 +421,8 @@ export function preprocessLanguageService(
 				return result;
 			}
 
-			const language = getLanguage();
-			if (!language) {
+			const context = getContext();
+			if (!context) {
 				return result;
 			}
 
@@ -440,7 +432,7 @@ export function preprocessLanguageService(
 			//   ^^^            ^^^
 			// if the rename is triggered directly on the shorthand,
 			// skip the entire request on the generated property name
-			const request = getVueScript(language, fileName);
+			const request = getMappedFile(context, fileName);
 			if (request) {
 				const { map, leadingOffset } = request;
 				if ([...map.toSourceLocation(position - leadingOffset, isShorthand)].length === 0) {
@@ -462,7 +454,7 @@ export function preprocessLanguageService(
 			// each location is read with the map of its own file, which is not the requesting one
 			// when a prop is renamed from where it is declared
 			return result.map(location => {
-				const script = getVueScript(language, location.fileName);
+				const script = getMappedFile(context, location.fileName);
 				if (!script) {
 					return location;
 				}
@@ -503,15 +495,24 @@ export function preprocessLanguageService(
 	}
 }
 
-function getVueScript(language: Language<any>, fileName: string) {
-	const [serviceScript, , sourceScript] = getServiceScript(language, fileName);
-	if (!serviceScript || !(sourceScript?.generated?.root instanceof VueVirtualCode)) {
+function readVueFile(context: SetupContext | undefined, fileName: string) {
+	const [serviceScript, targetScript, sourceScript] = context?.getServiceScript(fileName) ?? [];
+	const root = serviceScript && context!.getScript(fileName)?.generated?.root;
+	if (serviceScript && root instanceof VueVirtualCode) {
+		return { root, serviceScript, targetScript: targetScript!, sourceScript: sourceScript! };
+	}
+}
+
+// Without the virtual code, that a file which is not open does not have in memory: a rename reads every file it edits.
+function getMappedFile({ getServiceScript }: SetupContext, fileName: string) {
+	const [serviceScript, targetScript] = getServiceScript(fileName);
+	if (!serviceScript) {
 		return;
 	}
 	return {
-		map: language.maps.get(serviceScript.code, sourceScript),
-		leadingOffset: sourceScript.snapshot.getLength(),
-		snapshot: sourceScript.snapshot,
+		map: getMapper(targetScript, serviceScript.code),
+		leadingOffset: getMappingOffset(serviceScript, targetScript),
+		snapshot: targetScript.snapshot,
 	};
 }
 
@@ -547,12 +548,11 @@ function getPrefixAndSuffixForShorthandRename(
 	}
 }
 
-export function postprocessLanguageService<T>(
+export function postprocessLanguageService(
 	ts: typeof import('typescript'),
-	language: Language<T>,
+	{ getScript, getServiceScript }: SetupContext,
 	languageService: ts.LanguageService,
 	vueOptions: VueCompilerOptions,
-	asScriptId: (fileName: string) => T,
 ) {
 	const proxyCache = new Map<string | symbol, Function | undefined>();
 	const getProxyMethod = (target: ts.LanguageService, p: string | symbol) => {
@@ -594,24 +594,23 @@ export function postprocessLanguageService<T>(
 			// #5719
 			for (const { references } of result) {
 				for (const reference of references) {
-					const sourceScript = language.scripts.get(asScriptId(reference.fileName));
-					const root = sourceScript?.generated?.root;
-					if (!sourceScript || !(root instanceof VueVirtualCode)) {
+					// Only the text is in memory for a file that is not open: it tells most references from those in a style block.
+					const [serviceScript, targetScript] = getServiceScript(reference.fileName);
+					const { start } = reference.textSpan;
+					if (
+						targetScript?.snapshot.getText(start - 1, start) !== '.'
+						|| !targetScript.snapshot.getText(0, start).includes('<style')
+					) {
 						continue;
 					}
-					const styles = root.ir.styles;
-					if (!styles.length) {
-						continue;
-					}
-					const isInStyle = styles.some(style =>
-						reference.textSpan.start >= style.startTagEnd
-						&& reference.textSpan.start + reference.textSpan.length <= style.endTagStart
-					);
-					if (!isInStyle) {
-						continue;
-					}
-					const leadingChar = sourceScript.snapshot.getText(reference.textSpan.start - 1, reference.textSpan.start);
-					if (leadingChar === '.') {
+					const root = serviceScript && getScript(reference.fileName)?.generated?.root;
+					if (
+						root instanceof VueVirtualCode
+						&& root.ir.styles.some(style =>
+							reference.textSpan.start >= style.startTagEnd
+							&& reference.textSpan.start + reference.textSpan.length <= style.endTagStart
+						)
+					) {
 						reference.textSpan.start--;
 						reference.textSpan.length++;
 					}
@@ -630,8 +629,7 @@ export function postprocessLanguageService<T>(
 			if (result) {
 				resolveCompletionResult(
 					ts,
-					language,
-					asScriptId,
+					getScript,
 					vueOptions,
 					fileName,
 					position,
@@ -648,7 +646,7 @@ export function postprocessLanguageService<T>(
 		return (...args) => {
 			const details = getCompletionEntryDetails(...args);
 			if (details) {
-				resolveCompletionEntryDetails(language, details, args[6]);
+				resolveCompletionEntryDetails(getScript, details, args[6]);
 			}
 			return details;
 		};
@@ -675,8 +673,7 @@ export function postprocessLanguageService<T>(
 			}
 
 			const program = languageService.getProgram()!;
-			const sourceScript = language.scripts.get(asScriptId(fileName));
-			const root = sourceScript?.generated?.root;
+			const root = getScript(fileName)?.generated?.root;
 			if (!(root instanceof VueVirtualCode)) {
 				return result;
 			}
@@ -763,10 +760,9 @@ export function postprocessLanguageService<T>(
 	}
 }
 
-export function resolveCompletionResult<T>(
+export function resolveCompletionResult(
 	ts: typeof import('typescript'),
-	language: Language<T>,
-	asScriptId: (fileName: string) => T,
+	getScript: SetupContext['getScript'],
 	vueOptions: VueCompilerOptions,
 	fileName: string,
 	position: number,
@@ -780,8 +776,7 @@ export function resolveCompletionResult<T>(
 	);
 
 	// filter global variables in template and styles
-	const sourceScript = language.scripts.get(asScriptId(fileName));
-	const root = sourceScript?.generated?.root;
+	const root = getScript(fileName)?.generated?.root;
 	if (root instanceof VueVirtualCode) {
 		if (
 			isInTemplate(root.ir, position)
@@ -868,7 +863,7 @@ export type VueCompletionData =
 	| undefined;
 
 export function resolveCompletionEntryDetails(
-	language: Language<any>,
+	getScript: SetupContext['getScript'],
 	details: ts.CompletionEntryDetails,
 	data: VueCompletionData,
 ) {
@@ -909,9 +904,9 @@ export function resolveCompletionEntryDetails(
 	}
 	if (data?.__vue__autoImport) {
 		const { fileName } = data.__vue__autoImport;
-		const sourceScript = language.scripts.get(fileName);
-		if (sourceScript?.generated?.root instanceof VueVirtualCode) {
-			const { vueSfc } = sourceScript.generated.root;
+		const root = getScript(fileName)?.generated?.root;
+		if (root instanceof VueVirtualCode) {
+			const { vueSfc } = root;
 			if (!vueSfc?.descriptor.script && !vueSfc?.descriptor.scriptSetup) {
 				for (const codeAction of details?.codeActions ?? []) {
 					for (const change of codeAction.changes) {

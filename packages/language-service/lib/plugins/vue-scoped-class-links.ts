@@ -1,5 +1,5 @@
-import type { LanguageServicePlugin } from '@volar/language-service';
-import { references } from '@vue/language-core/lib/codegen/template/styleScopedClasses';
+import { type LanguageServicePlugin, TextDocument } from '@volar/language-service';
+import { tsCodegen } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
 export function create(): LanguageServicePlugin {
@@ -11,7 +11,7 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentLinks(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}
@@ -23,7 +23,7 @@ export function create(): LanguageServicePlugin {
 					if (!resolveStyleClassNames) {
 						return;
 					}
-					const scopedClasses = references.get(ir.template)?.[1] ?? [];
+					const scopedClasses = tsCodegen.get(ir)?.getGeneratedTemplate()?.scopedClassReferences ?? [];
 					const styleClasses = new Map<string, string[]>();
 
 					for (const style of ir.styles) {
@@ -36,10 +36,11 @@ export function create(): LanguageServicePlugin {
 						if (!styleVirtualCode) {
 							continue;
 						}
-						const styleDocument = context.documents.get(
-							styleDocumentUri,
+						const styleDocument = TextDocument.create(
+							styleDocumentUri.toString(),
 							styleVirtualCode.languageId,
-							styleVirtualCode.snapshot,
+							0,
+							styleVirtualCode.text,
 						);
 
 						for (const { text, offset } of style.classNames) {

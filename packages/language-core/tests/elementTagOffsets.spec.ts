@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
 import {
-	createLanguage,
+	createSourceScript,
 	createVueLanguagePlugin,
 	forEachElementNode,
 	getDefaultCompilerOptions,
@@ -11,12 +11,10 @@ import {
 
 function getTagOffsets(template: string, tag: string) {
 	const source = `<template>${template}</template>`;
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root as any;
+	const root = createSourceScript(
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
+		{ id: '/Comp.vue', fileName: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
+	)!.generated!.root as any;
 	const ir = root.ir.template;
 	const node = [...forEachElementNode(ir.ast)].find(node => node.tag === tag)!;
 	return getElementTagOffsets(node, ir);
@@ -39,12 +37,10 @@ test('an end tag closes its element whatever the case of its name', () => {
 
 test('an unclosed element does not take the end tag of a closed child of the same name', () => {
 	const source = `<template><div><div>x</div></template>`;
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root as any;
+	const root = createSourceScript(
+		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
+		{ id: '/Comp.vue', fileName: '/Comp.vue', snapshot: ts.ScriptSnapshot.fromString(source) },
+	)!.generated!.root as any;
 	const ir = root.ir.template;
 	const [outer, inner] = [...forEachElementNode(ir.ast)];
 	assert.deepStrictEqual(getElementTagOffsets(outer!, ir), [1]);
@@ -63,22 +59,4 @@ test('the end tag is found after content that the transforms reshape', () => {
 	assert.deepStrictEqual(getTagOffsets(`<div v-if="a > b"></div>`, 'div'), [1, 20]);
 	assert.deepStrictEqual(getTagOffsets(`<div><p v-if="a"/><p v-else/></div>`, 'div'), [1, 31]);
 	assert.deepStrictEqual(getTagOffsets(`<div>a{{ b }}</div>`, 'div'), [1, 15]);
-});
-
-test('an edit that updates the template in place keeps the end tag', () => {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const before = `<template><div :a="x">{{ y }}</div></template>`;
-	language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(before), 'vue');
-	const ast = (language.scripts.get('/Comp.vue')!.generated!.root as any).ir.template.ast;
-	// `x` becomes `xyz`: only the locations after it move
-	const after = ts.ScriptSnapshot.fromString(`<template><div :a="xyz">{{ y }}</div></template>`);
-	after.getChangeRange = () => ({ span: { start: 20, length: 0 }, newLength: 2 });
-	const ir = (language.scripts.set('/Comp.vue', after, 'vue')!.generated!.root as any).ir.template;
-	assert.strictEqual(ir.ast, ast);
-	const [div] = [...forEachElementNode(ir.ast)];
-	assert.deepStrictEqual(getElementTagOffsets(div!, ir), [1, 23]);
 });

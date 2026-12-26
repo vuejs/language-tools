@@ -1,4 +1,4 @@
-import type { Language, SourceScript, VueVirtualCode } from '@vue/language-core';
+import type { SourceScript, VueVirtualCode } from '@vue/language-core';
 import type * as ts from 'typescript';
 import type { ComponentMeta } from 'vue-component-meta';
 import { getComponentMeta as _get } from 'vue-component-meta/lib/componentMeta';
@@ -7,7 +7,6 @@ import { getComponentType } from './utils';
 export function getComponentMeta(
 	ts: typeof import('typescript'),
 	program: ts.Program,
-	language: Language,
 	getSourceScript: (fileName: string) => SourceScript | undefined,
 	sourceFile: ts.SourceFile,
 	virtualCode: VueVirtualCode,
@@ -22,7 +21,6 @@ export function getComponentMeta(
 		ts,
 		checker,
 		ts.createPrinter(),
-		language,
 		getSourceScript,
 		componentType.node,
 		componentType.type,

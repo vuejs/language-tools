@@ -24,7 +24,7 @@ export function create(): LanguageServicePlugin {
 			return [sfcDataProvider];
 		},
 		async getFormattingOptions(document, options, context) {
-			const info = resolveEmbeddedCode(context, document.uri);
+			const info = resolveEmbeddedCode(context, document);
 			if (info?.code.id !== 'root_tags') {
 				return {};
 			}
@@ -80,8 +80,16 @@ export function create(): LanguageServicePlugin {
 								options.initialIndentLevel++;
 							}
 						}
+						else if (virtualCode.id === 'root_tags') {
+							// it is the file itself, not a part of it in tags
+							options.level = 0;
+						}
 						else if (virtualCode.id === 'template') {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.template.initialIndent') ?? true) {
+							// so is the template of a petite-vue page
+							if (sourceScript.generated.root.ir.template?.startTagEnd === 0) {
+								options.level = 0;
+							}
+							else if (await context.env.getConfiguration<boolean>?.('vue.format.template.initialIndent') ?? true) {
 								options.initialIndentLevel++;
 							}
 						}
@@ -90,7 +98,7 @@ export function create(): LanguageServicePlugin {
 				},
 
 				async provideDiagnostics(document, token) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'root_tags') {
 						return [];
 					}
@@ -136,7 +144,7 @@ export function create(): LanguageServicePlugin {
 				},
 
 				provideDocumentSymbols(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'root_tags') {
 						return;
 					}

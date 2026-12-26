@@ -15,7 +15,7 @@ export function create(
 		create(context) {
 			return {
 				async provideInlayHints(document, range, cancellationToken) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}
@@ -32,7 +32,7 @@ export function create(
 
 					const result: InlayHint[] = [];
 					const attrNameCasing = await getAttrNameCasing(context, info.script.id);
-					const map = context.language.maps.get(info.code, info.script);
+					const { map } = info;
 
 					for (const node of forEachElementNode(template.ast)) {
 						if (cancellationToken.isCancellationRequested) {

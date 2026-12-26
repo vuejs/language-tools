@@ -12,7 +12,7 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 			return {
 				isAdditionalCompletion: true,
 				async provideCompletionItems(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (!info?.code.id.startsWith('script_')) {
 						return;
 					}
@@ -29,7 +29,7 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 						return;
 					}
 
-					const map = context.language.maps.get(info.code, info.script);
+					const { map } = info;
 
 					let sourceOffset: number | undefined;
 					for (const [offset] of map.toSourceLocation(document.offsetAt(position))) {

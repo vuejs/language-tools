@@ -15,11 +15,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 18,
+								character: 13,
 								line: 0,
 							},
 							start: {
-								character: 16,
+								character: 11,
 								line: 0,
 							},
 						},
@@ -28,11 +28,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 13,
+								character: 18,
 								line: 0,
 							},
 							start: {
-								character: 11,
+								character: 16,
 								line: 0,
 							},
 						},
@@ -50,11 +50,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 18,
+								character: 13,
 								line: 0,
 							},
 							start: {
-								character: 16,
+								character: 11,
 								line: 0,
 							},
 						},
@@ -63,11 +63,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 13,
+								character: 18,
 								line: 0,
 							},
 							start: {
-								character: 11,
+								character: 16,
 								line: 0,
 							},
 						},
@@ -122,22 +122,22 @@ test('CSS', async () => {
 					locs: [
 						{
 							end: {
-								line: 3,
-								offset: 28,
-							},
-							start: {
-								line: 3,
-								offset: 25,
-							},
-						},
-						{
-							end: {
 								line: 8,
 								offset: 8,
 							},
 							start: {
 								line: 8,
 								offset: 5,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 28,
+							},
+							start: {
+								line: 3,
+								offset: 25,
 							},
 						},
 					],
@@ -183,22 +183,22 @@ test('CSS', async () => {
 					locs: [
 						{
 							end: {
-								line: 3,
-								offset: 20,
-							},
-							start: {
-								line: 3,
-								offset: 17,
-							},
-						},
-						{
-							end: {
 								line: 7,
 								offset: 8,
 							},
 							start: {
 								line: 7,
 								offset: 5,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 20,
+							},
+							start: {
+								line: 3,
+								offset: 17,
 							},
 						},
 					],
@@ -253,76 +253,6 @@ test('CSS', async () => {
 					file: '${testWorkspacePath}/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 12,
-								offset: 35,
-							},
-							start: {
-								line: 12,
-								offset: 32,
-							},
-						},
-						{
-							end: {
-								line: 12,
-								offset: 29,
-							},
-							start: {
-								line: 12,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 11,
-								offset: 35,
-							},
-							start: {
-								line: 11,
-								offset: 32,
-							},
-						},
-						{
-							end: {
-								line: 11,
-								offset: 29,
-							},
-							start: {
-								line: 11,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 10,
-								offset: 29,
-							},
-							start: {
-								line: 10,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 9,
-								offset: 29,
-							},
-							start: {
-								line: 9,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 8,
-								offset: 28,
-							},
-							start: {
-								line: 8,
-								offset: 25,
-							},
-						},
-						{
 							contextEnd: {
 								line: 3,
 								offset: 18,
@@ -338,6 +268,76 @@ test('CSS', async () => {
 							start: {
 								line: 3,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 8,
+								offset: 28,
+							},
+							start: {
+								line: 8,
+								offset: 25,
+							},
+						},
+						{
+							end: {
+								line: 9,
+								offset: 29,
+							},
+							start: {
+								line: 9,
+								offset: 26,
+							},
+						},
+						{
+							end: {
+								line: 10,
+								offset: 29,
+							},
+							start: {
+								line: 10,
+								offset: 26,
+							},
+						},
+						{
+							end: {
+								line: 11,
+								offset: 29,
+							},
+							start: {
+								line: 11,
+								offset: 26,
+							},
+						},
+						{
+							end: {
+								line: 11,
+								offset: 35,
+							},
+							start: {
+								line: 11,
+								offset: 32,
+							},
+						},
+						{
+							end: {
+								line: 12,
+								offset: 29,
+							},
+							start: {
+								line: 12,
+								offset: 26,
+							},
+						},
+						{
+							end: {
+								line: 12,
+								offset: 35,
+							},
+							start: {
+								line: 12,
+								offset: 32,
 							},
 						},
 					],
@@ -396,31 +396,6 @@ test('Component props', async () => {
 			},
 			locs: [
 				{
-					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
-					locs: [
-						{
-							end: {
-								line: 4,
-								offset: 17,
-							},
-							start: {
-								line: 4,
-								offset: 11,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 18,
-							},
-							start: {
-								line: 3,
-								offset: 11,
-							},
-						},
-					],
-				},
-				{
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
@@ -449,6 +424,31 @@ test('Component props', async () => {
 							start: {
 								line: 3,
 								offset: 8,
+							},
+						},
+					],
+				},
+				{
+					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
+					locs: [
+						{
+							end: {
+								line: 3,
+								offset: 18,
+							},
+							start: {
+								line: 3,
+								offset: 11,
+							},
+						},
+						{
+							end: {
+								line: 4,
+								offset: 17,
+							},
+							start: {
+								line: 4,
+								offset: 11,
 							},
 						},
 					],
@@ -507,43 +507,8 @@ test('Component type props', async () => {
 			},
 			locs: [
 				{
-					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
-					locs: [
-						{
-							end: {
-								line: 4,
-								offset: 17,
-							},
-							start: {
-								line: 4,
-								offset: 11,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 18,
-							},
-							start: {
-								line: 3,
-								offset: 11,
-							},
-						},
-					],
-				},
-				{
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
-						{
-							end: {
-								line: 3,
-								offset: 14,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
 						{
 							contextEnd: {
 								line: 7,
@@ -560,6 +525,41 @@ test('Component type props', async () => {
 							start: {
 								line: 7,
 								offset: 18,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 14,
+							},
+							start: {
+								line: 3,
+								offset: 8,
+							},
+						},
+					],
+				},
+				{
+					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
+					locs: [
+						{
+							end: {
+								line: 3,
+								offset: 18,
+							},
+							start: {
+								line: 3,
+								offset: 11,
+							},
+						},
+						{
+							end: {
+								line: 4,
+								offset: 17,
+							},
+							start: {
+								line: 4,
+								offset: 11,
 							},
 						},
 					],
@@ -607,16 +607,6 @@ test('Component dynamic props', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 3,
-								offset: 15,
-							},
-							start: {
-								line: 3,
-								offset: 12,
-							},
-						},
-						{
 							contextEnd: {
 								line: 7,
 								offset: 22,
@@ -632,6 +622,16 @@ test('Component dynamic props', async () => {
 							start: {
 								line: 7,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 15,
+							},
+							start: {
+								line: 3,
+								offset: 12,
 							},
 						},
 					],
@@ -681,22 +681,22 @@ test('#6176', async () => {
 					locs: [
 						{
 							end: {
-								line: 3,
-								offset: 15,
-							},
-							start: {
-								line: 3,
-								offset: 12,
-							},
-						},
-						{
-							end: {
 								line: 8,
 								offset: 13,
 							},
 							start: {
 								line: 8,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 15,
+							},
+							start: {
+								line: 3,
+								offset: 12,
 							},
 						},
 					],
@@ -752,6 +752,16 @@ test('Component returns', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
+							end: {
+								line: 3,
+								offset: 11,
+							},
+							start: {
+								line: 3,
+								offset: 8,
+							},
+						},
+						{
 							contextEnd: {
 								line: 12,
 								offset: 13,
@@ -767,16 +777,6 @@ test('Component returns', async () => {
 							start: {
 								line: 12,
 								offset: 7,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 11,
-							},
-							start: {
-								line: 3,
-								offset: 8,
 							},
 						},
 					],
@@ -824,16 +824,6 @@ test('<script setup>', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 3,
-								offset: 11,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
-						{
 							contextEnd: {
 								line: 7,
 								offset: 18,
@@ -849,6 +839,16 @@ test('<script setup>', async () => {
 							start: {
 								line: 7,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 11,
+							},
+							start: {
+								line: 3,
+								offset: 8,
 							},
 						},
 					],
@@ -897,46 +897,6 @@ test('Component tags', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 4,
-								offset: 19,
-							},
-							start: {
-								line: 4,
-								offset: 14,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 11,
-							},
-							start: {
-								line: 4,
-								offset: 6,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 17,
-							},
-							start: {
-								line: 3,
-								offset: 13,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 10,
-							},
-							start: {
-								line: 3,
-								offset: 6,
-							},
-						},
-						{
 							contextEnd: {
 								line: 8,
 								offset: 35,
@@ -952,6 +912,46 @@ test('Component tags', async () => {
 							start: {
 								line: 8,
 								offset: 11,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 10,
+							},
+							start: {
+								line: 3,
+								offset: 6,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 17,
+							},
+							start: {
+								line: 3,
+								offset: 13,
+							},
+						},
+						{
+							end: {
+								line: 4,
+								offset: 11,
+							},
+							start: {
+								line: 4,
+								offset: 6,
+							},
+						},
+						{
+							end: {
+								line: 4,
+								offset: 19,
+							},
+							start: {
+								line: 4,
+								offset: 14,
 							},
 						},
 					],
@@ -1003,26 +1003,6 @@ test('Global component tags', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 11,
-								offset: 15,
-							},
-							start: {
-								line: 11,
-								offset: 12,
-							},
-						},
-						{
-							end: {
-								line: 11,
-								offset: 9,
-							},
-							start: {
-								line: 11,
-								offset: 6,
-							},
-						},
-						{
 							contextEnd: {
 								line: 5,
 								offset: 15,
@@ -1038,6 +1018,26 @@ test('Global component tags', async () => {
 							start: {
 								line: 5,
 								offset: 6,
+							},
+						},
+						{
+							end: {
+								line: 11,
+								offset: 9,
+							},
+							start: {
+								line: 11,
+								offset: 6,
+							},
+						},
+						{
+							end: {
+								line: 11,
+								offset: 15,
+							},
+							start: {
+								line: 11,
+								offset: 12,
 							},
 						},
 					],
@@ -1096,12 +1096,12 @@ test('#4673', async () => {
 					locs: [
 						{
 							end: {
-								line: 9,
-								offset: 22,
+								line: 5,
+								offset: 40,
 							},
 							start: {
-								line: 9,
-								offset: 18,
+								line: 5,
+								offset: 36,
 							},
 						},
 						{
@@ -1116,12 +1116,12 @@ test('#4673', async () => {
 						},
 						{
 							end: {
-								line: 5,
-								offset: 40,
+								line: 9,
+								offset: 22,
 							},
 							start: {
-								line: 5,
-								offset: 36,
+								line: 9,
+								offset: 18,
 							},
 						},
 					],
@@ -1171,33 +1171,12 @@ test('Scoped Classes', async () => {
 					locs: [
 						{
 							end: {
-								line: 5,
-								offset: 23,
+								line: 8,
+								offset: 8,
 							},
 							start: {
-								line: 5,
-								offset: 20,
-							},
-							suffixText: ': foo',
-						},
-						{
-							end: {
-								line: 4,
-								offset: 32,
-							},
-							start: {
-								line: 4,
-								offset: 29,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 23,
-							},
-							start: {
-								line: 4,
-								offset: 20,
+								line: 8,
+								offset: 5,
 							},
 						},
 						{
@@ -1212,13 +1191,34 @@ test('Scoped Classes', async () => {
 						},
 						{
 							end: {
-								line: 8,
-								offset: 8,
+								line: 4,
+								offset: 23,
 							},
 							start: {
-								line: 8,
-								offset: 5,
+								line: 4,
+								offset: 20,
 							},
+						},
+						{
+							end: {
+								line: 4,
+								offset: 32,
+							},
+							start: {
+								line: 4,
+								offset: 29,
+							},
+						},
+						{
+							end: {
+								line: 5,
+								offset: 23,
+							},
+							start: {
+								line: 5,
+								offset: 20,
+							},
+							suffixText: ': foo',
 						},
 					],
 				},
@@ -1267,22 +1267,22 @@ test('Template Ref', async () => {
 					locs: [
 						{
 							end: {
-								line: 3,
-								offset: 16,
-							},
-							start: {
-								line: 3,
-								offset: 13,
-							},
-						},
-						{
-							end: {
 								line: 8,
 								offset: 34,
 							},
 							start: {
 								line: 8,
 								offset: 31,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 16,
+							},
+							start: {
+								line: 3,
+								offset: 13,
 							},
 						},
 					],
@@ -1331,29 +1331,6 @@ test('Same Name Shorthand', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 4,
-								offset: 25,
-							},
-							prefixText: 'fooBar: ',
-							start: {
-								line: 4,
-								offset: 19,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 19,
-							},
-							prefixText: 'foo-bar="',
-							start: {
-								line: 3,
-								offset: 12,
-							},
-							suffixText: '"',
-						},
-						{
 							contextEnd: {
 								line: 8,
 								offset: 21,
@@ -1369,6 +1346,29 @@ test('Same Name Shorthand', async () => {
 							start: {
 								line: 8,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 19,
+							},
+							prefixText: 'foo-bar="',
+							start: {
+								line: 3,
+								offset: 12,
+							},
+							suffixText: '"',
+						},
+						{
+							end: {
+								line: 4,
+								offset: 25,
+							},
+							prefixText: 'fooBar: ',
+							start: {
+								line: 4,
+								offset: 19,
 							},
 						},
 					],
@@ -1416,28 +1416,6 @@ test('Same Name Shorthand', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 4,
-								offset: 25,
-							},
-							start: {
-								line: 4,
-								offset: 19,
-							},
-							suffixText: ': fooBar',
-						},
-						{
-							end: {
-								line: 3,
-								offset: 19,
-							},
-							start: {
-								line: 3,
-								offset: 12,
-							},
-							suffixText: '="fooBar"',
-						},
-						{
 							contextEnd: {
 								line: 9,
 								offset: 20,
@@ -1454,6 +1432,28 @@ test('Same Name Shorthand', async () => {
 								line: 9,
 								offset: 5,
 							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 19,
+							},
+							start: {
+								line: 3,
+								offset: 12,
+							},
+							suffixText: '="fooBar"',
+						},
+						{
+							end: {
+								line: 4,
+								offset: 25,
+							},
+							start: {
+								line: 4,
+								offset: 19,
+							},
+							suffixText: ': fooBar',
 						},
 					],
 				},
@@ -1692,16 +1692,6 @@ test('Setup binding access positions', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 3,
-								offset: 13,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
-						{
 							contextEnd: {
 								line: 8,
 								offset: 25,
@@ -1717,6 +1707,16 @@ test('Setup binding access positions', async () => {
 							start: {
 								line: 8,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 13,
+							},
+							start: {
+								line: 3,
+								offset: 8,
 							},
 						},
 					],
@@ -1764,16 +1764,6 @@ test('Setup binding access positions', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 3,
-								offset: 26,
-							},
-							start: {
-								line: 3,
-								offset: 22,
-							},
-						},
-						{
 							contextEnd: {
 								line: 8,
 								offset: 35,
@@ -1789,6 +1779,16 @@ test('Setup binding access positions', async () => {
 							start: {
 								line: 8,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 26,
+							},
+							start: {
+								line: 3,
+								offset: 22,
 							},
 						},
 					],
@@ -1836,16 +1836,6 @@ test('Setup binding access positions', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 3,
-								offset: 26,
-							},
-							start: {
-								line: 3,
-								offset: 21,
-							},
-						},
-						{
 							contextEnd: {
 								line: 8,
 								offset: 25,
@@ -1861,6 +1851,16 @@ test('Setup binding access positions', async () => {
 							start: {
 								line: 8,
 								offset: 10,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 26,
+							},
+							start: {
+								line: 3,
+								offset: 21,
 							},
 						},
 					],
@@ -1908,18 +1908,6 @@ test('Setup binding access positions', async () => {
 					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
 					locs: [
 						{
-							end: {
-								line: 3,
-								offset: 16,
-							},
-							prefixText: 'count="',
-							start: {
-								line: 3,
-								offset: 11,
-							},
-							suffixText: '"',
-						},
-						{
 							contextEnd: {
 								line: 8,
 								offset: 25,
@@ -1936,6 +1924,18 @@ test('Setup binding access positions', async () => {
 								line: 8,
 								offset: 10,
 							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 16,
+							},
+							prefixText: 'count="',
+							start: {
+								line: 3,
+								offset: 11,
+							},
+							suffixText: '"',
 						},
 					],
 				},
@@ -1986,21 +1986,21 @@ test('Setup binding access positions', async () => {
 						{
 							end: {
 								line: 3,
-								offset: 44,
-							},
-							start: {
-								line: 3,
-								offset: 40,
-							},
-						},
-						{
-							end: {
-								line: 3,
 								offset: 36,
 							},
 							start: {
 								line: 3,
 								offset: 32,
+							},
+						},
+						{
+							end: {
+								line: 3,
+								offset: 44,
+							},
+							start: {
+								line: 3,
+								offset: 40,
 							},
 						},
 					],

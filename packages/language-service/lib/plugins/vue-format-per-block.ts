@@ -26,7 +26,7 @@ export function create(): LanguageServicePlugin {
 				},
 			};
 			async function shouldSkip(document: TextDocument): Promise<boolean> {
-				const info = resolveEmbeddedCode(context, document.uri);
+				const info = resolveEmbeddedCode(context, document);
 				if (!info) {
 					return false;
 				}
@@ -39,6 +39,12 @@ export function create(): LanguageServicePlugin {
 				// Both are the whole text of a page. That of a VitePress page is Markdown: it is read as HTML for its
 				// tags, but its lines are not HTML.
 				if (isMarkup && info.root.languageId === 'markdown') {
+					return true;
+				}
+
+				// The markup of a petite-vue page has blanks for its scripts and styles: their tags would not move with it.
+				const { vueSfc, ir } = info.root;
+				if (isMarkup && ir.template?.startTagEnd === 0 && ir.template.content !== vueSfc?.descriptor.source) {
 					return true;
 				}
 

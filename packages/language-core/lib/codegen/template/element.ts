@@ -319,7 +319,7 @@ export function* generateComponent(
 		}
 	}
 
-	yield* generateStyleScopedClassReferences(options, node);
+	yield* generateStyleScopedClassReferences(options, ctx, node);
 
 	const slotDir = node.props.find(CompilerDOM.isVSlot);
 	const hasSlots = !!slotDir || node.children.length > 0;
@@ -434,7 +434,7 @@ export function* generateElement(
 		ctx.inheritedAttrVars.add(`${names.intrinsics}.${node.tag}`);
 	}
 
-	yield* generateStyleScopedClassReferences(options, node);
+	yield* generateStyleScopedClassReferences(options, ctx, node);
 
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);

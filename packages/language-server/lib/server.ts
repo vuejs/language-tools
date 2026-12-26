@@ -2,9 +2,9 @@ import type { LanguageServer } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
 import { createConnection, createServer } from '@volar/language-server/node';
 import {
-	createLanguage,
 	createParsedCommandLine,
 	createParsedCommandLineByJson,
+	createScriptReader,
 	createVueLanguagePlugin,
 } from '@vue/language-core';
 import {
@@ -36,6 +36,14 @@ export function startServer(ts: typeof import('typescript')) {
 
 		let simpleLanguageService: LanguageService | undefined;
 
+		const getExistingLanguageServices = () => {
+			const projects = [...tsconfigProjects.values()];
+			if (simpleLanguageService) {
+				projects.push(simpleLanguageService);
+			}
+			return projects;
+		};
+
 		const result = server.initialize(
 			params,
 			{
@@ -52,6 +60,13 @@ export function startServer(ts: typeof import('typescript')) {
 							tsconfigProjects.clear();
 							file2ProjectInfo.clear();
 							server.languageFeatures.requestRefresh(false);
+						}
+					});
+					server.documents.onDidClose(({ document }) => {
+						const uri = URI.parse(document.uri);
+						for (const { context } of getExistingLanguageServices()) {
+							// a file that is closed has no script any more: reading it drops the last one
+							context.getScript(uri);
 						}
 					});
 				},
@@ -87,13 +102,7 @@ export function startServer(ts: typeof import('typescript')) {
 					}
 					return simpleLanguageService ??= createProjectLanguageService(server, undefined);
 				},
-				getExistingLanguageServices() {
-					const projects = [...tsconfigProjects.values()];
-					if (simpleLanguageService) {
-						projects.push(simpleLanguageService);
-					}
-					return projects;
-				},
+				getExistingLanguageServices,
 				reload() {
 					for (const languageService of tsconfigProjects.values()) {
 						languageService.dispose();
@@ -199,31 +208,24 @@ export function startServer(ts: typeof import('typescript')) {
 			const commonLine = tsconfig && !ts.server.isInferredProjectName(tsconfig)
 				? createParsedCommandLine(ts, ts.sys, tsconfig)
 				: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
-			const language = createLanguage<URI>(
+			const getScript = createScriptReader<URI>(
 				[
-					{
-						getLanguageId: uri => server.documents.get(uri)?.languageId,
-					},
-					createVueLanguagePlugin(
-						ts,
-						commonLine.options,
-						commonLine.vueOptions,
-						uri => uri.fsPath.replace(/\\/g, '/'),
-					),
+					createVueLanguagePlugin(ts, commonLine.options, commonLine.vueOptions),
 				],
-				createUriMap(),
 				uri => {
 					const document = server.documents.get(uri);
-					if (document) {
-						language.scripts.set(uri, document.getSnapshot(), document.languageId);
-					}
-					else {
-						language.scripts.delete(uri);
-					}
+					return document && {
+						id: uri,
+						fileName: asFileName(uri),
+						snapshot: document.getSnapshot(),
+						languageId: document.languageId,
+					};
 				},
+				URI.file,
+				createUriMap(),
 			);
 			return createLanguageService(
-				language,
+				getScript,
 				server.languageServicePlugins,
 				createLanguageServiceEnvironment(server, [...server.workspaceFolders.all]),
 				{},
@@ -234,4 +236,20 @@ export function startServer(ts: typeof import('typescript')) {
 	connection.onInitialized(server.initialized);
 
 	connection.onShutdown(server.shutdown);
+}
+
+/**
+ * The TypeScript extension of VS Code does not open these in tsserver (its `disabledSchemes`), such as the old version of a
+ * file in a diff: what is asked about one is answered for the file itself.
+ */
+const schemesWithoutTsserver = new Set(['git', 'vsls', 'github', 'azurerepos', 'chat-editing-text-model']);
+
+/** The name that tsserver has for a document, as the TypeScript extension of VS Code gives it. */
+function asFileName({ scheme, authority, path, fragment, fsPath }: URI) {
+	if (scheme === 'file' || schemesWithoutTsserver.has(scheme)) {
+		return fsPath.replace(/\\/g, '/');
+	}
+	return `^/${scheme}/${authority || 'ts-nul-authority'}${path.startsWith('/') ? '' : '/'}${path}${
+		fragment && `#${fragment}`
+	}`;
 }

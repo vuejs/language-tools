@@ -2,18 +2,19 @@ import { NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createLanguage, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
+import { createSourceScript, createVueLanguagePlugin, getDefaultCompilerOptions } from '../index.js';
 import * as fileHtml from '../lib/plugins/file-html.js';
 
 const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</script>\n`;
 
 function getRoot(source: string) {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	return language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root as any;
+	return createSourceScript([
+		createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions()),
+	], {
+		id: '/Comp.vue',
+		fileName: '/Comp.vue',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!.generated!.root as any;
 }
 
 function getScriptCode(source: string) {
@@ -25,7 +26,7 @@ function getScriptCode(source: string) {
 		}
 	})(getRoot(source).embeddedCodes);
 	const code = codes.find(code => code.id.startsWith('script_'))!;
-	return { code, text: code.snapshot.getText(0, code.snapshot.getLength()) as string };
+	return { code, text: code.text as string };
 }
 
 test('an empty block starts at the end of its start tag, whatever its attributes hold', () => {

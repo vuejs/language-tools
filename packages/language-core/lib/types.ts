@@ -136,11 +136,23 @@ export interface VueLanguagePluginReturn {
 	version: typeof validVersions[number];
 	name?: string;
 	order?: number;
+	/**
+	 * The names of the `compilerOptions` that the plugin reads. The projects of a workspace in which these are the same share
+	 * one instance of the plugin and the code of the files they have in common. Without this list the plugin may read any of
+	 * them, and each project gets its own.
+	 */
 	requiredCompilerOptions?: string[];
+	/**
+	 * The language ID of the files with an extension. It is called once for each extension of the options and of TypeScript,
+	 * with the name `file` and that extension. The first plugin that returns an ID decides; to tell files with the same
+	 * extension apart, use `isValidFile`. Only a host of Volar.js 2.4 calls it with the name of a file.
+	 */
 	getLanguageId?(fileName: string): string | undefined;
+	/** Whether the file is compiled as an SFC. It is called with the real file name. */
 	isValidFile?(fileName: string, languageId: string): boolean;
 	parseSFC?(fileName: string, content: string): SFCParseResult | undefined;
 	parseSFC2?(fileName: string, languageId: string, content: string): SFCParseResult | undefined;
+	/** May change `oldResult`, which is a copy. Returns what parsing the new text would, or nothing to have it parsed. */
 	updateSFC?(
 		oldResult: SFCParseResult,
 		textChange: { start: number; end: number; newText: string },
@@ -152,13 +164,17 @@ export interface VueLanguagePluginReturn {
 		template: string,
 		options: CompilerDOM.CompilerOptions,
 	): CompilerDOM.CodegenResult | undefined;
-	compileSFCStyle?(lang: string, style: string):
-		| Pick<IRStyle, 'imports' | 'bindings' | 'classNames'>
-		| undefined;
+	/**
+	 * Gives the result for the text after a change, for which it can change `oldResult`, or nothing for a change that needs
+	 * another `compileSFCTemplate`. It is not asked after the tree of `oldResult` was read outside of the plugins.
+	 */
 	updateSFCTemplate?(
 		oldResult: CompilerDOM.CodegenResult,
 		textChange: { start: number; end: number; newText: string },
 	): CompilerDOM.CodegenResult | undefined;
+	compileSFCStyle?(lang: string, style: string):
+		| Pick<IRStyle, 'imports' | 'bindings' | 'classNames'>
+		| undefined;
 	getEmbeddedCodes?(fileName: string, ir: IR): { id: string; lang: string }[];
 	resolveEmbeddedCode?(fileName: string, ir: IR, embeddedFile: VueEmbeddedCode): void;
 }

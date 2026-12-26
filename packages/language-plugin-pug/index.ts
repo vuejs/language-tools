@@ -13,6 +13,8 @@ const plugin: VueLanguagePlugin = ({ modules }) => {
 
 		version: 2.2,
 
+		requiredCompilerOptions: [],
+
 		getEmbeddedCodes(_fileName, ir) {
 			if (ir.template?.lang === 'pug') {
 				return [{

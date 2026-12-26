@@ -23,12 +23,7 @@ export function run(tscPath?: string) {
 				const vueOptions = getVueOptions(ts, options.options, (options.host ?? ts.sys).getCurrentDirectory());
 				const allExtensions = core.getAllExtensions(vueOptions);
 				if (allExtensions.every(ext => runExtensions.has(ext))) {
-					const vueLanguagePlugin = core.createVueScriptLanguagePlugin<string>(
-						ts,
-						options.options,
-						vueOptions,
-						id => id,
-					);
+					const vueLanguagePlugin = core.createVueLanguagePlugin(ts, options.options, vueOptions);
 					return { languagePlugins: [vueLanguagePlugin] };
 				}
 				else {

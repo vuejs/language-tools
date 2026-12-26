@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index.js';
+import {
+	createSourceScript,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+	getMappings,
+} from '../index.js';
 
 test('mappings within a hyphenated directive name cover the whole name', () => {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
 	const source = `<script setup lang="ts">
 import { vOnClickOutside } from '@vueuse/components';
 </script>
@@ -20,10 +21,14 @@ import { vOnClickOutside } from '@vueuse/components';
 	const name = 'v-on-click-outside';
 	const start = source.indexOf(name);
 	const end = start + name.length;
-	const root = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!.generated!.root;
+	const root = createSourceScript([createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())], {
+		id: '/Comp.vue',
+		fileName: '/Comp.vue',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!.generated!.root;
 	const script = [...forEachEmbeddedCode(root)].find(code => code.id === 'script_ts')!;
 
-	const spans = script.mappings
+	const spans = getMappings(script)
 		.map(mapping =>
 			mapping.sourceOffsets.map((offset, i) => [offset, offset + (mapping.lengths[i] ?? 0)] as const)
 				.filter(([rangeStart, rangeEnd]) => rangeEnd > rangeStart)

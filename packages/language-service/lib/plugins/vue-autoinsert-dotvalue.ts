@@ -18,7 +18,7 @@ export function create(
 		create(context) {
 			return {
 				async provideAutoInsertSnippet(document, selection, change) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (!info?.code.id.startsWith('script_')) {
 						return;
 					}
@@ -36,7 +36,7 @@ export function create(
 
 					const { ir } = info.root;
 					const scriptBlocks = [ir.script, ir.scriptSetup].filter(block => !!block);
-					const map = context.language.maps.get(info.code, info.script);
+					const { map } = info;
 
 					if (!scriptBlocks.length) {
 						return;

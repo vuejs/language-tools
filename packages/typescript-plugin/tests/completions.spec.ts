@@ -1,4 +1,4 @@
-import { getDefaultCompilerOptions, type Language } from '@vue/language-core';
+import { getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
@@ -31,8 +31,7 @@ function resolveImportStatementEntry(name: string, fileName: string) {
 
 	resolveCompletionResult(
 		ts,
-		{ scripts: { get: () => undefined } } as unknown as Language<string>,
-		fileName => fileName,
+		() => undefined,
 		getDefaultCompilerOptions(),
 		'/fixture.vue',
 		0,

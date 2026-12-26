@@ -1,4 +1,4 @@
-import { createLanguageServiceHost, resolveFileLanguageId, type TypeScriptProjectHost } from '@volar/typescript';
+import { createLanguageServiceHost, type TypeScriptProjectHost } from '@volar/typescript';
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import { getComponentMeta } from './componentMeta';
@@ -34,8 +34,7 @@ export function createCheckerBase(
 				ts,
 				program.getTypeChecker(),
 				printer,
-				project.language,
-				fileName => project.language.scripts.get(fileName),
+				project.getScript,
 				component.node,
 				component.type,
 				checkerOptions.schema ?? false,
@@ -56,7 +55,7 @@ export function createCheckerBase(
 			fileName = fileName.replace(/\\/g, '/');
 			project.fileNamesSet.delete(fileName);
 			project.scriptSnapshots.delete(fileName);
-			project.language.scripts.delete(fileName);
+			project.scripts.delete(fileName);
 			project.projectVersion++;
 		},
 		reload() {
@@ -87,25 +86,11 @@ export function createCheckerBase(
 			getProjectReferences: () => projectReferences,
 		};
 		const scriptSnapshots = new Map<string, ts.IScriptSnapshot | undefined>();
-		const vueLanguagePlugin = core.createVueLanguagePlugin<string>(
-			ts,
-			projectHost.getCompilationSettings(),
-			vueOptions,
-			id => id,
-		);
-		const language = core.createLanguage(
-			[
-				vueLanguagePlugin,
-				{
-					getLanguageId(fileName) {
-						return resolveFileLanguageId(fileName);
-					},
-				},
-			],
-			new core.FileMap(ts.sys.useCaseSensitiveFileNames),
+		const vueLanguagePlugin = core.createVueLanguagePlugin(ts, projectHost.getCompilationSettings(), vueOptions);
+		const scripts = new core.FileMap<core.SourceScript<string>>(ts.sys.useCaseSensitiveFileNames);
+		const getScript = core.createScriptReader<string>(
+			[vueLanguagePlugin],
 			fileName => {
-				let snapshot = scriptSnapshots.get(fileName);
-
 				if (!scriptSnapshots.has(fileName)) {
 					const fileText = ts.sys.readFile(fileName);
 					if (fileText !== undefined) {
@@ -115,19 +100,21 @@ export function createCheckerBase(
 						scriptSnapshots.set(fileName, undefined);
 					}
 				}
-				snapshot = scriptSnapshots.get(fileName);
-
-				if (snapshot) {
-					language.scripts.set(fileName, snapshot);
-				}
-				else {
-					language.scripts.delete(fileName);
-				}
+				const snapshot = scriptSnapshots.get(fileName);
+				return snapshot && { id: fileName, fileName, snapshot };
 			},
+			fileName => fileName,
+			scripts,
 		);
-		const { languageServiceHost } = createLanguageServiceHost(ts, ts.sys, language, s => s, projectHost);
+		const { languageServiceHost } = createLanguageServiceHost(
+			ts,
+			ts.sys,
+			[vueLanguagePlugin],
+			getScript,
+			projectHost,
+		);
 		const tsLs = ts.createLanguageService(languageServiceHost);
-		const state = { language, tsLs, scriptSnapshots, fileNamesSet, projectVersion: 0 };
+		const state = { getScript, scripts, tsLs, scriptSnapshots, fileNamesSet, projectVersion: 0 };
 		return state;
 	}
 

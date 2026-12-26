@@ -1,4 +1,4 @@
-import type { Mapping, VirtualCode } from '@volar/language-core';
+import type { CodeMapping, Mapping, VirtualCode } from '@volar/language-core';
 import { computed } from 'alien-signals';
 import { toString } from 'muggle-string';
 import type * as ts from 'typescript';
@@ -7,6 +7,16 @@ import { endOfLine, isTsLang, newLine } from '../codegen/utils';
 import { serviceScriptRE } from '../plugins/vue-tsx';
 import type { Code, IR, IRBlock, VueCodeInformation, VueLanguagePluginReturn } from '../types';
 import { buildMappings } from '../utils/buildMappings';
+
+/**
+ * A generated code in the forms of Volar.js 2.5, which reads `text`, and of 2.4, which reads `snapshot`; that one is removed
+ * in v4. It is here and not in the plugin for 2.4, as tools such as gql.tada make a `VueVirtualCode` on their own.
+ */
+export interface VueEmbeddedVirtualCode extends VirtualCode {
+	snapshot: ts.IScriptSnapshot;
+	mappings: CodeMapping[];
+	embeddedCodes: VueEmbeddedVirtualCode[];
+}
 
 export class VueEmbeddedCode {
 	public parentCodeId?: string;
@@ -46,16 +56,17 @@ export function useEmbeddedCodes(
 	const pluginsResult = plugins.map(useEmbeddedCodesForPlugin);
 
 	return computed(() => {
-		const result: VirtualCode[] = [];
-		const idToCodeMap = new Map<string, VirtualCode>();
+		const result: VueEmbeddedVirtualCode[] = [];
+		const idToCodeMap = new Map<string, VueEmbeddedVirtualCode>();
 		const virtualCodes = pluginsResult
 			.map(getPluginResult => getPluginResult())
 			.flat()
 			.map(
-				({ code, snapshot, mappings }) => {
-					const virtualCode: VirtualCode = {
+				({ code, text, snapshot, mappings }) => {
+					const virtualCode: VueEmbeddedVirtualCode = {
 						id: code.id,
 						languageId: resolveCommonLanguageId(code.lang),
+						text,
 						snapshot,
 						mappings,
 						embeddedCodes: [],
@@ -72,7 +83,6 @@ export function useEmbeddedCodes(
 			}
 			const parent = idToCodeMap.get(parentCodeId);
 			if (parent) {
-				parent.embeddedCodes ??= [];
 				parent.embeddedCodes.push(virtualCode);
 			}
 			else {
@@ -85,7 +95,7 @@ export function useEmbeddedCodes(
 
 	function useEmbeddedCodesForPlugin(plugin: VueLanguagePluginReturn) {
 		const getMap = computed<
-			Map<string, () => { code: VueEmbeddedCode; snapshot: ts.IScriptSnapshot }>
+			Map<string, () => { code: VueEmbeddedCode; text: string; snapshot: ts.IScriptSnapshot }>
 		>(
 			prevMap => {
 				if (!plugin.getEmbeddedCodes) {
@@ -93,7 +103,7 @@ export function useEmbeddedCodes(
 				}
 
 				const newCodeList = plugin.getEmbeddedCodes(fileName, ir);
-				const map = new Map<string, () => { code: VueEmbeddedCode; snapshot: ts.IScriptSnapshot }>();
+				const map = new Map<string, () => { code: VueEmbeddedCode; text: string; snapshot: ts.IScriptSnapshot }>();
 
 				for (const { id, lang } of newCodeList) {
 					const key = id + '__' + lang;
@@ -112,14 +122,16 @@ export function useEmbeddedCodes(
 		return computed(() => {
 			const result: {
 				code: VueEmbeddedCode;
+				text: string;
 				snapshot: ts.IScriptSnapshot;
 				mappings: Mapping<VueCodeInformation>[];
 			}[] = [];
 
 			for (const generate of getMap().values()) {
-				const { code, snapshot } = generate();
+				const { code, text, snapshot } = generate();
 				result.push({
 					code,
+					text,
 					snapshot,
 					mappings: getMappingsForCode(code),
 				});
@@ -155,9 +167,11 @@ export function useEmbeddedCodes(
 			if (failure !== undefined && serviceScriptRE.test(id)) {
 				code.content.push(...generateFailureMarker(lang, failure));
 			}
+			const text = toString(code.content);
 			return {
 				code,
-				snapshot: createSnapshot(toString(code.content)),
+				text,
+				snapshot: createSnapshot(text),
 			};
 		});
 	}
@@ -229,6 +243,32 @@ function* generateFailureMarker(lang: string, message: string): Generator<Code> 
 	yield endOfLine;
 }
 
+function resolveCommonLanguageId(lang: string) {
+	switch (lang) {
+		case 'js':
+			return 'javascript';
+		case 'cjs':
+			return 'javascript';
+		case 'mjs':
+			return 'javascript';
+		case 'ts':
+			return 'typescript';
+		case 'cts':
+			return 'typescript';
+		case 'mts':
+			return 'typescript';
+		case 'jsx':
+			return 'javascriptreact';
+		case 'tsx':
+			return 'typescriptreact';
+		case 'pug':
+			return 'jade';
+		case 'md':
+			return 'markdown';
+	}
+	return lang;
+}
+
 /** Outside of what generates the text, as a snapshot can outlive it, and its functions keep the scope they are made in. */
 function createSnapshot(newText: string): ts.IScriptSnapshot {
 	const changeRanges = new WeakMap<ts.IScriptSnapshot, ts.TextChangeRange | undefined>();
@@ -271,30 +311,4 @@ function fullDiffTextChangeRange(oldText: string, newText: string): ts.TextChang
 			};
 		}
 	}
-}
-
-function resolveCommonLanguageId(lang: string) {
-	switch (lang) {
-		case 'js':
-			return 'javascript';
-		case 'cjs':
-			return 'javascript';
-		case 'mjs':
-			return 'javascript';
-		case 'ts':
-			return 'typescript';
-		case 'cts':
-			return 'typescript';
-		case 'mts':
-			return 'typescript';
-		case 'jsx':
-			return 'javascriptreact';
-		case 'tsx':
-			return 'typescriptreact';
-		case 'pug':
-			return 'jade';
-		case 'md':
-			return 'markdown';
-	}
-	return lang;
 }

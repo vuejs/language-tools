@@ -40,6 +40,7 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 		},
 
 		updateSFC(sfc, change) {
+			const { source } = sfc.descriptor;
 			const blocks = [
 				sfc.descriptor.template,
 				sfc.descriptor.script,
@@ -51,11 +52,11 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 			const hitBlock = blocks.find(block =>
 				change.start >= block.loc.start.offset && change.end <= block.loc.end.offset
 			);
-			if (!hitBlock) {
+			// the parser reads the elements of a template too, and reports their errors
+			if (!hitBlock || hitBlock.type === 'template') {
 				return;
 			}
 
-			const oldContent = hitBlock.content;
 			const newContent = hitBlock.content = hitBlock.content.slice(0, change.start - hitBlock.loc.start.offset)
 				+ change.newText
 				+ hitBlock.content.slice(change.end - hitBlock.loc.start.offset);
@@ -66,9 +67,7 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 			}
 
 			// #3449
-			const endTagRE = new RegExp(`</\\s*${hitBlock.type}\\s*>`);
-			const insertedEndTag = endTagRE.test(oldContent) !== endTagRE.test(newContent);
-			if (insertedEndTag) {
+			if (new RegExp(`</${hitBlock.type}[\\s/>]`, 'i').test(newContent)) {
 				return;
 			}
 
@@ -82,6 +81,23 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 					block.loc.end.offset += lengthDiff;
 				}
 			}
+
+			const positions = blocks.flatMap(block => [block.loc.start, block.loc.end]).sort((a, b) => a.offset - b.offset);
+			let line = 1;
+			let lineStart = 0;
+			for (const position of positions) {
+				for (
+					let next = source.indexOf('\n', lineStart);
+					next !== -1 && next < position.offset;
+					next = source.indexOf('\n', lineStart)
+				) {
+					line++;
+					lineStart = next + 1;
+				}
+				position.line = line;
+				position.column = position.offset - lineStart + 1;
+			}
+			hitBlock.loc.source = newContent;
 
 			return sfc;
 		},

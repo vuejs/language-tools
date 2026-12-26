@@ -1,10 +1,10 @@
 import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
 import {
-	createLanguage,
 	createLanguageService,
-	createUriMap,
+	createSourceScript,
 	type LanguagePlugin,
 	type LanguageServicePlugin,
+	type SourceScript,
 } from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
@@ -15,15 +15,15 @@ import { createVueLanguageServicePlugins } from '../../index.js';
 
 // TODO: migrate to @volar/kit
 export function createAutoInserter(
-	languages: LanguagePlugin<URI>[],
+	languages: LanguagePlugin[],
 	services: LanguageServicePlugin[],
 ) {
 	let settings = {};
 
 	const fakeUri = URI.parse('file:///dummy.txt');
 	const env = createServiceEnvironment(() => settings);
-	const language = createLanguage(languages, createUriMap(false), () => {});
-	const languageService = createLanguageService(language, services, env, {});
+	let script: SourceScript<URI> | undefined;
+	const languageService = createLanguageService(() => script, services, env, {});
 
 	return {
 		env,
@@ -44,7 +44,7 @@ export function createAutoInserter(
 		const content = textWithCursor.slice(0, cursorIndex) + insertedText
 			+ textWithCursor.slice(cursorIndex + cursor.length);
 		const snapshot = ts.ScriptSnapshot.fromString(content);
-		language.scripts.set(fakeUri, snapshot, languageId);
+		script = createSourceScript(languages, { id: fakeUri, fileName: fakeUri.path, snapshot, languageId });
 		const document = languageService.context.documents.get(fakeUri, languageId, snapshot);
 		return await languageService.getAutoInsertSnippet(
 			fakeUri,
@@ -61,11 +61,10 @@ export function createAutoInserter(
 // util
 
 const vueCompilerOptions = getDefaultCompilerOptions();
-const vueLanguagePlugin = createVueLanguagePlugin<URI>(
+const vueLanguagePlugin = createVueLanguagePlugin(
 	ts,
 	{},
 	vueCompilerOptions,
-	() => '',
 );
 const vueServicePLugins = createVueLanguageServicePlugins(ts);
 const autoInserter = createAutoInserter([vueLanguagePlugin], vueServicePLugins);

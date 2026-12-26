@@ -19,7 +19,7 @@ export function create(
 		create(context) {
 			return {
 				async provideDocumentSemanticTokens(document, range, legend) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}

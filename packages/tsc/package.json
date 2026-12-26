@@ -20,7 +20,7 @@
 		"typescript": ">=5.0.0"
 	},
 	"dependencies": {
-		"@volar/typescript": "2.4.36",
+		"@volar/typescript": "2.5.0-alpha.3",
 		"@vue/language-core": "workspace:*"
 	},
 	"devDependencies": {

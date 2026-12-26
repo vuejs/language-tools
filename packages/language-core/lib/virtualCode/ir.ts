@@ -1,4 +1,3 @@
-import type * as CompilerDOM from '@vue/compiler-dom';
 import type { SFCBlock, SFCParseResult } from '@vue/compiler-sfc';
 import { computed } from 'alien-signals';
 import type * as ts from 'typescript';
@@ -14,6 +13,7 @@ import type {
 	VueLanguagePluginReturn,
 } from '../types';
 import { computedArray, reactiveArray } from '../utils/signals';
+import { type ParsedTemplate, parseTemplate } from './parsedTemplate';
 
 export function useIR(
 	ts: typeof import('typescript'),
@@ -21,7 +21,7 @@ export function useIR(
 	fileName: string,
 	getSnapshot: () => ts.IScriptSnapshot,
 	getParseSfcResult: () => SFCParseResult | undefined,
-): IR {
+) {
 	const getFileContent = computed(() => {
 		return getSnapshot().getText(0, getSnapshot().getLength());
 	});
@@ -29,25 +29,30 @@ export function useIR(
 		return getParseSfcResult()?.descriptor.comments ?? [];
 	});
 	const getVapor = computed(() => !!getParseSfcResult()?.descriptor.vapor);
-	const getTemplate = useNullableSfcBlock(
+	const getTemplateBlock = useNullableSfcBlock(
 		'template',
 		'html',
 		computed(() => getParseSfcResult()?.descriptor.template ?? undefined),
-		(_block, base): IRTemplate => {
-			const getParseTemplateResult = useParseTemplateResult(base);
-			return mergeObject(base, {
-				get ast() {
-					return getParseTemplateResult().result?.ast;
-				},
-				get errors() {
-					return getParseTemplateResult().errors;
-				},
-				get warnings() {
-					return getParseTemplateResult().warnings;
-				},
-			});
-		},
+		(_block, base) => base,
 	);
+	const getParsedTemplate = computed<ParsedTemplate | undefined>(last => {
+		const block = getTemplateBlock();
+		return block && parseTemplate(plugins, block.lang, block.content, last);
+	});
+	const getTemplate = computed((): IRTemplate | undefined => {
+		const block = getTemplateBlock();
+		return block && mergeObject(block, {
+			get ast() {
+				return getParsedTemplate()!.ast;
+			},
+			get errors() {
+				return getParsedTemplate()!.errors;
+			},
+			get warnings() {
+				return getParsedTemplate()!.warnings;
+			},
+		});
+	});
 	const getScript = useNullableSfcBlock(
 		'script',
 		'js',
@@ -183,7 +188,7 @@ export function useIR(
 		},
 	);
 
-	return {
+	const ir: IR = {
 		get content() {
 			return getFileContent();
 		},
@@ -210,84 +215,25 @@ export function useIR(
 		},
 	};
 
-	function useParseTemplateResult(base: IRBlock) {
-		return computed<{
-			lang: string;
-			template: string;
-			errors: CompilerDOM.CompilerError[];
-			warnings: CompilerDOM.CompilerError[];
-			result?: CompilerDOM.CodegenResult;
-			plugin?: VueLanguagePluginReturn;
-		}>(lastResult => {
-			if (lastResult?.lang !== base.lang) {
-				lastResult = undefined;
-			}
-			if (lastResult?.template === base.content) {
-				return lastResult;
-			}
+	return { ir, getPlainIR };
 
-			// incremental update
-			if (
-				lastResult?.result && lastResult.plugin?.updateSFCTemplate
-				&& !lastResult.errors.length
-				&& !lastResult.warnings.length
-			) {
-				// Not the change range of the file: it can reach beyond the template, whose text is not always that of the file
-				const newResult = lastResult.plugin.updateSFCTemplate(
-					lastResult.result,
-					getTextChange(lastResult.template, base.content),
-				);
-				if (newResult) {
-					return { ...lastResult, template: base.content, result: newResult };
-				}
-			}
-
-			const errors: CompilerDOM.CompilerError[] = [];
-			const warnings: CompilerDOM.CompilerError[] = [];
-			let options: CompilerDOM.CompilerOptions = {
-				onError: err => errors.push(err),
-				onWarn: err => warnings.push(err),
-				expressionPlugins: ['typescript'],
-			};
-
-			for (const plugin of plugins) {
-				if (plugin.resolveTemplateCompilerOptions) {
-					options = plugin.resolveTemplateCompilerOptions(options);
-				}
-			}
-
-			for (const plugin of plugins) {
-				try {
-					const result = plugin.compileSFCTemplate?.(base.lang, base.content, options);
-					if (result) {
-						return {
-							lang: base.lang,
-							template: base.content,
-							result,
-							plugin,
-							errors,
-							warnings,
-						};
-					}
-				}
-				catch (e) {
-					return {
-						lang: base.lang,
-						template: base.content,
-						plugin,
-						errors: [e as CompilerDOM.CompilerError],
-						warnings,
-					};
-				}
-			}
-
-			return {
-				lang: base.lang,
-				template: base.content,
-				errors,
-				warnings,
-			};
-		});
+	/** The values of now, which do not change with the file. */
+	function getPlainIR(): IR {
+		const parsedTemplate = getParsedTemplate();
+		return {
+			content: ir.content,
+			comments: ir.comments,
+			vapor: ir.vapor,
+			template: ir.template && mergeObject({ ...ir.template }, {
+				get ast() {
+					return parsedTemplate!.readAst();
+				},
+			}),
+			script: ir.script && { ...ir.script },
+			scriptSetup: ir.scriptSetup && { ...ir.scriptSetup },
+			styles: [...ir.styles].map(style => ({ ...style })),
+			customBlocks: [...ir.customBlocks].map(block => ({ ...block })),
+		};
 	}
 
 	function useNullableSfcBlock<T extends SFCBlock, K extends IRBlock>(
@@ -365,17 +311,4 @@ export function useIR(
 
 function mergeObject<T, K>(a: T, b: K): T & K {
 	return Object.defineProperties(a, Object.getOwnPropertyDescriptors(b)) as T & K;
-}
-
-function getTextChange(oldText: string, newText: string) {
-	const maxLength = Math.min(oldText.length, newText.length);
-	let start = 0;
-	while (start < maxLength && oldText[start] === newText[start]) {
-		start++;
-	}
-	let end = 0;
-	while (end < maxLength - start && oldText.at(-end - 1) === newText.at(-end - 1)) {
-		end++;
-	}
-	return { start, end: oldText.length - end, newText: newText.slice(start, newText.length - end) };
 }

@@ -65,19 +65,24 @@ const plugins = createVueLanguageServicePlugins(ts);
 To use the language service in a Node.js environment (e.g., for linting or testing):
 
 ```typescript
-import { createLanguage, createVueLanguagePlugin } from '@vue/language-core';
+import { createSourceScript, createVueLanguagePlugin } from '@vue/language-core';
 import { createLanguageService, createVueLanguageServicePlugins } from '@vue/language-service';
 import ts from 'typescript';
+import { URI } from 'vscode-uri';
 
-const language = createLanguage([
-  createVueLanguagePlugin(ts, compilerOptions, vueCompilerOptions, asFileName),
-]);
+const uri = URI.file(fileName);
+const script = createSourceScript(
+  [createVueLanguagePlugin(ts, compilerOptions, vueCompilerOptions)],
+  { id: uri, fileName, snapshot: ts.ScriptSnapshot.fromString(text) },
+);
 
 const service = createLanguageService(
-  language,
+  () => script,
   createVueLanguageServicePlugins(ts),
   env,
+  {},
 );
+const errors = await service.getDiagnostics(uri);
 ```
 
 ## Related Packages

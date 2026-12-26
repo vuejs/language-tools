@@ -8,6 +8,8 @@ import { resolveEmbeddedCode } from '../utils';
 interface ActionData {
 	uri: string;
 	range: [number, number];
+	/** What `range` stands for: after an edit, something else can be there. */
+	code: string;
 	newName: string;
 }
 
@@ -36,7 +38,7 @@ export function create(
 						return;
 					}
 
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'template') {
 						return;
 					}
@@ -58,7 +60,8 @@ export function create(
 							kind: 'refactor.move.newFile.dumb',
 							data: {
 								uri: document.uri,
-								range: [startOffset, endOffset],
+								range: templateCodeRange,
+								code: ir.template.content.slice(...templateCodeRange),
 								newName: 'NewComponent',
 							} satisfies ActionData,
 						},
@@ -66,10 +69,9 @@ export function create(
 				},
 
 				async resolveCodeAction(codeAction) {
-					const { uri, range, newName } = codeAction.data as ActionData;
-					const [startOffset, endOffset]: [number, number] = range;
+					const { uri, range, code, newName } = codeAction.data as ActionData;
 
-					const info = resolveEmbeddedCode(context, uri);
+					const info = resolveEmbeddedCode(context, URI.parse(uri));
 					if (info?.code.id !== 'template') {
 						return codeAction;
 					}
@@ -80,8 +82,8 @@ export function create(
 						return codeAction;
 					}
 
-					const templateCodeRange = selectTemplateCode(startOffset, endOffset, ir.template);
-					if (!templateCodeRange) {
+					const templateCodeRange = selectTemplateCode(...range, ir.template);
+					if (!templateCodeRange || ir.template.content.slice(...templateCodeRange) !== code) {
 						return codeAction;
 					}
 
@@ -92,8 +94,12 @@ export function create(
 					const scriptInitialIndent = await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')
 						?? false;
 
-					const document = context.documents.get(URI.parse(uri), info.code.languageId, info.code.snapshot);
-					const sfcDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
+					// after an edit that came meanwhile, `range` is another part of the template
+					if (resolveEmbeddedCode(context, URI.parse(uri))?.root !== info.root) {
+						return codeAction;
+					}
+
+					const { document, source: sfcDocument } = info;
 					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
 					const lastImportNode = getLastImportNode(ts, script.ast);
 

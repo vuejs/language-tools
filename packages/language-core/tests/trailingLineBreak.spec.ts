@@ -1,21 +1,28 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import * as ts from 'typescript';
-import { createLanguage, createVueLanguagePlugin, forEachEmbeddedCode, getDefaultCompilerOptions } from '../index.js';
+import {
+	createSourceScript,
+	createVueLanguagePlugin,
+	forEachEmbeddedCode,
+	getDefaultCompilerOptions,
+	getMapper,
+} from '../index.js';
 
 function generate(source: string) {
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(ts, {}, getDefaultCompilerOptions(), fileName => fileName)],
-		new Map(),
-		() => {},
-	);
-	const sourceScript = language.scripts.set('/Comp.vue', ts.ScriptSnapshot.fromString(source), 'vue')!;
+	const sourceScript = createSourceScript([
+		createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions()),
+	], {
+		id: '/Comp.vue',
+		fileName: '/Comp.vue',
+		snapshot: ts.ScriptSnapshot.fromString(source),
+	})!;
 	const script = [...forEachEmbeddedCode(sourceScript.generated!.root)].find(code => /^script_[jt]s$/.test(code.id))!;
-	const text = script.snapshot.getText(0, script.snapshot.getLength());
+	const { text } = script;
 	return {
 		text,
 		ast: ts.createSourceFile(`/Comp.${script.id.slice('script_'.length)}`, text, ts.ScriptTarget.Latest, true),
-		map: language.maps.get(script, sourceScript),
+		map: getMapper(sourceScript, script),
 	};
 }
 

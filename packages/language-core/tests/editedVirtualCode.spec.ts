@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions, type VueLanguagePlugin } from '../index.js';
+import {
+	createVueLanguagePlugin,
+	getDefaultCompilerOptions,
+	type VueLanguagePlugin,
+	type VueVirtualCode,
+} from '../index.js';
 
 // A stand-in for the pug plugin, which gives another AST for the same text.
 const upperCasePlugin: VueLanguagePlugin = ({ modules: { '@vue/compiler-dom': CompilerDOM } }) => ({
@@ -13,23 +18,20 @@ const upperCasePlugin: VueLanguagePlugin = ({ modules: { '@vue/compiler-dom': Co
 	},
 });
 
-const plugin = createVueLanguagePlugin<string>(
+const plugin = createVueLanguagePlugin(
 	ts,
 	{},
 	{ ...getDefaultCompilerOptions(), plugins: [upperCasePlugin] },
-	id => id,
 );
-let files = 0;
-
-function open(text: string) {
-	return plugin.createVirtualCode!(`/${files++}.vue`, 'vue', ts.ScriptSnapshot.fromString(text), {} as never)!;
+function open(text: string, old?: VueVirtualCode) {
+	return plugin.createVirtualCode!('/a.vue', 'vue', ts.ScriptSnapshot.fromString(text), {} as never, old)!;
 }
 
 function read(code: ReturnType<typeof open>) {
-	const { snapshot } = plugin.typescript!.getServiceScript(code)!.code;
+	const { text } = plugin.typescript!.getServiceScript(code)!.code;
 	const { template, script, scriptSetup, styles } = code.ir;
 	return {
-		script: snapshot.getText(0, snapshot.getLength()),
+		script: text,
 		blocks: [template, script, scriptSetup, ...styles].map(block => block && [block.name, block.start, block.end]),
 	};
 }
@@ -58,7 +60,6 @@ for (
 	test(`gives the same after an edit of only ${name} as for a file opened with that text`, () => {
 		const code = open(before);
 		assert.notDeepStrictEqual(read(code), read(open(after)));
-		plugin.updateVirtualCode!('', code, ts.ScriptSnapshot.fromString(after), {} as never);
-		assert.deepStrictEqual(read(code), read(open(after)));
+		assert.deepStrictEqual(read(open(after, code)), read(open(after)));
 	});
 }

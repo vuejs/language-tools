@@ -27,6 +27,12 @@ let serverHandle: LanguageServerHandle | undefined;
 let tsserver: import('@typescript/server-harness').Server;
 let seq = 1;
 
+/** The name that the TypeScript extension of VS Code opens a document with, or nothing if it does not. */
+function getTsserverFileName(uri: string) {
+	const { scheme, path, fsPath } = URI.parse(uri);
+	return scheme === 'file' ? fsPath : scheme === 'untitled' ? `^/untitled/ts-nul-authority${path}` : undefined;
+}
+
 export const testWorkspacePath = path.resolve(import.meta.dirname, '../../../test-workspace');
 
 export async function getLanguageServer(): Promise<{
@@ -97,7 +103,8 @@ export async function getLanguageServer(): Promise<{
 		tsserver: tsserver,
 		nextSeq: () => seq++,
 		open: async (uri, languageId, content) => {
-			if (uri.startsWith('file://')) {
+			const file = getTsserverFileName(uri);
+			if (file) {
 				const res = await tsserver.message({
 					seq: seq++,
 					type: 'request',
@@ -107,7 +114,7 @@ export async function getLanguageServer(): Promise<{
 						closedFiles: [],
 						openFiles: [
 							{
-								file: URI.parse(uri).fsPath,
+								file,
 								fileContent: content,
 							},
 						],
@@ -120,14 +127,15 @@ export async function getLanguageServer(): Promise<{
 			return await serverHandle!.openInMemoryDocument(uri, languageId, content);
 		},
 		close: async uri => {
-			if (uri.startsWith('file://')) {
+			const file = getTsserverFileName(uri);
+			if (file) {
 				const res = await tsserver.message({
 					seq: seq++,
 					type: 'request',
 					command: 'updateOpen',
 					arguments: {
 						changedFiles: [],
-						closedFiles: [URI.parse(uri).fsPath],
+						closedFiles: [file],
 						openFiles: [],
 					},
 				});
