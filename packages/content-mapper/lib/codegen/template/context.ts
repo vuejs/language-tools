@@ -258,9 +258,12 @@ export function createTemplateCodegenContext(
 	 * generates after its end (an `else if` condition, the siblings in a `<template v-if>`) is still the node's, so its
 	 * ignore directive covers that code with another range, up to the next element with code or the end of its own.
 	 */
-	function collectCodes(codes: Iterable<TemplateCode>): TemplateCode[] {
-		const collected: TemplateCode[] = [];
+	function collectCodes(codes: Iterable<TemplateCode>, collected: TemplateCode[] = []): TemplateCode[] {
 		for (const code of codes) {
+			if (!directives.ignore) {
+				collected.push(code);
+				continue;
+			}
 			if (isCodes(code)) {
 				collected.push(code);
 				continue;
@@ -269,7 +272,6 @@ export function createTemplateCodegenContext(
 			if (
 				current
 				&& directiveEnded
-				&& directives.ignore
 				&& !reopenedBoundary
 				&& !synthesizedIgnores
 			) {
@@ -339,11 +341,10 @@ export function createTemplateCodegenContext(
 		return data;
 	}
 
-	function* endReopenedRange(): Generator<TsCode> {
-		if (reopenedBoundary) {
-			yield reopenedBoundary.end();
-			reopenedBoundary = undefined;
-		}
+	function endReopenedRange(): TsCode[] {
+		const ends = reopenedBoundary ? [reopenedBoundary.end()] : [];
+		reopenedBoundary = undefined;
+		return ends;
 	}
 
 	/** Takes in what the element of `node` generates, and gives its code. */
@@ -366,12 +367,14 @@ export function createTemplateCodegenContext(
 		return element.codes.length ? [...endReopenedRange(), ...element.codes] : [];
 	}
 
-	/** What the element of `node` generates, whose codes are `codes`. */
+	/** What the element of `node` generates, whose codes are `codes` in the range of its directive comments. */
 	function finish(
 		node: TemplateNode,
 		codes: Iterable<TemplateCode>,
 	): TemplateElementCode {
-		const collected = collectCodes(codes);
+		const collected = collectCodes(generateDiagnosticDirectiveStart());
+		collectCodes(codes, collected);
+		collectCodes(generateDiagnosticDirectiveEnd(), collected);
 		collected.push(...endReopenedRange());
 		const members = templateScope.elementMembers.get(node);
 		return {
@@ -681,7 +684,6 @@ export function createTemplateCodegenContext(
 		generic: directives.generic,
 		generateElement,
 		finish,
-		generateDiagnosticDirectiveStart,
 		generateDiagnosticDirectiveEnd,
 		collectCodes,
 		getInternalVariable,

@@ -30,65 +30,44 @@ export function generateTemplateChild(
 	return ctx.generateElement(
 		node,
 		treatTemplateAsFragment,
-		ctx => generateElementNode(options, ctx, node, treatTemplateAsFragment),
+		ctx => generateNode(options, ctx, node, treatTemplateAsFragment),
 	);
 }
 
-function* generateElementNode(
+/** Not a generator itself, which each piece of code would go through at each level of the tree. */
+function generateNode(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: TemplateNode,
 	treatTemplateAsFragment: boolean,
-): Generator<TemplateCode> {
-	yield* ctx.generateDiagnosticDirectiveStart();
-	yield* generateNode(options, ctx, node, treatTemplateAsFragment);
-	yield* ctx.generateDiagnosticDirectiveEnd();
-}
-
-function* generateNode(
-	options: TemplateCodegenOptions,
-	ctx: TemplateCodegenContext,
-	node: TemplateNode,
-	treatTemplateAsFragment: boolean,
-): Generator<TemplateCode> {
+): Iterable<TemplateCode> {
 	if (node.type === CompilerDOM.NodeTypes.ROOT) {
-		for (const child of node.children) {
-			yield generateTemplateChild(options, ctx, child);
-		}
+		return generateChildren(options, ctx, node.children, true);
 	}
-	else if (node.type === CompilerDOM.NodeTypes.ELEMENT) {
+	if (node.type === CompilerDOM.NodeTypes.ELEMENT) {
 		if (node.tagType === CompilerDOM.ElementTypes.SLOT) {
-			yield* generateSlotOutlet(options, ctx, node);
+			return generateSlotOutlet(options, ctx, node);
 		}
-		else {
-			const slotDir = node.props.find(CompilerDOM.isVSlot);
-			if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && ctx.componentCtxVar !== undefined && slotDir) {
-				yield* generateVSlot(options, ctx, node, slotDir, ctx.componentCtxVar);
-			}
-			else if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && treatTemplateAsFragment) {
-				yield* generateFragment(options, ctx, node);
-			}
-			else if (node.tagType === CompilerDOM.ElementTypes.COMPONENT) {
-				yield* generateComponent(options, ctx, node);
-			}
-			else {
-				yield* generateElement(options, ctx, node);
-			}
+		const slotDir = node.props.find(CompilerDOM.isVSlot);
+		if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && ctx.componentCtxVar !== undefined && slotDir) {
+			return generateVSlot(options, ctx, node, slotDir, ctx.componentCtxVar);
 		}
+		if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && treatTemplateAsFragment) {
+			return generateFragment(options, ctx, node);
+		}
+		if (node.tagType === CompilerDOM.ElementTypes.COMPONENT) {
+			return generateComponent(options, ctx, node);
+		}
+		return generateElement(options, ctx, node);
 	}
-	else if (node.type === CompilerDOM.NodeTypes.COMPOUND_EXPRESSION) {
+	if (node.type === CompilerDOM.NodeTypes.COMPOUND_EXPRESSION) {
 		// {{ ... }} {{ ... }}
-		for (const child of node.children) {
-			if (typeof child !== 'object') {
-				continue;
-			}
-			yield generateTemplateChild(options, ctx, child, false);
-		}
+		return generateChildren(options, ctx, node.children.filter(child => typeof child === 'object'), false);
 	}
-	else if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {
+	if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {
 		// {{ ... }}
 		const [content, start] = parseInterpolationNode(node, options.template.content);
-		yield* generateInterpolation(
+		return generateInterpolation(
 			options,
 			ctx,
 			options.template,
@@ -102,12 +81,24 @@ function* generateNode(
 			`${content.trim() ? '' : 'constructor'})${endOfLine}`,
 		);
 	}
-	else if (node.type === CompilerDOM.NodeTypes.IF) {
+	if (node.type === CompilerDOM.NodeTypes.IF) {
 		// v-if / v-else-if / v-else
-		yield* generateVIf(options, ctx, node);
+		return generateVIf(options, ctx, node);
 	}
-	else if (node.type === CompilerDOM.NodeTypes.FOR) {
+	if (node.type === CompilerDOM.NodeTypes.FOR) {
 		// v-for
-		yield* generateVFor(options, ctx, node);
+		return generateVFor(options, ctx, node);
+	}
+	return [];
+}
+
+function* generateChildren(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	children: readonly TemplateNode[],
+	areElements: boolean,
+): Generator<TemplateCode> {
+	for (const child of children) {
+		yield generateTemplateChild(options, ctx, child, areElements);
 	}
 }
