@@ -4,7 +4,7 @@ import type { Code } from '../../types';
 import { collectBindingNames } from '../../utils/collectBindings';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { endOfLine, getTypeScriptAST, isTsLang, newLine } from '../utils';
+import { asType, endOfLine, getTypeScriptAST, isTsLang, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
@@ -120,6 +120,15 @@ function* generateSlotParameters(
 	}
 	omit.push([ast.text.length - `) => {}`.length, ast.text.length]);
 
+	// Types for all the parameters say what they are. The slot is only checked against them: read from it, the type of a
+	// parameter would depend on the slot, whose type may depend on the parameter where a component renders itself.
+	const declarationVar = types.length && types.every(type => type) ? ctx.getInternalVariable() : undefined;
+	if (declarationVar) {
+		yield `const ${declarationVar} = `;
+		yield* generateDeclaration();
+		yield endOfLine;
+	}
+
 	yield `const [`;
 	yield* generateInterpolation(
 		options,
@@ -133,7 +142,11 @@ function* generateSlotParameters(
 		undefined,
 		omit,
 	);
-	yield `] = ${names.vSlot}(${names.nonNull}(${slotVar})`;
+	yield `] = `;
+	if (declarationVar) {
+		yield `${asType(`Parameters<typeof ${declarationVar}>`, options.scriptLang)}${endOfLine}`;
+	}
+	yield `${names.vSlot}(${names.nonNull}(${slotVar})`;
 
 	if (types.some(t => t)) {
 		yield `, `;
@@ -143,6 +156,18 @@ function* generateSlotParameters(
 			exp.loc.end.offset,
 			codeFeatures.verification,
 		);
+		if (declarationVar) {
+			yield declarationVar;
+		}
+		else {
+			yield* generateDeclaration();
+		}
+		yield boundary.end();
+	}
+	yield `)${endOfLine}`;
+
+	/** A function with the types that the parameters are written with. */
+	function* generateDeclaration(): Generator<Code> {
 		yield `(`;
 		for (const type of types) {
 			yield `_`;
@@ -163,7 +188,5 @@ function* generateSlotParameters(
 			yield `, `;
 		}
 		yield isTsLang(options.scriptLang) ? `) => [] as any` : `) => /** @type {any} */ ([])`;
-		yield boundary.end();
 	}
-	yield `)${endOfLine}`;
 }
