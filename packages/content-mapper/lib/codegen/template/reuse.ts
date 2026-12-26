@@ -285,23 +285,24 @@ function matchRecords(last: Version, version: Version) {
 	}
 
 	function isSameValue(a: unknown, b: unknown, shift: number): boolean {
-		if (a === b) {
-			return true;
-		}
 		if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) {
-			return false;
+			return a === b;
 		}
+		// also those of a template that the edit leaves as it is, whose nodes have records too
 		if (Array.isArray(a) || Array.isArray(b)) {
 			return Array.isArray(a) && Array.isArray(b) && isSameList(a, b, shift);
+		}
+		if (isNode(a) || isNode(b)) {
+			return isNode(a) && isNode(b) && isSameNode(a, b, shift);
+		}
+		if (a === b) {
+			return true;
 		}
 		if (isLocation(a) || isLocation(b)) {
 			return isLocation(a) && isLocation(b)
 				&& a.start.offset + shift === b.start.offset
 				&& a.end.offset + shift === b.end.offset
 				&& a.source === b.source;
-		}
-		if (isNode(a) || isNode(b)) {
-			return isNode(a) && isNode(b) && isSameNode(a, b, shift);
 		}
 		return a instanceof Set || a instanceof Map ? isSameData(a, b) : isSameFields(a, b, shift);
 	}
