@@ -179,10 +179,13 @@ export function startServer() {
 	}
 
 	/** Asks the client for a new pipe once if the current one stopped working. */
-	async function askTypeScript<T>(fn: (resolver: TypeScriptProjectResolver) => Promise<T>) {
+	async function askTypeScript<T>(fn: (resolver: TypeScriptProjectResolver) => T | Promise<T>) {
 		const current = connectTypeScriptApi();
 		const resolver = await current;
 		try {
+			// The project of a known file is answered from a cache. Language features ask for it first and hide the errors of
+			// their own requests, so nothing else would notice that the connection is gone.
+			await resolver.checkConnection();
 			return await fn(resolver);
 		}
 		catch {
@@ -568,7 +571,7 @@ export function startServer() {
 			async ({ textDocument, offset, content }: ReactivityAnalysisParams) => {
 				const fileName = URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/');
 				if (content !== undefined) {
-					const { parser } = await connectTypeScriptApi();
+					const parser = await askTypeScript(resolver => resolver.parser);
 					return reactivityAnalyzer.analyzeScript(parser, fileName, content, offset);
 				}
 				const script = await getVueScript(fileName);

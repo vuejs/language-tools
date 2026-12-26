@@ -115,6 +115,8 @@ export interface TypeScriptProjectResolver {
 	parser: CoreTypeScript;
 	/** The manifest of that installation. */
 	packageJsonPath: string;
+	/** Fails when the connection to the TypeScript language server is gone, for which its API has no event. */
+	checkConnection(): Promise<void>;
 	/** The file's default project in the running TypeScript language server, or undefined when it has none for it. */
 	getProject(fileName: string): Promise<TypeScriptProject | undefined>;
 	/**
@@ -571,6 +573,10 @@ export async function connectTypeScriptProjectResolver(
 	return {
 		parser,
 		packageJsonPath,
+		async checkConnection() {
+			// a request that every TypeScript 7.1 answers, and that takes no snapshot
+			await api.parseCommandLine([]);
+		},
 		getProject(fileName) {
 			let result = projects.get(fileName);
 			if (!result) {
