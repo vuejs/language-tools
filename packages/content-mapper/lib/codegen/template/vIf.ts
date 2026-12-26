@@ -14,7 +14,7 @@ export function* generateVIf(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.IfNode,
 ): Generator<TemplateCode> {
-	const originalBlockConditionsLength = ctx.conditions.length;
+	const conditionsAround = ctx.conditions;
 
 	for (let i = 0; i < node.branches.length; i++) {
 		const branch = node.branches[i]!;
@@ -67,12 +67,11 @@ export function* generateVIf(
 		yield `}${newLine}`;
 
 		if (addedBlockCondition) {
-			const condition = ctx.conditions[ctx.conditions.length - 1]!;
-			condition.text = `!${condition.text}`;
+			ctx.negateCondition();
 		}
 	}
 
-	ctx.conditions.length = originalBlockConditionsLength;
+	ctx.conditions = conditionsAround;
 }
 
 /**

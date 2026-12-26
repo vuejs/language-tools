@@ -1,6 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { scriptFeatures } from '../../mappings/features.js';
 import { parseInterpolationNode } from '../../template/templateExpressions.js';
+import type { TemplateNode } from '../../template/templateScope.js';
 import { endOfLine } from '../writers/index.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import { generateComponent, generateElement, generateFragment } from './element.js';
@@ -11,36 +12,44 @@ import { generateVFor } from './vFor.js';
 import { generateVIf } from './vIf.js';
 import { generateVSlot } from './vSlot.js';
 
-type TemplateNode = CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode;
-
 /**
- * The code of `node`, one piece of the code of the node around it: handed on piece by piece, the code of a node would
- * pass through every node around it.
+ * The code of `node`. A node is an element of the template of its own, with its own context, unless its code goes on with
+ * that of the element around it (`isElement`): the first branch of a `v-if` and the content of a `v-for`, whose
+ * directive comments are those before the `v-if` or the `v-for`.
  */
 export function generateTemplateChild(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: TemplateNode,
-	enterNode = true,
+	isElement = true,
 	treatTemplateAsFragment = false,
-): TemplateCode[] {
-	return ctx.collectCodes(generateNode(options, ctx, node, enterNode, treatTemplateAsFragment));
+): TemplateCode {
+	if (!isElement) {
+		return ctx.collectCodes(generateNode(options, ctx, node, treatTemplateAsFragment));
+	}
+	const elementCtx = ctx.enterElement(node);
+	return elementCtx
+		? ctx.leaveElement(elementCtx, node, generateElementNode(options, elementCtx, node, treatTemplateAsFragment))
+		: [];
+}
+
+function* generateElementNode(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	node: TemplateNode,
+	treatTemplateAsFragment: boolean,
+): Generator<TemplateCode> {
+	yield* ctx.generateDiagnosticDirectiveStart();
+	yield* generateNode(options, ctx, node, treatTemplateAsFragment);
+	yield* ctx.generateDiagnosticDirectiveEnd();
 }
 
 function* generateNode(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: TemplateNode,
-	enterNode: boolean,
 	treatTemplateAsFragment: boolean,
 ): Generator<TemplateCode> {
-	if (enterNode && !ctx.enter(node)) {
-		return;
-	}
-	if (enterNode) {
-		yield* ctx.generateDiagnosticDirectiveStart();
-	}
-
 	if (node.type === CompilerDOM.NodeTypes.ROOT) {
 		for (const child of node.children) {
 			yield generateTemplateChild(options, ctx, child);
@@ -52,8 +61,8 @@ function* generateNode(
 		}
 		else {
 			const slotDir = node.props.find(CompilerDOM.isVSlot);
-			if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && ctx.components.length && slotDir) {
-				yield* generateVSlot(options, ctx, node, slotDir, ctx.components.at(-1)!());
+			if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && ctx.componentCtxVar !== undefined && slotDir) {
+				yield* generateVSlot(options, ctx, node, slotDir, ctx.componentCtxVar);
 			}
 			else if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && treatTemplateAsFragment) {
 				yield* generateFragment(options, ctx, node);
@@ -99,10 +108,5 @@ function* generateNode(
 	else if (node.type === CompilerDOM.NodeTypes.FOR) {
 		// v-for
 		yield* generateVFor(options, ctx, node);
-	}
-
-	if (enterNode) {
-		yield* ctx.generateDiagnosticDirectiveEnd();
-		ctx.exit();
 	}
 }

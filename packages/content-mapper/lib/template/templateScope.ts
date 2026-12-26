@@ -187,6 +187,9 @@ export type TemplateBlockScopeOwner =
 	| CompilerDOM.ElementNode
 	| CompilerDOM.DirectiveNode;
 
+/** A node of the template that the traversal enters, or that a compound expression has. */
+export type TemplateNode = CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode;
+
 export type TemplateScope = ReturnType<typeof collectTemplateScope>;
 
 /** An element with a static `ref`: the name of the ref, its offset, and whether a `v-for` repeats the element. */
@@ -282,6 +285,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	const inlayHints: InlayHintInfo[] = [];
 	const dotValueBindings = new Set<string>();
 	const blockScopes = new Map<TemplateBlockScopeOwner, BlockScope>();
+	const elementMembers = new Map<TemplateNode, [start: number, end: number]>();
 
 	let names = templateNames;
 	const scopes: Scope[] = [];
@@ -368,6 +372,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		dotValueBindings,
 		/** In the order of the code that completes their members, which each has at its start. */
 		blockScopes: blockScopes as ReadonlyMap<TemplateBlockScopeOwner, TemplateBlockScope>,
+		/**
+		 * Of each node that the traversal enters, the range of the members of the block scope around it that are in it. The
+		 * ones of its own block scopes are not.
+		 */
+		elementMembers: elementMembers as ReadonlyMap<TemplateNode, readonly [start: number, end: number]>,
 		/** The `$` names that the template reads from the variable of the code generation rather than the context. */
 		dollarVars: dollarVars as ReadonlySet<string>,
 		/** The elements with a static `ref`, by the name of the ref, in template order. */
@@ -437,8 +446,12 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		scope.locals = [...new Set([...scope.read, ...memberNames.filter(isDeclared)])];
 	}
 
+	function getBlockScope() {
+		return [...scopes].reverse().find(scope => scope instanceof BlockScope)!;
+	}
+
 	function addExpression(block: IRBlock, start: number, expression: TemplateExpression) {
-		const { expressions } = [...scopes].reverse().find(scope => scope instanceof BlockScope)!;
+		const { expressions } = getBlockScope();
 		let blockExpressions = expressions.get(block);
 		if (!blockExpressions) {
 			expressions.set(block, blockExpressions = new Map());
@@ -922,7 +935,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 	}
 
-	function enter(node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode) {
+	function enter(node: TemplateNode) {
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 			commentBuffer.push(node);
 			return false;
@@ -934,12 +947,18 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	function visitTemplateChild(
 		template: IRTemplate,
 		isVapor: boolean,
-		node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode,
+		node: TemplateNode,
 		enterNode = true,
 		treatTemplateAsFragment = false,
 	) {
 		if (enterNode && !enter(node)) {
 			return;
+		}
+		if (enterNode) {
+			reads.push(() => {
+				const start = getBlockScope().members.length;
+				elementMembers.set(node, [start, start]);
+			});
 		}
 		if (node.type === CompilerDOM.NodeTypes.ROOT) {
 			for (const child of node.children) {
@@ -1000,6 +1019,9 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		if (enterNode) {
 			commentBuffer.length = 0;
+			reads.push(() => {
+				elementMembers.get(node)![1] = getBlockScope().members.length;
+			});
 		}
 	}
 

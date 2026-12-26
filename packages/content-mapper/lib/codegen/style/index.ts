@@ -8,7 +8,7 @@ import type { TemplateScope } from '../../template/templateScope.js';
 import type { IR, IRScriptSetup, IRStyle, TextRange, TypeScript, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenWriter } from '../plugin.js';
-import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context.js';
+import { createTemplateCodegenContext, flattenCodes, type TemplateCodegenContext } from '../template/context.js';
 import { generateInterpolation } from '../template/interpolation.js';
 import type { TsCode } from '../tsCode.js';
 import { asType, endOfLine, isTsLang } from '../writers/index.js';
@@ -114,11 +114,13 @@ function generateStyle(options: StyleCodegenOptions) {
 	const blockCodes: TsCode[] = [
 		...generateStyleScopedClasses(options),
 		...generateCssVars(options, ctx),
-		...ctx.syntaxReports,
+		...flattenCodes(ctx.syntaxReports),
 	];
 	const { ends, starts } = ctx.exitBlockScope();
-	const codes: TsCode[] = [...ends, ...blockCodes, ...starts];
-	return { ...ctx, codes };
+	return {
+		codes: flattenCodes([ends, blockCodes, starts]),
+		bindingReferences: flattenCodes(ctx.bindingReferences),
+	};
 }
 
 function* generateCssVars(

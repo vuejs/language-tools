@@ -260,12 +260,12 @@ export function* generateComponent(
 
 	const getCtxVar = () => (isCtxVarUsed = true, ctxVar);
 	const getPropsVar = () => (isPropsVarUsed = true, propsVar);
-	ctx.components.push(getCtxVar);
-
 	const functionalVar = ctx.getInternalVariable();
 	const vnodeVar = ctx.getInternalVariable();
 	const ctxVar = ctx.getInternalVariable();
 	const propsVar = ctx.getInternalVariable();
+	const ctxVarAround = ctx.componentCtxVar;
+	ctx.componentCtxVar = ctxVar;
 
 	const failedPropExps: FailedPropExpressions[] = [];
 	const writtenNames: (string | undefined)[] = [];
@@ -346,9 +346,8 @@ export function* generateComponent(
 	// a generic call as the argument would infer its type parameters there, not in this call
 	yield `${names.withAttrs}(${componentVar}, ${functionalVar})`;
 
-	const commentInfo = ctx.getCommentInfo();
-	if (commentInfo.generic) {
-		const { content, offset } = commentInfo.generic;
+	if (ctx.generic) {
+		const { content, offset } = ctx.generic;
 		const boundary = yield* Boundary.start(
 			options.template,
 			offset,
@@ -459,7 +458,7 @@ export function* generateComponent(
 		yield* ctx.generateDiagnosticDirectiveEnd();
 	}
 	yield* copies;
-	ctx.components.pop();
+	ctx.componentCtxVar = ctxVarAround;
 }
 
 export function* generateElement(
