@@ -1,5 +1,5 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { computed, setActiveSub } from 'alien-signals';
+import { computed } from 'alien-signals';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type {
 	IR,
@@ -12,7 +12,6 @@ import type {
 	IRStyle,
 	IRTemplate,
 	SourceSnapshot,
-	TemplateCompiler,
 	TemplateCompileResult,
 	TypeScript,
 	VueFormatBlock,
@@ -27,12 +26,6 @@ export function useIR(
 	getSnapshot: () => SourceSnapshot,
 	getFormatResult: () => VueFormatResult | undefined,
 ): IR {
-	const getUntrackedSnapshot = () => {
-		const pausedSub = setActiveSub(undefined);
-		const res = getSnapshot();
-		setActiveSub(pausedSub);
-		return res;
-	};
 	const getContent = computed(() => {
 		return getSnapshot().getText(0, getSnapshot().getLength());
 	});
@@ -230,92 +223,23 @@ export function useIR(
 
 	function useParseTemplateResult(base: IRBlock) {
 		return computed<{
-			snapshot: SourceSnapshot;
-			lang: string;
-			template: string;
 			errors: CompilerDOM.CompilerError[];
 			warnings: CompilerDOM.CompilerError[];
 			result?: TemplateCompileResult;
-			compiler?: TemplateCompiler;
-		}>(lastResult => {
-			if (lastResult?.lang !== base.lang) {
-				lastResult = undefined;
-			}
-			if (lastResult?.template === base.content) {
-				return lastResult;
-			}
-
-			// incremental update
-			if (
-				lastResult?.result && lastResult.compiler?.update
-				&& !lastResult.errors.length
-				&& !lastResult.warnings.length
-			) {
-				const change = getUntrackedSnapshot().getChangeRange(lastResult.snapshot);
-				if (change) {
-					const pausedSub = setActiveSub(undefined);
-					const templateOffset = base.offset;
-					setActiveSub(pausedSub);
-
-					const newText = getUntrackedSnapshot().getText(change.span.start, change.span.start + change.newLength);
-					const newResult = lastResult.compiler.update(lastResult.result, {
-						start: change.span.start - templateOffset,
-						end: change.span.start - templateOffset + change.span.length,
-						newText,
-					});
-					if (newResult) {
-						return {
-							snapshot: getUntrackedSnapshot(),
-							lang: base.lang,
-							template: base.content,
-							result: newResult,
-							compiler: lastResult.compiler,
-							errors: [],
-							warnings: [],
-						};
-					}
-				}
-			}
-
+		}>(() => {
 			const errors: CompilerDOM.CompilerError[] = [];
 			const warnings: CompilerDOM.CompilerError[] = [];
-			const options: CompilerDOM.CompilerOptions = {
-				onError: err => errors.push(err),
-				onWarn: err => warnings.push(err),
-				expressionPlugins: ['typescript'],
-			};
-
 			try {
-				const compiled = pipeline.compileTemplate(base.lang, base.content, options);
-				if (compiled) {
-					return {
-						snapshot: getUntrackedSnapshot(),
-						lang: base.lang,
-						template: base.content,
-						result: compiled.result,
-						compiler: compiled.compiler,
-						errors,
-						warnings,
-					};
-				}
+				const result = pipeline.compileTemplate(base.lang, base.content, {
+					onError: err => errors.push(err),
+					onWarn: err => warnings.push(err),
+					expressionPlugins: ['typescript'],
+				});
+				return { result, errors, warnings };
 			}
 			catch (e) {
-				return {
-					snapshot: getUntrackedSnapshot(),
-					lang: base.lang,
-					template: base.content,
-					errors: [e as CompilerDOM.CompilerError],
-					warnings,
-				};
+				return { errors: [e as CompilerDOM.CompilerError], warnings };
 			}
-
-			return {
-				snapshot: getUntrackedSnapshot(),
-				lang: base.lang,
-				template: base.content,
-				errors,
-				warnings,
-			};
 		});
 	}
 

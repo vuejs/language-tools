@@ -46,13 +46,11 @@ export function createIRPipeline(
 	const templateCompilers: Record<string, TemplateCompiler> = { ...builtInTemplateCompilers };
 	for (const lang in plugins.templateCompilers) {
 		const toHTML = plugins.templateCompilers[lang]!;
-		templateCompilers[lang] = {
-			compile(template, options) {
-				const converted = toHTML(template);
-				if (converted) {
-					return { ast: compileTemplateHTML(converted, template, options), html: converted.pieces };
-				}
-			},
+		templateCompilers[lang] = (template, options) => {
+			const converted = toHTML(template);
+			if (converted) {
+				return { ast: compileTemplateHTML(converted, template, options), html: converted.pieces };
+			}
 		};
 	}
 	const format = isBuiltInFormat(vueCompilerOptions.format)
@@ -79,11 +77,7 @@ export function createIRPipeline(
 			for (const resolve of plugins.resolveTemplateCompilerOptions) {
 				options = resolve(options);
 			}
-			const compiler = templateCompilers[lang];
-			const result = compiler?.compile(template, options);
-			if (result) {
-				return { result, compiler: compiler! };
-			}
+			return templateCompilers[lang]?.(template, options);
 		},
 		compileScript(lang, script) {
 			return compileScript(ts, lang, script);

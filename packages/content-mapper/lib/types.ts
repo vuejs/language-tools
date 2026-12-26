@@ -265,22 +265,21 @@ export interface TemplateCompileResult {
 }
 
 /** Compiles the content of a template block of one language. */
-export interface TemplateCompiler {
-	compile(template: string, options: CompilerDOM.CompilerOptions): TemplateCompileResult | undefined;
-	/** Updates `old` in place for `change`, or returns `undefined` to have the template compiled again. */
-	update?(old: TemplateCompileResult, change: TextChange): TemplateCompileResult | undefined;
-}
+export type TemplateCompiler = (
+	template: string,
+	options: CompilerDOM.CompilerOptions,
+) => TemplateCompileResult | undefined;
 
 /** How the IR of a Vue file is built: its format, and the compiler of each block language. */
 export interface IRPipeline {
 	/** The SFC blocks of a file, and the format that read them. */
 	parse(fileName: string, content: string): { result: VueFormatResult; format: VueFormat } | undefined;
-	/** The AST of a template block, and the compiler that compiled it. */
+	/** The AST of a template block, which nothing changes: the next text has its own. */
 	compileTemplate(
 		lang: string,
 		template: string,
 		options: CompilerDOM.CompilerOptions,
-	): { result: TemplateCompileResult; compiler: TemplateCompiler } | undefined;
+	): TemplateCompileResult | undefined;
 	compileScript(lang: string, script: string): ts.SourceFile | undefined;
 	compileStyle(lang: string, style: string): Pick<IRStyle, 'bindings' | 'classNames'>;
 }
