@@ -282,6 +282,11 @@ for (
 			`<div v-for="a in b"><i>{{ a }}</i><Foo v-slot="{ c }">{{ c }}</Foo><b>{{ a }}</b></div>`,
 			`<div v-for="a in b"><i></i><Foo v-slot="{ c }">{{ c }}</Foo><b>{{ a }}</b></div>`,
 		],
+		[
+			'two aliases that the elements after it read in the other order',
+			`<Foo v-slot="{ c, d }"><p v-for="x in b">{{ x }}</p><i>{{ c }}</i><b>{{ d }}</b></Foo>`,
+			`<Foo v-slot="{ c, d }"><p v-for="x in b">{{ x }}</p><b>{{ d }}</b><i>{{ c }}</i></Foo>`,
+		],
 		['a component put before it', `<p :a="b" /><Foo ref="r" />`, `<Foo ref="q" /><p :a="b" /><Foo ref="r" />`],
 		[
 			'a directive comment farther from it',
