@@ -14,6 +14,7 @@ import type {
 	TransformParams,
 	TransformResult,
 } from '../protocol.js';
+import { renderCode } from '../result/renderedCode.js';
 import { toTransformResult } from '../result/transformResult.js';
 import type { IRPipeline, SourceSnapshot, TypeScript, VueCompilerOptions, VuePluginError } from '../types.js';
 import {
@@ -157,7 +158,12 @@ export function createContentMapper(frontend: ContentMapperFrontend): ContentMap
 		}
 		else {
 			const source = createSource();
-			const getServiceScript = useServiceScript(configuration.ts, source, configuration.codegenPlugins);
+			const getServiceScript = useServiceScript(
+				configuration.ts,
+				source,
+				configuration.codegenPlugins,
+				(codes, sourceText) => renderCode(codes, sourceText, configuration.languageFeatures),
+			);
 			file = {
 				project: state,
 				fileName: params.fileName,

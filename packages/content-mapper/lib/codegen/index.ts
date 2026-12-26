@@ -25,12 +25,12 @@ import { isGenericSetup } from './script/scriptSetup.js';
 import { getSelfMark } from './selfMark.js';
 import { createStylePlugin } from './style/index.js';
 import { generateTemplate } from './template/index.js';
-import type { TsPiece } from './tsCode.js';
+import type { CodeRenderer, PlacedCode, TsPiece } from './tsCode.js';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
-export interface ServiceScript {
+export interface ServiceScript<Code = TsPiece> {
 	lang: ScriptLang;
-	codes: TsPiece[];
+	codes: Code[];
 }
 
 /** The built-in codegen plugins, in the order that their code takes in each slot, before the other plugins. */
@@ -53,18 +53,31 @@ export function generateServiceScript(
 	plugins: readonly CodegenPlugin[] = [],
 	identity = fileName,
 ): ServiceScript {
-	return useCodegen(ts, fileName, identity, ir, analysis, [...builtinPlugins, ...plugins])();
+	return useCodegen(ts, fileName, identity, ir, analysis, [...builtinPlugins, ...plugins], undefined)();
 }
 
 /**
  * The code generation of a Vue file as a graph of computed sections over its IR and script analysis, so that a
- * change of the source regenerates only the sections that read it.
+ * change of the source regenerates only the sections that read it. With `render`, the code of the elements of the template
+ * is rendered by it.
  */
 export function useServiceScript(
 	ts: TypeScript,
 	source: VueSource,
 	plugins: readonly CodegenPlugin[],
-): () => ServiceScript {
+): () => ServiceScript;
+export function useServiceScript(
+	ts: TypeScript,
+	source: VueSource,
+	plugins: readonly CodegenPlugin[],
+	render: CodeRenderer,
+): () => ServiceScript<TsPiece | PlacedCode>;
+export function useServiceScript(
+	ts: TypeScript,
+	source: VueSource,
+	plugins: readonly CodegenPlugin[],
+	render?: CodeRenderer,
+): () => ServiceScript<TsPiece | PlacedCode> {
 	return useCodegen(
 		ts,
 		source.fileName,
@@ -72,6 +85,7 @@ export function useServiceScript(
 		source.ir,
 		source.analysis,
 		[...builtinPlugins, ...plugins],
+		render,
 	);
 }
 
@@ -113,6 +127,7 @@ export function generateAfterFailure(
 				source.ir,
 				source.analysis,
 				allPlugins.filter(plugin => !failed.has(plugin)),
+				undefined,
 			)();
 			return withFailures(codes);
 		}
@@ -144,7 +159,26 @@ function useCodegen(
 	ir: IR,
 	analysis: ScriptAnalysis,
 	plugins: readonly CodegenPlugin[],
-): () => ServiceScript {
+	render: undefined,
+): () => ServiceScript;
+function useCodegen(
+	ts: TypeScript,
+	fileName: string,
+	identity: string,
+	ir: IR,
+	analysis: ScriptAnalysis,
+	plugins: readonly CodegenPlugin[],
+	render: CodeRenderer | undefined,
+): () => ServiceScript<TsPiece | PlacedCode>;
+function useCodegen(
+	ts: TypeScript,
+	fileName: string,
+	identity: string,
+	ir: IR,
+	analysis: ScriptAnalysis,
+	plugins: readonly CodegenPlugin[],
+	render: CodeRenderer | undefined,
+): () => ServiceScript<TsPiece | PlacedCode> {
 	const {
 		getResolvedOptions,
 		getScriptRanges,
@@ -277,6 +311,7 @@ function useCodegen(
 			inheritAttrs: getInheritAttrs(),
 			isGeneric: getIsGeneric(),
 			templateScope: getTemplateScope(),
+			render,
 			slots: {
 				elementEnd: slots.elementEnd(),
 				instances: slots.instances(),

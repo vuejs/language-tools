@@ -1,5 +1,6 @@
 import type { TemplateScope } from '../../template/templateScope.js';
 import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
+import type { CodeRenderer } from '../tsCode.js';
 import {
 	createTemplateCodegenContext,
 	flattenCodes,
@@ -44,6 +45,8 @@ export interface TemplateCodegenOptions {
 	isGeneric: boolean;
 	componentName: string;
 	templateScope: TemplateScope;
+	/** Renders the code of each element; without it, the code of the template is its pieces. */
+	render: CodeRenderer | undefined;
 	slots: ElementSlots & SlotOutletSlots;
 }
 
@@ -54,14 +57,22 @@ export { generate as generateTemplate };
  * the template goes between them.
  */
 function generate(options: TemplateCodegenOptions) {
-	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, options.template);
+	const ctx = createTemplateCodegenContext(
+		options.scriptLang,
+		options.templateScope,
+		options.template,
+		options.render && {
+			render: options.render,
+			sourceText: getMappableText(options.template),
+		},
+	);
 	const templateCodes = ctx.collectCodes(generateWorker(options, ctx));
 	const { ends, starts } = ctx.exitBlockScope();
 	const vars: TemplateDeclarations = ctx;
 	return {
 		codes: flattenCodes([ends, templateCodes]),
-		scopeEnd: flattenCodes(starts),
-		bindingReferences: flattenCodes(ctx.bindingReferences),
+		scopeEnd: starts,
+		bindingReferences: ctx.bindingReferences,
 		readsSelfMark: ctx.readsSelfMark(),
 		vars,
 	};
@@ -78,4 +89,15 @@ function* generateWorker(
 	}
 	yield* ctx.syntaxReports;
 	yield* ctx.generateHoistVariables(options.scriptLang);
+}
+
+/** The content of `template` without what the format wrote as blanks, which is no copy of the file. */
+function getMappableText({ content, blanks = [] }: IRTemplate) {
+	let text = '';
+	let end = 0;
+	for (const blank of blanks) {
+		text += content.slice(end, blank.start) + '\0'.repeat(blank.end - blank.start);
+		end = blank.end;
+	}
+	return end ? text + content.slice(end) : content;
 }

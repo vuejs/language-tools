@@ -9,7 +9,7 @@ import { names } from '../names.js';
 import { Boundary, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { endOfLine, generateTypedVar, identifierRE, isTsLang, newLine } from '../writers/index.js';
-import { flattenCodes, type TemplateCodegenContext } from './context.js';
+import type { TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
 import { generateInterpolation } from './interpolation.js';
 
@@ -325,7 +325,7 @@ export function* generateEventExpression(
 			yield `void $event${endOfLine}`;
 
 			yield* ctx.generateConditionGuards();
-			yield* flattenCodes(ctx.exitBlockScope(false).ends);
+			yield* ctx.exitBlockScope(false).ends;
 			yield* codes;
 			yield `}`;
 		}

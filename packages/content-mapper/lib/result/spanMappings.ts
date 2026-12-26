@@ -27,6 +27,16 @@ export function toSpanMappings(
 	originalText: string,
 	languageFeatures = true,
 ): SpanMapping[] {
+	return selectMappings(segments, generatedText, originalText, languageFeatures).mappings;
+}
+
+/** The mappings of `segments`, and the starts of those that only fill what the others leave of a range. */
+export function selectMappings(
+	segments: readonly SpanMapSegment[],
+	generatedText: string,
+	originalText: string,
+	languageFeatures: boolean,
+): { mappings: SpanMapping[]; fills: ReadonlySet<number> } {
 	const candidates: Candidate[] = [];
 	const fills: Candidate[] = [];
 
@@ -97,6 +107,7 @@ export function toSpanMappings(
 	const zeroLengthStarts = new Set(
 		selected.filter(mapping => mapping.generatedStart === mapping.generatedEnd).map(mapping => mapping.generatedStart),
 	);
+	const fillStarts = new Set<number>();
 	fills.sort((left, right) => (left.generatedEnd - left.generatedStart) - (right.generatedEnd - right.generatedStart));
 	for (const fill of fills) {
 		const pieces: Candidate[] = [];
@@ -115,18 +126,22 @@ export function toSpanMappings(
 		for (const piece of pieces) {
 			generatedIntervals.add(piece.generatedStart, piece.generatedEnd);
 			selected.push(piece);
+			fillStarts.add(piece.generatedStart);
 		}
 	}
 
 	selected.sort((left, right) => left.generatedStart - right.generatedStart);
-	return selected.map(mapping => [
-		mapping.generatedStart,
-		mapping.generatedEnd - mapping.generatedStart,
-		mapping.originalStart,
-		mapping.originalEnd - mapping.originalStart,
-		mapping.kind,
-		mapping.features,
-	]);
+	return {
+		mappings: selected.map(mapping => [
+			mapping.generatedStart,
+			mapping.generatedEnd - mapping.generatedStart,
+			mapping.originalStart,
+			mapping.originalEnd - mapping.originalStart,
+			mapping.kind,
+			mapping.features,
+		]),
+		fills: fillStarts,
+	};
 }
 
 function rangesOverlap(startA: number, endA: number, startB: number, endB: number) {

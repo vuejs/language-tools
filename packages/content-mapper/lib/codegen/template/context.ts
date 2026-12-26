@@ -14,9 +14,11 @@ import { names } from '../names.js';
 import { isSlice } from '../plugin.js';
 import {
 	Boundary,
+	type CodeRenderer,
 	isSynthesizedIgnore,
 	mapped,
 	OpenRanges,
+	PlacedCode,
 	synthesizedIgnore,
 	type TsCode,
 	type TsPiece,
@@ -26,25 +28,26 @@ import { endOfLine, generateScopeVar, isTsLang, newLine } from '../writers/index
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
 /**
- * Code of the template as its nodes generate it: a piece, an element, or a list of codes, like those that are known once
- * the code after them is generated, like the code of the members of a block scope that goes before the code of the block.
+ * Code of the template as its nodes generate it: a piece, or a list of codes, like those of an element or those that are
+ * known once the code after them is generated, like the code of the members of a block scope that goes before the code
+ * of the block.
  */
-export type TemplateCode = TsCode | TemplateElementCode | readonly TemplateCode[];
+export type TemplateCode = TsCode | readonly TemplateCode[];
 
 /**
  * What an element of the template generates: a node with the comments before it. The code around it takes this in, and
  * nothing else passes from the element to it.
  */
 export interface TemplateElementCode extends TemplateDeclarations {
-	codes: readonly TemplateCode[];
+	codes: readonly TsCode[];
 	/** How many names of the generated code it takes, which are numbered through the template. */
 	variables: number;
 	/** The members that it adds to the block scope around it, for the code of that block. */
 	members: MemberLists;
 	/** Statements that link the script bindings that the element reads through wrappers to their references. */
-	bindingReferences: readonly TemplateCode[];
+	bindingReferences: readonly TsCode[];
 	/** The statements that report the syntax errors of the expressions that do not parse, at the end of the code. */
-	syntaxReports: readonly TemplateCode[];
+	syntaxReports: readonly TsCode[];
 	/** Whether it reads the mark of the component of the file. */
 	readsSelfMark: boolean;
 }
@@ -99,19 +102,15 @@ type MemberLists = ReadonlyMap<string, MemberList>;
 interface MemberList {
 	expressionLocals: readonly string[];
 	/** The members by their names, as elements of a tuple type. */
-	typed: TemplateCode[];
+	typed: TsCode[];
 	/** The places of one member that go before the code of the block. */
-	ends: TemplateCode[];
+	ends: TsCode[];
 	/** The places of one member that go after the code of the block. */
-	starts: TemplateCode[];
+	starts: TsCode[];
 }
 
 function isCodes(code: TemplateCode): code is readonly TemplateCode[] {
 	return Array.isArray(code);
-}
-
-function isElementCode(code: Exclude<TemplateCode, readonly TemplateCode[]>): code is TemplateElementCode {
-	return typeof code === 'object' && 'codes' in code;
 }
 
 /** The pieces of `codes` in order, once all code of the template is generated. */
@@ -120,18 +119,11 @@ export function flattenCodes(codes: readonly TemplateCode[], flattened: TsCode[]
 		if (isCodes(code)) {
 			flattenCodes(code, flattened);
 		}
-		else if (isElementCode(code)) {
-			flattenCodes(code.codes, flattened);
-		}
 		else {
 			flattened.push(code);
 		}
 	}
 	return flattened;
-}
-
-function hasPieces(codes: readonly TemplateCode[]): boolean {
-	return codes.some(code => isCodes(code) ? hasPieces(code) : !isElementCode(code) || hasPieces(code.codes));
 }
 
 /**
@@ -143,6 +135,8 @@ export function createTemplateCodegenContext(
 	scriptLang: string,
 	templateScope: TemplateScope,
 	template: IRTemplate | undefined,
+	/** How the code of an element is rendered, from the text of the template that it maps to. */
+	rendering: { render: CodeRenderer; sourceText: string } | undefined,
 	surroundings: TemplateSurroundings = { blockScopes: [], conditions: [], componentCtxVar: undefined },
 	firstVariable = 0,
 	directives: TemplateDirectives = {},
@@ -174,6 +168,7 @@ export function createTemplateCodegenContext(
 			scriptLang,
 			templateScope,
 			template,
+			rendering,
 			{ blockScopes: [...blockScopes], conditions: ctx.conditions, componentCtxVar: ctx.componentCtxVar },
 			variableId,
 			directives,
@@ -231,13 +226,6 @@ export function createTemplateCodegenContext(
 				collected.push(code);
 				continue;
 			}
-			if (isElementCode(code)) {
-				if (reopenedBoundary && hasPieces(code.codes)) {
-					collected.push(...endReopenedRange());
-				}
-				collected.push(code);
-				continue;
-			}
 			const current = getMarker(code);
 			if (
 				current
@@ -256,6 +244,17 @@ export function createTemplateCodegenContext(
 		return collected;
 	}
 
+	/** The code of an element, rendered unless a codegen plugin gives slices in it, which render later. */
+	function renderCodes(codes: readonly TemplateCode[]): TsCode[] {
+		const flattened = flattenCodes(codes);
+		if (!rendering || !template || !flattened.length || flattened.some(isSlice)) {
+			return flattened;
+		}
+		return [
+			new PlacedCode(template, rendering.render(flattened as (TsPiece | PlacedCode)[], rendering.sourceText), 0),
+		];
+	}
+
 	const openRanges = new OpenRanges<VueCodeMarker>();
 	let synthesizedIgnores = 0;
 
@@ -266,6 +265,10 @@ export function createTemplateCodegenContext(
 		}
 		if (isSlice(code)) {
 			return code.data;
+		}
+		if (code instanceof PlacedCode) {
+			// the members of the elements, which map
+			return { features: 0 };
 		}
 		const { data } = code;
 		if (data === undefined) {
@@ -299,12 +302,12 @@ export function createTemplateCodegenContext(
 		}
 	}
 
-	/** What the element of the context of `child`, whose codes are `codes`, generates, taken in by this one. */
+	/** Takes in what the element of the context `child` generates, whose codes are `codes`, and gives its code. */
 	function leaveElement(
 		child: TemplateCodegenContext,
 		node: TemplateNode,
 		codes: Iterable<TemplateCode>,
-	): TemplateElementCode {
+	): TemplateCode {
 		const element = child.finish(node, codes);
 		variableId += element.variables;
 		bindingReferences.push(...element.bindingReferences);
@@ -321,7 +324,7 @@ export function createTemplateCodegenContext(
 		if (members) {
 			elementMembers.at(-1)!.push([members, element.members]);
 		}
-		return element;
+		return element.codes.length ? [...endReopenedRange(), ...element.codes] : [];
 	}
 
 	/** What the element of `node` generates, whose codes are `codes`. */
@@ -333,11 +336,19 @@ export function createTemplateCodegenContext(
 		collected.push(...endReopenedRange());
 		const members = templateScope.elementMembers.get(node);
 		return {
-			codes: collected,
+			codes: renderCodes(collected),
 			variables: variableId - firstVariable,
-			members: members ? getMemberLists(blockScopes.at(-1)!, members, elementMembers.at(-1)!) : new Map(),
-			bindingReferences,
-			syntaxReports,
+			members: new Map(
+				[...members ? getMemberLists(blockScopes.at(-1)!, members, elementMembers.at(-1)!) : []]
+					.map(([key, { expressionLocals, typed, ends, starts }]) => [key, {
+						expressionLocals,
+						typed: renderCodes(typed),
+						ends: renderCodes(ends),
+						starts: renderCodes(starts),
+					}]),
+			),
+			bindingReferences: renderCodes(bindingReferences),
+			syntaxReports: renderCodes(syntaxReports),
 			readsSelfMark,
 			componentInstanceVars,
 			slotVars,
@@ -403,10 +414,10 @@ export function createTemplateCodegenContext(
 	 * is in `starts`, after the code of the block: the code before the name completes the keys of the object there. A
 	 * block whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
 	 */
-	function exitBlockScope(reachesEnd = true): { ends: TemplateCode[]; starts: TemplateCode[] } {
+	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
 		const scope = blockScopes.pop()!;
-		const ends: TemplateCode[] = [];
-		const starts: TemplateCode[] = [];
+		const ends: TsCode[] = [];
+		const starts: TsCode[] = [];
 		for (const members of getMemberLists(scope, [0, scope.members.length], elementMembers.pop()!).values()) {
 			const list = generateMemberList(scope, members, reachesEnd);
 			ends.push(...list.ends);
@@ -444,9 +455,7 @@ export function createTemplateCodegenContext(
 			for (const [key, { expressionLocals, ...codes }] of members) {
 				const list = getList(key, expressionLocals);
 				for (const name of ['typed', 'ends', 'starts'] as const) {
-					if (codes[name].length) {
-						list[name].push(codes[name]);
-					}
+					list[name].push(...codes[name]);
 				}
 			}
 			start = elementEnd;
@@ -501,7 +510,7 @@ export function createTemplateCodegenContext(
 			? `{ ${listed.map(name => `${name}: typeof ${name}`).join(`; `)} }`
 			: undefined;
 		// each block reads the scope it declares, so one with no member declares none
-		const withScope = (typed: TemplateCode[], list: TemplateCode[]): TemplateCode[] =>
+		const withScope = (typed: TsCode[], list: TsCode[]): TsCode[] =>
 			typed.length || list.length
 				? [
 					`{${newLine}`,
@@ -520,9 +529,9 @@ export function createTemplateCodegenContext(
 	// context accesses -----------------------------------------------------------
 
 	// Direct references preserve editor links to the script bindings behind synthetic wrappers.
-	const bindingReferences: TemplateCode[] = [];
+	const bindingReferences: TsCode[] = [];
 	/** The statements that report the syntax errors of the expressions that do not parse, at the end of the code. */
-	const syntaxReports: TemplateCode[] = [];
+	const syntaxReports: TsCode[] = [];
 	/** The places in the text of a piece where a name is missing, which the unmapped copies of the props name. */
 	const missingNames = new Map<TsPiece, number[]>();
 

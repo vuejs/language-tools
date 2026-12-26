@@ -16,7 +16,7 @@ interface Entry {
 	info: VueCodeMarker;
 }
 
-export function buildMappings(chunks: TsPiece[]): SpanMapSegment[] {
+export function buildMappings(chunks: readonly TsPiece[]): SpanMapSegment[] {
 	return toItems(chunks).flatMap(item => isGroup(item) ? fromGroup(item) : [toMapping(item)]);
 }
 
@@ -64,7 +64,13 @@ function toMapping({ generatedStart, length, sourceStart, info }: Entry): SpanMa
  * explicit directives by ignore directives without an original range.
  */
 export function buildDiagnosticDirectives(chunks: TsPiece[], unmapped: readonly [start: number, end: number][] = []) {
-	const directives = collectDiagnosticDirectives(chunks);
+	return resolveDiagnosticDirectives(collectDiagnosticDirectives(chunks), unmapped);
+}
+
+export function resolveDiagnosticDirectives(
+	directives: readonly DiagnosticDirectiveMapping[],
+	unmapped: readonly [start: number, end: number][],
+) {
 	const explicit = checkExplicitDiagnosticDirectives(directives.filter(directive => !isSynthesizedIgnore(directive)));
 	const ignored = mergeRanges([
 		...directives.filter(isSynthesizedIgnore).map<[number, number]>(directive => [directive[2], directive[3]]),
@@ -89,7 +95,8 @@ function createIgnoreDirectives(
 		.map<DiagnosticDirectiveMapping>(([start, end]) => [0, 0, start, end, DiagnosticDirectivePolicy.Ignore]);
 }
 
-function collectDiagnosticDirectives(chunks: TsPiece[]) {
+/** The directives of `chunks` as they are written, with the ranges of the code that they enclose. */
+export function collectDiagnosticDirectives(chunks: readonly TsPiece[]) {
 	const directives: DiagnosticDirectiveMapping[] = [];
 	const ranges = new OpenRanges<VueCodeMarker>();
 	let generatedStart = 0;
@@ -149,7 +156,7 @@ function checkExplicitDiagnosticDirectives(directives: DiagnosticDirectiveMappin
  * The pieces mapping themselves, and the bounded ranges as groups of their bounds and the pieces without data they
  * enclose, which carry the data of the range. A piece whose text is not as long as its range bounds the range itself.
  */
-function toItems(chunks: TsPiece[]) {
+function toItems(chunks: readonly TsPiece[]) {
 	const items: (Entry | Entry[])[] = [];
 	const ranges = new OpenRanges<Entry[]>();
 	let generatedStart = 0;
