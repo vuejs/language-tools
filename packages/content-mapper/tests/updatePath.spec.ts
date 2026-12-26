@@ -275,6 +275,43 @@ test('takes typing through the content mapper with the output of a fresh project
 	}
 });
 
+for (
+	const [name, before, after] of [
+		[
+			'an alias that an element before it reads no longer',
+			`<div v-for="a in b"><i>{{ a }}</i><Foo v-slot="{ c }">{{ c }}</Foo><b>{{ a }}</b></div>`,
+			`<div v-for="a in b"><i></i><Foo v-slot="{ c }">{{ c }}</Foo><b>{{ a }}</b></div>`,
+		],
+		['a component put before it', `<p :a="b" /><Foo ref="r" />`, `<Foo ref="q" /><p :a="b" /><Foo ref="r" />`],
+		[
+			'a directive comment farther from it',
+			`<!-- @vue-ignore --><p :a="c" />`,
+			`<!-- @vue-ignore -->\n<p :a="c" />`,
+		],
+	] as const
+) {
+	test(`gives an element of a template the code of a fresh project after ${name}`, () => {
+		const transform = () => {
+			const mapper = createContentMapper({ name: 'test' });
+			mapper.openProject({
+				projectHandle: 'project',
+				configFileName: path.join(repositoryRoot, 'test-workspace/tsc/tsconfig.json'),
+				compilerOptions: {},
+			});
+			return (template: string) =>
+				mapper.transform({
+					projectHandle: 'project',
+					fileName: '/element.vue',
+					content:
+						`<script setup lang="ts">\nimport Foo from './foo.vue';\nlet b = [1];\n</script>\n<template>${template}</template>\n`,
+				});
+		};
+		const kept = transform();
+		kept(before);
+		assert.deepStrictEqual(kept(after), transform()(after));
+	});
+}
+
 test('the content mapper keeps the state of the 16 files that it transformed last, of all projects', () => {
 	const mapper = createContentMapper({ name: 'test' });
 	const transform = (i: number, text: string) =>
