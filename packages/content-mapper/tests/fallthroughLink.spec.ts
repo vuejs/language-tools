@@ -42,6 +42,8 @@ const anyRootsBelow = [
 ];
 /** Components whose only root is the component itself: the link is written, and names nothing. */
 const selfRoots = [
+	'#6548/named.vue',
+	'#6548/tree.vue',
 	'defineOptions/child.vue',
 	'fallthroughAttributes_cycles/only-self.vue',
 ];

@@ -1,20 +1,45 @@
 <script setup lang="ts">
-import One from './One.vue';
-import Two from './Two.vue';
+import Generic from './generic.vue';
+import Names from './names.vue';
+import NoEvents from './no-events.vue';
+import One from './one.vue';
+import Text from './text.vue';
+import Two from './two.vue';
 
-const { inline } = defineProps<{ inline: boolean }>();
-const handle = (count: number) => count;
-const wrong = (count: string) => count;
-const either = (value: string | number) => value;
+const props = defineProps<{ inline: boolean; kind: 'one' | 'two' | 'none' }>();
+
+function handle(count: number) {
+	return count;
+}
+function either(value: number | string) {
+	return value;
+}
+function wrong(count: string) {
+	return count;
+}
 </script>
 
 <template>
-	<component :is="inline ? One : Two" @overflow-change="handle" />
-	<component :is="inline ? One : Two" @overflowChange="handle" />
-	<component :is="inline ? One : Two" @overflow-change="count => handle(count)" />
-	<component :is="inline ? One : Two" @change="either" />
-	<!-- @vue-expect-error [the event has a number] -->
-	<component :is="inline ? One : Two" @overflow-change="wrong" />
-	<!-- @vue-expect-error [neither has the event] -->
-	<component :is="inline ? One : Two" @not-there="handle" />
+	<component :is="props.inline ? One : Two" @overflow-change="handle" />
+	<component :is="props.inline ? Two : One" @overflowChange="handle" />
+	<component :is="props.inline ? One : Two" @overflow-change="count => count.toFixed()" />
+	<component :is="props.inline ? One : Two" @item-select="name => name.trim()" />
+	<component :is="props.inline ? One : NoEvents" @overflow-change="handle" />
+	<component :is="props.inline ? NoEvents : Two" @overflow-change="count => count.toFixed()" />
+	<component :is="props.inline ? One : Generic" @overflow-change="handle" />
+	<component :is="props.inline ? Names : Two" @overflow-change="handle" />
+	<component :is="props.inline ? One : 'div'" @overflow-change="handle" />
+	<component :is="{ one: One, two: Two, none: NoEvents }[props.kind]" @overflow-change="handle" />
+	<component v-for="(part, index) in [One, Two]" :is="part" :key="index" @overflow-change="handle($event)" />
+	<component :is="props.inline ? One : Text" @overflow-change="either" />
+	<!-- @vue-expect-error -->
+	<component :is="props.inline ? One : Two" @overflow-change="wrong" />
+	<!-- @vue-expect-error -->
+	<component :is="props.inline ? One : NoEvents" @overflow-change="wrong" />
+	<!-- @vue-expect-error -->
+	<component :is="props.inline ? One : Two" @not-there="handle" />
+	<!-- @vue-expect-error -->
+	<component :is="props.inline ? One : NoEvents" @not-there="handle" />
+	<!-- @vue-expect-error -->
+	<component :is="props.inline ? One : Text" @overflow-change="handle" />
 </template>

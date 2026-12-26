@@ -4,7 +4,12 @@ import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mapp
 import { hyphenateAttr } from '../../names.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import { forEachPropStyleScopedClassReference } from '../../style/scopedClassReferences.js';
-import { getDynamicArgKey, getModelPropName, normalizeAttributeValue } from '../../template/elements.js';
+import {
+	getDynamicArgKey,
+	getModelPropName,
+	hasDataAttributes,
+	normalizeAttributeValue,
+} from '../../template/elements.js';
 import type { IRTemplate, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
@@ -40,6 +45,7 @@ export function* generateElementProps(
 	writtenNames?: (string | undefined)[],
 ): Generator<TsCode> {
 	const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
+	const isInferredSlot = node.tagType === CompilerDOM.ElementTypes.SLOT && attrsType === undefined;
 
 	for (const prop of props) {
 		if (
@@ -158,7 +164,7 @@ export function* generateElementProps(
 
 			if (
 				propName === undefined
-				|| (!isComponent && options.vueCompilerOptions.isDataAttribute(propName))
+				|| (hasDataAttributes(node) && options.vueCompilerOptions.isDataAttribute(propName))
 			) {
 				if (prop.exp && prop.exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
 					failedPropExps?.push(generatePropExp(options, ctx, prop, prop.exp));
@@ -195,13 +201,14 @@ export function* generateElementProps(
 			);
 			writtenNames?.push(prop.arg && !staticArg ? undefined : propName);
 			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
-				// a name of `dataAttributes` that only the type of the argument knows is kept out as a written one is
+				// a name of `dataAttributes` that only the type of the argument knows is kept out as a written one is, except
+				// where the props of a slot are inferred from what its outlet passes
 				yield* generateDynamicObjectProperty(
 					options,
 					ctx,
 					prop.arg,
 					false,
-					!isDom && options.vueCompilerOptions.dataAttributes.length
+					!isDom && !isInferredSlot && options.vueCompilerOptions.dataAttributes.length
 						? asType(getDataAttributesType(options), options.scriptLang)
 						: undefined,
 				);
@@ -259,7 +266,7 @@ export function* generateElementProps(
 			}
 		}
 		else if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
-			if (!isComponent && options.vueCompilerOptions.isDataAttribute(prop.name)) {
+			if (hasDataAttributes(node) && options.vueCompilerOptions.isDataAttribute(prop.name)) {
 				continue;
 			}
 
@@ -357,7 +364,7 @@ export function* generateElementProps(
 	function shouldSpreadProp(name: string) {
 		// Spreading fallthrough attributes still checks their values against declared props.
 		return name === 'style' || name === 'class'
-			|| (isComponent && options.vueCompilerOptions.isDataAttribute(name))
+			|| (!hasDataAttributes(node) && options.vueCompilerOptions.isDataAttribute(name))
 			// Vue takes the `key` of a `<slot>` for the fragment that it renders.
 			|| (node.tagType === CompilerDOM.ElementTypes.SLOT && name === 'key');
 	}

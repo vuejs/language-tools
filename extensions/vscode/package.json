@@ -284,6 +284,13 @@
 				]
 			},
 			{
+				"scopeName": "vue.sfc.style.at-rule-fix",
+				"path": "./syntaxes/vue-sfc-style-at-rule-fix.json",
+				"injectTo": [
+					"text.html.vue"
+				]
+			},
+			{
 				"scopeName": "vue.sfc.style.variable.injection",
 				"path": "./syntaxes/vue-sfc-style-variable-injection.json",
 				"injectTo": [
@@ -560,7 +567,7 @@
 		"@types/vscode": "1.88.0",
 		"@volar/vscode": "workspace:*",
 		"@vue/language-server": "workspace:*",
-		"monogram": "github:johnsoncodehk/monogram#b3b73a6fb9ac79c9ce86348db3422a660333594b",
+		"monogram": "github:johnsoncodehk/monogram#d1ad4e9edaa6bb02168db501048cfb5a9f8db5c8",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"vscode-ext-gen": "latest",

@@ -17,7 +17,7 @@
 					"name": "entity.name.tag.html.vue entity.name.type.class.vue support.class.component.vue"
 				}
 			},
-			"end": "(/?)(>)",
+			"end": "(/?)(>)|^(?=\\s*<(?:/?[a-zA-Z]|!))",
 			"endCaptures": {
 				"1": {
 					"name": "punctuation.definition.tag.end.html.vue"

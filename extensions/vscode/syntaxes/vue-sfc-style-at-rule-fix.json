@@ -1,0 +1,34 @@
+{
+	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+	"fileTypes": [],
+	"injectionSelector": "L:text.html.vue source.css -source.css.scss -source.css.less -comment -string",
+	"patterns": [
+		{
+			"begin": "(?i)(@)(?:apply(?![\\w-])|(?!(?:charset|import|namespace|layer|supports|font-face|viewport|font-feature-values)(?![\\w-]))[\\w-]+(?=[^{}]*;))",
+			"beginCaptures": {
+				"0": {
+					"name": "keyword.control.at-rule.css"
+				},
+				"1": {
+					"name": "punctuation.definition.keyword.css"
+				}
+			},
+			"end": "(;)|(?=}|</)",
+			"endCaptures": {
+				"1": {
+					"name": "punctuation.terminator.rule.css"
+				}
+			},
+			"name": "meta.at-rule.header.css",
+			"patterns": [
+				{
+					"include": "source.css#comment-block"
+				},
+				{
+					"include": "source.css#string"
+				}
+			]
+		}
+	],
+	"scopeName": "vue.sfc.style.at-rule-fix"
+}

@@ -11,6 +11,9 @@
 # A pull request is closed here only when its change is not taken. One whose
 # change is taken has to end as merged: merge the pull request, or where it has
 # conflicts or needs commits on top, merge its head into the branch and push.
+#
+# An issue is not closed as completed while someone else has an open pull
+# request that mentions it.
 
 name: reply
 
@@ -69,6 +72,13 @@ jobs:
           if [[ "$CLOSE" == true && "$is_pull_request" == true && "$REASON" == completed ]]; then
             echo "::error::#$NUMBER is a pull request, and nothing was posted. If its change is taken, merge it instead, or merge its head into the branch and push: GitHub shows it as merged then (where its commits are in already under other hashes, with git merge -s ours --no-ff <head>). If its change is not taken, give the reason 'not planned' or 'duplicate'."
             exit 1
+          fi
+          if [[ "$CLOSE" == true && "$is_pull_request" == false && "$REASON" == completed ]]; then
+            pull_requests="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$NUMBER/timeline" --jq '.[] | select(.event == "cross-referenced") | .source.issue | select(.pull_request and .state == "open" and .repository.full_name == env.GITHUB_REPOSITORY and .user.login != env.ACTOR) | "#\(.number) by \(.user.login)"' | sort -u)"
+            if [[ -n "$pull_requests" ]]; then
+              echo "::error::#$NUMBER has an open pull request, and nothing was posted: ${pull_requests//$'\n'/, }. Review it first: merge it, or close it with the reason."
+              exit 1
+            fi
           fi
           footer="<sub>Posted for [$ACTOR]($GITHUB_SERVER_URL/$ACTOR) by [this workflow run]($RUN_URL).</sub>"
           # a pull request is an issue for both calls

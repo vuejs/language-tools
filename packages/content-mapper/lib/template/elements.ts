@@ -135,3 +135,11 @@ function getNativeModelPropName(node: CompilerDOM.ElementNode): string | undefin
 function isNativeTag(tag: string) {
 	return isHTMLTag(tag) || isSVGTag(tag) || isMathMLTag(tag);
 }
+
+/**
+ * Whether the names of `dataAttributes` are attributes of `node`, which its type is not asked for. A component takes
+ * them as props, which it may declare, and a slot outlet has no attributes: it passes all it is given to the slot.
+ */
+export function hasDataAttributes(node: CompilerDOM.ElementNode) {
+	return node.tagType !== CompilerDOM.ElementTypes.COMPONENT && node.tagType !== CompilerDOM.ElementTypes.SLOT;
+}

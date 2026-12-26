@@ -344,9 +344,11 @@ export function* generateComponent(
 	}${writtenNamesArgs.map(arg => `, ${arg}`).join(``)})${endOfLine}`;
 
 	yield* generateExportDeclareEqual(options.template, vnodeVar, node.loc.start.offset, node.loc.end.offset);
+	if (ctx.generic) {
+		yield `${names.withTypeArguments}(`;
+	}
 	// a generic call as the argument would infer its type parameters there, not in this call
 	yield `${names.withAttrs}(${componentVar}, ${functionalVar})`;
-
 	if (ctx.generic) {
 		const { content, offset } = ctx.generic;
 		const boundary = yield* Boundary.start(
@@ -359,6 +361,7 @@ export function* generateComponent(
 		yield mapped(content, options.template, offset, { features: scriptFeatures });
 		yield `>`;
 		yield boundary.end();
+		yield `${writtenNamesArgs.map(arg => `, ${arg}`).join(``)})`;
 	}
 
 	yield `(`;
