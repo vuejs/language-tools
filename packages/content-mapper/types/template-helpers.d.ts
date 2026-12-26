@@ -297,7 +297,10 @@ declare global {
 			Comp,
 			Emits,
 			TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
-			NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
+			// without the index signature of a component that declares no events, which takes any name
+			NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E
+				? { [K in keyof E as string extends K ? never : number extends K ? never : K]: E[K] }
+				: never,
 		> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
 		// The `emits` option of the events `T` that `defineEmits` declares by properties, `{ save: [id: number] }`: what Vue
 		// makes of `__typeEmits`, but mapped from the keys of `T`, so that the events keep their declarations. No option
@@ -496,8 +499,8 @@ type __VLS_OverloadUnionInner<T, U = unknown, Last = unknown> = U & T extends (.
 		| ((...args: A) => R)
 	: never;
 type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-// The overloads of each member of a union: the union itself, as the `$emit` of `<component :is="a ? One : Two">`, has
-// none, and what TypeScript infers from it are the parameters of all members at once.
+// Each function of a union, such as the `emit` of `<component :is="a ? A : B">`, has its overloads taken on its own:
+// together, one comes again before the others are seen.
 type __VLS_OverloadUnion<T> = T extends (...args: any) => any ? Exclude<
 		__VLS_OverloadUnionInner<(() => never) & T>,
 		T extends () => never ? never : () => never
