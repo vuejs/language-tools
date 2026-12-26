@@ -2,7 +2,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
-import { endOfLine, isTsLang, newLine } from '../writers/index.js';
+import { asType, endOfLine, isTsLang, newLine } from '../writers/index.js';
 import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
 import { generateInterpolation } from './interpolation.js';
@@ -116,6 +116,15 @@ function* generateSlotParameters(
 	const { types } = parameters;
 	const { content: code, loc: { start: { offset: start } } } = exp;
 
+	// Types for all the parameters say what they are. The slot is only checked against them: read from it, the type of a
+	// parameter would depend on the slot, whose type may depend on the parameter where a component renders itself.
+	const declarationVar = types.length && types.every(type => type) ? ctx.getInternalVariable() : undefined;
+	if (declarationVar) {
+		yield `const ${declarationVar} = `;
+		yield* generateDeclaration();
+		yield endOfLine;
+	}
+
 	yield `const [`;
 	yield* generateInterpolation(
 		options,
@@ -128,9 +137,12 @@ function* generateSlotParameters(
 		undefined,
 		types.filter(type => type !== undefined),
 	);
-	yield `] = ${names.vSlot}(${names.nonNull}(${slotVar})`;
-
-	if (types.some(t => t)) {
+	yield `] = `;
+	if (declarationVar) {
+		yield `${asType(`Parameters<typeof ${declarationVar}>`, options.scriptLang)}${endOfLine}`;
+	}
+	yield `${names.vSlot}(${names.nonNull}(${slotVar})`;
+	if (types.some(type => type)) {
 		yield `, `;
 		const boundary = yield* Boundary.start(
 			options.template,
@@ -138,6 +150,18 @@ function* generateSlotParameters(
 			exp.loc.end.offset,
 			{ features: 0 },
 		);
+		if (declarationVar) {
+			yield declarationVar;
+		}
+		else {
+			yield* generateDeclaration();
+		}
+		yield boundary.end();
+	}
+	yield `)${endOfLine}`;
+
+	/** A function with the types that the parameters are written with. */
+	function* generateDeclaration(): Generator<TsCode> {
 		yield `(`;
 		for (const type of types) {
 			yield `_`;
@@ -157,7 +181,5 @@ function* generateSlotParameters(
 			yield `, `;
 		}
 		yield isTsLang(options.scriptLang) ? `) => [] as any` : `) => /** @type {any} */ ([])`;
-		yield boundary.end();
 	}
-	yield `)${endOfLine}`;
 }

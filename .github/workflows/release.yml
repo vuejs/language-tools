@@ -24,6 +24,7 @@
 #
 # Only `latest` releases go to the VS Code Marketplace and Open VSX, built from
 # the pushed release tag: the marketplaces have no semver prerelease versions.
+# They also get a GitHub release, with their section of CHANGELOG.md.
 # After an `alpha` release, github-actions[bot] comments the version on the open
 # pull request whose head is the released branch, if there is one.
 # auto-alpha.yml on master dispatches `prerelease` / `alpha` releases of
@@ -231,6 +232,35 @@ jobs:
           for pr in $prs; do
             gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -f body="$body" --jq '.html_url'
           done
+
+  github-release:
+    needs: release
+    if: (inputs.dist-tag || 'latest') == 'latest' && needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: v${{ needs.release.outputs.version }}
+          persist-credentials: false
+
+      - name: Create the GitHub release from the changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "::notice::v$VERSION already has a GitHub release"
+            exit 0
+          fi
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v heading="## $VERSION " 'index($0, "## ") == 1 { found = index($0, heading) == 1; next } found' CHANGELOG.md > "$notes"
+          if ! grep -q . "$notes"; then
+            echo "::error::CHANGELOG.md has no section '## $VERSION'"
+            exit 1
+          fi
+          gh release create "v$VERSION" --verify-tag --latest --title "v$VERSION" --notes-file "$notes"
 
   publish-vscode-marketplace:
     needs: release
