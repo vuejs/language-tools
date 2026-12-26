@@ -173,6 +173,7 @@ export = defineExtension(() => {
 
 function launch(serverPath: string, tsdk: string) {
 	const args = ['--tsdk=' + tsdk];
+	const configurationMiddleware = createConfigurationMiddleware(vscode);
 	const client = new lsp.LanguageClient(
 		'vue',
 		'Vue',
@@ -193,7 +194,15 @@ function launch(serverPath: string, tsdk: string) {
 		{
 			middleware: {
 				...middleware,
-				workspace: createConfigurationMiddleware(vscode),
+				workspace: {
+					// `middleware` adds the custom data of extensions to the settings `html.customData` and `css.customData`
+					configuration: (params, token, next) =>
+						middleware.workspace!.configuration!(
+							params,
+							token,
+							(params, token) => configurationMiddleware.configuration(params, token, next),
+						),
+				},
 				async resolveCodeAction(item, token, next) {
 					if (item.kind?.value === 'refactor.move.newFile.dumb' && config.codeActions.askNewComponentName) {
 						const inputName = await vscode.window.showInputBox({ value: (item as any).data.original.data.newName });
