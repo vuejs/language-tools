@@ -20,6 +20,7 @@ import {
 	getDynamicArgKey,
 	getModelPropName,
 	getTemplateRef,
+	hasDataAttributes,
 	normalizeAttributeValue,
 } from './elements.js';
 import { getWrittenTagOffsets } from './elementTag.js';
@@ -1295,7 +1296,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				else {
 					propName = getModelPropName(node, vueCompilerOptions);
 				}
-				if (propName === undefined || (!isComponent && vueCompilerOptions.isDataAttribute(propName))) {
+				if (propName === undefined || (hasDataAttributes(node) && vueCompilerOptions.isDataAttribute(propName))) {
 					const exp = prop.exp;
 					if (exp && exp.constType !== CompilerDOM.ConstantTypes.CAN_STRINGIFY) {
 						failedExpressions.push(() => visitPropExp(template, prop, exp));
