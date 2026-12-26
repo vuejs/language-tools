@@ -119,6 +119,16 @@ declare global {
 				component: unknown,
 				f: (props: P, ...args: A) => R,
 			): (props: P & Record<string, unknown>, ...args: A) => R;
+			// A component with the type arguments that the call site writes (`@vue-generic`). TypeScript infers no type
+			// parameter beside written ones, so a generic component that falls through does not get the names the call site
+			// writes from its last arguments: they are looked up here, in what its setup gives for the type arguments.
+			withTypeArguments<C, W extends string = never, F = {}>(
+				component: C,
+				written?: W,
+				forms?: F,
+			): C extends (props: infer P, ...args: any) => infer R
+				? R extends { __VLS_ftLevel: infer S } ? __VLS_WithExtra<P, R, __VLS_FtExtraIn<S, W, F>> : C
+				: C;
 			// A generic component that falls through (it names its setup function, `__VLS_ftSetup`) takes the names the call
 			// site writes, and their other forms, as its last arguments: it looks them up in its own signature, where its type parameters are.
 			functionalComponentArgsRest<T extends (...args: any) => any, W extends string = never, F = {}>(
@@ -704,6 +714,11 @@ type __VLS_OneSignature<F> = (
 ) => F extends (...args: any) => infer R ? R : never;
 type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
 type __VLS_DeclaresAttrs = { readonly __fallthroughAttributes?: true };
+// As the signature of a generic component that falls through has them (`generateGenericComponentTypes`).
+type __VLS_WithExtra<P, R, X> = (
+	props: P & (X extends unknown ? NoInfer<X> : never),
+	...args: any
+) => R & { __ctx?: { props?: X } };
 // Whether `F` has call signatures of different parameters; inferring from two signatures pairs them with its last two.
 type __VLS_IsOverloaded<F> = F extends { (...args: infer A1): any; (...args: infer A2): any }
 	? [A1, A2] extends [A2, A1] ? false : true
