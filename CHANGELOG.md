@@ -1,5 +1,70 @@
 # Changelog
 
+## 3.4.5 (2026-12-26)
+
+This version moves from Volar.js 2.4 to 2.5 (#6537). With the VS Code extension or `vue-tsc` alone, there is nothing to change. Some tools that build on our packages need an update:
+
+- **prettier-plugin-organize-imports** does not organize the imports of `.vue` files with this version, and gives no message. The fix is in [simonhaenisch/prettier-plugin-organize-imports#165](https://github.com/simonhaenisch/prettier-plugin-organize-imports/pull/165). Until it is released, stay on `vue-tsc` 3.4.4 if you use the plugin for `.vue` files.
+- **npm** can refuse to install `vue-tsc` next to rolldown-plugin-dts, vue-sfc-transformer or `@voidzero-dev/vite-plus-core` (`ERESOLVE`), because they ask for `@volar/typescript` 2.4. They work with 2.5: use `npm install --legacy-peer-deps`, or stay on 3.4.4, until they allow it ([rolldown-plugin-dts#429](https://github.com/sxzz/rolldown-plugin-dts/pull/429), [vue-sfc-transformer#396](https://github.com/nuxt-contrib/vue-sfc-transformer/pull/396)).
+- **Online editors and servers with `@vue/language-service`** have to update `@volar/language-service`, `@volar/monaco` or `@volar/language-server` to 2.5 together with it.
+- **Your own Vue language plugin**: `getLanguageId` does not get the real file name any more, use `isValidFile` for that. Add `requiredCompilerOptions` (it can be empty) to let projects share the code of their common files.
+
+The details and the code to change are in #6537.
+
+### component-meta
+
+- **fix:** find the name of a component in `<script setup>` (#6525) ([7c8b72a](https://github.com/vuejs/language-tools/commit/7c8b72a294b668f82ec1da319faa7de521122d97))
+- **fix:** show the function as the default of a prop of `type: Function`, and the schema of an event with a union of tuples ([742eac8](https://github.com/vuejs/language-tools/commit/742eac8bdf50c5f86c2f5f5c074ec1c681b66c51))
+
+### language-core
+
+- **fix:** a generic component with a required slot can be passed to `h()`, `components` or a route ([74a60de](https://github.com/vuejs/language-tools/commit/74a60de1bb6ffee2960f4cbe1cfb1e3cd1a58a15))
+- **fix:** read `v-for` and an inline `style` with character references such as `&quot;` as Vue does ([e09e11f](https://github.com/vuejs/language-tools/commit/e09e11f4f65e02f66fc0de4dea77569da3f6b560), [d478e22](https://github.com/vuejs/language-tools/commit/d478e2296485624209f01ca1ec2bc8c12257528b), [ae7d4f9](https://github.com/vuejs/language-tools/commit/ae7d4f9649e40ccb62c069a43a4867f9f3997db2))
+- **fix:** give the update event of `defineModel` the type that the component writes (#6526) ([f24b9a7](https://github.com/vuejs/language-tools/commit/f24b9a749742c045e5a403dcfa73b61624acad10))
+- **fix:** accept `undefined` from the update event of a `defineModel` with a function type ([3837de7](https://github.com/vuejs/language-tools/commit/3837de79cffd97a2e3edc6ff167dcead6585325b))
+- **fix:** infer the prop type of a destructured `defineModel` with runtime options (#6536) ([3851aaf](https://github.com/vuejs/language-tools/commit/3851aafebfe24472158c5fe1d7a3fb6326ba9321))
+- **fix:** accept a `key` on a `<slot>` with `defineSlots` (#6535) ([bc65bc8](https://github.com/vuejs/language-tools/commit/bc65bc8ccef62fcdacde2942445a43c32d5df985))
+- **fix:** know `$event` in the handler of an event with a dynamic name ([8342d39](https://github.com/vuejs/language-tools/commit/8342d395428ccff815675246cb965614ff271164))
+- **fix:** give the template refs of a page without `lang="ts"` their element type with TypeScript 7, instead of `any` ([a50fc23](https://github.com/vuejs/language-tools/commit/a50fc23ee1f6181416f6d675b5b315d14b089c93))
+- **fix:** take the name of a component from `defineOptions` before that of `<script>` ([bdb3d18](https://github.com/vuejs/language-tools/commit/bdb3d18ec67120570b7b497675bb7ff98efa7042))
+- **fix:** take class names from the selectors of a style only, so that `url(./x.png)` gives no class `png` ([fce1050](https://github.com/vuejs/language-tools/commit/fce10503850d83159f100d669cf8ed7b0a2a4921))
+- **fix:** in a VitePress page, do not read code that is only shown, such as a `~~~` block, as part of the page ([4cc9695](https://github.com/vuejs/language-tools/commit/4cc96958b12c0e0c2f49c88c91ecb02ce3dfed41))
+- **fix:** find the types of the template in a document that is not on disk ([5a83d55](https://github.com/vuejs/language-tools/commit/5a83d553e193a743a704f9076a2a6e9f4837149a))
+- **fix:** give the same code after an edit as after opening the file again: a quote typed in an attribute, the end tag of a block, the `lang` of `<template>`, the order of the bindings ([a2f1bf5](https://github.com/vuejs/language-tools/commit/a2f1bf50c6ccdc12b029995deffeec1f55f9d1c4), [a91aa73](https://github.com/vuejs/language-tools/commit/a91aa7342c5d179b1fbe93bdbffabee426939bf0), [ae02266](https://github.com/vuejs/language-tools/commit/ae022666ee190e570aecf4ec9d82348b393e0675), [44c8a7b](https://github.com/vuejs/language-tools/commit/44c8a7bc7662cbffaa5fd1a57f4ec697407c6e55))
+- **fix:** do not share the code of a file between projects whose Vue plugins or plugin options differ, or after its language changed ([30002d8](https://github.com/vuejs/language-tools/commit/30002d8a744f575414b307fefb695a7764a1c9a9), [c9fd217](https://github.com/vuejs/language-tools/commit/c9fd2176393e7cbe284e4fba92713dc5dbfdbabd))
+- **perf:** generate the code of a template once instead of twice for most files and edits ([2e1a6bb](https://github.com/vuejs/language-tools/commit/2e1a6bba87027c8c5cd7978421ec04c4c90539f0), [8d70da3](https://github.com/vuejs/language-tools/commit/8d70da3c6dc29dd63747a9dfb88900cb5765686d))
+
+### language-server
+
+- **fix:** an exception in one request no longer ends the server ([deb0f00](https://github.com/vuejs/language-tools/commit/deb0f001abf0d6b019b3f6376aef4f9aca1049da))
+
+### language-service
+
+- **fix:** "Format Document" no longer changes what the code means: it keeps strings, comments and line breaks in `{{ }}`, character references, `:[a+b]`, attribute values without quotes, and `{{ { a: () => 1 } }}` ([0e7db22](https://github.com/vuejs/language-tools/commit/0e7db2293b0d4479332940f0b0458fc4035afdce), [8bb7ffb](https://github.com/vuejs/language-tools/commit/8bb7ffbfa9a2420640a90ec70628ddfdc76cd395), [6a2bcf9](https://github.com/vuejs/language-tools/commit/6a2bcf949c65e39d490b19fb1d08b5f98960c4af), [8823f68](https://github.com/vuejs/language-tools/commit/8823f68875792f4cc1428123a5e6d2c5807b45c2))
+- **fix:** "Format Document" no longer deletes text of a VitePress page or changes the indentation of its Markdown ([deb0f00](https://github.com/vuejs/language-tools/commit/deb0f001abf0d6b019b3f6376aef4f9aca1049da), [2f02d50](https://github.com/vuejs/language-tools/commit/2f02d50d28e8cd00eb1eb57fa20af2ab0d049729))
+- **fix:** "Format Document" formats the rest of a template after an unclosed `{{` (#6537) ([eb0fe7b](https://github.com/vuejs/language-tools/commit/eb0fe7b907430f038b3ce0850174ecaf118a6a84))
+
+### tsc
+
+- **perf:** `vue-tsc` needs less memory: 727 MB instead of 972 MB for a project with 300 components (#6524) ([59d40e9](https://github.com/vuejs/language-tools/commit/59d40e9e866504e2266808092b7d5372d13b4cae))
+
+### typescript-plugin
+
+- **perf:** the TS server needs less memory, as it keeps the generated code of a component only while its file is open: 750 MB instead of 1 GB in a project with 300 components (#6537) ([eb0fe7b](https://github.com/vuejs/language-tools/commit/eb0fe7b907430f038b3ce0850174ecaf118a6a84))
+- **fix:** offer the variables of `<script setup>`, of a `v-for` and the globals where an expression of the template starts, as in `{{ | }}` or `count + |` ([1d1a858](https://github.com/vuejs/language-tools/commit/1d1a8586ca3aa36a6acaa07f5e0e13455dab8e10))
+- **fix:** name the auto import of a component after its file with TypeScript 7.1 ([db3e632](https://github.com/vuejs/language-tools/commit/db3e632871a84e934ed303ed9aa684332482f9d2))
+
+### vscode
+
+- **fix:** highlight statements such as `if` and `const` in an event handler, and custom blocks with a `lang`; a one-line `@apply` no longer breaks the colors of the blocks below (#6540) ([fd3028a](https://github.com/vuejs/language-tools/commit/fd3028a7d64a77ff2266037112d99ff26ba0ceed))
+- **fix:** complete the HTML and CSS custom data that other extensions contribute (volarjs/services#88) ([8714520](https://github.com/vuejs/language-tools/commit/87145201c26c55ef16687db70c80c563639984d5))
+- **fix:** keep the form of the imports in a file that imports a `.vue` file, so that a quick fix adds `./utils` and not `./utils.js` ([ed2f5fd](https://github.com/vuejs/language-tools/commit/ed2f5fd0aa0370c2e633adc2b0b3900fedcad46a))
+- **fix:** a syntax error inside of `<pre>` no longer changes how the blanks of every later template are read (Vue compiler 3.5.48) ([a0a2c71](https://github.com/vuejs/language-tools/commit/a0a2c71192cc360e3527f3b80b9c40c81aa8f221))
+- **fix:** do not mark `"target": 3.4` of `vueCompilerOptions` as wrong ([5ea18d4](https://github.com/vuejs/language-tools/commit/5ea18d4a73ec44a55a682c5eebdefe2e7fb0628f))
+- **fix:** translate the description of `vue.syntaxHighlightingOnly` ([7a1edb4](https://github.com/vuejs/language-tools/commit/7a1edb41bb1cedccaf0fdc89abcf4f6dfe1e55d7))
+
+Contributors: @johnsoncodehk, @dielenol, @ethanstoner
+
 ## 3.4.4 (2026-12-20)
 
 ### component-meta
