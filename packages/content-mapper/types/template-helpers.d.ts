@@ -476,8 +476,8 @@ type __VLS_NotWeak<P> = [keyof P] extends [never] ? P : P & { [key: symbol]: unk
 type __VLS_IsFunction<T, K> = K extends keyof T ? unknown extends T[K] ? false
 	: true
 	: false;
-type __VLS_HandlerParameters<F> = F extends unknown
-	? __VLS_OverloadUnion<F> extends infer S ? S extends (...args: infer P) => any ? [P] : never : never
+type __VLS_HandlerParameters<F> = __VLS_OverloadUnion<F> extends infer S
+	? S extends (...args: infer P) => any ? [P] : never
 	: never;
 type __VLS_HandlerArgs<W> = [W] extends [never] ? any[]
 	: [W] extends [__VLS_UnionToIntersection<W>] ? W extends [infer P] ? P extends [] ? [undefined?] : P : never
@@ -496,10 +496,13 @@ type __VLS_OverloadUnionInner<T, U = unknown, Last = unknown> = U & T extends (.
 		| ((...args: A) => R)
 	: never;
 type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-type __VLS_OverloadUnion<T> = Exclude<
-	__VLS_OverloadUnionInner<(() => never) & T>,
-	T extends () => never ? never : () => never
->;
+// The overloads of each member of a union: the union itself, as the `$emit` of `<component :is="a ? One : Two">`, has
+// none, and what TypeScript infers from it are the parameters of all members at once.
+type __VLS_OverloadUnion<T> = T extends (...args: any) => any ? Exclude<
+		__VLS_OverloadUnionInner<(() => never) & T>,
+		T extends () => never ? never : () => never
+	>
+	: never;
 type __VLS_PublicSlot<F, R> = __VLS_UnionToIntersection<
 	__VLS_OverloadUnion<F> extends infer S ? S extends (...args: infer A) => any ? (...args: A) => R : never : never
 >;
