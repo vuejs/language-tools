@@ -1,13 +1,16 @@
 // @ts-expect-error
-import beautify = require('vscode-html-languageservice/lib/umd/beautify/beautify-html.js');
+import * as beautify from 'vscode-html-languageservice/lib/umd/beautify/beautify-html.js';
 // @ts-expect-error
-import strings = require('vscode-html-languageservice/lib/umd/utils/strings.js');
+import * as strings from 'vscode-html-languageservice/lib/umd/utils/strings.js';
 
 /*
  * original file: https://github.com/microsoft/vscode-html-languageservice/blob/main/src/services/htmlFormatter.ts
  * commit: b03e81d137118fff3e7357cab7ab33ab8613f3d3 (2026-09-10)
- * purpose: override to add void_elements option
+ * purpose: override to add void_elements option, and to tell from the parse of the template whether a range starts
+ *   inside a tag
  * not ported: a2b18150 (css.format.* forwarding): HTMLFormatConfiguration.css is absent from the installed vscode-html-languageservice 5.x
+ * changed: `Position.create` and `Range.create` are object literals, as the main module of vscode-html-languageservice,
+ *   which is UMD, does not give them to an ES module
  */
 
 /*---------------------------------------------------------------------------------------------
@@ -15,19 +18,15 @@ import strings = require('vscode-html-languageservice/lib/umd/utils/strings.js')
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import {
-	type HTMLFormatConfiguration,
-	Position,
-	Range,
-	type TextDocument,
-	type TextEdit,
-} from 'vscode-html-languageservice';
+import type { HTMLFormatConfiguration, Range, TextDocument, TextEdit } from 'vscode-html-languageservice';
 
 export function format(
 	document: TextDocument,
 	range: Range | undefined,
 	options: HTMLFormatConfiguration,
-	voidElements?: string[],
+	voidElements: string[] | undefined,
+	// whether a range that starts at an offset cuts a tag
+	isInsideTag: (offset: number) => boolean,
 ): TextEdit[] {
 	let value = document.getText();
 	let includesEnd = true;
@@ -69,12 +68,11 @@ export function format(
 		if (extendedEnd === value.length || isEOL(value, extendedEnd)) {
 			endOffset = extendedEnd;
 		}
-		range = Range.create(document.positionAt(startOffset), document.positionAt(endOffset));
+		range = { start: document.positionAt(startOffset), end: document.positionAt(endOffset) };
 
 		// Do not modify if substring starts in inside an element
 		// Ending inside an element is fine as it doesn't cause formatting errors
-		const firstHalf = value.substring(0, startOffset);
-		if (new RegExp(/.*[<][^>]*$/).test(firstHalf)) {
+		if (isInsideTag(startOffset)) {
 			// return without modification
 			value = value.substring(startOffset, endOffset);
 			return [{
@@ -87,12 +85,12 @@ export function format(
 		value = value.substring(startOffset, endOffset);
 
 		if (startOffset !== 0) {
-			const startOfLineOffset = document.offsetAt(Position.create(range.start.line, 0));
+			const startOfLineOffset = document.offsetAt({ line: range.start.line, character: 0 });
 			initialIndentLevel = computeIndentLevel(document.getText(), startOfLineOffset, options);
 		}
 	}
 	else {
-		range = Range.create(Position.create(0, 0), document.positionAt(value.length));
+		range = { start: { line: 0, character: 0 }, end: document.positionAt(value.length) };
 	}
 	const htmlOptions = {
 		indent_size: tabSize,
@@ -135,7 +133,7 @@ export function format(
 		range.end.line > documentEnd.line
 		|| (range.end.line === documentEnd.line && range.end.character > documentEnd.character)
 	) {
-		range = Range.create(range.start, documentEnd);
+		range = { start: range.start, end: documentEnd };
 	}
 	return [{
 		range: range,

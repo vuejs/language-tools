@@ -44,6 +44,9 @@
 # job stops if a published package depends on another workspace package, such
 # as one of a git submodule, that is not on npm at its exact version released
 # from the checked out commit: pnpm rewrites `workspace:*` to that version.
+# @volar/* and volar-service-* come from the volar.js and services submodules,
+# so release them from their repositories first and point the submodules at
+# those release commits.
 
 name: release
 
@@ -106,6 +109,7 @@ jobs:
         with:
           fetch-depth: 0 # lerna reads the previous release tag
           persist-credentials: false
+          submodules: true
 
       # On a push, decide whether this is a version commit whose release is not out yet,
       # and tag it if so. `release=false` skips every step after this one.
@@ -269,6 +273,7 @@ jobs:
         with:
           ref: v${{ needs.release.outputs.version }}
           persist-credentials: false
+          submodules: true
 
       - uses: pnpm/action-setup@v6
 
@@ -277,6 +282,10 @@ jobs:
           node-version: 24
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run build:volar
+
+      - run: pnpm run build:services
 
       - name: Publish to VSCode Marketplace
         working-directory: extensions/vscode
@@ -295,6 +304,7 @@ jobs:
         with:
           ref: v${{ needs.release.outputs.version }}
           persist-credentials: false
+          submodules: true
 
       - uses: pnpm/action-setup@v6
 
@@ -303,6 +313,10 @@ jobs:
           node-version: 24
 
       - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run build:volar
+
+      - run: pnpm run build:services
 
       - name: Publish to Open VSX
         working-directory: extensions/vscode

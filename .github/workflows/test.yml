@@ -14,6 +14,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          submodules: true
 
       - uses: pnpm/action-setup@v6
 
@@ -23,35 +25,16 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+
+      # The grammar tests download the grammars of VS Code that are not on disk, and GitHub answers
+      # part of those downloads with 429, with or without a token. A run downloads only the files
+      # whose checksum in the lock file the last saved ones do not have. The hash of the lock
+      # file differs on Windows (line endings), hence the prefix.
+      - uses: actions/cache@v6
+        with:
+          path: extensions/vscode/tests/embeddedGrammars/*.tmLanguage.json
+          key: embedded-grammars-${{ hashFiles('extensions/vscode/tests/embeddedGrammars/_lock.json') }}
+          restore-keys: embedded-grammars-
+          enableCrossOsArchive: true
 
       - run: npm run test
-
-  # vue-tsc runs in the `tsc` of the TypeScript the user installs, of which the bundle has less of the API than the
-  # TypeScript of this repository (no `ts.ScriptTarget`, for one); ubuntu only, as `tsc` is the same file everywhere
-  stock-typescript:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    strategy:
-      fail-fast: false
-      matrix:
-        typescript: [typescript-5, typescript-6]
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      - run: npm run build
-
-      # time -v: the peak memory of the run
-      - run: /usr/bin/time -v node --test --test-isolation=none --import ./scripts/strip-node-modules-types.mjs packages/tsc/tests/typecheck.spec.ts
-        env:
-          VUE_TSC_TEST_TYPESCRIPT: ${{ matrix.typescript }}

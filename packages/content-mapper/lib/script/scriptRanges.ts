@@ -1,0 +1,212 @@
+import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { TextRange, TypeScript, VueCompilerOptions } from '../types.js';
+import { getNodeText, getStartEnd, isFunctionLike, isStringLiteralLike } from '../typescript/nodes.js';
+import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './scriptBindings.js';
+
+export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
+
+export function parseScriptRanges(
+	ts: TypeScript,
+	sourceFile: ts.SourceFile,
+	vueCompilerOptions: VueCompilerOptions,
+) {
+	let exportDefault:
+		| TextRange & {
+			/** The keywords `export default`. */
+			keywords: { start: number; end: number };
+			expression: TextRange<ts.Expression>;
+			isObjectLiteral: boolean;
+			options?: {
+				isObjectLiteral: boolean;
+				expression: TextRange;
+				args: TextRange<ts.ObjectLiteralExpression>;
+				components: TextRange<ts.Expression> | undefined;
+				directives: TextRange<ts.Expression> | undefined;
+				hasSpread: boolean;
+				name: TextRange<ts.StringLiteral> | undefined;
+				inheritAttrs: string | undefined;
+				/** The `expose` property, which the syntax tree shows. */
+				expose: TextRange | undefined;
+				/** Whether the options have a `props` property, or `mixins` or `extends`, which may have one. */
+				props: boolean;
+				/** Whether the options have an `emits` property: the component declares what it emits. */
+				emits: boolean;
+				/** The `slots` property, which declares the slots of the component. */
+				slots: TextRange | undefined;
+				/**
+				 * Whether an option may render slots or read attributes where the template does not show it: `render`, a
+				 * `setup` that takes the context, `mixins` or `extends`.
+				 */
+				readsBeyondTemplate: boolean;
+				/** Whether the export has another type than the expression of the options: a type assertion is on it. */
+				retyped: boolean;
+			};
+		}
+		| undefined;
+
+	sourceFile.forEachChild(child => {
+		if (ts.isExportAssignment(child)) {
+			const statement = getStartEnd(child, sourceFile);
+			exportDefault = {
+				...statement,
+				keywords: { start: statement.start, end: child.expression.pos },
+				expression: getStartEnd(child.expression, sourceFile),
+				isObjectLiteral: ts.isObjectLiteralExpression(child.expression),
+				options: parseOptionsFromExtression(ts, child.expression, sourceFile),
+			};
+			const comment = getClosestMultiLineCommentRange(ts, child, [], sourceFile);
+			if (comment) {
+				exportDefault.start = comment.start;
+			}
+		}
+	});
+
+	return {
+		bindings: parseBindings(ts, sourceFile),
+		exportDefault,
+		usesSlots: reads(ts, sourceFile, '$slots', vueCompilerOptions.composables.useSlots),
+		usesAttrs: reads(ts, sourceFile, '$attrs', vueCompilerOptions.composables.useAttrs),
+	};
+}
+
+/**
+ * Whether the code reads what the component is given under a `$` name: the slots (`$slots`, or a `useSlots()` call)
+ * or the attributes it does not declare (`$attrs`, or a `useAttrs()` call).
+ */
+function reads(ts: TypeScript, sourceFile: ts.SourceFile, dollarName: string, composables: string[]) {
+	const visit = (node: ts.Node): boolean | undefined => {
+		if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.name) && node.name.text === dollarName) {
+			return true;
+		}
+		if (
+			ts.isElementAccessExpression(node)
+			&& isStringLiteralLike(ts, node.argumentExpression)
+			&& node.argumentExpression.text === dollarName
+		) {
+			return true;
+		}
+		if (ts.isCallExpression(node) && composables.includes(getNodeText(node.expression, sourceFile))) {
+			return true;
+		}
+		return node.forEachChild(visit);
+	};
+	return !!sourceFile.forEachChild(visit);
+}
+
+export function parseOptionsFromExtression(
+	ts: TypeScript,
+	exp: ts.Node,
+	sourceFile: ts.SourceFile,
+) {
+	let obj: ts.ObjectLiteralExpression | undefined;
+
+	// #1882
+	const wrapped = exp;
+	exp = getUnwrappedExpression(ts, exp);
+	let retyped = false;
+	for (let node = wrapped; node !== exp; node = (node as ts.ParenthesizedExpression).expression) {
+		// a cast of JSDoc is an assertion in the parentheses that it is on
+		retyped ||= !ts.isSatisfiesExpression(node) && !ts.isParenthesizedExpression(node);
+	}
+
+	if (ts.isObjectLiteralExpression(exp)) {
+		obj = exp;
+	}
+	else if (ts.isCallExpression(exp) && exp.arguments.length) {
+		const arg0 = exp.arguments[0]!;
+		if (ts.isObjectLiteralExpression(arg0)) {
+			obj = arg0;
+		}
+	}
+
+	if (obj) {
+		let componentsOptionNode: ts.Expression | undefined;
+		let directivesOptionNode: ts.Expression | undefined;
+		let nameOptionNode: ts.StringLiteral | undefined;
+		let inheritAttrsOption: string | undefined;
+		let exposeProperty: ts.Node | undefined;
+		let slotsProperty: ts.Node | undefined;
+		let readsBeyondTemplate = false;
+		let props = false;
+		let emits = false;
+		obj.forEachChild(node => {
+			const name = ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
+					|| ts.isMethodDeclaration(node)
+				? ts.isIdentifier(node.name) || isStringLiteralLike(ts, node.name) ? node.name.text : undefined
+				: undefined;
+			props ||= name === 'props' || name === 'mixins' || name === 'extends';
+			if (name === 'slots') {
+				slotsProperty = node;
+			}
+			else if (name === 'emits') {
+				emits = true;
+			}
+			else if (name === 'render' || name === 'mixins' || name === 'extends') {
+				readsBeyondTemplate = true;
+			}
+			else if (name === 'setup') {
+				const setup = ts.isPropertyAssignment(node) ? node.initializer : node;
+				readsBeyondTemplate ||= !isFunctionLike(ts, setup) || setup.parameters.length > 1
+					|| setup.parameters.some(param => !!param.dotDotDotToken);
+			}
+			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
+				const name = _getNodeText(node.name);
+				if (name === 'components') {
+					componentsOptionNode = node.initializer;
+				}
+				else if (name === 'directives') {
+					directivesOptionNode = node.initializer;
+				}
+				else if (name === 'name' && ts.isStringLiteral(node.initializer)) {
+					nameOptionNode = node.initializer;
+				}
+				else if (name === 'inheritAttrs') {
+					inheritAttrsOption = _getNodeText(node.initializer);
+				}
+				else if (name === 'expose') {
+					exposeProperty = node;
+				}
+			}
+			else if (ts.isShorthandPropertyAssignment(node) && ts.isIdentifier(node.name)) {
+				const name = _getNodeText(node.name);
+				if (name === 'components') {
+					componentsOptionNode = node.name;
+				}
+				else if (name === 'directives') {
+					directivesOptionNode = node.name;
+				}
+				else if (name === 'expose') {
+					exposeProperty = node;
+				}
+			}
+		});
+		return {
+			isObjectLiteral: ts.isObjectLiteralExpression(exp),
+			expression: _getStartEnd(exp),
+			args: _getStartEnd(obj),
+			argsNode: obj,
+			components: componentsOptionNode ? _getStartEnd(componentsOptionNode) : undefined,
+			componentsNode: componentsOptionNode,
+			directives: directivesOptionNode ? _getStartEnd(directivesOptionNode) : undefined,
+			// a spread may register options that the syntax tree does not show
+			hasSpread: obj.properties.some(property => ts.isSpreadAssignment(property)),
+			name: nameOptionNode ? _getStartEnd(nameOptionNode) : undefined,
+			nameNode: nameOptionNode,
+			inheritAttrs: inheritAttrsOption,
+			expose: exposeProperty ? _getStartEnd(exposeProperty) : undefined,
+			slots: slotsProperty ? _getStartEnd(slotsProperty) : undefined,
+			readsBeyondTemplate,
+			retyped,
+			props,
+			emits,
+		};
+	}
+
+	function _getStartEnd<T extends ts.Node>(node: T): TextRange<T> {
+		return getStartEnd(node, sourceFile);
+	}
+
+	function _getNodeText(node: ts.Node) {
+		return getNodeText(node, sourceFile);
+	}
+}

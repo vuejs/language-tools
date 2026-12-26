@@ -1,7 +1,21 @@
 {
 	"name": "vue-component-meta",
-	"version": "3.4.5",
+	"version": "4.0.0-alpha.19",
 	"license": "MIT",
+	"type": "module",
+	"engines": {
+		"node": "^20.19.0 || >=22.12.0"
+	},
+	"exports": {
+		".": "./index.js",
+		"./lib/componentDeclaration": "./lib/componentDeclaration.js",
+		"./lib/componentMeta": "./lib/componentMeta.js",
+		"./lib/declaredEvents": "./lib/declaredEvents.js",
+		"./lib/jsDoc": "./lib/jsDoc.js",
+		"./lib/inferComponentTypes": "./lib/inferComponentTypes.js",
+		"./lib/types": "./lib/types.js",
+		"./package.json": "./package.json"
+	},
 	"files": [
 		"index.d.ts",
 		"index.js",
@@ -23,13 +37,12 @@
 		}
 	},
 	"dependencies": {
-		"@volar/typescript": "2.5.0-alpha.3",
-		"@vue/language-core": "workspace:*",
+		"@vue/content-mapper": "workspace:*",
 		"path-browserify": "^1.0.1"
 	},
 	"devDependencies": {
 		"@types/node": "^26.0.1",
 		"@types/path-browserify": "^1.0.3",
-		"typescript": "latest"
+		"typescript": "npm:typescript@7.1.2"
 	}
 }

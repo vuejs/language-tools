@@ -1,14 +1,8 @@
 <!-- @resolveStyleClassNames true -->
 
 <template>
-	{{() => {
-		exactType({} as __VLS_StyleScopedClasses, {} as { 'foo': boolean });
-	} }}
+	<div class="foo"></div>
 </template>
-
-<script setup lang="ts">
-import { exactType } from '../shared';
-</script>
 
 <style>
 .foo {

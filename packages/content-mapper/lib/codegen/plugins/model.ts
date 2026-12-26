@@ -1,0 +1,205 @@
+import { getScriptLang } from '../../ir/scriptAnalysis.js';
+import { navigationFeatures, scriptBlockFeatures } from '../../mappings/features.js';
+import { SpanMapFeature } from '../../protocol.js';
+import { getDefineModelPropName, type ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import type { IRScriptSetup, TextRange } from '../../types.js';
+import { names } from '../names.js';
+import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { generateCamelized } from '../writers/camelized.js';
+import { endOfLine, generateTypedVar, isTsLang, newLine } from '../writers/index.js';
+
+type DefineModel = ScriptSetupRanges['defineModel'][number];
+
+/** The props and the emits of the models that `defineModel` declares, and the defaults of their props. */
+export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+	const { ir, analysis, name } = file;
+	const defaultModels = name('defaultModels');
+	const ModelProps = name('ModelProps');
+	const ModelEmit = name('ModelEmit');
+	const modelEmit = name('modelEmit');
+	const getDefineModels = () => analysis.getScriptSetupRanges()?.defineModel ?? [];
+	return {
+		rewrite({ scriptSetup }) {
+			for (const { name } of scriptSetup ? getDefineModels() : []) {
+				if (name) {
+					// a rename of the name is one of the prop: TypeScript starts at the first place that has the feature
+					scriptSetup!.insertAfter(
+						name.start,
+						scriptSetup!.cut(name.node, {
+							data: { features: scriptBlockFeatures & ~SpanMapFeature.Rename },
+							placeholder: '',
+						}),
+					);
+				}
+			}
+		},
+		setupBody: () => {
+			const defineModels = getDefineModels();
+			return defineModels.length ? [[...generateModels(ir.scriptSetup!, defineModels)]] : [];
+		},
+		props: () => {
+			const defineModels = getDefineModels();
+			if (!defineModels.length) {
+				return [];
+			}
+			return [{
+				type: `typeof ${ModelProps}`,
+				defaults: defineModels.some(model => model.defaultValue || model.defaultMethod)
+					? `typeof ${defaultModels}`
+					: undefined,
+			}];
+		},
+		emits: () => {
+			if (!getDefineModels().length) {
+				return [];
+			}
+			return [{ type: `typeof ${ModelEmit}`, emit: `typeof ${modelEmit}` }];
+		},
+	};
+
+	function* generateModels(scriptSetup: IRScriptSetup, defineModels: DefineModel[]): Generator<TsCode> {
+		const scriptLang = getScriptLang(ir);
+		const defaultCodes: string[] = [];
+		const propCodes: Generator<TsCode>[] = [];
+		const emitCodes: Generator<TsCode>[] = [];
+
+		for (const defineModel of defineModels) {
+			const propName = getDefineModelPropName(scriptSetup, defineModel);
+
+			let modelType: string;
+			if (defineModel.type) {
+				// Infer from defineModel<T>
+				modelType = getRangeText(scriptSetup, defineModel.type);
+			}
+			else if (defineModel.runtimeType && defineModel.localName) {
+				// Infer from actual prop declaration code
+				modelType = `typeof ${getRangeText(scriptSetup, defineModel.localName)}['value']`;
+			}
+			else if (defineModel.defaultValue && propName) {
+				// Infer from defineModel({ default: T })
+				modelType = `typeof ${defaultModels}['${propName}']`;
+			}
+			else {
+				modelType = `any`;
+			}
+
+			if (defineModel.defaultValue) {
+				defaultCodes.push(
+					`'${propName}': ${getRangeText(scriptSetup, defineModel.defaultValue)},${newLine}`,
+				);
+			}
+			else if (defineModel.defaultMethod) {
+				// `default() {}` keeps its form, a method named after the prop
+				const { name, end } = defineModel.defaultMethod;
+				defaultCodes.push(`'${propName}'${scriptSetup.content.slice(name.end, end)},${newLine}`);
+			}
+
+			propCodes.push(generateModelProp(scriptLang, scriptSetup, defineModel, propName, modelType));
+			emitCodes.push(generateModelEmit(scriptSetup, defineModel, propName, modelType));
+		}
+
+		if (defaultCodes.length) {
+			yield `const ${defaultModels} = {${newLine}`;
+			yield* defaultCodes;
+			yield `}${endOfLine}`;
+			yield `void ${defaultModels}${endOfLine}`;
+		}
+
+		yield* generateTypedVar('let', ModelProps, scriptLang, function*() {
+			yield `{${newLine}`;
+			for (const codes of propCodes) {
+				yield* codes;
+			}
+			yield `}`;
+		});
+
+		yield* generateTypedVar('let', ModelEmit, scriptLang, function*() {
+			yield `{${newLine}`;
+			for (const codes of emitCodes) {
+				yield* codes;
+			}
+			yield `}`;
+		});
+
+		// avoid `defineModel<...>()` to prevent JS AST issues
+		yield* generateTypedVar('let', modelEmit, scriptLang, function*() {
+			yield `${names.ShortEmits}<typeof ${ModelEmit}>`;
+		});
+	}
+}
+
+function* generateModelProp(
+	scriptLang: string,
+	scriptSetup: IRScriptSetup,
+	defineModel: DefineModel,
+	propName: string,
+	modelType: string,
+): Generator<TsCode> {
+	// In JS the alias body lives inside a JSDoc comment; user comments could
+	// contain `*/` and terminate it early, so they are dropped.
+	if (defineModel.comments && isTsLang(scriptLang)) {
+		yield scriptSetup.content.slice(defineModel.comments.start, defineModel.comments.end);
+		yield newLine;
+	}
+
+	if (defineModel.name) {
+		const ignore = yield* Boundary.start(scriptSetup, 0, 0, synthesizedIgnore);
+		yield* generateCamelized(
+			getRangeText(scriptSetup, defineModel.name),
+			scriptSetup,
+			defineModel.name.start,
+			{ features: navigationFeatures },
+		);
+		yield ignore.end();
+	}
+	else {
+		yield propName;
+	}
+
+	yield defineModel.required ? `: ` : `?: `;
+	yield modelType;
+	yield endOfLine;
+
+	if (defineModel.modifierType) {
+		const modifierName = `${propName === 'modelValue' ? 'model' : propName}Modifiers`;
+		const modifierType = getRangeText(scriptSetup, defineModel.modifierType);
+		yield `'${modifierName}'?: Partial<Record<${modifierType}, true>>${endOfLine}`;
+	}
+}
+
+function* generateModelEmit(
+	scriptSetup: IRScriptSetup,
+	defineModel: DefineModel,
+	propName: string,
+	modelType: string,
+): Generator<TsCode> {
+	if (defineModel.name) {
+		// The name declares the update event too, for a definition only: its references and its rename are those of the
+		// prop, and those of the listeners are not the prop's.
+		const ignore = yield* Boundary.start(scriptSetup, 0, 0, synthesizedIgnore);
+		const name = yield* Boundary.start(scriptSetup, defineModel.name.start, defineModel.name.end, {
+			features: SpanMapFeature.Definition,
+		});
+		yield `'update:${propName}'`;
+		yield name.end();
+		yield ignore.end();
+	}
+	else {
+		yield `'update:${propName}'`;
+	}
+	yield `: [value: `;
+	const { emitType } = defineModel;
+	const type = emitType ? getRangeText(scriptSetup, emitType) : modelType;
+	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
+		yield `${emitType?.needsParentheses ? `(${type})` : type} | undefined`;
+	}
+	else {
+		yield type;
+	}
+	yield `]${endOfLine}`;
+}
+
+function getRangeText(scriptSetup: IRScriptSetup, range: TextRange) {
+	return scriptSetup.content.slice(range.start, range.end);
+}

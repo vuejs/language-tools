@@ -25,8 +25,7 @@ Text\u0020\u0020
 defineFormatTest({
 	title: 'script, styles and expressions of a VitePress page',
 	languageId: 'markdown',
-	input: `
----
+	input: `---
 title: Title
 ---
 
@@ -56,8 +55,7 @@ const a   = 1;
 a { color: red }
 </style>
 `,
-	output: `
----
+	output: `---
 title: Title
 ---
 

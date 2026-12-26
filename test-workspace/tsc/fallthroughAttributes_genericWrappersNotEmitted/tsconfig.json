@@ -1,0 +1,8 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		// TS2883 where `@vue/shared` is no dependency of the project
+		"declaration": false
+	},
+	"include": ["**/*"]
+}

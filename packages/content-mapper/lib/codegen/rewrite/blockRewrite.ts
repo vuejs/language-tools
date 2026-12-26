@@ -1,0 +1,157 @@
+import {
+	createSourceRewrite,
+	type Piece,
+	type RewriteCode,
+	type RewriteCutOptions,
+	type RewriteOrigin,
+	type RewriteSlice,
+	type RewriteWriter,
+} from 'muggle-string';
+import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { completionFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
+import type { IR, IRBlock, IRScript, IRScriptSetup } from '../../types.js';
+import { getStartEnd } from '../../typescript/nodes.js';
+import type { TsCode, TsCodeData } from '../tsCode.js';
+import { generateTerminator, newLine } from '../writers/index.js';
+
+export type ScriptBlock = IRScript | IRScriptSetup;
+
+/** The fields of the kept pieces of a script block. */
+type BlockData = { data: TsCodeData };
+
+export type BlockSlice = RewriteSlice<IRBlock, BlockData>;
+
+export type BlockCode = RewriteCode<IRBlock, BlockData>;
+
+/** The writer of a script block: edits at offsets of its content, and cuts of nodes of its AST. */
+export interface BlockWriter {
+	insertBefore(offset: number, code: BlockCode): void;
+	insertAfter(offset: number, code: BlockCode): void;
+	replace(start: number, end: number, code: BlockCode): void;
+	/**
+	 * The text of `node`, a node inside the AST of the block, from its start without trivia to its end, with the edits
+	 * of all writers in it; it renders wherever the slice is placed, and `placeholder` takes its place.
+	 */
+	cut(node: ts.Node, options: RewriteCutOptions<IRBlock, BlockData>): BlockSlice;
+}
+
+/** A rewrite of a script block, which is itself the writer of the outermost rank. */
+export interface BlockRewrite extends BlockWriter {
+	/** The writer of `rank`, which sits inside the rewrite. */
+	writer(rank: number): BlockWriter;
+	/**
+	 * The code of the text at `start`..`end`, with the edits in it, but for the text of the slices cut from it. `terminate`
+	 * adds the terminator of a truncated copy of the block (#3632). With `lineEnd`, the code that follows starts on a
+	 * new line where the text ends its line of the block without a line break (#6346); a caller that ends the
+	 * statement of the text itself passes `false`.
+	 */
+	render(start: number, end: number, terminate?: boolean, lineEnd?: boolean): TsCode[];
+	/** The code of `slice`, which the rewrite cut, placed in the generated code by itself. */
+	renderSlice(slice: BlockSlice, terminate?: boolean): TsCode[];
+	/** The slices that the writers cut and that have not rendered, which is an error once the code is generated. */
+	unrendered(): BlockSlice[];
+}
+
+/**
+ * An empty copy of the start of `block`, before its copies, so that an edit of the generated code there (e.g. an auto
+ * import) maps back into the block even when it renders no source chars.
+ *
+ * TypeScript places an import at the top of the file at the first verbatim piece that has chars. When the script has
+ * none, that would be one of the template, in whose code the import would land. So the anchor of the block that takes the
+ * imports has the char before which they go, in a comment: the `<` of the end tag of the block, or the first char of the
+ * file when there is no block to write in.
+ */
+export function* generateBlockAnchor(ir: IR, block: ScriptBlock): Generator<TsCode> {
+	const hasEndTag = !!block.element && ir.content.startsWith('</', block.offset + block.content.length);
+	// nothing can be typed in an empty block without an end tag, like a self-closing one
+	const features = block.content || hasEndTag ? scriptFeatures : scriptFeatures & ~completionFeatures;
+	yield { source: block, start: 0, end: 0, data: { features } };
+	if (ir.script?.content || ir.scriptSetup?.content || block !== (ir.scriptSetup ?? ir.script)) {
+		return;
+	}
+	const start = hasEndTag ? block.offset : 0;
+	const char = ir.content.codePointAt(start);
+	if (char !== undefined) {
+		yield `/* `;
+		yield { source: ir, start, end: start + String.fromCodePoint(char).length, data: { features: 0 } };
+		yield ` */${newLine}`;
+	}
+}
+
+/** A rewrite of the content of `block`. */
+export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
+	const rewrite = createSourceRewrite<IRBlock, BlockData>(block);
+	const createWriter = (writer: RewriteWriter<IRBlock, BlockData>): BlockWriter => ({
+		insertBefore: (offset, code) => writer.insertBefore(offset, code),
+		insertAfter: (offset, code) => writer.insertAfter(offset, code),
+		replace: (start, end, code) => writer.replace(start, end, code),
+		cut(node, options) {
+			const { start, end } = getStartEnd(node, block.ast);
+			return rewrite.cut(start, end, options);
+		},
+	});
+	return {
+		...createWriter(rewrite),
+		writer: rank => createWriter(rewrite.writer(rank)),
+		render: (start, end, terminate = true, lineEnd = true) => [
+			...collect(
+				block,
+				terminate,
+				sink => rewrite.render(start, end, sink, { data: { features: scriptBlockFeatures } }),
+			),
+			...lineEnd ? generateLineEnd(block, start, end) : [],
+		],
+		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),
+		unrendered: () => rewrite.unrendered(),
+	};
+}
+
+function collect(
+	block: ScriptBlock,
+	terminate: boolean,
+	render: (sink: (piece: Piece<RewriteOrigin<IRBlock, BlockData>>) => void) => void,
+) {
+	const out: TsCode[] = [];
+	render(piece => {
+		out.push(piece);
+		if (typeof piece === 'string' || piece.text !== undefined || piece.source !== block) {
+			return;
+		}
+		// TypeScript takes the end of a piece for a place of the block only where another piece starts, and offers no auto
+		// import outside: the end of the block has an empty one.
+		const { length } = block.content;
+		if (piece.end === length && piece.start < length) {
+			out.push({ source: block, start: length, end: length, data: { features: completionFeatures } });
+		}
+		if (terminate) {
+			out.push(...generateTerminator(block, piece.end));
+		}
+	});
+	return out;
+}
+
+const lineBreakRE = /[\r\n]/;
+
+/**
+ * The line break after the copy of `start`..`end` of `block`, if the text there is the last of its line and has no
+ * line break of its own: it ends the block, or what follows it in the block is on a later line and is not part of the
+ * copy. Without it the generated code after the copy joins the last statement, or a `//` comment, of the user. More
+ * text on the same line gets none, as that would hide a missing separator between the two (#5071).
+ *
+ * The position after the line break maps to the end of the text, as TypeScript extends the edit of a statement
+ * through its line break.
+ */
+function* generateLineEnd(block: ScriptBlock, start: number, end: number): Generator<TsCode> {
+	const before = block.content.slice(start, end);
+	const text = before.trimEnd();
+	if (!text.length || lineBreakRE.test(before.slice(text.length))) {
+		return;
+	}
+	const after = block.content.slice(end);
+	const rest = after.trimStart();
+	if (rest.length && !lineBreakRE.test(after.slice(0, after.length - rest.length))) {
+		return;
+	}
+	yield newLine;
+	yield { source: block, start: end, end, data: { features: scriptFeatures } };
+}

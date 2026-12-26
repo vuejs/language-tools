@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, type SlotsType } from 'vue';
 import { exactType } from '../shared';
 import ScriptSetup from './script-setup.vue';
 
 const ScriptSetupExact = defineComponent({
+	// its template renders no slot
+	slots: {} as SlotsType<{}>,
 	__typeProps: {} as {
 		modelValue?: string,
 		'c': number,
@@ -22,7 +24,11 @@ const ScriptSetupExact = defineComponent({
 	},
 });
 
-exactType(ScriptSetup, ScriptSetupExact);
+// its template has no element: nothing receives the attributes it does not declare
+exactType(
+	ScriptSetup,
+	{} as typeof ScriptSetupExact & { readonly __fallthroughAttributes?: true; __VLS_ft: never },
+);
 </script>
 
 <template>

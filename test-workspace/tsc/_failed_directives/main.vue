@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const exist = {};
-const Comp = () => {};
+const Comp = (_props: { foo?: string }) => {};
 </script>
 
 <template>
@@ -18,5 +18,5 @@ const Comp = () => {};
 	<div v-bind="exist"></div>
 
 	<!-- @vue-expect-error -->
-	<Comp unknown="foo" />
+	<Comp :foo="1" />
 </template>

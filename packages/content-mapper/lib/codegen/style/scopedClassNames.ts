@@ -1,0 +1,44 @@
+import { names } from '../names.js';
+import type { TsCode } from '../tsCode.js';
+import { endOfLine, generateTypedVar } from '../writers/index.js';
+import { generateClassProperty } from './common.js';
+import type { StyleCodegenOptions } from './index.js';
+import { generateStyleScopedClassReference } from './scopedClassReferences.js';
+
+export function* generateStyleScopedClasses(
+	{ vueCompilerOptions, styles, scriptLang }: StyleCodegenOptions,
+): Generator<TsCode> {
+	const { resolveStyleClassNames } = vueCompilerOptions;
+	if (!resolveStyleClassNames) {
+		return;
+	}
+	const scopedStyles = styles.filter(style => resolveStyleClassNames === true || style.scoped);
+	if (!scopedStyles.length) {
+		return;
+	}
+
+	const visited = new Set<string>();
+	const deferredGenerates: Generator<TsCode>[] = [];
+	yield* generateTypedVar('let', names.StyleScopedClasses, scriptLang, function*() {
+		yield `{}`;
+		for (const style of scopedStyles) {
+			for (const className of style.classNames) {
+				if (!visited.has(className.text)) {
+					visited.add(className.text);
+					yield* generateClassProperty(style, className.text, className.offset, 'boolean');
+				}
+				else {
+					deferredGenerates.push(
+						generateStyleScopedClassReference(style, className.text.slice(1), className.offset + 1),
+					);
+				}
+			}
+		}
+	});
+	// JSDoc refs don't count as usage (TS6133)
+	yield `void ${names.StyleScopedClasses}${endOfLine}`;
+
+	for (const generate of deferredGenerates) {
+		yield* generate;
+	}
+}

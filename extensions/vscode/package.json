@@ -1,7 +1,7 @@
 {
 	"private": true,
 	"name": "volar",
-	"version": "3.4.5",
+	"version": "4.0.0-alpha.19",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/vuejs/language-tools.git",
@@ -19,7 +19,7 @@
 	"author": "johnsoncodehk",
 	"publisher": "Vue",
 	"engines": {
-		"vscode": "^1.88.0"
+		"vscode": "^1.100.0"
 	},
 	"activationEvents": [
 		"onLanguage"
@@ -51,6 +51,17 @@
 					"jsconfig-*.json"
 				],
 				"url": "./schemas/vue-tsconfig.schema.json"
+			},
+			{
+				"fileMatch": [
+					"tsconfig.json",
+					"tsconfig.*.json",
+					"tsconfig-*.json",
+					"jsconfig.json",
+					"jsconfig.*.json",
+					"jsconfig-*.json"
+				],
+				"url": "./schemas/vue-content-mapper-tsconfig.schema.json"
 			}
 		],
 		"languages": [
@@ -236,6 +247,36 @@
 				]
 			},
 			{
+				"scopeName": "vue.markdown",
+				"path": "./syntaxes/vue.markdown.tmLanguage.json",
+				"injectTo": [
+					"text.html.markdown"
+				]
+			},
+			{
+				"scopeName": "vue.markdown.container",
+				"path": "./syntaxes/vue.markdown.container.tmLanguage.json",
+				"injectTo": [
+					"text.html.markdown"
+				]
+			},
+			{
+				"scopeName": "vue.pug",
+				"path": "./syntaxes/vue.pug.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.pug"
+				]
+			},
+			{
+				"scopeName": "vue.pug.inline",
+				"path": "./syntaxes/vue.pug.inline.tmLanguage.json",
+				"injectTo": [
+					"text.html.vue",
+					"text.pug"
+				]
+			},
+			{
 				"scopeName": "vue.sfc.script.leading-operator-fix",
 				"path": "./syntaxes/vue-sfc-script-leading-operator-fix.json",
 				"injectTo": [
@@ -255,35 +296,6 @@
 				"injectTo": [
 					"text.html.vue"
 				]
-			}
-		],
-		"semanticTokenScopes": [
-			{
-				"language": "vue",
-				"scopes": {
-					"component": [
-						"support.class.component.vue",
-						"entity.name.type.class.vue"
-					]
-				}
-			},
-			{
-				"language": "markdown",
-				"scopes": {
-					"component": [
-						"support.class.component.vue",
-						"entity.name.type.class.vue"
-					]
-				}
-			},
-			{
-				"language": "html",
-				"scopes": {
-					"component": [
-						"support.class.component.vue",
-						"entity.name.type.class.vue"
-					]
-				}
 			}
 		],
 		"breakpoints": [
@@ -339,10 +351,32 @@
 				"vue.server.includeLanguages": {
 					"type": "array",
 					"items": {
-						"type": "string"
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "object",
+								"properties": {
+									"language": {
+										"type": "string"
+									},
+									"pattern": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"language"
+								]
+							}
+						]
 					},
 					"default": [
-						"vue"
+						"vue",
+						{
+							"language": "markdown",
+							"pattern": "**/*.vue.md"
+						}
 					],
 					"markdownDescription": "%configuration.server.includeLanguages%"
 				},
@@ -501,40 +535,23 @@
 		"menus": {
 			"editor/context": [
 				{
-					"command": "typescript.goToSourceDefinition",
-					"when": "tsSupportsSourceDefinition && resourceLangId == vue && !config.vue.syntaxHighlightingOnly",
-					"group": "navigation@9"
-				}
-			],
-			"explorer/context": [
-				{
-					"command": "typescript.findAllFileReferences",
-					"when": "tsSupportsFileReferences && resourceLangId == vue && !config.vue.syntaxHighlightingOnly",
-					"group": "4_search"
-				}
-			],
-			"editor/title/context": [
-				{
-					"command": "typescript.findAllFileReferences",
-					"when": "tsSupportsFileReferences && resourceLangId == vue && !config.vue.syntaxHighlightingOnly"
+					"command": "typescript.native-preview.goToSourceDefinition",
+					"when": "typescript.native-preview.serverRunning && tsSupportsSourceDefinition && resourceLangId == vue && !config.vue.syntaxHighlightingOnly",
+					"group": "navigation@1.41"
 				}
 			],
 			"commandPalette": [
 				{
-					"command": "typescript.reloadProjects",
-					"when": "editorLangId == vue && typescript.isManagedFile && !config.vue.syntaxHighlightingOnly"
+					"command": "typescript.native-preview.goToSourceDefinition",
+					"when": "typescript.native-preview.serverRunning && tsSupportsSourceDefinition && editorLangId == vue && !config.vue.syntaxHighlightingOnly"
 				},
 				{
-					"command": "typescript.goToProjectConfig",
-					"when": "editorLangId == vue && typescript.isManagedFile && !config.vue.syntaxHighlightingOnly"
+					"command": "typescript.native-preview.sortImports",
+					"when": "typescript.native-preview.serverRunning && supportedCodeAction =~ /(\\s|^)source\\.sortImports\\b/ && editorLangId == vue && !config.vue.syntaxHighlightingOnly"
 				},
 				{
-					"command": "typescript.sortImports",
-					"when": "supportedCodeAction =~ /(\\s|^)source\\.sortImports\\b/ && editorLangId =~ /^vue$/ && !config.vue.syntaxHighlightingOnly"
-				},
-				{
-					"command": "typescript.removeUnusedImports",
-					"when": "supportedCodeAction =~ /(\\s|^)source\\.removeUnusedImports\\b/ && editorLangId =~ /^vue$/ && !config.vue.syntaxHighlightingOnly"
+					"command": "typescript.native-preview.removeUnusedImports",
+					"when": "typescript.native-preview.serverRunning && supportedCodeAction =~ /(\\s|^)source\\.removeUnusedImports\\b/ && editorLangId == vue && !config.vue.syntaxHighlightingOnly"
 				}
 			]
 		}
@@ -542,25 +559,18 @@
 	"scripts": {
 		"vscode:prepublish": "rolldown --config",
 		"pack": "npx @vscode/vsce package",
-		"gen-ext-meta": "vscode-ext-gen --scope vue --output src/generated-meta.ts && cd ../.. && npm run format",
-		"version": "npm run gen-ext-meta && git add src/generated-meta.ts"
+		"gen-ext-meta": "vscode-ext-gen --scope vue --output src/generatedMeta.ts && cd ../.. && npm run format",
+		"version": "npm run gen-ext-meta && git add src/generatedMeta.ts"
 	},
 	"devDependencies": {
 		"@types/node": "^26.0.1",
 		"@types/vscode": "1.88.0",
-		"@volar/typescript": "2.5.0-alpha.3",
-		"@volar/vscode": "2.5.0-alpha.3",
-		"@vue/language-core": "workspace:*",
+		"@volar/vscode": "workspace:*",
 		"@vue/language-server": "workspace:*",
-		"@vue/typescript-plugin": "workspace:*",
-		"laplacenoma": "latest",
 		"monogram": "github:johnsoncodehk/monogram#d1ad4e9edaa6bb02168db501048cfb5a9f8db5c8",
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
-		"typescript": "latest",
-		"volar-service-typescript": "0.0.73-alpha.1",
 		"vscode-ext-gen": "latest",
-		"vscode-languageclient": "^9.0.1",
 		"vscode-oniguruma": "latest",
 		"vscode-textmate": "latest"
 	}

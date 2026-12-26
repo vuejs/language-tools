@@ -1,11 +1,12 @@
-import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
-import { createLanguageService, createSourceScript } from '@volar/language-service';
-import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
+import { createLanguage, createLanguageService, createUriMap } from '@volar/language-service';
+import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { getDefaultCompilerOptions } from '@vue/content-mapper';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import * as ts from 'typescript';
 import { URI } from 'vscode-uri';
-import { createVueLanguageServicePlugins } from '../index.js';
+import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../index.js';
+import { createTestEnvironment } from './utils/environment.ts';
 
 const source = `<template>
 	<div class="foo"></div>
@@ -33,17 +34,18 @@ const scssLines = { start: lineOf('<style lang="scss"'), end: lineOf('</style>')
 const isInScss = (line: number) => line > scssLines.start && line < scssLines.end;
 
 function createService(settings: Record<string, unknown>) {
-	const snapshot = ts.ScriptSnapshot.fromString(source);
-	const script = createSourceScript(
-		[createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions())],
-		{ id: uri, fileName: uri.path, snapshot, languageId: 'vue' },
+	const language = createLanguage(
+		[createVueLanguagePlugin<URI>(loadTypeScript(), getDefaultCompilerOptions(), uri => uri.path)],
+		createUriMap(false),
+		() => {},
 	);
 	const languageService = createLanguageService(
-		() => script,
-		createVueLanguageServicePlugins(ts),
-		createServiceEnvironment(() => settings),
-		{},
+		language,
+		createVueLanguageServicePlugins(),
+		createTestEnvironment(() => settings),
 	);
+	const snapshot = stringToSnapshot(source);
+	language.scripts.set(uri, snapshot, 'vue');
 	const document = languageService.context.documents.get(uri, 'vue', snapshot);
 	// position at the given offset inside the first occurrence of `text`
 	const at = (text: string, offset = 1) => document.positionAt(source.indexOf(text) + offset);
@@ -77,13 +79,13 @@ describe('excludeStyleLanguages', () => {
 				const definition = await languageService.getDefinition(uri, at('$c;'));
 				assert.deepStrictEqual(
 					definition?.map(def => def.targetRange.start.line),
-					expectCss ? [lineOf('$c:')] : [],
+					expectCss ? [lineOf('$c:')] : undefined,
 				);
 
 				const references = await languageService.getReferences(uri, at('$c:'), { includeDeclaration: true });
 				assert.deepStrictEqual(
 					references?.map(ref => ref.range.start.line),
-					expectCss ? [lineOf('$c:'), lineOf('\tcolor: $c')] : [],
+					expectCss ? [lineOf('\tcolor: $c'), lineOf('$c:')] : undefined,
 				);
 
 				const renameRange = await languageService.getRenameRange(uri, at('$c:'));

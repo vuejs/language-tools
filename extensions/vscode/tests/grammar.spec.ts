@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { describe, it } from 'node:test';
+import oniguruma from 'vscode-oniguruma';
+import { markdownFenceSelector } from '../scripts/component-tags.ts';
 import { generateArtifacts } from '../scripts/generate-grammar.ts';
 import { createGrammarSvg } from './grammarSvg.ts';
 
@@ -79,5 +82,69 @@ describe('generated artifacts are in sync with source', () => {
 			const committed = JSON.parse(stripJsonComments(fs.readFileSync(path.resolve(extensionRoot, relPath), 'utf8')));
 			assert.deepStrictEqual(committed, artifact);
 		});
+	}
+});
+
+it('component tags exclude exactly the native tags of the Vue compiler', async () => {
+	const require = createRequire(import.meta.url);
+	// through the dependencies as declared: the extension depends on the language server, that on the content mapper
+	const contentMapperPath = require.resolve('@vue/content-mapper', {
+		paths: [require.resolve('@vue/language-server')],
+	});
+	const sharedPath = require.resolve('@vue/shared', { paths: [contentMapperPath] });
+	const sharedSource = fs.readFileSync(sharedPath.replace(/index\.js$/, 'dist/shared.cjs.js'), 'utf8');
+	const nativeTags = new Set(
+		['HTML_TAGS', 'SVG_TAGS', 'MATH_TAGS'].flatMap(name =>
+			sharedSource.match(new RegExp(`const ${name} = "([^"]+)"`))![1]!.split(',')
+		),
+	);
+	// not a native tag, but the compiler resolves it as a slot outlet before checking for components
+	nativeTags.add('slot');
+
+	// the template's rule, and its copies for markdown files and pug templates (scripts/component-tags.ts)
+	const rules = ['vue', 'vue.markdown', 'vue.markdown.container', 'vue.pug', 'vue.pug.inline'].flatMap(name => {
+		const grammar = JSON.parse(
+			fs.readFileSync(path.resolve(import.meta.dirname, `../syntaxes/${name}.tmLanguage.json`), 'utf8'),
+		);
+		return [...grammar.patterns, ...Object.values<any>(grammar.repository ?? {})]
+			.filter(rule =>
+				JSON.stringify(rule.beginCaptures ?? rule.captures ?? {}).includes('support.class.component.vue')
+			);
+	});
+	assert.equal(rules.length, 5);
+	// Asked of the rules themselves, as the copies hold the names as a tree: every native tag, and the same name made
+	// longer or capitalised, which is a component.
+	await oniguruma.loadWASM(fs.readFileSync(path.join(path.dirname(require.resolve('vscode-oniguruma')), 'onig.wasm')));
+	const names = [...nativeTags].flatMap(name => [name, `${name}-x`, name[0]!.toUpperCase() + name.slice(1)]);
+	for (const rule of rules) {
+		const source: string = rule.begin ?? rule.match;
+		const scanner = new oniguruma.OnigScanner([source]);
+		const notComponents = names.filter(name => {
+			const text = new oniguruma.OnigString(source.startsWith('(<)') ? `<${name}>` : `${name} `);
+			return scanner.findNextMatchSync(text, 0) === null;
+		});
+		assert.deepStrictEqual(new Set(notComponents), nativeTags, source.slice(0, 40));
+	}
+});
+
+it('the vue fence rule of markdown runs on its own where the component tag injections do not', () => {
+	const fence = JSON.parse(
+		fs.readFileSync(path.resolve(import.meta.dirname, '../syntaxes/markdown-vue.json'), 'utf8'),
+	);
+	assert.equal(fence.injectionSelector, markdownFenceSelector);
+});
+
+// The pug injections repeat what VS Code's pug grammar does with a tag line, so they include its rules. Generating them
+// fails when a rule they read is gone (the test above, through generateArtifacts()); this one fails when a rule the
+// committed injections include is gone, which would otherwise leave the rest of a component's line without colors.
+it('the pug injections include only rules the embedded pug grammar has', () => {
+	const pug = JSON.parse(
+		fs.readFileSync(path.resolve(import.meta.dirname, 'embeddedGrammars/pug.tmLanguage.json'), 'utf8'),
+	);
+	for (const name of ['vue.pug', 'vue.pug.inline']) {
+		const text = fs.readFileSync(path.resolve(import.meta.dirname, `../syntaxes/${name}.tmLanguage.json`), 'utf8');
+		for (const [, key] of text.matchAll(/"text\.pug#([^"]+)"/g)) {
+			assert.ok(pug.repository[key!], `${name} includes text.pug#${key}, which the pug grammar does not have`);
+		}
 	}
 });
