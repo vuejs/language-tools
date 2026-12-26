@@ -186,7 +186,7 @@ export function createTemplateCodegenContext(
 			return [];
 		}
 		const directives = readDirectives(commentBuffer.splice(0));
-		if (!directives) {
+		if (!directives || node.type === CompilerDOM.NodeTypes.TEXT && !Object.keys(directives).length) {
 			return [];
 		}
 		const input: TemplateElementInput = {

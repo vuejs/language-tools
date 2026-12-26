@@ -7,6 +7,8 @@ import { buildMappings, collectDiagnosticDirectives } from './tsCodeMappings.js'
 /** The char that stands for a child in the text of the code around it, so that what is before it and after it do not meet. */
 const childChar = '\0';
 
+const noFills: ReadonlySet<number> = new Set();
+
 /**
  * Generated code whose text and mappings are made: plain data, which holds nothing of the source it was made from. All
  * of it is at offsets from its own start in the generated code, and at those of the source when it was made: its places
@@ -39,24 +41,41 @@ export function renderCode(
 	sourceText: string,
 	languageFeatures: boolean,
 ): RenderedCode {
+	const [first] = codes;
+	if (codes.length === 1 && first instanceof PlacedCode && !first.shift) {
+		return first.code;
+	}
 	let text = '';
 	let length = 0;
+	let hasMappings = false;
 	const children: RenderedChild[] = [];
-	const pieces = codes.map(code => {
+	for (const code of codes) {
 		if (code instanceof PlacedCode) {
 			children.push({ at: text.length, code: code.code, shift: code.shift });
 			length += code.code.length - childChar.length;
 			text += childChar;
-			return childChar;
 		}
-		text += rewritePieceText(code);
-		return code;
-	});
+		else {
+			hasMappings ||= typeof code !== 'string';
+			text += rewritePieceText(code);
+		}
+	}
 	length += text.length;
 	// a string of its own: the text of one piece can be a part of the source, which would keep all of it
 	text = (text + childChar).slice(0, text.length);
+	if (!hasMappings) {
+		return { text, length, mappings: [], fills: noFills, directives: [], children };
+	}
+	const pieces = codes.map(code => code instanceof PlacedCode ? childChar : code);
 	const { mappings, fills } = selectMappings(buildMappings(pieces), text, sourceText, languageFeatures);
-	return { text, length, mappings, fills, directives: collectDiagnosticDirectives(pieces), children };
+	return {
+		text,
+		length,
+		mappings,
+		fills: fills.size ? fills : noFills,
+		directives: collectDiagnosticDirectives(pieces),
+		children,
+	};
 }
 
 /** The whole text of `code`, and all of its mappings and diagnostic directives at the offsets of the text and the source. */

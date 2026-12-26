@@ -115,7 +115,11 @@ export function createTemplateReuse() {
 	function start(options: TemplateCodegenOptions): ElementCodes | undefined {
 		const { template, templateScope, slots, render: _render, reuse: _reuse, ...rest } = options;
 		const { ast, html, blanks } = template;
-		if (!ast || html || blanks?.length) {
+		if (!ast) {
+			// one that does not compile, as it is being typed: the next one goes on from the last one that did
+			return;
+		}
+		if (html || blanks?.length) {
 			last = undefined;
 			return;
 		}
@@ -209,11 +213,34 @@ function getComparedInput(
 	};
 }
 
-/** The records of the nodes of `version` whose node of the last version, with all in it, is the same. */
+/**
+ * The records of the nodes of `version` that are the same as one of the last version, with all that is in them. A node is
+ * compared to one with the same text, wherever that is in the tree: an edit that opens or closes an element moves the
+ * ones after it to another parent, and puts others before them. Each node is compared once, with the largest one around
+ * it that has the text of one of the last version.
+ */
 function matchRecords(last: Version, version: Version) {
 	const kept = new Map<TemplateNode, ElementRecord>();
-	isSameNode(last.ast, version.ast, 0);
+	const lastNodes = getNodesByText(last.ast);
+	/** How far what is after the edit moved. */
+	const growth = version.ast.source.length - last.ast.source.length;
+	match(version.ast);
 	return kept;
+
+	function match(node: TemplateNode) {
+		const text = getText(node, version.ast);
+		const nodes = lastNodes.get(node.type)?.get(text);
+		if (nodes) {
+			// of several with the text, the one that is where this one was; another one is likely to have other names
+			const start = node.loc.start.offset;
+			const lastNode = nodes.get(start) ?? nodes.get(start - growth) ?? [...nodes.values()][0]!;
+			isSameNode(lastNode, node, start - lastNode.loc.start.offset);
+			return;
+		}
+		for (const child of getChildren(node)) {
+			match(child);
+		}
+	}
 
 	/**
 	 * Whether `b` is `a`, moved by `shift`, as what is around it is. A walk from the leaves: whether the nodes in it are the
@@ -274,20 +301,14 @@ function matchRecords(last: Version, version: Version) {
 		return a instanceof Set || a instanceof Map ? isSameData(a, b) : isSameFields(a, b, shift);
 	}
 
-	/** Pairs the children from both ends, as an edit changes what is between. */
 	function isSameList(a: readonly unknown[], b: readonly unknown[], shift: number) {
-		const length = Math.min(a.length, b.length);
-		let start = 0;
-		while (start < length && isSameValue(a[start], b[start], shift)) {
-			start++;
+		let isSame = a.length === b.length;
+		for (let i = 0; i < a.length && i < b.length; i++) {
+			if (!isSameValue(a[i], b[i], shift)) {
+				isSame = false;
+			}
 		}
-		if (start === length) {
-			return a.length === b.length;
-		}
-		for (let i = 1; i < length - start; i++) {
-			isSameValue(a[a.length - i], b[b.length - i], shift);
-		}
-		return false;
+		return isSame;
 	}
 
 	function isSameFacts(a: CompilerDOM.Node, b: CompilerDOM.Node, shift: number) {
@@ -305,6 +326,50 @@ function matchRecords(last: Version, version: Version) {
 		}
 		return true;
 	}
+}
+
+/** The nodes of `ast` that can have code of their own, by their type, their text and their offset. */
+function getNodesByText(ast: CompilerDOM.RootNode) {
+	const byType = new Map<CompilerDOM.NodeTypes, Map<string, Map<number, TemplateNode>>>();
+	add(ast);
+	return byType;
+
+	function add(node: TemplateNode) {
+		let byText = byType.get(node.type);
+		if (!byText) {
+			byType.set(node.type, byText = new Map());
+		}
+		const text = getText(node, ast);
+		let nodes = byText.get(text);
+		if (!nodes) {
+			byText.set(text, nodes = new Map());
+		}
+		nodes.set(node.loc.start.offset, node);
+		for (const child of getChildren(node)) {
+			add(child);
+		}
+	}
+}
+
+/** The text of all of `node`: the location of a `v-if` chain and of neighboring interpolations is that of the first. */
+function getText(node: TemplateNode, ast: CompilerDOM.RootNode) {
+	const last = node.type === CompilerDOM.NodeTypes.IF
+		? node.branches.at(-1)!
+		: node.type === CompilerDOM.NodeTypes.COMPOUND_EXPRESSION
+		? node.children.at(-1) as CompilerDOM.InterpolationNode | CompilerDOM.TextNode
+		: undefined;
+	return last ? ast.source.slice(node.loc.start.offset, last.loc.end.offset) : node.loc.source;
+}
+
+function getChildren(node: TemplateNode): readonly TemplateNode[] {
+	const children = node.type === CompilerDOM.NodeTypes.IF
+		? node.branches.flatMap(branch => branch.children)
+		: node.type === CompilerDOM.NodeTypes.ELEMENT
+				|| node.type === CompilerDOM.NodeTypes.FOR
+				|| node.type === CompilerDOM.NodeTypes.ROOT
+		? node.children
+		: [];
+	return children.filter(({ type }) => type !== CompilerDOM.NodeTypes.TEXT && type !== CompilerDOM.NodeTypes.COMMENT);
 }
 
 function getFact(facts: ReadonlyMap<never, unknown> | ReadonlySet<unknown>, node: CompilerDOM.Node) {
