@@ -285,7 +285,7 @@ export function createTemplateCodegenContext(
 
 	/** Whether `code` maps to the template only: a codegen plugin can give code of other blocks, and slices. */
 	function isOfTemplate(code: TsCode) {
-		return typeof code === 'string' || !isSlice(code) && code.source === template;
+		return typeof code === 'string' || 'source' in code && code.source === template;
 	}
 
 	/** The code of an element, rendered unless a codegen plugin gives code in it that the template does not have. */

@@ -84,8 +84,9 @@ interface Version {
 	environment: Environment;
 	template: IRTemplate;
 	ast: CompilerDOM.RootNode;
-	facts: NodeFacts;
-	records: Map<TemplateNode, ElementRecord>;
+	/** What the scope analysis and the codegen plugins have for each node, in the order of `factComparers`. */
+	getFacts: () => ReadonlyMap<CompilerDOM.Node, readonly unknown[]>;
+	getRecord(node: TemplateNode): ElementRecord | undefined;
 }
 
 /** The code of the elements of a version of the template: of those of the last version whose input is the same. */
@@ -125,17 +126,30 @@ export function createTemplateReuse() {
 		}
 		const { dollarVars, ...scopeFacts } = templateScope;
 		const { elementEnd, instances, ...environmentSlots } = slots;
+		let facts: ReturnType<typeof getFacts> | undefined;
+		/** The elements whose code is new: a file that is only opened needs no record of them. */
+		const generated = new Map<TemplateNode, { input: TemplateElementInput; code: TemplateElementCode }>();
 		const version: Version = {
 			environment: { ...rest, dollarVars, slots: environmentSlots },
 			template,
 			ast,
-			facts: { ...scopeFacts, elementEnd, instances },
-			records: new Map(),
+			getFacts: () => facts ??= getFacts({ ...scopeFacts, elementEnd, instances }),
+			getRecord(node) {
+				const element = generated.get(node);
+				if (element) {
+					generated.delete(node);
+					const code = toRendered(element.code);
+					if (code) {
+						const start = node.loc.start.offset;
+						records.set(node, { input: getComparedInput(element.input, start, getScopeNames), start, code });
+					}
+				}
+				return records.get(node);
+			},
 		};
-		const kept = last && isSameEnvironment(last.environment, version.environment)
+		const records = last && isSameEnvironment(last.environment, version.environment)
 			? matchRecords(last, version)
 			: new Map<TemplateNode, ElementRecord>();
-		version.records = kept;
 
 		const scopeNames = new Map<TemplateBlockScopes[number], string>();
 		const getScopeNames = (scope: TemplateBlockScopes[number]) => {
@@ -156,21 +170,15 @@ export function createTemplateReuse() {
 		};
 		return {
 			get(node, input) {
-				const record = kept.get(node);
+				const record = records.get(node);
 				const start = node.loc.start.offset;
 				if (record && isSameData(record.input, getComparedInput(input, start, getScopeNames))) {
 					return placeElement(record.code, template, start - record.start, getElement);
 				}
 			},
 			set(node, input, code) {
-				const start = node.loc.start.offset;
-				const rendered = toRendered(code);
-				if (rendered) {
-					version.records.set(node, { input: getComparedInput(input, start, getScopeNames), start, code: rendered });
-				}
-				else {
-					version.records.delete(node);
-				}
+				records.delete(node);
+				generated.set(node, { input, code });
 			},
 			end() {
 				last = version;
@@ -222,6 +230,8 @@ function getComparedInput(
 function matchRecords(last: Version, version: Version) {
 	const kept = new Map<TemplateNode, ElementRecord>();
 	const lastNodes = getNodesByText(last.ast);
+	const lastFacts = last.getFacts();
+	const facts = version.getFacts();
 	/** How far what is after the edit moved. */
 	const growth = version.ast.source.length - last.ast.source.length;
 	match(version.ast);
@@ -253,7 +263,7 @@ function matchRecords(last: Version, version: Version) {
 		const ownShift = b.loc.start.offset - a.loc.start.offset;
 		let isSame = isSameFields(a, b, ownShift);
 		if (isSame && isSameFacts(a, b, ownShift)) {
-			const record = last.records.get(a as TemplateNode);
+			const record = last.getRecord(a as TemplateNode);
 			if (record) {
 				kept.set(b as TemplateNode, record);
 			}
@@ -271,12 +281,7 @@ function matchRecords(last: Version, version: Version) {
 				isSame = false;
 			}
 		}
-		for (const key in b) {
-			if (!(key in a)) {
-				isSame = false;
-			}
-		}
-		return isSame;
+		return isSame && hasNoOther(b, a);
 	}
 
 	function isSameValue(a: unknown, b: unknown, shift: number): boolean {
@@ -312,19 +317,16 @@ function matchRecords(last: Version, version: Version) {
 	}
 
 	function isSameFacts(a: CompilerDOM.Node, b: CompilerDOM.Node, shift: number) {
-		for (const key in factComparers) {
-			const facts = key as keyof NodeFacts;
-			const lastFact = getFact(last.facts[facts], a);
-			const fact = getFact(version.facts[facts], b);
-			if (
-				lastFact !== fact
-				&& (lastFact === undefined || fact === undefined
-					|| !(factComparers[facts] as FactComparer<unknown>)(lastFact, fact, { shift, last, version }))
-			) {
-				return false;
-			}
+		const aFacts = lastFacts.get(a);
+		const bFacts = facts.get(b);
+		if (!aFacts || !bFacts) {
+			return aFacts === bFacts;
 		}
-		return true;
+		const move: Move = { shift, last: last.template, template: version.template };
+		return comparers.every((isSame, i) =>
+			aFacts[i] === bFacts[i]
+			|| aFacts[i] !== undefined && bFacts[i] !== undefined && isSame(aFacts[i], bFacts[i], move)
+		);
 	}
 }
 
@@ -372,8 +374,22 @@ function getChildren(node: TemplateNode): readonly TemplateNode[] {
 	return children.filter(({ type }) => type !== CompilerDOM.NodeTypes.TEXT && type !== CompilerDOM.NodeTypes.COMMENT);
 }
 
-function getFact(facts: ReadonlyMap<never, unknown> | ReadonlySet<unknown>, node: CompilerDOM.Node) {
-	return 'get' in facts ? facts.get(node as never) : facts.has(node);
+function getFacts(facts: NodeFacts) {
+	const byNode = new Map<CompilerDOM.Node, unknown[]>();
+	for (const [i, key] of factKeys.entries()) {
+		for (const [node, fact] of facts[key].entries()) {
+			if (node === null || !('type' in node)) {
+				// a block, whose scope is around all nodes, or no root
+				continue;
+			}
+			let nodeFacts = byNode.get(node as CompilerDOM.Node);
+			if (!nodeFacts) {
+				byNode.set(node as CompilerDOM.Node, nodeFacts = []);
+			}
+			nodeFacts[i] = fact;
+		}
+	}
+	return byNode;
 }
 
 function isLocation(value: object): value is CompilerDOM.SourceLocation {
@@ -387,65 +403,67 @@ function isNode(value: object): value is CompilerDOM.Node {
 interface Move {
 	/** How far the node is from where it was. */
 	shift: number;
-	last: Version;
-	version: Version;
+	/** The template of the last version, and the one of this version. */
+	last: IRTemplate;
+	template: IRTemplate;
 }
 
-type FactComparer<T> = (a: T, b: T, move: Move) => boolean;
+type Comparer<T> = (a: T, b: T, move: Move) => boolean;
 
-type Fact<T> = T extends ReadonlyMap<infer _K, infer V> ? V : boolean;
+/** How the fields of `T` are compared that are not the same data where the node moved. */
+type FieldComparers<T> = { [K in keyof T]?: Comparer<T[K]> };
 
-const factComparers: { [K in keyof NodeFacts]: FactComparer<Fact<NodeFacts[K]>> } = {
+type Fact<T> = T extends ReadonlyMap<infer _K, infer V> ? V : unknown;
+
+const isMoved: Comparer<number> = (a, b, { shift }) => a + shift === b;
+const isSameOffsets: Comparer<DecodedOffsets | undefined> = (a, b, { shift }) =>
+	a && b ? a.isSameAt(b, shift) : a === b;
+const isSameBlock: Comparer<unknown> = (a, b, { last, template }) => a === last && b === template;
+
+const expressionComparers: FieldComparers<TemplateExpression> = { offsets: isSameOffsets };
+const memberComparers: FieldComparers<TemplateScopeMember> = {
+	block: isSameBlock,
+	offset: isMoved,
+	places: (a, b, move) => isSameItems(a, b, (a, b) => isMoved(a[0], b[0], move) && isMoved(a[1], b[1], move)),
+};
+const vForAliasesComparers: FieldComparers<VForAliases> = { start: isMoved, offsets: isSameOffsets };
+const classBindingComparers: FieldComparers<ClassBinding> = {
+	// the syntax tree is that of its text
+	ast: (a, b) => a.text === b.text,
+	offsets: isSameOffsets,
+};
+// a piece of another block is not rendered
+const pieceComparers: FieldComparers<Exclude<TsPiece, string>> = { source: isSameBlock, start: isMoved, end: isMoved };
+
+const factComparers: { [K in keyof NodeFacts]: Comparer<Fact<NodeFacts[K]>> } = {
 	// the expressions and the members are those of the nodes in the block scope
 	blockScopes: (a, b) => isSameData([...a.declared], [...b.declared]) && isSameData(a.locals, b.locals),
 	nodeScopes: (a, b, move) =>
 		isSameItems(
 			a.expressions,
 			b.expressions,
-			([aStart, a], [bStart, b]) =>
-				aStart + move.shift === bStart && isSameExcept<TemplateExpression>(a, b, {
-					offsets: (a, b) => isSameOffsets(a, b, move.shift),
-				}),
+			([aStart, a], [bStart, b]) => isMoved(aStart, bStart, move) && isSameExcept(a, b, expressionComparers, move),
 		)
-		&& isSameItems(a.members, b.members, (a, b) =>
-			isSameExcept<TemplateScopeMember>(a, b, {
-				block: (a, b) => a === move.last.template && b === move.version.template,
-				offset: (a, b) => a + move.shift === b,
-				places: (a, b) => isSameItems(a, b, (a, b) => a[0] + move.shift === b[0] && a[1] + move.shift === b[1]),
-			})),
+		&& isSameItems(a.members, b.members, (a, b) => isSameExcept(a, b, memberComparers, move)),
 	elementMembers: (a, b) => a[1] - a[0] === b[1] - b[0],
-	handlerForms: (a, b) => a === b,
-	vForAliases: (a, b, { shift }) =>
-		isSameExcept<VForAliases>(a, b, {
-			start: (a, b) => a + shift === b,
-			offsets: (a, b) => isSameOffsets(a, b, shift),
-		}),
+	handlerForms: isSameData,
+	vForAliases: (a, b, move) => isSameExcept(a, b, vForAliasesComparers, move),
 	slotParameters: isSameData,
-	// the syntax tree is that of its text
-	classBindings: (a, b, { shift }) =>
-		isSameExcept<ClassBinding>(a, b, {
-			ast: (a, b) => a.text === b.text,
-			offsets: (a, b) => isSameOffsets(a, b, shift),
-		}),
-	singleRootNodes: (a, b) => a === b,
+	classBindings: (a, b, move) => isSameExcept(a, b, classBindingComparers, move),
+	// of a set: any node of it is as another
+	singleRootNodes: () => true,
 	elementEnd: (a, b, move) =>
 		isSameItems(a, b, (a, b) =>
-			a === b && typeof a === 'string'
-			|| isPiece(a) && isPiece(b) && isSameExcept<Exclude<TsPiece, string>>(a, b, {
-					// one of another block is not rendered
-					source: (a, b) => a === move.last.template && b === move.version.template,
-					start: (a, b) => a + move.shift === b,
-					end: (a, b) => a + move.shift === b,
-				})),
+			typeof a === 'string'
+				? a === b
+				: isPiece(a) && isPiece(b) && isSameExcept(a, b, pieceComparers, move)),
 	instances: isSameData,
 };
+const factKeys = Object.keys(factComparers) as (keyof NodeFacts)[];
+const comparers = Object.values(factComparers) as Comparer<unknown>[];
 
 function isPiece(code: TsCode): code is Exclude<TsPiece, string> {
 	return typeof code === 'object' && !isSlice(code) && !(code instanceof PlacedCode);
-}
-
-function isSameOffsets(a: DecodedOffsets | undefined, b: DecodedOffsets | undefined, shift: number) {
-	return a && b ? a.isSameAt(b, shift) : a === b;
 }
 
 function isSameItems<T>(a: readonly T[], b: readonly T[], isSame: (a: T, b: T) => boolean) {
@@ -453,19 +471,20 @@ function isSameItems<T>(a: readonly T[], b: readonly T[], isSame: (a: T, b: T) =
 }
 
 /** Whether the fields of `a` and `b` are the same data, those of `comparers` by these. */
-function isSameExcept<T extends object>(
-	a: T,
-	b: T,
-	comparers: { [K in keyof T]?: (a: T[K], b: T[K]) => boolean },
-) {
+function isSameExcept<T extends object>(a: T, b: T, comparers: FieldComparers<T>, move: Move) {
 	for (const key in a) {
-		const comparer = comparers[key];
-		if (comparer ? !comparer(a[key], b[key]) : !isSameData(a[key], b[key])) {
+		const isSame = comparers[key];
+		if (isSame ? !isSame(a[key], b[key], move) : !isSameData(a[key], b[key])) {
 			return false;
 		}
 	}
-	for (const key in b) {
-		if (!(key in a)) {
+	return hasNoOther(b, a);
+}
+
+/** Whether `a` has no field that `b` does not have. */
+function hasNoOther(a: object, b: object) {
+	for (const key in a) {
+		if (!(key in b)) {
 			return false;
 		}
 	}
@@ -491,7 +510,15 @@ function isSameData(a: unknown, b: unknown): boolean {
 		return (a as Set<unknown>).size === (b as Set<unknown>).size
 			&& isSameData([...a as Set<unknown>], [...b as Set<unknown>]);
 	}
-	return prototype === Object.prototype && isSameExcept(a, b, {});
+	if (prototype !== Object.prototype) {
+		return false;
+	}
+	for (const key in a) {
+		if (!isSameData(a[key as never], b[key as never])) {
+			return false;
+		}
+	}
+	return hasNoOther(b, a);
 }
 
 // output -----------------------------------------------------------------------

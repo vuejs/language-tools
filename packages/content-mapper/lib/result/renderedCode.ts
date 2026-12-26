@@ -48,6 +48,7 @@ export function renderCode(
 	let text = '';
 	let length = 0;
 	let hasMappings = false;
+	let hasDirectives = false;
 	const children: RenderedChild[] = [];
 	for (const code of codes) {
 		if (code instanceof PlacedCode) {
@@ -56,7 +57,10 @@ export function renderCode(
 			text += childChar;
 		}
 		else {
-			hasMappings ||= typeof code !== 'string';
+			if (typeof code !== 'string') {
+				hasMappings = true;
+				hasDirectives ||= !!code.data && 'start' in code.data && Array.isArray(code.data.start);
+			}
 			text += rewritePieceText(code);
 		}
 	}
@@ -73,7 +77,7 @@ export function renderCode(
 		length,
 		mappings,
 		fills: fills.size ? fills : noFills,
-		directives: collectDiagnosticDirectives(pieces),
+		directives: hasDirectives ? collectDiagnosticDirectives(pieces) : [],
 		children,
 	};
 }
