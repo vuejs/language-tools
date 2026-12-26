@@ -1,0 +1,19 @@
+name: Speed
+on: { push: { branches: [ci/relative-speed] } }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { mode: [keys, full, speed] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - { uses: actions/checkout@v4, with: { path: v, ref: 73eb71cf0eaf6e7b5ffe865d626b0e13f79ba8f4 } }
+      - { uses: actions/checkout@v4, with: { path: a, ref: ca34c4a37405d94d590f06eb6e6b9a4e195259c3 } }
+      - { uses: actions/checkout@v4, with: { path: c, ref: 5ea4d3ba94d4912688fe7d4d752df92a5b75841b } }
+      - run: python3 fetch.py; for d in v a c; do (cd $d && npx -y pnpm@11.9.0 install --frozen-lockfile --ignore-scripts | tail -1 && node node_modules/typescript/bin/tsc -b packages/content-mapper) || exit 1; done
+      - if: matrix.mode != 'speed'
+        run: MODE=${{ matrix.mode }} ROUNDS=7 node openafter.mjs $PWD/c $PWD/vue $PWD/v/packages/content-mapper $PWD/a/packages/content-mapper $PWD/c/packages/content-mapper
+      - if: matrix.mode == 'speed'
+        run: for r in 1 2 3 4 5 6 7; do for d in v a c; do echo "== $d $r"; node speed.mjs $PWD/$d $PWD/vue; done; done > out.txt; cat out.txt; python3 opensum.py out.txt
