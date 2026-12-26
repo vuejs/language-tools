@@ -226,6 +226,8 @@
 			]
 		},
 		"entities": {
+			"begin": "(?=&)",
+			"end": "(?!\\G)",
 			"patterns": [
 				{
 					"include": "#entity-numeric-to-entity-named"
@@ -242,6 +244,8 @@
 			]
 		},
 		"value-entities": {
+			"begin": "(?=&)",
+			"end": "(?!\\G)",
 			"patterns": [
 				{
 					"include": "#entity-numeric-to-entity-named"
