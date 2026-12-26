@@ -1,6 +1,7 @@
 import { rewritePieceText } from 'muggle-string';
 import { PlacedCode, type TsPiece } from '../codegen/tsCode.js';
 import type { DiagnosticDirectiveMapping, SpanMapping } from '../protocol.js';
+import type { CodeSource } from '../types.js';
 import { selectMappings } from './spanMappings.js';
 import { buildMappings, collectDiagnosticDirectives } from './tsCodeMappings.js';
 
@@ -50,6 +51,9 @@ export function renderCode(
 	let hasMappings = false;
 	let hasDirectives = false;
 	const children: RenderedChild[] = [];
+	let source: CodeSource | undefined;
+	/** The source with its content, which that of a block computes at each read. */
+	let readSource = { content: '' };
 	for (const code of codes) {
 		if (code instanceof PlacedCode) {
 			children.push({ at: text.length, code: code.code, shift: code.shift });
@@ -57,11 +61,18 @@ export function renderCode(
 			text += childChar;
 		}
 		else {
-			if (typeof code !== 'string') {
-				hasMappings = true;
-				hasDirectives ||= !!code.data && 'start' in code.data && Array.isArray(code.data.start);
+			if (typeof code === 'string') {
+				text += code;
+				continue;
 			}
-			text += rewritePieceText(code);
+			hasMappings = true;
+			hasDirectives ||= !!code.data && 'start' in code.data && Array.isArray(code.data.start);
+			const { start, end, text: written } = code;
+			if (code.source !== source) {
+				({ source } = code);
+				readSource = { content: source.content };
+			}
+			text += rewritePieceText({ source: readSource, start, end, text: written });
 		}
 	}
 	length += text.length;

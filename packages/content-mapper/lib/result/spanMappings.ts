@@ -155,7 +155,7 @@ function rangesOverlap(startA: number, endA: number, startB: number, endB: numbe
 }
 
 class IntervalSet {
-	#root: IntervalNode | undefined;
+	private root: IntervalNode | undefined = undefined;
 
 	canAdd(start: number, end: number) {
 		return !this.overlapping(start, end).length;
@@ -164,12 +164,12 @@ class IntervalSet {
 	/** The intervals overlapping `[start, end)`, ordered by start. */
 	overlapping(start: number, end: number) {
 		const result: IntervalNode[] = [];
-		collectOverlaps(this.#root, start, end, result);
+		collectOverlaps(this.root, start, end, result);
 		return result;
 	}
 
 	add(start: number, end: number) {
-		this.#root = insert(this.#root, {
+		this.root = insert(this.root, {
 			start,
 			end,
 			maxEnd: end,

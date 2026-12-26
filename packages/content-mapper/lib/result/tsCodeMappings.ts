@@ -1,4 +1,3 @@
-import { rewritePieceText } from 'muggle-string';
 import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { isSynthesizedIgnore, OpenRanges, type TsPiece } from '../codegen/tsCode.js';
 import {
@@ -95,6 +94,11 @@ function createIgnoreDirectives(
 		.map<DiagnosticDirectiveMapping>(([start, end]) => [0, 0, start, end, DiagnosticDirectivePolicy.Ignore]);
 }
 
+/** The length of the text of `piece`, without reading the text of its source. */
+function getLength(piece: Exclude<TsPiece, string>) {
+	return piece.text === undefined ? piece.end - piece.start : piece.text.length;
+}
+
 /** The directives of `chunks` as they are written, with the ranges of the code that they enclose. */
 export function collectDiagnosticDirectives(chunks: readonly TsPiece[]) {
 	const directives: DiagnosticDirectiveMapping[] = [];
@@ -129,7 +133,7 @@ export function collectDiagnosticDirectives(chunks: readonly TsPiece[]) {
 				directive[3] = generatedStart;
 			}
 		}
-		generatedStart += rewritePieceText(piece).length;
+		generatedStart += getLength(piece);
 	}
 	return directives;
 }
@@ -165,7 +169,7 @@ function toItems(chunks: readonly TsPiece[]) {
 			generatedStart += piece.length;
 			continue;
 		}
-		const { length } = rewritePieceText(piece);
+		const length = getLength(piece);
 		const { start: sourceStart, end: sourceEnd, data } = piece;
 		if (data === undefined) {
 			const range = ranges.mapping;
