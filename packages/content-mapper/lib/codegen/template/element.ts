@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
-import { getAssetKeys, hyphenateTag } from '../../names.js';
+import { getAssetKeys, hyphenateTag, normalizeComponentName } from '../../names.js';
 import { SpanMapKind } from '../../protocol.js';
 import {
 	getComponentIsAttribute,
@@ -50,16 +50,17 @@ export interface ElementSlots {
  */
 function mayBeSelf(options: TemplateCodegenOptions, tag: string, isExpression: boolean) {
 	const isImport = (name: string) => options.importBindings.has(name);
+	const isOwnName = (name: string) => options.ownNames.has(normalizeComponentName(name));
 	if (!isExpression) {
 		const binding = getAssetKeys(tag).find(name => options.setupBindings.has(name));
 		return binding === undefined
-			? options.isOwnName(tag)
+			? isOwnName(tag)
 			: options.maybeSelfImports.has(binding)
-				|| !isImport(binding) && (options.isOwnName(binding) || options.maybeSelfImports.size > 0);
+				|| !isImport(binding) && (isOwnName(binding) || options.maybeSelfImports.size > 0);
 	}
 	// the words of the expression: identifiers, names of members, names in strings
 	const names = tag.match(/[\p{ID_Continue}$-]+/gu) ?? [];
-	return names.some(name => options.maybeSelfImports.has(name) || !isImport(name) && options.isOwnName(name))
+	return names.some(name => options.maybeSelfImports.has(name) || !isImport(name) && isOwnName(name))
 		|| options.maybeSelfImports.size > 0 && !names.every(isImport);
 }
 
@@ -260,12 +261,12 @@ export function* generateComponent(
 
 	const getCtxVar = () => (isCtxVarUsed = true, ctxVar);
 	const getPropsVar = () => (isPropsVarUsed = true, propsVar);
-	ctx.components.push(getCtxVar);
-
 	const functionalVar = ctx.getInternalVariable();
 	const vnodeVar = ctx.getInternalVariable();
 	const ctxVar = ctx.getInternalVariable();
 	const propsVar = ctx.getInternalVariable();
+	const ctxVarAround = ctx.componentCtxVar;
+	ctx.componentCtxVar = ctxVar;
 
 	const failedPropExps: FailedPropExpressions[] = [];
 	const writtenNames: (string | undefined)[] = [];
@@ -343,14 +344,13 @@ export function* generateComponent(
 	}${writtenNamesArgs.map(arg => `, ${arg}`).join(``)})${endOfLine}`;
 
 	yield* generateExportDeclareEqual(options.template, vnodeVar, node.loc.start.offset, node.loc.end.offset);
-	const commentInfo = ctx.getCommentInfo();
-	if (commentInfo.generic) {
+	if (ctx.generic) {
 		yield `${names.withTypeArguments}(`;
 	}
 	// a generic call as the argument would infer its type parameters there, not in this call
 	yield `${names.withAttrs}(${componentVar}, ${functionalVar})`;
-	if (commentInfo.generic) {
-		const { content, offset } = commentInfo.generic;
+	if (ctx.generic) {
+		const { content, offset } = ctx.generic;
 		const boundary = yield* Boundary.start(
 			options.template,
 			offset,
@@ -462,7 +462,7 @@ export function* generateComponent(
 		yield* ctx.generateDiagnosticDirectiveEnd();
 	}
 	yield* copies;
-	ctx.components.pop();
+	ctx.componentCtxVar = ctxVarAround;
 }
 
 export function* generateElement(
@@ -554,7 +554,7 @@ export function* generateElement(
 
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
-		yield* generateTemplateChild(options, ctx, child);
+		yield generateTemplateChild(options, ctx, child);
 	}
 }
 
@@ -640,7 +640,7 @@ export function* generateFragment(
 
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
-		yield* generateTemplateChild(options, ctx, child);
+		yield generateTemplateChild(options, ctx, child);
 	}
 }
 

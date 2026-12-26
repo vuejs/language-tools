@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
+import { sfcParser } from '../lib/formats/sfc.js';
 import { createContentMapper } from '../lib/mapper/contentMapper.js';
-import { htmlTemplateCompiler } from '../lib/template/htmlTemplateCompiler.js';
 import type { SourceSnapshot } from '../lib/types.js';
 import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
 
-// The in-place update paths (`sfcParser.update`, `htmlTemplateCompiler.update`) against a fresh parse: for each edit, a
-// source that took the edit through its change range has the IR and the generated code of a source made from the new
-// text. The full run over the test workspace is a script outside the repository; this is a subset that runs in seconds.
+// A source that takes edits against a fresh one: after each edit, one that took it through its change range has the IR
+// and the generated code of a source made from the new text. The full run over the test workspace is a script outside the repository; this is a subset that runs in seconds.
 
 interface Edit {
 	start: number;
@@ -110,25 +109,6 @@ function at(base: string, find: string, offset = 0) {
 	return index + offset;
 }
 
-function counting<T>(run: () => T) {
-	const update = htmlTemplateCompiler.update!;
-	let hits = 0;
-	htmlTemplateCompiler.update = (...args) => {
-		const result = update(...args);
-		if (result) {
-			hits++;
-		}
-		return result;
-	};
-	try {
-		run();
-	}
-	finally {
-		htmlTemplateCompiler.update = update;
-	}
-	return hits;
-}
-
 const script =
 	`<script setup lang="ts">\nconst a = 1, b = [1], c = { d: 1 };\nconst f = (x: number) => x;\n</script>\n`;
 
@@ -190,21 +170,20 @@ function typing(offset: number, typed: string) {
 	return edits;
 }
 
-test('takes typing in an interpolation and in a directive value in place, as a fresh parse does', () => {
-	const hits = counting(() => {
-		assertSameAsFresh(sites, typing(at(sites, 'c.d }}', 3), '.toFixed()\n'));
-		assertSameAsFresh(sites, typing(at(sites, 'f(a)', 4), ' + 1'));
-		assertSameAsFresh(sites, typing(at(sites, 'item + index', 12), ' * 2'));
-	});
-	assert.strictEqual(hits, 2 * ('.toFixed()\n'.length + ' + 1'.length + ' * 2'.length));
+test('takes typing in an interpolation and in a directive value as a fresh parse does', () => {
+	assertSameAsFresh(sites, typing(at(sites, 'c.d }}', 3), '.toFixed()\n'));
+	assertSameAsFresh(sites, typing(at(sites, 'f(a)', 4), ' + 1'));
+	assertSameAsFresh(sites, typing(at(sites, 'item + index', 12), ' * 2'));
 });
 
-test('takes a v-for in the template as no reason to parse an edit elsewhere again', () => {
-	const base = `<template>\n<div v-for="Array in Array(3)">{{ Array }}</div>\n<p>{{ a }}</p>\n</template>\n` + script;
-	const hits = counting(() =>
-		assertSameAsFresh(base, [{ start: at(base, 'a }}', 1), end: at(base, 'a }}', 1), newText: 'b' }])
-	);
-	assert.strictEqual(hits, 1);
+test('leaves the AST of a template as it is when the text changes', () => {
+	const source = createSource('/Comp.vue', sites);
+	const { ast } = source.ir.template!;
+	const before = canonical(ast);
+	const start = at(sites, 'c.d }}', 3);
+	source.update(snapshot(sites.slice(0, start) + 'x' + sites.slice(start), { start, end: start, newText: 'x' }));
+	assert.notStrictEqual(source.ir.template!.ast, ast);
+	assert.deepStrictEqual(canonical(ast), before);
 });
 
 test('takes typing of a tag at the end of the template as a fresh parse does', () => {
@@ -262,10 +241,10 @@ test('keeps the options of a file when an edit moves the comment that sets them'
 	assert.strictEqual(source.analysis.getResolvedOptions(), options);
 });
 
-test('moves an element with both `v-for` and a `v-if` or `v-else` once for an edit before it', () => {
+test('takes an edit before an element with both `v-for` and a `v-if` or `v-else` as a fresh parse does', () => {
 	const base = `<template>\n<p>{{ a }}</p>\n<div v-if="b" v-for="c in d">{{ c }}</div>\n`
 		+ `<Comp v-else v-for="e in f" :e="e" />\n</template>\n` + script;
-	assert.strictEqual(counting(() => assertSameAsFresh(base, typing(at(base, '{{ a', 4), 'bc'))), 4);
+	assertSameAsFresh(base, typing(at(base, '{{ a', 4), 'bc'));
 });
 
 test('takes typing in the samples of the test workspace as a fresh parse does', () => {
@@ -275,7 +254,7 @@ test('takes typing in the samples of the test workspace as a fresh parse does', 
 	assertSameAsFresh(base, edits);
 });
 
-test('takes typing through the content mapper in place, with the output of a fresh project', () => {
+test('takes typing through the content mapper with the output of a fresh project', () => {
 	const mapper = createContentMapper({ name: 'test' });
 	const fileName = path.join(repositoryRoot, 'test-workspace/tsc/#4699/HelloWorld.vue');
 	const base = fs.readFileSync(fileName, 'utf8');
@@ -286,18 +265,57 @@ test('takes typing through the content mapper in place, with the output of a fre
 	mapper.openProject({ projectHandle: 'typing', configFileName: '', compilerOptions: {} });
 	transform('typing', base);
 	let text = base;
-	const hits = counting(() => {
-		for (const [i, char] of [...'.length'].entries()) {
-			text = text.slice(0, offset + i) + char + text.slice(offset + i);
-			const typed = transform('typing', text);
-			const projectHandle = `fresh${fresh++}`;
-			mapper.openProject({ projectHandle, configFileName: '', compilerOptions: {} });
-			assert.strictEqual(typed, transform(projectHandle, text));
-			mapper.closeProject(projectHandle);
-		}
-	});
-	assert.strictEqual(hits, '.length'.length);
+	for (const [i, char] of [...'.length'].entries()) {
+		text = text.slice(0, offset + i) + char + text.slice(offset + i);
+		const typed = transform('typing', text);
+		const projectHandle = `fresh${fresh++}`;
+		mapper.openProject({ projectHandle, configFileName: '', compilerOptions: {} });
+		assert.strictEqual(typed, transform(projectHandle, text));
+		mapper.closeProject(projectHandle);
+	}
 });
+
+for (
+	const [name, before, after] of [
+		[
+			'an alias that an element before it reads no longer',
+			`<div v-for="a in b"><i>{{ a }}</i><Foo v-slot="{ c }">{{ c }}</Foo><b>{{ a }}</b></div>`,
+			`<div v-for="a in b"><i></i><Foo v-slot="{ c }">{{ c }}</Foo><b>{{ a }}</b></div>`,
+		],
+		[
+			'two aliases that the elements after it read in the other order',
+			`<Foo v-slot="{ c, d }"><p v-for="x in b">{{ x }}</p><i>{{ c }}</i><b>{{ d }}</b></Foo>`,
+			`<Foo v-slot="{ c, d }"><p v-for="x in b">{{ x }}</p><b>{{ d }}</b><i>{{ c }}</i></Foo>`,
+		],
+		['a component put before it', `<p :a="b" /><Foo ref="r" />`, `<Foo ref="q" /><p :a="b" /><Foo ref="r" />`],
+		[
+			'a directive comment farther from it',
+			`<!-- @vue-ignore --><p :a="c" />`,
+			`<!-- @vue-ignore -->\n<p :a="c" />`,
+		],
+	] as const
+) {
+	test(`gives an element of a template the code of a fresh project after ${name}`, () => {
+		const transform = () => {
+			const mapper = createContentMapper({ name: 'test' });
+			mapper.openProject({
+				projectHandle: 'project',
+				configFileName: path.join(repositoryRoot, 'test-workspace/tsc/tsconfig.json'),
+				compilerOptions: {},
+			});
+			return (template: string) =>
+				mapper.transform({
+					projectHandle: 'project',
+					fileName: '/element.vue',
+					content:
+						`<script setup lang="ts">\nimport Foo from './foo.vue';\nlet b = [1];\n</script>\n<template>${template}</template>\n`,
+				});
+		};
+		const kept = transform();
+		kept(before);
+		assert.deepStrictEqual(kept(after), transform()(after));
+	});
+}
 
 test('the content mapper keeps the state of the 16 files that it transformed last, of all projects', () => {
 	const mapper = createContentMapper({ name: 'test' });
@@ -313,11 +331,27 @@ test('the content mapper keeps the state of the 16 files that it transformed las
 	for (let i = 0; i < 17; i++) {
 		transform(i, 'a');
 	}
-	// a file without state is parsed, not updated in place, and then takes the place of the next one
-	assert.strictEqual(counting(() => transform(0, 'ab')), 0);
-	assert.strictEqual(counting(() => transform(0, 'abc')), 1);
-	for (let i = 2; i < 17; i++) {
-		assert.strictEqual(counting(() => transform(i, 'ab')), 1);
+	// the format takes an edit of a file with a state, and parses a file without one, which takes the place of the next
+	const { update } = sfcParser;
+	let updates = 0;
+	const updatesOf = (i: number, text: string) => {
+		updates = 0;
+		transform(i, text);
+		return updates;
+	};
+	sfcParser.update = (...args) => {
+		updates++;
+		return update!(...args);
+	};
+	try {
+		assert.strictEqual(updatesOf(0, 'ab'), 0);
+		assert.strictEqual(updatesOf(0, 'abc'), 1);
+		for (let i = 2; i < 17; i++) {
+			assert.strictEqual(updatesOf(i, 'ab'), 1);
+		}
+		assert.strictEqual(updatesOf(1, 'ab'), 0);
 	}
-	assert.strictEqual(counting(() => transform(1, 'ab')), 0);
+	finally {
+		sfcParser.update = update;
+	}
 });

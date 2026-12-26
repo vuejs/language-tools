@@ -16,7 +16,7 @@ function compile(source: string, options: CompilerDOM.CompilerOptions = {}) {
 		...options,
 		onError: error => errors.push(error),
 		onWarn: warning => warnings.push(warning),
-	})?.result.ast;
+	})?.ast;
 	return { ast: ast!, errors, warnings };
 }
 

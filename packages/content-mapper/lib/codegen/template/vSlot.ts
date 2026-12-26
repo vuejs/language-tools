@@ -3,7 +3,7 @@ import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeature
 import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { asType, endOfLine, isTsLang, newLine } from '../writers/index.js';
-import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context.js';
+import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
 import { generateInterpolation } from './interpolation.js';
 import { generateDynamicObjectProperty, generateObjectProperty } from './objectProperty.js';
@@ -63,17 +63,17 @@ export function* generateVSlot(
 
 	ctx.enterBlockScope(node);
 	// before the parameters, whose defaults reference members of the block scope
-	const memberEnds = new CodeSlot();
+	const memberEnds: TemplateCode[] = [];
 	yield memberEnds;
 	if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		yield* generateSlotParameters(options, ctx, slotDir, slotDir.exp, slotVar);
 	}
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
-		yield* generateTemplateChild(options, ctx, child);
+		yield generateTemplateChild(options, ctx, child);
 	}
 	const { ends, starts } = ctx.exitBlockScope();
-	ctx.fillCodeSlot(memberEnds, ends);
+	memberEnds.push(...ends);
 	yield* starts;
 
 	if (slotDir) {

@@ -49,13 +49,13 @@ test('a dynamic argument whose `]` is not typed yet is a computed key of its con
 
 test('a template that ends inside a start tag gets the element of that tag', () => {
 	for (const template of [`<a href=/x`, `<div :a=x/y`, `<div /`, `<div`]) {
-		const { ast, addedSuffix } = htmlTemplateCompiler.compile(template, { onError() {} })!;
+		const { ast, addedSuffix } = htmlTemplateCompiler(template, { onError() {} })!;
 
 		assert.strictEqual(addedSuffix, true, template);
 		assert.strictEqual(ast.children[0]?.type, NodeTypes.ELEMENT, template);
 	}
 	for (const template of [`<div></div>`, `{{ a <b`]) {
-		assert.strictEqual(htmlTemplateCompiler.compile(template, { onError() {} })!.addedSuffix, false, template);
+		assert.strictEqual(htmlTemplateCompiler(template, { onError() {} })!.addedSuffix, false, template);
 	}
 });
 
