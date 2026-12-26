@@ -11,12 +11,28 @@ import { generateVFor } from './vFor.js';
 import { generateVIf } from './vIf.js';
 import { generateVSlot } from './vSlot.js';
 
-export function* generateTemplateChild(
+type TemplateNode = CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode;
+
+/**
+ * The code of `node`, one piece of the code of the node around it: handed on piece by piece, the code of a node would
+ * pass through every node around it.
+ */
+export function generateTemplateChild(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
-	node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode,
+	node: TemplateNode,
 	enterNode = true,
 	treatTemplateAsFragment = false,
+): TemplateCode[] {
+	return ctx.collectCodes(generateNode(options, ctx, node, enterNode, treatTemplateAsFragment));
+}
+
+function* generateNode(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	node: TemplateNode,
+	enterNode: boolean,
+	treatTemplateAsFragment: boolean,
 ): Generator<TemplateCode> {
 	if (enterNode && !ctx.enter(node)) {
 		return;
@@ -27,7 +43,7 @@ export function* generateTemplateChild(
 
 	if (node.type === CompilerDOM.NodeTypes.ROOT) {
 		for (const child of node.children) {
-			yield* generateTemplateChild(options, ctx, child);
+			yield generateTemplateChild(options, ctx, child);
 		}
 	}
 	else if (node.type === CompilerDOM.NodeTypes.ELEMENT) {
@@ -56,7 +72,7 @@ export function* generateTemplateChild(
 			if (typeof child !== 'object') {
 				continue;
 			}
-			yield* generateTemplateChild(options, ctx, child, false);
+			yield generateTemplateChild(options, ctx, child, false);
 		}
 	}
 	else if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {

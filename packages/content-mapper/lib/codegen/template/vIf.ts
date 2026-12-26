@@ -62,7 +62,7 @@ export function* generateVIf(
 		}
 
 		for (const child of branch.children) {
-			yield* generateTemplateChild(options, ctx, child, i !== 0, true);
+			yield generateTemplateChild(options, ctx, child, i !== 0, true);
 		}
 		yield `}${newLine}`;
 

@@ -25,14 +25,28 @@ import { endOfLine, generateScopeVar, isTsLang, newLine } from '../writers/index
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
 /**
- * A place in the code of the template for code that is known once the code after the place is generated, like the
- * code of the members of a block scope that goes before the code of the block. It is a handle that renders nothing:
- * the code generation gives its code to the context, which renders it in the place once all code is generated.
+ * Code of the template as its nodes generate it: a piece, or a list of codes, like those of a child or those that are
+ * known once the code after them is generated, like the code of the members of a block scope that goes before the code
+ * of the block.
  */
-export class CodeSlot {}
+export type TemplateCode = TsCode | readonly TemplateCode[];
 
-/** Code of the template as its nodes generate it: code, or a slot for code that is generated later. */
-export type TemplateCode = TsCode | CodeSlot;
+function isCodes(code: TemplateCode): code is readonly TemplateCode[] {
+	return Array.isArray(code);
+}
+
+/** The pieces of `codes` in order, once all code of the template is generated. */
+export function flattenCodes(codes: readonly TemplateCode[], flattened: TsCode[] = []): TsCode[] {
+	for (const code of codes) {
+		if (isCodes(code)) {
+			flattenCodes(code, flattened);
+		}
+		else {
+			flattened.push(code);
+		}
+	}
+	return flattened;
+}
 
 /** A member of a block scope, and the features that it maps with. */
 type CompletionMember = [member: TemplateScopeMember, features: VueCodeMarker];
@@ -182,27 +196,38 @@ export function createTemplateCodegenContext(
 	let reopenedBoundary: Boundary | undefined;
 
 	/**
-	 * The code a node generates after its end (an `else if` condition, the siblings in a `<template v-if>`)
-	 * is still the node's, so its ignore directive covers that code with another range.
+	 * The pieces of `codes` as they are generated, with the codes of the children in their places. The code a node
+	 * generates after its end (an `else if` condition, the siblings in a `<template v-if>`) is still the node's, so its
+	 * ignore directive covers that code with another range.
 	 */
-	function* generateWithDiagnosticDirectiveRanges(code: TsCode): Generator<TsCode> {
-		const info = stack.at(-1);
-		if (reopenedBoundary && reopenedInfo !== info) {
-			yield* generateDiagnosticDirectiveRangesEnd();
+	function collectCodes(codes: Iterable<TemplateCode>): TemplateCode[] {
+		const collected: TemplateCode[] = [];
+		for (const code of codes) {
+			if (isCodes(code)) {
+				collected.push(code);
+				continue;
+			}
+			const info = stack.at(-1);
+			if (reopenedBoundary && reopenedInfo !== info) {
+				collected.push(...generateDiagnosticDirectiveRangesEnd());
+			}
+			const current = getMarker(code);
+			if (
+				current
+				&& info?.diagnosticDirectiveEnded
+				&& info.ignoreError
+				&& !reopenedBoundary
+				&& !synthesizedIgnores
+			) {
+				const ignore = info.diagnosticDirectives!.find(directive => directive[4] === DiagnosticDirectivePolicy.Ignore)!;
+				const [start, boundary] = Boundary.open(getTemplate(), ignore[0], ignore[0], ignore);
+				collected.push(start);
+				reopenedInfo = info;
+				reopenedBoundary = boundary;
+			}
+			collected.push(code);
 		}
-		const current = getMarker(code);
-		if (
-			current
-			&& info?.diagnosticDirectiveEnded
-			&& info.ignoreError
-			&& !reopenedBoundary
-			&& !synthesizedIgnores
-		) {
-			const ignore = info.diagnosticDirectives!.find(directive => directive[4] === DiagnosticDirectivePolicy.Ignore)!;
-			reopenedInfo = info;
-			reopenedBoundary = yield* Boundary.start(getTemplate(), ignore[0], ignore[0], ignore);
-		}
-		yield code;
+		return collected;
 	}
 
 	const openRanges = new OpenRanges<VueCodeMarker>();
@@ -377,36 +402,6 @@ export function createTemplateCodegenContext(
 			: { ends: withScope(typed, [...ends, ...starts]), starts: [] };
 	}
 
-	// code slots -----------------------------------------------------------------
-
-	const codeSlots = new Map<CodeSlot, readonly TsCode[]>();
-
-	/** Gives `slot`, which the code before `codes` yielded, its code. */
-	function fillCodeSlot(slot: CodeSlot, codes: readonly TsCode[]) {
-		if (codeSlots.has(slot)) {
-			throw new Error(`A code slot of the template is filled twice.`);
-		}
-		codeSlots.set(slot, codes);
-	}
-
-	/** `codes` with the code of each slot in its place, once all code of the template is generated. */
-	function renderCodeSlots(codes: readonly TemplateCode[]): TsCode[] {
-		const rendered: TsCode[] = [];
-		for (const code of codes) {
-			if (code instanceof CodeSlot) {
-				const slotCodes = codeSlots.get(code);
-				if (!slotCodes) {
-					throw new Error(`A code slot of the template has no code.`);
-				}
-				rendered.push(...slotCodes);
-			}
-			else {
-				rendered.push(code);
-			}
-		}
-		return rendered;
-	}
-
 	// context accesses -----------------------------------------------------------
 
 	// Direct references preserve editor links to the script bindings behind synthetic wrappers.
@@ -519,15 +514,13 @@ export function createTemplateCodegenContext(
 		generateDiagnosticDirectiveStart,
 		generateDiagnosticDirectiveEnd,
 		exit,
-		generateWithDiagnosticDirectiveRanges,
+		collectCodes,
 		generateDiagnosticDirectiveRangesEnd,
 		getInternalVariable,
 		getExpression,
 		enterBlockScope,
 		exitBlockScope,
 		setMemberFeatures,
-		fillCodeSlot,
-		renderCodeSlots,
 		bindingReferences,
 		syntaxReports,
 		missingNames,

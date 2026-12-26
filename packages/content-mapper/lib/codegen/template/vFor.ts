@@ -3,7 +3,7 @@ import { scriptFeatures } from '../../mappings/features.js';
 import { mapDecoded } from '../../template/characterReferences.js';
 import { names } from '../names.js';
 import { asType, endOfLine, newLine } from '../writers/index.js';
-import { CodeSlot, type TemplateCode, type TemplateCodegenContext } from './context.js';
+import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
 import { generateInterpolation } from './interpolation.js';
 import { generateTemplateChild } from './templateChild.js';
@@ -49,7 +49,7 @@ export function* generateVFor(
 		yield asType('any', options.scriptLang);
 	}
 	yield `) {${newLine}`;
-	const memberEnds = new CodeSlot();
+	const memberEnds: TemplateCode[] = [];
 	yield memberEnds;
 
 	yield `const [`;
@@ -76,11 +76,11 @@ export function* generateVFor(
 	yield `] = ${names.vForItem}${endOfLine}`;
 
 	for (const child of node.children) {
-		yield* generateTemplateChild(options, ctx, child, false, true);
+		yield generateTemplateChild(options, ctx, child, false, true);
 	}
 
 	const { ends, starts } = ctx.exitBlockScope();
-	ctx.fillCodeSlot(memberEnds, ends);
+	memberEnds.push(...ends);
 	yield* starts;
 	yield `}${newLine}`;
 }

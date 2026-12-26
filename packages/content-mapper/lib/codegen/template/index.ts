@@ -1,7 +1,12 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import type { TemplateScope } from '../../template/templateScope.js';
 import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
-import { CodeSlot, createTemplateCodegenContext, type TemplateCode, type TemplateCodegenContext } from './context.js';
+import {
+	createTemplateCodegenContext,
+	flattenCodes,
+	type TemplateCode,
+	type TemplateCodegenContext,
+} from './context.js';
 import type { ElementSlots } from './element.js';
 import type { SlotOutletSlots } from './slotOutlet.js';
 import { generateTemplateChild } from './templateChild.js';
@@ -70,18 +75,10 @@ export { generate as generateTemplate };
  */
 function generate(options: TemplateCodegenOptions) {
 	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, options.template);
-	const templateCodes: TemplateCode[] = [];
-	for (const code of generateWorker(options, ctx)) {
-		if (code instanceof CodeSlot) {
-			templateCodes.push(code);
-		}
-		else {
-			templateCodes.push(...ctx.generateWithDiagnosticDirectiveRanges(code));
-		}
-	}
+	const templateCodes = ctx.collectCodes(generateWorker(options, ctx));
 	templateCodes.push(...ctx.generateDiagnosticDirectiveRangesEnd());
 	const { ends, starts: scopeEnd } = ctx.exitBlockScope();
-	const codes = [...ends, ...ctx.renderCodeSlots(templateCodes)];
+	const codes = flattenCodes([ends, templateCodes]);
 	const vars: TemplateVars = {
 		componentInstanceVars: ctx.componentInstanceVars,
 		slotVars: ctx.slotVars,
@@ -104,7 +101,7 @@ function* generateWorker(
 	const { template } = options;
 	ctx.enterBlockScope(template);
 	if (template.ast) {
-		yield* generateTemplateChild(options, ctx, template.ast);
+		yield generateTemplateChild(options, ctx, template.ast);
 	}
 	yield* ctx.syntaxReports;
 	yield* ctx.generateHoistVariables(options.scriptLang);

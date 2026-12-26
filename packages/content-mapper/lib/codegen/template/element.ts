@@ -551,7 +551,7 @@ export function* generateElement(
 
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
-		yield* generateTemplateChild(options, ctx, child);
+		yield generateTemplateChild(options, ctx, child);
 	}
 }
 
@@ -637,7 +637,7 @@ export function* generateFragment(
 
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
-		yield* generateTemplateChild(options, ctx, child);
+		yield generateTemplateChild(options, ctx, child);
 	}
 }
 
