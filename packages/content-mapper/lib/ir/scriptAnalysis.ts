@@ -381,7 +381,7 @@ export function createScriptAnalysis(
 		getScriptSetupRanges,
 		getBindingFlags,
 		getImportBindings,
-		isOwnName,
+		getOwnNames,
 		getMaybeSelfImports,
 		getSetupBindings,
 		getSetupConsts,

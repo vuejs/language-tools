@@ -1,5 +1,7 @@
+import { rewritePieceText } from 'muggle-string';
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../protocol.js';
-import type { CodePiece, CodeSource, VueCodeMarker } from '../types.js';
+import type { RenderedCode } from '../result/renderedCode.js';
+import type { CodePiece, CodeSource, IRTemplate, VueCodeMarker } from '../types.js';
 import type { PluginSlice } from './plugin.js';
 
 /**
@@ -17,10 +19,41 @@ export type TsCodeData = VueCodeMarker | CodeBoundary | undefined;
 export type TsPiece = CodePiece<TsCodeData>;
 
 /**
- * Generated TypeScript code: a piece, or a slice of a codegen plugin, which renders once all edits of the rewrites of
- * the script blocks are made.
+ * Generated TypeScript code: a piece, code of the template that is rendered, or a slice of a codegen plugin, which
+ * renders once all edits of the rewrites of the script blocks are made.
  */
-export type TsCode = TsPiece | PluginSlice;
+export type TsCode = TsPiece | PlacedCode | PluginSlice;
+
+/** Rendered code of `source`, which is `shift` chars from where it was when the code was made. */
+export class PlacedCode {
+	constructor(
+		readonly source: IRTemplate,
+		readonly code: RenderedCode,
+		readonly shift: number,
+	) {}
+}
+
+/** Renders code of the template at offsets of `sourceText`, for the one who reads the code of the file. */
+export type CodeRenderer = (codes: readonly (TsPiece | PlacedCode)[], sourceText: string) => RenderedCode;
+
+/** The texts that `code` consists of, in order. */
+export function* getTexts(code: TsPiece | PlacedCode | RenderedCode): Generator<string> {
+	if (code instanceof PlacedCode) {
+		yield* getTexts(code.code);
+	}
+	else if (typeof code === 'object' && 'children' in code) {
+		let end = 0;
+		for (const child of code.children) {
+			yield code.text.slice(end, child.at);
+			yield* getTexts(child.code);
+			end = child.at + 1;
+		}
+		yield code.text.slice(end);
+	}
+	else {
+		yield rewritePieceText(code);
+	}
+}
 
 /** A piece whose `text` maps char by char from `start`. */
 export interface MappedPiece<Data extends TsCodeData, Source extends CodeSource = CodeSource> {

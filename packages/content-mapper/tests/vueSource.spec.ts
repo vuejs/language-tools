@@ -50,7 +50,7 @@ test('the IR pipeline compiles each kind of block with its built-in compiler', (
 	const pipeline = createIRPipeline(ts, getDefaultCompilerOptions());
 
 	assert.strictEqual(pipeline.parse(fileName, before)?.result.scriptSetup?.content, 'const before = 1;');
-	assert.strictEqual(pipeline.compileTemplate('html', '<div></div>', {})?.result.ast.children.length, 1);
+	assert.strictEqual(pipeline.compileTemplate('html', '<div></div>', {})?.ast.children.length, 1);
 	assert.strictEqual(pipeline.compileTemplate('pug', 'div', {}), undefined);
 	assert.strictEqual(pipeline.compileScript('ts', 'let a;')?.statements.length, 1);
 	assert.strictEqual(pipeline.compileScript('coffee', 'a = 1'), undefined);

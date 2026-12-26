@@ -1,21 +1,24 @@
 import type { ServiceScript } from '../codegen/index.js';
+import { PlacedCode, type TsPiece } from '../codegen/tsCode.js';
 import { resolveCodeOffsets } from '../mappings/resolveCodeOffsets.js';
 import type { SpanMapping, TransformResult } from '../protocol.js';
-import { codeToString, type IR } from '../types.js';
-import { toSpanMappings } from './spanMappings.js';
-import { buildDiagnosticDirectives, buildMappings } from './tsCodeMappings.js';
+import type { IR } from '../types.js';
+import { placeCode, renderCode } from './renderedCode.js';
+import { resolveDiagnosticDirectives } from './tsCodeMappings.js';
 import { getUnusedExpectErrorMessage } from './unusedExpectErrorMessages.js';
 
 /** The transform result of a service script generated from `ir`, whose source text is `content`. */
 export function toTransformResult(
-	script: ServiceScript,
+	script: ServiceScript<TsPiece | PlacedCode>,
 	ir: IR,
 	content: string,
 	languageFeatures: boolean,
 ): TransformResult {
-	const codes = resolveCodeOffsets(ir, script.codes);
-	const text = codeToString(codes);
-	const mappings = toSpanMappings(buildMappings(codes), text, content, languageFeatures);
+	const pieces = resolveCodeOffsets(ir, script.codes.map(code => code instanceof PlacedCode ? '' : code));
+	const codes = script.codes.map((code, i) =>
+		code instanceof PlacedCode ? new PlacedCode(code.source, code.code, code.shift + code.source.offset) : pieces[i]!
+	);
+	const { text, mappings, directives } = placeCode(renderCode(codes, content, languageFeatures));
 	return {
 		text,
 		extension: `.${script.lang}`,
@@ -24,7 +27,7 @@ export function toTransformResult(
 				code: 2578,
 				messageText: getUnusedExpectErrorMessage(),
 			}],
-			directives: buildDiagnosticDirectives(codes, getUnmappedRanges(text.length, mappings)),
+			directives: resolveDiagnosticDirectives(directives, getUnmappedRanges(text.length, mappings)),
 		},
 		mappings,
 	};

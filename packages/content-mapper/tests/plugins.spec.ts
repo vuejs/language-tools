@@ -37,7 +37,7 @@ function emptyResult(): VueFormatResult {
 
 const toHTML = (tag: string) => ({ pieces: [`<${tag}/>`] });
 const firstTag = (result: ReturnType<ReturnType<typeof createIRPipeline>['compileTemplate']>) =>
-	(result?.result.ast.children[0] as { tag?: string } | undefined)?.tag;
+	(result?.ast.children[0] as { tag?: string } | undefined)?.tag;
 
 describe('createIRPipeline', () => {
 	for (
@@ -99,7 +99,7 @@ describe('createIRPipeline', () => {
 		);
 		const ast = pipeline.compileTemplate('lang', '', {
 			onError: error => errors.push([error.loc!.start.offset, error.loc!.end.offset]),
-		})!.result.ast;
+		})!.ast;
 		const [div, i] = ast.children as [CompilerDOM.ElementNode, CompilerDOM.ElementNode];
 		// an offset of several sources: the end of `<div>` and the start of `x`
 		assert.deepStrictEqual([div.children[0]!.loc.start.offset, div.children[0]!.loc.end.offset], [10, 11]);
@@ -137,7 +137,7 @@ describe('createIRPipeline', () => {
 				},
 			}),
 		);
-		const ast = pipeline.compileTemplate('lang', '', {})!.result.ast;
+		const ast = pipeline.compileTemplate('lang', '', {})!.ast;
 		const range = ({ loc }: { loc: CompilerDOM.SourceLocation }) => [loc.start.offset, loc.end.offset];
 		const [a] = ast.children as [CompilerDOM.ElementNode];
 		const [b, i] = a.children as [CompilerDOM.ElementNode, CompilerDOM.ElementNode];
@@ -185,7 +185,7 @@ describe('createIRPipeline', () => {
 			{ plugin: 'html', message: `The format 'sfc' is built in and cannot be replaced.` },
 			{ plugin: 'html', message: `The template compiler 'html' is built in and cannot be replaced.` },
 		]);
-		assert.partialDeepStrictEqual(pipeline.compileTemplate('html', '<div/>', {})?.result.ast?.children[0], {
+		assert.partialDeepStrictEqual(pipeline.compileTemplate('html', '<div/>', {})?.ast?.children[0], {
 			tag: 'div',
 		});
 		assert.ok(pipeline.parse('/project/App.vue', '<template><div/></template>')?.result.template);

@@ -1,8 +1,7 @@
 import { navigationFeatures } from '../../mappings/features.js';
-import { codeToString } from '../../types.js';
 import { names } from '../names.js';
 import { isSlice } from '../plugin.js';
-import type { TsCode } from '../tsCode.js';
+import { getTexts, type TsCode } from '../tsCode.js';
 import {
 	asType,
 	asTypeCode,
@@ -376,7 +375,7 @@ function* generateTemplateScope(
 
 /** Whether one of `codes` reads the declaration `name` of the generated code. */
 function readsName(codes: readonly (readonly TsCode[])[], name: string) {
-	return codes.some(code => code.some(code => !isSlice(code) && codeToString([code]).includes(name)));
+	return codes.some(code => code.some(code => !isSlice(code) && [...getTexts(code)].some(text => text.includes(name))));
 }
 
 function generateExposedType(lib: string, bindings: Set<string>): string {

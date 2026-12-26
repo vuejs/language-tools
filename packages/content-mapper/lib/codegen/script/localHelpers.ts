@@ -1,5 +1,5 @@
 import { names } from '../names.js';
-import type { TsPiece } from '../tsCode.js';
+import { getTexts, PlacedCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, newLine } from '../writers/index.js';
 import { helpers } from './helpers.js';
 
@@ -31,15 +31,19 @@ export function getHelperValue(name: string, lang: string): string {
  * helper type by its name, and who reads the file has no global helpers. TypeScript keeps the namespace in a
  * declaration file that names one of them, and drops it from any other.
  */
-export function* generateLocalHelpers(codes: readonly TsPiece[]): Generator<string> {
+export function* generateLocalHelpers(codes: readonly (TsPiece | PlacedCode)[]): Generator<string> {
 	const used = new Set<string>();
 	for (const code of codes) {
-		const text = typeof code === 'string' ? code : code.text;
-		if (text?.includes(names.helpers)) {
-			for (const match of text.matchAll(referenceRE)) {
-				used.add(match[2] ?? match[1]!);
-				if (match[2]) {
-					used.add(values);
+		if (!(code instanceof PlacedCode) && typeof code === 'object' && code.text === undefined) {
+			continue;
+		}
+		for (const text of getTexts(code)) {
+			if (text.includes(names.helpers)) {
+				for (const match of text.matchAll(referenceRE)) {
+					used.add(match[2] ?? match[1]!);
+					if (match[2]) {
+						used.add(values);
+					}
 				}
 			}
 		}

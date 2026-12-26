@@ -9,7 +9,7 @@ import { getDefaultTypesRoot } from '../../typesRoot.js';
 import { names } from '../names.js';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
-import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
+import { Boundary, mapped, PlacedCode, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
 import { type ComponentSlots, getInstanceSlots } from './component.js';
 import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
@@ -233,8 +233,8 @@ function checkRendered(rewrites: ScriptRewrites, slices: PluginSlices) {
 }
 
 /** `codes` with the code of each slice of a plugin in its place, once the rewrites have all their edits. */
-function renderPluginSlices(codes: readonly TsCode[], slices: PluginSlices): TsPiece[] {
-	const pieces: TsPiece[] = [];
+function renderPluginSlices(codes: readonly TsCode[], slices: PluginSlices): (TsPiece | PlacedCode)[] {
+	const pieces: (TsPiece | PlacedCode)[] = [];
 	for (const code of codes) {
 		if (isSlice(code)) {
 			slices.get(code)!.render(piece => pieces.push(piece));
@@ -912,7 +912,7 @@ function* generateScriptWithExport(
 
 /** Whether `code` is text of the user as it is. */
 function isSourceText(code: TsCode) {
-	return typeof code !== 'string' && !isSlice(code) && code.text === undefined;
+	return typeof code !== 'string' && !isSlice(code) && !(code instanceof PlacedCode) && code.text === undefined;
 }
 
 /**

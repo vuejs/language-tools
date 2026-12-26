@@ -82,7 +82,7 @@ describe('CompilerOptionsResolver', () => {
 		);
 
 		assert.partialDeepStrictEqual(
-			createIRPipeline(ts, vueCompilerOptions).compileTemplate('pug', '', {})?.result.ast.children[0],
+			createIRPipeline(ts, vueCompilerOptions).compileTemplate('pug', '', {})?.ast.children[0],
 			{ tag: 'client' },
 		);
 	});

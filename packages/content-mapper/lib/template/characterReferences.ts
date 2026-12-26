@@ -50,6 +50,20 @@ export class DecodedOffsets {
 		return run.verbatim ? run.start + offset - run.sourceStart : run.start;
 	}
 
+	/** Whether the same code is read at `other`, `shift` chars from here. */
+	isSameAt(other: DecodedOffsets, shift: number) {
+		return this.start + shift === other.start
+			&& this.runs.length === other.runs.length
+			&& this.runs.every((run, i) => {
+				const { start, end, sourceStart, sourceEnd, verbatim } = other.runs[i]!;
+				return run.start === start
+					&& run.end === end
+					&& run.sourceStart + shift === sourceStart
+					&& run.sourceEnd + shift === sourceEnd
+					&& run.verbatim === verbatim;
+			});
+	}
+
 	/** The runs of the code from `from` to `end`; a run that is not verbatim keeps its whole range of the block. */
 	slice(from: number, end: number) {
 		const runs: CodeRun[] = [];

@@ -1,30 +1,16 @@
-import type * as CompilerDOM from '@vue/compiler-dom';
-import type { TemplateScope } from '../../template/templateScope.js';
 import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
-import { CodeSlot, createTemplateCodegenContext, type TemplateCode, type TemplateCodegenContext } from './context.js';
+import type { CodeRenderer } from '../tsCode.js';
+import {
+	createTemplateCodegenContext,
+	flattenCodes,
+	type TemplateCode,
+	type TemplateCodegenContext,
+	type TemplateDeclarations,
+} from './context.js';
 import type { ElementSlots } from './element.js';
+import type { createTemplateReuse, TemplateCodegenScope } from './reuse.js';
 import type { SlotOutletSlots } from './slotOutlet.js';
 import { generateTemplateChild } from './templateChild.js';
-
-/** The variables that the code of the template declares for its nodes, as the code at its end reads them. */
-export interface TemplateVars {
-	/** The instances of the components with a ref or a single root, and the hoisted one of a component with a ref. */
-	componentInstanceVars: ReadonlyMap<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>;
-	/** The props of the slot outlets when no slots are declared, and the name of one with a dynamic name, hoisted. */
-	slotVars: ReadonlyMap<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>;
-	/** The types that the attributes that fall through to the root take. */
-	inheritedAttrTypes: ReadonlySet<string>;
-	/**
-	 * What the attributes that fall through are passed to, by the type the template passes out for it. `root`: a root
-	 * of the template, of which one renders (the branches of a `v-if` chain); otherwise an element that binds `$attrs`,
-	 * each of which receives the attributes. `name`: the type that names it where the component is declared, for a
-	 * root that is an import. `maybeSelf`: both are `never` when it turns out to be the component itself.
-	 */
-	fallthroughTargets: ReadonlyMap<
-		string,
-		{ root: boolean; name?: string; maybeSelf?: boolean; component?: boolean }
-	>;
-}
 
 export interface TemplateCodegenOptions {
 	typescript: TypeScript;
@@ -39,8 +25,8 @@ export interface TemplateCodegenOptions {
 	importBindings: ReadonlySet<string>;
 	/** The imports that may be the component of this file, by what they are called. */
 	maybeSelfImports: ReadonlyMap<string, string>;
-	/** Whether what is called `name` may be the component of this file, as far as the name tells. */
-	isOwnName: (name: string) => boolean;
+	/** The names that the component of this file may be called by, each as `normalizeComponentName` gives it. */
+	ownNames: ReadonlySet<string>;
 	/** The mark of the component of this file, see `getSelfMark`. */
 	selfMark: string;
 	/** The type of the component of this file as another file imports it (`getImportedSelfType`). */
@@ -58,7 +44,11 @@ export interface TemplateCodegenOptions {
 	/** Whether the component is generic: its template is in its setup function, with its type parameters. */
 	isGeneric: boolean;
 	componentName: string;
-	templateScope: TemplateScope;
+	templateScope: TemplateCodegenScope;
+	/** Renders the code of each element; without it, the code of the template is its pieces. */
+	render: CodeRenderer | undefined;
+	/** Keeps the rendered code of the elements for the next version of the template. */
+	reuse: ReturnType<typeof createTemplateReuse> | undefined;
 	slots: ElementSlots & SlotOutletSlots;
 }
 
@@ -69,28 +59,24 @@ export { generate as generateTemplate };
  * the template goes between them.
  */
 function generate(options: TemplateCodegenOptions) {
-	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, options.template);
-	const templateCodes: TemplateCode[] = [];
-	for (const code of generateWorker(options, ctx)) {
-		if (code instanceof CodeSlot) {
-			templateCodes.push(code);
-		}
-		else {
-			templateCodes.push(...ctx.generateWithDiagnosticDirectiveRanges(code));
-		}
-	}
-	templateCodes.push(...ctx.generateDiagnosticDirectiveRangesEnd());
-	const { ends, starts: scopeEnd } = ctx.exitBlockScope();
-	const codes = [...ends, ...ctx.renderCodeSlots(templateCodes)];
-	const vars: TemplateVars = {
-		componentInstanceVars: ctx.componentInstanceVars,
-		slotVars: ctx.slotVars,
-		inheritedAttrTypes: ctx.inheritedAttrTypes,
-		fallthroughTargets: ctx.fallthroughTargets,
-	};
+	const elements = options.render && options.reuse?.start(options);
+	const ctx = createTemplateCodegenContext(
+		options.scriptLang,
+		options.templateScope,
+		options.template,
+		options.render && {
+			render: options.render,
+			sourceText: getMappableText(options.template),
+			elements,
+		},
+	);
+	const templateCodes = ctx.collectCodes(generateWorker(options, ctx));
+	const { ends, starts } = ctx.exitBlockScope();
+	const vars: TemplateDeclarations = ctx;
+	elements?.end();
 	return {
-		codes,
-		scopeEnd,
+		codes: flattenCodes([ends, templateCodes]),
+		scopeEnd: starts,
 		bindingReferences: ctx.bindingReferences,
 		readsSelfMark: ctx.readsSelfMark(),
 		vars,
@@ -104,8 +90,19 @@ function* generateWorker(
 	const { template } = options;
 	ctx.enterBlockScope(template);
 	if (template.ast) {
-		yield* generateTemplateChild(options, ctx, template.ast);
+		yield generateTemplateChild(options, ctx, template.ast);
 	}
 	yield* ctx.syntaxReports;
 	yield* ctx.generateHoistVariables(options.scriptLang);
+}
+
+/** The content of `template` without what the format wrote as blanks, which is no copy of the file. */
+function getMappableText({ content, blanks = [] }: IRTemplate) {
+	let text = '';
+	let end = 0;
+	for (const blank of blanks) {
+		text += content.slice(end, blank.start) + '\0'.repeat(blank.end - blank.start);
+		end = blank.end;
+	}
+	return end ? text + content.slice(end) : content;
 }

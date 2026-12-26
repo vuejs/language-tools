@@ -37,7 +37,8 @@ export function* generateStyleScopedClassReference(
 	}
 
 	yield `/** @type {typeof ${names.StyleScopedClasses}[`;
-	const ignore = yield* Boundary.start(block, 0, 0, synthesizedIgnore);
+	// at the reference, as all else here: the code of an element that moved is the same but for its place
+	const ignore = yield* Boundary.start(block, fullStart, fullStart, synthesizedIgnore);
 	const boundary = yield* Boundary.start(
 		block,
 		fullStart,
