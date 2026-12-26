@@ -100,33 +100,39 @@ export function selectMappings(
 		selected.push(candidate);
 	}
 
-	// Fill the uncovered parts of each feature-less token with pieces of the
-	// same original span, innermost first, so diagnostics still map to it.
-	// The host orders segments by virtual start alone, so no piece may start where
-	// a zero-length segment does.
-	const zeroLengthStarts = new Set(
-		selected.filter(mapping => mapping.generatedStart === mapping.generatedEnd).map(mapping => mapping.generatedStart),
-	);
 	const fillStarts = new Set<number>();
-	fills.sort((left, right) => (left.generatedEnd - left.generatedStart) - (right.generatedEnd - right.generatedStart));
-	for (const fill of fills) {
-		const pieces: Candidate[] = [];
-		let start = fill.generatedStart;
-		for (
-			const mapping of [
-				...generatedIntervals.overlapping(fill.generatedStart, fill.generatedEnd),
-				{ start: fill.generatedEnd, end: fill.generatedEnd },
-			]
-		) {
-			if (start < mapping.start && !zeroLengthStarts.has(start)) {
-				pieces.push({ ...fill, generatedStart: start, generatedEnd: mapping.start });
+	if (fills.length) {
+		// Fill the uncovered parts of each feature-less token with pieces of the
+		// same original span, innermost first, so diagnostics still map to it.
+		// The host orders segments by virtual start alone, so no piece may start where
+		// a zero-length segment does.
+		const zeroLengthStarts = new Set(
+			selected.filter(mapping => mapping.generatedStart === mapping.generatedEnd).map(mapping =>
+				mapping.generatedStart
+			),
+		);
+		fills.sort((left, right) =>
+			(left.generatedEnd - left.generatedStart) - (right.generatedEnd - right.generatedStart)
+		);
+		for (const fill of fills) {
+			const pieces: Candidate[] = [];
+			let start = fill.generatedStart;
+			for (
+				const mapping of [
+					...generatedIntervals.overlapping(fill.generatedStart, fill.generatedEnd),
+					{ start: fill.generatedEnd, end: fill.generatedEnd },
+				]
+			) {
+				if (start < mapping.start && !zeroLengthStarts.has(start)) {
+					pieces.push({ ...fill, generatedStart: start, generatedEnd: mapping.start });
+				}
+				start = Math.max(start, mapping.end);
 			}
-			start = Math.max(start, mapping.end);
-		}
-		for (const piece of pieces) {
-			generatedIntervals.add(piece.generatedStart, piece.generatedEnd);
-			selected.push(piece);
-			fillStarts.add(piece.generatedStart);
+			for (const piece of pieces) {
+				generatedIntervals.add(piece.generatedStart, piece.generatedEnd);
+				selected.push(piece);
+				fillStarts.add(piece.generatedStart);
+			}
 		}
 	}
 

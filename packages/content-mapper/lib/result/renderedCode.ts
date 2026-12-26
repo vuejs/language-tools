@@ -70,7 +70,9 @@ export function renderCode(
 	if (!hasMappings) {
 		return { text, length, mappings: [], fills: noFills, directives: [], children };
 	}
-	const pieces = codes.map(code => code instanceof PlacedCode ? childChar : code);
+	const pieces = children.length
+		? codes.map(code => code instanceof PlacedCode ? childChar : code)
+		: codes as readonly TsPiece[];
 	const { mappings, fills } = selectMappings(buildMappings(pieces), text, sourceText, languageFeatures);
 	return {
 		text,
