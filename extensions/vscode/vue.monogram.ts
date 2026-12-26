@@ -90,7 +90,7 @@ const Arg = rule(() => [
 		many(adjacent, alt(AttrPart, DirName, Generic, DynArg, ':', '@', '#')),
 	],
 ]);
-const Shorthand = rule(() => [':', '@', '.']);
+const Shorthand = rule(() => [':', '.']);
 // Vue's slot directive has no modifiers: what follows a `.` of its name is part of its argument (`#item.name` is the
 // slot `item.name`), so the head holds it.
 const SlotRest = rule(() => [['.', many(adjacent, alt('.', Modifier))]]);
@@ -117,12 +117,23 @@ const Control = rule(
 		scope: 'meta.attribute.directive.control.vue',
 	},
 );
+// `@event` / `v-on:event`: the one directive whose value is statements, not an expression (Vue makes it a function's body
+// when it holds a `;`). `v-on` without an argument takes an object: it is a `Directive`.
+const Listener = rule(
+	() => [[
+		alt(['@', opt(adjacent, Arg)], ['v-on', adjacent, ':', opt(adjacent, Arg)]),
+		Modifiers(),
+		opt(Value),
+	]],
+	{ scope: 'meta.attribute.directive.vue' },
+);
 // HTML's attribute (one name token, a value; the name with quotes, as Vue's): the only one a tag of an inert element
 // holds (`elements.inert`).
 const PlainAttr = rule(() => [[AttrName, opt('=', alt(AttrValue, UnquotedValue))]]);
 // An attribute: a directive, or a plain attribute's name of touching pieces (`xlink:href`, `[k]`, `a.b`, `(e)`).
 const Attr = rule(() => [
 	Control,
+	Listener,
 	Directive,
 	[
 		AttrPart,
@@ -153,6 +164,7 @@ const { Element, Node, Document } = markupRules({
 // The embedded expression: Monogram's own TS, its expression-only sub-grammar (so `{{ const x }}` does
 // not light statement keywords), under the scope the official grammar uses.
 const expr = { language: 'source.ts', include: 'source.ts#expression', scope: 'source.ts.embedded.html.vue' };
+const statements = { ...expr, include: 'source.ts#statements' };
 const injectTo = ['text.html.vue', 'text.html.markdown', 'text.html.derivative', 'text.pug'];
 // A pug element line's head: a tag name and `.class` / `#id` shorthands, or the shorthands alone (`div.a#b`, `.a`).
 const pugName = plus(oneOf(word, '-'));
@@ -190,6 +202,7 @@ export default defineGrammar({
 		DirHead,
 		Directive,
 		Control,
+		Listener,
 		Attr,
 		PlainAttr,
 		Node,
@@ -211,16 +224,17 @@ export default defineGrammar({
 		{ literal: ':', within: Shorthand, scope: 'punctuation.attribute-shorthand.bind' },
 		// `.prop` is Vue's shorthand for `v-bind:prop.prop`: a bind shorthand (vuejs/language-tools#3727)
 		{ literal: '.', within: Shorthand, scope: 'punctuation.attribute-shorthand.bind' },
-		{ literal: '@', within: Shorthand, scope: 'punctuation.attribute-shorthand.event' },
+		{ literal: '@', within: Listener, scope: 'punctuation.attribute-shorthand.event' },
 		{ literal: '#', within: DirHead, scope: 'punctuation.attribute-shorthand.slot' },
-		{ literal: ':', within: [DirHead, Control], scope: 'punctuation.separator.key-value' },
+		{ literal: ':', within: [DirHead, Control, Listener], scope: 'punctuation.separator.key-value' },
 		// a `:` inside an argument (`update:show`) and a modifier's `.` keep the scope the hand-written grammar gave them
 		{ literal: ':', within: [Arg, DynamicArg], scope: 'punctuation.attribute-shorthand.bind' },
-		{ literal: '.', within: [Directive, Control], scope: 'punctuation.attribute-shorthand.bind' },
+		{ literal: '.', within: [Directive, Control, Listener], scope: 'punctuation.attribute-shorthand.bind' },
 		{ token: DirName, within: [DirHead, Arg, DynamicArg], scope: 'entity.other.attribute-name' },
 		{ token: AttrPart, within: [Arg, DynamicArg], scope: 'entity.other.attribute-name' },
-		{ token: Modifier, within: [Directive, Control], scope: 'entity.other.attribute-name' },
+		{ token: Modifier, within: [Directive, Control, Listener], scope: 'entity.other.attribute-name' },
 		{ literal: 'v-slot', within: DirHead, scope: 'entity.other.attribute-name' },
+		{ literal: 'v-on', within: Listener, scope: 'entity.other.attribute-name' },
 		{ literal: '.', within: SlotRest, scope: 'entity.other.attribute-name' },
 		// a comment between the blocks is Vue's (one in the template is HTML's)
 		{ token: Comment, within: Document, scope: 'comment.block.vue' },
@@ -292,7 +306,8 @@ export default defineGrammar({
 			lang: { ts: 'source.ts', tsx: 'source.tsx', jsx: 'source.js.jsx', coffee: 'source.coffee' },
 			forceClose: true,
 		},
-		// <style>: CSS is well-behaved, so the body keeps a dialect's close line in its dialect (#43).
+		// <style>: CSS is well-behaved, so the body keeps a dialect's close line in its dialect (#43). (An at-rule that ends
+		// with `;` is not: syntaxes/vue-sfc-style-at-rule-fix.json.)
 		{
 			token: BlockText,
 			tag: ['style'],
@@ -323,6 +338,26 @@ export default defineGrammar({
 				gql: 'source.graphql',
 				graphql: 'source.graphql',
 			},
+		},
+		// ... in a language a <script>, a <style> or a <template> takes: as there, and always ended at the close tag.
+		{
+			token: BlockText,
+			tag: '*',
+			lang: {
+				js: 'source.js',
+				ts: 'source.ts',
+				tsx: 'source.tsx',
+				jsx: 'source.js.jsx',
+				coffee: 'source.coffee',
+				css: 'source.css',
+				scss: 'source.css.scss',
+				less: 'source.css.less',
+				stylus: 'source.stylus',
+				postcss: 'source.postcss',
+				sass: 'source.sass',
+				pug: 'text.pug',
+			},
+			forceClose: true,
 		},
 		// Inside the template, <script> / <style> are HTML's raw-text elements, whatever their `lang` (Vue reads `lang` on a
 		// top-level block only): a <script> is HTML's (by its `type`: JS, the template's own markup for a client-side
@@ -361,7 +396,10 @@ export default defineGrammar({
 				{ name: 'keyword.operator.assignment.ts', match: '(=)(?!>)' },
 			],
 		},
-		// A directive's value, a dynamic argument and `{{ }}` are expressions.
+		// A listener's value is statements; every other directive's, a dynamic argument and `{{ }}` are expressions.
+		// Statements half typed over several lines (`const a =`) leave a region open, which `forceClose` ends at the quote.
+		{ token: AttrValue, within: Listener, ...statements, forceClose: true },
+		{ token: UnquotedValue, within: Listener, ...statements },
 		{ token: AttrValue, within: Directive, ...expr },
 		{ token: UnquotedValue, within: Directive, ...expr },
 		{ token: AttrValue, within: Control, ...expr },
@@ -422,7 +460,7 @@ export default defineGrammar({
 			{
 				scopeName: 'vue.directives',
 				repoKey: 'vue-directives',
-				contribute: [{ embed: 'style' }, 'Control', 'Directive'],
+				contribute: [{ embed: 'style' }, 'Control', 'Listener', 'Directive'],
 				injectTo,
 				// directives live in a tag: the official's per-clause excludes keep them out of an attribute
 				// value, JSX and a pug tag name

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1140.8" height="160" viewBox="0 0 1140.8 160" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<title>template-pug/event-handler-statements.vue</title>
+<rect width="1140.8" height="160" fill="#808080" fill-opacity="0.15"/>
+<text x="16" y="18" font-size="12" font-weight="bold" fill="#808080" xml:space="preserve">template-pug/event-handler-statements.vue</text>
+<g transform="translate(0 28)">
+<rect width="562.4" height="132" fill="#1F1F1F"/>
+<text x="546.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Dark Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;pug&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">b</tspan><tspan fill="#CCCCCC">(@</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#C586C0">if </tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">) { </tspan><tspan fill="#DCDCAA">b</tspan><tspan fill="#CCCCCC">(); }&quot;, </tspan><tspan fill="#9CDCFE">v-on</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#569CD6">const </tspan><tspan fill="#4FC1FF">c </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#9CDCFE">a</tspan><tspan fill="#CCCCCC">; </tspan><tspan fill="#DCDCAA">b</tspan><tspan fill="#CCCCCC">(</tspan><tspan fill="#9CDCFE">c</tspan><tspan fill="#CCCCCC">);&quot;)</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">b</tspan><tspan fill="#CCCCCC">(@</tspan><tspan fill="#9CDCFE">click</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">stop</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">a </tspan><tspan fill="#D4D4D4">= </tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#CCCCCC">&quot;, </tspan><tspan fill="#9CDCFE">v-on</tspan><tspan fill="#CCCCCC">=&quot;{ </tspan><tspan fill="#9CDCFE">click: b </tspan><tspan fill="#CCCCCC">}&quot;)</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"></text>
+</g>
+<g transform="translate(578.4 28)">
+<rect width="562.4" height="132" fill="#FFFFFF"/>
+<text x="546.4" y="12" font-size="10" text-anchor="end" fill="#808080" xml:space="preserve">Light Modern</text>
+<text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
+<text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;pug&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
+<text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">b</tspan><tspan fill="#3B3B3B">(@</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#AF00DB">if </tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#001080">a</tspan><tspan fill="#3B3B3B">) { </tspan><tspan fill="#795E26">b</tspan><tspan fill="#3B3B3B">(); }&quot;, </tspan><tspan fill="#E50000">v-on</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#0000FF">const </tspan><tspan fill="#0070C1">c </tspan><tspan fill="#000000">= </tspan><tspan fill="#001080">a</tspan><tspan fill="#3B3B3B">; </tspan><tspan fill="#795E26">b</tspan><tspan fill="#3B3B3B">(</tspan><tspan fill="#001080">c</tspan><tspan fill="#3B3B3B">);&quot;)</tspan></text>
+<text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">b</tspan><tspan fill="#3B3B3B">(@</tspan><tspan fill="#E50000">click</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#E50000">stop</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">a </tspan><tspan fill="#000000">= </tspan><tspan fill="#098658">1</tspan><tspan fill="#3B3B3B">&quot;, </tspan><tspan fill="#E50000">v-on</tspan><tspan fill="#3B3B3B">=&quot;{ </tspan><tspan fill="#001080">click: b </tspan><tspan fill="#3B3B3B">}&quot;)</tspan></text>
+<text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
+<text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
+<text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"></text>
+</g>
+</svg>
