@@ -12,7 +12,8 @@
 #
 # - master: `version` patch, minor, major or X.Y.Z, `dist-tag` latest.
 # - any branch, master included: `version` prerelease or X.Y.Z-alpha.N,
-#   `dist-tag` alpha.
+#   `dist-tag` alpha, or next for the version after the one that is latest while
+#   alpha is the next major version.
 #
 # lerna-lite, run with `pnpm dlx` and not a dependency of the repository, bumps
 # every package, regenerates the extension metadata, syncs
@@ -61,7 +62,7 @@ on:
       dist-tag:
         description: 'npm dist-tag (latest only from master)'
         type: choice
-        options: [latest, alpha]
+        options: [latest, alpha, next]
         default: latest
 
 permissions: {}
