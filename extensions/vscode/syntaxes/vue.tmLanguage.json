@@ -210,9 +210,6 @@
 			"include": "#raw-style"
 		},
 		{
-			"include": "#raw-style-close"
-		},
-		{
 			"include": "#raw-style-ml"
 		},
 		{
@@ -3401,7 +3398,7 @@
 					"name": "punctuation.definition.tag.end.html.vue"
 				}
 			},
-			"while": "(?:^|\\G)(?!.*</style(?:[\\s>]|$))",
+			"end": "(?=</style(?:[\\s>]|$))",
 			"contentName": "source.css",
 			"patterns": [
 				{
@@ -3411,32 +3408,6 @@
 					"match": "(?!)"
 				}
 			]
-		},
-		"raw-style-close": {
-			"name": "meta.style.html.vue",
-			"begin": "^((?:[^<\\n]++|(?!<(?:style\\b|/style(?=\\s*(?:>|$)))).)++)(</)(style)(?=\\s*(?:>|$))",
-			"beginCaptures": {
-				"1": {
-					"name": "source.css",
-					"patterns": [
-						{
-							"include": "#captured-source-css"
-						}
-					]
-				},
-				"2": {
-					"name": "punctuation.definition.tag.begin.html.vue"
-				},
-				"3": {
-					"name": "entity.name.tag.$3.html.vue"
-				}
-			},
-			"end": "(>)",
-			"endCaptures": {
-				"1": {
-					"name": "punctuation.definition.tag.end.html.vue"
-				}
-			}
 		},
 		"raw-style-ml": {
 			"name": "meta.style.html.vue",
@@ -3667,7 +3638,7 @@
 				},
 				{
 					"begin": "(?<=>)(?!</style(?:[\\s>]|$))",
-					"while": "(?:^|\\G)(?!.*</style(?:[\\s>]|$))",
+					"end": "(?=</style(?:[\\s>]|$))",
 					"contentName": "source.css",
 					"patterns": [
 						{
@@ -3677,19 +3648,6 @@
 							"match": "(?!)"
 						}
 					]
-				},
-				{
-					"match": "^(\\s*\\S.*?)(?=</style(?:[\\s>]|$))",
-					"captures": {
-						"1": {
-							"name": "source.css",
-							"patterns": [
-								{
-									"include": "#captured-source-css"
-								}
-							]
-						}
-					}
 				}
 			]
 		},

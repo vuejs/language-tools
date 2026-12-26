@@ -243,6 +243,13 @@
 				]
 			},
 			{
+				"scopeName": "vue.sfc.style.at-rule-fix",
+				"path": "./syntaxes/vue-sfc-style-at-rule-fix.json",
+				"injectTo": [
+					"text.html.vue"
+				]
+			},
+			{
 				"scopeName": "vue.sfc.style.variable.injection",
 				"path": "./syntaxes/vue-sfc-style-variable-injection.json",
 				"injectTo": [

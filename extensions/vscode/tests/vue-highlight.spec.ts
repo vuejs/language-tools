@@ -83,6 +83,28 @@ describe('vue embed boundary', () => {
 		);
 	});
 
+	it('an at-rule before `</style>` on the same line — the rule keeps its colours and the next block is not CSS', async () => {
+		for (
+			const body of [
+				'.b { @apply p-4 }',
+				'.b {\n  @apply p-4; }',
+				'.b {\n  @apply p-4\n    m-4; }',
+				'.b {\n  color: red; }',
+			]
+		) {
+			const t = await tokenize(`<style>\n${body}</style>\n<docs>\nlast\n</docs>`);
+			assert.ok(
+				find(t, '}', s => s.includes('source.css') && s.includes('punctuation.section.property-list.end')),
+				body,
+			);
+			assert.strictEqual(
+				t.some(tk => ['docs', 'last'].includes(tk.text) && tk.scopes.includes('source.css')),
+				false,
+				body,
+			);
+		}
+	});
+
 	it('#3999: multi-line `<script lang="ts">` start tag — body still embeds as TS', async () => {
 		const t = await tokenize('<script\n  lang="ts"\n>\nconst mlx = 1\n</script>');
 		assert.ok(find(t, 'const', s => s.includes('source.ts') && s.includes('storage.type')));

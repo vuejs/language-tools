@@ -100,7 +100,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `sfc/lang-unquoted-*.vue` | `lang=ts`, `lang=scss`, `lang=less`, `lang=stylus`, `lang=pug` without quotes select the dialect, one file per block | new |
 | `style/single-line-langs.vue`, `style/single-line-attrs.vue`, `style/single-line-attrs-close-next-line.vue`, `style/open-tag-multi-line-langs.vue`, `style/lang-sass-open-tag-multi-line.vue` | the one-line and multi-line open tag for every style `lang`, with attributes, the close tag on the next line | new |
 | `style/close-tag-after-code.vue` | `</style>` right after CSS on the last line, multi-line open tag, for every `lang` | new |
-| `style/one-line-at-rule.vue` | `.b { @apply p-4; }`, one-line and multi-line open tag: the blocks after it are not CSS | new |
+| `style/one-line-at-rule.vue` | `.b { @apply p-4; }`, with and without `;`, over two lines, and before `</style>` on its line: the blocks after it are not CSS | new |
 | `template/open-tag-multi-line.vue` | `<template` with its attributes on the next line, html, pug and another `lang` | new |
 | `template/lang-other.vue`, `lang-other-single-line.vue`, `lang-other-open-tag-multi-line.vue` | a `lang` no grammar is listed for (`ejs`) is drawn as the template | new |
 | `template/nested-template-close-multi-line.vue` | a nested `</template` whose `>` is on the next line | new |
@@ -157,5 +157,6 @@ rules are entered.
   `.mdx` fixture can be drawn.
 - The rule count above is measured on the `.vue` fixtures. `host-html/`, `host-markdown/` and `host-pug/` draw the reach
   of `vue.directives` / `vue.interpolations` and of the fenced `vue` block into those files, outside the count.
-- The two hand-written injections for script and style bodies (`vue-sfc-script-leading-operator-fix.json`,
-  `vue-sfc-style-variable-injection.json`) are not counted; `script/leading-operator.vue` and `style/v-bind.vue` draw them.
+- The three hand-written injections for script and style bodies (`vue-sfc-script-leading-operator-fix.json`,
+  `vue-sfc-style-at-rule-fix.json`, `vue-sfc-style-variable-injection.json`) are not counted; `script/leading-operator.vue`,
+  `style/one-line-at-rule.vue` and `style/v-bind.vue` draw them.

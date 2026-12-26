@@ -306,12 +306,12 @@ export default defineGrammar({
 			lang: { ts: 'source.ts', tsx: 'source.tsx', jsx: 'source.js.jsx', coffee: 'source.coffee' },
 			forceClose: true,
 		},
-		// <style>: VS Code's CSS grammar leaves an at-rule open in a one-line rule (`.b { @apply p-4; }`), so the body ends at
-		// its close tag whatever is open. A dialect's body runs to `</style` in the dialect, its close line too.
-		{ token: BlockText, tag: ['style'], language: 'source.css', forceClose: true },
+		// <style>: CSS is well-behaved, so the body keeps a dialect's close line in its dialect (#43). (An at-rule that ends
+		// with `;` is not: syntaxes/vue-sfc-style-at-rule-fix.json.)
 		{
 			token: BlockText,
 			tag: ['style'],
+			language: 'source.css',
 			lang: {
 				scss: 'source.css.scss',
 				less: 'source.css.less',
