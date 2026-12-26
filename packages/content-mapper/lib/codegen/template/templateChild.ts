@@ -27,10 +27,11 @@ export function generateTemplateChild(
 	if (!isElement) {
 		return ctx.collectCodes(generateNode(options, ctx, node, treatTemplateAsFragment));
 	}
-	const elementCtx = ctx.enterElement(node);
-	return elementCtx
-		? ctx.leaveElement(elementCtx, node, generateElementNode(options, elementCtx, node, treatTemplateAsFragment))
-		: [];
+	return ctx.generateElement(
+		node,
+		treatTemplateAsFragment,
+		ctx => generateElementNode(options, ctx, node, treatTemplateAsFragment),
+	);
 }
 
 function* generateElementNode(

@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
-import { getAssetKeys, hyphenateTag } from '../../names.js';
+import { getAssetKeys, hyphenateTag, normalizeComponentName } from '../../names.js';
 import { SpanMapKind } from '../../protocol.js';
 import {
 	getComponentIsAttribute,
@@ -50,16 +50,17 @@ export interface ElementSlots {
  */
 function mayBeSelf(options: TemplateCodegenOptions, tag: string, isExpression: boolean) {
 	const isImport = (name: string) => options.importBindings.has(name);
+	const isOwnName = (name: string) => options.ownNames.has(normalizeComponentName(name));
 	if (!isExpression) {
 		const binding = getAssetKeys(tag).find(name => options.setupBindings.has(name));
 		return binding === undefined
-			? options.isOwnName(tag)
+			? isOwnName(tag)
 			: options.maybeSelfImports.has(binding)
-				|| !isImport(binding) && (options.isOwnName(binding) || options.maybeSelfImports.size > 0);
+				|| !isImport(binding) && (isOwnName(binding) || options.maybeSelfImports.size > 0);
 	}
 	// the words of the expression: identifiers, names of members, names in strings
 	const names = tag.match(/[\p{ID_Continue}$-]+/gu) ?? [];
-	return names.some(name => options.maybeSelfImports.has(name) || !isImport(name) && options.isOwnName(name))
+	return names.some(name => options.maybeSelfImports.has(name) || !isImport(name) && isOwnName(name))
 		|| options.maybeSelfImports.size > 0 && !names.every(isImport);
 }
 

@@ -25,6 +25,7 @@ import { isGenericSetup } from './script/scriptSetup.js';
 import { getSelfMark } from './selfMark.js';
 import { createStylePlugin } from './style/index.js';
 import { generateTemplate } from './template/index.js';
+import { createTemplateReuse } from './template/reuse.js';
 import type { CodeRenderer, PlacedCode, TsPiece } from './tsCode.js';
 
 /** The generated TypeScript / JavaScript code of a Vue file, and the language TypeScript should see it as. */
@@ -285,6 +286,8 @@ function useCodegen(
 
 	const getMark = computed(() => getSelfMark(identity));
 
+	const reuse = render && createTemplateReuse();
+
 	const getGeneratedTemplate = computed(() => {
 		if (!ir.template) {
 			return;
@@ -301,7 +304,7 @@ function useCodegen(
 			setupBindings: getSetupBindings(),
 			importBindings: analysis.getImportBindings(),
 			maybeSelfImports: analysis.getMaybeSelfImports(),
-			isOwnName: analysis.isOwnName,
+			ownNames: analysis.getOwnNames(),
 			selfMark: getMark(),
 			importedSelfType: getImportedSelfType(fileName, slots.exports()),
 			localDirectives: getLocalDirectives(),
@@ -312,6 +315,7 @@ function useCodegen(
 			isGeneric: getIsGeneric(),
 			templateScope: getTemplateScope(),
 			render,
+			reuse,
 			slots: {
 				elementEnd: slots.elementEnd(),
 				instances: slots.instances(),

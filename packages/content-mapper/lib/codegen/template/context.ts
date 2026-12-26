@@ -6,7 +6,6 @@ import {
 	type TemplateBlockScope,
 	type TemplateBlockScopeOwner,
 	type TemplateNode,
-	type TemplateScope,
 	type TemplateScopeMember,
 } from '../../template/templateScope.js';
 import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types.js';
@@ -24,6 +23,8 @@ import {
 	type TsPiece,
 } from '../tsCode.js';
 import { endOfLine, generateScopeVar, isTsLang, newLine } from '../writers/index.js';
+
+import { type ElementCodes, ownText, type TemplateCodegenScope } from './reuse.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
@@ -74,14 +75,26 @@ export interface TemplateDeclarations {
 	hoistVars: ReadonlyMap<string, string>;
 }
 
+/** What the code of an element is generated from besides its nodes and what is one for all elements. */
+export interface TemplateElementInput {
+	/** Those of the comments before the element. */
+	directives: TemplateDirectives;
+	surroundings: TemplateSurroundings;
+	/** The number of the first name that the generated code of the element takes. */
+	firstVariable: number;
+	treatTemplateAsFragment: boolean;
+}
+
 /** What the code around an element decides for the code of the element. */
 export interface TemplateSurroundings {
 	/** The block scopes around the element, the outermost first. */
-	blockScopes: readonly TemplateBlockScope[];
+	blockScopes: TemplateBlockScopes;
 	conditions: readonly TemplateCondition[];
 	/** The variable of the context of the nearest component, whose slots a `<template v-slot>` fills. */
 	componentCtxVar: string | undefined;
 }
+
+export type TemplateBlockScopes = readonly TemplateBlockScope[];
 
 /** An active branch condition. An inline handler, a closure, replays the guards of the ones that it does not keep. */
 export interface TemplateCondition {
@@ -99,7 +112,7 @@ export interface TemplateCondition {
  */
 type MemberLists = ReadonlyMap<string, MemberList>;
 
-interface MemberList {
+export interface MemberList {
 	expressionLocals: readonly string[];
 	/** The members by their names, as elements of a tuple type. */
 	typed: TsCode[];
@@ -128,18 +141,24 @@ export function flattenCodes(codes: readonly TemplateCode[], flattened: TsCode[]
 
 /**
  * The context of the code of an element of the template, or of the code around all elements: what the code of the
- * element reads besides its nodes, and what it gives. Each element has its own, which `enterElement` of the one around
- * it creates and `leaveElement` takes in.
+ * element reads besides its nodes (`input`), and what it gives. Each element has its own, which the one around it creates
+ * and takes in (`generateElement`).
  */
 export function createTemplateCodegenContext(
 	scriptLang: string,
-	templateScope: TemplateScope,
+	templateScope: TemplateCodegenScope,
 	template: IRTemplate | undefined,
-	/** How the code of an element is rendered, from the text of the template that it maps to. */
-	rendering: { render: CodeRenderer; sourceText: string } | undefined,
-	surroundings: TemplateSurroundings = { blockScopes: [], conditions: [], componentCtxVar: undefined },
-	firstVariable = 0,
-	directives: TemplateDirectives = {},
+	/**
+	 * How the code of an element is rendered, from the text of the template that it maps to, and the elements whose code is
+	 * that of the last version of the template.
+	 */
+	rendering: { render: CodeRenderer; sourceText: string; elements: ElementCodes | undefined } | undefined,
+	{ directives, surroundings, firstVariable }: TemplateElementInput = {
+		directives: {},
+		surroundings: { blockScopes: [], conditions: [], componentCtxVar: undefined },
+		firstVariable: 0,
+		treatTemplateAsFragment: false,
+	},
 ) {
 	function getTemplate() {
 		if (!template) {
@@ -153,26 +172,46 @@ export function createTemplateCodegenContext(
 	const commentBuffer: CompilerDOM.CommentNode[] = [];
 
 	/**
-	 * The context of the element of `node`, one that this element holds, which takes the directives of the comments before
-	 * it; `undefined` for a comment, and for a node that generates no code as a directive skips it.
+	 * The code of the element of `node`, one that this element holds, which takes the directives of the comments before
+	 * it: none for a comment, and for a node that a directive skips. `generate` generates it in the context of the
+	 * element, unless the last version of the template has the code from the same input.
 	 */
-	function enterElement(
+	function generateElement(
 		node: TemplateNode,
-	): TemplateCodegenContext | undefined {
+		treatTemplateAsFragment: boolean,
+		generate: (ctx: TemplateCodegenContext) => Iterable<TemplateCode>,
+	): TemplateCode {
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 			commentBuffer.push(node);
-			return;
+			return [];
 		}
 		const directives = readDirectives(commentBuffer.splice(0));
-		return directives && createTemplateCodegenContext(
-			scriptLang,
-			templateScope,
-			template,
-			rendering,
-			{ blockScopes: [...blockScopes], conditions: ctx.conditions, componentCtxVar: ctx.componentCtxVar },
-			variableId,
+		if (!directives) {
+			return [];
+		}
+		const input: TemplateElementInput = {
 			directives,
-		);
+			surroundings: {
+				blockScopes: [...blockScopes],
+				conditions: ctx.conditions,
+				componentCtxVar: ctx.componentCtxVar,
+			},
+			firstVariable: variableId,
+			treatTemplateAsFragment,
+		};
+		let element = rendering?.elements?.get(node, input);
+		if (!element) {
+			const child: TemplateCodegenContext = createTemplateCodegenContext(
+				scriptLang,
+				templateScope,
+				template,
+				rendering,
+				input,
+			);
+			element = child.finish(node, generate(child));
+			rendering?.elements?.set(node, input, element);
+		}
+		return addElement(node, element);
 	}
 
 	const diagnosticDirectives = getDiagnosticDirectives(directives);
@@ -244,10 +283,15 @@ export function createTemplateCodegenContext(
 		return collected;
 	}
 
-	/** The code of an element, rendered unless a codegen plugin gives slices in it, which render later. */
+	/** Whether `code` maps to the template only: a codegen plugin can give code of other blocks, and slices. */
+	function isOfTemplate(code: TsCode) {
+		return typeof code === 'string' || !isSlice(code) && code.source === template;
+	}
+
+	/** The code of an element, rendered unless a codegen plugin gives code in it that the template does not have. */
 	function renderCodes(codes: readonly TemplateCode[]): TsCode[] {
 		const flattened = flattenCodes(codes);
-		if (!rendering || !template || !flattened.length || flattened.some(isSlice)) {
+		if (!rendering || !template || !flattened.length || !flattened.every(isOfTemplate)) {
 			return flattened;
 		}
 		return [
@@ -302,13 +346,8 @@ export function createTemplateCodegenContext(
 		}
 	}
 
-	/** Takes in what the element of the context `child` generates, whose codes are `codes`, and gives its code. */
-	function leaveElement(
-		child: TemplateCodegenContext,
-		node: TemplateNode,
-		codes: Iterable<TemplateCode>,
-	): TemplateCode {
-		const element = child.finish(node, codes);
+	/** Takes in what the element of `node` generates, and gives its code. */
+	function addElement(node: TemplateNode, element: TemplateElementCode): TemplateCode {
 		variableId += element.variables;
 		bindingReferences.push(...element.bindingReferences);
 		syntaxReports.push(...element.syntaxReports);
@@ -561,7 +600,10 @@ export function createTemplateCodegenContext(
 
 	/** Adds a branch condition, which reads the variables `names` by name, in the current block scope. */
 	function addCondition(text: string, replayed: boolean, names: readonly string[]) {
-		ctx.conditions = [...ctx.conditions, { text, replayed, names, scopeDepth: blockScopes.length }];
+		ctx.conditions = [
+			...ctx.conditions,
+			{ text: ownText(text), replayed, names: names.map(ownText), scopeDepth: blockScopes.length },
+		];
 	}
 
 	/** Turns the last branch condition into the one of the branches after its own. */
@@ -637,8 +679,7 @@ export function createTemplateCodegenContext(
 	const ctx = {
 		/** The type arguments of a `@vue-generic` comment before the element. */
 		generic: directives.generic,
-		enterElement,
-		leaveElement,
+		generateElement,
 		finish,
 		generateDiagnosticDirectiveStart,
 		generateDiagnosticDirectiveEnd,
@@ -683,8 +724,9 @@ function addAll<K, V>(to: Map<K, V>, from: ReadonlyMap<K, V>) {
 
 /** The directives of the comments before a node. */
 export interface TemplateDirectives {
-	ignore?: CompilerDOM.CommentNode;
-	expectError?: CompilerDOM.CommentNode;
+	/** The range of the comment. */
+	ignore?: { start: number; end: number };
+	expectError?: { start: number; end: number };
 	/** The type arguments of a component, and their offset. */
 	generic?: { content: string; offset: number };
 }
@@ -703,11 +745,11 @@ function readDirectives(comments: readonly CompilerDOM.CommentNode[]): TemplateD
 				return;
 			}
 			case 'ignore': {
-				directives.ignore = comment;
+				directives.ignore = { start: comment.loc.start.offset, end: comment.loc.end.offset };
 				break;
 			}
 			case 'expect-error': {
-				directives.expectError = comment;
+				directives.expectError = { start: comment.loc.start.offset, end: comment.loc.end.offset };
 				break;
 			}
 			case 'generic': {
@@ -734,8 +776,8 @@ function getDiagnosticDirectives({ ignore, expectError }: TemplateDirectives) {
 		] as const
 	) {
 		if (comment) {
-			const { start, end } = comment.loc;
-			mappings.push([start.offset, end.offset - start.offset, 0, 0, policy]);
+			const { start, end } = comment;
+			mappings.push([start, end - start, 0, 0, policy]);
 		}
 	}
 	return mappings;

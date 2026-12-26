@@ -1,4 +1,3 @@
-import type { TemplateScope } from '../../template/templateScope.js';
 import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
 import type { CodeRenderer } from '../tsCode.js';
 import {
@@ -9,6 +8,7 @@ import {
 	type TemplateDeclarations,
 } from './context.js';
 import type { ElementSlots } from './element.js';
+import type { createTemplateReuse, TemplateCodegenScope } from './reuse.js';
 import type { SlotOutletSlots } from './slotOutlet.js';
 import { generateTemplateChild } from './templateChild.js';
 
@@ -25,8 +25,8 @@ export interface TemplateCodegenOptions {
 	importBindings: ReadonlySet<string>;
 	/** The imports that may be the component of this file, by what they are called. */
 	maybeSelfImports: ReadonlyMap<string, string>;
-	/** Whether what is called `name` may be the component of this file, as far as the name tells. */
-	isOwnName: (name: string) => boolean;
+	/** The names that the component of this file may be called by, each as `normalizeComponentName` gives it. */
+	ownNames: ReadonlySet<string>;
 	/** The mark of the component of this file, see `getSelfMark`. */
 	selfMark: string;
 	/** The type of the component of this file as another file imports it (`getImportedSelfType`). */
@@ -44,9 +44,11 @@ export interface TemplateCodegenOptions {
 	/** Whether the component is generic: its template is in its setup function, with its type parameters. */
 	isGeneric: boolean;
 	componentName: string;
-	templateScope: TemplateScope;
+	templateScope: TemplateCodegenScope;
 	/** Renders the code of each element; without it, the code of the template is its pieces. */
 	render: CodeRenderer | undefined;
+	/** Keeps the rendered code of the elements for the next version of the template. */
+	reuse: ReturnType<typeof createTemplateReuse> | undefined;
 	slots: ElementSlots & SlotOutletSlots;
 }
 
@@ -57,6 +59,7 @@ export { generate as generateTemplate };
  * the template goes between them.
  */
 function generate(options: TemplateCodegenOptions) {
+	const elements = options.render && options.reuse?.start(options);
 	const ctx = createTemplateCodegenContext(
 		options.scriptLang,
 		options.templateScope,
@@ -64,11 +67,13 @@ function generate(options: TemplateCodegenOptions) {
 		options.render && {
 			render: options.render,
 			sourceText: getMappableText(options.template),
+			elements,
 		},
 	);
 	const templateCodes = ctx.collectCodes(generateWorker(options, ctx));
 	const { ends, starts } = ctx.exitBlockScope();
 	const vars: TemplateDeclarations = ctx;
+	elements?.end();
 	return {
 		codes: flattenCodes([ends, templateCodes]),
 		scopeEnd: starts,
