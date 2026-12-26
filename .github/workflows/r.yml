@@ -1,0 +1,18 @@
+name: Random
+on: { push: { branches: [ci/relative-random] } }
+jobs:
+  r:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-latest, windows-latest], seed: [4101, 4102, 4103], mutation: [''], include: [{ os: ubuntu-latest, seed: 7, mutation: nofirst }, { os: ubuntu-latest, seed: 8, mutation: nolocals }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - { uses: actions/checkout@v4, with: { path: c, ref: 5ea4d3ba94d4912688fe7d4d752df92a5b75841b } }
+      - run: python3 fetch.py && ls vue | wc -l && cd c && npx -y pnpm@11.9.0 install --frozen-lockfile --ignore-scripts | tail -1 && node node_modules/typescript/bin/tsc -b packages/content-mapper
+      - if: matrix.mutation == ''
+        run: node random.mjs c 4000 ${{ matrix.seed }} | tee out.txt; grep -q ", 0 different" out.txt
+      - if: matrix.mutation != ''
+        run: python3 mutate.py ${{ matrix.mutation }}; node random.mjs c 5000 ${{ matrix.seed }} | tee out.txt; grep -q "edits, " out.txt && ! grep -q ", 0 different" out.txt
