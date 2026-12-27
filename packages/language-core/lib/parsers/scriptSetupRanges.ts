@@ -174,10 +174,6 @@ export function parseScriptSetupRanges(
 				let defaultMethod: DefineModel['defaultMethod'];
 				let required = false;
 
-				if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-					localName = _getStartEnd(parent.name);
-				}
-
 				if (node.typeArguments) {
 					if (node.typeArguments.length >= 1) {
 						type = _getStartEnd(node.typeArguments[0]!);
@@ -200,15 +196,16 @@ export function parseScriptSetupRanges(
 					}
 				}
 
-				// `const [model, modifiers] = defineModel()`; with a `get` option, the ref does not have the type of the prop
-				if (
-					ts.isVariableDeclaration(parent)
-					&& ts.isArrayBindingPattern(parent.name)
-					&& !(options && mayHaveOption(options, 'get'))
-				) {
-					const [model] = parent.name.elements;
-					if (model && ts.isBindingElement(model) && !model.dotDotDotToken && ts.isIdentifier(model.name)) {
-						localName = _getStartEnd(model.name);
+				// With a `get` option, the ref has the type that `get` returns rather than the type of the prop.
+				if (ts.isVariableDeclaration(parent) && !(options && mayHaveOption(options, 'get'))) {
+					if (ts.isIdentifier(parent.name)) {
+						localName = _getStartEnd(parent.name);
+					}
+					else if (ts.isArrayBindingPattern(parent.name)) {
+						const [model] = parent.name.elements;
+						if (model && ts.isBindingElement(model) && !model.dotDotDotToken && ts.isIdentifier(model.name)) {
+							localName = _getStartEnd(model.name);
+						}
 					}
 				}
 
