@@ -263,7 +263,7 @@ export function create(
 						? incompleteTagNames
 						: undefined;
 					const prevText = document.getText({ start: { line: 0, character: 0 }, end: position });
-					const hint = prevText.match(/(\S)[\S]*$/)?.[1];
+					const hint = prevText.match(/(?:^|\s)(\S)\S*$/)?.[1];
 
 					const {
 						result: htmlCompletion,
@@ -317,7 +317,7 @@ export function create(
 						const { fileName } = info.root;
 						const { components, isIncomplete } = await getAutoImportComponents(
 							fileName,
-							/[\w-]*$/.exec(prevText)![0],
+							/(?<![\w-])[\w-]*$/.exec(prevText)![0],
 						);
 						htmlCompletion.isIncomplete ||= isIncomplete;
 						const items = components
