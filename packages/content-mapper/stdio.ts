@@ -1,1 +1,1 @@
-export * from './lib/server/stdioServer.js';
+export { runMapperServer } from './lib/server/stdioServer.js';

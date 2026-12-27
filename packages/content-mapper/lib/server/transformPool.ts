@@ -155,8 +155,8 @@ export function createTransformPool(writeAnswer: (body: Uint8Array) => void) {
 			}
 		},
 		transform(job: Job) {
-			if (!limit) {
-				// in order with the other messages, by which the process that started this one tells the answers apart
+			if (!limit || !initialization) {
+				// Workers answer in order, and the parent cannot start one without a successful initialize.
 				job.run();
 				return;
 			}

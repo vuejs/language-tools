@@ -499,9 +499,11 @@ TypeScript content-mapper diagnostic directive mappings.
 TS 7.1 starts the mapper as `node start.js`, as `typescript.contentMapper` of `package.json`
 declares. `start.js` turns on the compile cache of Node.js, which keeps the compiled code in the
 temp directory so that the next start is faster (`NODE_DISABLE_COMPILE_CACHE=1` turns it off), and
-then imports `server.js`, which serves the mapper. These two are the only modules with side effects,
-and are not meant to be imported; a host that bundles the mapper into one file bundles `server.js`,
-which has no dynamic import. The other entries are for code that builds on the mapper. None of them depends on Volar. They are ES
+then starts the server. It answers `initialize` before loading the Vue compiler on the first
+`openProject`, `transform` or `closeProject` request. Workers load the compiler before answering
+`initialize` to signal that they are ready. A host that bundles the mapper into one file can use
+`server.js`, which has no dynamic import. These two entries start a server when imported.
+The other entries are for code that builds on the mapper. None of them depends on Volar. They are ES
 modules, which CommonJS code can `require` on the Node.js versions that the mapper needs.
 
 | Entry | Exports | For |

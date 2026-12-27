@@ -1,11 +1,24 @@
 import module from 'node:module';
+import { vueContentMapperInfo } from './lib/mapper/vueContentMapperInfo.js';
 
-// The process that TS 7.1 starts. Node.js keeps the code that it compiles from here on in a cache on disk, in the temp
-// directory, as TypeScript does for `tsc`, so that the next start compiles less; the mapper is imported only after
-// that, as a static import would load it before this line runs. It serves the mapper as `server.js` does, which a host
-// that bundles the mapper into one file takes, as it has no dynamic import.
+// Cache the modules imported from here on, as TypeScript does for `tsc`.
 module.enableCompileCache?.();
-Promise.all([
-	import('./lib/mapper/vueContentMapper.js'),
-	import('./lib/server/stdioServer.js'),
-]).then(([{ vueContentMapper }, { runMapperServer }]) => runMapperServer(vueContentMapper));
+
+if (process.argv.includes('--worker')) {
+	// The pool takes a worker's answer to initialize to mean it is ready to transform files.
+	Promise.all([
+		import('./lib/mapper/vueContentMapper.js'),
+		import('./lib/server/stdioServer.js'),
+	]).then(([{ vueContentMapper }, { runMapperServer }]) => runMapperServer(vueContentMapper));
+}
+else {
+	// TypeScript can time out waiting for initialize while the Vue compiler loads.
+	import('./lib/server/stdioServer.js').then(({ runLazyMapperServer }) => {
+		runLazyMapperServer({
+			...vueContentMapperInfo,
+			async load() {
+				return (await import('./lib/mapper/vueContentMapper.js')).vueContentMapper;
+			},
+		});
+	});
+}
