@@ -21,6 +21,8 @@ interface PoolWorker {
 }
 
 const workerFlag = '--worker';
+/** Whether this process is a worker of another one, which takes its first answer to mean that it is ready. */
+export const isWorker = process.argv.includes(workerFlag);
 /**
  * A worker loads the mapper and starts a parser, and its first hundred files take twice the time of later ones, until
  * the engine has optimized the code: only this many files that wait start one. With two workers `tsc` on 700 files
@@ -45,7 +47,7 @@ export function createTransformPool(writeAnswer: (body: Uint8Array) => void) {
 	/** The messages that a worker gets before a file: the first one of the host, and the one that opened each project. */
 	const openings = new Map<string, Uint8Array>();
 	let initialization: Uint8Array | undefined;
-	let limit = process.argv.includes(workerFlag) ? 0 : maxWorkers;
+	let limit = isWorker ? 0 : maxWorkers;
 	let scheduled = false;
 	let idle: NodeJS.Timeout | undefined;
 
@@ -155,8 +157,8 @@ export function createTransformPool(writeAnswer: (body: Uint8Array) => void) {
 			}
 		},
 		transform(job: Job) {
-			if (!limit || !initialization) {
-				// Workers answer in order, and the parent cannot start one without a successful initialize.
+			if (!limit) {
+				// in order with the other messages, by which the process that started this one tells the answers apart
 				job.run();
 				return;
 			}

@@ -16,9 +16,6 @@ registerHooks({
 		if (process.argv.includes('--fail')) {
 			throw new Error('Cannot load the mapper');
 		}
-		if (process.argv.includes('--fail-unknown')) {
-			throw Object.create(null);
-		}
 		const result = nextLoad(url, context);
 		if (process.argv.includes('--delay')) {
 			// The host sends the remaining requests and closes stdin when it sees the load marker.
