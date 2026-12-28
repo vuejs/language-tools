@@ -473,11 +473,11 @@ function* getTemplateNames({ ir, scriptAnalysis }: VueVirtualCode): Generator<Te
 	for (const { expressions } of scriptAnalysis.getTemplateScope().blockScopes.values()) {
 		for (const [block, blockExpressions] of expressions) {
 			for (const { offsets, references } of blockExpressions.values()) {
-				for (const { name, isShorthand, end } of references) {
+				for (const { name, isShorthand, offset, end } of references) {
 					if (offsets && isShorthand && name) {
 						const nameEnd = block.offset + offsets.toSource(end);
 						yield {
-							start: block.offset + offsets.toSource(end - name.length),
+							start: block.offset + offsets.toSource(offset),
 							end: nameEnd,
 							replacedEnd: nameEnd,
 							valueName: name,
