@@ -2914,6 +2914,18 @@ export default {
 
 		assert.deepStrictEqual(defaults, { __id: "'opt'" });
 	});
+
+	test('prop options with a type assertion', () => {
+		const { defaults } = getMeta(`<script setup lang="ts">
+defineProps({
+	a: { type: String, default: 'a' } as const,
+	b: { type: String, default: 'b' } satisfies object,
+	c: ({ type: String, default: 'c' }),
+});
+</script>`);
+
+		assert.deepStrictEqual(defaults, { a: "'a'", b: "'b'", c: "'c'" });
+	});
 });
 
 // the snapshots these assertions replace printed every function as `[Function]`: compare the same way
