@@ -22,6 +22,11 @@ import { generateStyleScopedClassReferences } from './styleScopedClasses';
 import { generateTemplateChild } from './templateChild';
 import { generateVSlot } from './vSlot';
 
+// Vue 3.6 moved the `Namespaces` enum to `@vue/shared`, so `@vue/compiler-dom` no longer exports it.
+// Compare against the values that the parser writes to `ns`, which Vue 3.5 and 3.6 share.
+const SVG_NAMESPACE = 1;
+const MATH_ML_NAMESPACE = 2;
+
 export function* generateComponent(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
@@ -402,9 +407,9 @@ export function* generateElement(
 	yield `)${endOfLine}`;
 
 	if (domProps.length) {
-		const element = node.ns === CompilerDOM.Namespaces.SVG
+		const element = node.ns === SVG_NAMESPACE
 			? 'SVGElement'
-			: node.ns === CompilerDOM.Namespaces.MATH_ML
+			: node.ns === MATH_ML_NAMESPACE
 			? 'MathMLElement'
 			: 'HTMLElement';
 		const type = `${names.NativeElementProps}<'${node.tag}', ${element}TagNameMap, ${element}>`;
