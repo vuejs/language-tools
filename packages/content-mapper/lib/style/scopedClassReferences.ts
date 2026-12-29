@@ -127,7 +127,7 @@ export function* forEachPropStyleScopedClassReference(
 
 function* forEachClassName(content: string) {
 	let offset = 0;
-	for (const className of content.split(' ')) {
+	for (const className of content.split(/[\t\n\f\r ]/)) {
 		yield [className, offset] as const;
 		offset += className.length + 1;
 	}
