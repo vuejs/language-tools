@@ -60,3 +60,9 @@ for (
 		assert.deepStrictEqual(readPage(lines), { interpolations, script });
 	});
 }
+
+test('the template of a VitePress page: autolinks, and text with a colon', () => {
+	const snapshot = ts.ScriptSnapshot.fromString('<p><https://example.com> <ann@example.com></p> <b>{{h}}:{{m}}</b>');
+	const { ir } = plugin.createVirtualCode!('/page.md', 'markdown', snapshot, {} as never) as any;
+	assert.deepStrictEqual(ir.template.content.split(/ +/), ['<p>', '</p>', '<b>{{h}}:{{m}}</b>']);
+});
