@@ -85,7 +85,7 @@ export function createSchemaResolvers(
 			}
 			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
 				for (const option of decl.initializer.properties) {
-					const key = option.name?.getText();
+					const key = option.name && ts.isStringLiteral(option.name) ? option.name.text : option.name?.getText();
 					if (key === 'default') {
 						const defaultExp = resolveDefaultOptionExpression(ts, option, isFunctionProp(ts, subtype));
 						if (defaultExp) {

@@ -130,7 +130,8 @@ function resolveModelOption(
 	let _default: string | undefined;
 
 	for (const prop of options.properties) {
-		if (prop.name?.getText(sourceFile) === 'default') {
+		const key = prop.name && ts.isStringLiteral(prop.name) ? prop.name.text : prop.name?.getText(sourceFile);
+		if (key === 'default') {
 			const expNode = resolveDefaultOptionExpression(ts, prop, isFunctionProp);
 			if (expNode) {
 				_default = printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile);
