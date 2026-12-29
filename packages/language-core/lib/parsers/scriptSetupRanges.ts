@@ -391,10 +391,15 @@ export function parseScriptSetupRanges(
 		});
 	}
 
-	/** A variable, a spread and a name that is not an identifier may be the `get` or `set` option of a model, too. */
+	/** A variable, a spread or a computed name may provide the `get` or `set` option of a model, too. */
 	function mayHaveOption(options: ts.Expression, option: 'get' | 'set') {
 		return !ts.isObjectLiteralExpression(options)
-			|| options.properties.some(({ name }) => !name || !ts.isIdentifier(name) || _getNodeText(name) === option);
+			|| options.properties.some(({ name }) => {
+				if (name && ts.isStringLiteral(name)) {
+					return name.text === option;
+				}
+				return !name || !ts.isIdentifier(name) || _getNodeText(name) === option;
+			});
 	}
 
 	function parseCallExpression(node: ts.CallExpression) {
