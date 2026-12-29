@@ -84,6 +84,7 @@ const raw = {
 	ShortEmitsToObject: '',
 	SpreadMerge: '',
 	UnionToIntersection: '',
+	ValuelessAttribute: '',
 	WithComponent: '',
 	WithDotValue: '',
 	// #endregion
