@@ -29,7 +29,7 @@ export function* generateTemplate(
 	yield* generateTemplateComponents(options, unlistedFrom);
 	yield* generateTemplateDirectives(options, unlistedFrom);
 
-	const declared = [names.ctx, names.components, names.intrinsics, names.directives];
+	const declared = [names.ctx, names.components, names.localComponentNames, names.intrinsics, names.directives];
 	// The template reads the `directives` option only for the directives it uses.
 	if (options.script && options.scriptRanges?.exportDefault?.options?.directives || unlistedFrom) {
 		declared.push(names.directivesOption);
@@ -174,12 +174,7 @@ function* generateTemplateComponents(
 			getOptionFeatures(typescript, components.node),
 		);
 		yield endOfLine;
-		// a type that takes any name, such as `Record<string, Component>`, does not hide the global components
-		types.push(
-			typescript.isObjectLiteralExpression(components.node)
-				? `typeof ${names.componentsOption}`
-				: `${names.OptionAssets}<{ components: typeof ${names.componentsOption} }, 'components'>`,
-		);
+		types.push(`typeof ${names.componentsOption}`);
 	}
 	else if (unlistedFrom) {
 		types.push(`${names.OptionAssets}<typeof ${unlistedFrom}, 'components'>`);
@@ -187,6 +182,9 @@ function* generateTemplateComponents(
 
 	yield* generateTypeAlias(names.LocalComponents, scriptLang, function*() {
 		yield types.length ? types.join(` & `) : `{}`;
+	});
+	yield* generateTypedVar('let', names.localComponentNames, scriptLang, function*() {
+		yield `${names.NamedKeys}<${typeAliasRef(names.LocalComponents, scriptLang)}>`;
 	});
 	yield* generateTypeAlias(names.GlobalComponents, scriptLang, function*() {
 		yield vueCompilerOptions.target >= 3.5

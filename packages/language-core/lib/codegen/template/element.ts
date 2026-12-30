@@ -141,18 +141,19 @@ export function* generateComponent(
 			// As Vue resolves it, a tag is the component itself by its `name`, whatever is registered by that name, and by
 			// the name of its file where nothing is.
 			let localComponents = typeAliasRef(names.LocalComponents, options.scriptLang);
+			let localNames = `typeof ${names.localComponentNames}`;
 			let globalComponents = typeAliasRef(names.GlobalComponents, options.scriptLang);
 			const isOwnName = options.componentName !== undefined && originalNames.has(options.componentName);
 			if (isOwnName) {
 				localComponents = globalComponents = `{}`;
-				registeredNames = `never`;
+				localNames = registeredNames = `never`;
 			}
 			else if (originalNames.has(options.fileComponentName)) {
 				registeredNames = `(${[...originalNames].map(toStringLiteral).join(` | `)})`
-					+ ` & (keyof ${localComponents} | keyof ${globalComponents})`;
+					+ ` & (${localNames} | keyof ${globalComponents})`;
 			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${globalComponents}`;
+				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${localNames}, ${globalComponents}`;
 				yield registeredNames
 					? `, { type: typeof ${names.export} }`
 					: `, void`;

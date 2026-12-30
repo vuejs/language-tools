@@ -10,4 +10,6 @@ export default defineComponent({ components });
 	<Transition @enter="(_el, done) => done()" />
 	<!-- @vue-expect-error -->
 	<Transition name="a" :css="'a'" />
+	<!-- any component may be registered -->
+	<Registered :a="1" />
 </template>
