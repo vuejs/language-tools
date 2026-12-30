@@ -2,6 +2,8 @@ import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { completionFeatures, navigationFeatures } from '../../mappings/features.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
+import type { TypeScript } from '../../types.js';
+import { hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
@@ -13,7 +15,7 @@ import { generatePropertyKey } from '../writers/stringLiteral.js';
  * the types of `useTemplateRef()`.
  */
 export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
-	const { ir, analysis, template, name } = file;
+	const { ts, ir, analysis, template, name } = file;
 	const TemplateRefs = name('TemplateRefs');
 	const getTemplateRefs = computed(() => {
 		const { templateRefs } = analysis.getTemplateScope();
@@ -88,6 +90,7 @@ export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsC
 			const scriptSetupRanges = analysis.getScriptSetupRanges();
 			if (scriptSetup && scriptSetupRanges) {
 				rewriteUseTemplateRef(
+					ts,
 					scriptSetup,
 					scriptSetupRanges,
 					getScriptLang(ir),
@@ -104,6 +107,7 @@ export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsC
  * type `templateRefs`.
  */
 function rewriteUseTemplateRef(
+	ts: TypeScript,
 	writer: VueCodegenWriter,
 	scriptSetupRanges: ScriptSetupRanges,
 	scriptLang: string,
@@ -111,8 +115,9 @@ function rewriteUseTemplateRef(
 	templateRefs: string,
 ) {
 	for (const { callExp, arg } of scriptSetupRanges.useTemplateRef) {
-		// the argument is copied as a reference into the cast, and is `any` at the call
-		const name = arg && writer.cut(arg.node, {
+		// the argument is copied as a reference into the cast, and is `any` at the call; one with a syntax error would have
+		// that of a type there
+		const name = arg && !hasSyntaxError(ts, arg.node) && writer.cut(arg.node, {
 			data: { features: navigationFeatures | completionFeatures },
 			placeholder: asType('any', scriptLang),
 		});

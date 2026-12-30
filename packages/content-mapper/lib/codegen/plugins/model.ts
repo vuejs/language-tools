@@ -2,19 +2,21 @@ import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures, scriptBlockFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
 import { getDefineModelPropName, type ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
-import type { IRScriptSetup, TextRange } from '../../types.js';
+import type { IRScriptSetup, TextRange, TypeScript } from '../../types.js';
+import { hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { asType, endOfLine, generateTypedVar, isTsLang, newLine } from '../writers/index.js';
+import { getCopyText } from '../writers/scriptCode.js';
 import { toStringLiteral } from '../writers/stringLiteral.js';
 
 type DefineModel = ScriptSetupRanges['defineModel'][number];
 
 /** The props and the emits of the models that `defineModel` declares, and the defaults of their props. */
 export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
-	const { ir, analysis, name } = file;
+	const { ts, ir, analysis, name } = file;
 	const defaultModels = name('defaultModels');
 	const typedModels = name('typedModels');
 	const ModelProps = name('ModelProps');
@@ -62,6 +64,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 
 	function* generateModels(scriptSetup: IRScriptSetup, defineModels: DefineModel[]): Generator<TsCode> {
 		const scriptLang = getScriptLang(ir);
+		const unknown = asType(`any`, scriptLang);
 		const defaultCodes: string[] = [];
 		const typedCodes: string[] = [];
 		const propCodes: Generator<TsCode>[] = [];
@@ -74,7 +77,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			let modelType: string;
 			if (defineModel.type) {
 				// Infer from defineModel<T>
-				modelType = getRangeText(scriptSetup, defineModel.type);
+				modelType = getCopyText(ts, scriptSetup, defineModel.type.node, `any`);
 			}
 			else if (defineModel.runtimeType && defineModel.localName) {
 				// Infer from actual prop declaration code
@@ -96,17 +99,18 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 
 			if (defineModel.defaultValue) {
 				defaultCodes.push(
-					`${propKey}: ${getRangeText(scriptSetup, defineModel.defaultValue)},${newLine}`,
+					`${propKey}: ${getCopyText(ts, scriptSetup, defineModel.defaultValue.node, unknown)},${newLine}`,
 				);
 			}
 			else if (defineModel.defaultMethod) {
 				// `default() {}` keeps its form, a method named after the prop
-				const { name, end } = defineModel.defaultMethod;
-				defaultCodes.push(`${propKey}${scriptSetup.content.slice(name.end, end)},${newLine}`);
+				const { node, name, end } = defineModel.defaultMethod;
+				const value = hasSyntaxError(ts, node) ? `: ${unknown}` : scriptSetup.content.slice(name.end, end);
+				defaultCodes.push(`${propKey}${value},${newLine}`);
 			}
 
-			propCodes.push(generateModelProp(scriptLang, scriptSetup, defineModel, propName, modelType));
-			emitCodes.push(generateModelEmit(scriptSetup, defineModel, propName, modelType));
+			propCodes.push(generateModelProp(ts, scriptLang, scriptSetup, defineModel, propName, modelType));
+			emitCodes.push(generateModelEmit(ts, scriptSetup, defineModel, propName, modelType));
 		}
 
 		if (defaultCodes.length) {
@@ -146,6 +150,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 }
 
 function* generateModelProp(
+	ts: TypeScript,
 	scriptLang: string,
 	scriptSetup: IRScriptSetup,
 	defineModel: DefineModel,
@@ -179,13 +184,14 @@ function* generateModelProp(
 
 	if (defineModel.modifierType) {
 		const modifierName = `${propName === 'modelValue' ? 'model' : propName}Modifiers`;
-		const modifierType = getRangeText(scriptSetup, defineModel.modifierType);
+		const modifierType = getCopyText(ts, scriptSetup, defineModel.modifierType.node, `any`);
 		// `emit` applies `trim` and `number`, which the component does not have to declare
 		yield `${toStringLiteral(modifierName)}?: Partial<Record<(${modifierType}) | 'trim' | 'number', true>>${endOfLine}`;
 	}
 }
 
 function* generateModelEmit(
+	ts: TypeScript,
 	scriptSetup: IRScriptSetup,
 	defineModel: DefineModel,
 	propName: string,
@@ -207,7 +213,7 @@ function* generateModelEmit(
 	}
 	yield `: [value: `;
 	const { emitType } = defineModel;
-	const type = emitType ? getRangeText(scriptSetup, emitType) : modelType;
+	const type = emitType ? getCopyText(ts, scriptSetup, emitType.node, `any`) : modelType;
 	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
 		yield `${emitType?.needsParentheses ? `(${type})` : type} | undefined`;
 	}

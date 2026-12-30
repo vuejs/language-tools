@@ -8,13 +8,13 @@ import {
 	endOfLine,
 	generateLocalTypeAlias,
 	generateScopeVar,
-	generateSfcBlockSection,
 	generateTypedVar,
 	getRefBrandArgument,
 	intersectTypes,
 	newLine,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
+import { generateCopy } from '../writers/scriptCode.js';
 import { toStringLiteral } from '../writers/stringLiteral.js';
 import type { ScriptCodegenOptions } from './index.js';
 import { generateHelperValues } from './localHelpers.js';
@@ -218,7 +218,9 @@ export interface AssetsOption {
  * the types of. They are code of the user, which may `await`: the template declares them where it is in a function that
  * may, and they are arguments of the scope of the generated code where that is at module scope.
  */
-export function getAssetsOptions({ script, scriptRanges }: ScriptCodegenOptions): AssetsOption[] {
+export function getAssetsOptions(
+	{ typescript: ts, script, scriptRanges, scriptLang }: ScriptCodegenOptions,
+): AssetsOption[] {
 	const assets: AssetsOption[] = [];
 	for (
 		const [option, name] of [
@@ -231,7 +233,7 @@ export function getAssetsOptions({ script, scriptRanges }: ScriptCodegenOptions)
 			assets.push({
 				option,
 				name,
-				code: [...generateSfcBlockSection(script, range.start, range.end, { features: navigationFeatures }, true)],
+				code: [...generateCopy(ts, script, range.node, { features: navigationFeatures }, asType(`any`, scriptLang))],
 			});
 		}
 	}

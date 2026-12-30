@@ -1,6 +1,7 @@
-import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import type { IRScript, IRScriptSetup, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import type { BlockPiece } from '../rewrite/blockRewrite.js';
+import type { TsCode } from '../tsCode.js';
 
 export { identifierRE } from '../../names.js';
 
@@ -113,23 +114,8 @@ export function getRefBrandArgument(vueCompilerOptions: VueCompilerOptions, lang
 	return asType(`import('${vueCompilerOptions.lib}').Ref<unknown>`, lang);
 }
 
-export function* generateSfcBlockSection(
-	block: IRScript | IRScriptSetup,
-	start: number,
-	end: number,
-	features: VueCodeMarker,
-	ignoreDiagnostics = false,
-): Generator<TsCode> {
-	const ignore = ignoreDiagnostics ? yield* Boundary.start(block, 0, 0, synthesizedIgnore) : undefined;
-	yield { source: block, start, end, data: features };
-	if (ignore) {
-		yield ignore.end();
-	}
-	yield* generateTerminator(block, end);
-}
-
 /** The terminator of a copy of `block` that ends at `end`, if a parse error of the block shows it is truncated (#3632). */
-export function* generateTerminator(block: IRScript | IRScriptSetup, end: number): Generator<TsCode> {
+export function* generateTerminator(block: IRScript | IRScriptSetup, end: number): Generator<BlockPiece> {
 	if (!('parseDiagnostics' in block.ast)) {
 		return;
 	}
@@ -137,10 +123,13 @@ export function* generateTerminator(block: IRScript | IRScriptSetup, end: number
 	if (
 		(block.ast.parseDiagnostics as { start: number; length: number }[]).some(diag => diag.start + diag.length <= end)
 	) {
-		// map the synthesized terminator to the end of the section, so that
-		// truncation parse errors resolve back to the original block; it stands for no char of the block, so
-		// it maps to the point there, not to a char after it, which the end of the block does not have
-		yield { source: block, start: end, end, data: { features: 0 }, text: ';' };
+		// The line break ends a string that is not closed, which TypeScript reports at the end of its line. `;{}` is a
+		// statement that no unfinished expression takes, so that TypeScript reads the code after it on its own; it maps
+		// to the end of the block, where TypeScript reports what is not closed. Both stand for no char of the block, so
+		// they map to a point.
+		const { length } = block.content;
+		yield { source: block, start: end, end, data: { features: 0 }, text: newLine };
+		yield { source: block, start: length, end: length, data: { features: 0 }, text: ';{}' };
 		yield newLine;
 	}
 }

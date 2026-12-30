@@ -1,8 +1,10 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
-import type { IRScriptSetup, TextRange, VueCompilerOptions } from '../../types.js';
+import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '../../types.js';
+import { hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
+import type { VueCodegenPiece } from '../plugin.js';
 import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import {
@@ -15,6 +17,7 @@ import {
 	newLine,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
+import { generateCodeAfter, generateCopy } from '../writers/scriptCode.js';
 import { generateComponent, generatePublicSlots, isVaporComponent } from './component.js';
 import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
@@ -80,7 +83,7 @@ export function createScriptSetupCopies(
 	const importSectionEnd = getImportSectionEnd(scriptSetupRanges);
 	const { length } = scriptSetup.content;
 	if (bodyAtRoot) {
-		addTransforms(options, blockRewrite, scriptSetupRanges);
+		addTransforms(options, blockRewrite, scriptSetup, scriptSetupRanges);
 		const macros = [...generateMacros(options)];
 		if (macros.length) {
 			blockRewrite.insertAfter(importSectionEnd, macros);
@@ -93,7 +96,7 @@ export function createScriptSetupCopies(
 			*generateBody() {},
 		};
 	}
-	addTransforms(options, blockRewrite, scriptSetupRanges);
+	addTransforms(options, blockRewrite, scriptSetup, scriptSetupRanges);
 	// The body is not at module scope, where every import has to be.
 	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(range =>
 		blockRewrite.cut(range.node, { data: { features: scriptBlockFeatures } })
@@ -462,16 +465,33 @@ export function* generateMacros(options: ScriptCodegenOptions): Generator<string
 function addTransforms(
 	options: ScriptCodegenOptions,
 	writer: BlockWriter,
+	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ) {
+	const { typescript: ts } = options;
 	if (scriptSetupRanges.defineExpose) {
 		const { callExp, arg, typeArg } = scriptSetupRanges.defineExpose;
 		if (typeArg) {
 			const type = cutScriptCode(writer, typeArg, `typeof ${names.exposed}`);
-			writer.insertBefore(callExp.start, [`let ${names.exposed}!: `, type, endOfLine]);
+			writer.insertBefore(callExp.start, [
+				`let ${names.exposed}!: `,
+				type,
+				...generateCodeAfter(ts, scriptSetup, typeArg.node, endOfLine),
+			]);
 		}
 		else if (arg) {
-			const value = cutScriptCode(writer, arg, names.exposed);
+			// an unfinished argument may take the code after it, so that it stays in the call
+			const value = hasSyntaxError(ts, arg.node)
+				? [
+					...generateCopy(
+						ts,
+						scriptSetup,
+						arg.node,
+						{ features: navigationFeatures },
+						asType(`any`, options.scriptLang),
+					),
+				]
+				: cutScriptCode(writer, arg, names.exposed);
 			writer.insertBefore(callExp.start, [`const ${names.exposed} = `, value, endOfLine]);
 		}
 		else {
@@ -498,10 +518,12 @@ function addTransforms(
  * that each rewrite replays.
  */
 interface SliceWriter<Slice> {
-	insertBefore(offset: number, code: string | Slice | readonly (string | Slice)[]): void;
-	insertAfter(offset: number, code: string | Slice | readonly (string | Slice)[]): void;
+	insertBefore(offset: number, code: SliceCode<Slice> | readonly SliceCode<Slice>[]): void;
+	insertAfter(offset: number, code: SliceCode<Slice> | readonly SliceCode<Slice>[]): void;
 	cut(node: TextRange['node'], options: { data: { features: number }; placeholder?: string }): Slice;
 }
+
+type SliceCode<Slice> = string | VueCodegenPiece | Slice;
 
 /** The user's code at `range`, which `placeholder` takes the place of; it maps as script code where it is placed. */
 function cutScriptCode<Slice>(writer: SliceWriter<Slice>, range: TextRange, placeholder: string) {
@@ -536,16 +558,33 @@ export interface MacroNames {
  * generated code (`generateMacroCall`), unless the user's code reads it too: then the call moves into a variable before
  * its statement.
  */
-export function addMacroTransforms<Slice>(writer: SliceWriter<Slice>, call: MacroCall, macroNames: MacroNames) {
+export function addMacroTransforms<Slice>(
+	ts: TypeScript,
+	block: IRScriptSetup,
+	writer: SliceWriter<Slice>,
+	call: MacroCall,
+	macroNames: MacroNames,
+) {
 	const { statement, callExp, typeArg } = call;
-	const code: (string | Slice)[] = [];
+	const code: SliceCode<Slice>[] = [];
 	if (typeArg && macroNames.type) {
 		const { type, boxed } = macroNames;
 		const typeCode = cutScriptCode(writer, typeArg, getTypeArgument(macroNames));
-		code.push(`type ${type} = `, ...boxed ? [`{ type: `, typeCode, ` }`] : [typeCode], endOfLine);
+		code.push(
+			`type ${type} = ${boxed ? `{ type: ` : ``}`,
+			typeCode,
+			...generateCodeAfter(ts, block, typeArg.node, `${boxed ? ` }` : ``}${endOfLine}`),
+		);
 	}
-	if (!call.name && !isRepeated(call)) {
-		code.push(`const ${macroNames.value} = `, cutScriptCode(writer, callExp, macroNames.value), endOfLine);
+	if (!call.name && !isRepeated(ts, call)) {
+		const end = generateCodeAfter(ts, block, callExp.node, endOfLine);
+		code.push(`const ${macroNames.value} = `);
+		if (statement.start === callExp.start) {
+			writer.insertAfter(callExp.end, [...end, macroNames.value]);
+		}
+		else {
+			code.push(cutScriptCode(writer, callExp, macroNames.value), ...end);
+		}
 	}
 	if (code.length) {
 		writer.insertBefore(statement.start, code);
@@ -564,18 +603,23 @@ function getTypeArgument({ type, boxed }: MacroNames) {
  * Whether the generated code repeats `call` in its scope, for a variable of what it returns. The members of a runtime
  * argument have a declaration in each copy of it, so a call with one is repeated only where it is a statement: what the
  * user's code reads of it, as a destructure, and what the template reads would be two members otherwise, and the
- * references of one would not have those of the other.
+ * references of one would not have those of the other. Nor is a call with a syntax error, which each copy of it would have.
  */
-export function isRepeated({ statement, callExp, arg, name }: MacroCall): boolean {
-	return !name && (!arg || statement.start === callExp.start);
+export function isRepeated(ts: TypeScript, { statement, callExp, arg, name }: MacroCall): boolean {
+	return !name && (!arg || statement.start === callExp.start) && !hasSyntaxError(ts, callExp.node);
 }
 
 /**
  * The call `call` again, where it is repeated (`isRepeated`), as a variable of the scope of the generated code. It has no
  * errors: those of the user's code are on the call itself.
  */
-export function* generateMacroCall(block: IRScriptSetup, call: MacroCall, macroNames: MacroNames): Generator<TsCode> {
-	if (!isRepeated(call)) {
+export function* generateMacroCall(
+	ts: TypeScript,
+	block: IRScriptSetup,
+	call: MacroCall,
+	macroNames: MacroNames,
+): Generator<TsCode> {
+	if (!isRepeated(ts, call)) {
 		return;
 	}
 	const { callExp, typeArg } = call;
@@ -591,7 +635,6 @@ export function* generateMacroCall(block: IRScriptSetup, call: MacroCall, macroN
 		data: { features: navigationFeatures },
 	};
 	yield ignore.end();
-	// a call that is not finished may end in a line comment; its parse errors too are on the call itself
 	yield newLine + endOfLine;
 }
 

@@ -64,6 +64,8 @@ export function parseBindings(
 		}
 	});
 
+	// a name that is not written yet
+	bindings.delete('');
 	return bindings;
 }
 

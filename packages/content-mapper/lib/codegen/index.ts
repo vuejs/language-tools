@@ -340,6 +340,7 @@ function useCodegen(
 
 	const getGeneratedScript = computed(() => {
 		return generateScript({
+			typescript: ts,
 			vueCompilerOptions: getResolvedOptions(),
 			ir,
 			fileName,

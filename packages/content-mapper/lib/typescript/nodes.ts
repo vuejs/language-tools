@@ -12,6 +12,11 @@ export function getStartEnd<T extends ts.Node>(
 	};
 }
 
+/** Whether the code of `node` has a syntax error in it, or one that TypeScript reports at the token after it. */
+export function hasSyntaxError(ts: Pick<TypeScript, 'NodeFlags'>, node: ts.Node) {
+	return !!(node.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
+}
+
 export function getNodeText(
 	node: ts.Node,
 	ast: ts.SourceFile,

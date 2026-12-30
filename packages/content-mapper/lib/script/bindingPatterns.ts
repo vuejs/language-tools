@@ -26,7 +26,10 @@ export function collectBindingIdentifiers(
 	initializer: ts.Expression | undefined = undefined,
 ) {
 	if (ts.isIdentifier(node)) {
-		results.push({ id: node, isRest, initializer });
+		// not a name that is not written yet
+		if (node.text) {
+			results.push({ id: node, isRest, initializer });
+		}
 	}
 	else if (ts.isArrayBindingPattern(node) || ts.isObjectBindingPattern(node)) {
 		for (const el of node.elements) {

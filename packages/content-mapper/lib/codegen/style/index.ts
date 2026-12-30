@@ -6,6 +6,7 @@ import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import { forEachElementNode } from '../../template/forEachTemplateNode.js';
 import type { TemplateScope } from '../../template/templateScope.js';
 import type { IR, IRScriptSetup, IRStyle, TextRange, TypeScript, VueCompilerOptions } from '../../types.js';
+import { hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece, VueCodegenWriter } from '../plugin.js';
 import { createTemplateCodegenContext, type TemplateCodegenContext } from '../template/context.js';
@@ -97,6 +98,7 @@ export function createStylePlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			const scriptSetupRanges = analysis.getScriptSetupRanges();
 			if (scriptSetup && scriptSetupRanges) {
 				rewriteUseCssModule(
+					ts,
 					scriptSetup,
 					ir.scriptSetup!,
 					scriptSetupRanges.useCssModule,
@@ -146,6 +148,7 @@ function* generateCssVars(
 
 /** Casts each `useCssModule()` call of `<script setup>` to the type of its CSS module, of the type `type`. */
 function rewriteUseCssModule(
+	ts: TypeScript,
 	writer: VueCodegenWriter,
 	scriptSetup: IRScriptSetup,
 	calls: ScriptSetupRanges['useCssModule'],
@@ -153,6 +156,10 @@ function rewriteUseCssModule(
 	type: string,
 ) {
 	for (const { callExp, exp, arg } of calls) {
+		if (arg && hasSyntaxError(ts, arg.node)) {
+			// it would have the syntax error of a type in the cast
+			continue;
+		}
 		if (arg) {
 			// the argument is copied as a reference into the cast, and is `any` at the call
 			const name = writer.cut(arg.node, {

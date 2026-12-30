@@ -18,7 +18,7 @@ import { generatePropertyKey } from '../writers/stringLiteral.js';
 export function createSlotsPlugin(
 	file: VueCodegenFile,
 ): VueCodegenFilePlugin<TsCode> {
-	const { ir, analysis, template, name } = file;
+	const { ts, ir, analysis, template, name } = file;
 	const Slots = name('Slots');
 	const slots = name('slots');
 	const getDefineSlots = () => analysis.getScriptSetupRanges()?.defineSlots;
@@ -60,7 +60,7 @@ export function createSlotsPlugin(
 		rewrite({ scriptSetup }) {
 			const defineSlots = getDefineSlots();
 			if (scriptSetup && defineSlots) {
-				addMacroTransforms(scriptSetup, defineSlots, { type: Slots, value: slots });
+				addMacroTransforms(ts, ir.scriptSetup!, scriptSetup, defineSlots, { type: Slots, value: slots });
 			}
 		},
 		setupBody: () => {
@@ -69,7 +69,7 @@ export function createSlotsPlugin(
 				return [];
 			}
 			return [[
-				...generateMacroCall(ir.scriptSetup!, defineSlots, { type: Slots, value: slots }),
+				...generateMacroCall(ts, ir.scriptSetup!, defineSlots, { type: Slots, value: slots }),
 				// only the outlets of the template read it
 				`void ${slots}${endOfLine}`,
 			]];

@@ -23,6 +23,8 @@ export type BlockSlice = RewriteSlice<IRBlock, BlockData>;
 
 export type BlockCode = RewriteCode<IRBlock, BlockData>;
 
+export type BlockPiece = Piece<RewriteOrigin<IRBlock, BlockData>>;
+
 /** The writer of a script block: edits at offsets of its content, and cuts of nodes of its AST. */
 export interface BlockWriter {
 	insertBefore(offset: number, code: BlockCode): void;

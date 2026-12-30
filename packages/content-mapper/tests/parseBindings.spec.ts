@@ -25,7 +25,7 @@ defineOptions({ inherit\u0041ttrs: false });
 	assert.equal(setup.defineOptions?.inheritAttrs, 'false');
 });
 
-it('leaves out an option of `defineModel` with a syntax error', () => {
+it('leaves out the type of `defineModel` with a syntax error', () => {
 	const sourceFile = ts.createSourceFile(
 		'App.vue.ts',
 		`defineModel({ type: String as , default: , required: true });`,
@@ -33,7 +33,6 @@ it('leaves out an option of `defineModel` with a syntax error', () => {
 	);
 	const [model] = parseScriptSetupRanges(ts, sourceFile, getDefaultCompilerOptions()).defineModel;
 	assert.equal(model?.runtimeType, undefined);
-	assert.equal(model?.defaultValue, undefined);
 	assert.equal(model?.required, true);
 });
 

@@ -1,16 +1,28 @@
 import path from 'path-browserify';
+import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
 import type { ScriptRanges } from '../../script/scriptRanges.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { TypeParameter } from '../../script/typeParameters.js';
-import type { CodeSource, IR, IRBlock, IRScript, IRScriptSetup, TextRange, VueCompilerOptions } from '../../types.js';
+import type {
+	CodeSource,
+	IR,
+	IRBlock,
+	IRScript,
+	IRScriptSetup,
+	TextRange,
+	TypeScript,
+	VueCompilerOptions,
+} from '../../types.js';
+import { hasSyntaxError } from '../../typescript/nodes.js';
 import { getDefaultTypesRoot } from '../../typesRoot.js';
 import { names } from '../names.js';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, PlacedCode, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
+import { generateCodeAfter, generateCopy, isCutOff } from '../writers/scriptCode.js';
 import { generateStringLiteral } from '../writers/stringLiteral.js';
 import { type ComponentSlots, getInstanceSlots } from './component.js';
 import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
@@ -30,6 +42,7 @@ import {
 import { generateTemplate, getAssetsOptions, type TemplateFunctionSlots } from './template.js';
 
 export interface ScriptCodegenOptions {
+	typescript: TypeScript;
 	ir: IR;
 	vueCompilerOptions: VueCompilerOptions;
 	script: IRScript | undefined;
@@ -743,12 +756,26 @@ function isUnfinished({ expression }: NonNullable<ScriptRanges['exportDefault']>
 	return expression.start >= expression.end;
 }
 
-/** The text of the default export before and after its options where a type assertion of the user is on them. */
-function getAssertionText({ content }: IRScript, exportDefault: NonNullable<ScriptRanges['exportDefault']>) {
-	const { keywords, options, expression } = exportDefault;
-	return options?.retyped
-		? [content.slice(keywords.end, options.expression.start), content.slice(options.expression.end, expression.end)]
-		: [``, ``];
+/**
+ * The text of the default export before and after its options where a type assertion of the user is on them. It is a
+ * further copy of that code, so that an unfinished one is left out: the component then has the type of its options.
+ */
+function getAssertionText(
+	ts: TypeScript,
+	{ content }: IRScript,
+	{ keywords, options, expression }: NonNullable<ScriptRanges['exportDefault']>,
+) {
+	if (!options?.retyped) {
+		return [``, ``];
+	}
+	for (let node = expression.node; node !== options.expression.node;) {
+		const wrapper = node as ts.AsExpression;
+		if (node.flags & ts.NodeFlags.ThisNodeHasError || wrapper.type && hasSyntaxError(ts, wrapper.type)) {
+			return [``, ``];
+		}
+		node = wrapper.expression;
+	}
+	return [content.slice(keywords.end, options.expression.start), content.slice(options.expression.end, expression.end)];
 }
 
 /**
@@ -789,7 +816,7 @@ function* generateScriptAroundExport(
 	}
 
 	const retyped = !!componentOptions?.retyped;
-	if (!retyped && wrapLeft) {
+	if (!retyped && wrapLeft && !isCutOff(options.typescript, script, exportDefault.expression.node)) {
 		blockRewrite.insertBefore(expression.start, wrapLeft);
 		blockRewrite.insertAfter(expression.end, wrapRight!);
 	}
@@ -810,7 +837,7 @@ function* generateScriptAroundExport(
 		yield endOfLine;
 	}
 	yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
-	const [before, after] = getAssertionText(script, exportDefault);
+	const [before, after] = getAssertionText(options.typescript, script, exportDefault);
 	yield* generateDefaultExport(options, script, exportDefault, `${before}${exportExpression}${after}`);
 	if (exportDefault.end < script.content.length) {
 		yield* blockRewrite.render(exportDefault.end, script.content.length);
@@ -860,9 +887,10 @@ function* generateScriptWithExport(
 		: undefined;
 	const insertCall = (range: TextRange, name: string) => {
 		blockRewrite.insertBefore(range.start, `${handleScope}.${getResultFunction(name)}(`);
-		blockRewrite.insertAfter(range.end, `)`);
+		blockRewrite.insertAfter(range.end, generateCodeAfter(options.typescript, script, range.node, `)`));
 	};
-	if (isUnfinished(exportDefault)) {
+	const cutOff = isCutOff(options.typescript, script, exportDefault.expression.node);
+	if (isUnfinished(exportDefault) || cutOff) {
 		// TypeScript reports the statement as it is
 	}
 	else if (partsExpression !== undefined) {
@@ -871,7 +899,7 @@ function* generateScriptWithExport(
 	else if (getLinkMembers(options).length) {
 		insertCall(expression, `component`);
 	}
-	if (wrapLeft) {
+	if (wrapLeft && !cutOff) {
 		// inside the call: of two edits at one place, the later one is nearer to the text
 		blockRewrite.insertBefore(expression.start, wrapLeft);
 		blockRewrite.insertAfter(expression.end, wrapRight!);
@@ -897,7 +925,7 @@ function* generateScriptWithExport(
 	yield* blockRewrite.render(keywords.start, exportDefault.end, true, false);
 	yield endOfLine;
 	yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
-	const [before, after] = getAssertionText(script, exportDefault);
+	const [before, after] = getAssertionText(options.typescript, script, exportDefault);
 	yield* generateDefaultExport(
 		options,
 		script,
@@ -926,6 +954,18 @@ function* generateInternalOptions(
 	expression: TextRange,
 	expose: TextRange | undefined,
 ): Generator<TsCode> {
+	const { typescript: ts, scriptLang } = options;
+	if (hasSyntaxError(ts, expression.node)) {
+		yield* generateCopy(
+			ts,
+			script,
+			expression.node,
+			{ features: navigationFeatures },
+			asType(`any`, scriptLang),
+			expose?.node,
+		);
+		return;
+	}
 	const copy: ScriptRewrites = {
 		script: createBlockRewrite(script),
 		scriptSetup: options.scriptSetup && createBlockRewrite(options.scriptSetup),

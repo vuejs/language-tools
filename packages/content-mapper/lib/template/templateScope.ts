@@ -5,7 +5,7 @@ import { hyphenateTag, identifierRE } from '../names.js';
 import { collectBindingNames } from '../script/bindingPatterns.js';
 import { getUnwrappedExpression } from '../script/scriptBindings.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
-import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
+import { getNodeText, getStartEnd, hasSyntaxError, isStringLiteralLike } from '../typescript/nodes.js';
 import { getTypeScriptASTs } from '../typescript/typescriptAST.js';
 import {
 	type ExpressionScope,
@@ -634,7 +634,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const ast = item.ast!;
 		expression.hasError = (!isBlankValid || !!code.trim())
 			// an unterminated comment at the end is an error of the end of the file
-			&& [...ast.statements, ast.endOfFileToken].some(node => node.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
+			&& [...ast.statements, ast.endOfFileToken].some(node => hasSyntaxError(ts, node));
 		if (inNarrowing) {
 			expression.accessesProperty = accessesProperty(ts, ast);
 		}

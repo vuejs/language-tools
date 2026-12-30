@@ -1,5 +1,6 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TypeScript } from '../types.js';
+import { hasSyntaxError } from '../typescript/nodes.js';
 
 /** A type parameter of a component. */
 export interface TypeParameter {
@@ -23,7 +24,7 @@ export function parseTypeParameters(ts: TypeScript, list: string): TypeParameter
 	if (!statement || !ts.isTypeAliasDeclaration(statement)) {
 		return [];
 	}
-	const valid = ast.statements.length === 1 && !(statement.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError);
+	const valid = ast.statements.length === 1 && !hasSyntaxError(ts, statement);
 	const typeParameters: TypeParameter[] = [];
 	for (const typeParameter of statement.typeParameters ?? []) {
 		const start = typeParameter.name.getStart(ast);

@@ -12,20 +12,22 @@ import {
 	type MacroNames,
 } from '../script/scriptSetup.js';
 import type { TsCode } from '../tsCode.js';
-import { asType, endOfLine, generateSfcBlockSection, identifierRE, newLine } from '../writers/index.js';
+import { asType, endOfLine, identifierRE, newLine } from '../writers/index.js';
+import { generateCodeAfter, generateCopy, getCopyText } from '../writers/scriptCode.js';
 
 /**
  * The props that `defineProps` declares: its type argument, or else its runtime argument, what it returns, which the
  * template reads, and the defaults of `withDefaults` or, from Vue 3.5, of a destructure. The parameter of the
  * `default` of a `defineModel` reads them too.
  */
-export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
 	const Props = name('Props');
 	const propsType = name('propsType');
 	const props = name('props');
 	const defaults = name('defaults');
 	const DefaultsProps = name('DefaultsProps');
 	const getRanges = () => analysis.getScriptSetupRanges();
+	const unknown = () => asType(`any`, getScriptLang(ir));
 	/** The call that gives the props, by the name that the user's code gives them: a destructure gives none. */
 	const getCall = (): MacroCall | undefined => {
 		const ranges = getRanges();
@@ -51,7 +53,7 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 	/** Whether the user's code reads the props of the scope of the generated code: in the `default` of a model. */
 	const readsScopeProps = () => {
 		const call = getCall();
-		return !!call && isRepeated(call)
+		return !!call && isRepeated(ts, call)
 			&& !!getRanges()?.defineModel.some(({ defaultValue, defaultMethod }) => defaultValue ?? defaultMethod);
 	};
 	const getDefaults = (): 'withDefaults' | 'destructure' | undefined => {
@@ -73,7 +75,7 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 			}
 			const call = getCall();
 			if (call) {
-				addMacroTransforms(scriptSetup, call, getMacroNames());
+				addMacroTransforms(ts, ir.scriptSetup!, scriptSetup, call, getMacroNames());
 				const getProps = readsScopeProps()
 					? asType(`typeof ${names.handle}.${DefaultsProps}`, getScriptLang(ir))
 					: call.name ?? props;
@@ -85,7 +87,10 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 					if (defaultValue) {
 						// the leading parenthesis keeps the helper name off the mapped start of `props => ...`
 						scriptSetup.insertBefore(defaultValue.start, `(${asDefaultFactory}(`);
-						scriptSetup.insertAfter(defaultValue.end, `, () => ${getProps}))`);
+						scriptSetup.insertAfter(
+							defaultValue.end,
+							generateCodeAfter(ts, ir.scriptSetup!, defaultValue.node, `, () => ${getProps}))`),
+						);
 					}
 					else if (defaultMethod) {
 						scriptSetup.insertBefore(defaultMethod.start, `default: ${asDefaultFactory}(`);
@@ -99,7 +104,7 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 		setupBody: () => {
 			const scriptSetup = ir.scriptSetup!;
 			const call = getCall();
-			const value = call ? [[...generateMacroCall(scriptSetup, call, getMacroNames())]] : [];
+			const value = call ? [[...generateMacroCall(ts, scriptSetup, call, getMacroNames())]] : [];
 			if (call?.typeArg && isBoxed()) {
 				value.push([`let ${propsType}!: ${Props}${endOfLine}`]);
 			}
@@ -109,13 +114,7 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 				case 'withDefaults':
 					return [...value, [
 						`const ${defaults} = `,
-						...generateSfcBlockSection(
-							scriptSetup,
-							withDefaults!.arg!.start,
-							withDefaults!.arg!.end,
-							{ features: navigationFeatures },
-							true,
-						),
+						...generateCopy(ts, scriptSetup, withDefaults!.arg!.node, { features: navigationFeatures }, unknown()),
 						endOfLine,
 						`void ${defaults}${endOfLine}`,
 					]];
@@ -124,7 +123,7 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 						`const ${defaults} = {${newLine}`,
 						// a destructure default is the value, which the `default` option of a prop gives through a factory
 						...defineProps!.destructuredDefaults!.map(({ key, value }) =>
-							`${key}: () => (${scriptSetup.content.slice(value.start, value.end)}),${newLine}`
+							`${key}: () => (${getCopyText(ts, scriptSetup, value.node, unknown())}),${newLine}`
 						),
 						`}${endOfLine}`,
 						`void ${defaults}${endOfLine}`,
@@ -142,7 +141,8 @@ export function createPropsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 				type: typeArg && (isBoxed() ? `(typeof ${propsType})['type']` : Props),
 				local: `typeof ${getCall()!.name ?? props}`,
 				runtime: arg && [
-					...generateSfcBlockSection(ir.scriptSetup!, arg.start, arg.end, { features: navigationFeatures }, true),
+					// `null` for an option of which nothing is known: an optional prop of any type
+					...generateCopy(ts, ir.scriptSetup!, arg.node, { features: navigationFeatures }, `null`),
 				],
 				defaults: getDefaults() && `typeof ${defaults}`,
 			}];

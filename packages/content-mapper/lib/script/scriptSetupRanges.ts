@@ -1,7 +1,7 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TextRange, TypeScript, VueCompilerOptions } from '../types.js';
-import { getNodeText, getPropertyKey, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
+import { getNodeText, getPropertyKey, getStartEnd, hasSyntaxError, isStringLiteralLike } from '../typescript/nodes.js';
 import { collectBindingIdentifiers } from './bindingPatterns.js';
 import { getClosestMultiLineCommentRange, parseBindings } from './scriptBindings.js';
 
@@ -239,8 +239,7 @@ export function parseScriptSetupRanges(
 
 				if (options && ts.isObjectLiteralExpression(options)) {
 					for (const property of options.properties) {
-						// the generated code repeats an option, and a syntax error in it has no place there
-						if (ts.isSpreadAssignment(property) || property.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError) {
+						if (ts.isSpreadAssignment(property)) {
 							continue;
 						}
 						const key = getPropertyKey(ts, property.name);
@@ -257,7 +256,10 @@ export function parseScriptSetupRanges(
 
 						switch (key) {
 							case 'type': {
-								runtimeType = _getStartEnd(property);
+								// of a type that is not finished nothing is known; the default or the name still give one
+								if (!hasSyntaxError(ts, property)) {
+									runtimeType = _getStartEnd(property);
+								}
 								break;
 							}
 							case 'default': {
@@ -280,7 +282,7 @@ export function parseScriptSetupRanges(
 				}
 
 				let name: DefineModel['name'];
-				if (propName && isStringLiteralLike(ts, propName)) {
+				if (propName && isStringLiteralLike(ts, propName) && !hasSyntaxError(ts, propName)) {
 					name = { ..._getStartEnd(propName), text: propName.text };
 				}
 
@@ -318,7 +320,10 @@ export function parseScriptSetupRanges(
 					defineProps.destructuredDefaults = [];
 					for (const element of parent.name.elements) {
 						const key: ts.Node | undefined = element.propertyName ?? element.name;
-						if (key && !element.dotDotDotToken && element.initializer && !ts.isComputedPropertyName(key)) {
+						if (
+							key && !element.dotDotDotToken && element.initializer && !ts.isComputedPropertyName(key)
+							&& !hasSyntaxError(ts, key)
+						) {
 							defineProps.destructuredDefaults.push({
 								key: _getNodeText(key),
 								value: _getStartEnd(element.initializer),

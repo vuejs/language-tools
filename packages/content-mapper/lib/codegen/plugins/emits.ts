@@ -6,7 +6,7 @@ import type { TsCode } from '../tsCode.js';
  * The emits that `defineEmits` declares: its type argument, which the component checks against from Vue 3.5 unless it
  * is a union, and what it returns.
  */
-export function createEmitsPlugin({ ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
+export function createEmitsPlugin({ ts, ir, analysis, name }: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
 	const Emit = name('Emit');
 	const emit = name('emit');
 	const getDefineEmits = () => analysis.getScriptSetupRanges()?.defineEmits;
@@ -19,12 +19,12 @@ export function createEmitsPlugin({ ir, analysis, name }: VueCodegenFile): VueCo
 		rewrite({ scriptSetup }) {
 			const defineEmits = getDefineEmits();
 			if (scriptSetup && defineEmits) {
-				addMacroTransforms(scriptSetup, defineEmits, getNames());
+				addMacroTransforms(ts, ir.scriptSetup!, scriptSetup, defineEmits, getNames());
 			}
 		},
 		setupBody: () => {
 			const defineEmits = getDefineEmits();
-			return defineEmits ? [[...generateMacroCall(ir.scriptSetup!, defineEmits, getNames())]] : [];
+			return defineEmits ? [[...generateMacroCall(ts, ir.scriptSetup!, defineEmits, getNames())]] : [];
 		},
 		emits: () => {
 			const defineEmits = getDefineEmits();
