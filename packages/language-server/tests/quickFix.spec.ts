@@ -97,6 +97,7 @@ test('"Add import" quick fix directly below the imports', async () => {
 		const [start, end] of [
 			[`<script lang="ts">\nimport { ref } from 'vue';\n`, `export default {};\n</script>`],
 			[`<script setup lang="ts">\nimport { ref } from 'vue';\n`, `defineProps<{ a?: string }>();\n</script>`],
+			[`<script setup lang="ts" generic="T">\nimport { ref } from 'vue';\n`, `const a = 1;\n</script>`],
 		] as const
 	) {
 		assert.deepStrictEqual(

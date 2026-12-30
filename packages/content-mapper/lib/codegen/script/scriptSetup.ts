@@ -68,6 +68,14 @@ export interface ScriptSetupCopies {
 }
 
 /**
+ * What stands before the code of the body that follows an import. The place between the two is in both copies: TypeScript
+ * makes the text of an edit for each and drops the edit if they differ (`computeNewText` in
+ * tsc/internal/ls/change/trackerimpl.go). A new import would have the indentation of the function at the start of a line of
+ * it, and has none further on in the line, as at module scope.
+ */
+const bodyIndent = ` `;
+
+/**
  * The copies of `<script setup>` of `blockRewrite`, with the transforms of Vue. With `bodyAtRoot`, the body follows
  * the imports and the macros at module scope, so one view copies the whole block, with the macros inserted after the
  * imports, and the imports render it all. Otherwise the imports and the body are views of one rewrite; an empty block
@@ -98,11 +106,21 @@ export function createScriptSetupCopies(
 	}
 	addTransforms(options, blockRewrite, scriptSetup, scriptSetupRanges);
 	// The body is not at module scope, where every import has to be.
-	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(range =>
-		blockRewrite.cut(range.node, { data: { features: scriptBlockFeatures } })
+	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(({ start, end }) =>
+		blockRewrite.cutRange(start, end, { data: { features: scriptBlockFeatures }, placeholder: newLine })
 	);
+	for (const end of [importSectionEnd, ...scriptSetupRanges.importsAfterSection.map(({ end }) => end)]) {
+		if (end < length) {
+			blockRewrite.replace(end, end, bodyIndent);
+		}
+	}
 	return {
 		*generateImports() {
+			if (!importSectionEnd) {
+				// TypeScript writes the first import of a file into the first piece that ends behind the header of the file
+				// (`InsertAtTopOfFile` in tsc/internal/ls/change/tracker.go), and the anchor would end at the header.
+				yield newLine;
+			}
 			yield* generateBlockAnchor(options.ir, scriptSetup);
 			if (importSectionEnd > 0) {
 				yield* blockRewrite.render(0, importSectionEnd, false);

@@ -90,7 +90,7 @@ export function parseScriptSetupRanges(
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 	const jsDocImportOffsets: number[] = [];
-	const importsAfterSection: TextRange[] = [];
+	const importsAfterSection: { start: number; end: number }[] = [];
 
 	sourceFile.forEachChild(node => {
 		if (foundNonImportExportNode) {
@@ -99,7 +99,7 @@ export function parseScriptSetupRanges(
 				!(node.flags & ts.NodeFlags.Reparsed)
 				&& (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node))
 			) {
-				importsAfterSection.push(getStartEnd(node, sourceFile));
+				addImportAfterSection(node);
 			}
 			return;
 		}
@@ -149,6 +149,27 @@ export function parseScriptSetupRanges(
 		foundNonImportExportNode = true;
 	});
 	sourceFile.forEachChild(node => visitNode(node, [sourceFile]));
+
+	/**
+	 * Adds the text of `node`, an import, to `importsAfterSection`: with the line breaks before and behind it, where it has
+	 * its lines for itself, and in one range with the import on the lines before.
+	 */
+	function addImportAfterSection(node: ts.Node) {
+		let { start, end } = getStartEnd(node, sourceFile);
+		const lineEnd = ts.getTrailingCommentRanges(text, end)?.at(-1)?.end ?? end;
+		const lineBreak = /^[ \t]*(?:\r\n?|\n)/.exec(text.slice(lineEnd));
+		if (lineBreak) {
+			end = lineEnd + lineBreak[0].length;
+		}
+		start -= /(?:(?:\r\n?|\n)[ \t]*)?$/.exec(text.slice(0, start))![0].length;
+		const last = importsAfterSection.at(-1);
+		if (last && start <= last.end) {
+			last.end = end;
+		}
+		else {
+			importsAfterSection.push({ start, end });
+		}
+	}
 
 	return {
 		bindings: parseBindings(ts, sourceFile),

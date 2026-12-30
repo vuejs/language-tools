@@ -49,7 +49,9 @@ export interface BlockRewrite extends BlockWriter {
 	 * `false`.
 	 */
 	render(start: number, end: number, terminate?: boolean, lineEnd?: boolean): TsCode[];
-	/** The code of `slice`, which the rewrite cut, placed in the generated code by itself. */
+	/** `cut` of the text at `start`..`end`. */
+	cutRange(start: number, end: number, options: RewriteCutOptions<IRBlock, BlockData>): BlockSlice;
+	/** The code of `slice`, which the rewrite cut, placed in the generated code by itself: generated code follows it. */
 	renderSlice(slice: BlockSlice, terminate?: boolean): TsCode[];
 	/** The slices that the writers cut and that have not rendered, which is an error once the code is generated. */
 	unrendered(): BlockSlice[];
@@ -113,7 +115,10 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 			);
 			return lineEnd ? [...addLineEnds(block, codes), ...generateLineEnd(block, start, end)] : codes;
 		},
-		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),
+		cutRange: (start, end, options) => rewrite.cut(start, end, options),
+		renderSlice: (slice, terminate = true) => [
+			...addLineEnds(block, collect(block, terminate, sink => slice.render(sink))),
+		],
 		unrendered: () => rewrite.unrendered(),
 	};
 }

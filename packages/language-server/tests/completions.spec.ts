@@ -346,6 +346,16 @@ for (
 			`<script setup lang="ts">comput|</script>`,
 			`<script setup lang="ts">${computedImport}comput</script>`,
 		],
+		[
+			'a generic block that starts with code',
+			`<script setup lang="ts" generic="T">const a = 1;\ncomput|\n</script>`,
+			`<script setup lang="ts" generic="T">${computedImport}const a = 1;\ncomput\n</script>`,
+		],
+		[
+			'a block that starts with code beside a <script>',
+			`<script lang="ts">\nexport const b = 1;\n</script>\n<script setup lang="ts">const a = 1;\ncomput|\n</script>`,
+			`<script lang="ts">\nexport const b = 1;\n</script>\n<script setup lang="ts">\nimport { computed } from 'vue';\nconst a = 1;\ncomput\n</script>`,
+		],
 	] as const
 ) {
 	test(`Auto import of the TypeScript language server into ${name} changes only the block`, async () => {
@@ -390,6 +400,27 @@ for (
 		[
 			'with a comment and a macro below',
 			`<script setup lang="ts">\n${vueImport}\n^// @ts-check\nconst emit = defineEmits<{ a: [] }>();\n|\n</script>`,
+		],
+		['of a generic component', `<script setup lang="ts" generic="T">\n${vueImport}\n^const a = 1;\n|\n</script>`],
+		[
+			'of a generic component that stand after code, indented',
+			`<script setup lang="ts" generic="T">\n\tconst a = 1;\n\t${vueImport} // text\n^\tdefineProps<{ a?: T }>();\n|\n</script>`,
+		],
+		[
+			'of a generic component that stand after code, above them',
+			`<script setup lang="ts" generic="T">\nconst a = 1;\n^import {} from './zz';\nimport {} from './zzz';\nconst b = 1;\n|\n</script>`,
+		],
+		[
+			'of <script setup> beside a <script> without imports',
+			`<script lang="ts">\nexport default {};\n</script>\n<script setup lang="ts">\n${vueImport}\n^const a = 1;\n|\n</script>`,
+		],
+		[
+			'of <script setup> beside a <script> that starts with code',
+			`<script lang="ts">export const b = 1;</script>\n<script setup lang="ts">\n${vueImport}\n^defineProps<{ a?: string }>();\n|\n</script>`,
+		],
+		[
+			'of the <script> beside <script setup>, where both have imports',
+			`<script lang="ts">\n${vueImport}\n^export default {};\n</script>\n<script setup lang="ts">\nimport {} from 'vue';\nconst a = 1;\n|\n</script>`,
 		],
 	] as const
 ) {
