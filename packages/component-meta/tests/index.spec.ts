@@ -2400,8 +2400,9 @@ withDefaults(defineProps<{ label?: string; 'foo-bar'?: number }>(), { ${member},
 	test('quoted default keys in defineModel', () => {
 		const model = getMeta(`<script setup lang="ts">
 defineModel<string>('label', { 'default': 'ok' });
+defineModel<string>('computed', { ['default']: 'ok' });
 </script>`);
-		assert.deepStrictEqual(model.defaults, { label: '"ok"' });
+		assert.deepStrictEqual(model.defaults, { label: '"ok"', computed: '"ok"' });
 	});
 
 	test('quoted default keys in the Options API', () => {
