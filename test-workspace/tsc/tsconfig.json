@@ -953,6 +953,9 @@
 			"path": "./script-and-define-options-name/tsconfig.json"
 		},
 		{
+			"path": "./script-components-circular/tsconfig.json"
+		},
+		{
 			"path": "./script-options-beside-setup/tsconfig.json"
 		},
 		{

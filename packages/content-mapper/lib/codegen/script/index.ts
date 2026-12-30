@@ -754,6 +754,42 @@ function getTemplateCopy(exportDefault: NonNullable<ScriptRanges['exportDefault'
 	return options && (options.expose || options.retyped) ? { expose: options.expose } : undefined;
 }
 
+/**
+ * The edit that keeps the type of the `components` option of a `<script>` beside `<script setup>` out of the type of the
+ * component: `components: (void check(value), {})`. The component is an argument of the call that gives the type of the
+ * default export, which would refer to itself where one of `components` is this file, or another that registers it.
+ * TypeScript checks the operand of `void` by itself, after that. None where the options are those of a function that is
+ * not of Vue: what it takes is not known here.
+ */
+function getComponentsWrapper(
+	{ typescript: ts, vueCompilerOptions: { lib }, scriptLang }: ScriptCodegenOptions,
+	script: IRScript,
+	{ options, expression }: NonNullable<ScriptRanges['exportDefault']>,
+) {
+	if (!options?.components || isCutOff(ts, script, expression.node)) {
+		return;
+	}
+	const { components: { start, end, node }, isObjectLiteral } = options;
+	const callee = ts.isCallExpression(options.expression.node) ? options.expression.node.expression : undefined;
+	const name = callee && ts.isIdentifier(callee) ? callee.text : undefined;
+	const type = isObjectLiteral || name === 'defineComponent'
+		? 'Component'
+		: name === 'defineVaporComponent'
+		? 'VaporComponent'
+		: undefined;
+	if (!type) {
+		return;
+	}
+	// a shorthand is that of an object of options again: TypeScript completes the options there, and a rename keeps its key
+	const isShorthand = ts.isShorthandPropertyAssignment(node.parent);
+	const value = isShorthand ? `import('${lib}').${type}Options` : `Record<string, import('${lib}').${type}>`;
+	const check = asType(`(value: ${value}) => void`, scriptLang);
+	return (blockRewrite: BlockRewrite) => {
+		blockRewrite.insertBefore(start, isShorthand ? `components: (void (${check})({ ` : `(void (${check})(`);
+		blockRewrite.insertAfter(end, isShorthand ? ` }), {})` : `), {})`);
+	};
+}
+
 /** Whether the user has not written the expression of the default export yet, which the parser reports. */
 function isUnfinished({ expression }: NonNullable<ScriptRanges['exportDefault']>) {
 	return expression.start >= expression.end;
@@ -823,6 +859,8 @@ function* generateScriptAroundExport(
 		blockRewrite.insertBefore(expression.start, wrapLeft);
 		blockRewrite.insertAfter(expression.end, wrapRight!);
 	}
+	const components = getComponentsWrapper(options, script, exportDefault);
+	components?.(blockRewrite);
 	const exported = blockRewrite.cut(retyped ? expression.node : exportDefault.expression.node, {
 		data: { features: scriptBlockFeatures },
 		placeholder: exportExpression,
@@ -832,7 +870,11 @@ function* generateScriptAroundExport(
 			? [wrapLeft!, ...blockRewrite.renderSlice(exported), wrapRight!]
 			: blockRewrite.renderSlice(exported),
 		componentOptions?.expose
-			? [wrapLeft!, ...generateInternalOptions(options, script, expression, componentOptions.expose), wrapRight!]
+			? [
+				wrapLeft!,
+				...generateInternalOptions(options, script, expression, componentOptions.expose, components),
+				wrapRight!,
+			]
 			: undefined,
 	);
 	if (retyped) {
@@ -956,6 +998,7 @@ function* generateInternalOptions(
 	script: IRScript,
 	expression: TextRange,
 	expose: TextRange | undefined,
+	components?: (blockRewrite: BlockRewrite) => void,
 ): Generator<TsCode> {
 	const { typescript: ts, scriptLang } = options;
 	if (hasSyntaxError(ts, expression.node)) {
@@ -977,6 +1020,7 @@ function* generateInternalOptions(
 	if (expose) {
 		copy.script!.replace(expose.start, expose.end, `expose: undefined`);
 	}
+	components?.(copy.script!);
 	const ignore = yield* Boundary.start(script, 0, 0, synthesizedIgnore);
 	for (const piece of copy.script!.render(expression.start, expression.end, false, false) as TsPiece[]) {
 		yield navigationOnly(piece);

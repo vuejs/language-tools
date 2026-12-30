@@ -46,6 +46,8 @@ const selfRoots = [
 	'#6548/tree.vue',
 	'defineOptions/child.vue',
 	'fallthroughAttributes_cycles/only-self.vue',
+	'script-components-circular/generic.vue',
+	'script-components-circular/options.vue',
 ];
 
 let problems: Map<string, string[]> | undefined;
