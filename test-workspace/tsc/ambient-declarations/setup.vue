@@ -13,6 +13,12 @@ declare global {
 }
 
 window.ambientDeclarationsLayer.push(VERSION);
+
+UNTIL.toFixed();
+declare const UNTIL: number;
+
+// @ts-expect-error
+declare function missing(): Missing;
 </script>
 
 <template>

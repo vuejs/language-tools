@@ -60,6 +60,12 @@ export interface UseTemplateRef extends CallExpressionRange {
 	name?: string;
 }
 
+/** A statement with `declare`, which TypeScript accepts at module scope only. Its range starts with its comments. */
+export interface AmbientStatement extends TextRange {
+	/** `declare`, or `export declare`. */
+	modifiers: Omit<TextRange, 'node'>;
+}
+
 export interface ScriptSetupRanges extends ReturnType<typeof parseScriptSetupRanges> {}
 
 export function parseScriptSetupRanges(
@@ -87,29 +93,14 @@ export function parseScriptSetupRanges(
 
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
-	const moduleStatementsAfterSection: TextRange[] = [];
-	const ambientVariables: { keyword: TextRange; typeEnds: number[] }[] = [];
+	const importsAfterSection: TextRange[] = [];
+	const ambientStatements: AmbientStatement[] = [];
 
 	ts.forEachChild(sourceFile, node => {
-		const declareKeyword = ts.canHaveModifiers(node)
-			? ts.getModifiers(node)?.find(mod => mod.kind === ts.SyntaxKind.DeclareKeyword)
-			: undefined;
-		if (declareKeyword && ts.isVariableStatement(node)) {
-			ambientVariables.push({
-				keyword: getStartEnd(ts, declareKeyword, sourceFile),
-				typeEnds: node.declarationList.declarations.flatMap(({ type }) => type ? [type.end] : []),
-			});
-		}
-		else if (declareKeyword) {
-			if (foundNonImportExportNode) {
-				moduleStatementsAfterSection.push(getStartEnd(ts, node, sourceFile));
-			}
-			return;
-		}
 		if (foundNonImportExportNode) {
 			// an import is one wherever it stands, and has to reach module scope with those of the section
 			if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
-				moduleStatementsAfterSection.push(getStartEnd(ts, node, sourceFile));
+				importsAfterSection.push(getStartEnd(ts, node, sourceFile));
 			}
 			return;
 		}
@@ -154,14 +145,32 @@ export function parseScriptSetupRanges(
 			?? getStartEnd(ts, node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
+	for (const node of sourceFile.statements) {
+		const { start, end } = getStartEnd(ts, node, sourceFile);
+		// what is in the import section is at module scope already
+		if (start < importSectionEndOffset || ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+			continue;
+		}
+		const declareKeyword = ts.canHaveModifiers(node)
+			&& ts.getModifiers(node)?.find(mod => mod.kind === ts.SyntaxKind.DeclareKeyword);
+		if (declareKeyword) {
+			const comment = ts.getLeadingCommentRanges(text, node.pos)?.find(({ pos }) => pos >= leadingCommentEndOffset);
+			ambientStatements.push({
+				node,
+				start: comment?.pos ?? start,
+				end,
+				modifiers: { start, end: declareKeyword.end },
+			});
+		}
+	}
 	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));
 
 	return {
 		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
 		leadingCommentEndOffset,
 		importSectionEndOffset,
-		moduleStatementsAfterSection,
-		ambientVariables,
+		importsAfterSection,
+		ambientStatements,
 		defineModel,
 		defineProps,
 		withDefaults,
