@@ -5,7 +5,7 @@ import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { asType, endOfLine, identifierRE, newLine } from '../writers/index.js';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import { generateStringLiteral, generateStringLiteralKey, toStringLiteral } from '../writers/stringLiteral.js';
 import type { TemplateCodegenContext } from './context.js';
 import { generatePropExp } from './elementProps.js';
 import type { TemplateCodegenOptions } from './index.js';
@@ -94,7 +94,7 @@ function* generateOptionKeyLinks(
 		const link = yield* Boundary.start(options.template, startOffset, startOffset + rawName.length, {
 			features: navigationFeatures,
 		});
-		yield mapped(`'${key}'`, options.template, startOffset, undefined);
+		yield mapped(toStringLiteral(key), options.template, startOffset, undefined);
 		yield link.end();
 		yield `]`;
 	}
@@ -140,7 +140,7 @@ function* generateDirectiveName(
 		const key = yield* Boundary.start(options.template, startOffset, endOffset, {
 			features: semanticFeatures | navigationFeatures,
 		});
-		yield mapped(quoted ? `'${optionKey}'` : optionKey, options.template, startOffset, undefined);
+		yield mapped(quoted ? toStringLiteral(optionKey) : optionKey, options.template, startOffset, undefined);
 		yield key.end();
 		if (quoted) {
 			yield `]`;
@@ -149,12 +149,23 @@ function* generateDirectiveName(
 		return;
 	}
 	yield names.directives;
-	yield `.`;
-	const builtIn = isBuiltInDirective(prop.name);
-	const ignore = builtIn ? yield* Boundary.start(options.template, 0, 0, synthesizedIgnore) : undefined;
-	yield* nameCodes;
-	if (ignore) {
-		yield ignore.end();
+	if (identifierRE.test(name)) {
+		yield `.`;
+		const builtIn = isBuiltInDirective(prop.name);
+		const ignore = builtIn ? yield* Boundary.start(options.template, 0, 0, synthesizedIgnore) : undefined;
+		yield* nameCodes;
+		if (ignore) {
+			yield ignore.end();
+		}
+	}
+	else {
+		yield `[`;
+		const key = yield* Boundary.start(options.template, startOffset, endOffset, {
+			features: semanticFeatures | navigationFeatures,
+		});
+		yield* generateStringLiteral(generateCamelized(rawName, options.template, startOffset));
+		yield key.end();
+		yield `]`;
 	}
 	yield boundary.end();
 }

@@ -15,7 +15,7 @@ import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { asType, endOfLine, generateSatisfies, identifierRE, isTsLang, newLine } from '../writers/index.js';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import { generateStringLiteralKey, toStringLiteral } from '../writers/stringLiteral.js';
 import { generateUnicode } from '../writers/unicode.js';
 import type { TemplateCodegenContext } from './context.js';
 import { generateModifiers } from './elementDirectives.js';
@@ -65,14 +65,15 @@ export function* generateElementProps(
 						ctx,
 						prop,
 						attrsType
-							? `${names.EventArgs}<${attrsType}, '${getEventArgName(prop.arg.loc.source)}'>`
+							? `${names.EventArgs}<${attrsType}, ${toStringLiteral(getEventArgName(prop.arg.loc.source))}>`
 							: `any[]`,
 					);
 					yield `},`;
 				}
 				else {
-					writtenNames?.push(camelize('on-' + prop.arg.loc.source));
-					yield `...{ '${camelize('on-' + prop.arg.loc.source)}': ${asType('any', options.scriptLang)} },`;
+					const key = camelize('on-' + prop.arg.loc.source);
+					writtenNames?.push(key);
+					yield `...{ ${toStringLiteral(key)}: ${asType('any', options.scriptLang)} },`;
 				}
 				yield newLine;
 			}
@@ -128,7 +129,7 @@ export function* generateElementProps(
 			const key = getModelListenerKey(node, prop, options.vueCompilerOptions);
 			if (key !== undefined) {
 				writtenNames?.push(key);
-				yield `...{ '${key}': ${asType('any', options.scriptLang)} },${newLine}`;
+				yield `...{ ${toStringLiteral(key)}: ${asType('any', options.scriptLang)} },${newLine}`;
 			}
 		}
 	}
@@ -253,11 +254,15 @@ export function* generateElementProps(
 			yield `,${newLine}`;
 
 			if (isComponent && prop.name === 'model' && prop.modifiers.length) {
-				const propertyName = prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-					? !prop.arg.isStatic
+				let propertyName = `modelModifiers`;
+				if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
+					const staticName = camelize(propName) + `Modifiers`;
+					propertyName = !prop.arg.isStatic
 						? `[${names.tryAsConstant}(\`\${${prop.arg.content}}Modifiers\`)]`
-						: camelize(propName) + `Modifiers`
-					: `modelModifiers`;
+						: identifierRE.test(staticName)
+						? staticName
+						: toStringLiteral(staticName);
+				}
 				// the vnode props carry the modifiers whether or not the component declares them: a spread property takes
 				// no excess property check, while the modifiers of a declared one are still checked against its type
 				yield `...{ `;
@@ -444,6 +449,9 @@ export function* generatePropExp(
 				exp.loc.end.offset,
 			);
 		}
+		else {
+			yield `{}`;
+		}
 	}
 }
 
@@ -521,7 +529,7 @@ function* generateHyphenatedName(
 			features,
 			kind: SpanMapKind.Atom,
 		});
-		yield `'${hyphenated}'`;
+		yield toStringLiteral(hyphenated);
 		yield boundary.end();
 	}
 }
@@ -542,9 +550,12 @@ export function getWrittenNameForms(writtenNames: (string | undefined)[]) {
 		const key = hyphenated === name ? camelize(name) : name;
 		keys.add(key);
 		if (hyphenated !== key && !/^on[^a-z]/.test(key)) {
+			const [hyphenatedKey, literalKey] = [hyphenated, key].map(toStringLiteral);
 			forms.set(
 				hyphenated,
-				`Record<'${hyphenated}', '${key}'${hyphenated === name ? `` : ` | 1`}> & Record<'${key}', '${hyphenated}'>`,
+				`Record<${hyphenatedKey}, ${literalKey}${
+					hyphenated === name ? `` : ` | 1`
+				}> & Record<${literalKey}, ${hyphenatedKey}>`,
 			);
 		}
 	}

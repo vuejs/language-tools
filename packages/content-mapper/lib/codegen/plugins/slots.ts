@@ -5,7 +5,7 @@ import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { addMacroTransforms, generateMacroCall } from '../script/scriptSetup.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { endOfLine, isTsLang, newLine } from '../writers/index.js';
-import { generatePropertyKey } from '../writers/stringLiteralKey.js';
+import { generatePropertyKey } from '../writers/stringLiteral.js';
 
 /**
  * The slots of the component, decided here once for every kind of component: the slots that it declares

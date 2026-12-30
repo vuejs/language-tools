@@ -6,10 +6,8 @@ import type { TemplateScope } from '../../template/templateScope.js';
 import type { IRBlock, TypeScript } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
-import { generateEscaped } from '../writers/escaped.js';
 import { endOfLine } from '../writers/index.js';
-
-const classNameEscapeRE = /([\\'])/;
+import { generateStringLiteral } from '../writers/stringLiteral.js';
 
 export function* generateStyleScopedClassReferences(
 	ts: TypeScript,
@@ -45,14 +43,7 @@ export function* generateStyleScopedClassReference(
 		offset + className.length,
 		{ features: navigationFeatures | completionFeatures, kind },
 	);
-	yield `'`;
-	yield* generateEscaped(
-		className,
-		block,
-		offset,
-		classNameEscapeRE,
-	);
-	yield `'`;
+	yield* generateStringLiteral([mapped(className, block, offset, undefined)]);
 	yield boundary.end();
 	yield ignore.end();
 	yield `]} */${endOfLine}`;

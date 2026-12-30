@@ -15,6 +15,7 @@ import {
 	newLine,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
+import { toStringLiteral } from '../writers/stringLiteral.js';
 import type { ScriptCodegenOptions } from './index.js';
 import { generateHelperValues } from './localHelpers.js';
 import { getComponentEmits, getComponentProps } from './scriptSetup.js';
@@ -348,7 +349,7 @@ function* generateTemplateDirectives(
 	// properties of such a type: the template links each of these directives to the keys itself.
 	if (optionType && unlistedOptionDirectives.size) {
 		const searched = [...unlistedOptionDirectives].map(([name, keys]) =>
-			`'${name}': [${keys.map(key => `'${key}'`).join(', ')}]`
+			`${toStringLiteral(name)}: [${keys.map(toStringLiteral).join(', ')}]`
 		);
 		types.push(`${names.ResolveAssets}<${optionType}, { ${searched.join(', ')} }>`);
 	}

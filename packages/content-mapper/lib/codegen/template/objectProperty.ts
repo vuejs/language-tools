@@ -7,7 +7,7 @@ import { names } from '../names.js';
 import { Boundary, mapped, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { identifierRE } from '../writers/index.js';
-import { generatePropertyKey } from '../writers/stringLiteralKey.js';
+import { generatePropertyKey, generateStringLiteral } from '../writers/stringLiteral.js';
 import type { TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
 import { generateInterpolation } from './interpolation.js';
@@ -26,9 +26,7 @@ export function* generateObjectProperty(
 		}
 		else {
 			const boundary = yield* Boundary.start(options.template, offset, offset + code.length, features);
-			yield `'`;
-			yield* generateCamelized(code, options.template, offset);
-			yield `'`;
+			yield* generateStringLiteral(generateCamelized(code, options.template, offset));
 			yield boundary.end();
 		}
 	}

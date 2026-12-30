@@ -16,7 +16,7 @@ import { generateExportDeclareEqual } from '../script/index.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { asType, asTypeCode, endOfLine, generateTypedVar, identifierRE, newLine } from '../writers/index.js';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import { generateStringLiteralKey, toStringLiteral } from '../writers/stringLiteral.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import { generateElementDirectives } from './elementDirectives.js';
 import { generateElementEvents, generateModelEventExpression } from './elementEvents.js';
@@ -217,8 +217,10 @@ export function* generateComponent(
 				const self = !isSelfName
 					? `void`
 					: maybeSelf && options.importedSelfType || `typeof ${names.export}`;
-				yield `${names.WithComponent}<'${tag}', typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${self}${
-					[...originalNames].map(name => `, '${name}'`).join(``)
+				yield `${names.WithComponent}<${
+					toStringLiteral(tag)
+				}, typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${self}${
+					[...originalNames].map(name => `, ${toStringLiteral(name)}`).join(``)
 				}>`;
 				yield `[`;
 				yield* generateStringLiteralKey(

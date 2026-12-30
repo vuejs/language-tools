@@ -9,6 +9,7 @@ import { names } from '../names.js';
 import { Boundary, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { endOfLine, generateTypedVar, identifierRE, isTsLang, newLine } from '../writers/index.js';
+import { generateStringLiteral, toStringLiteral } from '../writers/stringLiteral.js';
 import type { TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
 import { generateInterpolation } from './interpolation.js';
@@ -123,7 +124,7 @@ export function* generateElementEvents(
 			options,
 			ctx,
 			prop,
-			`[${names.ModelWriteBack}<typeof ${getPropsVar()}, '${propName}'>]`,
+			`[${names.ModelWriteBack}<typeof ${getPropsVar()}, ${toStringLiteral(propName)}>]`,
 		);
 		yield endOfLine;
 		yield `void ${writeBackVar}${endOfLine}`;
@@ -152,9 +153,9 @@ export function* generateElementEvents(
 		}
 		const eventVar = ctx.getInternalVariable();
 		const eventType =
-			`Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${names.Attrs}<typeof ${componentOriginalVar}>, '${propName}', '${emitName}', '${
-				camelize(emitName)
-			}', '${hyphenate(emitName)}'>>`;
+			`Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${names.Attrs}<typeof ${componentOriginalVar}>, ${
+				[propName, emitName, camelize(emitName), hyphenate(emitName)].map(toStringLiteral).join(', ')
+			}>>`;
 		if (isTsLang(options.scriptLang)) {
 			yield `const ${eventVar}: ${eventType} = {${newLine}`;
 		}
@@ -162,7 +163,7 @@ export function* generateElementEvents(
 			yield `/** @type {${eventType}} */${newLine}const ${eventVar} = {${newLine}`;
 		}
 		for (const { prop, source, offset } of items) {
-			const argsType = `${names.EventArgs}<${eventType}, '${propName}'>`;
+			const argsType = `${names.EventArgs}<${eventType}, ${toStringLiteral(propName)}>`;
 			if (prop.name === 'on') {
 				if (!isTsLang(options.scriptLang)) {
 					// types the property, and fails to parse for a non-identifier name
@@ -182,7 +183,7 @@ export function* generateElementEvents(
 					isTsLang(options.scriptLang)
 						? argsType
 						: identifierRE.test(emitArgName)
-						? `${names.EventArgs}<typeof ${emitsVar}, '${emitArgName}'>`
+						? `${names.EventArgs}<typeof ${emitsVar}, ${toStringLiteral(emitArgName)}>`
 						: `any[]`,
 				);
 			}
@@ -195,7 +196,7 @@ export function* generateElementEvents(
 					prop.arg?.loc.end.offset ?? prop.loc.start.offset + 'v-model'.length,
 					{ features: 0 },
 				);
-				yield `'${propName}'`;
+				yield toStringLiteral(propName);
 				yield boundary.end();
 				yield `: `;
 				yield* generateModelEventExpression(options, ctx, prop, argsType);
@@ -240,7 +241,7 @@ function* generateEventLink(
 	for (const name of quotedNames) {
 		yield ` | (typeof ${declaredVar})[`;
 		const link = yield* Boundary.start(template, offset, offset + source.length, definitionOnly);
-		yield `'${name}'`;
+		yield toStringLiteral(name);
 		yield link.end();
 		yield `]`;
 	}
@@ -266,10 +267,7 @@ export function* generateEventArg(
 		yield boundary.end();
 	}
 	else {
-		yield `'`;
-		yield directive;
-		yield* generateCamelized(name, source, start);
-		yield `'`;
+		yield* generateStringLiteral([directive, ...generateCamelized(name, source, start)]);
 		yield boundary.end();
 	}
 }

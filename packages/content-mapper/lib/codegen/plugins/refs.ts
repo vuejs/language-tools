@@ -6,7 +6,7 @@ import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { asType, isTsLang, newLine } from '../writers/index.js';
-import { generatePropertyKey } from '../writers/stringLiteralKey.js';
+import { generatePropertyKey } from '../writers/stringLiteral.js';
 
 /**
  * The types of the template refs: their type at the end of the template, which the component exposes as `$refs`, and

@@ -6,7 +6,7 @@ import { getWrittenTagOffsets } from '../../template/elementTag.js';
 import { names } from '../names.js';
 import { Boundary, mapped, type TsCode } from '../tsCode.js';
 import { endOfLine, identifierRE, newLine } from '../writers/index.js';
-import { generateStringLiteralKey } from '../writers/stringLiteralKey.js';
+import { generateStringLiteralKey } from '../writers/stringLiteral.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import { generateElementProps, generatePropExp } from './elementProps.js';
 import type { TemplateCodegenOptions } from './index.js';
