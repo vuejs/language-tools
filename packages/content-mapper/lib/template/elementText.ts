@@ -1,9 +1,9 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import type { IRTemplate, TemplateText } from '../types.js';
-import type { ScopePartOwner, TemplateBlockScopeOwner, TemplateNode } from './templateScope.js';
+import type { ScopePartOwner, TemplateNode } from './templateScope.js';
 
-/** What the offsets of a block scope, or of a part of one, are from. */
-export function getStart(owner: TemplateBlockScopeOwner | ScopePartOwner) {
+/** What the offsets of all that is made of an element, or of a style, are from. */
+export function getStart(owner: ScopePartOwner) {
 	return 'loc' in owner ? owner.loc.start.offset : 0;
 }
 

@@ -11,8 +11,7 @@ import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import { readFileIfExists } from '../lib/options/readFileIfExists.js';
 import {
-	getStart,
-	type ScopePart,
+	type PlacedScopePart,
 	type TemplateBlockScope,
 	type TemplateExpression,
 	type TemplateScope,
@@ -92,7 +91,7 @@ function generateWithReads(root: VueSource) {
 		});
 	};
 	track(templateScope.blockScopes);
-	getParts(templateScope).forEach(([, part]) => track(part.expressions));
+	getParts(templateScope).forEach(({ part }) => track(part.expressions));
 	// an element that an edit moves keeps its code, whatever lines and columns it has then
 	const positionReads = new Set<string>();
 	let isGenerating = false;
@@ -123,14 +122,23 @@ function getText(root: VueSource) {
 	return generateFromSource(root).text;
 }
 
-/** What each block scope has of its own, in the node that it belongs to and in the ones that are entered in that. */
-function getParts({ blockScopes, scopeParts }: TemplateScope) {
-	return [...blockScopes, ...scopeParts].map(([owner, part]): [start: number, ScopePart] => [getStart(owner), part]);
+/** What each block scope has, in the node that it belongs to and in the ones that are entered in that. */
+function getParts({ blockScopes, scopeParts, placedParts }: TemplateScope): PlacedScopePart[] {
+	const placed = [...placedParts.values()].flat();
+	const parts = new Set(placed.map(({ part }) => part));
+	return [
+		...placed,
+		// those of the styles
+		...[...blockScopes.values(), ...scopeParts.values()].filter(part => !parts.has(part)).map(part => ({
+			part,
+			start: 0,
+		})),
+	];
 }
 
 function getEntries(templateScope: TemplateScope) {
 	return [
-		...getParts(templateScope).flatMap(([start, { expressions }]) =>
+		...getParts(templateScope).flatMap(({ start, part: { expressions } }) =>
 			[...expressions].map(([offset, expression]) => [`${start + offset} ${expression.code}`, expression] as const)
 		),
 		...[...templateScope.blockScopes].map(([owner, scope]) =>
@@ -185,13 +193,13 @@ function createSourceRoot(name: string) {
 
 /** The expressions whose code has `code`, each with all of its node and its offset there. */
 function getExpressions(root: VueSource, code: string) {
-	return getParts(root.analysis.getTemplateScope()).flatMap(([, { expressions }]) =>
+	return getParts(root.analysis.getTemplateScope()).flatMap(({ part: { expressions } }) =>
 		[...expressions].filter(([, expression]) => expression.code.includes(code))
 			.map(([offset, expression]) => ({ expressions, offset, expression }))
 	);
 }
 
-// as the body of a pug mixin that is called in a `v-for` and after it
+// as the body of a pug mixin that is called in a `v-for` and after it, here in the order of the block scopes
 test('an expression that the HTML of a template language has twice is analyzed in the scope of each', () => {
 	const { vueOptions } = resolveMapperOptions(readFileIfExists, undefined, undefined);
 	const root = createSource(
@@ -223,7 +231,7 @@ test('an expression that the HTML of a template language has twice is analyzed i
 			.map(({ expression: { references } }) =>
 				references.filter(({ name }) => name).map(({ name, local }) => [name, local])
 			),
-		[[['item', true]], [['item', false]]],
+		[[['item', false]], [['item', true]]],
 	);
 	assert.match(getText(root), /\( item \);[^]*\(  __VLS_ctx\.item \);/);
 });

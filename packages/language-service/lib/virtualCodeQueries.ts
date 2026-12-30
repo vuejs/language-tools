@@ -8,11 +8,11 @@ import type {
 import type * as CompilerDOM from '@vue/compiler-dom';
 import {
 	forEachElementNode,
-	getStart,
 	type IR,
 	type IRStyle,
 	type IRTemplate,
 	type ScopePart,
+	type TemplateBlockScope,
 	type TemplateExpression,
 } from '@vue/content-mapper';
 import { DecodedOffsets } from '@vue/content-mapper/lib/template/characterReferences.js';
@@ -101,34 +101,31 @@ interface ScopeExpression {
  * of its calls.
  */
 export function* forEachScopeExpression({ ir, scriptAnalysis }: VueVirtualCode): Generator<ScopeExpression> {
-	const { blockScopes, scopeParts } = scriptAnalysis.getTemplateScope();
-	for (const [owner, scope] of blockScopes) {
-		if ('content' in owner || 'loc' in owner) {
-			yield* walk(scope, getStart(owner), scope.names.locals, ir.template);
-			continue;
-		}
-		for (const analyzed of owner) {
-			// the style of this version, not the one that the analysis goes on with
-			const style = ir.styles.find(style => style.name === analyzed.name);
-			yield* walk(scopeParts.get(analyzed)!, 0, scope.names.locals, style);
+	const { placedParts, blockScopes, scopeParts } = scriptAnalysis.getTemplateScope();
+	for (const [{ scope }, parts] of placedParts) {
+		for (const { part, start } of parts) {
+			yield* getExpressions(ir.template, scope, part, start);
 		}
 	}
-
-	function* walk(
-		part: ScopePart,
-		start: number,
-		scopeLocals: readonly string[],
-		block: IRTemplate | IRStyle | undefined,
-	): Generator<ScopeExpression> {
-		for (const [offset, expression] of part.expressions) {
-			if (block && expression.runs) {
-				yield { block, expression, offsets: new DecodedOffsets(expression.runs, start + offset), scopeLocals };
-			}
+	for (const [owner, scope] of blockScopes) {
+		for (const analyzed of 'content' in owner || 'loc' in owner ? [] : owner) {
+			// the style of this version, not the one that the analysis goes on with
+			const style = ir.styles.find(style => style.name === analyzed.name);
+			yield* getExpressions(style, scope, scopeParts.get(analyzed)!, 0);
 		}
-		for (const member of part.members) {
-			if ('part' in member) {
-				yield* walk(member.part, start + member.start, scopeLocals, block);
-			}
+	}
+}
+
+function* getExpressions(
+	block: IRTemplate | IRStyle | undefined,
+	{ names }: TemplateBlockScope,
+	{ expressions }: ScopePart,
+	start: number,
+): Generator<ScopeExpression> {
+	for (const [offset, expression] of expressions) {
+		if (block && expression.runs) {
+			const offsets = new DecodedOffsets(expression.runs, start + offset);
+			yield { block, expression, offsets, scopeLocals: names.locals };
 		}
 	}
 }

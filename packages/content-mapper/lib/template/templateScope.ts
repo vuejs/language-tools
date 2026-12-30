@@ -45,8 +45,6 @@ import {
 } from './templateExpressions.js';
 import { AskedNames, AskedValues, trackOptions } from './tracked.js';
 
-export { getRange, getStart } from './elementText.js';
-
 export interface InlayHintInfo {
 	blockName: string;
 	offset: number;
@@ -175,15 +173,8 @@ export interface TemplateScopeMember {
 export interface ScopePart {
 	/** The expressions by their offsets. */
 	expressions: Map<number, TemplateExpression>;
-	/** What the block scope lists, in the order of the first reference: members, and elements with their own. */
-	members: (TemplateScopeMember | TemplateScopeElement)[];
-}
-
-/** An element, or a style, with what the block scope around it has in it. */
-export interface TemplateScopeElement {
-	/** From the start of the part around it. */
-	start: number;
-	part: ScopePart;
+	/** What the block scope lists, in the order of the first reference: members, and what it has in each element in it. */
+	members: (TemplateScopeMember | ScopePart)[];
 }
 
 export type ScopePartOwner = TemplateNode | IRStyle;
@@ -285,10 +276,16 @@ class TraversedElement implements ElementScopeSource {
 	}
 }
 
-/** The names that a block scope declares at `declaration` of the block. */
-interface DeclaringScope {
-	declared: ReadonlySet<string>;
-	declaration: number;
+/** What a block scope has in an element, and where the element is in the template. */
+export interface PlacedScopePart {
+	part: ScopePart;
+	start: number;
+}
+
+/** A block scope of the template, whose names are declared at `declaration`. Two that are alike can have one `scope`. */
+export interface PlacedBlockScope {
+	scope: TemplateBlockScope;
+	declaration: number | undefined;
 }
 
 /**
@@ -361,7 +358,7 @@ export function collectTemplateScope(
 
 	if (ir.template) {
 		const template = ir.template;
-		visitBlockScope(template, undefined, () => {
+		visitBlockScope(template, () => {
 			if (!template.ast) {
 				return;
 			}
@@ -381,7 +378,7 @@ export function collectTemplateScope(
 
 	reads = [];
 	if (ir.styles.length) {
-		visitBlockScope(ir.styles, undefined, () => {
+		visitBlockScope(ir.styles, () => {
 			for (const style of ir.styles) {
 				visitElementOf(style, false, () => {
 					for (const binding of style.bindings) {
@@ -403,7 +400,6 @@ export function collectTemplateScope(
 	const templateNames = new Set<string>();
 	const styleNames = new Set<string>();
 	const dotValueBindings = new Set<string>();
-	const slotReads: TemplateSlotRead[] = [];
 	let readsSlotsDynamically = false;
 	const given = collect(templateReads, templateNames);
 	collect(styleReads, styleNames);
@@ -425,8 +421,6 @@ export function collectTemplateScope(
 		slots: slots as readonly TemplateSlot[],
 		/** Without `defineSlots`: the slot outlets with a dynamic name, in template order. */
 		dynamicSlots: dynamicSlots as readonly CompilerDOM.ElementNode[],
-		/** The slots that the template reads from `$slots` by a static name, in template order. */
-		slotReads: slotReads as readonly TemplateSlotRead[],
 		/**
 		 * Whether the template uses `$slots` other than by a static name, like `$slots[name]` or `v-for="(_, name) in
 		 * $slots"`, so that its reads do not list the slots that it uses.
@@ -468,10 +462,10 @@ export function collectTemplateScope(
 	}
 
 	/** Lists what `visit` visits to be read in the block scope of `owner`. */
-	function visitBlockScope(owner: TemplateBlockScopeOwner, declaration: number | undefined, visit: () => void) {
+	function visitBlockScope(owner: TemplateBlockScopeOwner, visit: () => void) {
 		const around = reads;
 		reads = [];
-		around.push({ read: 'blockScope', owner, declaration, reads });
+		around.push({ read: 'blockScope', owner, reads });
 		visit();
 		reads = around;
 	}
@@ -480,7 +474,7 @@ export function collectTemplateScope(
 	function visitElementOf(node: ScopePartOwner, treatTemplateAsFragment: boolean, visit: () => void) {
 		const around = { element, reads, components };
 		const current = new TraversedElement(node, [], treatTemplateAsFragment, around.element, around.components > 0);
-		reads.push({ read: 'element', element: elements.length });
+		reads.push({ read: 'element', element: elements.length, start: getStart(node) });
 		elements.push(current);
 		({ reads } = element = current);
 		components = 0;
@@ -491,7 +485,6 @@ export function collectTemplateScope(
 	function readElement(index: number, around: ElementScopeReader) {
 		const element = elements[index]!;
 		const { node, input } = element;
-		const start = getStart(node);
 		const namesAround = around.getNamesAround();
 		element.reader = around;
 		let scope = elementScopes?.get(node, input, namesAround);
@@ -499,16 +492,12 @@ export function collectTemplateScope(
 			const isTemplate = 'loc' in node;
 			// a node of a template that is written in another language or format is not at one place of its text
 			const range = isTemplate && hasPlaces ? getRange(node) : undefined;
-			const text = range
-				? { content: ir.template!.content.slice(range.start, range.end) }
-				: isTemplate
-				? ir.template!
-				: node;
+			const start = getStart(node);
 			const reader = new ElementScopeReader(
 				reading,
-				text,
-				range?.start ?? 0,
 				start,
+				range ? { content: ir.template!.content.slice(range.start, range.end) } : isTemplate ? ir.template! : node,
+				start - (range?.start ?? 0),
 				isTemplate,
 				input,
 				namesAround,
@@ -517,7 +506,7 @@ export function collectTemplateScope(
 			);
 			scope = reader.read(element.reads, element.askedNames);
 		}
-		return { start, scope };
+		return scope;
 	}
 
 	/** Reads what the traversal lists, and collects what the elements give. */
@@ -527,11 +516,11 @@ export function collectTemplateScope(
 			treatTemplateAsFragment: () => false,
 			readVariables: () => [],
 		});
-		const { given } = new ElementScopeReader(reading, { content: '' }, 0, 0, false, input, new Set()).read(reads, []);
-		add(given, reads, 0);
+		const { given } = new ElementScopeReader(reading, 0, { content: '' }, 0, false, input, new Set()).read(reads, []);
+		add(given, reads);
 		return given;
 
-		function add(given: readonly Given[], reads: readonly ScopeRead[], start: number) {
+		function add(given: readonly Given[], reads: readonly ScopeRead[]) {
 			// the block scopes and the elements, in the order in which they are given
 			const inner = getInnerReads(reads).values();
 			for (const item of given) {
@@ -543,21 +532,17 @@ export function collectTemplateScope(
 					case 'element': {
 						const { node, reads } = elements[(inner.next().value as ElementRead).element]!;
 						scopeParts.set(node, item.scope);
-						add(item.scope.given, reads, start + item.start);
+						add(item.scope.given, reads);
 						break;
 					}
 					case 'blockScope': {
 						const { owner, reads } = inner.next().value as BlockScopeRead;
 						blockScopes.set(owner, item.scope);
-						add(item.given, reads, start);
+						add(item.given, reads);
 						break;
 					}
 					case 'dotValueBinding': {
 						dotValueBindings.add(item.name);
-						break;
-					}
-					case 'slotRead': {
-						slotReads.push({ name: item.name, offset: start + item.offset });
 						break;
 					}
 					case 'dynamicSlotRead': {
@@ -565,8 +550,9 @@ export function collectTemplateScope(
 						break;
 					}
 					case 'variableAccess':
-					case 'inlayHint': {
-						// `getPlaced`
+					case 'inlayHint':
+					case 'slotRead': {
+						// `withPlaced`
 						break;
 					}
 					default: {
@@ -922,7 +908,7 @@ export function collectTemplateScope(
 			visitDynamicObjectProperty(template, slotDir.arg, true);
 		}
 		const exp = slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION ? slotDir.exp : undefined;
-		visitBlockScope(node, exp?.loc.start.offset, () => {
+		visitBlockScope(node, () => {
 			if (exp) {
 				const { content, loc } = exp;
 				const prefix = `(`;
@@ -930,7 +916,7 @@ export function collectTemplateScope(
 				visitParsed(() => {
 					const ast = item.ast!;
 					const statement = ast.statements[0];
-					const names: ScopeRead = { read: 'names', names: collectBindingNames(ts, ast) };
+					const names: ScopeRead = { read: 'names', names: collectBindingNames(ts, ast), start: loc.start.offset };
 					if (statement && ts.isExpressionStatement(statement) && ts.isArrowFunction(statement.expression)) {
 						slotParameters.set(slotDir!, {
 							types: statement.expression.parameters.map(({ name, type }) =>
@@ -957,7 +943,7 @@ export function collectTemplateScope(
 		if (source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 			visitInterpolation(template, source.content, source.loc.start.offset, `(`, `)`);
 		}
-		visitBlockScope(node, leftExpressionText ? leftExpressionRange?.start : undefined, () => {
+		visitBlockScope(node, () => {
 			if (leftExpressionRange && leftExpressionText) {
 				const item = list(template, getVForAliasesCode(leftExpressionText));
 				visitParsed(() => {
@@ -971,7 +957,7 @@ export function collectTemplateScope(
 					};
 					vForAliases.set(node, aliases);
 					return [
-						{ read: 'names', names: aliases.bindingNames },
+						{ read: 'names', names: aliases.bindingNames, start: leftExpressionRange.start },
 						...aliases.defaultInitializerRanges.map(([start, end]) =>
 							createExpressionRead(template, leftExpressionText.slice(start, end), offsets.toSource(start), '', '')
 						),
@@ -1171,7 +1157,7 @@ export function collectTemplateScope(
 					read: 'blockScope',
 					owner: prop,
 					reads: [
-						{ read: 'names', names: ['$event'], areRead: true },
+						{ read: 'names', names: ['$event'] },
 						createExpressionRead(template, code, start, '', '', { isHandler: true }),
 					],
 				},
@@ -1255,66 +1241,87 @@ export function collectTemplateScope(
  * function in the one that makes the analysis would keep all of what that has.
  */
 function withPlaced<T extends object>(given: readonly Given[], scope: T) {
-	let placed: ReturnType<typeof getPlaced> | undefined;
+	let placedParts: Map<PlacedBlockScope, PlacedScopePart[]> | undefined;
+	let variableAccesses: VariableAccess[] | undefined;
+	let inlayHints: InlayHintInfo[] | undefined;
+	let slotReads: TemplateSlotRead[] | undefined;
 	return {
 		...scope,
+		/** Each block scope of the template with all that it has, in the order of its members. */
+		get placedParts(): ReadonlyMap<PlacedBlockScope, readonly PlacedScopePart[]> {
+			return placedParts ??= place(
+				given,
+				new Map<PlacedBlockScope, PlacedScopePart[]>(),
+				(parts, item, start, scopes) => {
+					if (item.kind === 'blockScope') {
+						parts.set(scopes[0]!, [{ part: item.scope, start }]);
+					}
+					else if (item.kind === 'element') {
+						parts.get(scopes[0]!)!.push({ part: item.scope, start });
+					}
+				},
+			);
+		},
 		/** The reads of variables, in template order. */
 		get variableAccesses(): readonly VariableAccess[] {
-			return (placed ??= getPlaced(given)).variableAccesses;
+			return variableAccesses ??= place(given, [] as VariableAccess[], (accesses, item, offset, scopes) => {
+				if (item.kind === 'variableAccess') {
+					const { name, model } = item;
+					const declaration = item.isDeclared
+						? scopes.find(({ scope }) => scope.names.declared.has(name))?.declaration
+						: undefined;
+					accesses.push({ name, offset, ...declaration !== undefined && { declaration }, model });
+				}
+			});
 		},
 		/** In template order. */
 		get inlayHints(): readonly InlayHintInfo[] {
-			return (placed ??= getPlaced(given)).inlayHints;
+			return inlayHints ??= place(given, [] as InlayHintInfo[], (hints, item, offset) => {
+				if (item.kind === 'inlayHint') {
+					hints.push({ ...item.hint, offset });
+				}
+			});
+		},
+		/** The slots that the template reads from `$slots` by a static name, in template order. */
+		get slotReads(): readonly TemplateSlotRead[] {
+			return slotReads ??= place(given, [] as TemplateSlotRead[], (reads, item, offset) => {
+				if (item.kind === 'slotRead') {
+					reads.push({ name: item.name, offset });
+				}
+			});
 		},
 	};
 }
 
-function getPlaced(given: readonly Given[]) {
-	const variableAccesses: VariableAccess[] = [];
-	const inlayHints: InlayHintInfo[] = [];
-	add(given, 0, [], []);
-	return { variableAccesses, inlayHints };
+/**
+ * Adds to `list` what `add` takes of all that the elements give but the names, in template order. `start`: where the item is
+ * in the template; that of a block scope is the one of its element. `scopes`: the block scopes that it is in, the innermost
+ * first, which is itself for a block scope.
+ */
+function place<T>(
+	given: readonly Given[],
+	list: T,
+	add: (list: T, item: Exclude<Given, string>, start: number, scopes: readonly PlacedBlockScope[]) => void,
+): T {
+	visit(given, 0, []);
+	return list;
 
-	/** `scopes`: the block scopes around the code that declare variables; `scopesAround`: those around the element. */
-	function add(
-		given: readonly Given[],
-		start: number,
-		scopes: readonly DeclaringScope[],
-		scopesAround: readonly DeclaringScope[],
-	) {
+	function visit(given: readonly Given[], elementStart: number, scopes: readonly PlacedBlockScope[]) {
 		for (const item of given) {
 			if (typeof item === 'string') {
 				continue;
 			}
+			if (item.kind === 'blockScope') {
+				const declaration = item.start === undefined ? undefined : elementStart + item.start;
+				const inner = [{ scope: item.scope, declaration }, ...scopes];
+				add(list, item, elementStart, inner);
+				visit(item.given, elementStart, inner);
+				continue;
+			}
+			const start = elementStart + ('start' in item ? item.start : 0);
+			add(list, item, start, scopes);
 			if (item.kind === 'element') {
-				add(item.scope.given, start + item.start, scopes, scopes);
-			}
-			else if (item.kind === 'blockScope') {
-				const { scope: { names: { declared } }, declaration } = item;
-				const isDeclaring = declaration !== undefined;
-				add(
-					item.given,
-					start,
-					isDeclaring ? [{ declared, declaration: start + declaration }, ...scopes] : scopes,
-					scopesAround,
-				);
-			}
-			else if (item.kind === 'variableAccess') {
-				const { name, offset, model } = item;
-				const declaration = item.isOfScopeAround
-					? scopesAround.find(({ declared }) => declared.has(name))?.declaration
-					: item.declaration !== undefined
-					? start + item.declaration
-					: undefined;
-				variableAccesses.push({
-					name,
-					offset: start + offset,
-					...declaration !== undefined && { declaration },
-					model,
-				});
-			}
-			else if (item.kind === 'inlayHint') {
-				inlayHints.push({ ...item.hint, offset: start + item.hint.offset });
+				visit(item.scope.given, start, scopes);
 			}
 		}
 	}

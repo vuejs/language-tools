@@ -343,6 +343,11 @@ for (
 			'<p v-for="b in 9"><i :c="b" /></p>',
 			'<p v-for="b in 9"><i :c="b" /><i :c="b" /></p>',
 		],
+		[
+			'it is there twice with a block scope',
+			'<p v-for="b in 9">{{ b }}</p>',
+			'<p v-for="b in 9">{{ b }}</p><p v-for="b in 9">{{ b }}</p>',
+		],
 		['it is before the one that was before it', '<i>{{ a }}</i><u>{{ c }}</u>', '<u>{{ c }}</u><i>{{ a }}</i>'],
 	] as const
 ) {

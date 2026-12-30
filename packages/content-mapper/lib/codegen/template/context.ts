@@ -452,7 +452,7 @@ export function createTemplateCodegenContext(
 	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
 	function getExpression(block: PieceSource, start: number, code: string) {
 		const { scope, start: partStart } = block === template
-			? blockScopes.at(-1) ?? { scope: elementPart, start: elementStart }
+			? { scope: blockScopes.at(-1)?.scope ?? elementPart, start: elementStart }
 			: { scope: templateScope.scopeParts.get(block as IRStyle), start: 0 };
 		const expression = scope?.expressions.get(start - partStart);
 		if (expression?.code !== code) {
@@ -463,7 +463,7 @@ export function createTemplateCodegenContext(
 	}
 
 	/** The block scopes of the element that the code is in. */
-	const blockScopes: { scope: TemplateBlockScope; owner: TemplateBlockScopeOwner; start: number }[] = [];
+	const blockScopes: { scope: TemplateBlockScope; owner: TemplateBlockScopeOwner }[] = [];
 	/** The members of the elements within, by what the block scope around them has in each. */
 	const elementMembers = new Map<ScopePart, MemberLists>();
 	const memberFeatures = new Map<PieceSource, Map<number, VueCodeMarker>>();
@@ -473,7 +473,7 @@ export function createTemplateCodegenContext(
 		if (!scope) {
 			throw new Error(`The template scope has no block scope of the node.`);
 		}
-		blockScopes.push({ scope, owner, start: getStart(owner) });
+		blockScopes.push({ scope, owner });
 	}
 
 	/** The names of all block scopes that the code is in. */
@@ -504,7 +504,7 @@ export function createTemplateCodegenContext(
 	 * block whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
 	 */
 	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
-		const { scope, owner, start } = blockScopes.at(-1)!;
+		const { scope, owner } = blockScopes.at(-1)!;
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
 		for (const style of 'content' in owner || 'loc' in owner ? [] : owner) {
@@ -512,7 +512,7 @@ export function createTemplateCodegenContext(
 			const part = templateScope.scopeParts.get(style)!;
 			elementMembers.set(part, getMemberLists(style, part, 0));
 		}
-		for (const members of getMemberLists(template, scope, start).values()) {
+		for (const members of getMemberLists(template, scope, elementStart).values()) {
 			const list = generateMemberList(members, reachesEnd);
 			ends.push(...list.ends);
 			starts.push(...list.starts);
@@ -540,7 +540,7 @@ export function createTemplateCodegenContext(
 				}
 				continue;
 			}
-			for (const [key, { expressionLocals, ...codes }] of elementMembers.get(member.part) ?? []) {
+			for (const [key, { expressionLocals, ...codes }] of elementMembers.get(member) ?? []) {
 				const list = getList(key, expressionLocals);
 				for (const name of ['typed', 'ends', 'starts'] as const) {
 					list[name].push(...codes[name]);

@@ -11,7 +11,6 @@ import {
 	statementsGoOn,
 } from './bindingReferences.js';
 import { DecodedOffsets, readCodeRuns } from './characterReferences.js';
-import { getStart } from './elementText.js';
 import { repairExpression } from './expressionRepair.js';
 import type {
 	InlayHintInfo,
@@ -23,8 +22,6 @@ import type {
 	TemplateReference,
 	TemplateScopeMember,
 	TemplateScopeOptions,
-	TemplateSlotRead,
-	VariableAccess,
 } from './templateScope.js';
 import { type AskedNames, type AskedSource, type AskedValues, trackNames } from './tracked.js';
 
@@ -52,8 +49,8 @@ export interface ExpressionOptions {
 
 /**
  * What the traversal of an element leaves to be read once its texts are parsed. It is data rather than a function, so that
- * what reads it can give nothing to the template but by its list (`Given`), which the next version takes as a whole. All
- * offsets are those of the block.
+ * what reads it can give nothing to the template but by its list (`Given`), which the next version takes as a whole. Each
+ * `start` is an offset in the block.
  */
 export type ScopeRead =
 	| ExpressionRead
@@ -65,8 +62,11 @@ export type ScopeRead =
 	| { read: 'member'; name: string; start: number; sourceName: string }
 	| { read: 'inlayHint'; hint: InlayHintInfo }
 	| BlockScopeRead
-	/** The names that the block scope declares. `areRead`: the code of the block scope always reads them. */
-	| { read: 'names'; names: readonly string[]; areRead?: boolean }
+	/**
+	 * The names that the block scope declares. `start`: where the code is that declares them; without any, as for `$event`,
+	 * the code of the block scope always reads them.
+	 */
+	| { read: 'names'; names: readonly string[]; start?: number }
 	| ElementRead
 	/** What a syntax tree decides on, between what is before and after it. */
 	| ListRead;
@@ -85,8 +85,6 @@ export interface ExpressionRead {
 export interface BlockScopeRead {
 	read: 'blockScope';
 	owner: TemplateBlockScopeOwner;
-	/** Of a `v-for` or a slot, where the code is that declares its names. */
-	declaration?: number;
 	reads: readonly ScopeRead[];
 }
 
@@ -94,6 +92,7 @@ export interface BlockScopeRead {
 export interface ElementRead {
 	read: 'element';
 	element: number;
+	start: number;
 }
 
 export interface ListRead {
@@ -102,20 +101,20 @@ export interface ListRead {
 }
 
 /**
- * What an element gives to the template as a whole. All offsets are from the start of the element, and there is no other
- * way for it to give anything: what goes over the elements has a case for each kind.
+ * What an element gives to the template as a whole: there is no other way for it to give anything, and what goes over the
+ * elements has a case for each kind. Each `start` is from the start of the element.
  */
 export type Given =
 	/** A name that the template reads. */
 	| string
 	| { kind: 'element'; start: number; scope: ElementScope }
-	/** `declaration`: of a `v-for` or a slot, where the code is that declares its names. */
-	| { kind: 'blockScope'; scope: TemplateBlockScope; declaration: number | undefined; given: readonly Given[] }
+	/** `start`: of a `v-for` or a slot, where the code is that declares its names. */
+	| { kind: 'blockScope'; start: number | undefined; scope: TemplateBlockScope; given: readonly Given[] }
 	| { kind: 'dotValueBinding'; name: string }
-	/** `isOfScopeAround`: a block scope around the element declares the variable. */
-	| ({ kind: 'variableAccess'; isOfScopeAround: boolean } & VariableAccess)
-	| { kind: 'inlayHint'; hint: InlayHintInfo }
-	| ({ kind: 'slotRead' } & TemplateSlotRead)
+	/** `isDeclared`: a block scope around it declares the variable. */
+	| { kind: 'variableAccess'; start: number; name: string; model: boolean; isDeclared: boolean }
+	| { kind: 'inlayHint'; start: number; hint: Omit<InlayHintInfo, 'offset'> }
+	| { kind: 'slotRead'; start: number; name: string }
 	| { kind: 'dynamicSlotRead' };
 
 /** What is around an element and decides on its analysis, besides the options and the names that are declared there. */
@@ -164,9 +163,7 @@ class Scope extends Set<string> implements ExpressionScope {
 /** Where the members go: a block scope of the element, or what the one around it has in the element. */
 interface MemberOwner {
 	readonly part: ScopePart;
-	/** What the offsets of `part` are from. */
-	readonly start: number;
-	/** The offsets that have a member. */
+	/** The offsets in the block that have a member. */
 	readonly offsets: Set<number>;
 	/** The names that the members read. */
 	readonly readNames: Set<string>;
@@ -190,15 +187,8 @@ class BlockScope extends Scope implements MemberOwner {
 	readonly alwaysRead: string[] = [];
 	/** The names that this and the block scopes around it declare, which are all known when an element in it is read. */
 	names?: ReadonlySet<string>;
-
-	constructor(
-		scopes: ReadonlySet<string>[],
-		readonly start: number,
-		/** From the start of the element. */
-		readonly declaration: number | undefined,
-	) {
-		super(scopes);
-	}
+	/** Where the code is that declares its names. */
+	declaration: number | undefined;
 }
 
 const none: readonly never[] = [];
@@ -211,13 +201,13 @@ export interface ScopeReading {
 	};
 	asked: AskedNames;
 	/** The analysis of an element in the one that `around` reads. */
-	readElement(element: number, around: ElementScopeReader): { start: number; scope: ElementScope };
+	readElement(element: number, around: ElementScopeReader): ElementScope;
 }
 
 /**
  * Reads an element, or a style, from the syntax trees of its texts. What it is made from besides them is asked for by
  * `input`, or by a list that notes the names, and what it gives is its `ElementScope`: it has no way to what is around it,
- * nor to what is collected of the template.
+ * nor to what is collected of the template. All offsets but those of the `reads` are from the start of the element.
  */
 export class ElementScopeReader {
 	private given: Given[] = [];
@@ -228,21 +218,20 @@ export class ElementScopeReader {
 
 	constructor(
 		private readonly reading: ScopeReading,
-		/** The text of the element, which is at `textStart` of the block. */
+		/** Where the element starts in the block. */
+		private readonly start: number,
+		/** A text that has the element, and where the element starts in it. */
 		private readonly text: Pick<IRBlock, 'content' | 'html'>,
 		private readonly textStart: number,
-		/** What the offsets of the element are from. */
-		private readonly start: number,
 		private readonly isTemplate: boolean,
 		private readonly input: AskedValues<ElementScopeInput>,
 		private readonly namesAround: ReadonlySet<string>,
-		/** The offsets that have a member in the block scope around the element. */
+		/** The offsets in the block that have a member in the block scope around the element. */
 		offsets = new Set<number>(),
 	) {
 		this.scopes = [trackNames(namesAround, reading.asked)];
 		this.outer = {
 			part: { expressions: new Map(), members: [] },
-			start,
 			offsets,
 			readNames: new Set(),
 			readVariables: none,
@@ -268,15 +257,15 @@ export class ElementScopeReader {
 		for (const read of reads) {
 			switch (read.read) {
 				case 'expression': {
-					this.readExpression(read.code, read.start, read.prefix, read.item, read.options);
+					this.readExpression(read.code, this.fromStart(read.start), read.prefix, read.item, read.options);
 					break;
 				}
 				case 'identifier': {
-					this.readIdentifier(read.name, read.start, read.isValue);
+					this.readIdentifier(read.name, this.fromStart(read.start), read.isValue);
 					break;
 				}
 				case 'member': {
-					this.record(read.name, read.start, read.sourceName);
+					this.record(read.name, this.fromStart(read.start), read.sourceName);
 					break;
 				}
 				case 'inlayHint': {
@@ -286,17 +275,20 @@ export class ElementScopeReader {
 				case 'names': {
 					const scope = this.getBlockScope()!;
 					scope.declare(...read.names);
-					if (read.areRead) {
+					if (read.start === undefined) {
 						scope.alwaysRead.push(...read.names);
+					}
+					else {
+						scope.declaration = this.fromStart(read.start);
 					}
 					break;
 				}
 				case 'blockScope': {
-					this.readBlockScope(read);
+					this.readBlockScope(read.reads);
 					break;
 				}
 				case 'element': {
-					this.addElement(this.reading.readElement(read.element, this));
+					this.addElement(this.fromStart(read.start), this.reading.readElement(read.element, this));
 					break;
 				}
 				case 'list': {
@@ -305,6 +297,11 @@ export class ElementScopeReader {
 				}
 			}
 		}
+	}
+
+	/** Everything that is made of the element has its offsets from here. */
+	private fromStart(offset: number) {
+		return offset - this.start;
 	}
 
 	// block scopes ---------------------------------------------------------------
@@ -326,12 +323,8 @@ export class ElementScopeReader {
 		return this.getBlockScope() ?? this.outer;
 	}
 
-	private readBlockScope({ owner, declaration, reads }: BlockScopeRead) {
-		const scope = new BlockScope(
-			this.scopes,
-			getStart(owner),
-			declaration === undefined ? undefined : declaration - this.start,
-		);
+	private readBlockScope(reads: readonly ScopeRead[]) {
+		const scope = new BlockScope(this.scopes);
 		const { given } = this;
 		this.given = [];
 		this.scopes.push(scope);
@@ -342,7 +335,7 @@ export class ElementScopeReader {
 		};
 		scope.part.members = trim(scope.part.members);
 		scope.end();
-		given.push({ kind: 'blockScope', scope: scope.part, declaration: scope.declaration, given: trim(this.given) });
+		given.push({ kind: 'blockScope', start: scope.declaration, scope: scope.part, given: trim(this.given) });
 		this.given = given;
 	}
 
@@ -372,23 +365,22 @@ export class ElementScopeReader {
 		return scope.names;
 	}
 
-	/** The offsets that have a member in the block scope around the code. */
+	/** The offsets in the block that have a member in the block scope around the code. */
 	getMemberOffsets() {
 		return this.getMemberOwner().offsets;
 	}
 
-	private addElement({ start, scope }: { start: number; scope: ElementScope }) {
+	private addElement(start: number, scope: ElementScope) {
 		const owner = this.getMemberOwner();
-		owner.part.members.push({ start: start - owner.start, part: scope });
+		owner.part.members.push(scope);
 		owner.readVariables = withNames(owner.readVariables, scope.readVariables);
-		this.given.push({ kind: 'element', start: start - this.start, scope });
+		this.given.push({ kind: 'element', start, scope });
 	}
 
 	// members --------------------------------------------------------------------
 
 	private addExpression(start: number, expression: TemplateExpression) {
-		const owner = this.getMemberOwner();
-		owner.part.expressions.set(start - owner.start, expression);
+		this.getMemberOwner().part.expressions.set(start, expression);
 	}
 
 	/**
@@ -416,12 +408,12 @@ export class ElementScopeReader {
 			depth--;
 		}
 		const owner = depth ? this.scopes[depth] as BlockScope : this.outer;
-		const { part, start, offsets, readNames } = owner;
+		const { part, offsets, readNames } = owner;
 		if (isListed && !readNames.has(name)) {
 			this.given.push(ownText(name));
 		}
-		if (!offsets.has(offset)) {
-			offsets.add(offset);
+		if (!offsets.has(this.start + offset)) {
+			offsets.add(this.start + offset);
 			if (isListed && !readNames.has(name)) {
 				readNames.add(name);
 				if (this.scopes.some(scope => scope.has(name))) {
@@ -431,9 +423,9 @@ export class ElementScopeReader {
 			expressionLocals ??= this.getExpressionLocals(depth + 1);
 			part.members.push({
 				name: ownText(spelling),
-				offset: offset - start,
+				offset,
 				sourceName: ownText(sourceName),
-				places: places.map(([from, end]) => [from - start, end - start]),
+				places,
 				...isShorthand && { isShorthand },
 				...expressionLocals.length && { expressionLocals },
 			});
@@ -480,7 +472,7 @@ export class ElementScopeReader {
 		const { ts } = this.reading;
 		code = ownText(code);
 		const references: TemplateReference[] = [];
-		const runs = readCodeRuns(this.text, start - this.textStart, code);
+		const runs = readCodeRuns(this.text, this.textStart + start, code);
 		const offsets = new DecodedOffsets(runs, start);
 		const expression: TemplateExpression = {
 			code,
@@ -492,7 +484,7 @@ export class ElementScopeReader {
 		this.addExpression(start, expression);
 		const toSource = (offset: number) => offsets.toSource(offset);
 		const sourceText = (offset: number, end: number) =>
-			this.text.content.slice(toSource(offset) - this.textStart, toSource(end) - this.textStart);
+			this.text.content.slice(this.textStart + toSource(offset), this.textStart + toSource(end));
 		if (!item) {
 			const local = shouldIdentifierSkipped(this, code);
 			expression.references = [{
@@ -549,7 +541,7 @@ export class ElementScopeReader {
 				const last = places.at(-1);
 				if (
 					last && blank === blanks[i - 1]! + 1 && offset === last[1] + 1
-					&& this.text.content[last[1] - this.textStart] === code[blank - 1]
+					&& this.text.content[this.textStart + last[1]] === code[blank - 1]
 				) {
 					last[1] = offset;
 				}
@@ -557,7 +549,7 @@ export class ElementScopeReader {
 					places.push([offset, offset]);
 				}
 			}
-			return places;
+			return trim(places);
 		};
 		const recordMissing = (offset: number, blanks: number[], expressionLocals?: readonly string[]) =>
 			this.record('', toSource(offset), '', toPlaces(blanks), false, expressionLocals);
@@ -766,8 +758,8 @@ export class ElementScopeReader {
 					const keyText = getNodeText(key, ast);
 					this.given.push({
 						kind: 'slotRead',
+						start: toSource(getStartEnd(key, ast).start + quote),
 						name: ownText(keyText.slice(quote, keyText.length - quote)),
-						offset: toSource(getStartEnd(key, ast).start + quote) - this.start,
 					});
 				}
 			}
@@ -816,41 +808,28 @@ export class ElementScopeReader {
 	 * A read of the template of a name that the expression does not declare. A `local` name is a variable when a `v-for`
 	 * or a slot around the read declares it; otherwise it is the expression's own, or a global like `Math`.
 	 */
-	private addVariableAccess(name: string, offset: number, local: boolean, model: boolean) {
+	private addVariableAccess(name: string, start: number, local: boolean, model: boolean) {
 		if (!this.isTemplate || this.reading.options.dollarVars.has(name)) {
 			return;
 		}
-		let depth = local ? this.scopes.length - 1 : 0;
-		while (depth > 0 && !this.scopes[depth]!.has(name)) {
-			depth--;
+		if (local) {
+			let depth = this.scopes.length - 1;
+			while (depth >= 0 && !this.scopes[depth]!.has(name)) {
+				depth--;
+			}
+			const scope = this.scopes[depth];
+			if (!scope || depth && !(scope instanceof BlockScope && scope.declaration !== undefined)) {
+				return;
+			}
 		}
-		if (local && !depth && !this.scopes[0]!.has(name)) {
-			return;
-		}
-		const scope = this.scopes[depth];
-		const declaration = depth && scope instanceof BlockScope ? scope.declaration : undefined;
-		if (depth && declaration === undefined) {
-			return;
-		}
-		this.given.push({
-			kind: 'variableAccess',
-			isOfScopeAround: local && !depth,
-			name,
-			offset: offset - this.start,
-			...declaration !== undefined && { declaration },
-			model,
-		});
+		this.given.push({ kind: 'variableAccess', start, name, model, isDeclared: local });
 	}
 
-	private addInlayHint({ label, tooltip, offset, ...hint }: InlayHintInfo) {
+	private addInlayHint({ offset, label, tooltip, ...hint }: InlayHintInfo) {
 		this.given.push({
 			kind: 'inlayHint',
-			hint: {
-				...hint,
-				offset: offset - this.start,
-				label: ownText(label),
-				...tooltip !== undefined && { tooltip: ownText(tooltip) },
-			},
+			start: this.fromStart(offset),
+			hint: { ...hint, label: ownText(label), ...tooltip !== undefined && { tooltip: ownText(tooltip) } },
 		});
 	}
 }
