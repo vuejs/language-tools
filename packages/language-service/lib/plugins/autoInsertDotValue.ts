@@ -1,6 +1,7 @@
 import type { LanguageServicePlugin, TextDocument } from '@volar/language-service';
 import { hyphenateAttr, type ts, type TypeScript } from '@vue/content-mapper';
-import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import type { VueVirtualCode } from '../virtualCode/index.js';
+import { getStyleBindingAt, isInPlainText, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(
 	{ isRefAtPosition }: import('../requests.js').Requests,
@@ -30,12 +31,8 @@ export function create(
 						return;
 					}
 
-					const { ir } = info.root;
 					const offset = document.offsetAt(selection);
-					const block = [ir.script, ir.scriptSetup].find(block =>
-						block && offset >= block.offset && offset <= block.offset + block.content.length
-					);
-					if (block && shouldSkip(info.root.ts, block.ast, offset - block.offset, false)) {
+					if (!canEndRead(info.root, offset)) {
 						return;
 					}
 
@@ -49,6 +46,30 @@ export function create(
 }
 
 const charRE = /\w/;
+
+/** Whether an expression of the script, the template or a `v-bind()` in a style can end its reading of a name at `offset` of the file. */
+function canEndRead({ ir, ts }: VueVirtualCode, offset: number) {
+	const isInBlock = (block: { offset: number; content: string }) =>
+		offset >= block.offset && offset <= block.offset + block.content.length;
+	for (const script of [ir.script, ir.scriptSetup]) {
+		if (script && isInBlock(script)) {
+			const position = offset - script.offset;
+			return isNameEnd(ts, script.ast, position) && !shouldSkip(ts, script.ast, position, false);
+		}
+	}
+	if (ir.template && isInBlock(ir.template)) {
+		return !ir.template.ast || !isInPlainText(ir.template.ast, offset - ir.template.offset);
+	}
+	return ir.styles.some(style => isInBlock(style) && getStyleBindingAt(style, offset - style.offset));
+}
+
+/** Not in a comment or a string, nor behind a keyword, where the parser puts an empty name for one that is missing. */
+function isNameEnd(ts: TypeScript, node: ts.Node, position: number): boolean {
+	return ts.isIdentifier(node)
+		? node.end === position && !!node.text
+		: node.pos <= position && position <= node.end
+			&& !!node.forEachChild(child => isNameEnd(ts, child, position) || undefined);
+}
 
 function isCharacterTyping(document: TextDocument, change: { text: string; rangeOffset: number; rangeLength: number }) {
 	const lastCharacter = change.text[change.text.length - 1];
