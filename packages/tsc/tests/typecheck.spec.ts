@@ -72,6 +72,9 @@ const differencesOfStockTypeScript: Differences = {
 			'test-workspace/tsc/withDotValue/main.vue(9,27): error TS2345',
 		'test-workspace/tsc/withDotValue/main.vue(10,19): error TS2740':
 			'test-workspace/tsc/withDotValue/main.vue(10,19): error TS2345',
+		// the only variable of a pattern: TypeScript 7 reports the variable, 5.9 and 6.0 the pattern
+		'test-workspace/tsc/_failed_unusedSlotProp/main.vue(9,19): error TS6133':
+			'test-workspace/tsc/_failed_unusedSlotProp/main.vue(9,17): error TS6133',
 	},
 	also: [],
 };
@@ -179,6 +182,8 @@ const expected = [
 	"test-workspace/tsc/_failed_unknownComponent/permissive.vue(14,40): error TS2339: Property 'notExist' does not exist on type 'number'.",
 	"test-workspace/tsc/_failed_unknownComponent/strict.vue(8,3): error TS2339: Property 'UnknownWidget' does not exist on type '{}'.",
 	"test-workspace/tsc/_failed_unknownComponent/strict.vue(9,3): error TS2339: Property 'unknown-widget' does not exist on type '{}'.",
+	"test-workspace/tsc/_failed_unusedSlotProp/main.vue(11,12): error TS6133: 'item' is declared but its value is never read.",
+	"test-workspace/tsc/_failed_unusedSlotProp/main.vue(9,19): error TS6133: 'item' is declared but its value is never read.",
 	"test-workspace/tsc/useTemplateRef-dynamic-arg/main.vue(3,7): error TS2464: A computed property name must be of type 'string', 'number', 'symbol', or 'any'.",
 	"test-workspace/tsc/useTemplateRef-nullable/main.vue(3,5): error TS18047: 'foo.value' is possibly 'null'.",
 	"test-workspace/tsc/useTemplateRef-nullable/main.vue(3,9): error TS2339: Property 'bar' does not exist on type 'HTMLInputElement'.",

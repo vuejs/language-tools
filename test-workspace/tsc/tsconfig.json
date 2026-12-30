@@ -692,6 +692,9 @@
 			"path": "./_failed_unknownComponent/tsconfig.json"
 		},
 		{
+			"path": "./_failed_unusedSlotProp/tsconfig.json"
+		},
+		{
 			"path": "./ambient-declarations/tsconfig.json"
 		},
 		{

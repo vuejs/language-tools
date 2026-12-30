@@ -212,7 +212,7 @@ export function createTemplateCodegenContext() {
 
 		end() {
 			scopes.pop();
-			return generateAutoImport();
+			return generateAutoImport(this);
 		}
 	}
 
@@ -273,13 +273,21 @@ export function createTemplateCodegenContext() {
 		}
 	}
 
-	function* generateAutoImport(): Generator<Code> {
-		if (!pendingAccesses.size) {
+	/**
+	 * Lists the accesses that are not listed yet, at the end of `scope`. One before `scope` of a name that it declares, or
+	 * that a scope around it does, waits for the end of that: here the name would read the variable, which would then never
+	 * be reported as unused.
+	 */
+	function* generateAutoImport(scope: Scope): Generator<Code> {
+		const accesses = [...pendingAccesses]
+			.filter(([name]) => !scope.has(name) && !scopes.some(around => around.has(name)));
+		if (!accesses.length) {
 			return;
 		}
 		yield `// @ts-ignore${newLine}`; // #2304
 		yield `[`;
-		for (const [varName, map] of pendingAccesses) {
+		for (const [varName, map] of accesses) {
+			pendingAccesses.delete(varName);
 			if (!reservedWords.has(varName)) {
 				for (const [source, offsets] of map) {
 					for (const [offset, sourceName] of offsets) {
@@ -289,7 +297,6 @@ export function createTemplateCodegenContext() {
 				}
 			}
 		}
-		pendingAccesses.clear();
 		yield `]${endOfLine}`;
 	}
 
