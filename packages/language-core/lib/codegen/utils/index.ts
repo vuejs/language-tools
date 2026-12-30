@@ -4,7 +4,7 @@ import { codeFeatures } from '../codeFeatures';
 
 export const newLine = `\n`;
 export const endOfLine = `;${newLine}`;
-export const identifierRE = /^[a-zA-Z_$][0-9a-zA-Z_$]*$/;
+export const identifierRE = /^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u;
 
 const lineBreakRE = /[\r\n]/;
 
