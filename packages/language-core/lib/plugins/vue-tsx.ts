@@ -13,6 +13,10 @@ import type { IR, VueCompilerOptions, VueLanguagePlugin } from '../types';
 import { computedSet } from '../utils/signals';
 
 export const serviceScriptRE = /^script_(?:js|jsx|ts|tsx)$/;
+/**
+ * Of the `ir` of a file (`VueVirtualCode`): what its code was generated from, which stays as it is.
+ * Of the `ir` that a plugin gets to generate codes: the same for the text at that time, and later for that after an edit.
+ */
 export const tsCodegen = new WeakMap<IR, ReturnType<typeof useCodegen>>();
 
 const validLangs = new Set(['js', 'jsx', 'ts', 'tsx']);
