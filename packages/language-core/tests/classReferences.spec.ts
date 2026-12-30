@@ -36,3 +36,11 @@ test('a class name in a literal is where it is written after an escape', () => {
 		['d', attribute.indexOf(' d') + 1],
 	]);
 });
+
+test('a class name in a binding is where it is written after a character reference', () => {
+	const attribute = `:class="{ a: 1 &gt; 0, foo, bar: true, 'baz': true }"`;
+	assert.deepStrictEqual(
+		getClassReferences(attribute).sort(([a], [b]) => String(a).localeCompare(String(b))),
+		['a', 'bar', 'baz', 'foo'].map(name => [name, attribute.indexOf(name, attribute.indexOf('{'))]),
+	);
+});

@@ -6,6 +6,7 @@ import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { endOfLine, forEachNode, getTypeScriptAST, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
+import { useDecodedText } from '../utils/decodedText';
 import { generateEscaped } from '../utils/escaped';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
@@ -35,7 +36,9 @@ export function* generateStyleScopedClassReferences(
 			&& prop.arg.content === 'class'
 		) {
 			const content = '(' + prop.exp.content + ')';
-			const startOffset = prop.exp.loc.start.offset - 1;
+			const decodedText = useDecodedText(template, prop.exp.content, prop.exp.loc.start.offset);
+			// the offset in the source of an offset in `content`, which is in parentheses
+			const toSource = (offset: number) => decodedText.toSource(offset - 1);
 			const ast = getTypeScriptAST(ts, template, content);
 			const literals: ts.StringLiteralLike[] = [];
 
@@ -68,7 +71,7 @@ export function* generateStyleScopedClassReferences(
 						template,
 						scriptLang,
 						className,
-						start + offset + startOffset,
+						toSource(start + offset),
 					);
 				}
 			}
@@ -97,7 +100,7 @@ export function* generateStyleScopedClassReferences(
 								template,
 								scriptLang,
 								text,
-								name.end - text.length + startOffset,
+								toSource(name.end - text.length),
 							);
 						}
 						else if (ts.isStringLiteral(name)) {
@@ -117,7 +120,7 @@ export function* generateStyleScopedClassReferences(
 							template,
 							scriptLang,
 							text,
-							property.name.end - text.length + startOffset,
+							toSource(property.name.end - text.length),
 						);
 					}
 				}
