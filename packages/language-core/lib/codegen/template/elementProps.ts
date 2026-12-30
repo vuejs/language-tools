@@ -8,6 +8,7 @@ import { names } from '../names';
 import { asType, generateSatisfies, identifierRE, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
+import { toStringLiteral } from '../utils/stringLiteral';
 import { generateUnicode } from '../utils/unicode';
 import type { TemplateCodegenContext } from './context';
 import { generateModifiers } from './elementDirectives';
@@ -53,13 +54,15 @@ export function* generateElementProps(
 						ctx,
 						prop,
 						attrsType
-							? `${names.EventArgs}<${attrsType}, '${getEventArgName(prop.arg.loc.source)}'>`
+							? `${names.EventArgs}<${attrsType}, ${toStringLiteral(getEventArgName(prop.arg.loc.source))}>`
 							: `any[]`,
 					);
 					yield `},`;
 				}
 				else {
-					yield `...{ '${camelize('on-' + prop.arg.loc.source)}': ${asType('any', options.scriptLang)} },`;
+					yield `...{ ${toStringLiteral(camelize('on-' + prop.arg.loc.source))}: ${
+						asType('any', options.scriptLang)
+					} },`;
 				}
 				yield newLine;
 			}
@@ -182,11 +185,15 @@ export function* generateElementProps(
 			yield `,${newLine}`;
 
 			if (isComponent && prop.name === 'model' && prop.modifiers.length) {
-				const propertyName = prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-					? !prop.arg.isStatic
+				let propertyName = `modelModifiers`;
+				if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
+					const staticName = camelize(propName) + `Modifiers`;
+					propertyName = !prop.arg.isStatic
 						? `[${names.tryAsConstant}(\`\${${prop.arg.content}}Modifiers\`)]`
-						: camelize(propName) + `Modifiers`
-					: `modelModifiers`;
+						: identifierRE.test(staticName)
+						? staticName
+						: toStringLiteral(staticName);
+				}
 				// the vnode props carry the modifiers whether or not the component declares them: a spread property takes
 				// no excess property check, while the modifiers of a declared one are still checked against its type
 				yield `...{ `;
@@ -236,7 +243,7 @@ export function* generateElementProps(
 			}
 			else if (attrsType && node.tagType === CompilerDOM.ElementTypes.ELEMENT && !isBooleanAttr(prop.name)) {
 				// Vue sets an attribute without a value to `''`, as `alt` or `crossorigin`
-				yield asType(`${names.ValuelessAttribute}<${attrsType}, '${prop.name}'>`, options.scriptLang);
+				yield asType(`${names.ValuelessAttribute}<${attrsType}, ${toStringLiteral(prop.name)}>`, options.scriptLang);
 			}
 			else {
 				yield `true`;
@@ -362,6 +369,9 @@ export function* generatePropExp(
 			);
 
 			ctx.inlayHints.push(createVBindShorthandInlayHintInfo(prop.loc, propVariableName));
+		}
+		else {
+			yield `{}`;
 		}
 	}
 }

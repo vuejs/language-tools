@@ -7,7 +7,7 @@ import { names } from '../names';
 import { asType, endOfLine, identifierRE, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
-import { generateStringLiteralKey } from '../utils/stringLiteralKey';
+import { generateStringLiteralKey, toStringLiteral } from '../utils/stringLiteral';
 import type { TemplateCodegenContext } from './context';
 import { generatePropExp } from './elementProps';
 import type { TemplateCodegenOptions } from './index';
@@ -117,11 +117,20 @@ function* generateIdentifier(
 	else {
 		const boundary = yield* Boundary.start('template', startOffset, endOffset, codeFeatures.verification);
 		yield names.directives;
-		yield `.`;
-		yield* nameCodes;
+		if (identifierRE.test(name)) {
+			yield `.`;
+			yield* nameCodes;
+		}
+		else {
+			yield `[`;
+			const key = yield* Boundary.start('template', startOffset, endOffset, features);
+			yield toStringLiteral(name);
+			yield key.end();
+			yield `]`;
+		}
 		yield boundary.end();
 	}
-	if (!builtIn) {
+	if (!builtIn && identifierRE.test(name)) {
 		ctx.accessVariable('template', name, startOffset, false, rawName);
 	}
 }

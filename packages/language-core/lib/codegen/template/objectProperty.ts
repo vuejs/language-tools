@@ -5,7 +5,7 @@ import { names } from '../names';
 import { identifierRE } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
-import { generateStringLiteralKey } from '../utils/stringLiteralKey';
+import { generateStringLiteral, generateStringLiteralKey } from '../utils/stringLiteral';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
@@ -23,9 +23,7 @@ export function* generateObjectProperty(
 		}
 		else {
 			const boundary = yield* Boundary.start('template', offset, offset + code.length, features);
-			yield `'`;
-			yield* generateCamelized(code, 'template', offset, boundary.features);
-			yield `'`;
+			yield* generateStringLiteral(generateCamelized(code, 'template', offset, boundary.features));
 			yield boundary.end();
 		}
 	}
