@@ -225,7 +225,14 @@ export function* generateSetupFunction(
 				// default(props) {} -> default: __VLS_asDefaultFactory(function(props) {}, props)
 				transforms.push(
 					insert(defaultMethod.start, function*() {
-						yield `default: ${names.asDefaultFactory}(`;
+						// mapped, as TypeScript reports a default of a wrong type at the name
+						yield* generateSfcBlockSection(
+							scriptSetup,
+							defaultMethod.name.start,
+							defaultMethod.name.end,
+							codeFeatures.all,
+						);
+						yield `: ${names.asDefaultFactory}(`;
 					}),
 					replace(defaultMethod.name.start, defaultMethod.name.end, function*() {
 						yield `function`;

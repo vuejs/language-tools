@@ -105,6 +105,15 @@ const expected = [
 	"test-workspace/tsc/_failed_generic_syntax/unbalanced.vue(1,56): error TS1005: '>' expected.",
 	'test-workspace/tsc/_failed_generic_syntax/unfinished.vue(1,46): error TS1110: Type expected.',
 	'test-workspace/tsc/_failed_generic_syntax/unterminated.vue(1,46): error TS1002: Unterminated string literal.',
+	'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(14,2): error TS2769: No overload matches this call.\n'
+	+ '  The last overload gave the following error.\n'
+	+ "    Object literal may only specify known properties, and ''default'' does not exist in type 'DefineModelRuntimeOptions<number, number, number>'.",
+	'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(6,2): error TS2769: No overload matches this call.\n'
+	+ '  The last overload gave the following error.\n'
+	+ "    Object literal may only specify known properties, and 'default' does not exist in type 'DefineModelRuntimeOptions<number, number, number>'.",
+	'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(9,2): error TS2769: No overload matches this call.\n'
+	+ '  The last overload gave the following error.\n'
+	+ "    Object literal may only specify known properties, and 'default' does not exist in type 'DefineModelRuntimeOptions<number, number, number>'.",
 	"test-workspace/tsc/_failed_noPropertyAccessFromIndexSignature/unknownSlot.vue(6,14): error TS2339: Property 'footer' does not exist on type 'Readonly<__VLS_Slots> & __VLS_Slots'.",
 	"test-workspace/tsc/_failed_noPropertyAccessFromIndexSignature_nonStrict/unknownSlot.vue(6,14): error TS2339: Property 'footer' does not exist on type 'Readonly<__VLS_Slots> & __VLS_Slots'.",
 	"test-workspace/tsc/_failed_templateNarrowing/callback.vue(10,34): error TS2322: Type 'Promise<number>' is not assignable to type 'string'.",

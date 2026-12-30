@@ -671,6 +671,9 @@
 			"path": "./_failed_generic_syntax/tsconfig.json"
 		},
 		{
+			"path": "./_failed_modelDefaultMethod/tsconfig.json"
+		},
+		{
 			"path": "./_failed_noPropertyAccessFromIndexSignature/tsconfig.json"
 		},
 		{
@@ -732,6 +735,9 @@
 		},
 		{
 			"path": "./dynamic-component/tsconfig.json"
+		},
+		{
+			"path": "./escapedIdentifiers/tsconfig.json"
 		},
 		{
 			"path": "./escapedNames/tsconfig.json"
