@@ -46,6 +46,7 @@ const options = [
 	`export default { components: { a: V } };`,
 	`export default { expose: ['a'], data() { return { a: V }; } };`,
 	`export default { name: 'A' } as T;`,
+	`export default { name: 'A' } satisfies T;`,
 ];
 
 // The parser of TypeScript tells the expected errors: those of the same code in a file of its own. No list of errors, as

@@ -2,7 +2,7 @@ import path from 'path-browserify';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
-import type { ScriptRanges } from '../../script/scriptRanges.js';
+import { isTypeAssertion, type ScriptRanges } from '../../script/scriptRanges.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { TypeParameter } from '../../script/typeParameters.js';
 import type {
@@ -462,7 +462,7 @@ function* generateWorker(
 			// expression reads the slots of the template through what the scope gives, so that it is in no initializer that
 			// the scope is in, and the type of neither depends on which of them TypeScript is asked for first.
 			const imported = asType(getImportedMemberType(fileName, `default`), scriptLang);
-			namedExportExpression = viaParts ? exportExpression : imported;
+			namedExportExpression = viaParts && !exportDefault.options?.retyped ? exportExpression : imported;
 			// The component as the template reads it: the default export, or where that has other slots than the
 			// component, the component that it is made of. With a type assertion, the default export has those of the type.
 			const self = parts?.ref(`slots`) && !exportDefault.options?.retyped
@@ -796,35 +796,77 @@ function isUnfinished({ expression }: NonNullable<ScriptRanges['exportDefault']>
 }
 
 /**
- * The text of the default export before and after its options where a type assertion of the user is on them. It is a
- * further copy of that code, so that an unfinished one is left out: the component then has the type of its options.
+ * The code of the default export that gives the component: the exported expression, or where the user has an operator of
+ * a type around the options, the options without it. The operator is on the component in a statement of its own.
+ * TypeScript infers the operand of an operator with the type of it as the context: with `defineComponent({ … })` as the
+ * operand of `satisfies Component`, the props of the component would be those of `Component`, and any is right.
  */
-function getAssertionText(
+function getComponentRange({ options, expression }: NonNullable<ScriptRanges['exportDefault']>): TextRange {
+	return options?.hasTypeOperator ? options.expression : expression;
+}
+
+/**
+ * Takes the code of the component (`getComponentRange`) out of the default export, with `exported` in its place, which
+ * an operator around it is on then. What TypeScript reports on that as a whole is an error of the call that the user
+ * writes there, and none of the user where the options are an object literal, which is no component yet.
+ *
+ * A type assertion is on any object: `defineComponent({ … }) as DefineComponent<Props>` is no mistake (TS2352) for
+ * TypeScript, which infers the component with that type as the context, but may be one for the component as it is.
+ */
+function cutComponent(
+	{ typescript: ts, scriptLang }: ScriptCodegenOptions,
+	script: IRScript,
+	blockRewrite: BlockRewrite,
+	exportDefault: NonNullable<ScriptRanges['exportDefault']>,
+	exported: string,
+) {
+	const { start, end, node } = getComponentRange(exportDefault);
+	let operator = node.parent;
+	while (ts.isParenthesizedExpression(operator)) {
+		operator = operator.parent;
+	}
+	const isAsserted = isTypeAssertion(ts, operator);
+	const operand = `(${isAsserted ? asType(`object`, scriptLang) : exported})`;
+	const isOfUser = isAsserted || !exportDefault.options?.isObjectLiteral && !exportDefault.options?.retyped;
+	const [open, boundary] = Boundary.open(script, start, end, { features: 0 });
+	return blockRewrite.cut(node, {
+		data: { features: scriptBlockFeatures },
+		placeholder: isOfUser ? [open, operand, boundary.end()] : operand,
+	});
+}
+
+/**
+ * `exported`, the code of the default export, with the type assertion that the user has on the options. It is a further
+ * copy of that assertion, so that an unfinished one is left out: the component then has the type of its options.
+ */
+function getAssertedExport(
 	ts: TypeScript,
 	{ content }: IRScript,
 	{ keywords, options, expression }: NonNullable<ScriptRanges['exportDefault']>,
+	exported: string,
 ) {
 	if (!options?.retyped) {
-		return [``, ``];
+		return exported;
 	}
 	for (let node = expression.node; node !== options.expression.node;) {
 		const wrapper = node as ts.AsExpression;
 		if (node.flags & ts.NodeFlags.ThisNodeHasError || wrapper.type && hasSyntaxError(ts, wrapper.type)) {
-			return [``, ``];
+			return exported;
 		}
 		node = wrapper.expression;
 	}
-	return [content.slice(keywords.end, options.expression.start), content.slice(options.expression.end, expression.end)];
+	const before = content.slice(keywords.end, options.expression.start);
+	return `${before}(${exported})${content.slice(options.expression.end, expression.end)}`;
 }
 
 /**
  * The code of `<script>` with a default export, and at the place of its default export the code that `generateScope`
  * gives for the exported expression and, for a component with an `expose` option, the copy of it that the template
  * reads: the scope of the generated code, which the expression is an argument of. The default export follows it, and
- * exports `exportExpression`. Where the user has a type assertion on the options, the scope takes the options without
- * it: the assertion is on `exportExpression` in a statement of its own, which has the code of the user, and again in
- * the export, which is generated as a whole (`generateDefaultExport`). An export without an expression gives the
- * scope none; what the user writes there next is in a statement of its own too.
+ * exports `exportExpression`. An operator of a type around the options (`getComponentRange`) is on `exportExpression` in a
+ * statement of its own, which has the code of the user, and a type assertion again in the export, which is generated as
+ * a whole (`generateDefaultExport`). An export without an expression gives the scope none; what the user writes there
+ * next is in a statement of its own too.
  */
 function* generateScriptAroundExport(
 	script: IRScript,
@@ -854,21 +896,15 @@ function* generateScriptAroundExport(
 		return;
 	}
 
-	const retyped = !!componentOptions?.retyped;
-	if (!retyped && wrapLeft && !isCutOff(options.typescript, script, exportDefault.expression.node)) {
+	if (wrapLeft && !isCutOff(options.typescript, script, getComponentRange(exportDefault).node)) {
 		blockRewrite.insertBefore(expression.start, wrapLeft);
 		blockRewrite.insertAfter(expression.end, wrapRight!);
 	}
 	const components = getComponentsWrapper(options, script, exportDefault);
 	components?.(blockRewrite);
-	const exported = blockRewrite.cut(retyped ? expression.node : exportDefault.expression.node, {
-		data: { features: scriptBlockFeatures },
-		placeholder: exportExpression,
-	});
+	const component = cutComponent(options, script, blockRewrite, exportDefault, exportExpression);
 	yield* generateScope(
-		retyped
-			? [wrapLeft!, ...blockRewrite.renderSlice(exported), wrapRight!]
-			: blockRewrite.renderSlice(exported),
+		blockRewrite.renderSlice(component),
 		componentOptions?.expose
 			? [
 				wrapLeft!,
@@ -877,13 +913,17 @@ function* generateScriptAroundExport(
 			]
 			: undefined,
 	);
-	if (retyped) {
+	if (componentOptions?.hasTypeOperator) {
 		yield* blockRewrite.render(keywords.end, exportDefault.end, true, false);
 		yield endOfLine;
 	}
 	yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
-	const [before, after] = getAssertionText(options.typescript, script, exportDefault);
-	yield* generateDefaultExport(options, script, exportDefault, `${before}${exportExpression}${after}`);
+	yield* generateDefaultExport(
+		options,
+		script,
+		exportDefault,
+		getAssertedExport(options.typescript, script, exportDefault, exportExpression),
+	);
 	if (exportDefault.end < script.content.length) {
 		yield* blockRewrite.render(exportDefault.end, script.content.length);
 	}
@@ -897,7 +937,8 @@ function* generateScriptAroundExport(
  * A statement of the user with no generated code in it stays as it is. Of any other, the exported expression is the value
  * of a statement of its own in the same place: passed to the function that the scope gives for it, where it gives one
  * (a component with a link, or with `partsExpression`), and the default export after it exports that value, or
- * `partsExpression` (`generateDefaultExport`). It has a type assertion of the user again, as a declaration file
+ * `partsExpression` (`generateDefaultExport`). An operator of a type around the options (`getComponentRange`) is on what is
+ * exported, in a statement between the two, and the export has a type assertion of the user again, as a declaration file
  * writes its type as it is in the export.
  */
 function* generateScriptWithExport(
@@ -939,7 +980,7 @@ function* generateScriptWithExport(
 		// TypeScript reports the statement as it is
 	}
 	else if (partsExpression !== undefined) {
-		insertCall(exportDefault.expression, `parts`);
+		insertCall(getComponentRange(exportDefault), `parts`);
 	}
 	else if (getLinkMembers(options).length) {
 		insertCall(expression, `component`);
@@ -955,27 +996,34 @@ function* generateScriptWithExport(
 		yield* blockRewrite.render(0, exportDefault.start);
 	}
 	yield* generateScope(internal);
-	if (blockRewrite.render(keywords.start, exportDefault.end, false, false).every(isSourceText)) {
+	const hasTypeOperator = !!componentOptions?.hasTypeOperator && !cutOff;
+	if (!hasTypeOperator && blockRewrite.render(keywords.start, exportDefault.end, false, false).every(isSourceText)) {
 		yield* blockRewrite.render(exportDefault.start, content.length);
 		// no `;` after the code of the user, which would be the end of its statement
 		yield `void 0${endOfLine}`;
 		return;
 	}
 	const component = `${names.handle}.component`;
-	blockRewrite.replace(
-		keywords.start,
-		keywords.end,
-		partsExpression !== undefined ? `const ${names.parts} =` : `${component} =`,
-	);
-	yield* blockRewrite.render(keywords.start, exportDefault.end, true, false);
+	const exported = partsExpression ?? `(${component})`;
+	const target = partsExpression !== undefined ? `const ${names.parts} =` : `${component} =`;
+	if (hasTypeOperator) {
+		const slice = cutComponent(options, script, blockRewrite, exportDefault, exported);
+		yield `${target} `;
+		yield* blockRewrite.renderSlice(slice);
+		yield endOfLine;
+		yield* blockRewrite.render(keywords.end, exportDefault.end, true, false);
+	}
+	else {
+		blockRewrite.replace(keywords.start, keywords.end, target);
+		yield* blockRewrite.render(keywords.start, exportDefault.end, true, false);
+	}
 	yield endOfLine;
 	yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
-	const [before, after] = getAssertionText(options.typescript, script, exportDefault);
 	yield* generateDefaultExport(
 		options,
 		script,
 		exportDefault,
-		`${before}${partsExpression ?? `(${component})`}${after}`,
+		getAssertedExport(options.typescript, script, exportDefault, exported),
 	);
 	if (exportDefault.end < content.length) {
 		yield* blockRewrite.render(exportDefault.end, content.length);

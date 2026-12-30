@@ -38,6 +38,8 @@ export function parseScriptRanges(
 				 * `setup` that takes the context, `mixins` or `extends`.
 				 */
 				readsBeyondTemplate: boolean;
+				/** Whether the user has an operator of a type around the options: a type assertion, `satisfies` or `!`. */
+				hasTypeOperator: boolean;
 				/** Whether the export has another type than the expression of the options: a type assertion is on it. */
 				retyped: boolean;
 			};
@@ -96,6 +98,11 @@ function reads(ts: TypeScript, sourceFile: ts.SourceFile, dollarName: string, co
 	return !!sourceFile.forEachChild(visit);
 }
 
+/** Whether `node` gives its expression another type: a type assertion, but for `as const`, which is not to a type. */
+export function isTypeAssertion(ts: TypeScript, node: ts.Node) {
+	return ts.isAssertionExpression(node) && !ts.isConstTypeReference(node.type);
+}
+
 export function parseOptionsFromExtression(
 	ts: TypeScript,
 	exp: ts.Node,
@@ -106,10 +113,12 @@ export function parseOptionsFromExtression(
 	// #1882
 	const wrapped = exp;
 	exp = getUnwrappedExpression(ts, exp);
+	let hasTypeOperator = false;
 	let retyped = false;
 	for (let node = wrapped; node !== exp; node = (node as ts.ParenthesizedExpression).expression) {
 		// a cast of JSDoc is an assertion in the parentheses that it is on
-		retyped ||= !ts.isSatisfiesExpression(node) && !ts.isParenthesizedExpression(node);
+		hasTypeOperator ||= !ts.isParenthesizedExpression(node);
+		retyped ||= isTypeAssertion(ts, node);
 	}
 
 	if (ts.isObjectLiteralExpression(exp)) {
@@ -197,6 +206,7 @@ export function parseOptionsFromExtression(
 			expose: exposeProperty ? _getStartEnd(exposeProperty) : undefined,
 			slots: slotsProperty ? _getStartEnd(slotsProperty) : undefined,
 			readsBeyondTemplate,
+			hasTypeOperator,
 			retyped,
 			props,
 			emits,

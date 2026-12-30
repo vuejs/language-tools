@@ -52,6 +52,7 @@ const selfRoots = [
 /** Components whose export is `any`, or has the type that the user asserts: the link is written, and that type has none. */
 const typedByUser = [
 	'_failed_self_below_root/options-asserted.vue',
+	'options-satisfies/asserted-slots.vue',
 	'self-any/asserted.vue',
 	'self-any/main.vue',
 	'slots-passed-to-self/options-asserted.vue',
