@@ -1,6 +1,6 @@
 import type { CodeAction, LanguageServicePlugin } from '@volar/language-service';
 import { embeddedCodeIds } from '../virtualCode/index.js';
-import { getComponentTagAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { getComponentTagAt, isInPlainText, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(
 	{ getImportFixes }: import('../requests.js').Requests,
@@ -25,6 +25,11 @@ export function create(
 					}
 					const offset = document.offsetAt(range.start);
 					const tag = getComponentTagAt(template, offset);
+					// The editor asks by itself after every move of the cursor, and a question to TypeScript after an edit costs it the
+					// index of its auto imports.
+					if (!tag && template.ast && isInPlainText(template.ast, offset)) {
+						return;
+					}
 					const fixes = await getImportFixes(
 						info.root.fileName,
 						template.offset + offset,

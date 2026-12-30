@@ -5,6 +5,7 @@ import type {
 	TextDocument,
 	VirtualCode,
 } from '@volar/language-service';
+import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, type IR, type IRStyle, type IRTemplate } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
 import type { URI } from 'vscode-uri';
@@ -132,6 +133,35 @@ export function getComponentTagAt(template: IRTemplate, offset: number) {
 			}
 		}
 	}
+}
+
+/** Whether `offset` in the template content is in text, a comment or an attribute without a directive: no expression reads a name there. */
+export function isInPlainText(
+	node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode,
+	offset: number,
+): boolean {
+	const holdsOffset = ({ loc }: CompilerDOM.Node) => loc.start.offset <= offset && offset <= loc.end.offset;
+	switch (node.type) {
+		case 2 satisfies CompilerDOM.NodeTypes.TEXT:
+		case 3 satisfies CompilerDOM.NodeTypes.COMMENT:
+			return holdsOffset(node);
+		case 8 satisfies CompilerDOM.NodeTypes.COMPOUND_EXPRESSION:
+			return node.children.some(child =>
+				typeof child === 'object' && child.type === 2 satisfies CompilerDOM.NodeTypes.TEXT && holdsOffset(child)
+			);
+		case 9 satisfies CompilerDOM.NodeTypes.IF:
+			return node.branches.some(branch => isInPlainText(branch, offset));
+		case 1 satisfies CompilerDOM.NodeTypes.ELEMENT:
+			if (node.props.some(prop => prop.type === 6 satisfies CompilerDOM.NodeTypes.ATTRIBUTE && holdsOffset(prop))) {
+				return true;
+			}
+			return node.children.some(child => isInPlainText(child, offset));
+		case 0 satisfies CompilerDOM.NodeTypes.ROOT:
+		case 10 satisfies CompilerDOM.NodeTypes.IF_BRANCH:
+		case 11 satisfies CompilerDOM.NodeTypes.FOR:
+			return node.children.some(child => isInPlainText(child, offset));
+	}
+	return false;
 }
 
 /** The listener with a static argument (`@foo`, `v-on:foo`) of a component tag whose argument holds `offset`. */
