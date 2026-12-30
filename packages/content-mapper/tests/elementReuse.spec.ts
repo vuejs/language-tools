@@ -6,14 +6,17 @@ import { createTemplateCodegenContext, flattenCodes } from '../lib/codegen/templ
 import type { TemplateCodegenOptions, TemplateOptions } from '../lib/codegen/template/index.js';
 import { createTemplateReuse } from '../lib/codegen/template/reuse.js';
 import { getTexts, type PlacedCode, type TsPiece } from '../lib/codegen/tsCode.js';
+import type { VueSource } from '../lib/ir/vueSource.js';
 import { createContentMapper } from '../lib/mapper/contentMapper.js';
 import { renderCode } from '../lib/result/renderedCode.js';
+import { ElementScopeReader } from '../lib/template/elementScope.js';
 import { getElementTagOffsets } from '../lib/template/elementTag.js';
+import { createNodeMatcher } from '../lib/template/sameNodes.js';
 import { AskedNames, isSameData, trackOptions } from '../lib/template/tracked.js';
 import { createSource, repositoryRoot } from './utils.ts';
 
-// The code of an element of a template is used again in the next version of the file where all that it was made from is the
-// same. These are the ways in which it can be not the same; edits at random are a script outside of the repository.
+// The code of an element of a template, and its scope analysis, are used again in the next version of the file where all that
+// they were made from is the same. These are the ways in which it can be not the same; edits at random are a script outside of the repository.
 
 function openProject() {
 	const mapper = createContentMapper({ name: 'test' });
@@ -109,7 +112,7 @@ test('makes the code of an element anew when a list that nothing here knows of h
 	const template = source.ir.template!;
 	const { blockScopes, scopeParts } = source.analysis.getTemplateScope();
 	const scope = { blockScopes, scopeParts };
-	const reuse = createTemplateReuse();
+	const reuse = createTemplateReuse(createNodeMatcher());
 	const generate = (unheardOf: ReadonlySet<string>) => {
 		const untracked = { template, scope, facts: {}, unheardOf } as unknown as TemplateOptions & {
 			unheardOf: ReadonlySet<string>;
@@ -141,21 +144,26 @@ test('makes the code of an element anew when a list that nothing here knows of h
 	assert.deepStrictEqual(generate(new Set()), [1, 'not there']);
 });
 
-/** Counts the elements whose code is made while `run` runs. */
+/** Counts the elements whose code is made while `run` runs, and those that the scope analysis reads then. */
 function countElements(run: () => void) {
 	const collect = mock.method(AskedNames.prototype, 'collect');
+	const read = mock.method(ElementScopeReader.prototype, 'read');
 	try {
 		run();
-		// the scope analysis, which goes over all elements first, has names of its own
+		// the scope analysis, which goes over all elements first, has names of its own; the template and the styles are read
 		const [first] = collect.mock.calls;
-		return collect.mock.calls.filter(call => call.this !== first!.this).length;
+		return {
+			generated: collect.mock.calls.filter(call => call.this !== first!.this).length,
+			read: read.mock.callCount() - 2,
+		};
 	}
 	finally {
 		collect.mock.restore();
+		read.mock.restore();
 	}
 }
 
-test('makes the code of no element anew for a name of the script that none asks for', () => {
+test('makes no element anew for a name of the script that none asks for', () => {
 	const transform = openProject();
 	const contentOf = (script: string) =>
 		`<script setup lang="ts">\nimport Foo from './foo.vue';\nconst a = 1;\nlet b = a;\n${script}\n</script>
@@ -165,7 +173,8 @@ test('makes the code of no element anew for a name of the script that none asks 
 	<component :is="b" v-for="e in b" :key="e" @foo="() => e">{{ e }}</component>
 </template>
 <style scoped>.a { color: v-bind(a) }</style>\n`;
-	assert.ok(countElements(() => transform(contentOf(''))) > 5);
+	const { generated, read } = countElements(() => transform(contentOf('')));
+	assert.ok(generated > 5 && read === generated + 1);
 	// an option that has names of the script in another form than a list of names shows here: all elements ask for it
 	for (
 		const script of [
@@ -177,44 +186,88 @@ test('makes the code of no element anew for a name of the script that none asks 
 			'const vX = {};',
 		]
 	) {
-		assert.strictEqual(countElements(() => transform(contentOf(script))), 0, script);
+		// the style is read each time
+		assert.deepStrictEqual(countElements(() => transform(contentOf(script))), { generated: 0, read: 1 }, script);
 	}
 });
 
-test('makes only the code of the elements anew that ask for the name of a new variable of the script', () => {
+test('makes only the elements anew that ask for the name of a new variable of the script', () => {
 	const transform = openProject();
 	const contentOf = (script: string) =>
 		`<script setup lang="ts">\n${script}\n</script>\n<template><p>{{ a }}</p><div><i>{{ b }}</i><b :c="b" /></div></template>\n`;
 	transform(contentOf(''));
 	// the template, the element and the interpolation in it
-	assert.strictEqual(countElements(() => transform(contentOf('let a = 1;'))), 3);
+	assert.deepStrictEqual(countElements(() => transform(contentOf('let a = 1;'))), { generated: 3, read: 3 });
 	// all but the first element and the interpolation in it
-	assert.strictEqual(countElements(() => transform(contentOf('let a = 1;\nlet b = 1;'))), 5);
+	assert.deepStrictEqual(countElements(() => transform(contentOf('let a = 1;\nlet b = 1;'))), {
+		generated: 5,
+		read: 5,
+	});
 });
 
-test('makes only the code of the elements anew that ask the code around them for what changed', () => {
+test('makes only the elements anew that ask what is around them for what changed', () => {
 	const transform = openProject();
 	const contentOf = (template: string) =>
 		`<script setup lang="ts"></script>\n<template>${template}<p v-if="a">{{ a }}</p></template>\n`;
 	const elementsOf = (template: string) => countElements(() => transform(contentOf(template)));
 	elementsOf('<div v-if="a.b"><p>{{ b }}</p><i @click="c()" /></div>');
-	// the template, the `v-if` and the handler, which has the condition in it
-	assert.strictEqual(
+	// the template and the `v-if`, and the code of the handler, which has the condition in it
+	assert.deepStrictEqual(
 		elementsOf('<div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'),
-		3,
+		{ generated: 3, read: 2 },
 	);
 	// the template and the component, whose names are numbered: those after it have others, but the elements have none
-	assert.strictEqual(
+	assert.deepStrictEqual(
 		elementsOf('<Foo /><div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'),
-		2,
+		{ generated: 2, read: 2 },
 	);
-	// of a scope, too
+	// of a scope, too: the names of the block scope of the handler are what the template reads before it, which is none
 	elementsOf('<div v-for="a in 9"><p>{{ b }}</p><i @click="c()" /></div>');
-	assert.strictEqual(
+	assert.deepStrictEqual(
 		elementsOf('<div v-for="d in 9"><p>{{ b }}</p><i @click="c()" /></div>'),
-		3,
+		{ generated: 3, read: 2 },
+	);
+	// all in the `v-for` but what reads nothing around it: the names of the block scope of the handler have its variable
+	elementsOf('<div v-for="a in 9"><p>{{ b }}</p><i @click="c()" /></div>');
+	assert.deepStrictEqual(
+		elementsOf('<div v-for="a in 9"><p>{{ a }}</p><i @click="c()" /></div>'),
+		{ generated: 5, read: 5 },
 	);
 });
+
+/** The scope analysis with each node as its type and its place, and without what only the next version asks for. */
+function describeScope(source: VueSource): unknown {
+	const describe = (value: unknown): unknown => {
+		if (typeof value !== 'object' || !value) {
+			return value;
+		}
+		if ('type' in value && 'loc' in value) {
+			return `${value.type as number} at ${(value.loc as CompilerDOM.SourceLocation).start.offset}`;
+		}
+		if ('statements' in value || 'content' in value) {
+			return 'text' in value ? value.text : 'a block';
+		}
+		if (Array.isArray(value) || value instanceof Set) {
+			return [...value].map(describe);
+		}
+		if (value instanceof Map) {
+			return [...value].map(entry => entry.map(describe));
+		}
+		const { given: _, answers: _1, namesAround: _2, askedNames: _3, ...data } = value as Record<string, unknown>;
+		return Object.entries(data).map(([key, value]) => [key, describe(value)]);
+	};
+	return describe(source.analysis.getTemplateScope());
+}
+
+function assertSameAsFresh(before: string, after: string) {
+	const kept = openProject();
+	kept(before);
+	assert.deepStrictEqual(kept(after), openProject()(after));
+	const source = createSource('/element.vue', before);
+	source.analysis.getTemplateScope();
+	source.update(after);
+	assert.deepStrictEqual(describeScope(source), describeScope(createSource('/element.vue', after)));
+}
 
 for (
 	const [name, before, after, template] of [
@@ -229,12 +282,10 @@ for (
 		['another element narrows the variable', 'let a = b;', 'let a = c;', '<p v-if="a.b" /><i>{{ a }}</i>'],
 	] as const
 ) {
-	test(`gives an element of a template the code of a fresh project once ${name}`, () => {
+	test(`gives an element of a template the code and the scope of a fresh project once ${name}`, () => {
 		const contentOf = (script: string) =>
 			`<script setup lang="ts">\n${script}\n</script>\n<template><b>{{ d }}</b>${template}</template>\n`;
-		const kept = openProject();
-		kept(contentOf(before));
-		assert.deepStrictEqual(kept(contentOf(after)), openProject()(contentOf(after)));
+		assertSameAsFresh(contentOf(before), contentOf(after));
 	});
 }
 
@@ -256,13 +307,54 @@ for (
 			'<p><i v-for="(a, b) in 9" v-foo="a" :class="{ b }" :c @click="d(" /></p>',
 			'{{ a }}<p><i v-for="(a, b) in 9" v-foo="a" :class="{ b }" :c @click="d(" /></p>',
 		],
+		['it moved and reads a slot', '<p>{{ $slots.a }}{{ $slots[b] }}</p>', '<br><p>{{ $slots.a }}{{ $slots[b] }}</p>'],
+		[
+			'a block scope around it declares the variable that it reads',
+			'<p v-for="b in 9"><u><i>{{ c }}</i></u></p>',
+			'<p v-for="c in 9"><u><i>{{ c }}</i></u></p>',
+		],
+		[
+			'a block scope around the one around it declares the variable that it reads',
+			'<p v-for="b in 9"><u v-for="a in 9"><i>{{ c }}</i></u></p>',
+			'<p v-for="c in 9"><u v-for="a in 9"><i>{{ c }}</i></u></p>',
+		],
+		[
+			'a block scope around it declares the variable no longer',
+			'<Foo v-slot="{ c }"><u><i :c /></u></Foo>',
+			'<Foo v-slot="{ b }"><u><i :c /></u></Foo>',
+		],
+		[
+			'a block scope around it declares the variable somewhere else',
+			'<p v-for="c in 9"><u><i>{{ c }}</i></u></p>',
+			'<p v-for="(b, c) in 9"><u><i>{{ c }}</i></u></p>',
+		],
+		[
+			'another element before it reads a variable around it',
+			'<p v-for="b in 9"><i>{{ c }}</i><u><i @click="c()" /></u></p>',
+			'<p v-for="b in 9"><i>{{ b }}</i><u><i @click="c()" /></u></p>',
+		],
+		[
+			'it is in a component',
+			'<div><p><template #a="{ b }">{{ b }}</template></p></div>',
+			'<Foo><p><template #a="{ b }">{{ b }}</template></p></Foo>',
+		],
+		[
+			'it is there twice',
+			'<p v-for="b in 9"><i :c="b" /></p>',
+			'<p v-for="b in 9"><i :c="b" /><i :c="b" /></p>',
+		],
+		['it is before the one that was before it', '<i>{{ a }}</i><u>{{ c }}</u>', '<u>{{ c }}</u><i>{{ a }}</i>'],
 	] as const
 ) {
-	test(`gives an element of a template the code of a fresh project once ${name}`, () => {
+	test(`gives an element of a template the code and the scope of a fresh project once ${name}`, () => {
 		const contentOf = (template: string) =>
 			`<script setup lang="ts">const a = { b: 1 };</script>\n<template><b>{{ d }}</b>${template}</template>\n<style scoped>.b {}</style>`;
-		const kept = openProject();
-		kept(contentOf(before));
-		assert.deepStrictEqual(kept(contentOf(after)), openProject()(contentOf(after)));
+		assertSameAsFresh(contentOf(before), contentOf(after));
 	});
 }
+
+test('gives an element of a template the code and the scope of a fresh project once an option is another', () => {
+	const content = '<template><p>{{ $attrs.a }}</p></template>\n';
+	assertSameAsFresh(content, `<!-- @inferTemplateDollarAttrs true -->\n${content}`);
+	assertSameAsFresh(`<!-- @inferTemplateDollarAttrs true -->\n${content}`, content);
+});

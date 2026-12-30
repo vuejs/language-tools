@@ -286,7 +286,7 @@ function useCodegen(
 
 	const getMark = computed(() => getSelfMark(identity));
 
-	const rendering = render && { render, reuse: createTemplateReuse() };
+	const rendering = render && { render, reuse: createTemplateReuse(analysis.getNodeMatcher()) };
 
 	const getGeneratedTemplate = computed(() => {
 		if (!ir.template) {

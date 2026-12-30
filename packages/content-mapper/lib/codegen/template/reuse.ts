@@ -1,9 +1,8 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { ownText } from '../../names.js';
 import type { RenderedCode } from '../../result/renderedCode.js';
-import type { ElementScope } from '../../template/elementScope.js';
-import { getRange } from '../../template/elementText.js';
 import { forEachElementNode } from '../../template/forEachTemplateNode.js';
+import type { NodeMatcher, SameNode } from '../../template/sameNodes.js';
 import type { TemplateNode } from '../../template/templateScope.js';
 import { type AskedValues, getChangedNames, isSameData } from '../../template/tracked.js';
 import type { IRTemplate } from '../../types.js';
@@ -51,7 +50,8 @@ interface Version {
 	options: SharedOptions;
 	template: IRTemplate;
 	ast: CompilerDOM.RootNode;
-	facts: TemplateOptions['facts'] & TemplateOptions['scope'];
+	scope: TemplateOptions['scope'];
+	facts: TemplateOptions['facts'];
 	getRecord(node: TemplateNode): ElementRecord | undefined;
 }
 
@@ -85,11 +85,10 @@ export interface ElementCodes {
  * The next version takes the code only where all of the input is the same, but for how far the element is from the start
  * of the template: its code has offsets from where it was made.
  *
- * All is compared here. What an input has is compared as it is, fields that this does not know included, so that an offset
- * that is not listed as one here makes the code of an element that moves anew, never wrong. The lines and columns of the
- * nodes are not compared: the code does not have them.
+ * What an input has is compared as it is, fields that this does not know included, so that an offset that is not listed as
+ * one here makes the code of an element that moves anew, never wrong.
  */
-export function createTemplateReuse() {
+export function createTemplateReuse(nodeMatcher: NodeMatcher) {
 	let last: Version | undefined;
 	return { start };
 
@@ -114,7 +113,8 @@ export function createTemplateReuse() {
 			options: shared,
 			template,
 			ast,
-			facts: { ...facts, ...scope },
+			scope,
+			facts,
 			getRecord(node) {
 				const element = generated.get(node);
 				if (element) {
@@ -134,7 +134,7 @@ export function createTemplateReuse() {
 		};
 		const changedNames = last && getChangedNames(last.options, version.options);
 		const records = last && changedNames
-			? matchRecords(last, version, changedNames)
+			? matchRecords(last, version, changedNames, nodeMatcher.match(last.ast, ast))
 			: new Map<TemplateNode, ElementRecord>();
 
 		const elements = new Map<number, CompilerDOM.ElementNode>();
@@ -159,6 +159,7 @@ export function createTemplateReuse() {
 			},
 			end() {
 				last = version;
+				nodeMatcher.forget();
 			},
 		};
 	}
@@ -167,107 +168,38 @@ export function createTemplateReuse() {
 // input ------------------------------------------------------------------------
 
 /**
- * The records of the nodes of `version` that are the same as one of the last version, with all that is in them. A node is
- * compared to one with the same text, wherever that is in the tree: an edit that opens or closes an element moves the
- * ones after it to another parent, and puts others before them. Each node is compared once, with the largest one around
- * it that has the text of one of the last version. An element that asks for one of `changedNames` has no record, and
- * neither do the ones around it.
+ * The records of the nodes of `version` that are the same as one of the last version, with all that is in them. An element
+ * that asks for one of `changedNames` has no record, and neither do the ones around it.
  */
-function matchRecords(last: Version, version: Version, changedNames: ReadonlySet<string>) {
+function matchRecords(
+	last: Version,
+	version: Version,
+	changedNames: ReadonlySet<string>,
+	sameNodes: readonly SameNode[],
+) {
 	const kept = new Map<TemplateNode, ElementRecord>();
-	const lastNodes = getNodesByText(last.ast);
 	/** The facts of each kind, those of the last version and those of `version`. */
 	const facts = (Object.keys(version.facts) as (keyof Version['facts'])[])
 		.map((key): { before: Facts; now: Facts } => ({ before: last.facts[key], now: version.facts[key] }));
-	/** How far what is after the edit moved. */
-	const growth = version.ast.source.length - last.ast.source.length;
-	match(version.ast);
+	/** The last one of `sameNodes` with a fact or a name that is not the same. */
+	let changed = -1;
+	for (const [i, { node, last: lastNode, size }] of sameNodes.entries()) {
+		const record = last.getRecord(lastNode as TemplateNode);
+		if (!isSameFacts(lastNode, node) || record?.askedNames.some(name => changedNames.has(name))) {
+			changed = i;
+		}
+		else if (record && changed <= i - size) {
+			kept.set(node as TemplateNode, record);
+		}
+	}
 	return kept;
 
-	function match(node: TemplateNode) {
-		const text = getText(node, version.ast);
-		const nodes = lastNodes.get(node.type)?.get(text);
-		if (nodes) {
-			// of several with the text, the one that is where this one was; another one is likely to have other names
-			const start = node.loc.start.offset;
-			const lastNode = nodes.get(start) ?? nodes.get(start - growth) ?? [...nodes.values()][0]!;
-			isSameNode(lastNode, node, start - lastNode.loc.start.offset);
-			return;
-		}
-		for (const child of getChildren(node)) {
-			match(child);
-		}
-	}
-
-	/**
-	 * Whether `b` is `a`, moved by `shift`, as what is around it is. A walk from the leaves: whether the nodes in it are the
-	 * same is known however the ones around them are.
-	 */
-	function isSameNode(a: CompilerDOM.Node, b: CompilerDOM.Node, shift: number) {
-		if (a.type !== b.type) {
+	function isSameFacts(a: CompilerDOM.Node, b: CompilerDOM.Node) {
+		// the analysis of an element is one object with all that is in it, and is another one where any of that is not the same
+		if (last.scope.scopeParts.get(a as never) !== version.scope.scopeParts.get(b as never)) {
 			return false;
 		}
-		const ownShift = b.loc.start.offset - a.loc.start.offset;
-		let isSame = isSameFields(a, b, ownShift);
-		if (isSame && isSameFacts(a, b, ownShift)) {
-			const record = last.getRecord(a as TemplateNode);
-			if (record?.askedNames.some(name => changedNames.has(name))) {
-				isSame = false;
-			}
-			else if (record) {
-				kept.set(b as TemplateNode, record);
-			}
-		}
-		else {
-			isSame = false;
-		}
-		return isSame && ownShift === shift;
-	}
-
-	function isSameFields(a: object, b: object, shift: number) {
-		let isSame = true;
-		for (const key in a) {
-			if (!isSameValue(a[key as never], b[key as never], shift)) {
-				isSame = false;
-			}
-		}
-		return isSame && hasNoOther(b, a);
-	}
-
-	function isSameValue(a: unknown, b: unknown, shift: number): boolean {
-		if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) {
-			return a === b;
-		}
-		// also those of a template that the edit leaves as it is, whose nodes have records too
-		if (Array.isArray(a) || Array.isArray(b)) {
-			return Array.isArray(a) && Array.isArray(b) && isSameList(a, b, shift);
-		}
-		if (isNode(a) || isNode(b)) {
-			return isNode(a) && isNode(b) && isSameNode(a, b, shift);
-		}
-		if (a === b) {
-			return true;
-		}
-		if (isLocation(a) || isLocation(b)) {
-			return isLocation(a) && isLocation(b)
-				&& a.start.offset + shift === b.start.offset
-				&& a.end.offset + shift === b.end.offset
-				&& a.source === b.source;
-		}
-		return a instanceof Set || a instanceof Map ? isSameData(a, b) : isSameFields(a, b, shift);
-	}
-
-	function isSameList(a: readonly unknown[], b: readonly unknown[], shift: number) {
-		let isSame = a.length === b.length;
-		for (let i = 0; i < a.length && i < b.length; i++) {
-			if (!isSameValue(a[i], b[i], shift)) {
-				isSame = false;
-			}
-		}
-		return isSame;
-	}
-
-	function isSameFacts(a: CompilerDOM.Node, b: CompilerDOM.Node, shift: number) {
+		const shift = b.loc.start.offset - a.loc.start.offset;
 		return facts.every(({ before, now }) => {
 			if (a === b && before === now) {
 				// an edit of the script can leave the template, and what is known of it, as it is
@@ -275,20 +207,12 @@ function matchRecords(last: Version, version: Version, changedNames: ReadonlySet
 			}
 			const has = before.has(a as never);
 			return has === now.has(b as never)
-				&& (!has || isSameData(before.get?.(a as never), now.get?.(b as never), (a, b) => isSamePlaced(a, b, shift)));
+				&& (!has || isSameData(before.get?.(a as never), now.get?.(b as never), (a, b) => isSamePiece(a, b, shift)));
 		});
 	}
 
-	/** Whether two things that have a place are the same but for `shift`; `undefined` for others. */
-	function isSamePlaced(a: object, b: object, shift: number): boolean | undefined {
-		if (isElementScope(a) && isElementScope(b)) {
-			// what the analysis was made from decides on nothing of the code by itself
-			return isSameData(
-				[a.expressions, a.members],
-				[b.expressions, b.members],
-				(a, b) => isSamePlaced(a, b, shift),
-			);
-		}
+	/** Whether two pieces of code are the same but for `shift`; `undefined` for others. */
+	function isSamePiece(a: object, b: object, shift: number) {
 		if (isPiece(a) && isPiece(b)) {
 			// one of another block is not rendered
 			return a.source === last.template && b.source === version.template
@@ -298,69 +222,6 @@ function matchRecords(last: Version, version: Version, changedNames: ReadonlySet
 				&& isSameData(a.data, b.data);
 		}
 	}
-}
-
-/** The nodes of `ast` that can have code of their own, by their type, their text and their offset. */
-function getNodesByText(ast: CompilerDOM.RootNode) {
-	const byType = new Map<CompilerDOM.NodeTypes, Map<string, Map<number, TemplateNode>>>();
-	add(ast);
-	return byType;
-
-	function add(node: TemplateNode) {
-		let byText = byType.get(node.type);
-		if (!byText) {
-			byType.set(node.type, byText = new Map());
-		}
-		const text = getText(node, ast);
-		let nodes = byText.get(text);
-		if (!nodes) {
-			byText.set(text, nodes = new Map());
-		}
-		nodes.set(node.loc.start.offset, node);
-		for (const child of getChildren(node)) {
-			add(child);
-		}
-	}
-}
-
-/** The text of all of `node`: the one that it has, whose hash is known since the last version, where that is all. */
-function getText(node: TemplateNode, ast: CompilerDOM.RootNode) {
-	const { start, end } = getRange(node);
-	const { loc } = node;
-	return start === loc.start.offset && end === loc.end.offset ? loc.source : ast.source.slice(start, end);
-}
-
-function getChildren(node: TemplateNode): readonly TemplateNode[] {
-	const children = node.type === CompilerDOM.NodeTypes.IF
-		? node.branches.flatMap(branch => branch.children)
-		: node.type === CompilerDOM.NodeTypes.ELEMENT
-				|| node.type === CompilerDOM.NodeTypes.FOR
-				|| node.type === CompilerDOM.NodeTypes.ROOT
-		? node.children
-		: [];
-	return children.filter(({ type }) => type !== CompilerDOM.NodeTypes.TEXT && type !== CompilerDOM.NodeTypes.COMMENT);
-}
-
-/** Whether `a` has no field that `b` does not have. */
-function hasNoOther(a: object, b: object) {
-	for (const key in a) {
-		if (!(key in b)) {
-			return false;
-		}
-	}
-	return true;
-}
-
-function isLocation(value: object): value is CompilerDOM.SourceLocation {
-	return 'start' in value && 'end' in value && 'source' in value;
-}
-
-function isNode(value: object): value is CompilerDOM.Node {
-	return 'type' in value && 'loc' in value;
-}
-
-function isElementScope(value: object): value is ElementScope {
-	return 'given' in value;
 }
 
 function isPiece(value: object): value is Exclude<TsPiece, string> {

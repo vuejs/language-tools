@@ -286,6 +286,29 @@ test('a block scope lists no variable that only the reads of others with its nam
 	assert.deepStrictEqual(getLocals('{{ a }}<Foo v-slot="{ a }">{{ a }}</Foo>'), [['a']]);
 });
 
+test('a read of a variable has the place where the innermost block scope around it declares the variable', () => {
+	const { vueOptions } = resolveMapperOptions(readFileIfExists, undefined, undefined);
+	const template =
+		'<p v-for="a in c"><i>{{ a }}</i><Foo v-for="b in a" v-slot="{ a, d = b }"><u><i :a>{{ c + d }}</i></u></Foo></p>';
+	const root = createSource('/declared.vue', `<template>${template}</template>`, vueOptions);
+	assert.deepStrictEqual(
+		root.analysis.getTemplateScope().variableAccesses.map(({ name, offset, declaration }) => [
+			template.slice(offset, offset + 3),
+			name,
+			declaration === undefined ? undefined : template.slice(declaration, declaration + 6),
+		]),
+		[
+			['c">', 'c', undefined],
+			['a }', 'a', 'a in c'],
+			['a" ', 'a', 'a in c'],
+			['b }', 'b', 'b in a'],
+			['a>{', 'a', '{ a, d'],
+			['c +', 'c', undefined],
+			['d }', 'd', '{ a, d'],
+		],
+	);
+});
+
 test('the expressions of a template take two requests to the parser, and an edit sends only the changed one', () => {
 	const loaded = loadTypeScript();
 	let requests: string[][] = [];

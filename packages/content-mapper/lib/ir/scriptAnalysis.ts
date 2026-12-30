@@ -11,6 +11,8 @@ import { parseScriptRanges } from '../script/scriptRanges.js';
 import { parseScriptSetupRanges } from '../script/scriptSetupRanges.js';
 import { getCircularOutlets as collectCircularOutlets } from '../template/circularOutlets.js';
 import { forEachElementNode } from '../template/forEachTemplateNode.js';
+import { createNodeMatcher } from '../template/sameNodes.js';
+import { createTemplateScopeReuse } from '../template/scopeReuse.js';
 import { collectTemplateScope, type InlayHintInfo } from '../template/templateScope.js';
 import type { IR, TypeScript, VueCompilerOptions } from '../types.js';
 import { computedArray, computedSet } from './signals.js';
@@ -210,6 +212,9 @@ export function createScriptAnalysis(
 		|| undefined
 	);
 
+	/** Compares the nodes of two versions of the template, for the scope analysis and for the code generation. */
+	const nodeMatcher = createNodeMatcher();
+	const scopeReuse = createTemplateScopeReuse(nodeMatcher);
 	const getTemplateScope = computed(() => {
 		const scriptSetupRanges = getScriptSetupRanges();
 		return collectTemplateScope(ts, ir, {
@@ -220,7 +225,7 @@ export function createScriptAnalysis(
 			setupRefs: getSetupRefs(),
 			localDirectives: getLocalDirectives(),
 			hasDefineSlots: !!scriptSetupRanges?.defineSlots,
-		});
+		}, scopeReuse);
 	});
 
 	/**
@@ -412,6 +417,7 @@ export function createScriptAnalysis(
 		getLocalDirectives,
 		getOptionDirectives,
 		getTemplateScope,
+		getNodeMatcher: () => nodeMatcher,
 		getCircularOutlets,
 		getScopeBindings,
 		getDotValueBindings,

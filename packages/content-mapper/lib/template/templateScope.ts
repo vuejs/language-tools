@@ -31,6 +31,7 @@ import { getWrittenTagOffsets } from './elementTag.js';
 import { getRange, getStart } from './elementText.js';
 import { type ExpressionRepair, isParameterList, notParameters } from './expressionRepair.js';
 import { forEachElementNode } from './forEachTemplateNode.js';
+import type { TemplateScopeReuse } from './scopeReuse.js';
 import {
 	getHandlerForm,
 	getVForAliasesCode,
@@ -286,8 +287,10 @@ interface DeclaringScope {
 export function collectTemplateScope(
 	ts: TypeScript,
 	ir: IR,
-	{ vueCompilerOptions, isVapor, hasDefineSlots, ...lists }: TemplateScopeOptions,
+	templateOptions: TemplateScopeOptions,
+	reuse?: TemplateScopeReuse,
 ) {
+	const { vueCompilerOptions, isVapor, hasDefineSlots, ...lists } = templateOptions;
 	const blockScopes = new Map<TemplateBlockScopeOwner, TemplateBlockScope>();
 	const scopeParts = new Map<ScopePartOwner, ScopePart>();
 	const templateRefs = new Map<string, TemplateRef[]>();
@@ -318,6 +321,7 @@ export function collectTemplateScope(
 
 	/** Whether each node of the template is at one place of its text. */
 	const hasPlaces = !ir.template?.html && !ir.template?.blanks?.length;
+	const elementScopes = ir.template && reuse?.start(ir.template, templateOptions);
 	const asked = new AskedNames();
 	const options = { ...lists, dollarVars };
 	const { setupBindings, localDirectives } = trackOptions(options, asked);
@@ -385,6 +389,7 @@ export function collectTemplateScope(
 	let readsSlotsDynamically = false;
 	collect(templateReads, templateNames);
 	collect(styleReads, styleNames);
+	elementScopes?.end(scopeParts);
 
 	return {
 		templateNames,
@@ -483,27 +488,30 @@ export function collectTemplateScope(
 		const start = getStart(node);
 		const namesAround = around.getNamesAround();
 		element.around = around;
-		const isTemplate = 'loc' in node;
-		// a node of a template that is written in another language or format is not at one place of its text
-		const range = isTemplate && hasPlaces ? getRange(node) : undefined;
-		const text = range
-			? { content: ir.template!.content.slice(range.start, range.end) }
-			: isTemplate
-			? ir.template!
-			: node;
-		const reader = new ElementScopeReader(
-			reading,
-			text,
-			range?.start ?? 0,
-			start,
-			isTemplate,
-			input,
-			namesAround,
-			// the body of a pug mixin is in an element for each call, and in the block scope around these once
-			range ? undefined : around.getMemberOffsets(),
-		);
-		const [read, askedNames] = asked.collect(() => reader.read(element.reads), element.askedNames);
-		const scope = { ...read, askedNames: askedNames.map(ownText) };
+		let scope = elementScopes?.get(node, input, namesAround);
+		if (!scope) {
+			const isTemplate = 'loc' in node;
+			// a node of a template that is written in another language or format is not at one place of its text
+			const range = isTemplate && hasPlaces ? getRange(node) : undefined;
+			const text = range
+				? { content: ir.template!.content.slice(range.start, range.end) }
+				: isTemplate
+				? ir.template!
+				: node;
+			const reader = new ElementScopeReader(
+				reading,
+				text,
+				range?.start ?? 0,
+				start,
+				isTemplate,
+				input,
+				namesAround,
+				// the body of a pug mixin is in an element for each call, and in the block scope around these once
+				range ? undefined : around.getMemberOffsets(),
+			);
+			const [read, askedNames] = asked.collect(() => reader.read(element.reads), element.askedNames);
+			scope = { ...read, askedNames: askedNames.map(ownText) };
+		}
 		return { start, scope };
 	}
 
