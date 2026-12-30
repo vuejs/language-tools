@@ -178,7 +178,8 @@ export interface ScopeNames {
 	declared: ReadonlySet<string>;
 	/**
 	 * The declared names of the block scope and the block scopes around it that their members reference when the
-	 * block scope ends, and the names that the code of the block scope always reads, like `$event`.
+	 * block scope ends, and the names that the code of the block scope always reads, like `$event`. A member that
+	 * references another variable of the name, which the block scope hides, does not count.
 	 */
 	locals: readonly string[];
 }
@@ -470,12 +471,12 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 
 	function closeBlockScope(scope: BlockScope) {
 		scope.end();
-		const isDeclared = (name: string) =>
-			scope.has(name) || scopes.some(scope => scope instanceof BlockScope && scope.has(name));
-		const memberNames = [scope, ...scopes].flatMap(scope => scope instanceof BlockScope ? [...scope.memberNames] : []);
+		const around = scopes.filter(scope => scope instanceof BlockScope);
+		const readVariables = getReadVariables([...around, scope]);
+		const ownNames = [...scope.memberNames].filter(name => readVariables.has(name));
 		scope.data.names = {
 			declared: new Set([...scope].map(ownText)),
-			locals: [...new Set([...scope.read, ...memberNames.filter(isDeclared)])].map(ownText),
+			locals: [...new Set([...scope.read, ...ownNames, ...readVariables])].map(ownText),
 		};
 	}
 
@@ -1591,6 +1592,27 @@ function endsWithMissing(node: ts.Node) {
 		});
 	}
 	return node.pos === node.end;
+}
+
+/**
+ * The variables that the members of `scopes` read, from the outermost one on. A scope hides those of its names around it:
+ * a member of one of these reads another variable.
+ */
+function getReadVariables(scopes: readonly BlockScope[]) {
+	const declared = new Set<string>();
+	const read = new Set<string>();
+	for (const scope of scopes) {
+		for (const name of scope) {
+			declared.add(name);
+			read.delete(name);
+		}
+		for (const name of scope.memberNames) {
+			if (declared.has(name)) {
+				read.add(name);
+			}
+		}
+	}
+	return read;
 }
 
 function getNames(scopes: readonly Scope[]) {

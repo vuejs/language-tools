@@ -273,6 +273,19 @@ test('the code generation reads the block scopes of the template from the templa
 	assert.ok(getText(root).includes(`null! as { item: typeof item; extra: typeof extra })`));
 });
 
+// the code reads each local that a block scope lists, so that TypeScript does not report it as unused
+test('a block scope lists no variable that only the reads of others with its name reference', () => {
+	const { vueOptions } = resolveMapperOptions(readFileIfExists, undefined, undefined);
+	const getLocals = (template: string) => {
+		const root = createSource('/hidden.vue', `<template>${template}</template>`, vueOptions);
+		return [...root.analysis.getTemplateScope().blockScopes].slice(1).map(([, { names }]) => names.locals);
+	};
+	assert.deepStrictEqual(getLocals('{{ a }}<Foo v-slot="{ a }"><i /></Foo>'), [[]]);
+	assert.deepStrictEqual(getLocals('<Foo v-slot="{ a }">{{ a }}<Bar v-slot="{ a }"><i /></Bar></Foo>'), [['a'], []]);
+	assert.deepStrictEqual(getLocals('<Foo v-slot="{ a }">{{ a }}<Bar v-slot="{ b }"><i /></Bar></Foo>'), [['a'], ['a']]);
+	assert.deepStrictEqual(getLocals('{{ a }}<Foo v-slot="{ a }">{{ a }}</Foo>'), [['a']]);
+});
+
 test('the expressions of a template take two requests to the parser, and an edit sends only the changed one', () => {
 	const loaded = loadTypeScript();
 	let requests: string[][] = [];
