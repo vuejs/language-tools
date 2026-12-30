@@ -2,9 +2,10 @@ import type { IRScript, IRScriptSetup, VueCodeMarker, VueCompilerOptions } from 
 import { names } from '../names.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 
+export { identifierRE } from '../../names.js';
+
 export const newLine = `\n`;
 export const endOfLine = `;${newLine}`;
-export const identifierRE = /^[a-zA-Z_$][0-9a-zA-Z_$]*$/;
 
 export function isTsLang(lang: string): boolean {
 	return lang === 'ts' || lang === 'tsx';

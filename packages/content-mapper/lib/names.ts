@@ -3,6 +3,9 @@ import path from 'path-browserify';
 
 export { hyphenate as hyphenateTag } from '@vue/shared';
 
+/** A name that TypeScript reads as an identifier, also with letters outside ASCII. */
+export const identifierRE = /^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u;
+
 export function hyphenateAttr(str: string) {
 	let hyphencase = hyphenate(str);
 	// fix https://github.com/vuejs/core/issues/8811

@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { hyphenateTag } from '../names.js';
+import { hyphenateTag, identifierRE } from '../names.js';
 import { collectBindingNames } from '../script/bindingPatterns.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
 import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
@@ -236,8 +236,6 @@ export interface TemplateScopeOptions {
 }
 
 export const directiveCommentRE = /^<!--\s*@vue-(?<name>[-\w]+)\b(?<content>[\s\S]*)-->$/;
-
-const identifierRE = /^[a-zA-Z_$][0-9a-zA-Z_$]*$/;
 
 class Scope extends Set<string> implements ExpressionScope {
 	scopes: Scope[] = [];
