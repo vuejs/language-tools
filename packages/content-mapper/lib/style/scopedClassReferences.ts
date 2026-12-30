@@ -76,8 +76,9 @@ export function* forEachPropStyleScopedClassReference(
 		}
 
 		for (const literal of literals) {
-			const start = literal.end - literal.text.length - 1;
-			for (const [className, offset] of forEachClassName(literal.text)) {
+			// as it is written: in `literal.text`, an escape and the line end `\r\n` of a template literal are one character
+			const start = literal.getStart(ast) + 1;
+			for (const [className, offset] of forEachClassName(ast.text.slice(start, literal.end - 1))) {
 				yield [className, toSource(start + offset), toSource(start + offset), undefined];
 			}
 		}
@@ -127,7 +128,7 @@ export function* forEachPropStyleScopedClassReference(
 
 function* forEachClassName(content: string) {
 	let offset = 0;
-	for (const className of content.split(' ')) {
+	for (const className of content.split(/[\t\n\f\r ]/)) {
 		yield [className, offset] as const;
 		offset += className.length + 1;
 	}

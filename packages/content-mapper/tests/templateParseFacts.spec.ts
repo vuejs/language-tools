@@ -1,7 +1,10 @@
 import { NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { forEachStyleScopedClassReference } from '../lib/style/scopedClassReferences.js';
+import { forEachElementNode } from '../lib/template/forEachTemplateNode.js';
 import { htmlTemplateCompiler } from '../lib/template/htmlTemplateCompiler.js';
+import { loadTypeScript } from '../lib/typescript/loadTypeScript.js';
 import { createSource, generate } from './utils.ts';
 
 const setup = `<script setup lang="ts">const foo = 1; const bar = () => {};</script>\n`;
@@ -85,6 +88,33 @@ test('a template that ends inside a tag is generated', () => {
 			assert.doesNotThrow(() => generate('/App.vue', setup + `<template><p></p>${tag}${end}</template>`), tag);
 		}
 	}
+});
+
+function classReferences(attribute: string) {
+	const template = `<div ${attribute}></div>`;
+	const source = createSource('/App.vue', `<template>${template}</template>`);
+	const [node] = forEachElementNode(source.ir.template!.ast!);
+	const refs = forEachStyleScopedClassReference(loadTypeScript(), source.analysis.getTemplateScope(), node!);
+	return [...refs].map(([name, offset]) => [name, offset]);
+}
+
+test('class references split on each HTML whitespace character', () => {
+	for (const char of [' ', '\t', '\n', '\f', '\r']) {
+		assert.deepStrictEqual(classReferences(`class="one${char}two"`), [['one', 12], ['two', 16]]);
+	}
+});
+
+test('class references keep empty names and source offsets across CRLF', () => {
+	assert.deepStrictEqual(classReferences('class="a\r\n b"'), [['a', 12], ['', 14], ['', 15], ['b', 16]]);
+});
+
+test('bound class literals keep source offsets across CRLF and escapes', () => {
+	assert.deepStrictEqual(classReferences(':class="`a\r\nb`"'), [['a', 14], ['', 16], ['b', 17]]);
+	assert.deepStrictEqual(classReferences(`:class="'a b-[\\'c\\']'"`), [['a', 14], [`b-[\\'c\\']`, 16]]);
+});
+
+test('bound class literals keep non-breaking spaces inside a name', () => {
+	assert.deepStrictEqual(classReferences(`:class="'a\u00A0b\tc'"`), [['a\u00A0b', 14], ['c', 18]]);
 });
 
 test('style class names include leading hyphens and keep their source offsets', () => {
