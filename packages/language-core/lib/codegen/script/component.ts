@@ -113,6 +113,10 @@ function* generateRuntimeEmitsOption(
 			options.scriptLang,
 		);
 	}
+	const scriptComponent = getScriptComponentType(options, 'emits');
+	if (scriptComponent) {
+		yield asType(`${names.OptionsEmits}<${scriptComponent}>`, options.scriptLang);
+	}
 }
 
 function* generatePropsOption(
@@ -246,7 +250,42 @@ export function getPublicPropTypes(
 		...vueCompilerOptions.jsxSlots && hasSlotsType(options) ? [typeAliasRef(names.ChildrenProp, scriptLang)] : [],
 		...defineProps?.typeArg ? [names.Props] : [],
 		...defineModel.length ? [typeAliasRef(names.ModelProps, scriptLang)] : [],
+		...getScriptComponentType(options, 'props') ? [typeAliasRef(names.ScriptProps, scriptLang)] : [],
 	];
+}
+
+/** The type of the props that Vue gives any component. */
+export function getVuePropsType({ vueCompilerOptions: { lib, target } }: ScriptCodegenOptions) {
+	return target >= 3.4
+		? `import('${lib}').PublicProps`
+		: target >= 3
+		? `import('${lib}').VNodeProps & import('${lib}').AllowedComponentProps & import('${lib}').ComponentCustomProps`
+		: `globalThis.JSX.IntrinsicAttributes`;
+}
+
+/**
+ * The component of the `<script>` beside `<script setup>`, where it declares the props or the emits of the file's
+ * component: Vue spreads its options into that component, before the ones that the macros declare. None where the code
+ * shows that it has no such option, as in `{ name: 'App' }`.
+ */
+export function getScriptComponentType(
+	{ script, scriptRanges, scriptSetupRanges }: ScriptCodegenOptions,
+	option: 'props' | 'emits',
+): string | undefined {
+	const exportDefault = script && scriptRanges?.exportDefault;
+	if (
+		!exportDefault
+		|| !scriptSetupRanges
+		|| scriptSetupRanges[option === 'props' ? 'defineProps' : 'defineEmits']
+		|| scriptSetupRanges.defineModel.length
+	) {
+		return;
+	}
+	const { options } = exportDefault;
+	if (options && !options[option] && !options.hasSpread) {
+		return;
+	}
+	return `typeof ${options?.components ? names.selfWithoutComponents : names.self}`;
 }
 
 export function hasSlotsType(options: ScriptCodegenOptions): boolean {

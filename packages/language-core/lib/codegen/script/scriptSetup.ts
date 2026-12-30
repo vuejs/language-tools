@@ -21,7 +21,15 @@ import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { toStringLiteral } from '../utils/stringLiteral';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
-import { generateComponent, getPublicPropTypes, hasSlotsType, isVaporComponent } from './component';
+import {
+	generateComponent,
+	getGeneric,
+	getPublicPropTypes,
+	getScriptComponentType,
+	getVuePropsType,
+	hasSlotsType,
+	isVaporComponent,
+} from './component';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
 
@@ -111,7 +119,8 @@ export function* generateGeneric(
 			}<typeof ${names.propsOption}>`,
 		);
 	}
-	if (scriptSetupRanges.defineEmits || scriptSetupRanges.defineModel.length) {
+	const hasScriptEmits = !!getScriptComponentType(options, 'emits');
+	if (scriptSetupRanges.defineEmits || scriptSetupRanges.defineModel.length || hasScriptEmits) {
 		propTypes.push(typeAliasRef(names.EmitProps, scriptLang));
 	}
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
@@ -128,18 +137,15 @@ export function* generateGeneric(
 	if (scriptSetupRanges.defineModel.length) {
 		emitTypes.push(`typeof ${names.modelEmit}`);
 	}
+	if (hasScriptEmits) {
+		emitTypes.push(typeAliasRef(names.ScriptEmit, scriptLang));
+	}
 
 	// a type alias, not a type literal in the assertion: with the literal, a setup binding whose type depends on the
 	// component itself makes the component's type circular (TS 5.9 when the component is checked first, tsgo always)
 	yield `type ${names.SetupResult} = {${newLine}`;
 	yield `	props: `;
-	yield vueCompilerOptions.target >= 3.4
-		? `import('${vueCompilerOptions.lib}').PublicProps`
-		: vueCompilerOptions.target >= 3
-		? `import('${vueCompilerOptions.lib}').VNodeProps`
-			+ ` & import('${vueCompilerOptions.lib}').AllowedComponentProps`
-			+ ` & import('${vueCompilerOptions.lib}').ComponentCustomProps`
-		: `globalThis.JSX.IntrinsicAttributes`;
+	yield getVuePropsType(options);
 	if (propTypes.length) {
 		yield ` & ${ctx.localTypes.PrettifyLocal(propTypes.join(` & `))}`;
 	}
@@ -428,6 +434,7 @@ export function* generateSetupFunction(
 		(start, end) => generateSfcBlockSectionEnd(scriptSetup, start, end, codeFeatures.all, contentStart),
 	);
 	yield* generateModels(options, scriptSetup, scriptSetupRanges);
+	yield* generateScriptOptions(options, scriptSetup);
 	yield* generatePropDefaults(options, ctx, scriptSetup, scriptSetupRanges);
 	yield* generateChildrenProp(options, ctx, scriptSetup, scriptSetupRanges);
 	yield* body;
@@ -607,6 +614,34 @@ function* generatePropDefaults(
 			props.push(typeAliasRef(names.ModelProps, options.scriptLang));
 		}
 		ctx.propDefaults = { props, defaults };
+	}
+	const scriptComponent = getScriptComponentType(options, 'props');
+	if (scriptComponent) {
+		ctx.propDefaults = {
+			props: [typeAliasRef(names.ScriptProps, options.scriptLang)],
+			defaults: [`${names.OptionsDefaults}<${scriptComponent}>`],
+		};
+	}
+}
+
+// names, as a declaration file, which does not have the helpers, prints the types that they stand for
+function* generateScriptOptions(options: ScriptCodegenOptions, scriptSetup: IRScriptSetup): Generator<Code> {
+	const { scriptLang } = options;
+	const withProps = getScriptComponentType(options, 'props');
+	if (withProps) {
+		yield* generateTypeAlias(names.ScriptProps, scriptLang, function*() {
+			yield `${names.OptionsProps}<${withProps}, ${getVuePropsType(options)}>`;
+		});
+	}
+	const withEmits = getScriptComponentType(options, 'emits');
+	// read by the result of setup of a generic component, and to take the listeners off the inherited attributes
+	if (withEmits && (getGeneric(options, scriptSetup) || options.templateAndStyleTypes.has(names.InheritedAttrs))) {
+		yield* generateTypeAlias(names.ScriptEmit, scriptLang, function*() {
+			yield `${names.OptionsEmit}<${withEmits}>`;
+		});
+		yield* generateTypeAlias(names.EmitProps, scriptLang, function*() {
+			yield `${names.EmitsToProps}<${names.NormalizeEmits}<${typeAliasRef(names.ScriptEmit, scriptLang)}>>`;
+		});
 	}
 }
 

@@ -181,9 +181,19 @@ export function getComponentMeta(
 		}
 	}
 
+	/** The type of the `emits` option, which a generic component has only in the `<script>` beside its `<script setup>`. */
 	function getEmitsOptionType() {
-		const emitsOption = componentType.getProperty('emits');
+		const emitsOption = componentType.getProperty('emits') ?? getScriptComponentType()?.getProperty('emits');
 		return emitsOption && typeChecker.getTypeOfSymbol(emitsOption);
+	}
+
+	function getScriptComponentType() {
+		const declaration = isVueFileComponent()
+			? componentFile.statements
+				.flatMap(statement => ts.isVariableStatement(statement) ? statement.declarationList.declarations : [])
+				.find(({ name }) => ts.isIdentifier(name) && name.text === core.names.self)
+			: undefined;
+		return declaration && typeChecker.getTypeAtLocation(declaration);
 	}
 
 	/** The type argument of `defineEmits`, or the type of the options it is given. */

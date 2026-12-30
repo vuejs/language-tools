@@ -142,6 +142,28 @@ declare global {
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
 		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
+	// The props that the component `T`, made of options, declares: without `VueProps`, those that Vue gives any component,
+	// and without the listeners of its events. `Pick`, and a map over `keyof`, keep the declarations of the props.
+	type __VLS_OptionsProps<T, VueProps> = 0 extends 1 & T ? {}
+		: T extends abstract new(...args: any) => { $props: infer P } ? __VLS_PrettifyGlobal<
+				Pick<
+					P,
+					Exclude<keyof P, keyof VueProps | keyof __VLS_EmitsToProps<__VLS_NormalizeEmits<__VLS_OptionsEmit<T>>>>
+				>
+			>
+		: {};
+	// The types of the props with a default of the component `T`, made of options.
+	type __VLS_OptionsDefaults<T> = 0 extends 1 & T ? {} : T extends { __defaults?: infer D } ? NonNullable<D> : {};
+	// The `emits` option of the component `T`, made of options: the events with their declarations, or an array of names.
+	type __VLS_OptionsEmits<T> = 0 extends 1 & T ? {}
+		: T extends { emits?: infer O } ? [Exclude<O, readonly any[] | undefined>] extends [never] ? NonNullable<O>
+			: __VLS_PrettifyGlobal<Exclude<O, readonly any[] | undefined>>
+		: {};
+	// The `$emit` of the component `T`, made of options, where it declares events: the type of the `emits` option of one
+	// that declares none takes `{}`.
+	type __VLS_OptionsEmit<T> = 0 extends 1 & T ? {}
+		: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? {} : E
+		: {};
 	// The entries of a `directives` option by the names of `Searched`, each the entry of the first key in its list that
 	// the option has; the names and keys are given by the template, which searches the keys like Vue does.
 	type __VLS_ResolveDirectives<T, Searched extends Record<string, string[]>> = {

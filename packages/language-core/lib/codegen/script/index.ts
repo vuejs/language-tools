@@ -1,7 +1,7 @@
 import * as path from 'path-browserify';
 import type { ScriptRanges } from '../../parsers/scriptRanges';
 import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
-import type { Code, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';
+import type { Code, IRBlock, IRScript, IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import {
@@ -15,7 +15,7 @@ import {
 import { Boundary } from '../utils/boundary';
 import { ignoreEachLine } from '../utils/ignore';
 import { generateStringLiteral } from '../utils/stringLiteral';
-import { getGeneric, isVaporComponent } from './component';
+import { getGeneric, getScriptComponentType, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
 import { generateTemplate } from './template';
@@ -225,7 +225,7 @@ function getTemplateSelf(exportDefault: NonNullable<ScriptRanges['exportDefault'
 }
 
 function* generateScriptWithExportDefault(
-	{ typescript: ts, vueCompilerOptions }: ScriptCodegenOptions,
+	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	script: IRScript,
 	scriptRanges: ScriptRanges,
@@ -234,6 +234,7 @@ function* generateScriptWithExportDefault(
 	exportExpression: string,
 	templateGenerator?: Generator<Code>,
 ): Generator<Code> {
+	const { typescript: ts, vueCompilerOptions } = options;
 	const componentOptions = scriptRanges.exportDefault?.options;
 	const { expression, isObjectLiteral } = componentOptions ?? exportDefault;
 
@@ -279,25 +280,36 @@ function* generateScriptWithExportDefault(
 	}
 	yield* generateCodeAfter(ts, script, expression.end, endOfLine);
 	if (componentOptions?.expose) {
-		// the copy is read only for its type: like the other copies, it is not mapped and its own diagnostics,
-		// which are those of the options above, are ignored
-		const { args, expose } = componentOptions;
+		yield* generateCopy(names.internal, componentOptions.args, componentOptions.expose);
+	}
+	// The component of the file takes its props and emits from the options without `components`: such a component may
+	// be made of this file, which would make the types of both circular.
+	if (
+		componentOptions?.components
+		&& (getScriptComponentType(options, 'props') || getScriptComponentType(options, 'emits'))
+	) {
+		yield* generateCopy(names.selfWithoutComponents, componentOptions.args, componentOptions.components);
+	}
+	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
+
+	// the options without the value of `option`: read only for their type, so like the other copies, they are not mapped
+	// and their own diagnostics, which are those of the options above, are ignored
+	function* generateCopy(name: string, args: TextRange, option: TextRange): Generator<Code> {
 		const { content } = script;
 		const ignoreLineBreaks = (code: string) => code.replace(/\r?\n/g, `${newLine}// @ts-ignore${newLine}`);
 		yield `// @ts-ignore${newLine}`;
-		yield `const ${names.internal} = ${wrapLeft && wrapRight ? wrapLeft : ``}`;
+		yield `const ${name} = ${wrapLeft && wrapRight ? wrapLeft : ``}`;
 		yield ignoreLineBreaks(content.slice(expression.start, args.start + 1));
 		yield newLine;
 		yield ignoreEachLine(
 			ts,
 			script,
-			content.slice(args.start + 1, expose.start) + `undefined` + content.slice(expose.end, args.end - 1),
+			content.slice(args.start + 1, option.start) + `undefined` + content.slice(option.end, args.end - 1),
 		);
 		yield `${newLine}// @ts-ignore${newLine}`;
 		yield ignoreLineBreaks(content.slice(args.end - 1, expression.end));
 		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
 	}
-	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
 }
 
 function* generateGlobalTypesReference(

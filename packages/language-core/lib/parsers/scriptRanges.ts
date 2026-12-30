@@ -23,6 +23,11 @@ export function parseScriptRanges(
 				name: TextRange<ts.StringLiteral> | undefined;
 				inheritAttrs: string | undefined;
 				expose: TextRange | undefined;
+				hasSpread: boolean;
+				/** Whether the options have a `props` property, or `mixins` or `extends`, which may have one. */
+				props: boolean;
+				/** Whether the options have an `emits` property. */
+				emits: boolean;
 			};
 		}
 		| undefined;
@@ -74,6 +79,7 @@ export function parseOptionsFromExtression(
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
 		let exposeOptionNode: ts.Expression | undefined;
+		const keys = new Set(obj.properties.map(({ name }) => name && getPropertyName(ts, name)));
 		ts.forEachChild(obj, node => {
 			if (ts.isPropertyAssignment(node)) {
 				const name = getPropertyName(ts, node.name);
@@ -109,6 +115,9 @@ export function parseOptionsFromExtression(
 			nameNode: nameOptionNode,
 			inheritAttrs: inheritAttrsOption,
 			expose: exposeOptionNode ? _getStartEnd(exposeOptionNode) : undefined,
+			hasSpread: obj.properties.some(ts.isSpreadAssignment),
+			props: keys.has('props') || keys.has('mixins') || keys.has('extends'),
+			emits: keys.has('emits'),
 		};
 	}
 
