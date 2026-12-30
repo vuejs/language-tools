@@ -761,6 +761,9 @@
 			"path": "./_failed_vueIgnoreScope/tsconfig.json"
 		},
 		{
+			"path": "./ambient-declarations/tsconfig.json"
+		},
+		{
 			"path": "./attributeNames/tsconfig.json"
 		},
 		{

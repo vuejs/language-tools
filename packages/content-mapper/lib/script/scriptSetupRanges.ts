@@ -62,12 +62,22 @@ export interface UseTemplateRef extends CallExpressionRange {
 	name?: string;
 }
 
-/** A range with one or more of the imports that stand after other code, and the blanks and comments around them. */
-export interface ImportsAfterSection {
+/**
+ * A range with one or more of the statements that stand after other code and that TypeScript accepts at module scope only,
+ * and the blanks and comments around them.
+ */
+export interface ModuleStatements {
 	start: number;
 	end: number;
-	/** The imports and comments in the range. A statement can start at each offset of the range that is not inside one. */
+	/** The statements and comments in the range. A statement can start at each offset of the range that is not inside one. */
 	taken: { start: number; end: number }[];
+}
+
+/** A statement with `declare` that has a form without it, which TypeScript accepts in a function. */
+export interface AmbientDeclaration {
+	node: ts.VariableStatement | ts.FunctionDeclaration | ts.TypeAliasDeclaration | ts.InterfaceDeclaration;
+	/** `declare`, or `export declare`. */
+	modifiers: { start: number; end: number };
 }
 
 export interface ScriptSetupRanges extends ReturnType<typeof parseScriptSetupRanges> {}
@@ -98,17 +108,11 @@ export function parseScriptSetupRanges(
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 	const jsDocImportOffsets: number[] = [];
-	const importsAfterSection: ImportsAfterSection[] = [];
+	const moduleStatements: ModuleStatements[] = [];
+	const ambientDeclarations: AmbientDeclaration[] = [];
 
 	sourceFile.forEachChild(node => {
 		if (foundNonImportExportNode) {
-			// an import is one wherever it stands, and has to reach module scope with those of the section
-			if (
-				!(node.flags & ts.NodeFlags.Reparsed)
-				&& (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node))
-			) {
-				addImportAfterSection(node);
-			}
 			return;
 		}
 		// a JSDoc tag in JavaScript, as `@typedef`, is reparsed into a statement that starts inside its comment
@@ -156,17 +160,50 @@ export function parseScriptSetupRanges(
 			?? getStartEnd(node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
+	// what is in the import section is at module scope already
+	const bodyStart = Math.max(importSectionEndOffset, leadingCommentEndOffset);
+	for (const node of sourceFile.statements) {
+		const start = node.getStart(sourceFile);
+		if (start < bodyStart || node.flags & ts.NodeFlags.Reparsed) {
+			continue;
+		}
+		// an import is one wherever it stands
+		if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+			addModuleStatement(node, start);
+			continue;
+		}
+		const modifiers = (node as Partial<ts.VariableStatement>).modifiers;
+		const declareKeyword = modifiers?.find(mod => mod.kind === ts.SyntaxKind.DeclareKeyword);
+		if (!declareKeyword) {
+			continue;
+		}
+		const isExported = modifiers!.some(mod => mod.kind === ts.SyntaxKind.ExportKeyword);
+		if (
+			ts.isVariableStatement(node)
+			|| ts.isFunctionDeclaration(node)
+			// an exported type is for the files that import it
+			|| !isExported && (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
+		) {
+			// in its place, its type may use the type parameters of the component and the types of the setup code
+			ambientDeclarations.push({ node, modifiers: { start, end: declareKeyword.end } });
+		}
+		else {
+			// with its comments: its documentation, or a `@ts-ignore`
+			const comment = ts.getLeadingCommentRanges(text, node.pos)?.find(({ pos }) => pos >= bodyStart);
+			addModuleStatement(node, comment?.pos ?? start);
+		}
+	}
 	sourceFile.forEachChild(node => visitNode(node, [sourceFile]));
 
 	/**
-	 * Adds the text of `node`, an import, to `importsAfterSection`: with the line breaks before and behind it, where it has
-	 * its lines for itself, and in one range with an import on the line before, which has the same line break.
+	 * Adds the text of `node` from `start` to `moduleStatements`: with the line breaks before and behind it, where it has
+	 * its lines for itself, and in one range with a statement on the line before, which has the same line break.
 	 */
-	function addImportAfterSection(node: ts.Node) {
-		let { start, end } = getStartEnd(node, sourceFile);
+	function addModuleStatement(node: ts.Node, start: number) {
+		let { end } = node;
 		const comments = ts.getTrailingCommentRanges(text, end) ?? [];
 		const taken = [
-			// without its `;`, the import can go on at its end
+			// without its `;`, the statement can go on at its end
 			{ start, end: text[end - 1] === ';' ? end : end + 1 },
 			...comments.map(({ pos, end, kind }) => ({
 				start: pos,
@@ -178,14 +215,14 @@ export function parseScriptSetupRanges(
 		if (lineBreak) {
 			end = lineEnd + lineBreak[0].length;
 		}
-		start -= /(?:(?:\r\n?|\n)[ \t]*)?$/.exec(text.slice(0, start))![0].length;
-		const last = importsAfterSection.at(-1);
+		start = Math.max(bodyStart, start - /(?:(?:\r\n?|\n)[ \t]*)?$/.exec(text.slice(0, start))![0].length);
+		const last = moduleStatements.at(-1);
 		if (last && start < last.end) {
 			last.end = end;
 			last.taken.push(...taken);
 		}
 		else {
-			importsAfterSection.push({ start, end, taken });
+			moduleStatements.push({ start, end, taken });
 		}
 	}
 
@@ -193,7 +230,8 @@ export function parseScriptSetupRanges(
 		bindings: parseBindings(ts, sourceFile),
 		leadingCommentEndOffset,
 		importSectionEndOffset,
-		importsAfterSection,
+		moduleStatements,
+		ambientDeclarations,
 		defineModel,
 		defineProps,
 		withDefaults,

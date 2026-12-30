@@ -40,6 +40,15 @@ const setup = [
 	// not closed, up to the end of the script
 	`defineProps('abc);`,
 ];
+/** Code of a generic component, whose setup code is in a function. */
+const ambient = [
+	`declare const a: T;`,
+	`declare let a: T, b: T;`,
+	`declare function a(b: T): void;`,
+	`declare function a(): T;`,
+	`declare type A = T;`,
+	`declare class A { a: T }`,
+];
 const options = [
 	`export default V;`,
 	`export default { props: { a: V } };`,
@@ -65,7 +74,13 @@ test('a syntax error in a script block is reported once, where it is', () => {
 			JSON.stringify({ extends: '../tsconfig.base.json', include: ['*'] }),
 		);
 		const codes = new Map<string, string>();
-		for (const [tag, templates] of [['script setup', setup], ['script', options]] as const) {
+		for (
+			const [tag, templates] of [
+				['script setup', setup],
+				['script setup generic="G"', ambient],
+				['script', options],
+			] as const
+		) {
 			for (const template of templates) {
 				const fragments = /\bT\b/.test(template) ? types : /\bV\b/.test(template) ? values : [''];
 				for (const fragment of fragments) {
