@@ -119,8 +119,6 @@ function useCodegen(
 
 	const getSetupBindings = computedSet(() => new Set(getBindingFlags().keys()));
 
-	const getScriptSetupBindings = computedSet(() => new Set(getScriptSetupRanges()?.bindings.keys()));
-
 	const getSetupConsts = computedSet(() => {
 		const names = new Set<string>();
 		for (const [name, flags] of getBindingFlags()) {
@@ -329,7 +327,7 @@ function useCodegen(
 			scriptSetup: ir.scriptSetup,
 			isVapor: getIsVapor(),
 			scriptLang: computeLang(ir),
-			setupBindings: getScriptSetupBindings(),
+			setupBindings: getSetupBindings(),
 			localComponents: getLocalComponents(),
 			localDirectives: getLocalDirectives(),
 			dotValueBindings: getDotValueBindings(),

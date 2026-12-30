@@ -480,10 +480,7 @@ export function* generateMacros(options: ScriptCodegenOptions): Generator<Code> 
 		}
 		add('defineOptions', scriptSetupRanges.defineOptions?.exp);
 
-		const toImport = usedMacros.filter(({ canonical, alias }) =>
-			!options.setupBindings.has(alias)
-			&& (canonical !== 'defineOptions' || !options.scriptRanges?.bindings.has(alias))
-		);
+		const toImport = usedMacros.filter(({ alias }) => !options.setupBindings.has(alias));
 
 		if (toImport.length) {
 			yield `${newLine}const { `;
