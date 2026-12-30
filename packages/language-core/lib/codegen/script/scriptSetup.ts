@@ -7,6 +7,7 @@ import { names } from '../names';
 import {
 	asType,
 	endOfLine,
+	generateCodeAfter,
 	generateSfcBlockSection,
 	generateSfcBlockSectionEnd,
 	generateTypeAlias,
@@ -181,6 +182,7 @@ export function* generateSetupFunction(
 	body: Iterable<Code>,
 	output?: Iterable<Code>,
 ): Generator<Code> {
+	const { typescript: ts } = options;
 	const transforms: CodeTransform[] = [];
 
 	// generated with the imports
@@ -191,7 +193,16 @@ export function* generateSetupFunction(
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineProps;
 		const _callExp = scriptSetupRanges.withDefaults?.callExp ?? callExp;
 		transforms.push(
-			...generateDefineWithTypeTransforms(scriptSetup, statement, _callExp, typeArg, name, names.props, names.Props),
+			...generateDefineWithTypeTransforms(
+				ts,
+				scriptSetup,
+				statement,
+				_callExp,
+				typeArg,
+				name,
+				names.props,
+				names.Props,
+			),
 		);
 		// a destructure has no name of the props, which are then generated as `names.props`
 		const propsName = name && identifierRE.test(name) ? name : names.props;
@@ -206,7 +217,7 @@ export function* generateSetupFunction(
 						yield `(${names.asDefaultFactory}(`;
 					}),
 					insert(defaultValue.end, function*() {
-						yield `, () => ${propsName}))`;
+						yield* generateCodeAfter(ts, scriptSetup, defaultValue.end, `, () => ${propsName}))`);
 					}),
 				);
 			}
@@ -229,13 +240,13 @@ export function* generateSetupFunction(
 	if (scriptSetupRanges.defineEmits) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineEmits;
 		transforms.push(
-			...generateDefineWithTypeTransforms(scriptSetup, statement, callExp, typeArg, name, names.emit, names.Emit),
+			...generateDefineWithTypeTransforms(ts, scriptSetup, statement, callExp, typeArg, name, names.emit, names.Emit),
 		);
 	}
 	if (scriptSetupRanges.defineSlots) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineSlots;
 		transforms.push(
-			...generateDefineWithTypeTransforms(scriptSetup, statement, callExp, typeArg, name, names.slots, names.Slots),
+			...generateDefineWithTypeTransforms(ts, scriptSetup, statement, callExp, typeArg, name, names.slots, names.Slots),
 		);
 		if (!name) {
 			transforms.push(insert(statement.end, function*() {
@@ -250,7 +261,7 @@ export function* generateSetupFunction(
 				insert(callExp.start, function*() {
 					yield `let ${names.exposed}!: `;
 					yield* generateSfcBlockSection(scriptSetup, typeArg.start, typeArg.end, codeFeatures.all);
-					yield endOfLine;
+					yield* generateCodeAfter(ts, scriptSetup, typeArg.end, endOfLine);
 				}),
 				replace(typeArg.start, typeArg.end, function*() {
 					yield `typeof ${names.exposed}`;
@@ -262,7 +273,7 @@ export function* generateSetupFunction(
 				insert(callExp.start, function*() {
 					yield `const ${names.exposed} = `;
 					yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.all);
-					yield endOfLine;
+					yield* generateCodeAfter(ts, scriptSetup, arg.end, endOfLine);
 				}),
 				replace(arg.start, arg.end, function*() {
 					yield names.exposed;
@@ -479,6 +490,7 @@ export function* generateMacros(options: ScriptCodegenOptions): Generator<Code> 
 }
 
 function* generateDefineWithTypeTransforms(
+	ts: typeof import('typescript'),
 	scriptSetup: IRScriptSetup,
 	statement: TextRange,
 	callExp: TextRange,
@@ -491,7 +503,7 @@ function* generateDefineWithTypeTransforms(
 		yield insert(statement.start, function*() {
 			yield `type ${typeName} = `;
 			yield* generateSfcBlockSection(scriptSetup, typeArg.start, typeArg.end, codeFeatures.all);
-			yield endOfLine;
+			yield* generateCodeAfter(ts, scriptSetup, typeArg.end, endOfLine);
 		});
 		yield replace(typeArg.start, typeArg.end, function*() {
 			yield typeName;
@@ -510,7 +522,7 @@ function* generateDefineWithTypeTransforms(
 			});
 			yield replace(typeArg.end, callExp.end, function*() {
 				yield* generateSfcBlockSection(scriptSetup, typeArg.end, callExp.end, codeFeatures.all);
-				yield endOfLine;
+				yield* generateCodeAfter(ts, scriptSetup, callExp.end, endOfLine);
 				yield* generateSfcBlockSection(scriptSetup, statement.start, callExp.start, codeFeatures.all);
 				yield defaultName;
 			});
@@ -519,7 +531,7 @@ function* generateDefineWithTypeTransforms(
 			yield replace(statement.start, callExp.end, function*() {
 				yield `const ${defaultName} = `;
 				yield* generateSfcBlockSection(scriptSetup, callExp.start, callExp.end, codeFeatures.all);
-				yield endOfLine;
+				yield* generateCodeAfter(ts, scriptSetup, callExp.end, endOfLine);
 				yield* generateSfcBlockSection(scriptSetup, statement.start, callExp.start, codeFeatures.all);
 				yield defaultName;
 			});
@@ -530,7 +542,7 @@ function* generateDefineWithTypeTransforms(
 			yield `const ${defaultName} = `;
 		});
 		yield insert(statement.end, function*() {
-			yield endOfLine;
+			yield* generateCodeAfter(ts, scriptSetup, statement.end, endOfLine);
 			yield* generateSfcBlockSection(scriptSetup, statement.start, callExp.start, codeFeatures.all);
 			yield defaultName;
 		});

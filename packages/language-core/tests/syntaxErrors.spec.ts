@@ -46,15 +46,32 @@ describe('a syntax error in <script> is reported once, where it is', () => {
 			`const { a = 1 } = defineProps<{ a?: number | }>();`,
 			`const { a = 1 + } = defineProps(['a']);`,
 		],
-		'type arguments that stay in their call': [
+		defineProps: [
+			`defineProps<Foo & >();`,
+			`const props = defineProps<Foo & >();`,
+			`const props = defineProps<{ a: string | }>();`,
+			`const { a } = defineProps<Foo & >();`,
+			`toRefs(defineProps<Foo & >());`,
+			`withDefaults(defineProps<Foo & >(), { a: 1 });`,
+			`const props = withDefaults(defineProps<{ a?: number }>(), { a: 1 + });`,
+			`defineProps<Foo &\n\t// comment\n>();`,
+		],
+		defineEmits: [`defineEmits<() => >();`, `const emit = defineEmits<() => >();`],
+		defineSlots: [`defineSlots<Foo & >();`, `const slots = defineSlots<Foo & >();`],
+		defineExpose: [`defineExpose<Foo & >();`, `defineExpose(1 + );`, `defineExpose({ a: 1 + });`],
+		'defineModel beside defineProps': [`defineProps<{ a: string }>(); defineModel({ default: 1 + });`],
+		'useTemplateRef and useCssModule': [
+			`const ref = useTemplateRef(1 + );`,
+			`const ref = useTemplateRef({ a: });`,
+			`const style = useCssModule(1 + );`,
 			`const style = useCssModule<{ a: string | }>('a');`,
-			`const ref = useTemplateRef<{ a: string | }>('a');`,
 		],
 	};
 	const script: Record<string, string[]> = {
 		'the options of <script>': [
 			`export default { props: { a: 1 + } };`,
 			`export default { data() { return { a: [1, , 2] b: 1 } } };`,
+			`export default 1 + ;`,
 		],
 	};
 	for (const [tag, groups] of [[`<script setup lang="ts">`, setup], [`<script lang="ts">`, script]] as const) {

@@ -135,3 +135,17 @@ export function getPropertyName(
 		return ts.idText(name);
 	}
 }
+
+/**
+ * The first syntax error in the code of `ast` at `start`..`end`, or at the token after it, where TypeScript reports what
+ * is missing at the end of the code; that token may be on a later line.
+ */
+export function getSyntaxError(ts: typeof import('typescript'), ast: ts.SourceFile, start: number, end: number) {
+	const errors = (ast as { parseDiagnostics?: ts.DiagnosticWithLocation[] }).parseDiagnostics;
+	if (!errors?.length) {
+		return;
+	}
+	const next: number = (ts as any).skipTrivia(ast.text, end);
+	const error = errors.find(error => error.start >= start && error.start <= next);
+	return error && { start: error.start, isOnNextLine: /[\r\n]/.test(ast.text.slice(end, next)) };
+}

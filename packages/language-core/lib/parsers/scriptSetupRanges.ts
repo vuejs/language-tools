@@ -2,7 +2,7 @@ import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
-import { getClosestMultiLineCommentRange, getPropertyName, parseBindings } from './utils';
+import { getClosestMultiLineCommentRange, getPropertyName, getSyntaxError, parseBindings } from './utils';
 
 const tsCheckRE = /^\/\/(?:\s*@ts-(?:no)?check(?:$|\s)|\/\s*<reference\s)/;
 
@@ -368,7 +368,11 @@ export function parseScriptSetupRanges(
 				useAttrs.push(parseCallExpression(node));
 			}
 			else if (vueCompilerOptions.composables.useCssModule.includes(callText)) {
-				useCssModule.push(parseCallExpression(node));
+				const call = parseCallExpression(node);
+				// the generated code has the argument in a type
+				if (!hasSyntaxError(call.arg)) {
+					useCssModule.push(call);
+				}
 			}
 			else if (vueCompilerOptions.composables.useSlots.includes(callText)) {
 				useSlots.push(parseCallExpression(node));
@@ -377,7 +381,8 @@ export function parseScriptSetupRanges(
 				vueCompilerOptions.composables.useTemplateRef.includes(callText)
 				&& !node.typeArguments?.length
 			) {
-				useTemplateRef.push(parseCallExpressionAssignment(node, parent));
+				const call = parseCallExpressionAssignment(node, parent);
+				useTemplateRef.push(hasSyntaxError(call.arg) ? { ...call, arg: undefined } : call);
 			}
 		}
 
@@ -416,6 +421,10 @@ export function parseScriptSetupRanges(
 				: undefined,
 			...parseCallExpression(node),
 		};
+	}
+
+	function hasSyntaxError(range: TextRange | undefined) {
+		return !!range && !!getSyntaxError(ts, sourceFile, range.start, range.end);
 	}
 
 	function _getStartEnd(node: ts.Node) {

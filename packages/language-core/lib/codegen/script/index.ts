@@ -4,7 +4,14 @@ import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { asType, endOfLine, generateSfcBlockSection, generateSfcBlockSectionEnd, newLine } from '../utils';
+import {
+	asType,
+	endOfLine,
+	generateCodeAfter,
+	generateSfcBlockSection,
+	generateSfcBlockSectionEnd,
+	newLine,
+} from '../utils';
 import { Boundary } from '../utils/boundary';
 import { ignoreEachLine } from '../utils/ignore';
 import { generateStringLiteral } from '../utils/stringLiteral';
@@ -270,7 +277,7 @@ function* generateScriptWithExportDefault(
 	else {
 		yield* generateSfcBlockSection(script, expression.start, expression.end, codeFeatures.all);
 	}
-	yield endOfLine;
+	yield* generateCodeAfter(ts, script, expression.end, endOfLine);
 	if (componentOptions?.expose) {
 		// the copy is read only for its type: like the other copies, it is not mapped and its own diagnostics,
 		// which are those of the options above, are ignored

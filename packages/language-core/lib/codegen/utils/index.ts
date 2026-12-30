@@ -1,4 +1,5 @@
 import type * as ts from 'typescript';
+import { getSyntaxError } from '../../parsers/utils';
 import type { Code, IRBlock, IRScript, IRScriptSetup, VueCodeInformation, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 
@@ -128,6 +129,30 @@ export function* generateSfcBlockSection(
 			}
 		}
 	}
+}
+
+/**
+ * The generated `code` after a section of `block` that ends at `end` and has other code after it in the block. What is
+ * missing at the end of an unfinished section, TypeScript reports at the token after it: the first char of `code`, which
+ * then maps to the token after the section in the block.
+ */
+export function* generateCodeAfter(
+	ts: typeof import('typescript'),
+	block: IRScript | IRScriptSetup,
+	end: number,
+	code: string,
+): Generator<Code> {
+	const error = getSyntaxError(ts, block.ast, end, end);
+	if (!error) {
+		yield code;
+		return;
+	}
+	if (error.isOnNextLine) {
+		// a string that is not closed ends with its line
+		yield newLine;
+	}
+	yield [code[0]!, block.name, error.start, codeFeatures.verification];
+	yield code.slice(1);
 }
 
 // A section followed by generated code, which must start on a new line: user
