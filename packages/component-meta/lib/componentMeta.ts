@@ -6,6 +6,7 @@ import {
 	getComponentOptions,
 	isVueFileExport,
 	resolveComponentDeclaration,
+	skipOuterExpressions,
 } from './componentDeclaration.js';
 import { getDeclaredEvents, getEventNames } from './declaredEvents.js';
 import {
@@ -365,7 +366,8 @@ export async function getComponentMetaOfType(
 
 	function getName() {
 		const initializer = getComponentOption(ts, options, 'name');
-		return initializer && ts.isStringLiteral(initializer) ? initializer.text : undefined;
+		const value = initializer && skipOuterExpressions(ts, initializer);
+		return value && ts.isStringLiteralLikeNode(value) ? value.text : undefined;
 	}
 
 	/**
