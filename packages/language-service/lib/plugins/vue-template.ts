@@ -228,7 +228,7 @@ export function create(
 					}
 
 					const prevText = document.getText({ start: { line: 0, character: 0 }, end: position });
-					const hint = prevText.match(/(\S)[\S]*$/)?.[1];
+					const hint = prevText.match(/(?:^|\s)(\S)\S*$/)?.[1];
 
 					const {
 						result: htmlCompletion,
