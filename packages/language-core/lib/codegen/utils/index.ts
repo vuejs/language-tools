@@ -116,7 +116,7 @@ export function* generateSfcBlockSection(
 
 	// #3632
 	if ('parseDiagnostics' in block.ast) {
-		const textEnd = text.trimEnd().length;
+		const textEnd = start + text.trimEnd().length;
 		for (const diag of block.ast.parseDiagnostics as ts.DiagnosticWithLocation[]) {
 			const diagStart = diag.start;
 			const diagEnd = diag.start + diag.length;
