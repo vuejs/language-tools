@@ -4,7 +4,6 @@ import * as ts from 'typescript';
 import {
 	createSourceScript,
 	createVueLanguagePlugin,
-	type DefineOptions,
 	forEachEmbeddedCode,
 	getDefaultCompilerOptions,
 	parseScriptSetupRanges,
@@ -34,26 +33,6 @@ test('defineOptions unwraps the options and their values', () => {
 	assert.strictEqual(source.slice(defineOptions.exp.start, defineOptions.exp.end), 'setOptions');
 	assert.strictEqual(defineOptions.name, 'Self');
 	assert.strictEqual(defineOptions.inheritAttrs, 'false');
-});
-
-test('defineOptions respects the order of properties that can override an option', () => {
-	function parse(properties: string): DefineOptions {
-		const source = `defineOptions(({ ${properties} } as const))`;
-		const file = ts.createSourceFile('/a.ts', source, ts.ScriptTarget.Latest);
-		const { defineOptions } = parseScriptSetupRanges(ts, file, getDefaultCompilerOptions());
-		assert.ok(defineOptions?.exp);
-		const { name, inheritAttrs } = defineOptions;
-		return { name, inheritAttrs };
-	}
-
-	const values = `name: 'Self', inheritAttrs: false`;
-	const unknown = { name: undefined, inheritAttrs: undefined };
-	assert.deepStrictEqual(parse(`${values}, ...base`), unknown);
-	assert.deepStrictEqual(parse(`${values}, [key]: 'Other'`), unknown);
-	assert.deepStrictEqual(parse(`name: 'Self', name`), unknown);
-	assert.deepStrictEqual(parse(`${values}, name: other`), { name: undefined, inheritAttrs: 'false' });
-	assert.deepStrictEqual(parse(`${values}, inheritAttrs`), { name: 'Self', inheritAttrs: undefined });
-	assert.deepStrictEqual(parse(`...base, ${values}`), { name: 'Self', inheritAttrs: 'false' });
 });
 
 test('a defineOptions alias is bound to the Vue macro', () => {

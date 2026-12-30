@@ -3,6 +3,7 @@ import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
 import { isJSDocImportTag } from '../utils/typeGuards';
+import { parseOptionsFromExtression } from './scriptRanges';
 import {
 	getClosestMultiLineCommentRange,
 	getPropertyName,
@@ -57,8 +58,7 @@ export interface DefineSlots extends CallExpressionRange {
 	statement: TextRange;
 }
 
-export interface DefineOptions {
-	exp?: TextRange;
+export interface DefineOptions extends CallExpressionRange {
 	name?: string;
 	inheritAttrs?: string;
 }
@@ -354,32 +354,15 @@ export function parseScriptSetupRanges(
 				defineExpose = parseCallExpression(node);
 			}
 			else if (vueCompilerOptions.macros.defineOptions.includes(callText)) {
-				defineOptions = { exp: _getStartEnd(node.expression) };
-				const arg = node.arguments[0] && getUnwrappedExpression(ts, node.arguments[0]);
-				if (arg && ts.isObjectLiteralExpression(arg)) {
-					for (const prop of arg.properties) {
-						const name = prop.name && getPropertyName(ts, prop.name);
-						if (ts.isSpreadAssignment(prop) || (name === undefined && ts.isComputedPropertyName(prop.name))) {
-							defineOptions.name = undefined;
-							defineOptions.inheritAttrs = undefined;
-							continue;
-						}
-						if (name !== 'name' && name !== 'inheritAttrs') {
-							continue;
-						}
-						if (!ts.isPropertyAssignment(prop)) {
-							defineOptions[name] = undefined;
-							continue;
-						}
-						const initializer = getUnwrappedExpression(ts, prop.initializer);
-						if (name === 'inheritAttrs') {
-							defineOptions.inheritAttrs = _getNodeText(initializer);
-						}
-						else {
-							defineOptions.name = ts.isStringLiteral(initializer) ? initializer.text : undefined;
-						}
-					}
-				}
+				const [arg] = node.arguments;
+				const options = arg && ts.isObjectLiteralExpression(getUnwrappedExpression(ts, arg))
+					? parseOptionsFromExtression(ts, arg, sourceFile)
+					: undefined;
+				defineOptions = {
+					...parseCallExpression(node),
+					name: options?.name?.node.text,
+					inheritAttrs: options?.inheritAttrs,
+				};
 			}
 			else if (vueCompilerOptions.composables.useAttrs.includes(callText)) {
 				useAttrs.push(parseCallExpression(node));

@@ -8,6 +8,7 @@ const sharedOptions = { name: 'Parent' };
 
 <script setup lang="ts">
 import Empty from './empty.vue';
+import Script from './script.vue';
 import Spread from './spread.vue';
 import Wrapped from './wrapped.vue';
 
@@ -16,6 +17,9 @@ defineOptions(sharedOptions);
 
 <template>
 	<Empty disabled />
+	<!-- @vue-expect-error inheritAttrs: false -->
+	<Script disabled />
+	<!-- @vue-expect-error inheritAttrs: false -->
 	<Spread disabled />
 	<!-- @vue-expect-error inheritAttrs: false -->
 	<Wrapped disabled />

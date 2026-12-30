@@ -1,13 +1,12 @@
+<!-- @strictTemplates true -->
 <!-- @fallthroughAttributes true -->
 
-<script lang="ts">
-const base: { inheritAttrs?: boolean } = { inheritAttrs: true };
-</script>
-
 <script setup lang="ts">
-defineOptions(({ name: 'Self', inheritAttrs: false, ...base } as const));
+import { key, shared } from './shared';
+
+defineOptions({ name: 'Self', inheritAttrs: false, [key]: true, ...shared });
 </script>
 
 <template>
-	<button />
+	<button><Self /></button>
 </template>
