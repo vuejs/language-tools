@@ -2520,6 +2520,25 @@ defineProps<{ item: { __typename: string; ___triple: number; _single: boolean; _
 		}
 	});
 
+	test('schema of an intersection with a primitive', () => {
+		const { props } = getMeta(`<script setup lang="ts">
+defineProps<{
+	size: 'sm' | 'lg' | (string & {});
+	id: string & { __brand: 'id' };
+	count: number & {};
+	item: { a: string } & { b: number };
+}>();
+</script>`);
+		const schemas = Object.fromEntries(props.map(prop => [prop.name, prop.schema]));
+
+		assert.ok(typeof schemas.size === 'object' && schemas.size.kind === 'enum');
+		assert.deepStrictEqual(schemas.size.schema, ['"sm"', '"lg"', 'string & {}']);
+		assert.strictEqual(schemas.id, 'string & { __brand: "id"; }');
+		assert.strictEqual(schemas.count, 'number & {}');
+		assert.ok(typeof schemas.item === 'object' && schemas.item.kind === 'object');
+		assert.deepStrictEqual(Object.keys(schemas.item.schema!), ['a', 'b']);
+	});
+
 	test('Options API', () => {
 		const { defaults } = getMeta(`<script lang="ts">
 export default {

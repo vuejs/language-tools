@@ -325,7 +325,7 @@ export function createSchemaResolvers(
 		}
 		else if (
 			subtype.getCallSignatures().length === 0
-			&& (subtype.isClassOrInterface() || subtype.isIntersection()
+			&& (subtype.isClassOrInterface() || subtype.isIntersection() && !subtype.types.some(isPrimitive)
 				|| (subtype as ts.ObjectType).objectFlags & ts.ObjectFlags.Anonymous)
 		) {
 			let schema: Record<string, PropertyMeta> | undefined;
@@ -355,6 +355,13 @@ export function createSchemaResolvers(
 		}
 
 		return type;
+	}
+	// `string & {}` and branded types such as `string & { __brand: 'id' }` are primitives, not objects
+	function isPrimitive(type: ts.Type) {
+		return !!(type.flags & (
+			ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike | ts.TypeFlags.BigIntLike | ts.TypeFlags.BooleanLike
+			| ts.TypeFlags.ESSymbolLike
+		));
 	}
 	function getFullyQualifiedName(type: ts.Type) {
 		const str = typeChecker.typeToString(
