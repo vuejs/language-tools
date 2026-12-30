@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import * as ts from 'typescript';
-import { createVueLanguagePlugin, getDefaultCompilerOptions, tsCodegen, type VueVirtualCode } from '../index.js';
+import { createVueLanguagePlugin, getDefaultCompilerOptions, parse, tsCodegen, type VueVirtualCode } from '../index.js';
 
 const plugin = createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions());
 
@@ -191,4 +191,37 @@ test('an edit keeps the parts it does not change', () => {
 	assert.strictEqual(getCode(code, 'template').text, getCode(old, 'template').text);
 	assert.strictEqual(code.ir.template!.ast, old.ir.template!.ast);
 	assert.strictEqual(code.ir.scriptSetup!.ast, old.ir.scriptSetup!.ast);
+});
+
+test('a plugin can update the result of `parseSFC2` in a copy', () => {
+	let parses = 0;
+	const { createVirtualCode } = createVueLanguagePlugin(ts, {}, {
+		...getDefaultCompilerOptions(),
+		plugins: [() => ({
+			version: 2.2,
+			name: 'updates-scripts',
+			order: -1,
+			parseSFC2(_fileName, _languageId, content) {
+				parses++;
+				return parse(content);
+			},
+			updateSFC(oldResult, { start, end, newText }) {
+				const { loc, content } = oldResult.descriptor.scriptSetup!;
+				loc.source = content.slice(0, start - loc.start.offset) + newText + content.slice(end - loc.start.offset);
+				loc.end.offset += loc.source.length - content.length;
+				oldResult.descriptor.scriptSetup!.content = loc.source;
+				return oldResult;
+			},
+		})],
+	});
+	const source = '<template>{{ a }}</template>\n<script setup lang="ts">\nconst a = 1;\n</script>\n';
+	const snapshot = createSnapshot(source);
+	const old = createVirtualCode!('/a.vue', 'vue', snapshot, {} as never)!;
+	const oldContent = read(old);
+	const text = source.replace('= 1', '= 123');
+	const change = { old: snapshot, range: { span: { start: source.indexOf('= 1') + 3, length: 0 }, newLength: 2 } };
+	const code = createVirtualCode!('/a.vue', 'vue', createSnapshot(text, change), {} as never, old)!;
+	assert.strictEqual(parses, 1);
+	assert.strictEqual(read(code), read(generate(createSnapshot(text))));
+	assert.strictEqual(read(old), oldContent);
 });
