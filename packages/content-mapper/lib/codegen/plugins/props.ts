@@ -93,8 +93,12 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 						);
 					}
 					else if (defaultMethod) {
-						scriptSetup.insertBefore(defaultMethod.start, `default: ${asDefaultFactory}(`);
-						scriptSetup.replace(defaultMethod.name.start, defaultMethod.name.end, `function`);
+						const { start, end } = defaultMethod.name;
+						scriptSetup.insertBefore(defaultMethod.start, [
+							{ source: ir.scriptSetup!, start, end, data: { features: navigationFeatures } },
+							`: ${asDefaultFactory}(`,
+						]);
+						scriptSetup.replace(start, end, `function`);
 						scriptSetup.insertAfter(defaultMethod.end, `, () => ${getProps})`);
 					}
 				}
