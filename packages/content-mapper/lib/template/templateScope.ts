@@ -3,6 +3,7 @@ import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { hyphenateTag, identifierRE } from '../names.js';
 import { collectBindingNames } from '../script/bindingPatterns.js';
+import { getUnwrappedExpression } from '../script/scriptBindings.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
 import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
 import { getTypeScriptASTs } from '../typescript/typescriptAST.js';
@@ -775,7 +776,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				references.at(-1)!.isMissingValue = true;
 			}
 			if (!isEndTag) {
-				writes ??= collectWrites(ts, ast);
+				writes ??= collectWrites(ts, ast, isWriteBack);
 				visitVariableAccess(block, name, toSource(offset), skipped, writes.has(id));
 			}
 			if (!skipped) {
@@ -1606,22 +1607,29 @@ function accessesProperty(ts: TypeScript, ast: ts.SourceFile) {
 	return !!ast.forEachChild(visit);
 }
 
-/** The nodes that an expression writes: the targets of its assignments, increments and decrements. */
-function collectWrites(ts: TypeScript, ast: ts.SourceFile) {
+/**
+ * The nodes that an expression writes, without the `!`, `as` or parentheses around them: the targets of its assignments,
+ * increments and decrements, and itself where the template writes it (`isWriteBack`).
+ */
+function collectWrites(ts: TypeScript, ast: ts.SourceFile, isWriteBack: boolean) {
 	const writes = new Set<ts.Node>();
+	const statement = isWriteBack ? ast.statements[0] : undefined;
+	if (statement && ts.isExpressionStatement(statement)) {
+		writes.add(getUnwrappedExpression(ts, statement.expression));
+	}
 	ast.forEachChild(function visit(node) {
 		if (
 			ts.isBinaryExpression(node)
 			&& node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment
 			&& node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
 		) {
-			writes.add(node.left);
+			writes.add(getUnwrappedExpression(ts, node.left));
 		}
 		else if (
 			(ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node))
 			&& (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)
 		) {
-			writes.add(node.operand);
+			writes.add(getUnwrappedExpression(ts, node.operand));
 		}
 		node.forEachChild(visit);
 	});

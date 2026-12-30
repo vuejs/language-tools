@@ -194,6 +194,52 @@ const title = 'hi';
 });
 
 /** The content of the `<script setup>` of an extracted component. */
+test('Extract variables that are written in parentheses, with `!` and with `as`', async () => {
+	const component = await requestExtractedComponent(
+		'tsconfigProject/fixture.vue',
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const a = ref<string>();
+const b = ref<unknown>();
+const c = ref('');
+const d = ref(0);
+const e = ref<unknown>();
+const f = ref({ g: '' });
+</script>
+
+<template>
+	<div>[<p @click="d!++; (e as string) = ''"><input v-model="a!" /><input v-model="b as string" /><input v-model=" (c) " /><input v-model="f.g" /></p>]</div>
+</template>
+`,
+	);
+	assert.deepStrictEqual(
+		[...getScript(component)!.matchAll(/defineModel<.*?>\('(\w)'/g)].map(match => match[1]).sort(),
+		[
+			'a',
+			'b',
+			'c',
+			'd',
+			'e',
+		],
+	);
+});
+
+test('Extract a v-model whose variable is written with escapes', async () => {
+	const component = await requestExtractedComponent(
+		'tsconfigProject/fixture.vue',
+		String.raw`<script setup lang="ts">
+import { ref } from 'vue';
+const text = ref('');
+</script>
+
+<template>
+	<div>[<input v-model="t\u0065xt" />]</div>
+</template>
+`,
+	);
+	assert.strictEqual(getScript(component), `const text = defineModel<string>('text', { required: true })`);
+});
+
 function getScript(component: string | undefined) {
 	return component?.match(/<script setup lang="ts">\n([\s\S]*)\n<\/script>/)?.[1];
 }
