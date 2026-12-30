@@ -40,6 +40,10 @@ declare global {
 				internal: I,
 				setup: () => Promise<(self: S, internal: I) => Promise<R>>,
 			): R;
+			// The options without the components that they register. A component keeps them: its type is made of its options.
+			withoutComponents<T>(
+				options: T,
+			): 0 extends 1 & T ? T : T extends abstract new(...args: any) => any ? T : Omit<T, 'components'>;
 			// What `v-model.number` writes back: Vue passes the value through `looseToNumber` from `@vue/shared`
 			// (`parseFloat`, or the value itself when that gives `NaN`). A number or a numeric string gives a number; any
 			// other value may stay as it is (`''`, `'abc'`), or parse (`'12px'`, `[3]`).

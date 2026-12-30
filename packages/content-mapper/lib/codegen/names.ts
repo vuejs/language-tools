@@ -19,6 +19,7 @@ const raw = {
 	publicSlots: '',
 	scope: '',
 	self: '',
+	selfWithoutComponents: '',
 	template: '',
 	vForItem: '',
 
@@ -33,6 +34,8 @@ const raw = {
 	PluginProps: '',
 	Result: '',
 	Scope: '',
+	ScriptEmit: '',
+	ScriptProps: '',
 	SetupResult: '',
 	StyleScopedClasses: '',
 
@@ -109,6 +112,7 @@ const helpers = {
 	withDataAttributes: '',
 	withDotValue: '',
 	withTypeArguments: '',
+	withoutComponents: '',
 	// #endregion
 };
 

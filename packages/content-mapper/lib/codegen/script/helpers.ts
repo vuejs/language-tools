@@ -8,6 +8,7 @@ export const helpers: Record<string, string> = {
 	nonNull: "nonNull<T>(value: T): NonNullable<T>;",
 	scopeOf: "scopeOf<A extends N, N, O>(around: A, nearer: N, own?: O): Omit<A, keyof N> & O;\nscopeOf<A, O>(around: A, nearer: unknown, own?: O): A & O;",
 	setupScope: "setupScope<R>(setup: () => Promise<() => Promise<R>>): R;\nsetupScope<S, R>(self: S, setup: () => Promise<(self: S) => Promise<R>>): R;\nsetupScope<S, I, R>(self: S, internal: I, setup: () => Promise<(self: S, internal: I) => Promise<R>>): R;",
+	withoutComponents: "withoutComponents<T>(options: T): 0 extends 1 & T ? T : T extends abstract new(...args: any) => any ? T : Omit<T, 'components'>;",
 	looseToNumber: "looseToNumber<T>(val: T): T extends number | `${number}` ? number : number | T;",
 	asFunctionalDirective: "asFunctionalDirective<T, ObjectDirective>(dir: T, od: ObjectDirective): __VLS_DirectiveHook<T extends ObjectDirective ? NonNullable<T[ & keyof T & ('created' | 'beforeMount' | 'mounted' | 'beforeUpdate' | 'updated' | 'beforeUnmount' | 'unmounted') ]> : T extends (...args: any) => any ? T : (arg1: unknown, arg2: unknown, arg3: unknown, arg4: unknown) => void>;",
 	directiveHookArgsRest: "directiveHookArgsRest<F>(hook: F): [never, never] extends __VLS_DirectiveHookArgsRest<F> ? [never, never] : [never] extends __VLS_DirectiveHookArgsRest<F> ? [never] : [];",

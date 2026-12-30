@@ -9,8 +9,9 @@ import {
 	type ComponentProps,
 	getComponentProps,
 	getExposeTypes,
+	getOptionPropTypes,
 	getPublicEmits,
-	getPublicPropTypes,
+	getScriptMembers,
 	getScriptProps,
 	getSlotsType,
 } from './scriptSetup.js';
@@ -59,7 +60,12 @@ export function* generateComponent(
 	// each component is to be a `ComponentPublicInstance`, whose `setup` takes a context without slots. What is required
 	// is so in the type of the instance (`getLinkMembers`).
 	const slotsType = getSlotsType(options);
-	if (slotsType) {
+	if (slotsType && getScriptMembers(options)) {
+		// no slot, which those of the instance add to
+		const type = isVapor ? `{}` : `import('${options.vueCompilerOptions.lib}').SlotsType<{ [key: symbol]: never }>`;
+		yield `slots: ${asType(type, options.scriptLang)},${newLine}`;
+	}
+	else if (slotsType) {
 		const type = isVapor
 			? `typeof ${names.publicSlots}`
 			: `import('${options.vueCompilerOptions.lib}').SlotsType<${
@@ -83,9 +89,21 @@ function hasPublicSlots(options: ScriptCodegenOptions) {
 		&& (isVaporComponent(options) || options.slots.declaredSlots !== undefined);
 }
 
-/** The type of the slots of the instance, for a component whose options do not say which slots it requires. */
+/**
+ * The member of the instance that has its slots, for a component whose options do not say which slots it requires, or which
+ * slots it has: they may be made of the props of `<script>`, as the members of `getScriptMembers` are.
+ */
 export function getInstanceSlots(options: ScriptCodegenOptions) {
-	return hasPublicSlots(options) && !isVaporComponent(options) ? `Readonly<typeof ${names.publicSlots}>` : undefined;
+	const slotsType = getSlotsType(options);
+	const hasMembers = !!getScriptMembers(options);
+	if (slotsType === undefined || isVaporComponent(options)) {
+		return slotsType !== undefined && hasMembers ? `slots: typeof ${names.publicSlots}` : undefined;
+	}
+	return hasPublicSlots(options)
+		? `$slots: Readonly<typeof ${names.publicSlots}>`
+		: hasMembers
+		? `$slots: Readonly<${slotsType}>`
+		: undefined;
 }
 
 // a variable, as a declaration file prints the type of it, and not the name of the helper
@@ -102,7 +120,11 @@ export function* generatePublicSlots(options: ScriptCodegenOptions): Generator<s
 
 function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> {
 	const { types, functions } = getPublicEmits(options);
-	if (options.vueCompilerOptions.target >= 3.5 && types?.length) {
+	if (getScriptMembers(options)?.$emit) {
+		// no event, which `$emit` of the members adds to: without the option, it takes any event
+		yield `emits: ${asType(`never[]`, options.scriptLang)},${newLine}`;
+	}
+	else if (options.vueCompilerOptions.target >= 3.5 && types?.length) {
 		const type = intersectTypes(types);
 		yield `__typeEmits: `;
 		yield* asTypeCode(type, options.scriptLang);
@@ -120,7 +142,7 @@ function* generatePropsOption(
 	options: ScriptCodegenOptions,
 ): Generator<TsCode> {
 	const props = getComponentProps(options);
-	const scriptProps = getScriptProps(options);
+	const scriptProps = getScriptMembers(options) ? undefined : getScriptProps(options);
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !props.runtime.length
 		? [...generateTypePropsOption(options)]
 		: [];
@@ -144,7 +166,7 @@ function* generatePropsOption(
 }
 
 function* generateTypePropsOption(options: ScriptCodegenOptions): Generator<string> {
-	const types = getPublicPropTypes(options);
+	const types = getOptionPropTypes(options);
 	if (types.length) {
 		yield asType(types.join(` & `), options.scriptLang);
 	}
@@ -157,13 +179,13 @@ function* generateRuntimePropsOption(
 ): Generator<string | readonly TsCode[]> {
 	// the runtime options alone type the props of a 3.6 component, but not the props of types
 	const publicTypes = !hasTypeProps && (options.vueCompilerOptions.target < 3.6 || (types.length && runtime.length))
-		? getPublicPropTypes(options)
+		? getOptionPropTypes(options)
 		: [];
 	if (publicTypes.length) {
 		yield generateTypePropsToOption(options, publicTypes.join(` & `));
 	}
 	yield* runtime;
-	const scriptProps = getScriptProps(options);
+	const scriptProps = getScriptMembers(options) ? undefined : getScriptProps(options);
 	if (scriptProps) {
 		yield generateWithDefaults(options, scriptProps.types.join(' & '), scriptProps.defaults);
 	}

@@ -27,6 +27,7 @@ import { generateCodeAfter, generateCopy, isCutOff } from '../writers/scriptCode
 import { generateComponent, generatePublicSlots, isVaporComponent } from './component.js';
 import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
+import { getHelperValue } from './localHelpers.js';
 import { generatePropsChildren } from './localTypes.js';
 
 /** The slots of `<script setup>`. */
@@ -852,13 +853,53 @@ export function getComponentEmits(options: ScriptCodegenOptions): ComponentEmits
  * codegen plugins declare, or without any, what the component of the `<script>` beside it declares.
  */
 export function getPublicEmits(options: ScriptCodegenOptions): ComponentEmits & { props?: string } {
-	const component = options.slots.emits.length ? undefined : getScriptComponentType(options, 'emits');
-	if (component) {
-		const emit = `${names.OptionsEmit}<${component}>`;
-		return { types: undefined, functions: [emit], props: `${names.EmitsToProps}<${names.NormalizeEmits}<${emit}>>` };
+	const scriptEmits = getScriptEmits(options);
+	if (scriptEmits) {
+		return { types: undefined, functions: [scriptEmits.emit], props: scriptEmits.props };
 	}
 	const emits = getComponentEmits(options);
 	return { ...emits, props: emits.functions.length ? `typeof ${names.EmitProps}` : undefined };
+}
+
+/** The `$emit` of the component of the `<script>` beside `<script setup>`, where no macro declares any, and its listeners. */
+function getScriptEmits(options: ScriptCodegenOptions) {
+	const component = options.slots.emits.length ? undefined : getScriptComponentType(options, 'emits');
+	const emit = `${names.OptionsEmit}<${component}>`;
+	return component === undefined
+		? undefined
+		: { emit, props: `${names.EmitsToProps}<${names.NormalizeEmits}<${emit}>>` };
+}
+
+/**
+ * Whether the `<script>` beside `<script setup>` has options that the code does not show, which may have `components`: a
+ * spread, `mixins`, `extends`, or no object literal at all, as in `defineComponent(options)`.
+ */
+export function hasUnseenOptions({ script, scriptRanges, scriptSetup }: ScriptCodegenOptions) {
+	const exportDefault = script && scriptSetup && scriptRanges?.exportDefault;
+	return !!exportDefault
+		&& (!exportDefault.options || exportDefault.options.hasSpread || exportDefault.options.hasMixins);
+}
+
+/**
+ * The members of the instance that give the component the props and the emits of the `<script>` beside `<script setup>`
+ * where the code does not show all of its options (`hasUnseenOptions`). Those may have `components` that lead back to
+ * this file, so that the type of the options has the type of this component in it, and TypeScript may not need the
+ * options to know this component. As options of the component, it does: it infers the component from them. As members of
+ * the link (`getLinkMembers`), it reads them where they are used.
+ *
+ * So the instance has the props in `$props` only: for a property of each, TypeScript needs their names.
+ */
+export function getScriptMembers(
+	options: ScriptCodegenOptions,
+): { $props: string; $emit: string | undefined } | undefined {
+	const props = getScriptProps(options);
+	const emits = getScriptEmits(options);
+	return !hasUnseenOptions(options) || !props && !emits
+		? undefined
+		: {
+			$props: [...getChildrenPropTypes(options), ...props?.types ?? [], ...emits ? [emits.props] : []].join(` & `),
+			$emit: emits?.emit,
+		};
 }
 
 /**
@@ -866,13 +907,37 @@ export function getPublicEmits(options: ScriptCodegenOptions): ComponentEmits & 
  * props and the emits that the macros declare: it has those of `<script>` where no macro declares any. None where the
  * code shows that it declares no `option`, as in `{ name: 'App' }`: its type would only make the generated code larger.
  */
-function getScriptComponentType(
-	{ script, scriptRanges, scriptSetupRanges }: ScriptCodegenOptions,
-	option: 'props' | 'emits',
-) {
+function getScriptComponentType(codegenOptions: ScriptCodegenOptions, option: 'props' | 'emits') {
+	const { script, scriptRanges, scriptSetupRanges } = codegenOptions;
 	const exportDefault = script && scriptSetupRanges && scriptRanges?.exportDefault;
 	const options = exportDefault?.options;
-	return exportDefault && (!options || options.hasSpread || options[option]) ? `typeof ${names.self}` : undefined;
+	return exportDefault
+			&& (!options || options.hasSpread || options[option] || option === 'props' && options.hasMixins)
+		? `typeof ${getComponentsRemover(codegenOptions) ? names.selfWithoutComponents : names.self}`
+		: undefined;
+}
+
+/**
+ * The edits that take the `components` out of a copy of the options that the code does not show (`hasUnseenOptions`): out
+ * of what they spread, and out of the argument of `defineComponent(options)`. A generic component reads the props and
+ * the emits of `<script>` from it: TypeScript reads the parameters of such a component to infer one that has it in its
+ * `components`. It does not read the members of any other (`getScriptMembers`), which needs no copy.
+ */
+export function getComponentsRemover(options: ScriptCodegenOptions) {
+	const { scriptRanges, scriptSetup, slots, scriptLang, vueCompilerOptions } = options;
+	const exportDefault = scriptRanges?.exportDefault;
+	if (!hasUnseenOptions(options) || !isGenericSetup(scriptSetup!, slots.generic, scriptLang, vueCompilerOptions)) {
+		return;
+	}
+	const { argument, options: { spreads } = { spreads: argument ? [argument] : [] } } = exportDefault!;
+	return spreads.length
+		? (blockRewrite: BlockRewrite) => {
+			for (const { start, end } of spreads) {
+				blockRewrite.insertBefore(start, `${getHelperValue(names.withoutComponents, scriptLang)}(`);
+				blockRewrite.insertAfter(end, `)`);
+			}
+		}
+		: undefined;
 }
 
 /** The types of the emits that the codegen plugins declare by types that are not text, which one alias places. */
@@ -892,9 +957,18 @@ function getPluginPropTypes({ slots }: ScriptCodegenOptions): (readonly TsCode[]
  */
 export function getPublicPropTypes(options: ScriptCodegenOptions): string[] {
 	return [
-		...getChildrenSlotsType(options) !== undefined ? [`typeof ${names.ChildrenProp}`] : [],
+		...getChildrenPropTypes(options),
 		...getScriptProps(options)?.types ?? getComponentProps(options).types,
 	];
+}
+
+/** The types of the public props that are in the props option: without those of `getScriptMembers`. */
+export function getOptionPropTypes(options: ScriptCodegenOptions): string[] {
+	return getScriptMembers(options) ? getComponentProps(options).types : getPublicPropTypes(options);
+}
+
+function getChildrenPropTypes(options: ScriptCodegenOptions) {
+	return getChildrenSlotsType(options) !== undefined ? [`typeof ${names.ChildrenProp}`] : [];
 }
 
 /**

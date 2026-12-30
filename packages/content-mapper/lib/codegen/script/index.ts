@@ -33,9 +33,12 @@ import {
 	generateMacros,
 	generateSetupDeclarations,
 	generateSetupResult,
+	getComponentsRemover,
 	getGenericComponentType,
 	getImportOnLine,
+	getScriptMembers,
 	getSlotsType,
+	hasUnseenOptions,
 	isGenericSetup,
 	type ScriptSetupCopies,
 	type ScriptSetupSlots,
@@ -325,6 +328,16 @@ function* generateWorker(
 		...args: Iterable<TsCode>[]
 	): Generator<TsCode> {
 		yield* generateMacros(options);
+		if (hasUnseenOptions(options)) {
+			// Values of their own at module scope: the options may lead back to this component, and TypeScript infers the
+			// type of an argument before that of what the call gives, which has the component.
+			for (let i = 0; i < args.length; i++) {
+				yield `const ${parameters[i]} = `;
+				yield* args[i]!;
+				yield endOfLine;
+			}
+			parameters = args = [];
+		}
 		if (isGeneric) {
 			// The component of `<script>` is not a parameter of a function that setup returns, as below: what the code of
 			// the user reads of the template depends on the type parameters, which only the setup function has.
@@ -426,14 +439,19 @@ function* generateWorker(
 				exportDefault,
 				options,
 				exportExpression,
-				(exported, internal) =>
+				(exported, internal, withoutComponents) =>
 					exported
 						? generateSetupScope(
 							copies,
 							getTemplateSelf(exportDefault, names.self),
-							[names.self, ...internal ? [names.internal] : []],
+							[
+								names.self,
+								...internal ? [names.internal] : [],
+								...withoutComponents ? [names.selfWithoutComponents] : [],
+							],
 							exported,
 							...internal ? [internal] : [],
+							...withoutComponents ? [withoutComponents] : [],
 						)
 						: generateSetupScope(copies, undefined, []),
 			);
@@ -538,7 +556,8 @@ function* generateWorker(
 
 /**
  * The members that the component has besides those of Vue. A component that declares its slots has them on its
- * instance, by a signature that TypeScript puts together with that of Vue's component. A component names what its
+ * instance, by a signature that TypeScript puts together with that of Vue's component. One whose `<script>` does not show
+ * its options has their props and emits there too (`getScriptMembers`). A component names what its
  * attributes fall through to (`__VLS_ft`; `never` when nothing receives them), which is followed level by level by what
  * reads them, and says with it that it takes no other attribute (`__fallthroughAttributes`). One that does not know
  * where they go names nothing, and takes any attribute and listener besides its props (`__VLS_Attrs`). With it, the
@@ -551,8 +570,14 @@ function getLinkMembers(options: ScriptCodegenOptions): string[] {
 	}
 	const { fallthroughLink } = options.slots;
 	const instanceSlots = options.scriptSetup ? getInstanceSlots(options) : undefined;
+	const scriptMembers = options.scriptSetup ? getScriptMembers(options) : undefined;
+	const instance = [
+		...instanceSlots ? [instanceSlots] : [],
+		...scriptMembers ? [`$props: typeof ${names.ScriptProps}`] : [],
+		...scriptMembers?.$emit ? [`$emit: typeof ${names.ScriptEmit}`] : [],
+	];
 	return [
-		...instanceSlots ? [`new (...args: any[]): { $slots: ${instanceSlots} }`] : [],
+		...instance.length ? [`new (...args: any[]): { ${instance.join(`; `)} }`] : [],
 		...fallthroughLink.length ? [`readonly __fallthroughAttributes?: true`] : [],
 		...options.hasSelfMark ? [`__VLS_self: '${options.selfMark}'`] : [],
 		...fallthroughLink.length ? [`__VLS_ft: ${fallthroughLink.join(` | `)}`] : [],
@@ -583,6 +608,19 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 	const optionsSlots = getOptionsSlots(options);
 	const parts = getExportParts(options);
 	yield `return (() => {${newLine}`;
+	const scriptMembers = options.scriptSetup && !isGenericComponent(options) ? getScriptMembers(options) : undefined;
+	if (scriptMembers) {
+		// names of this scope, as a declaration file prints the type of them, and not the names of the helpers
+		yield* generateLocalTypeAlias(names.ScriptProps, scriptLang, function*() {
+			yield scriptMembers.$props;
+		});
+		const { $emit } = scriptMembers;
+		if ($emit) {
+			yield* generateLocalTypeAlias(names.ScriptEmit, scriptLang, function*() {
+				yield $emit;
+			});
+		}
+	}
 	if (link.length) {
 		yield* generateLocalTypeAlias(names.Fallthrough, options.scriptLang, function*() {
 			yield `{ ${link.join(`; `)} }`;
@@ -881,7 +919,11 @@ function* generateScriptAroundExport(
 	exportDefault: NonNullable<ScriptRanges['exportDefault']>,
 	options: ScriptCodegenOptions,
 	exportExpression: string,
-	generateScope: (exported: TsCode[] | undefined, internal: TsCode[] | undefined) => Iterable<TsCode>,
+	generateScope: (
+		exported: TsCode[] | undefined,
+		internal?: TsCode[],
+		withoutComponents?: TsCode[],
+	) => Iterable<TsCode>,
 ): Generator<TsCode> {
 	const { vueCompilerOptions } = options;
 	const { keywords, options: componentOptions } = exportDefault;
@@ -895,7 +937,7 @@ function* generateScriptAroundExport(
 		yield* blockRewrite.render(0, exportDefault.start);
 	}
 	if (isUnfinished(exportDefault)) {
-		yield* generateScope(undefined, undefined);
+		yield* generateScope(undefined);
 		yield* blockRewrite.render(exportDefault.start, keywords.start, true, false);
 		yield* generateDefaultExport(options, script, exportDefault, exportExpression);
 		yield `void `;
@@ -909,6 +951,7 @@ function* generateScriptAroundExport(
 	}
 	const components = getComponentsWrapper(options, script, exportDefault);
 	components?.(blockRewrite);
+	const removeComponents = getComponentsRemover(options);
 	const component = cutComponent(options, script, blockRewrite, exportDefault, exportExpression);
 	yield* generateScope(
 		blockRewrite.renderSlice(component),
@@ -919,6 +962,14 @@ function* generateScriptAroundExport(
 				wrapRight!,
 			]
 			: undefined,
+		removeComponents && [
+			wrapLeft!,
+			...generateInternalOptions(options, script, expression, undefined, blockRewrite => {
+				components?.(blockRewrite);
+				removeComponents(blockRewrite);
+			}),
+			wrapRight!,
+		],
 	);
 	if (componentOptions?.hasTypeOperator) {
 		yield* blockRewrite.render(keywords.end, exportDefault.end, true, false);
