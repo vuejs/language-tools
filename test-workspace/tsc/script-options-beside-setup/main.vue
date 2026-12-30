@@ -10,6 +10,7 @@ import Macros from './macros.vue';
 import Model from './model.vue';
 import ObjectOptions from './object.vue';
 import PropsOnly from './props-only.vue';
+import RecursiveVariable from './recursive-variable.vue';
 import Recursive from './recursive.vue';
 import Spread from './spread.vue';
 import Vapor from './vapor.vue';
@@ -46,6 +47,9 @@ object.value?.withDefault.toFixed();
 	<Recursive required="a" @event="id => exactType(id, {} as number)" />
 	<!-- @vue-expect-error a required prop is missing -->
 	<Recursive />
+	<RecursiveVariable required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<RecursiveVariable />
 
 	<Vapor required="a" @event="id => exactType(id, {} as number)" />
 	<!-- @vue-expect-error a required prop is missing -->
