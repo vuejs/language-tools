@@ -36,7 +36,7 @@ export function* generateScriptSetupImports(
 		codeFeatures.all,
 	);
 	// Vue accepts an import anywhere at the top level of the block, and every import has to be at module scope.
-	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+	for (const { start, end } of scriptSetupRanges.moduleStatementsAfterSection) {
 		yield* generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all);
 		yield newLine;
 	}
@@ -186,8 +186,18 @@ export function* generateSetupFunction(
 	const transforms: CodeTransform[] = [];
 
 	// generated with the imports
-	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+	for (const { start, end } of scriptSetupRanges.moduleStatementsAfterSection) {
 		transforms.push(replace(start, end, function*() {}));
+	}
+	for (const { keyword, typeEnds } of scriptSetupRanges.ambientVariables) {
+		transforms.push(
+			replace(keyword.start, keyword.end, function*() {}),
+			...typeEnds.map(end =>
+				insert(end, function*() {
+					yield ` = {} as any`;
+				})
+			),
+		);
 	}
 	if (scriptSetupRanges.defineProps) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineProps;

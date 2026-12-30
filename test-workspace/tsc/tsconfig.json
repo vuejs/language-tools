@@ -692,6 +692,9 @@
 			"path": "./_failed_unknownComponent/tsconfig.json"
 		},
 		{
+			"path": "./ambient-declarations/tsconfig.json"
+		},
+		{
 			"path": "./attrs/tsconfig.json"
 		},
 		{

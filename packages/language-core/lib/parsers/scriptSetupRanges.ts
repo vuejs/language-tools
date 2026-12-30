@@ -87,13 +87,29 @@ export function parseScriptSetupRanges(
 
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
-	const importsAfterSection: TextRange[] = [];
+	const moduleStatementsAfterSection: TextRange[] = [];
+	const ambientVariables: { keyword: TextRange; typeEnds: number[] }[] = [];
 
 	ts.forEachChild(sourceFile, node => {
+		const declareKeyword = ts.canHaveModifiers(node)
+			? ts.getModifiers(node)?.find(mod => mod.kind === ts.SyntaxKind.DeclareKeyword)
+			: undefined;
+		if (declareKeyword && ts.isVariableStatement(node)) {
+			ambientVariables.push({
+				keyword: getStartEnd(ts, declareKeyword, sourceFile),
+				typeEnds: node.declarationList.declarations.flatMap(({ type }) => type ? [type.end] : []),
+			});
+		}
+		else if (declareKeyword) {
+			if (foundNonImportExportNode) {
+				moduleStatementsAfterSection.push(getStartEnd(ts, node, sourceFile));
+			}
+			return;
+		}
 		if (foundNonImportExportNode) {
 			// an import is one wherever it stands, and has to reach module scope with those of the section
 			if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
-				importsAfterSection.push(getStartEnd(ts, node, sourceFile));
+				moduleStatementsAfterSection.push(getStartEnd(ts, node, sourceFile));
 			}
 			return;
 		}
@@ -144,7 +160,8 @@ export function parseScriptSetupRanges(
 		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
 		leadingCommentEndOffset,
 		importSectionEndOffset,
-		importsAfterSection,
+		moduleStatementsAfterSection,
+		ambientVariables,
 		defineModel,
 		defineProps,
 		withDefaults,
