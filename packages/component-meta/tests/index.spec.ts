@@ -2397,6 +2397,23 @@ withDefaults(defineProps<{ label?: string; 'foo-bar'?: number }>(), { ${member},
 		});
 	}
 
+	test('quoted default keys in defineModel', () => {
+		const model = getMeta(`<script setup lang="ts">
+defineModel<string>('label', { 'default': 'ok' });
+defineModel<string>('computed', { ['default']: 'ok' });
+</script>`);
+		assert.deepStrictEqual(model.defaults, { label: '"ok"', computed: '"ok"' });
+	});
+
+	test('quoted default keys in the Options API', () => {
+		const options = getMeta(`<script lang="ts">
+export default {
+	props: { label: { type: String, "default": 'ok' } },
+};
+</script>`);
+		assert.deepStrictEqual(options.defaults, { label: "'ok'" });
+	});
+
 	test('shorthand options do not supply defaults in defineModel or the Options API', () => {
 		const model = getMeta(`<script setup lang="ts">
 const required = false;

@@ -35,15 +35,12 @@ function collectPropDefaultsFromScriptSetup(
 	functionProps: Set<string>,
 ) {
 	const result = new Map<string, string>();
-	// a quoted name gives the prop name without its quotes
-	const getNameText = (name: ts.Node) =>
-		ts.isStringLiteral(name) || ts.isNumericLiteral(name) ? name.text : name.getText(sourceFile);
 
 	if (scriptSetupRanges.withDefaults?.arg) {
 		const obj = findObjectLiteralExpression(ts, scriptSetupRanges.withDefaults.arg.node);
 		if (obj) {
 			for (const prop of obj.properties) {
-				const name = prop.name && getNameText(prop.name);
+				const name = prop.name && getNameText(ts, prop.name, sourceFile);
 				const expNode = name && resolveDefaultOptionExpression(ts, prop, functionProps.has(name));
 				if (expNode) {
 					result.set(name, printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile));
@@ -66,7 +63,7 @@ function collectPropDefaultsFromScriptSetup(
 					const key = propertyName ?? name;
 					if (initializer) {
 						const expText = printer.printNode(ts.EmitHint.Expression, initializer, sourceFile);
-						result.set(getNameText(key), expText);
+						result.set(getNameText(ts, key, sourceFile), expText);
 					}
 				}
 			}
@@ -130,7 +127,7 @@ function resolveModelOption(
 	let _default: string | undefined;
 
 	for (const prop of options.properties) {
-		if (prop.name?.getText(sourceFile) === 'default') {
+		if (prop.name && getNameText(ts, prop.name, sourceFile) === 'default') {
 			const expNode = resolveDefaultOptionExpression(ts, prop, isFunctionProp);
 			if (expNode) {
 				_default = printer.printNode(ts.EmitHint.Unspecified, expNode, sourceFile);
@@ -139,6 +136,12 @@ function resolveModelOption(
 	}
 
 	return _default;
+}
+
+/** The name of a property: that of a quoted name (`'default'`, `['default']`) is without its quotes. */
+export function getNameText(ts: typeof import('typescript'), name: ts.Node, sourceFile: ts.SourceFile) {
+	const literal = ts.isComputedPropertyName(name) ? name.expression : name;
+	return ts.isStringLiteralLike(literal) || ts.isNumericLiteral(literal) ? literal.text : name.getText(sourceFile);
 }
 
 /**

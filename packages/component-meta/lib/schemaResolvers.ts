@@ -1,6 +1,6 @@
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
-import { isFunctionProp, resolveDefaultOptionExpression } from './scriptSetup';
+import { getNameText, isFunctionProp, resolveDefaultOptionExpression } from './scriptSetup';
 import type { Declaration, EventMeta, ExposeMeta, PropertyMeta, PropertyMetaSchema, SlotMeta } from './types';
 
 const publicPropsInterfaces = new Set([
@@ -85,7 +85,7 @@ export function createSchemaResolvers(
 			}
 			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
 				for (const option of decl.initializer.properties) {
-					const key = option.name?.getText();
+					const key = option.name && getNameText(ts, option.name, decl.getSourceFile());
 					if (key === 'default') {
 						const defaultExp = resolveDefaultOptionExpression(ts, option, isFunctionProp(ts, subtype));
 						if (defaultExp) {
