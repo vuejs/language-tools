@@ -12,7 +12,8 @@ const sfcBlockRE = /^<(script|style)\b[^>]*>[\s\S]*?<\/\1>/;
 const htmlTagRE = /(?<=<\/?)([a-z][a-z0-9-]*)\b[^>]*(?=>)/gi;
 const interpolationRE = /(?<=\{\{)[\s\S]*?(?=\}\})/g;
 const inlineCodeRE = /(`{1,2})[^`\n]+\1/g;
-const angleBracketRE = /<[^\s:]*:\S*>/g;
+// an autolink, of a URL or an email address, but not a comment such as `<!--@vue-ignore-->`
+const angleBracketRE = /<(?!!--)[^\s<>:@]+[:@][^\s<>]*>/g;
 
 const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 	return {
