@@ -453,7 +453,7 @@ export function* generateComponent(
 		// the root takes its props, and what it takes besides them: any attribute when its type does not declare them
 		const attrsType = `${names.Attrs}<typeof ${componentVar}>`;
 		// the type of `$attrs`, for a template that reads it
-		if (ctx.dollarVars.has('$attrs')) {
+		if (options.dollarVars.has('$attrs')) {
 			ctx.inheritedAttrTypes.add(`typeof ${getPropsVar()} & ${attrsType}`);
 		}
 		// A root that is an import is named by it where the component is declared: a declaration file keeps a written

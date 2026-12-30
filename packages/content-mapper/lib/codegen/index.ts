@@ -287,7 +287,7 @@ function useCodegen(
 
 	const getMark = computed(() => getSelfMark(identity));
 
-	const reuse = render && createTemplateReuse();
+	const rendering = render && { render, reuse: createTemplateReuse() };
 
 	const getGeneratedTemplate = computed(() => {
 		if (!ir.template) {
@@ -313,11 +313,10 @@ function useCodegen(
 			optionDirectives: getOptionDirectives().keys,
 			unlistedOptionDirectives: getOptionDirectives().unlisted,
 			dotValueBindings: getDotValueBindings(),
+			dollarVars: getTemplateScope().dollarVars,
 			inheritAttrs: getInheritAttrs(),
 			isGeneric: getIsGeneric(),
 			templateScope: getTemplateScope(),
-			render,
-			reuse,
 			slots: {
 				elementEnd: slots.elementEnd(),
 				instances: slots.instances(),
@@ -325,7 +324,7 @@ function useCodegen(
 				declaredSlots: slots.declaredSlots(),
 				slotOutlets: slots.slotOutlets(),
 			},
-		});
+		}, rendering);
 	});
 
 	// those of the `generic` attribute, then those of the codegen plugins

@@ -25,6 +25,7 @@ import {
 import { endOfLine, generateScopeVar, isTsLang, newLine } from '../writers/index.js';
 
 import { type ElementCodes, ownText, type TemplateCodegenScope } from './reuse.js';
+import type { AskedNames } from './tracked.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
@@ -139,6 +140,25 @@ export function flattenCodes(codes: readonly TemplateCode[], flattened: TsCode[]
 	return flattened;
 }
 
+/** How the code of the elements of a template is generated, one for all of them. */
+export interface ElementCodegen {
+	/**
+	 * The code of the node of an element, in the context of the element. It is made from nothing but its nodes, the input of
+	 * the context (`TemplateElementInput`), and the options, whose lists note in `asked` what it asks of them.
+	 */
+	generate: (
+		ctx: TemplateCodegenContext,
+		node: TemplateNode,
+		treatTemplateAsFragment: boolean,
+	) => Iterable<TemplateCode>;
+	asked: AskedNames;
+	/**
+	 * How the code of an element is rendered, from the text of the template that it maps to, and the elements whose code is
+	 * that of the last version of the template.
+	 */
+	rendering: { render: CodeRenderer; sourceText: string; elements: ElementCodes | undefined } | undefined;
+}
+
 /**
  * The context of the code of an element of the template, or of the code around all elements: what the code of the
  * element reads besides its nodes (`input`), and what it gives. Each element has its own, which the one around it creates
@@ -147,12 +167,8 @@ export function flattenCodes(codes: readonly TemplateCode[], flattened: TsCode[]
 export function createTemplateCodegenContext(
 	scriptLang: string,
 	templateScope: TemplateCodegenScope,
-	template: IRTemplate | undefined,
-	/**
-	 * How the code of an element is rendered, from the text of the template that it maps to, and the elements whose code is
-	 * that of the last version of the template.
-	 */
-	rendering: { render: CodeRenderer; sourceText: string; elements: ElementCodes | undefined } | undefined,
+	template?: IRTemplate,
+	codegen?: ElementCodegen,
 	{ directives, surroundings, firstVariable }: TemplateElementInput = {
 		directives: {},
 		surroundings: { blockScopes: [], conditions: [], componentCtxVar: undefined },
@@ -160,6 +176,8 @@ export function createTemplateCodegenContext(
 		treatTemplateAsFragment: false,
 	},
 ) {
+	const rendering = codegen?.rendering;
+
 	function getTemplate() {
 		if (!template) {
 			throw new Error('A directive comment is read from the template, which this codegen has none of.');
@@ -173,14 +191,13 @@ export function createTemplateCodegenContext(
 
 	/**
 	 * The code of the element of `node`, one that this element holds, which takes the directives of the comments before
-	 * it: none for a comment, and for a node that a directive skips. `generate` generates it in the context of the
-	 * element, unless the last version of the template has the code from the same input.
+	 * it: none for a comment, and for a node that a directive skips. It is generated in the context of the element, unless
+	 * the last version of the template has the code from the same input.
 	 */
-	function generateElement(
-		node: TemplateNode,
-		treatTemplateAsFragment: boolean,
-		generate: (ctx: TemplateCodegenContext) => Iterable<TemplateCode>,
-	): TemplateCode {
+	function generateElement(node: TemplateNode, treatTemplateAsFragment: boolean): TemplateCode {
+		if (!codegen) {
+			throw new Error('An element is generated from a template, which this codegen has none of.');
+		}
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 			commentBuffer.push(node);
 			return [];
@@ -205,11 +222,14 @@ export function createTemplateCodegenContext(
 				scriptLang,
 				templateScope,
 				template,
-				rendering,
+				codegen,
 				input,
 			);
-			element = child.finish(node, generate(child));
-			rendering?.elements?.set(node, input, element);
+			const [code, askedNames] = codegen.asked.collect(() =>
+				child.finish(node, codegen.generate(child, node, treatTemplateAsFragment))
+			);
+			element = code;
+			rendering?.elements?.set(node, input, element, askedNames);
 		}
 		return addElement(node, element);
 	}
@@ -668,8 +688,6 @@ export function createTemplateCodegenContext(
 
 	// others ---------------------------------------------------------------------
 
-	// the `$` variable is the template's, which the code of the styles does not see
-	const dollarVars: ReadonlySet<string> = template ? templateScope.dollarVars : new Set();
 	let readsSelfMark = false;
 	const inheritedAttrTypes = new Set<string>();
 	const fallthroughTargets = new Map<
@@ -704,7 +722,6 @@ export function createTemplateCodegenContext(
 		generateHoistVariables,
 		/** The variable of the context of the nearest component. */
 		componentCtxVar: surroundings.componentCtxVar,
-		dollarVars,
 		readSelfMark: () => {
 			readsSelfMark = true;
 		},

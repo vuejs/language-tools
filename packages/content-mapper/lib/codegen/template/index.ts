@@ -11,7 +11,8 @@ import {
 import type { ElementSlots } from './element.js';
 import type { createTemplateReuse, TemplateCodegenScope } from './reuse.js';
 import type { SlotOutletSlots } from './slotOutlet.js';
-import { generateTemplateChild } from './templateChild.js';
+import { generateNode, generateTemplateChild } from './templateChild.js';
+import { AskedNames, trackOptions } from './tracked.js';
 
 export interface TemplateCodegenOptions {
 	typescript: TypeScript;
@@ -19,9 +20,9 @@ export interface TemplateCodegenOptions {
 	template: IRTemplate;
 	isVapor: boolean;
 	scriptLang: string;
-	setupRefs: Set<string>;
-	setupConsts: Set<string>;
-	setupBindings: Set<string>;
+	setupRefs: ReadonlySet<string>;
+	setupConsts: ReadonlySet<string>;
+	setupBindings: ReadonlySet<string>;
 	// The setup bindings that are imports: names of the top level in every shape of the generated code.
 	importBindings: ReadonlySet<string>;
 	/** The imports that may be the component of this file, by what they are called. */
@@ -33,14 +34,16 @@ export interface TemplateCodegenOptions {
 	/** The component of this file as another file imports it (`getImportedSelf`). */
 	importedSelf: ImportedSelf | undefined;
 	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
-	localDirectives: Set<string>;
+	localDirectives: ReadonlySet<string>;
 	// The keys of the `directives` option that template directives resolve to, by the name the template refers to them by.
-	optionDirectives: Map<string, string>;
+	optionDirectives: ReadonlyMap<string, string>;
 	/** The keys searched for each template directive that the `directives` option resolves only by its type. */
-	unlistedOptionDirectives: Map<string, string[]>;
+	unlistedOptionDirectives: ReadonlyMap<string, string[]>;
 	// Bindings narrowed at least once anywhere in the template/styles; every
 	// access of these is emitted with `.value`.
-	dotValueBindings: Set<string>;
+	dotValueBindings: ReadonlySet<string>;
+	/** The `$` names that the template reads from the variable of the code generation rather than the context. */
+	dollarVars: ReadonlySet<string>;
 	inheritAttrs: boolean;
 	/** Whether the component is generic: its template is in its setup function, with its type parameters. */
 	isGeneric: boolean;
@@ -49,31 +52,32 @@ export interface TemplateCodegenOptions {
 	/** The name that Vue gives the component by its file. */
 	fileComponentName: string;
 	templateScope: TemplateCodegenScope;
-	/** Renders the code of each element; without it, the code of the template is its pieces. */
-	render: CodeRenderer | undefined;
-	/** Keeps the rendered code of the elements for the next version of the template. */
-	reuse: ReturnType<typeof createTemplateReuse> | undefined;
 	slots: ElementSlots & SlotOutletSlots;
+}
+
+export interface TemplateRendering {
+	/** Renders the code of each element. */
+	render: CodeRenderer;
+	/** Keeps the rendered code of the elements for the next version of the template. */
+	reuse: ReturnType<typeof createTemplateReuse>;
 }
 
 export { generate as generateTemplate };
 
 /**
  * The code of the template, in the scope of the template, and the code that ends the scope: the code at the end of
- * the template goes between them.
+ * the template goes between them. Without `rendering`, the code is its pieces.
  */
-function generate(options: TemplateCodegenOptions) {
-	const elements = options.render && options.reuse?.start(options);
-	const ctx = createTemplateCodegenContext(
-		options.scriptLang,
-		options.templateScope,
-		options.template,
-		options.render && {
-			render: options.render,
-			sourceText: getMappableText(options.template),
-			elements,
-		},
-	);
+function generate(untracked: TemplateCodegenOptions, rendering: TemplateRendering | undefined) {
+	const asked = new AskedNames();
+	const elements = rendering?.reuse.start(untracked);
+	// the code of the elements has no other way to the options
+	const options = trackOptions(untracked, asked);
+	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, options.template, {
+		generate: (ctx, node, treatTemplateAsFragment) => generateNode(options, ctx, node, treatTemplateAsFragment),
+		asked,
+		rendering: rendering && { render: rendering.render, sourceText: getMappableText(options.template), elements },
+	});
 	const templateCodes = ctx.collectCodes(generateWorker(options, ctx));
 	const { ends, starts } = ctx.exitBlockScope();
 	const vars: TemplateDeclarations = ctx;

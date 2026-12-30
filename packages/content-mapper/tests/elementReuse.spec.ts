@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import * as path from 'node:path';
+import { mock, test } from 'node:test';
+import { createTemplateCodegenContext, flattenCodes } from '../lib/codegen/template/context.js';
+import type { TemplateCodegenOptions } from '../lib/codegen/template/index.js';
+import { createTemplateReuse } from '../lib/codegen/template/reuse.js';
+import { AskedNames, trackOptions } from '../lib/codegen/template/tracked.js';
+import { getTexts, type PlacedCode, type TsPiece } from '../lib/codegen/tsCode.js';
+import { createContentMapper } from '../lib/mapper/contentMapper.js';
+import { renderCode } from '../lib/result/renderedCode.js';
+import { createSource, repositoryRoot } from './utils.ts';
+
+// The code of an element of a template is used again in the next version of the file where all that it was made from is the
+// same. These are the ways in which it can be not the same; edits at random are a script outside of the repository.
+
+function openProject() {
+	const mapper = createContentMapper({ name: 'test' });
+	mapper.openProject({
+		projectHandle: 'project',
+		configFileName: path.join(repositoryRoot, 'test-workspace/tsc/tsconfig.json'),
+		compilerOptions: {},
+	});
+	return (content: string) => mapper.transform({ projectHandle: 'project', fileName: '/element.vue', content });
+}
+
+for (const names of [new Set(['a']), new Map([['a', 1]])]) {
+	test(`notes every way to read a ${names.constructor.name} of names`, () => {
+		const asked = new AskedNames();
+		const { list } = trackOptions({ list: names as ReadonlySet<string> }, asked);
+		const members = Reflect.ownKeys(Object.getPrototypeOf(list)).filter(key => key !== 'constructor');
+		assert.ok(members.includes('has') && members.includes('size') && members.includes(Symbol.iterator));
+		for (const member of members) {
+			const [, askedNames] = asked.collect(() => {
+				const value: unknown = list[member as keyof typeof list];
+				if (typeof value === 'function') {
+					value.call(list, member === 'forEach' ? () => {} : 'b');
+				}
+			});
+			assert.strictEqual(askedNames.length, 1, String(member));
+		}
+	});
+}
+
+test('makes the code of an element anew when a list that nothing here knows of has another answer', () => {
+	const source = createSource('/element.vue', '<template><p /></template>');
+	const template = source.ir.template!;
+	const templateScope = source.analysis.getTemplateScope();
+	const reuse = createTemplateReuse();
+	const generate = (unheardOf: ReadonlySet<string>) => {
+		const slots = { elementEnd: new Map(), instances: new Map() };
+		const untracked = { template, templateScope, slots, unheardOf } as unknown as TemplateCodegenOptions & {
+			unheardOf: ReadonlySet<string>;
+		};
+		const elements = reuse.start(untracked)!;
+		const asked = new AskedNames();
+		const options = trackOptions(untracked, asked);
+		let generated = 0;
+		const ctx = createTemplateCodegenContext('ts', templateScope, template, {
+			*generate() {
+				generated++;
+				yield options.unheardOf.has('a') ? 'there' : 'not there';
+			},
+			asked,
+			rendering: {
+				render: (codes, sourceText) => renderCode(codes, sourceText, true),
+				sourceText: template.content,
+				elements,
+			},
+		});
+		const codes = flattenCodes([ctx.generateElement(template.ast!, false)]) as (TsPiece | PlacedCode)[];
+		elements.end();
+		return [generated, codes.flatMap(code => [...getTexts(code)]).join('')];
+	};
+	assert.deepStrictEqual(generate(new Set()), [1, 'not there']);
+	assert.deepStrictEqual(generate(new Set(['b'])), [0, 'not there']);
+	assert.deepStrictEqual(generate(new Set(['b', 'a'])), [1, 'there']);
+	assert.deepStrictEqual(generate(new Set(['a'])), [0, 'there']);
+	assert.deepStrictEqual(generate(new Set()), [1, 'not there']);
+});
+
+/** Counts the elements whose code is made while `run` runs. */
+function countElements(run: () => void) {
+	const collect = mock.method(AskedNames.prototype, 'collect');
+	try {
+		run();
+		return collect.mock.callCount();
+	}
+	finally {
+		collect.mock.restore();
+	}
+}
+
+test('makes the code of no element anew for a name of the script that none asks for', () => {
+	const transform = openProject();
+	const contentOf = (script: string) =>
+		`<script setup lang="ts">\nimport Foo from './foo.vue';\nconst a = 1;\nlet b = a;\n${script}\n</script>
+<template>
+	<p v-if="a" :class="{ a }" v-foo="b" ref="r">{{ a }}{{ $attrs.b }}</p>
+	<Foo v-else v-model="b" @foo="b = a"><template #default="{ c }"><slot :c="c" name="d" />{{ b }}</template></Foo>
+	<component :is="b" v-for="e in b" :key="e" @foo="() => e">{{ e }}</component>
+</template>
+<style scoped>.a { color: v-bind(a) }</style>\n`;
+	assert.ok(countElements(() => transform(contentOf(''))) > 5);
+	// an option that has names of the script in another form than a list of names shows here: all elements ask for it
+	for (
+		const script of [
+			'const x = 1;',
+			'let x = ref();',
+			'function x() {}',
+			'import x from "x";',
+			'import X from "./x.vue";',
+			'const vX = {};',
+		]
+	) {
+		assert.strictEqual(countElements(() => transform(contentOf(script))), 0, script);
+	}
+});
+
+test('makes only the code of the elements anew that ask for the name of a new variable of the script', () => {
+	const transform = openProject();
+	const contentOf = (script: string) =>
+		`<script setup lang="ts">\n${script}\n</script>\n<template><p>{{ a }}</p><div><i>{{ b }}</i><b :c="b" /></div></template>\n`;
+	transform(contentOf(''));
+	// the template, the element and the interpolation in it
+	assert.strictEqual(countElements(() => transform(contentOf('let a = 1;'))), 3);
+	// all but the first element and the interpolation in it
+	assert.strictEqual(countElements(() => transform(contentOf('let a = 1;\nlet b = 1;'))), 5);
+});
+
+for (
+	const [name, before, after, template] of [
+		['the variable that it reads is there', '', 'const a = 1;', '<p>{{ a }}</p>'],
+		['the variable that it reads is there no longer', 'let a = 1;', '', '<p>{{ a }}</p>'],
+		['the variable that it reads is a ref', 'let a = 1;', 'const a = useTemplateRef("a");', '<p>{{ a }}</p>'],
+		['an import has the name of its component', '', 'import Foo from "./foo.vue";', '<p /><Foo />'],
+		['a variable has the name of its directive', '', 'const vFoo = {};', '<p v-foo />'],
+		['an import may be the component of the file', '', 'import Foo from "./element";', '<component :is="b" />'],
+		['the component has the name of its tag', '', 'defineOptions({ name: "Foo" });', '<p /><Foo />'],
+		['the slots are declared', '', 'defineSlots<{ a(): any }>();', '<p /><slot name="a" />'],
+		['another element narrows the variable', 'let a = b;', 'let a = c;', '<p v-if="a.b" /><i>{{ a }}</i>'],
+	] as const
+) {
+	test(`gives an element of a template the code of a fresh project once ${name}`, () => {
+		const contentOf = (script: string) =>
+			`<script setup lang="ts">\n${script}\n</script>\n<template><b>{{ d }}</b>${template}</template>\n`;
+		const kept = openProject();
+		kept(contentOf(before));
+		assert.deepStrictEqual(kept(contentOf(after)), openProject()(contentOf(after)));
+	});
+}

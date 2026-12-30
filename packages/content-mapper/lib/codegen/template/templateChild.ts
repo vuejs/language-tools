@@ -27,15 +27,11 @@ export function generateTemplateChild(
 	if (!isElement) {
 		return ctx.collectCodes(generateNode(options, ctx, node, treatTemplateAsFragment));
 	}
-	return ctx.generateElement(
-		node,
-		treatTemplateAsFragment,
-		ctx => generateNode(options, ctx, node, treatTemplateAsFragment),
-	);
+	return ctx.generateElement(node, treatTemplateAsFragment);
 }
 
 /** Not a generator itself, which each piece of code would go through at each level of the tree. */
-function generateNode(
+export function generateNode(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	node: TemplateNode,

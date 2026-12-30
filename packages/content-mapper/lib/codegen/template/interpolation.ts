@@ -190,10 +190,11 @@ export function* generateInterpolation(
 }
 
 interface IdentifierOptions {
-	setupRefs: Set<string>;
-	setupConsts: Set<string>;
-	setupBindings: Set<string>;
-	dotValueBindings: Set<string>;
+	setupRefs: ReadonlySet<string>;
+	setupConsts: ReadonlySet<string>;
+	setupBindings: ReadonlySet<string>;
+	dotValueBindings: ReadonlySet<string>;
+	dollarVars: ReadonlySet<string>;
 	vueCompilerOptions: VueCompilerOptions;
 	scriptLang: string;
 }
@@ -291,7 +292,7 @@ export function* generateIdentifier<Code extends TsCode>(
 			end,
 			{ features: 0 },
 		);
-		if (ctx.dollarVars.has(name)) {
+		if (options.dollarVars.has(name)) {
 			yield names.dollars;
 		}
 		else {

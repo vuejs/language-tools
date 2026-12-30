@@ -27,6 +27,8 @@ export interface StyleCodegenOptions {
 	setupConsts: Set<string>;
 	setupBindings: Set<string>;
 	dotValueBindings: Set<string>;
+	/** None: the `$` variable is the template's, which the code of the styles does not see. */
+	dollarVars: ReadonlySet<string>;
 	templateScope: TemplateScope;
 }
 
@@ -54,6 +56,7 @@ export function createStylePlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			setupConsts: analysis.getSetupConsts(),
 			setupBindings: analysis.getSetupBindings(),
 			dotValueBindings: analysis.getDotValueBindings(),
+			dollarVars: new Set(),
 			templateScope: analysis.getTemplateScope(),
 		});
 	});
@@ -111,7 +114,7 @@ export function createStylePlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 }
 
 function generateStyle(options: StyleCodegenOptions) {
-	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, undefined, undefined);
+	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope);
 	ctx.enterBlockScope(options.styles);
 	const blockCodes: TsCode[] = [
 		...generateStyleScopedClasses(options),

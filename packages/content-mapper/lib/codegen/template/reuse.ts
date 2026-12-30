@@ -22,6 +22,7 @@ import type {
 	TemplateSurroundings,
 } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
+import { getChangedNames, hasNoOther, isSameData, isSameItems } from './tracked.js';
 
 /** What the code of the template reads of the scope analysis. */
 export type TemplateCodegenScope = Pick<
@@ -34,18 +35,16 @@ export type TemplateCodegenScope = Pick<
 	| 'slotParameters'
 	| 'classBindings'
 	| 'singleRootNodes'
-	| 'dollarVars'
 >;
 
 /** What the code of the elements reads that is of a node of the template. */
 type NodeFacts =
-	& Omit<TemplateCodegenScope, 'dollarVars'>
+	& TemplateCodegenScope
 	& Pick<TemplateCodegenOptions['slots'], 'elementEnd' | 'instances'>;
 
-/** What the code of all elements reads: every option but those of the nodes. */
-type Environment =
-	& Omit<TemplateCodegenOptions, 'template' | 'templateScope' | 'slots' | 'render' | 'reuse'>
-	& Pick<TemplateCodegenScope, 'dollarVars'>
+/** The options that are not of the nodes: the code of an element asks them for some names each (`trackOptions`). */
+type NamesOptions =
+	& Omit<TemplateCodegenOptions, 'template' | 'templateScope' | 'slots'>
 	& { slots: Omit<TemplateCodegenOptions['slots'], 'elementEnd' | 'instances'> };
 
 /** The code of an element with the input that it was made from, both plain data that holds nothing of the source. */
@@ -54,6 +53,8 @@ interface ElementRecord {
 	/** The offset of the node when the code was made, from which all offsets of the code are. */
 	start: number;
 	code: RenderedElement;
+	/** The names that the code asks the options for, without the elements in it. */
+	askedNames: readonly string[];
 }
 
 /** The input of an element besides its nodes, without the offset of the element. */
@@ -81,7 +82,7 @@ interface RenderedElement {
 }
 
 interface Version {
-	environment: Environment;
+	options: NamesOptions;
 	template: IRTemplate;
 	ast: CompilerDOM.RootNode;
 	/** What the scope analysis and the codegen plugins have for each node, in the order of `factComparers`. */
@@ -92,7 +93,13 @@ interface Version {
 /** The code of the elements of a version of the template: of those of the last version whose input is the same. */
 export interface ElementCodes {
 	get(node: TemplateNode, input: TemplateElementInput): TemplateElementCode | undefined;
-	set(node: TemplateNode, input: TemplateElementInput, code: TemplateElementCode): void;
+	/** `askedNames`: what the code of `node` asks the options for, without the elements in it. */
+	set(
+		node: TemplateNode,
+		input: TemplateElementInput,
+		code: TemplateElementCode,
+		askedNames: readonly string[],
+	): void;
 	/** All elements of the version have their code. */
 	end(): void;
 }
@@ -100,9 +107,9 @@ export interface ElementCodes {
 /**
  * Keeps the code of the elements of the template of a file for its next version. The code of an element is a function of
  * its input: the nodes of the element, what the scope analysis and the codegen plugins have for them, what the code
- * around it decides (`TemplateElementInput`), and what is one for all elements (`Environment`). The next version takes
- * the code only where all of the input is the same, but for how far the element is from the start of the template: its
- * code has offsets from where it was made.
+ * around it decides (`TemplateElementInput`), and what it asks the options for, which is noted as it asks (`AskedNames`).
+ * The next version takes the code only where all of the input is the same, but for how far the element is from the start
+ * of the template: its code has offsets from where it was made.
  *
  * All is compared here. What an input has is compared as it is, fields that this does not know included, so that an offset
  * that is not listed as one here makes the code of an element that moves anew, never wrong. The lines and columns of the
@@ -114,7 +121,7 @@ export function createTemplateReuse() {
 
 	/** `undefined` for a template of a language or a format whose nodes are not at one place of the text each. */
 	function start(options: TemplateCodegenOptions): ElementCodes | undefined {
-		const { template, templateScope, slots, render: _render, reuse: _reuse, ...rest } = options;
+		const { template, templateScope, slots, ...rest } = options;
 		const { ast, html, blanks } = template;
 		if (!ast) {
 			// one that does not compile, as it is being typed: the next one goes on from the last one that did
@@ -124,16 +131,18 @@ export function createTemplateReuse() {
 			last = undefined;
 			return;
 		}
-		const { dollarVars, ...scopeFacts } = templateScope;
-		const { elementEnd, instances, ...environmentSlots } = slots;
+		const { elementEnd, instances, ...otherSlots } = slots;
 		let facts: ReturnType<typeof getFacts> | undefined;
 		/** The elements whose code is new: a file that is only opened needs no record of them. */
-		const generated = new Map<TemplateNode, { input: TemplateElementInput; code: TemplateElementCode }>();
+		const generated = new Map<
+			TemplateNode,
+			{ input: TemplateElementInput; code: TemplateElementCode; askedNames: readonly string[] }
+		>();
 		const version: Version = {
-			environment: { ...rest, dollarVars, slots: environmentSlots },
+			options: { ...rest, slots: otherSlots },
 			template,
 			ast,
-			getFacts: () => facts ??= getFacts({ ...scopeFacts, elementEnd, instances }),
+			getFacts: () => facts ??= getFacts({ ...templateScope, elementEnd, instances }),
 			getRecord(node) {
 				const element = generated.get(node);
 				if (element) {
@@ -141,14 +150,20 @@ export function createTemplateReuse() {
 					const code = toRendered(element.code);
 					if (code) {
 						const start = node.loc.start.offset;
-						records.set(node, { input: getComparedInput(element.input, start, getScopeNames), start, code });
+						records.set(node, {
+							input: getComparedInput(element.input, start, getScopeNames),
+							start,
+							code,
+							askedNames: element.askedNames.map(ownText),
+						});
 					}
 				}
 				return records.get(node);
 			},
 		};
-		const records = last && isSameEnvironment(last.environment, version.environment)
-			? matchRecords(last, version)
+		const changedNames = last && getChangedNames(last.options, version.options);
+		const records = last && changedNames
+			? matchRecords(last, version, changedNames)
 			: new Map<TemplateNode, ElementRecord>();
 
 		const scopeNames = new Map<TemplateBlockScopes[number], string>();
@@ -176,23 +191,15 @@ export function createTemplateReuse() {
 					return placeElement(record.code, template, start - record.start, getElement);
 				}
 			},
-			set(node, input, code) {
+			set(node, input, code, askedNames) {
 				records.delete(node);
-				generated.set(node, { input, code });
+				generated.set(node, { input, code, askedNames });
 			},
 			end() {
 				last = version;
 			},
 		};
 	}
-}
-
-/** `T` has no functions: one can be the same and have other answers. */
-function isSameEnvironment<T extends { [K in keyof T]: T[K] extends (...args: never) => unknown ? never : unknown }>(
-	a: T,
-	b: T,
-) {
-	return isSameData(a, b);
 }
 
 // input ------------------------------------------------------------------------
@@ -225,9 +232,10 @@ function getComparedInput(
  * The records of the nodes of `version` that are the same as one of the last version, with all that is in them. A node is
  * compared to one with the same text, wherever that is in the tree: an edit that opens or closes an element moves the
  * ones after it to another parent, and puts others before them. Each node is compared once, with the largest one around
- * it that has the text of one of the last version.
+ * it that has the text of one of the last version. An element that asks for one of `changedNames` has no record, and
+ * neither do the ones around it.
  */
-function matchRecords(last: Version, version: Version) {
+function matchRecords(last: Version, version: Version, changedNames: ReadonlySet<string>) {
 	const kept = new Map<TemplateNode, ElementRecord>();
 	const lastNodes = getNodesByText(last.ast);
 	const lastFacts = last.getFacts();
@@ -264,7 +272,10 @@ function matchRecords(last: Version, version: Version) {
 		let isSame = isSameFields(a, b, ownShift);
 		if (isSame && isSameFacts(a, b, ownShift)) {
 			const record = last.getRecord(a as TemplateNode);
-			if (record) {
+			if (record?.askedNames.some(name => changedNames.has(name))) {
+				isSame = false;
+			}
+			else if (record) {
 				kept.set(b as TemplateNode, record);
 			}
 		}
@@ -467,55 +478,11 @@ function isPiece(code: TsCode): code is Exclude<TsPiece, string> {
 	return typeof code === 'object' && !isSlice(code) && !(code instanceof PlacedCode);
 }
 
-function isSameItems<T>(a: readonly T[], b: readonly T[], isSame: (a: T, b: T) => boolean) {
-	return a.length === b.length && a.every((item, i) => isSame(item, b[i]!));
-}
-
 /** Whether the fields of `a` and `b` are the same data, those of `comparers` by these. */
 function isSameExcept<T extends object>(a: T, b: T, comparers: FieldComparers<T>, move: Move) {
 	for (const key in a) {
 		const isSame = comparers[key];
 		if (isSame ? !isSame(a[key], b[key], move) : !isSameData(a[key], b[key])) {
-			return false;
-		}
-	}
-	return hasNoOther(b, a);
-}
-
-/** Whether `a` has no field that `b` does not have. */
-function hasNoOther(a: object, b: object) {
-	for (const key in a) {
-		if (!(key in b)) {
-			return false;
-		}
-	}
-	return true;
-}
-
-/** Whether two values are the same plain data, in the same order; anything else is only the same as itself. */
-function isSameData(a: unknown, b: unknown): boolean {
-	if (a === b) {
-		return true;
-	}
-	if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) {
-		return false;
-	}
-	const prototype = Object.getPrototypeOf(a);
-	if (prototype !== Object.getPrototypeOf(b)) {
-		return false;
-	}
-	if (Array.isArray(a)) {
-		return isSameItems(a, b as unknown[], isSameData);
-	}
-	if (prototype === Set.prototype || prototype === Map.prototype) {
-		return (a as Set<unknown>).size === (b as Set<unknown>).size
-			&& isSameData([...a as Set<unknown>], [...b as Set<unknown>]);
-	}
-	if (prototype !== Object.prototype) {
-		return false;
-	}
-	for (const key in a) {
-		if (!isSameData(a[key as never], b[key as never])) {
 			return false;
 		}
 	}
