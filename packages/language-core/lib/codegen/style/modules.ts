@@ -4,6 +4,7 @@ import { names } from '../names';
 import type { TemplateCodegenContext } from '../template/context';
 import { endOfLine, generateTypeAlias, identifierRE, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
+import { generateStringLiteral } from '../utils/stringLiteral';
 import type { StyleCodegenOptions } from '.';
 import { generateClassProperty, generateStyleImports } from './common';
 
@@ -48,9 +49,7 @@ export function* generateStyleModules(
 						offset + text.length,
 						codeFeatures.navigationAndVerification,
 					);
-					yield `'`;
-					yield [text, 'main', offset, boundary.features];
-					yield `'`;
+					yield* generateStringLiteral([[text, 'main', offset, boundary.features]]);
 					yield boundary.end();
 				}
 			}

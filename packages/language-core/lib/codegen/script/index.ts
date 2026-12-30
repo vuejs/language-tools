@@ -7,6 +7,7 @@ import { names } from '../names';
 import { asType, endOfLine, generateSfcBlockSection, generateSfcBlockSectionEnd, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { ignoreEachLine } from '../utils/ignore';
+import { generateStringLiteral } from '../utils/stringLiteral';
 import { getGeneric, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
@@ -79,10 +80,10 @@ function* generateWorker(
 				...src !== script.src.text ? codeFeatures.navigationWithoutRename : {},
 			},
 		);
-		yield `'`;
-		yield [src.slice(0, script.src.text.length), 'main', script.src.offset, boundary.features];
-		yield src.slice(script.src.text.length);
-		yield `'`;
+		yield* generateStringLiteral([
+			[src.slice(0, script.src.text.length), 'main', script.src.offset, boundary.features],
+			src.slice(script.src.text.length),
+		]);
 		yield boundary.end();
 		yield endOfLine;
 		yield `export default ${names.src}${endOfLine}`;

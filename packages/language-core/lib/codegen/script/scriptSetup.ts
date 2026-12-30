@@ -18,6 +18,7 @@ import {
 } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
+import { toStringLiteral } from '../utils/stringLiteral';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
 import { generateComponent, getPublicPropTypes, hasSlotsType, isVaporComponent } from './component';
 import type { ScriptCodegenContext } from './context';
@@ -622,9 +623,8 @@ function* generateModels(
 	const emitCodes: Generator<Code>[] = [];
 
 	for (const defineModel of scriptSetupRanges.defineModel) {
-		const propName = defineModel.name
-			? camelize(getRangeText(scriptSetup, defineModel.name).slice(1, -1))
-			: 'modelValue';
+		const propName = defineModel.name ? camelize(defineModel.name.text) : 'modelValue';
+		const propKey = toStringLiteral(propName);
 
 		let modelType: string;
 		if (defineModel.type) {
@@ -638,12 +638,12 @@ function* generateModels(
 		else if (defineModel.runtimeType) {
 			// Infer from a prop with the `type` option: no `get` that returns another type
 			const typeOption = getRangeText(scriptSetup, defineModel.runtimeType);
-			typedCodes.push(`'${propName}': { ${typeOption}, required: true },${newLine}`);
-			modelType = `typeof ${names.typedModels}['${propName}']`;
+			typedCodes.push(`${propKey}: { ${typeOption}, required: true },${newLine}`);
+			modelType = `typeof ${names.typedModels}[${propKey}]`;
 		}
 		else if (defineModel.defaultValue && propName) {
 			// Infer from defineModel({ default: T })
-			modelType = `typeof ${names.defaultModels}['${propName}']`;
+			modelType = `typeof ${names.defaultModels}[${propKey}]`;
 		}
 		else {
 			modelType = `any`;
@@ -653,7 +653,7 @@ function* generateModels(
 			const defaultText = getRangeText(scriptSetup, defineModel.defaultValue);
 			const { defineProps } = scriptSetupRanges;
 			defaultCodes.push(
-				`'${propName}': ${
+				`${propKey}: ${
 					defineProps
 						? `${names.asDefaultFactory}(${defaultText}, () => ${
 							defineProps.name && identifierRE.test(defineProps.name) ? defineProps.name : names.props
@@ -664,7 +664,7 @@ function* generateModels(
 		}
 		else if (defineModel.defaultMethod) {
 			// WithDefaults only needs the key. Copying the method would lose contextual typing for its parameters.
-			defaultCodes.push(`'${propName}': {},${newLine}`);
+			defaultCodes.push(`${propKey}: {},${newLine}`);
 		}
 
 		propCodes.push(generateModelProp(options, scriptSetup, defineModel, propName, modelType));
@@ -724,12 +724,12 @@ function* generateModelProp(
 	}
 
 	if (defineModel.name) {
-		yield* generateCamelized(
-			getRangeText(scriptSetup, defineModel.name),
-			scriptSetup.name,
-			defineModel.name.start,
-			codeFeatures.navigation,
-		);
+		const literal = getRangeText(scriptSetup, defineModel.name);
+		// a template literal is a key of a type only in brackets
+		const isTemplate = literal.startsWith('`');
+		yield isTemplate ? `[` : ``;
+		yield* generateCamelized(literal, scriptSetup.name, defineModel.name.start, codeFeatures.navigation);
+		yield isTemplate ? `]` : ``;
 	}
 	else {
 		yield propName;
@@ -743,7 +743,7 @@ function* generateModelProp(
 		const modifierName = `${propName === 'modelValue' ? 'model' : propName}Modifiers`;
 		const modifierType = getRangeText(scriptSetup, defineModel.modifierType);
 		// `emit` applies `trim` and `number`, which the component does not have to declare
-		yield `'${modifierName}'?: Partial<Record<(${modifierType}) | 'trim' | 'number', true>>${endOfLine}`;
+		yield `${toStringLiteral(modifierName)}?: Partial<Record<(${modifierType}) | 'trim' | 'number', true>>${endOfLine}`;
 	}
 }
 
@@ -752,7 +752,7 @@ function* generateModelEmit(
 	propName: string,
 	emitType: string,
 ): Generator<Code> {
-	yield `'update:${propName}': [value: `;
+	yield `${toStringLiteral(`update:${propName}`)}: [value: `;
 	if (!defineModel.required && !defineModel.defaultValue && !defineModel.defaultMethod) {
 		yield `(${emitType}) | undefined`;
 	}

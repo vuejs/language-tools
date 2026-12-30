@@ -16,7 +16,8 @@ export interface CallExpressionRange {
 export interface DefineModel {
 	arg?: TextRange;
 	localName?: TextRange;
-	name?: TextRange;
+	/** The string literal of the name, and its value. */
+	name?: TextRange & { text: string };
 	type?: TextRange;
 	modifierType?: TextRange;
 	/** The type argument of what the component writes, where its update event gives the parent just that. */
@@ -253,9 +254,9 @@ export function parseScriptSetupRanges(
 					}
 				}
 
-				let name: TextRange | undefined;
+				let name: DefineModel['name'];
 				if (propName && ts.isStringLiteralLike(propName)) {
-					name = _getStartEnd(propName);
+					name = { ..._getStartEnd(propName), text: propName.text };
 				}
 
 				defineModel.push({

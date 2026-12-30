@@ -2,6 +2,7 @@ import type { Code, IRStyle } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
+import { generateStringLiteral } from '../utils/stringLiteral';
 
 export function* generateClassProperty(
 	source: string,
@@ -33,20 +34,13 @@ export function* generateStyleImports(style: IRStyle): Generator<Code> {
 			style.src.offset + style.src.text.length,
 			codeFeatures.navigationAndVerification,
 		);
-		yield `'`;
-		yield [style.src.text, 'main', style.src.offset, boundary.features];
-		yield `'`;
+		yield* generateStringLiteral([[style.src.text, 'main', style.src.offset, boundary.features]]);
 		yield boundary.end();
 		yield `).default`;
 	}
 	for (const { text, offset } of style.imports) {
-		yield `${newLine} & typeof import('`;
-		yield [
-			text,
-			style.name,
-			offset,
-			codeFeatures.navigationAndVerification,
-		];
-		yield `').default`;
+		yield `${newLine} & typeof import(`;
+		yield* generateStringLiteral([[text, style.name, offset, codeFeatures.navigationAndVerification]]);
+		yield `).default`;
 	}
 }
