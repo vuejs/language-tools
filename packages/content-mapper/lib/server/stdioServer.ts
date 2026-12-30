@@ -10,7 +10,10 @@ import type {
 } from '../protocol.js';
 import { getUnusedExpectErrorMessage } from '../result/unusedExpectErrorMessages.js';
 import { readMessages, writeMessage } from './messages.js';
-import { createTransformPool } from './transformPool.js';
+import { createTransformPool, isWorker } from './transformPool.js';
+
+/** What the answer to `initialize` takes of a mapper. */
+type MapperInfo = Pick<ContentMapper, 'name' | 'diagnosticSource'>;
 
 interface RequestMessage {
 	jsonrpc: '2.0';
@@ -20,7 +23,20 @@ interface RequestMessage {
 }
 
 /** Runs a content mapper process: reads protocol messages from stdin and writes results to stdout. */
-export function runMapperServer(mapper: ContentMapper) {
+export function runMapperServer(mapper: ContentMapper): void {
+	serve(mapper, mapper);
+}
+
+/**
+ * As `runMapperServer`, for a mapper that takes long to load: TypeScript gives up on a process that does not answer
+ * `initialize` within some seconds, so that is answered first, and `load` is called for the message after it.
+ */
+export function runLazyMapperServer(info: MapperInfo, load: () => Promise<ContentMapper>): void {
+	serve(info, load);
+}
+
+function serve(info: MapperInfo, source: ContentMapper | (() => Promise<ContentMapper>)) {
+	let mapper = typeof source === 'function' ? undefined : source;
 	const pool = createTransformPool(body => writeMessage(process.stdout, body));
 	let unusedExpectErrorMessage = getUnusedExpectErrorMessage();
 
@@ -32,6 +48,16 @@ export function runMapperServer(mapper: ContentMapper) {
 
 	readMessages(process.stdin, body => {
 		const message = JSON.parse(body.toString('utf8')) as RequestMessage;
+		if (typeof source === 'function' && !mapper && (isWorker || message.method !== 'initialize')) {
+			return source().then(loaded => {
+				mapper = loaded;
+				receive(body, message);
+			});
+		}
+		receive(body, message);
+	}, fail);
+
+	function receive(body: Buffer, message: RequestMessage) {
 		switch (message.method) {
 			case 'initialize':
 				pool.initialize(body);
@@ -51,18 +77,18 @@ export function runMapperServer(mapper: ContentMapper) {
 				return;
 		}
 		handleMessage(message);
-	}, fail);
+	}
 
 	function handleMessage(message: RequestMessage) {
 		try {
 			const result = message.method === 'initialize'
 				? initialize(message.params as InitializeParams)
 				: message.method === 'openProject'
-				? mapper.openProject(message.params as OpenProjectParams)
+				? mapper!.openProject(message.params as OpenProjectParams)
 				: message.method === 'closeProject'
-				? mapper.closeProject((message.params as CloseProjectParams).projectHandle)
+				? mapper!.closeProject((message.params as CloseProjectParams).projectHandle)
 				: message.method === 'transform'
-				? localizeDiagnosticDirectives(mapper.transform(message.params as TransformParams))
+				? localizeDiagnosticDirectives(mapper!.transform(message.params as TransformParams))
 				: undefined;
 			if (result === undefined && message.method !== 'closeProject') {
 				write({
@@ -90,7 +116,7 @@ export function runMapperServer(mapper: ContentMapper) {
 		unusedExpectErrorMessage = getUnusedExpectErrorMessage(params.locale);
 		return {
 			positionEncoding: selectPositionEncoding(params.positionEncodings),
-			diagnosticSource: mapper.diagnosticSource,
+			diagnosticSource: info.diagnosticSource,
 		};
 	}
 
@@ -98,7 +124,7 @@ export function runMapperServer(mapper: ContentMapper) {
 		if (encodings.includes('utf-16')) {
 			return 'utf-16';
 		}
-		throw new Error(`${mapper.name} requires UTF-16 position encoding`);
+		throw new Error(`${info.name} requires UTF-16 position encoding`);
 	}
 
 	function localizeDiagnosticDirectives(result: TransformResult) {
