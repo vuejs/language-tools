@@ -313,6 +313,13 @@ interface AutoImportExports {
 	changedFiles: Set<string>;
 }
 
+interface OpenProject {
+	snapshot: Promise<Snapshot>;
+	project: Promise<Project | undefined>;
+	/** How many still ask it. */
+	questions: number;
+}
+
 /**
  * Asks the editor's TypeScript language server which project owns a file, over an API pipe the client opened.
  * `packageJsonPath` is the manifest of the TS 7 installation that server runs, so the client matches it.
@@ -339,6 +346,8 @@ export async function connectTypeScriptProjectResolver(
 	/** The snapshot of the last request, which no request uses any more. */
 	let lastSnapshot: Snapshot | undefined;
 	let lastSnapshotTimer: ReturnType<typeof setTimeout> | undefined;
+	/** By file name, those opened in this turn of the event loop. */
+	const openProjects = new Map<string, OpenProject>();
 
 	function takeLastSnapshot() {
 		const snapshot = lastSnapshot;
@@ -377,25 +386,45 @@ export async function connectTypeScriptProjectResolver(
 		}
 	}
 
+	/**
+	 * The project of `fileName` for the questions that are asked side by side, in one turn of the event loop. With a
+	 * snapshot for each, only the first would have the last one as its base, and TypeScript would send the generated file
+	 * again for each of the others.
+	 */
+	function openProject(fileName: string) {
+		let opened = openProjects.get(fileName);
+		if (!opened) {
+			const snapshot = openSnapshot(fileName);
+			const project = snapshot.then(snapshot => snapshot.getDefaultProjectForFile(fileName));
+			openProjects.set(fileName, opened = { snapshot, project, questions: 0 });
+			setImmediate(() => openProjects.delete(fileName));
+		}
+		opened.questions++;
+		return opened;
+	}
+
+	async function closeProject(opened: OpenProject) {
+		if (!--opened.questions) {
+			await keepSnapshot(await opened.snapshot);
+		}
+	}
+
 	/** What `fn` gives to `keepOpen` still asks the project after the result of `fn`. */
 	async function withProject<T>(
 		fileName: string,
 		fn: (project: Project, keepOpen: (asking: Promise<unknown>) => void) => Promise<T | undefined>,
 	) {
-		const snapshot = await openSnapshot(fileName);
-		let asking: Promise<unknown> | undefined;
+		const opened = openProject(fileName);
 		try {
-			const project = await snapshot.getDefaultProjectForFile(fileName);
-			return project && await fn(project, promise => asking = promise);
+			const project = await opened.project;
+			return project && await fn(project, asking => {
+				opened.questions++;
+				const close = () => closeProject(opened);
+				asking.then(close, close).catch(() => {});
+			});
 		}
 		finally {
-			if (asking) {
-				const release = () => keepSnapshot(snapshot);
-				asking.then(release, release).catch(() => {});
-			}
-			else {
-				await keepSnapshot(snapshot);
-			}
+			await closeProject(opened);
 		}
 	}
 

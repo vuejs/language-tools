@@ -808,6 +808,72 @@ test('a .vue file no content mapper covers has no directive names', async () => 
 	assert.strictEqual(await resolver.getComponentDirectives(...vueFile('fixture.vue')), undefined);
 });
 
+test('the questions about a file that are asked side by side share a snapshot of TypeScript', async () => {
+	const { API } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const file = vueFile('tsconfigProject/empty.vue');
+	const ask = () =>
+		Promise.all([
+			resolver.getElementNames(...file),
+			resolver.getComponentNames(...file),
+			resolver.getComponentDirectives(...file),
+		]);
+	const answers = [
+		await resolver.getElementNames(...file),
+		await resolver.getComponentNames(...file),
+		await resolver.getComponentDirectives(...file),
+	];
+	// only the first of several snapshots has the last one as its base: TypeScript sends the generated file again for each of the others
+	const snapshots = mock.method(API.prototype, 'getCurrentLanguageServerSnapshot');
+	try {
+		assert.deepStrictEqual(await ask(), answers);
+		assert.strictEqual(snapshots.mock.callCount(), 1);
+		// a later question is about what the file is then
+		assert.deepStrictEqual(await ask(), answers);
+		assert.strictEqual(snapshots.mock.callCount(), 2);
+	}
+	finally {
+		snapshots.mock.restore();
+	}
+});
+
+test('the types of the props of a component and of the attributes of an element are asked side by side', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const { getTypeOfSymbol } = Checker.prototype;
+	let asking = 0, most = 0;
+	const types = mock.method(Checker.prototype, 'getTypeOfSymbol', async function(this: unknown, ...args: unknown[]) {
+		most = Math.max(most, ++asking);
+		return await getTypeOfSymbol.apply(this, args).finally(() => asking--);
+	});
+	try {
+		const text =
+			`<script setup lang="ts">\nimport Foo from './Foo.vue';\n</script>\n<template><Foo /><input></template>\n`;
+		await write({
+			'tsconfig.json': JSON.stringify({
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'Foo.vue': '<script setup lang="ts">\ndefineProps<{ a: string; b: number; c?: boolean }>();\n</script>\n',
+			'App.vue': text,
+		});
+		const file = toFileName('App.vue');
+		const props = await resolver.getComponentProps(file, text, text.indexOf('<Foo') + 1);
+		assert.deepStrictEqual(
+			props?.filter(({ name }) => /^[abc]$/.test(name)).map(({ name, boolean = false }) => [name, boolean]),
+			[['a', false], ['b', false], ['c', true]],
+		);
+		assert.ok(most >= 3, `${most} at once`);
+		most = 0;
+		const attrs = await resolver.getElementAttrs(file, createCode(file, text), text.indexOf('<input') + 1, 'input');
+		assert.ok(attrs?.find(({ name }) => name === 'disabled')?.boolean);
+		assert.ok(most >= 3, `${most} at once`);
+	}
+	finally {
+		types.mock.restore();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 /** A workspace Vue file name and its virtual code, as the language server passes them. */
 function vueFile(file: string): [string, VueVirtualCode] {
 	const name = fileName(file);

@@ -1365,21 +1365,19 @@ export async function getComponentProps(
 			...await checker.getPropertiesOfType(level.props),
 			...hasIndex ? await getPropsBeforeOmit(checker, level.props) : [],
 		];
-		for (const prop of symbols) {
-			if (names.has(prop.name)) {
-				continue;
-			}
-			names.add(prop.name);
-			const [description, propType] = await Promise.all([
-				getSymbolDescription(checker, prop),
-				checker.getTypeOfSymbol(prop),
-			]);
+		const added = symbols.filter(({ name }) => !names.has(name) && names.add(name));
+		// side by side: a component with the attributes of its root has hundreds
+		const read = await Promise.all(
+			added.map(prop => Promise.all([getSymbolDescription(checker, prop), isBooleanProp(ts, checker, prop)])),
+		);
+		for (const [i, prop] of added.entries()) {
+			const [description, isBoolean] = read[i]!;
 			const info: ComponentPropInfo = { name: prop.name, description };
 			// what a component passes on is never required of its user: the component may set it itself
 			if (level.passedOn || prop.flags & ts.SymbolFlags.Optional) {
 				info.optional = true;
 			}
-			if (!booleanExceptionProps.has(prop.name) && await hasBooleanType(ts, propType)) {
+			if (isBoolean) {
 				info.boolean = true;
 			}
 			// the listeners of the component itself, without those of its VNode, which Vue declares
@@ -1529,18 +1527,20 @@ export async function getElementAttrs(
 	if (!type) {
 		return;
 	}
-	const attrs: ComponentPropInfo[] = [];
-	for (const prop of await type.getProperties()) {
+	return await Promise.all((await type.getProperties()).map(async prop => {
 		const info: ComponentPropInfo = { name: prop.name };
-		if (!booleanExceptionProps.has(prop.name) && await hasBooleanType(ts, await checker.getTypeOfSymbol(prop))) {
+		if (await isBooleanProp(ts, checker, prop)) {
 			info.boolean = true;
 		}
-		attrs.push(info);
-	}
-	return attrs;
+		return info;
+	}));
 }
 
 const booleanExceptionProps = new Set(['class', 'style']);
+
+async function isBooleanProp(ts: TypeScript, checker: Checker, prop: Symbol) {
+	return !booleanExceptionProps.has(prop.name) && await hasBooleanType(ts, await checker.getTypeOfSymbol(prop));
+}
 
 async function hasBooleanType(ts: TypeScript, type: Type): Promise<boolean> {
 	if (type.flags & ts.TypeFlags.BooleanLike) {
