@@ -929,6 +929,9 @@
 			"path": "./pug/tsconfig.json"
 		},
 		{
+			"path": "./quotedOptions/tsconfig.json"
+		},
+		{
 			"path": "./reference-type-in-template/tsconfig.json"
 		},
 		{

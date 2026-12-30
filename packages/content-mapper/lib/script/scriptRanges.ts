@@ -152,7 +152,7 @@ export function parseOptionsFromExtression(
 				readsBeyondTemplate ||= !isFunctionLike(ts, setup) || setup.parameters.length > 1
 					|| setup.parameters.some(param => !!param.dotDotDotToken);
 			}
-			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
+			if (ts.isPropertyAssignment(node)) {
 				if (name === 'components') {
 					componentsOptionNode = node.initializer;
 				}

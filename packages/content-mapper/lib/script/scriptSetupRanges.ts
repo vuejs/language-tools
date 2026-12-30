@@ -379,8 +379,8 @@ export function parseScriptSetupRanges(
 				defineOptions = {};
 				const obj = node.arguments[0];
 				for (const prop of obj.properties) {
-					if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name)) {
-						const name = prop.name.text;
+					if (ts.isPropertyAssignment(prop)) {
+						const name = getPropertyKey(ts, prop.name);
 						if (name === 'inheritAttrs') {
 							defineOptions.inheritAttrs = _getNodeText(prop.initializer);
 						}

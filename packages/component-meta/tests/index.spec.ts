@@ -1114,6 +1114,7 @@ describe('vue-component-meta', async () => {
 		// other components of the file have their own name
 		assert.strictEqual(await name('component-define-options-and-script', 'Named'), 'Named');
 		assert.strictEqual(await name('component-define-options-and-script', 'Unnamed'), undefined);
+		assert.strictEqual(await name('component-define-options-and-script', 'Quoted'), 'Quoted');
 	});
 
 	test('component-no-name (vue)', async () => {

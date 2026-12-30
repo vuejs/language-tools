@@ -2,7 +2,7 @@ import type { Expression, Node, ObjectLiteralExpression, SourceFile } from 'type
 	'resolution-mode': 'import',
 };
 import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
-import { findOptionsDeclarations, findVariable, isNamed } from './scriptSetup.js';
+import { findOptionsDeclarations, findVariable, getPropertyKey, isNamed } from './scriptSetup.js';
 import type { TypeScript } from './types.js';
 
 /** The expression that declares the component of type `componentType` that `node` declares or refers to. */
@@ -137,11 +137,11 @@ export function getComponentOption(
 	key: string,
 ): Expression | undefined {
 	for (const option of options.flatMap(({ properties }) => properties)) {
-		if (
-			(ts.isPropertyAssignment(option) || ts.isShorthandPropertyAssignment(option))
-			&& ts.isIdentifier(option.name) && option.name.text === key
-		) {
-			return ts.isPropertyAssignment(option) ? option.initializer : option.name;
+		if (ts.isPropertyAssignment(option) && getPropertyKey(ts, option.name) === key) {
+			return option.initializer;
+		}
+		if (ts.isShorthandPropertyAssignment(option) && ts.isIdentifier(option.name) && option.name.text === key) {
+			return option.name;
 		}
 	}
 }
