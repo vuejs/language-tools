@@ -48,6 +48,9 @@ export class AskedNames {
 	}
 }
 
+/** Makes each value of `T`. */
+export type AskedSource<T> = { readonly [K in keyof T]-?: () => T[K] };
+
 /**
  * Values that are made when they are asked for. The answers are noted, and what does not ask here has no other way to them.
  * A value that is made from other ones of this kind asks for them only then, so that what these are asked for is noted all
@@ -57,7 +60,7 @@ export class AskedValues<T extends object> {
 	/** The values that were asked for. */
 	readonly answers: Partial<T> = {};
 
-	constructor(private source: { readonly [K in keyof T]-?: () => T[K] }) {}
+	constructor(private source: AskedSource<T>) {}
 
 	get<K extends keyof T>(key: K): T[K] {
 		const answer = this.answers[key];

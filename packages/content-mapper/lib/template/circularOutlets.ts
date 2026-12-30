@@ -17,9 +17,10 @@ import type { TemplateScope } from './templateScope.js';
  */
 export function getCircularOutlets(
 	root: CompilerDOM.RootNode,
-	{ slots, dynamicSlots, slotParameters, variableAccesses }: TemplateScope,
+	scope: TemplateScope,
 	isSelf: (tag: string) => boolean,
 ): Set<CompilerDOM.ElementNode> {
+	const { slots, dynamicSlots, slotParameters } = scope;
 	/** A name of a slot; `undefined` is any, of a dynamic name. */
 	type SlotName = string | undefined;
 	/** The slots of the component that the variables of a `v-for` or a slot have their types from, by its declaration. */
@@ -91,7 +92,7 @@ export function getCircularOutlets(
 
 	function getSources(ranges: CompilerDOM.SourceLocation[]) {
 		const all = new Set<SlotName>();
-		for (const { offset, declaration } of variableAccesses) {
+		for (const { offset, declaration } of scope.variableAccesses) {
 			if (
 				declaration !== undefined
 				&& ranges.some(({ start, end }) => offset >= start.offset && offset < end.offset)

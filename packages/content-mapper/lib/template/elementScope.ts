@@ -26,7 +26,7 @@ import type {
 	TemplateSlotRead,
 	VariableAccess,
 } from './templateScope.js';
-import { type AskedNames, type AskedValues, trackNames } from './tracked.js';
+import { type AskedNames, type AskedSource, type AskedValues, trackNames } from './tracked.js';
 
 /** A text that is parsed with the others of the template before it is read. */
 export interface ListedText {
@@ -127,6 +127,8 @@ export interface ElementScopeInput {
 	readVariables: readonly string[];
 }
 
+export type ElementScopeSource = AskedSource<ElementScopeInput>;
+
 /**
  * The analysis of an element: what the block scope around it has in it, what it gives to the template, in the order of the
  * traversal, and what it was made from besides its nodes. It is plain data that holds nothing of the source.
@@ -166,8 +168,10 @@ interface MemberOwner {
 	readonly start: number;
 	/** The offsets that have a member. */
 	readonly offsets: Set<number>;
-	/** The names that the members read, with those of the elements in it that it or a block scope around it declares. */
+	/** The names that the members read. */
 	readonly readNames: Set<string>;
+	/** Those that it or a block scope around it declares, with those of the elements in it, in the order of the reads. */
+	readVariables: readonly string[];
 }
 
 const noNames: ScopeNames = { declared: new Set(), locals: [] };
@@ -181,6 +185,7 @@ class BlockScope extends Scope implements MemberOwner {
 	};
 	readonly offsets = new Set<number>();
 	readonly readNames = new Set<string>();
+	readVariables: readonly string[] = none;
 	/** The names that the code of the block scope always reads. */
 	readonly alwaysRead: string[] = [];
 	/** The names that this and the block scopes around it declare, which are all known when an element in it is read. */
@@ -235,18 +240,27 @@ export class ElementScopeReader {
 		offsets = new Set<number>(),
 	) {
 		this.scopes = [trackNames(namesAround, reading.asked)];
-		this.outer = { part: { expressions: new Map(), members: [] }, start, offsets, readNames: new Set() };
+		this.outer = {
+			part: { expressions: new Map(), members: [] },
+			start,
+			offsets,
+			readNames: new Set(),
+			readVariables: none,
+		};
 	}
 
-	read(reads: readonly ScopeRead[]): Omit<ElementScope, 'askedNames'> {
-		this.readAll(reads);
-		const readVariables = [...this.outer.readNames].filter(name => this.scopes[0]!.has(name));
+	/** `askedNames`: those that the element was asked the options for before. */
+	read(reads: readonly ScopeRead[], askedNames: readonly string[]): ElementScope {
+		const [, names] = this.reading.asked.collect(() => this.readAll(reads), askedNames);
+		const { part: { expressions, members }, readVariables } = this.outer;
 		return {
-			...this.outer.part,
-			given: this.given,
-			readVariables: readVariables.length ? readVariables.map(ownText) : none,
+			expressions,
+			members: trim(members),
+			given: trim(this.given),
+			readVariables,
 			answers: this.input.answers,
 			namesAround: this.namesAround,
+			askedNames: names.map(ownText),
 		};
 	}
 
@@ -320,16 +334,15 @@ export class ElementScopeReader {
 		);
 		const { given } = this;
 		this.given = [];
-		given.push({ kind: 'blockScope', scope: scope.part, declaration: scope.declaration, given: this.given });
 		this.scopes.push(scope);
 		this.readAll(reads);
-		const readVariables = this.getReadVariables();
-		const ownNames = [...scope.readNames].filter(name => readVariables.includes(name));
 		scope.part.names = {
 			declared: new Set([...scope].map(ownText)),
-			locals: [...new Set([...scope.alwaysRead, ...ownNames, ...readVariables])].map(ownText),
+			locals: withNames(withNames(scope.alwaysRead, scope.readVariables), this.getReadVariables()),
 		};
+		scope.part.members = trim(scope.part.members);
 		scope.end();
+		given.push({ kind: 'blockScope', scope: scope.part, declaration: scope.declaration, given: trim(this.given) });
 		this.given = given;
 	}
 
@@ -338,39 +351,25 @@ export class ElementScopeReader {
 	 * block scope hides those of its names around it: what reads one of these reads another variable.
 	 */
 	getReadVariables(): readonly string[] {
-		const around = this.input.get('readVariables');
-		const blockScopes = this.getBlockScopes();
-		if (!blockScopes.length && !this.outer.readNames.size) {
-			return around;
+		let read = withNames(this.input.get('readVariables'), this.outer.readVariables);
+		for (const scope of this.getBlockScopes()) {
+			read = withNames(read.filter(name => !scope.has(name)), scope.readVariables);
 		}
-		const read = new Set(around);
-		const scopes = [this.scopes[0]!];
-		const add = (names: ReadonlySet<string>) => {
-			for (const name of names) {
-				if (scopes.some(scope => scope.has(name))) {
-					read.add(name);
-				}
-			}
-		};
-		add(this.outer.readNames);
-		for (const scope of blockScopes) {
-			scopes.push(scope);
-			for (const name of scope) {
-				read.delete(name);
-			}
-			add(scope.readNames);
-		}
-		return [...read];
+		return read;
 	}
 
 	/** The names that the block scopes around the code declare. */
 	getNamesAround(): ReadonlySet<string> {
 		const scope = this.getBlockScope();
-		return scope
-			? scope.names ??= new Set(
-				[...this.namesAround, ...this.getBlockScopes().flatMap(scope => [...scope])].map(ownText),
-			)
-			: this.namesAround;
+		if (!scope) {
+			return this.namesAround;
+		}
+		if (!scope.names) {
+			const names = [...this.namesAround, ...this.getBlockScopes().flatMap(scope => [...scope])];
+			// the elements of many versions, most of which have none around them, are kept side by side
+			scope.names = names.length ? new Set(names.map(ownText)) : noNames.declared;
+		}
+		return scope.names;
 	}
 
 	/** The offsets that have a member in the block scope around the code. */
@@ -381,9 +380,7 @@ export class ElementScopeReader {
 	private addElement({ start, scope }: { start: number; scope: ElementScope }) {
 		const owner = this.getMemberOwner();
 		owner.part.members.push({ start: start - owner.start, part: scope });
-		for (const name of scope.readVariables) {
-			owner.readNames.add(name);
-		}
+		owner.readVariables = withNames(owner.readVariables, scope.readVariables);
 		this.given.push({ kind: 'element', start: start - this.start, scope });
 	}
 
@@ -404,7 +401,7 @@ export class ElementScopeReader {
 		sourceName = name,
 		places: TemplateScopeMember['places'] = [[offset, offset]],
 		isShorthand = false,
-		expressionLocals?: string[],
+		expressionLocals?: readonly string[],
 		spelling = name,
 	) {
 		if (isLiteralWhitelisted(name) || name === 'require' || name.startsWith('__VLS_')) {
@@ -418,14 +415,18 @@ export class ElementScopeReader {
 			}
 			depth--;
 		}
-		const { part, start, offsets, readNames } = depth ? this.scopes[depth] as BlockScope : this.outer;
+		const owner = depth ? this.scopes[depth] as BlockScope : this.outer;
+		const { part, start, offsets, readNames } = owner;
 		if (isListed && !readNames.has(name)) {
 			this.given.push(ownText(name));
 		}
 		if (!offsets.has(offset)) {
 			offsets.add(offset);
-			if (isListed) {
+			if (isListed && !readNames.has(name)) {
 				readNames.add(name);
+				if (this.scopes.some(scope => scope.has(name))) {
+					owner.readVariables = withNames(owner.readVariables, [ownText(name)]);
+				}
 			}
 			expressionLocals ??= this.getExpressionLocals(depth + 1);
 			part.members.push({
@@ -446,8 +447,8 @@ export class ElementScopeReader {
 	}
 
 	private addExpressionLocals(reference: TemplateReference, depth: number) {
-		const expressionLocals = this.getExpressionLocals(depth);
-		if (reference.member && expressionLocals.length) {
+		const expressionLocals = reference.member ? this.getExpressionLocals(depth) : none;
+		if (expressionLocals.length) {
 			reference.expressionLocals = expressionLocals;
 		}
 	}
@@ -494,7 +495,7 @@ export class ElementScopeReader {
 			this.text.content.slice(toSource(offset) - this.textStart, toSource(end) - this.textStart);
 		if (!item) {
 			const local = shouldIdentifierSkipped(this, code);
-			references.push({
+			expression.references = [{
 				name: code,
 				offset: 0,
 				end: code.length,
@@ -505,10 +506,8 @@ export class ElementScopeReader {
 				// a name may be typed before and after a keyword, as around any other expression
 				member: this.record(code, start, sourceText(0, code.length))
 					|| this.record('', start, '', [[start, start], [toSource(code.length), toSource(code.length)]]),
-			});
-			if (isHandler) {
-				references[0]!.statementStart = 'handler';
-			}
+				...isHandler && { statementStart: 'handler' },
+			}];
 			if (!isEndTag) {
 				this.addVariableAccess(code, start, local, isWriteBack);
 			}
@@ -540,12 +539,12 @@ export class ElementScopeReader {
 		// the code that TypeScript does not take into the expression is not written
 		const cut = expression.repair?.end ?? code.length;
 		/** The offsets of the code from `offset` to `end`, trivia of it, that are not in a comment. */
-		const getBlanks = (offset: number, end: number) =>
-			getBlankOffsets(ts, ast.text, offset + prefix.length, end + prefix.length).map(blank => blank - prefix.length);
+		const getBlanks = (offset: number, end: number) => getBlankOffsets(ts, ast.text, offset, end, prefix.length);
 		/** The ranges of the block that `blanks`, offsets of the code in order, are. */
 		const toPlaces = (blanks: number[]) => {
 			const places: [start: number, end: number][] = [];
-			for (const [i, blank] of blanks.entries()) {
+			for (let i = 0; i < blanks.length; i++) {
+				const blank = blanks[i]!;
 				const offset = toSource(blank);
 				const last = places.at(-1);
 				if (
@@ -560,7 +559,7 @@ export class ElementScopeReader {
 			}
 			return places;
 		};
-		const recordMissing = (offset: number, blanks: number[], expressionLocals?: string[]) =>
+		const recordMissing = (offset: number, blanks: number[], expressionLocals?: readonly string[]) =>
 			this.record('', toSource(offset), '', toPlaces(blanks), false, expressionLocals);
 		/**
 		 * The offsets before the name at `offset` of the code that are its place too, after the token that ends at `pos` of
@@ -576,6 +575,7 @@ export class ElementScopeReader {
 			number,
 			{ scopes: ReadonlySet<string>[]; statementStart?: TemplateReference['statementStart'] }
 		>();
+		let edgeScopes: ReadonlySet<string>[] = [];
 		/** Whether a name may be typed at the end of a word: of a keyword or a number, not of a name, which goes on there. */
 		const wordEnds = new Map<number, boolean>();
 		/** The ends of the nodes whose last token is missing, like the name after `a.` or the type after `a as`. */
@@ -585,9 +585,12 @@ export class ElementScopeReader {
 		for (const item of forEachDeclarations(ts, ast, ast, this, scope, inNarrowing)) {
 			if ('edgesOf' in item) {
 				const { edgesOf: node } = item;
+				if (edgeScopes.at(-1) !== this.scopes.at(-1)) {
+					edgeScopes = this.scopes.slice(depth);
+				}
 				for (const pos of [node.pos, node.end]) {
 					if (!edges.has(pos)) {
-						edges.set(pos, { scopes: this.scopes.slice(depth) });
+						edges.set(pos, { scopes: edgeScopes });
 					}
 				}
 				if (ts.isStatement(node) && !ts.isBlock(node)) {
@@ -731,6 +734,7 @@ export class ElementScopeReader {
 			}
 		}
 		scope.end();
+		expression.references = trim(references);
 		if (missingNames.length) {
 			// after the blanks, which are the place of the name too
 			expression.missingNames = missingNames.map(({ pos }) =>
@@ -863,8 +867,20 @@ function endsWithMissing(node: ts.Node) {
 	return node.pos === node.end;
 }
 
-function getNames(scopes: readonly ReadonlySet<string>[]) {
-	return [...new Set(scopes.flatMap(scope => [...scope]))];
+/** `names` with those of `others` that are not among them. */
+function withNames(names: readonly string[], others: readonly string[]) {
+	const more = others.filter(name => !names.includes(name));
+	return more.length ? [...names, ...more] : names;
+}
+
+/** `list` without the room for more that a list has once it has grown. */
+function trim<T>(list: readonly T[]): T[] {
+	return list.slice();
+}
+
+function getNames(scopes: readonly ReadonlySet<string>[]): readonly string[] {
+	// most expressions declare none
+	return scopes.some(scope => scope.size) ? [...new Set(scopes.flatMap(scope => [...scope]))] : none;
 }
 
 /** The body whose statement the identifier `id` is the start of, if the identifier is the whole statement. */
@@ -887,21 +903,28 @@ function getStatementBody(ts: TypeScript, node: ts.Node, isHandler: boolean): Te
 	return isHandler ? 'handler' : undefined;
 }
 
-/** The offsets of the trivia from `start` to `end` that are not in a comment, which a line comment is up to its line break. */
-function getBlankOffsets(ts: TypeScript, text: string, start: number, end: number) {
+/**
+ * The offsets of the trivia from `start` to `end` that are not in a comment, which a line comment is up to its line break.
+ * Both are offsets after the first `prefix` chars of `text`.
+ */
+function getBlankOffsets(ts: TypeScript, text: string, start: number, end: number, prefix: number) {
+	const offsets = [start];
 	if (start === end) {
-		return [start];
+		return offsets;
 	}
-	const comments = [
-		...ts.getTrailingCommentRanges(text, start) ?? [],
-		...ts.getLeadingCommentRanges(text, start) ?? [],
-	];
-	const offsets: number[] = [];
-	for (let offset = start; offset <= end; offset++) {
+	const slash = text.indexOf('/', start + prefix);
+	const comments = slash >= 0 && slash < end + prefix
+		? [
+			...ts.getTrailingCommentRanges(text, start + prefix) ?? [],
+			...ts.getLeadingCommentRanges(text, start + prefix) ?? [],
+		]
+		: [];
+	for (let offset = start + 1; offset <= end; offset++) {
+		const pos = offset + prefix;
 		if (
 			!comments.some(comment =>
-				offset > comment.pos
-				&& (offset < comment.end || offset === comment.end && comment.kind === ts.SyntaxKind.SingleLineCommentTrivia)
+				pos > comment.pos
+				&& (pos < comment.end || pos === comment.end && comment.kind === ts.SyntaxKind.SingleLineCommentTrivia)
 			)
 		) {
 			offsets.push(offset);

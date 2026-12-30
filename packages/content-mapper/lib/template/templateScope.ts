@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { hyphenateTag, identifierRE, ownText } from '../names.js';
+import { hyphenateTag, identifierRE } from '../names.js';
 import { collectBindingNames } from '../script/bindingPatterns.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
 import { getTypeScriptASTs } from '../typescript/typescriptAST.js';
@@ -20,6 +20,7 @@ import {
 	type ElementRead,
 	type ElementScopeInput,
 	ElementScopeReader,
+	type ElementScopeSource,
 	type ExpressionOptions,
 	type ExpressionRead,
 	type Given,
@@ -102,7 +103,7 @@ export interface TemplateReference {
 	 */
 	leading?: number;
 	/** Of a member, the names that the expression declares around it, which the block scope does not list. */
-	expressionLocals?: string[];
+	expressionLocals?: readonly string[];
 	/** The body whose statement the reference starts, a statement of its own: an inline handler or a function. */
 	statementStart?: 'handler' | 'function' | 'async function';
 	/** Whether the name is missing where an argument, an array element or the value of a property is. */
@@ -163,7 +164,7 @@ export interface TemplateScopeMember {
 	/** The name of a shorthand property, at whose start the code before it completes the keys of the object. */
 	isShorthand?: boolean;
 	/** The names that the expression declares around it, which hide those of the block scope. */
-	expressionLocals?: string[];
+	expressionLocals?: readonly string[];
 }
 
 /**
@@ -254,20 +255,39 @@ export interface TemplateScopeOptions {
 
 export const directiveCommentRE = /^<!--\s*@vue-(?<name>[-\w]+)\b(?<content>[\s\S]*)-->$/;
 
-/** An element, or a style, as the traversal leaves it to be read. */
-interface TraversedElement {
-	node: ScopePartOwner;
-	reads: ScopeRead[];
-	input: AskedValues<ElementScopeInput>;
+/** An element, or a style, as the traversal leaves it to be read, with what is around it for those who ask (`input`). */
+class TraversedElement implements ElementScopeSource {
+	readonly input = new AskedValues<ElementScopeInput>(this);
 	/** The names that the traversal asks the options for. */
-	askedNames: readonly string[];
+	askedNames: readonly string[] = [];
 	/** What reads the element around it, when it is read. */
-	around: ElementScopeReader | undefined;
+	reader: ElementScopeReader | undefined;
+
+	constructor(
+		readonly node: ScopePartOwner,
+		readonly reads: ScopeRead[],
+		private readonly isFragment: boolean,
+		private readonly around: TraversedElement | undefined,
+		/** Whether it is in a component of the element around it. */
+		private readonly isInOwnComponent: boolean,
+	) {}
+
+	isInComponent() {
+		return this.isInOwnComponent || !!this.around?.input.get('isInComponent');
+	}
+
+	treatTemplateAsFragment() {
+		return this.isFragment;
+	}
+
+	readVariables() {
+		return this.reader!.getReadVariables();
+	}
 }
 
-/** A block scope that declares variables, at `declaration` of the block. */
+/** The names that a block scope declares at `declaration` of the block. */
 interface DeclaringScope {
-	names: ScopeNames;
+	declared: ReadonlySet<string>;
 	declaration: number;
 }
 
@@ -331,7 +351,7 @@ export function collectTemplateScope(
 
 	const elements: TraversedElement[] = [];
 	/** The element that the traversal is in. */
-	let element!: TraversedElement;
+	let element: TraversedElement | undefined;
 	/** What is to be read of the element, or of a block scope of it. */
 	let reads: ScopeRead[] = [];
 	/** How many components of the element the traversal is in. */
@@ -382,20 +402,16 @@ export function collectTemplateScope(
 	const reading: ScopeReading = { ts, options: trackOptions(options, asked), asked, readElement };
 	const templateNames = new Set<string>();
 	const styleNames = new Set<string>();
-	const variableAccesses: VariableAccess[] = [];
-	const inlayHints: InlayHintInfo[] = [];
 	const dotValueBindings = new Set<string>();
 	const slotReads: TemplateSlotRead[] = [];
 	let readsSlotsDynamically = false;
-	collect(templateReads, templateNames);
+	const given = collect(templateReads, templateNames);
 	collect(styleReads, styleNames);
 	elementScopes?.end(scopeParts);
 
-	return {
+	return withPlaced(given, {
 		templateNames,
 		styleNames,
-		variableAccesses,
-		inlayHints,
 		dotValueBindings,
 		/** In the order of the code that completes their members, which each has at its start. */
 		blockScopes: blockScopes as ReadonlyMap<TemplateBlockScopeOwner, TemplateBlockScope>,
@@ -430,7 +446,7 @@ export function collectTemplateScope(
 		slotParameters: slotParameters as ReadonlyMap<CompilerDOM.DirectiveNode, SlotParameters>,
 		/** The syntax trees of the `:class` bindings, each in parentheses, except those of an identifier. */
 		classBindings: classBindings as ReadonlyMap<CompilerDOM.DirectiveNode, ClassBinding>,
-	};
+	});
 
 	function list(block: IRBlock, text: string) {
 		const item: ListedText = { block, text };
@@ -463,17 +479,7 @@ export function collectTemplateScope(
 	/** What `visit` visits is read as an element, from the text and in the place of `node`. */
 	function visitElementOf(node: ScopePartOwner, treatTemplateAsFragment: boolean, visit: () => void) {
 		const around = { element, reads, components };
-		const current: TraversedElement = {
-			node,
-			reads: [],
-			input: new AskedValues<ElementScopeInput>({
-				isInComponent: () => around.components > 0 || !!around.element?.input.get('isInComponent'),
-				treatTemplateAsFragment: () => treatTemplateAsFragment,
-				readVariables: () => current.around!.getReadVariables(),
-			}),
-			askedNames: [],
-			around: undefined,
-		};
+		const current = new TraversedElement(node, [], treatTemplateAsFragment, around.element, around.components > 0);
 		reads.push({ read: 'element', element: elements.length });
 		elements.push(current);
 		({ reads } = element = current);
@@ -487,7 +493,7 @@ export function collectTemplateScope(
 		const { node, input } = element;
 		const start = getStart(node);
 		const namesAround = around.getNamesAround();
-		element.around = around;
+		element.reader = around;
 		let scope = elementScopes?.get(node, input, namesAround);
 		if (!scope) {
 			const isTemplate = 'loc' in node;
@@ -509,30 +515,23 @@ export function collectTemplateScope(
 				// the body of a pug mixin is in an element for each call, and in the block scope around these once
 				range ? undefined : around.getMemberOffsets(),
 			);
-			const [read, askedNames] = asked.collect(() => reader.read(element.reads), element.askedNames);
-			scope = { ...read, askedNames: askedNames.map(ownText) };
+			scope = reader.read(element.reads, element.askedNames);
 		}
 		return { start, scope };
 	}
 
-	/** Reads what the traversal lists, and collects what the elements give, which has its place in the block here. */
+	/** Reads what the traversal lists, and collects what the elements give. */
 	function collect(reads: readonly ScopeRead[], names: Set<string>) {
 		const input = new AskedValues<ElementScopeInput>({
 			isInComponent: () => false,
 			treatTemplateAsFragment: () => false,
 			readVariables: () => [],
 		});
-		const { given } = new ElementScopeReader(reading, { content: '' }, 0, 0, false, input, new Set()).read(reads);
-		add(given, reads, 0, [], []);
+		const { given } = new ElementScopeReader(reading, { content: '' }, 0, 0, false, input, new Set()).read(reads, []);
+		add(given, reads, 0);
+		return given;
 
-		/** `scopes`: the block scopes around the code that declare variables; `scopesAround`: those around the element. */
-		function add(
-			given: readonly Given[],
-			reads: readonly ScopeRead[],
-			start: number,
-			scopes: readonly DeclaringScope[],
-			scopesAround: readonly DeclaringScope[],
-		) {
+		function add(given: readonly Given[], reads: readonly ScopeRead[], start: number) {
 			// the block scopes and the elements, in the order in which they are given
 			const inner = getInnerReads(reads).values();
 			for (const item of given) {
@@ -544,44 +543,17 @@ export function collectTemplateScope(
 					case 'element': {
 						const { node, reads } = elements[(inner.next().value as ElementRead).element]!;
 						scopeParts.set(node, item.scope);
-						add(item.scope.given, reads, start + item.start, scopes, scopes);
+						add(item.scope.given, reads, start + item.start);
 						break;
 					}
 					case 'blockScope': {
 						const { owner, reads } = inner.next().value as BlockScopeRead;
-						const { scope, declaration } = item;
-						blockScopes.set(owner, scope);
-						const isDeclaring = declaration !== undefined;
-						add(
-							item.given,
-							reads,
-							start,
-							isDeclaring ? [...scopes, { names: scope.names, declaration: start + declaration }] : scopes,
-							scopesAround,
-						);
+						blockScopes.set(owner, item.scope);
+						add(item.given, reads, start);
 						break;
 					}
 					case 'dotValueBinding': {
 						dotValueBindings.add(item.name);
-						break;
-					}
-					case 'variableAccess': {
-						const { name, offset, model } = item;
-						const declaration = item.isOfScopeAround
-							? [...scopesAround].reverse().find(({ names }) => names.declared.has(name))?.declaration
-							: item.declaration !== undefined
-							? start + item.declaration
-							: undefined;
-						variableAccesses.push({
-							name,
-							offset: start + offset,
-							...declaration !== undefined && { declaration },
-							model,
-						});
-						break;
-					}
-					case 'inlayHint': {
-						inlayHints.push({ ...item.hint, offset: start + item.hint.offset });
 						break;
 					}
 					case 'slotRead': {
@@ -590,6 +562,11 @@ export function collectTemplateScope(
 					}
 					case 'dynamicSlotRead': {
 						readsSlotsDynamically = true;
+						break;
+					}
+					case 'variableAccess':
+					case 'inlayHint': {
+						// `getPlaced`
 						break;
 					}
 					default: {
@@ -699,7 +676,7 @@ export function collectTemplateScope(
 				visitElementOf(
 					node,
 					treatTemplateAsFragment,
-					() => visitNode(template, isVapor, node, () => element.input.get('treatTemplateAsFragment')),
+					() => visitNode(template, isVapor, node, () => element!.input.get('treatTemplateAsFragment')),
 				);
 			}
 			commentBuffer.length = 0;
@@ -724,7 +701,7 @@ export function collectTemplateScope(
 			else {
 				const isTemplate = node.tagType === CompilerDOM.ElementTypes.TEMPLATE;
 				const slotDir = isTemplate ? node.props.find(CompilerDOM.isVSlot) : undefined;
-				if (slotDir && (components || element.input.get('isInComponent'))) {
+				if (slotDir && (components || element!.input.get('isInComponent'))) {
 					visitVSlot(template, isVapor, node, slotDir);
 				}
 				else if (isTemplate && treatTemplateAsFragment()) {
@@ -1273,14 +1250,87 @@ export function collectTemplateScope(
 	}
 }
 
-function getInnerReads(reads: readonly ScopeRead[]): (BlockScopeRead | ElementRead)[] {
-	return reads.flatMap(read =>
-		read.read === 'list'
-			? getInnerReads(read.reads)
-			: read.read === 'blockScope' || read.read === 'element'
-			? [read]
-			: []
-	);
+/**
+ * `scope` with what the elements of the template give that has a place in it, which few ask for: it is placed then. A
+ * function in the one that makes the analysis would keep all of what that has.
+ */
+function withPlaced<T extends object>(given: readonly Given[], scope: T) {
+	let placed: ReturnType<typeof getPlaced> | undefined;
+	return {
+		...scope,
+		/** The reads of variables, in template order. */
+		get variableAccesses(): readonly VariableAccess[] {
+			return (placed ??= getPlaced(given)).variableAccesses;
+		},
+		/** In template order. */
+		get inlayHints(): readonly InlayHintInfo[] {
+			return (placed ??= getPlaced(given)).inlayHints;
+		},
+	};
+}
+
+function getPlaced(given: readonly Given[]) {
+	const variableAccesses: VariableAccess[] = [];
+	const inlayHints: InlayHintInfo[] = [];
+	add(given, 0, [], []);
+	return { variableAccesses, inlayHints };
+
+	/** `scopes`: the block scopes around the code that declare variables; `scopesAround`: those around the element. */
+	function add(
+		given: readonly Given[],
+		start: number,
+		scopes: readonly DeclaringScope[],
+		scopesAround: readonly DeclaringScope[],
+	) {
+		for (const item of given) {
+			if (typeof item === 'string') {
+				continue;
+			}
+			if (item.kind === 'element') {
+				add(item.scope.given, start + item.start, scopes, scopes);
+			}
+			else if (item.kind === 'blockScope') {
+				const { scope: { names: { declared } }, declaration } = item;
+				const isDeclaring = declaration !== undefined;
+				add(
+					item.given,
+					start,
+					isDeclaring ? [{ declared, declaration: start + declaration }, ...scopes] : scopes,
+					scopesAround,
+				);
+			}
+			else if (item.kind === 'variableAccess') {
+				const { name, offset, model } = item;
+				const declaration = item.isOfScopeAround
+					? scopesAround.find(({ declared }) => declared.has(name))?.declaration
+					: item.declaration !== undefined
+					? start + item.declaration
+					: undefined;
+				variableAccesses.push({
+					name,
+					offset: start + offset,
+					...declaration !== undefined && { declaration },
+					model,
+				});
+			}
+			else if (item.kind === 'inlayHint') {
+				inlayHints.push({ ...item.hint, offset: start + item.hint.offset });
+			}
+		}
+	}
+}
+
+/** The block scopes and the elements among `reads`, in order. */
+function getInnerReads(reads: readonly ScopeRead[], inner: (BlockScopeRead | ElementRead)[] = []) {
+	for (const read of reads) {
+		if (read.read === 'list') {
+			getInnerReads(read.reads, inner);
+		}
+		else if (read.read === 'blockScope' || read.read === 'element') {
+			inner.push(read);
+		}
+	}
+	return inner;
 }
 
 export function createVBindShorthandInlayHintInfo(

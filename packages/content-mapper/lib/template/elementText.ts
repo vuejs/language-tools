@@ -18,8 +18,8 @@ export function getRange(node: TemplateNode) {
 		? node.children.filter(child => typeof child === 'object')
 		: node.type === CompilerDOM.NodeTypes.FOR
 		? node.children
-		: [node];
-	return { start: (nodes[0] ?? node).loc.start.offset, end: (nodes.at(-1) ?? node).loc.end.offset };
+		: undefined;
+	return { start: (nodes?.[0] ?? node).loc.start.offset, end: (nodes?.at(-1) ?? node).loc.end.offset };
 }
 
 /** The text of `template` for what is made of the element of `node`, which reads its own: that of any other range throws. */
