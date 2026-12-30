@@ -10,6 +10,7 @@ import {
 	generateCodeAfter,
 	generateSfcBlockSection,
 	generateSfcBlockSectionEnd,
+	isTsLang,
 	newLine,
 } from '../utils';
 import { Boundary } from '../utils/boundary';
@@ -225,7 +226,7 @@ function getTemplateSelf(exportDefault: NonNullable<ScriptRanges['exportDefault'
 }
 
 function* generateScriptWithExportDefault(
-	{ typescript: ts, vueCompilerOptions }: ScriptCodegenOptions,
+	{ typescript: ts, vueCompilerOptions, scriptLang }: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	script: IRScript,
 	scriptRanges: ScriptRanges,
@@ -261,8 +262,22 @@ function* generateScriptWithExportDefault(
 		});
 	}
 
-	yield* generateSfcBlockSection(script, 0, expression.start, codeFeatures.all);
-	yield exportExpression;
+	let start = 0;
+	// in parentheses for `<T>{ … }`: an assertion before `{} as U` would be on the `{}`
+	let exported = isTsLang(scriptLang) ? `(${exportExpression})` : exportExpression;
+	if (isObjectLiteral && componentOptions?.isChecked) {
+		// The operators are on the options of the user, which the component is not: it does not satisfy `ComponentOptions`,
+		// and has no `as const`. They have an object literal that satisfies any type, in a statement of their own where
+		// they give the export no type.
+		exported = `({ ...${asType(`any`, scriptLang)} })`;
+		if (!componentOptions.isAsserted) {
+			start = exportDefault.expression.start;
+			yield* generateSfcBlockSection(script, 0, start, codeFeatures.all);
+			yield `${exportExpression}${endOfLine}`;
+		}
+	}
+	yield* generateSfcBlockSection(script, start, expression.start, codeFeatures.all);
+	yield exported;
 	yield* generateSfcBlockSection(script, expression.end, exportDefault.end, codeFeatures.all);
 	yield endOfLine;
 	if (templateGenerator) {

@@ -1,6 +1,7 @@
 import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { getNodeText, getStartEnd } from '../utils/shared';
+import { isSatisfiesExpression } from '../utils/typeGuards';
 import { getClosestMultiLineCommentRange, getPropertyName, getUnwrappedExpression, parseBindings } from './utils';
 
 export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
@@ -17,6 +18,10 @@ export function parseScriptRanges(
 			options?: {
 				isObjectLiteral: boolean;
 				expression: TextRange;
+				/** Whether the user has an operator on the options that gives them no other type: `satisfies` or `as const`. */
+				isChecked: boolean;
+				/** Whether the user has a type assertion on the options: the export has that type. */
+				isAsserted: boolean;
 				args: TextRange<ts.ObjectLiteralExpression>;
 				components: TextRange<ts.ObjectLiteralExpression> | undefined;
 				directives: TextRange | undefined;
@@ -56,7 +61,18 @@ export function parseOptionsFromExtression(
 	let obj: ts.ObjectLiteralExpression | undefined;
 
 	// #1882
+	const wrapped = exp;
 	exp = getUnwrappedExpression(ts, exp);
+	let isChecked = false;
+	let isAsserted = false;
+	for (let node = wrapped; node !== exp; node = (node as ts.ParenthesizedExpression).expression) {
+		if (isSatisfiesExpression(ts, node) || ts.isAssertionExpression(node) && ts.isConstTypeReference(node.type)) {
+			isChecked = true;
+		}
+		else if (ts.isAssertionExpression(node)) {
+			isAsserted = true;
+		}
+	}
 
 	if (ts.isObjectLiteralExpression(exp)) {
 		obj = exp;
@@ -100,6 +116,8 @@ export function parseOptionsFromExtression(
 		return {
 			isObjectLiteral: ts.isObjectLiteralExpression(exp),
 			expression: _getStartEnd(exp),
+			isChecked,
+			isAsserted,
 			args: _getStartEnd(obj),
 			argsNode: obj,
 			components: componentsOptionNode ? _getStartEnd(componentsOptionNode) : undefined,
