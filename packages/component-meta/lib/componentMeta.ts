@@ -146,20 +146,19 @@ export function getComponentMeta(
 	}
 
 	/**
-	 * The property (`save: [id: number]`) or the call signature (`(e: 'save', id: number): void`) that declares each
+	 * The properties (`save: [id: number]`) and the call signatures (`(e: 'save', id: number): void`) that declare each
 	 * event. Vue computes the type of `$emit` from them, and a computed signature does not have their documentation.
 	 */
 	function getEventDeclarations() {
-		const result = new Map<string, ts.Symbol | ts.Signature>();
-		const emitsOption = componentType.getProperty('emits');
-		const types = [getDefineEmitsType(), emitsOption && typeChecker.getTypeOfSymbol(emitsOption)]
-			.flatMap(type => type?.isUnion() ? type.types : type ?? [])
+		const result = new Map<string, (ts.Symbol | ts.Signature)[]>();
+		const type = getDefineEmitsType() ?? getEmitsOptionType();
+		const types = (type?.isUnion() ? type.types : type ? [type] : [])
 			// the properties of `emits: ['save']` are those of an array
 			.filter(type => !typeChecker.isArrayLikeType(type));
 
 		for (const type of types) {
 			for (const property of type.getProperties()) {
-				// the option that Vue computes from the type argument of `defineEmits` has no declarations
+				// a computed one, as those of `Record` and of the option that Vue computes from a type, has no declarations
 				if (property.declarations?.length) {
 					add(property.getName(), property);
 				}
@@ -172,23 +171,43 @@ export function getComponentMeta(
 		return result;
 
 		function add(name: string, declaration: ts.Symbol | ts.Signature) {
-			if (!result.has(name)) {
-				result.set(name, declaration);
+			const declarations = result.get(name);
+			if (declarations) {
+				declarations.push(declaration);
+			}
+			else {
+				result.set(name, [declaration]);
 			}
 		}
 	}
 
+	function getEmitsOptionType() {
+		const emitsOption = componentType.getProperty('emits');
+		return emitsOption && typeChecker.getTypeOfSymbol(emitsOption);
+	}
+
 	/** The type argument of `defineEmits`, or the type of the options it is given. */
 	function getDefineEmitsType() {
-		const virtualCode = isVueFileComponent()
-			? getSourceScript(componentFile.fileName)?.generated?.root as core.VueVirtualCode | undefined
-			: undefined;
-		if (!virtualCode || !core.tsCodegen.get(virtualCode.ir)?.getScriptSetupRanges()?.defineEmits) {
+		const sourceScript = isVueFileComponent() ? getSourceScript(componentFile.fileName) : undefined;
+		const virtualCode = sourceScript?.generated?.root as core.VueVirtualCode | undefined;
+		const serviceScript = virtualCode
+			&& sourceScript!.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
+		const scriptSetup = virtualCode?.ir.scriptSetup;
+		const defineEmits = virtualCode && core.tsCodegen.get(virtualCode.ir)?.getScriptSetupRanges()?.defineEmits;
+		if (!serviceScript || !scriptSetup || !defineEmits) {
 			return;
 		}
-		const { defineEmits } = virtualCode.vueCompilerOptions.macros;
+		const { code } = serviceScript;
+		// in the program of a TypeScript plugin, the code comes after the text of the Vue file
+		const codeOffset = componentFile.text.length - code.text.length;
+		// by its place, not by its name: `<script>` and the functions of the setup may call a function of that name, too
+		const starts = [
+			...core.getMapper(sourceScript!, code).toGeneratedLocation(scriptSetup.startTagEnd + defineEmits.exp.start),
+		].map(([start]) => codeOffset + start);
 		const call = componentFile.forEachChild(function visit(node): ts.CallExpression | undefined {
-			return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && defineEmits.includes(node.expression.text)
+			return ts.isCallExpression(node)
+					&& ts.isIdentifier(node.expression)
+					&& starts.includes(node.expression.getStart(componentFile))
 				? node
 				: node.forEachChild(visit);
 		});

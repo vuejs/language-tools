@@ -2360,6 +2360,50 @@ defineEmits<{
 		);
 	});
 
+	test('overloads of an event', () => {
+		const emits = `defineEmits<{
+	/**
+	 * Saves by id
+	 * @since 1.2.0
+	 */
+	(e: 'save', id: number): void;
+	/** Saves by name */
+	(e: 'save', name: string): void;
+}>();`;
+		const id = { description: 'Saves by id', tags: [{ name: 'since', text: '1.2.0' }] };
+		const name = { description: 'Saves by name', tags: [] };
+
+		// one event with the arguments of both
+		assert.deepStrictEqual(getDocs(`<script setup lang="ts">${emits}</script>`), {
+			save: { description: 'Saves by id\nSaves by name', tags: id.tags },
+		});
+		// an event for each
+		assert.deepStrictEqual(
+			getEvents(`<script setup lang="ts" generic="T">${emits}</script>`)
+				.map(({ description, tags }) => ({ description, tags })),
+			[id, name],
+		);
+	});
+
+	test('other calls of the name `defineEmits`', () => {
+		const other = `function other() {
+	defineEmits<{
+		/** Not an event */
+		save: [];
+	}>();
+}`;
+		const macro = `defineEmits<{
+	/** Saves the item */
+	save: [id: number];
+}>();`;
+		const docs = { save: { description: 'Saves the item', tags: [] } };
+		assert.deepStrictEqual(
+			getDocs(`<script lang="ts">${other}</script><script setup lang="ts">${macro}</script>`),
+			docs,
+		);
+		assert.deepStrictEqual(getDocs(`<script setup lang="ts">${other} ${macro}</script>`), docs);
+	});
+
 	test('generic component', () => {
 		assert.deepStrictEqual(
 			getDocs(`<script setup lang="ts" generic="T">

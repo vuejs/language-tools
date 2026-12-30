@@ -219,13 +219,17 @@ export function createSchemaResolvers(
 		};
 	}
 	/**
-	 * @param declared what declares the event, if it is not the signature itself
+	 * @param declared everything that declares an event of that name
 	 */
 	function resolveEventSignature(
 		call: ts.Signature,
 		name: string,
-		declared: ts.Symbol | ts.Signature = call,
+		declared: (ts.Symbol | ts.Signature)[] = [],
 	): EventMeta {
+		// the signatures of a generic component are the declared ones; Vue computes any other from all of that name
+		if (!declared.length || declared.some(d => isSignature(d) && d.declaration === call.declaration)) {
+			declared = [call];
+		}
 		let schema: PropertyMetaSchema[] | undefined;
 		let declarations: Declaration[] | undefined;
 		let subtype: ts.Type | undefined;
@@ -250,8 +254,10 @@ export function createSchemaResolvers(
 
 		return {
 			name,
-			description: ts.displayPartsToString(declared.getDocumentationComment(typeChecker)),
-			tags: getJsDocTags(declared),
+			description: [...new Set(declared.map(d => ts.displayPartsToString(d.getDocumentationComment(typeChecker))))]
+				.filter(text => !!text)
+				.join('\n'),
+			tags: declared.flatMap(getJsDocTags),
 			type: subtypeStr,
 			signature: typeChecker.signatureToString(call),
 			get schema() {
@@ -270,15 +276,16 @@ export function createSchemaResolvers(
 			},
 			getDeclarations() {
 				return declarations ??= getDeclarations(
-					'parameters' in declared
-						? declared.declaration ? [declared.declaration] : []
-						: declared.declarations ?? [],
+					declared.flatMap(d => (isSignature(d) ? d.declaration : d.declarations) ?? []),
 				);
 			},
 			getTypeObject() {
 				return subtype;
 			},
 		};
+	}
+	function isSignature(declared: ts.Symbol | ts.Signature): declared is ts.Signature {
+		return 'parameters' in declared;
 	}
 	function resolveCallbackSchema(signature: ts.Signature): PropertyMetaSchema {
 		let schema: PropertyMetaSchema[] | undefined;
