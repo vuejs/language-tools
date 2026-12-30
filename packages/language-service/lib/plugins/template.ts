@@ -157,13 +157,13 @@ export function create(
 				) {
 					const scan = htmlService[method] as (document: html.TextDocument, ...args: unknown[]) => never;
 					htmlService[method] = (document: html.TextDocument, ...args: unknown[]) => {
-						const info = resolveEmbeddedCode(context, document.uri);
+						const info = resolveEmbeddedCode(context, document);
 						const templateAst = info?.code.id === embeddedCodeIds.template ? info.root.ir.template?.ast : undefined;
 						return scan(templateAst ? getMarkup(document, templateAst) : document, ...args);
 					};
 				}
 				htmlService.parseHTMLDocument = document => {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id === embeddedCodeIds.template) {
 						const templateAst = info.root.ir.template?.ast;
 						if (templateAst) {
@@ -187,7 +187,7 @@ export function create(
 				};
 				htmlService.format = (document, range, options) => {
 					let voidElements: string[] | undefined;
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info) {
 						const componentNames = info.root.scriptAnalysis.getLocalComponents();
 						voidElements = [
@@ -250,7 +250,7 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -390,25 +390,17 @@ export function create(
 
 					if (data?.__vue__autoImport) {
 						const embeddedUri = URI.parse(data.__vue__autoImport.embeddedDocumentUri);
-						const decoded = context.decodeEmbeddedDocumentUri(embeddedUri);
-						if (!decoded) {
+						const info = resolveEmbeddedCode(context, data.__vue__autoImport.embeddedDocumentUri);
+						if (!info) {
 							return item;
 						}
-						const sourceScript = context.language.scripts.get(decoded[0]);
-						if (!sourceScript) {
-							return item;
-						}
+						const { script, code, root } = info;
 						const { fileName, component } = data.__vue__autoImport;
-						const edits = await tsserver.getComponentImportEdits(fileName, component);
+						const edits = await tsserver.getComponentImportEdits(fileName, component, root);
 						if (edits) {
-							const virtualCode = sourceScript.generated!.embeddedCodes.get(decoded[1])!;
-							const sourceDocument = context.documents.get(
-								sourceScript.id,
-								sourceScript.languageId,
-								sourceScript.snapshot,
-							);
-							const embeddedDocument = context.documents.get(embeddedUri, virtualCode.languageId, virtualCode.snapshot);
-							const map = context.language.maps.get(virtualCode);
+							const sourceDocument = context.documents.get(script.id, script.languageId, script.snapshot);
+							const embeddedDocument = context.documents.get(embeddedUri, code.languageId, code.snapshot);
+							const map = context.language.maps.get(code);
 							item = transformCompletionItem(
 								item,
 								embeddedRange =>
@@ -442,7 +434,7 @@ export function create(
 					if (document.languageId !== languageId) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -469,7 +461,11 @@ export function create(
 						const offset = document.offsetAt(position);
 
 						if (offset >= tagStart && offset <= tagEnd) {
-							const meta = await tsserver.getComponentMeta(info.root.fileName, element.loc.start.offset);
+							const meta = await tsserver.getComponentMeta(
+								info.root.fileName,
+								element.loc.start.offset,
+								info.root,
+							);
 							if (!meta) {
 								continue;
 							}
@@ -580,8 +576,8 @@ export function create(
 					async fetch() {
 						if (!tagNames) {
 							const res = await Promise.all([
-								tsserver.getComponentNames(root.fileName),
-								tsserver.getElementNames(root.fileName),
+								tsserver.getComponentNames(root.fileName, root),
+								tsserver.getElementNames(root.fileName, root),
 							]);
 							tagNames = { fileName: root.fileName, components: res[0] ?? [], elements: res[1] ?? [] };
 						}
@@ -621,9 +617,9 @@ export function create(
 				const provideAttributes = createProvider({
 					async fetch(_tag: string) {
 						const res = await Promise.all([
-							tsserver.getElementAttrs(root.fileName, position),
-							tsserver.getComponentProps(root.fileName, position),
-							tsserver.getComponentDirectives(root.fileName),
+							tsserver.getElementAttrs(root.fileName, position, root),
+							tsserver.getComponentProps(root.fileName, position, root),
+							tsserver.getComponentDirectives(root.fileName, root),
 						]);
 						return {
 							attrs: res[0] ?? [],
@@ -750,7 +746,7 @@ export function create(
 				const provideValues = createProvider({
 					async fetch(tag: string, attr: string) {
 						if (tag === 'slot' && attr === 'name') {
-							return await tsserver.getComponentSlots(root.fileName) ?? [];
+							return await tsserver.getComponentSlots(root.fileName, root) ?? [];
 						}
 						return [];
 					},

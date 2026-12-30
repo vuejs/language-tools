@@ -14,10 +14,11 @@ import {
 	createVueLanguagePlugin,
 	createVueLanguageServicePlugins,
 	type LanguageService,
+	type SourceScript,
 	VueVirtualCode,
 } from '@vue/language-service';
 import type { TextEdit } from '@vue/language-service/lib/requests';
-import { placeScriptImportEdits } from '@vue/language-service/lib/virtualCodeQueries';
+import { placeScriptImportEdits, setScriptVersion } from '@vue/language-service/lib/virtualCodeQueries';
 import { camelize, capitalize } from '@vue/shared';
 import * as path from 'node:path';
 import { URI } from 'vscode-uri';
@@ -35,6 +36,15 @@ import {
 	type TypeScriptProject,
 	type TypeScriptProjectResolver,
 } from './typescriptProject.js';
+
+/** The source offset of the tag name of the component element that the template offset `position` lies in (or after the start of). */
+function getComponentTagNameOffset({ ir: { template } }: VueVirtualCode, position: number) {
+	const element = getElementAt(template, position);
+	// ElementTypes.COMPONENT
+	if (template && element?.tagType === 1) {
+		return getTagNameOffset(template, element);
+	}
+}
 
 const moduleSpecifierRE = /\bfrom\s*(['"])(.+?)\1/;
 
@@ -295,14 +305,13 @@ export function startServer() {
 				},
 			},
 			createVueLanguageServicePlugins({
-				async collectExtractProps(fileName, [start, end]) {
+				async collectExtractProps(fileName, [start, end], code) {
 					try {
-						const virtualCode = (await getVueScript(fileName))?.virtualCode;
-						const template = virtualCode?.ir.template;
+						const { template } = code.ir;
 						if (template) {
 							return await (await connectTypeScriptApi()).collectExtractProps(
 								fileName,
-								virtualCode,
+								code,
 								template.offset + start,
 								template.offset + end,
 							);
@@ -310,36 +319,29 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getComponentDirectives(fileName) {
+				async getComponentDirectives(fileName, code) {
 					try {
-						const script = await getVueScript(fileName);
-						if (script) {
-							return await (await connectTypeScriptApi()).getComponentDirectives(fileName, script.virtualCode);
-						}
+						return await (await connectTypeScriptApi()).getComponentDirectives(fileName, code);
 					}
 					catch {}
 				},
-				async getComponentMeta(fileName, position) {
+				async getComponentMeta(fileName, position, code) {
 					try {
-						const offset = await getComponentTagNameOffset(fileName, position);
+						const offset = getComponentTagNameOffset(code, position);
 						if (offset !== undefined) {
-							return await (await connectTypeScriptApi()).getComponentMeta(fileName, offset);
+							return await (await connectTypeScriptApi()).getComponentMeta(fileName, code.ir.content, offset);
 						}
 					}
 					catch {}
 				},
-				async getComponentNames(fileName) {
+				async getComponentNames(fileName, code) {
 					try {
-						const script = await getVueScript(fileName);
-						if (script) {
-							return await (await connectTypeScriptApi()).getComponentNames(fileName, script.virtualCode);
-						}
+						return await (await connectTypeScriptApi()).getComponentNames(fileName, code);
 					}
 					catch {}
 				},
-				async getComponentProps(fileName, position) {
+				async getComponentProps(fileName, position, { ir: { template, content } }) {
 					try {
-						const template = (await getVueScript(fileName))?.virtualCode.ir.template;
 						const element = getElementAt(template, position);
 						// ElementTypes.COMPONENT
 						if (!template || element?.tagType !== 1) {
@@ -350,6 +352,7 @@ export function startServer() {
 						if (is) {
 							return await api.getComponentProps(
 								fileName,
+								content,
 								template.offset + is.exp.loc.start.offset,
 								is.exp.loc.end.offset - is.exp.loc.start.offset,
 							);
@@ -357,28 +360,24 @@ export function startServer() {
 						const tagNameOffset = getTagNameOffset(template, element);
 						return tagNameOffset === undefined
 							? undefined
-							: await api.getComponentProps(fileName, tagNameOffset);
+							: await api.getComponentProps(fileName, content, tagNameOffset);
 					}
 					catch {}
 				},
-				async getComponentSlots(fileName) {
+				async getComponentSlots(fileName, code) {
 					try {
-						const script = await getVueScript(fileName);
-						if (script) {
-							return await (await connectTypeScriptApi()).getComponentSlots(fileName, script.virtualCode);
-						}
+						return await (await connectTypeScriptApi()).getComponentSlots(fileName, code);
 					}
 					catch {}
 				},
-				async getElementAttrs(fileName, position) {
+				async getElementAttrs(fileName, position, code) {
 					try {
-						const virtualCode = (await getVueScript(fileName))?.virtualCode;
-						const template = virtualCode?.ir.template;
+						const { template } = code.ir;
 						const element = getElementAt(template, position);
-						if (virtualCode && template && element) {
+						if (template && element) {
 							return await (await connectTypeScriptApi()).getElementAttrs(
 								fileName,
-								virtualCode,
+								code,
 								// ElementTypes.ELEMENT
 								element.tagType === 0 ? getTagNameOffset(template, element) : undefined,
 								element.tag,
@@ -387,18 +386,19 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getElementNames(fileName) {
+				async getElementNames(fileName, code) {
 					try {
-						const script = await getVueScript(fileName);
-						if (script) {
-							return await (await connectTypeScriptApi()).getElementNames(fileName, script.virtualCode);
-						}
+						return await (await connectTypeScriptApi()).getElementNames(fileName, code);
 					}
 					catch {}
 				},
-				async getDefaultImportEdits(fileName, incomingFileName) {
+				async getDefaultImportEdits(fileName, incomingFileName, code) {
 					try {
-						return await (await connectTypeScriptApi()).getDefaultImportEdits(fileName, incomingFileName);
+						return await (await connectTypeScriptApi()).getDefaultImportEdits(
+							fileName,
+							code.ir.content,
+							incomingFileName,
+						);
 					}
 					catch {}
 				},
@@ -420,38 +420,31 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getComponentImportEdits(fileName, component) {
+				async getComponentImportEdits(fileName, component, code) {
 					try {
-						const script = await getVueScript(fileName);
-						if (script) {
-							return placeScriptImportEdits(
-								script.virtualCode,
-								await (await connectTypeScriptApi()).getComponentImportEdits(fileName, component),
-							);
-						}
+						return placeScriptImportEdits(
+							code,
+							await (await connectTypeScriptApi()).getComponentImportEdits(fileName, code.ir.content, component),
+						);
 					}
 					catch {}
 				},
-				async getImportFixes(fileName, position, elementPosition) {
+				async getImportFixes(fileName, position, elementPosition, code) {
 					try {
-						const script = await getVueScript(fileName);
-						if (!script) {
-							return;
-						}
 						const api = await connectTypeScriptApi();
 						let name: string | undefined;
-						const { template } = script.virtualCode.ir;
+						const { template, content } = code.ir;
 						const element = elementPosition === undefined ? undefined : getElementAt(template, elementPosition);
 						if (element) {
 							// a tag that the source does not write is not one to import a component for
 							const tagNameOffset = template && getTagNameOffset(template, element);
-							if (tagNameOffset === undefined || !await api.isUnresolvedTag(fileName, tagNameOffset)) {
+							if (tagNameOffset === undefined || !await api.isUnresolvedTag(fileName, content, tagNameOffset)) {
 								return;
 							}
 							name = camelize(element.tag);
 						}
 						else {
-							name = await api.getUnresolvedName(fileName, position);
+							name = await api.getUnresolvedName(fileName, content, position);
 						}
 						if (!name) {
 							return;
@@ -462,14 +455,14 @@ export function startServer() {
 								.filter(component => component.name === name || component.name === capitalize(name));
 							candidates = await Promise.all(components.map(async component => ({
 								fileName: component.fileName,
-								edits: await api.getComponentImportEdits(fileName, component),
+								edits: await api.getComponentImportEdits(fileName, content, component),
 							})));
 						}
 						else {
-							candidates = await api.getNamedImportFixes(fileName, name) ?? [];
+							candidates = await api.getNamedImportFixes(fileName, content, name) ?? [];
 						}
 						return candidates.flatMap(({ fileName: moduleFileName, edits }) => {
-							const wrapped = placeScriptImportEdits(script.virtualCode, edits);
+							const wrapped = placeScriptImportEdits(code, edits);
 							if (!wrapped?.length) {
 								return [];
 							}
@@ -480,22 +473,23 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getComponentDefinition(fileName, position) {
+				async getComponentDefinition(fileName, position, code) {
 					try {
-						const offset = await getComponentTagNameOffset(fileName, position);
+						const offset = getComponentTagNameOffset(code, position);
 						if (offset !== undefined) {
-							return await (await connectTypeScriptApi()).getComponentDefinition(fileName, offset);
+							return await (await connectTypeScriptApi()).getComponentDefinition(fileName, code.ir.content, offset);
 						}
 					}
 					catch {}
 				},
-				async getEventDefinitions(fileName, elementPosition, position, name) {
+				async getEventDefinitions(fileName, elementPosition, position, name, code) {
 					try {
-						const tagOffset = await getComponentTagNameOffset(fileName, elementPosition);
-						const template = (await getVueScript(fileName))?.virtualCode.ir.template;
+						const tagOffset = getComponentTagNameOffset(code, elementPosition);
+						const { template, content } = code.ir;
 						if (tagOffset !== undefined && template) {
 							return await (await connectTypeScriptApi()).getEventDefinitions(
 								fileName,
+								content,
 								tagOffset,
 								template.offset + position,
 								name,
@@ -504,13 +498,14 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getEventDescription(fileName, elementPosition, position, name) {
+				async getEventDescription(fileName, elementPosition, position, name, code) {
 					try {
-						const tagOffset = await getComponentTagNameOffset(fileName, elementPosition);
-						const template = (await getVueScript(fileName))?.virtualCode.ir.template;
+						const tagOffset = getComponentTagNameOffset(code, elementPosition);
+						const { template, content } = code.ir;
 						if (tagOffset !== undefined && template) {
 							return await (await connectTypeScriptApi()).getEventDescription(
 								fileName,
+								content,
 								tagOffset,
 								template.offset + position,
 								name,
@@ -519,39 +514,45 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async isRefAtPosition(fileName, position) {
+				async isRefAtPosition(fileName, position, code) {
 					try {
-						return await (await connectTypeScriptApi()).isRefAtOffset(fileName, position);
+						return await (await connectTypeScriptApi()).isRefAtOffset(fileName, code.ir.content, position);
 					}
 					catch {}
 				},
-				async getReadValue(fileName, position) {
+				async getReadValue(fileName, position, code) {
 					try {
-						return await (await connectTypeScriptApi()).getReadValue(fileName, position);
+						return await (await connectTypeScriptApi()).getReadValue(fileName, code.ir.content, position);
 					}
 					catch {}
 				},
-				async getVariableInfo(fileName, position, name, isUnwrapped) {
+				async getVariableInfo(fileName, position, name, isUnwrapped, code) {
 					try {
-						return await (await connectTypeScriptApi()).getVariableInfo(fileName, position, name, isUnwrapped);
+						return await (await connectTypeScriptApi()).getVariableInfo(
+							fileName,
+							code.ir.content,
+							position,
+							name,
+							isUnwrapped,
+						);
 					}
 					catch {}
 				},
-				async getObjectLiteralKeys(fileName, position) {
+				async getObjectLiteralKeys(fileName, position, code) {
 					try {
-						return await (await connectTypeScriptApi()).getObjectLiteralKeys(fileName, position);
+						return await (await connectTypeScriptApi()).getObjectLiteralKeys(fileName, code.ir.content, position);
 					}
 					catch {}
 				},
-				async getExpectedValues(fileName, position) {
+				async getExpectedValues(fileName, position, code) {
 					try {
-						return await (await connectTypeScriptApi()).getExpectedValues(fileName, position);
+						return await (await connectTypeScriptApi()).getExpectedValues(fileName, code.ir.content, position);
 					}
 					catch {}
 				},
-				async isRenamedByTypeScript(fileName, position) {
+				async isRenamedByTypeScript(fileName, position, code) {
 					try {
-						return await (await connectTypeScriptApi()).isRenamedAtOffset(fileName, position);
+						return await (await connectTypeScriptApi()).isRenamedAtOffset(fileName, code.ir.content, position);
 					}
 					catch {}
 				},
@@ -574,8 +575,10 @@ export function startServer() {
 					const parser = await askTypeScript(resolver => resolver.parser);
 					return reactivityAnalyzer.analyzeScript(parser, fileName, content, offset);
 				}
+				// the offset is one of the text that the document has now, not of one that an edit gives it during the wait
+				const snapshot = server.documents.get(URI.parse(textDocument.uri))?.getSnapshot();
 				const script = await getVueScript(fileName);
-				if (script) {
+				if (script && script.sourceScript.snapshot === snapshot) {
 					return reactivityAnalyzer.analyzeVueScript(script.virtualCode, fileName, offset);
 				}
 			},
@@ -595,12 +598,14 @@ export function startServer() {
 				if (!document) {
 					return null;
 				}
+				// the text that `position` is in, also after an edit during the wait
+				const documentText = document.getText();
 				const start = await askTypeScript(resolver =>
 					resolver.getTemplateRenameStart(
 						uri.fsPath.replace(/\\/g, '/'),
 						position,
 						(project, fileName, text) => {
-							if (document.getText() !== text) {
+							if (documentText !== text) {
 								throw new Error(`TypeScript has another text of ${fileName}. Try again.`);
 							}
 							return getVueCode(getProjectLanguageService(resolver.parser, project, uri), fileName, text);
@@ -705,16 +710,6 @@ export function startServer() {
 			}
 		}
 
-		/** The source offset of the tag name of the component element that the template offset `position` lies in (or after the start of). */
-		async function getComponentTagNameOffset(fileName: string, position: number) {
-			const template = (await getVueScript(fileName))?.virtualCode.ir.template;
-			const element = getElementAt(template, position);
-			// ElementTypes.COMPONENT
-			if (template && element?.tagType === 1) {
-				return getTagNameOffset(template, element);
-			}
-		}
-
 		function createProjectLanguageService(
 			server: LanguageServer,
 			parser: CoreTypeScript,
@@ -746,6 +741,7 @@ export function startServer() {
 			) ?? [];
 			const normalizedPluginFiles = new Set(pluginFiles.map(fileName => fileName.replace(/\\/g, '/')));
 			watchPluginFiles(normalizedPluginFiles);
+			const scripts = createUriMap<SourceScript<URI>>();
 			const language = createLanguage<URI>(
 				[
 					{
@@ -753,15 +749,15 @@ export function startServer() {
 					},
 					...vuePlugins,
 				],
-				createUriMap(),
+				scripts,
 				uri => {
 					const document = server.documents.get(uri);
-					if (document) {
-						language.scripts.set(uri, document.getSnapshot(), document.languageId);
-					}
-					else {
-						language.scripts.delete(uri);
-					}
+					setScriptVersion(
+						languageService.context,
+						scripts,
+						uri,
+						document && { languageId: document.languageId, snapshot: document.getSnapshot() },
+					);
 				},
 			);
 			const languageService = createLanguageService(

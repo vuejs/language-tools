@@ -1,4 +1,10 @@
-import type { LanguageServiceContext, SourceScript } from '@volar/language-service';
+import type {
+	IScriptSnapshot,
+	LanguageServiceContext,
+	SourceScript,
+	TextDocument,
+	VirtualCode,
+} from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, type IR, type IRStyle, type IRTemplate } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
@@ -43,28 +49,123 @@ export function getWrittenScript(ir: IR) {
 	return block?.element ? block : undefined;
 }
 
+export interface VueEmbeddedCode {
+	script: Required<SourceScript<URI>>;
+	code: VirtualCode;
+	root: VueVirtualCode;
+}
+
+/** The embedded codes of the versions of files that an edit took the place of, by the documents that requests began with. */
+const earlierCodes = new WeakMap<TextDocument, VueEmbeddedCode>();
+
+/**
+ * Makes the text of `document` the newest version of the file `uri` in `scripts`, the registry of `context.language`, or removes the
+ * file. A request that waits goes on with the version that it began with: Volar.js would change the script of the file in place, so
+ * each version is a script of its own.
+ */
+export function setScriptVersion(
+	context: LanguageServiceContext,
+	scripts: Map<URI, SourceScript<URI>>,
+	uri: URI,
+	document: { languageId: string; snapshot: IScriptSnapshot } | undefined,
+) {
+	const old = scripts.get(uri);
+	if (old && old.snapshot === document?.snapshot && old.languageId === document.languageId) {
+		return;
+	}
+	context.language.scripts.delete(uri);
+	if (document) {
+		const { languageId, snapshot } = document;
+		const generated = old?.languageId === languageId ? old.generated : undefined;
+		const script = context.language.scripts.set(
+			uri,
+			snapshot,
+			languageId,
+			generated && [{
+				...generated.languagePlugin,
+				createVirtualCode: () => generated.languagePlugin.updateVirtualCode!(uri, generated.root, snapshot),
+			}],
+		);
+		if (generated && script?.generated) {
+			script.generated.languagePlugin = generated.languagePlugin;
+		}
+	}
+	const newCodes = scripts.get(uri)?.generated?.embeddedCodes;
+	for (const [id, code] of old?.generated?.embeddedCodes ?? []) {
+		// a document whose text is the same is one of the newest version too
+		if (newCodes?.get(id)?.snapshot !== code.snapshot) {
+			earlierCodes.set(
+				context.documents.get(context.encodeEmbeddedDocumentUri(uri, id), code.languageId, code.snapshot),
+				{ script: old as Required<SourceScript<URI>>, code, root: old!.generated!.root as VueVirtualCode },
+			);
+		}
+	}
+}
+
+/**
+ * The embedded code of the document that a request is about, in the version of the file that the request began with if there is an
+ * edit since; for a URI, in the newest version.
+ */
 export function resolveEmbeddedCode(
 	context: LanguageServiceContext,
-	uriStr: string,
-) {
-	const uri = URI.parse(uriStr);
-	const decoded = context.decodeEmbeddedDocumentUri(uri);
+	document: TextDocument | string,
+): VueEmbeddedCode | undefined {
+	if (typeof document !== 'string') {
+		const earlier = earlierCodes.get(document);
+		if (earlier) {
+			return earlier;
+		}
+		document = document.uri;
+	}
+	const decoded = context.decodeEmbeddedDocumentUri(URI.parse(document));
 	if (!decoded) {
 		return;
 	}
 	const sourceScript = context.language.scripts.get(decoded[0]);
-	if (!sourceScript?.generated) {
-		return;
-	}
-	const code = sourceScript.generated.embeddedCodes.get(decoded[1]);
+	const code = sourceScript?.generated?.embeddedCodes.get(decoded[1]);
 	if (!code) {
 		return;
 	}
 	return {
 		script: sourceScript as Required<SourceScript<URI>>,
 		code,
-		root: sourceScript.generated.root as VueVirtualCode,
+		root: sourceScript!.generated!.root as VueVirtualCode,
 	};
+}
+
+/** The expressions of the template and the styles, by the block scope and the block of `root` that they are in. */
+export function* forEachScopeExpressions({ ir, scriptAnalysis }: VueVirtualCode) {
+	const blocks = [ir.template, ...ir.styles];
+	for (const { expressions, locals } of scriptAnalysis.getTemplateScope().blockScopes.values()) {
+		for (const [{ name }, blockExpressions] of expressions) {
+			const block = blocks.find(block => block?.name === name);
+			if (block) {
+				yield { block, expressions: blockExpressions, locals };
+			}
+		}
+	}
+}
+
+/**
+ * A link to a place in the source text of `script`. Volar.js would place one to an embedded document with the newest version of the
+ * file.
+ */
+export function createSourceLink(
+	context: LanguageServiceContext,
+	script: SourceScript<URI>,
+	offset: number,
+	length: number,
+) {
+	const document = context.documents.get(script.id, script.languageId, script.snapshot);
+	const start = document.positionAt(offset);
+	const end = document.positionAt(offset + length);
+	const fragment = `L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`;
+	return script.id.with({ fragment }).toString();
+}
+
+/** Whether two texts of a file are the same up to `end`, so that an offset up to there is the same place in both. */
+export function isSameUpTo(text: string, otherText: string, end: number) {
+	return text === otherText || otherText.startsWith(text.slice(0, end));
 }
 
 /** The block whose expressions read the template scope that is the embedded code `id`: the template, or a style. */

@@ -103,6 +103,22 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
+test('an offset in the text before an edit is not one in the text after it', async () => {
+	const text = `<script setup lang="ts">
+import { ref, watchEffect } from 'vue';
+const first = ref(1), second = ref(2);
+watchEffect(() => first.value + second.value);
+</script>
+`;
+	const { uri } = await open('tsconfigProject/fixture.vue', 'vue', text);
+	const edited = text.replace('const first = ref(1), second = ref(2)', 'const second = ref(2), first = ref(1)');
+	const server = await getLanguageServer();
+	const params = { textDocument: { uri }, offset: text.indexOf('first') };
+	const request = () => server.vueserver.connection.sendRequest('vue/reactivityAnalysis', params);
+	assert.ok(!await server.editDuring(uri, edited, request));
+	assert.ok(await analyze(uri, edited.indexOf('second')));
+});
+
 async function open(fileName: string, languageId: string, content: string) {
 	const server = await getLanguageServer();
 	const document = await server.open(URI.file(`${testWorkspacePath}/${fileName}`).toString(), languageId, content);

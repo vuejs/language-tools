@@ -1,7 +1,7 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
 import { forEachElementNode, getTemplateRef, isStringLiteralLike } from '@vue/content-mapper';
 import { embeddedCodeIds } from '../virtualCode/index.js';
-import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { createSourceLink, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(): LanguageServicePlugin {
 	return {
@@ -12,30 +12,19 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentLinks(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.scriptSetupRaw) {
 						return;
 					}
 
-					const { ir, ts } = info.root;
-					if (!ir.scriptSetup) {
+					const { ir: { scriptSetup, template }, ts } = info.root;
+					if (!scriptSetup || !template) {
 						return;
 					}
-
-					const templateVirtualCode = info.script.generated.embeddedCodes.get(embeddedCodeIds.template);
-					if (!templateVirtualCode) {
-						return;
-					}
-					const templateDocumentUri = context.encodeEmbeddedDocumentUri(info.script.id, embeddedCodeIds.template);
-					const templateDocument = context.documents.get(
-						templateDocumentUri,
-						templateVirtualCode.languageId,
-						templateVirtualCode.snapshot,
-					);
 
 					const templateRefs = new Map<string, number[]>();
-					if (ir.template?.ast) {
-						for (const node of forEachElementNode(ir.template.ast)) {
+					if (template.ast) {
+						for (const node of forEachElementNode(template.ast)) {
 							// ElementTypes.ELEMENT, ElementTypes.COMPONENT
 							const ref = (node.tagType === 0 || node.tagType === 1) && getTemplateRef(node);
 							if (ref) {
@@ -59,15 +48,10 @@ export function create(): LanguageServicePlugin {
 							end: document.positionAt(arg.end - 1),
 						};
 
-						return templateRefs.get(name)?.map(offset => {
-							const start = templateDocument.positionAt(offset);
-							const end = templateDocument.positionAt(offset + name.length);
-							return {
-								range,
-								target: templateDocumentUri
-									+ `#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`,
-							};
-						}) ?? [];
+						return templateRefs.get(name)?.map(offset => ({
+							range,
+							target: createSourceLink(context, info.script, template.offset + offset, name.length),
+						})) ?? [];
 					});
 				},
 			};

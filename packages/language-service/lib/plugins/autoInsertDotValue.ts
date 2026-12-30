@@ -16,7 +16,7 @@ export function create(
 		create(context) {
 			return {
 				async provideAutoInsertSnippet(document, selection, change) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== 'main') {
 						return;
 					}
@@ -39,7 +39,7 @@ export function create(
 						return;
 					}
 
-					if (await isRefAtPosition(info.root.fileName, offset)) {
+					if (await isRefAtPosition(info.root.fileName, offset, info.root)) {
 						return '${1:.value}';
 					}
 				},

@@ -12,13 +12,18 @@ import {
 	type IRBlock,
 	parseVForNode,
 	type TemplateReference,
-	type TemplateScope,
 	type ts,
 	type TypeScript,
 } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests.js';
-import { getExpressionBlock, getStyleBindingAt, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import type { VueVirtualCode } from '../virtualCode/index.js';
+import {
+	forEachScopeExpressions,
+	getExpressionBlock,
+	getStyleBindingAt,
+	resolveEmbeddedCode,
+} from '../virtualCodeQueries.js';
 import { getWordsStartingWith } from '../wordMatch.js';
 
 const identifierRE = /^[A-Za-z_$][\w$]*$/;
@@ -74,6 +79,7 @@ interface AutoImportData {
 
 interface VariableData {
 	__vue__variable: {
+		uri: string;
 		fileName: string;
 		/** The place of the name in the source text. */
 		position: number;
@@ -104,7 +110,7 @@ export function create(
 
 			return {
 				async provideCompletionItems(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const block = info && getExpressionBlock(info.root.ir, info.code.id);
 					if (!block) {
 						return;
@@ -128,8 +134,8 @@ export function create(
 					const { length: rest } = /^[\w$]*/.exec(document.getText().slice(offset))![0];
 					const replace = { start: insert.start, end: document.positionAt(offset + rest) };
 					const getTextEdit = (newText: string) => rest ? { insert, replace, newText } : { range: insert, newText };
-					const { getSetupBindings, getSetupConsts, getScopeBindings, getTemplateScope } = info.root.scriptAnalysis;
-					const place = getPlaceAt(getTemplateScope(), block, start, offset - word.length, offset);
+					const { getSetupBindings, getSetupConsts, getScopeBindings } = info.root.scriptAnalysis;
+					const place = getPlaceAt(info.root, block, start, offset - word.length, offset);
 					if (!place) {
 						return;
 					}
@@ -143,7 +149,11 @@ export function create(
 					const quote = attributeQuote === "'" ? '"' : "'";
 					const enums = new Set<string>();
 					if (member?.isShorthand) {
-						const keys = await getObjectLiteralKeys(fileName, block.offset + offset - word.length) ?? [];
+						const keys = await getObjectLiteralKeys(
+							fileName,
+							block.offset + offset - word.length,
+							info.root,
+						) ?? [];
 						for (const { name, optional } of keys) {
 							items.push({
 								label: optional ? `${name}?` : name,
@@ -167,7 +177,11 @@ export function create(
 						}
 					}
 					if (member?.isMissingValue && !word) {
-						const values = await getExpectedValues(fileName, block.offset + place.toSource(member.offset));
+						const values = await getExpectedValues(
+							fileName,
+							block.offset + place.toSource(member.offset),
+							info.root,
+						);
 						for (const { kind, text } of values ?? []) {
 							if (kind === 'enum') {
 								enums.add(text);
@@ -205,6 +219,7 @@ export function create(
 								...enums.has(name) && { preselect: true },
 								data: {
 									__vue__variable: {
+										uri: document.uri,
 										fileName,
 										position: block.offset + offset - word.length,
 										isUnwrapped: !allLocals.has(name) && !getSetupConsts().has(name),
@@ -241,8 +256,9 @@ export function create(
 				async resolveCompletionItem(item) {
 					const variable = (item.data as VariableData | undefined)?.__vue__variable;
 					if (variable) {
-						const { fileName, position, isUnwrapped } = variable;
-						const info = await getVariableInfo(fileName, position, item.label, isUnwrapped);
+						const { uri, fileName, position, isUnwrapped } = variable;
+						const root = resolveEmbeddedCode(context, uri)?.root;
+						const info = root && await getVariableInfo(fileName, position, item.label, isUnwrapped, root);
 						if (info) {
 							// as TypeScript shows a name that the template reads
 							item.detail = `(property) ${item.label}: ${info.type}`;
@@ -257,7 +273,7 @@ export function create(
 						return item;
 					}
 					const info = resolveEmbeddedCode(context, data.uri);
-					const edits = info && await getComponentImportEdits(data.fileName, data.entry);
+					const edits = info && await getComponentImportEdits(data.fileName, data.entry, info.root);
 					if (!info || !edits) {
 						return item;
 					}
@@ -308,15 +324,15 @@ function toStringLiteral(text: string, quote: string, attributeQuote: string | u
  * `scopeLocals`: the names of the template's `v-for`s and slots that the template scope lists there.
  */
 function getPlaceAt(
-	templateScope: TemplateScope,
+	root: VueVirtualCode,
 	block: IRBlock,
 	start: number,
 	wordStart: number,
 	offset: number,
 ): { member?: TemplateReference; scopeLocals: readonly string[]; toSource(offset: number): number } | undefined {
 	// an expression is the same in each block scope that has it, and TypeScript answers from the first one
-	for (const { expressions, locals: scopeLocals } of templateScope.blockScopes.values()) {
-		for (const [codeStart, { code, offsets, references, repair }] of expressions.get(block) ?? []) {
+	for (const { block: scopeBlock, expressions, locals: scopeLocals } of forEachScopeExpressions(root)) {
+		for (const [codeStart, { code, offsets, references, repair }] of scopeBlock === block ? expressions : []) {
 			if (!offsets || codeStart < start || codeStart > wordStart || offset > offsets.toSource(code.length)) {
 				continue;
 			}

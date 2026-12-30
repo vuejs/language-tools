@@ -22,7 +22,7 @@ export function create(
 		create(context) {
 			return {
 				async provideInlayHints(document, range, cancellationToken) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -68,7 +68,7 @@ export function create(
 							continue;
 						}
 
-						const props = await getComponentProps(info.root.fileName, node.loc.start.offset) ?? [];
+						const props = await getComponentProps(info.root.fileName, node.loc.start.offset, info.root) ?? [];
 						const missingProps = new Map(
 							props.filter(prop => !prop.optional).map(prop => [hyphenateAttr(prop.name), prop.name]),
 						);

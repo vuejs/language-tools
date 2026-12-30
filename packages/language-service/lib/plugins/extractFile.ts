@@ -2,17 +2,20 @@ import type { CreateFile, LanguageServicePlugin, TextDocumentEdit, TextEdit } fr
 import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
 import type { IRTemplate, ts, TypeScript } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
+import type { ExtractPropsInfo, Requests } from '../requests.js';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
 import { getImportScript, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 interface ActionData {
 	uri: string;
+	/** Of the document that `range` is in. */
+	version: number;
 	range: [number, number];
 	newName: string;
 }
 
 export function create(
-	{ collectExtractProps }: import('../requests.js').Requests,
+	{ collectExtractProps }: Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-extract-file',
@@ -35,7 +38,7 @@ export function create(
 						return;
 					}
 
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -57,6 +60,7 @@ export function create(
 							kind: 'refactor.move.newFile.dumb',
 							data: {
 								uri: document.uri,
+								version: document.version,
 								range: [startOffset, endOffset],
 								newName: 'NewComponent',
 							} satisfies ActionData,
@@ -65,11 +69,15 @@ export function create(
 				},
 
 				async resolveCodeAction(codeAction) {
-					const { uri, range, newName } = codeAction.data as ActionData;
+					const { uri, version, range, newName } = codeAction.data as ActionData;
 					const [startOffset, endOffset]: [number, number] = range;
 
 					const info = resolveEmbeddedCode(context, uri);
 					if (info?.code.id !== embeddedCodeIds.template) {
+						return codeAction;
+					}
+					const document = context.documents.get(URI.parse(uri), info.code.languageId, info.code.snapshot);
+					if (document.version !== version) {
 						return codeAction;
 					}
 
@@ -84,14 +92,16 @@ export function create(
 						return codeAction;
 					}
 
-					const toExtract = await collectExtractProps(info.root.fileName, templateCodeRange) ?? [];
-
+					const toExtract = await collectExtractProps(info.root.fileName, templateCodeRange, info.root);
 					const templateInitialIndent =
 						await context.env.getConfiguration!<boolean>('vue.format.template.initialIndent') ?? true;
 					const scriptInitialIndent = await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')
 						?? false;
+					// The edits have no version that an editor could compare: after an edit they would go to other places.
+					if (!toExtract || context.language.scripts.get(info.script.id) !== info.script) {
+						return codeAction;
+					}
 
-					const document = context.documents.get(URI.parse(uri), info.code.languageId, info.code.snapshot);
 					const sfcDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
 					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
 					const lastImportNode = 'ast' in script ? getLastImportNode(info.root.ts, script.ast) : undefined;
@@ -109,7 +119,7 @@ export function create(
 
 					if (toExtract.length) {
 						newFileTags.push(
-							constructTag('script', ['setup', 'lang="ts"'], scriptInitialIndent, generateNewScriptContents()),
+							constructTag('script', ['setup', 'lang="ts"'], scriptInitialIndent, generateNewScriptContents(toExtract)),
 						);
 					}
 					if (ir.template.offset > script.offset) {
@@ -122,7 +132,7 @@ export function create(
 								start: document.positionAt(templateCodeRange[0]),
 								end: document.positionAt(templateCodeRange[1]),
 							},
-							newText: generateReplaceTemplate(),
+							newText: generateReplaceTemplate(toExtract),
 						},
 					];
 
@@ -200,7 +210,7 @@ export function create(
 						},
 					};
 
-					function generateNewScriptContents() {
+					function generateNewScriptContents(toExtract: ExtractPropsInfo[]) {
 						const lines = [];
 						const props = toExtract.filter(p => !p.model);
 						const models = toExtract.filter(p => p.model);
@@ -213,7 +223,7 @@ export function create(
 						return lines.join('\n');
 					}
 
-					function generateReplaceTemplate() {
+					function generateReplaceTemplate(toExtract: ExtractPropsInfo[]) {
 						const props = toExtract.filter(p => !p.model);
 						const models = toExtract.filter(p => p.model);
 						return [

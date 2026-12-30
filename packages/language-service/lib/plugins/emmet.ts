@@ -23,7 +23,7 @@ export function create(): LanguageServicePlugin {
 			return {
 				...instance,
 				provideCompletionItems(document, position, completionContext, token) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const ast = info?.root.ir.template?.ast;
 					if (
 						info?.code.id === embeddedCodeIds.template && ast

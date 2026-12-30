@@ -416,7 +416,7 @@ test('the components of the Vue files are known while those of the other modules
 		assert.deepStrictEqual(await getKnown(), { names: ['Foo'], isIncomplete: true });
 		// a question between, which takes a newer snapshot of TypeScript, takes nothing from the enumeration
 		await write({ 'a.ts': 'export const a = 1;\n' });
-		await resolver.getUnresolvedName(toFileName('a.ts'), 0);
+		await resolver.getUnresolvedName(toFileName('a.ts'), 'export const a = 1;\n', 0);
 		assert.deepStrictEqual(await getKnown(), { names: ['Foo'], isIncomplete: true });
 
 		read();
@@ -620,8 +620,14 @@ test('an export that leads to nothing is not in the auto-import values', async (
 			'renamed chain.ts renamed variable',
 			'renamed exports.ts renamed variable',
 		]);
-		assert.deepStrictEqual(await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'fromMissing'), []);
-		assert.strictEqual((await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'renamed'))?.length, 2);
+		assert.deepStrictEqual(
+			await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'export {};\n', 'fromMissing'),
+			[],
+		);
+		assert.strictEqual(
+			(await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'export {};\n', 'renamed'))?.length,
+			2,
+		);
 	}
 	finally {
 		folder.dispose();
@@ -767,15 +773,163 @@ test('a .vue file no content mapper covers has no directive names', async () => 
 /** A workspace Vue file name and its virtual code, as the language server passes them. */
 function vueFile(file: string): [string, VueVirtualCode] {
 	const name = fileName(file);
-	const text = fs.existsSync(name) ? fs.readFileSync(name, 'utf8') : '';
+	return [name, createCode(name, fs.existsSync(name) ? fs.readFileSync(name, 'utf8') : '')];
+}
+
+function createCode(name: string, text: string) {
 	const plugin = createVueLanguagePlugin<string>(resolver.parser, getDefaultCompilerOptions(), id => id);
 	const snapshot = {
 		getText: (start: number, end: number) => text.slice(start, end),
 		getLength: () => text.length,
 		getChangeRange: () => undefined,
 	};
-	return [name, plugin.createVirtualCode!(name, 'vue', snapshot) as VueVirtualCode];
+	return plugin.createVirtualCode!(name, 'vue', snapshot) as VueVirtualCode;
 }
+
+test('a question about a place that is another one in the text of TypeScript has no answer', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const file = toFileName('a.vue');
+	const text = `<script setup lang="ts">
+import { ref } from 'vue';
+import Child from './child.vue';
+import { Fn } from './fn';
+const set = (value: 'a' | 'b') => value;
+const count = ref({ a: 1 });
+count;
+</script>
+<template>
+	<Child :size="{ a }" @done="unknown" />
+	<Fn />
+	<Other />
+	<p :title="set()">{{ count }}</p>
+</template>
+`;
+	const at = (text: string, name: string) => text.indexOf(name) + name.search(/\w/);
+	const component = {
+		name: 'Other',
+		fileName: toFileName('other.vue'),
+		exportName: 'default',
+		description: '',
+		kind: 'variable' as const,
+	};
+	const questions: { [Name in keyof TypeScriptProjectResolver]?: (text: string) => Promise<unknown> } = {
+		collectExtractProps: text =>
+			resolver.collectExtractProps(file, createCode(file, text), text.indexOf('<p '), text.indexOf('</p>')),
+		getComponentDefinition: text => resolver.getComponentDefinition(file, text, at(text, '<Fn')),
+		getComponentImportEdits: text => resolver.getComponentImportEdits(file, text, component),
+		getComponentMeta: text => resolver.getComponentMeta(file, text, at(text, '<Child')),
+		getComponentProps: text => resolver.getComponentProps(file, text, at(text, '<Child')),
+		getDefaultImportEdits: text => resolver.getDefaultImportEdits(file, text, component.fileName),
+		getElementAttrs: text =>
+			resolver.getElementAttrs(file, createCode(file, text), at(text, '<p '), 'p').then(attrs => attrs?.length),
+		getEventDefinitions: text =>
+			resolver.getEventDefinitions(file, text, at(text, '<Child'), at(text, '@done'), 'done'),
+		getEventDescription: text =>
+			resolver.getEventDescription(file, text, at(text, '<Child'), at(text, '@done'), 'done'),
+		getExpectedValues: text => resolver.getExpectedValues(file, text, text.indexOf('set()') + 'set('.length),
+		getNamedImportFixes: text => resolver.getNamedImportFixes(file, text, 'shared').then(fixes => fixes?.[0]?.edits),
+		getObjectLiteralKeys: text => resolver.getObjectLiteralKeys(file, text, at(text, '{ a }')),
+		getReadValue: text => resolver.getReadValue(file, text, at(text, '{{ count')),
+		getUnresolvedName: text => resolver.getUnresolvedName(file, text, at(text, 'unknown')),
+		getVariableInfo: text => resolver.getVariableInfo(file, text, at(text, '{{ count'), 'count', true),
+		isRefAtOffset: text => resolver.isRefAtOffset(file, text, text.indexOf('count;') + 5),
+		isRenamedAtOffset: text => resolver.isRenamedAtOffset(file, text, at(text, '{{ count')),
+		isUnresolvedTag: text => resolver.isUnresolvedTag(file, text, at(text, '<Other')),
+	};
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({
+				compilerOptions: { target: 'esnext', module: 'esnext', moduleResolution: 'bundler', strict: true },
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'a.vue': text,
+			'child.vue': `<script setup lang="ts">
+defineProps<{ size: { a: number } }>();
+defineEmits<{
+	/** When it is done. */
+	(event: 'done'): void;
+}>();
+</script>
+`,
+			'fn.ts': `import { defineComponent } from 'vue';\nexport const Fn = defineComponent({});\n`,
+			'other.vue': '<template></template>\n',
+			'shared.ts': 'export const shared = 1;\n',
+		});
+		for (const [name, ask] of Object.entries(questions)) {
+			const answer = await ask(text);
+			assert.ok(Array.isArray(answer) ? answer.length : answer, `${name}, the same text`);
+			assert.deepStrictEqual(await ask(`${text}<!-- behind -->\n`), answer, `${name}, another text behind the place`);
+			assert.strictEqual(await ask(`<!-- before -->\n${text}`), undefined, `${name}, another text before the place`);
+		}
+	}
+	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the names for a template are not those of another place in the text of TypeScript', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const options = toFileName('options.vue');
+	const optionsText = `<template><div /></template>
+<script lang="ts">
+import { defineComponent } from 'vue';
+const Child = defineComponent({});
+const one = { First: Child }, two = { Second: Child };
+export default { components: one, directives: { first: {} }, data: () => ({}) };
+</script>
+`;
+	const setup = toFileName('setup.vue');
+	const setupText = `<template><div v-for="count in [Local]" /></template>
+<script setup lang="ts">
+import { defineComponent } from 'vue';
+const Local = defineComponent({});
+const count = 1;
+defineSlots<{ first(): any }>();
+</script>
+`;
+	const getNames = async (file: string, text: string) => {
+		const code = createCode(file, text);
+		const components = await resolver.getComponentNames(file, code);
+		const directives = await resolver.getComponentDirectives(file, code);
+		const names = ['First', 'Second', 'components', 'data', 'Local', 'count', 'vFirst', 'vComponents', 'vData'];
+		return [
+			...[...components!, ...directives!].filter(name => names.includes(name)),
+			...await resolver.getComponentSlots(file, code) ?? [],
+		];
+	};
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({
+				compilerOptions: { target: 'esnext', module: 'esnext', moduleResolution: 'bundler', strict: true },
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'options.vue': optionsText,
+			'setup.vue': setupText,
+		});
+		for (
+			const [name, edit] of Object.entries<(text: string) => string>({
+				'the same text': text => text,
+				'one more character in the template': text => text.replace('<div', '<divs'),
+				'many less in the template': text => text.replace(/<div.*(?=<\/template>)/, ''),
+				'more behind': text => `${text}<!-- -->`,
+			})
+		) {
+			assert.deepStrictEqual(await getNames(options, edit(optionsText)), ['First', 'vFirst'], name);
+			assert.deepStrictEqual(await getNames(setup, edit(setupText)), ['Local', 'first'], name);
+		}
+		const edited = (text: string) => text.replace('<div', '<divs').replace('</script>', '\n</script>');
+		assert.deepStrictEqual(
+			await getNames(options, edited(optionsText.replace('components: one', 'components: two'))),
+			[],
+		);
+		assert.deepStrictEqual(await getNames(setup, edited(setupText)), []);
+	}
+	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
 
 test('a closed file resolves again when asked later', async () => {
 	resolver.closeFile(fileName('typescriptProject/jsconfig/a.js'));

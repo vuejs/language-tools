@@ -1,5 +1,6 @@
 import { forEachElementNode, type IRTemplate } from '@vue/content-mapper';
 import type { VueVirtualCode } from '@vue/language-service';
+import { forEachScopeExpressions } from '@vue/language-service/lib/virtualCodeQueries';
 import { camelize, hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
 import type { TypeScript } from 'vue-component-meta';
@@ -465,25 +466,24 @@ function createNameReader(ts: TypeScript) {
  * offsets in the source text of the file: the names of props, also where they are no shorthands, and the shorthands of
  * object literals.
  */
-function* getTemplateNames({ ir, scriptAnalysis }: VueVirtualCode): Generator<TemplateName> {
+function* getTemplateNames(vueCode: VueVirtualCode): Generator<TemplateName> {
+	const { ir } = vueCode;
 	if (ir.template) {
 		yield* getPropNames(ir.template);
 	}
 	// the scopes of the whole template are resolved only where the attributes do not have all
-	for (const { expressions } of scriptAnalysis.getTemplateScope().blockScopes.values()) {
-		for (const [block, blockExpressions] of expressions) {
-			for (const { offsets, references } of blockExpressions.values()) {
-				for (const { name, isShorthand, offset, end } of references) {
-					if (offsets && isShorthand && name) {
-						const nameEnd = block.offset + offsets.toSource(end);
-						yield {
-							start: block.offset + offsets.toSource(offset),
-							end: nameEnd,
-							replacedEnd: nameEnd,
-							valueName: name,
-							write: (key = name, value = name) => key === value ? key : `${key}: ${value}`,
-						};
-					}
+	for (const { block, expressions } of forEachScopeExpressions(vueCode)) {
+		for (const { offsets, references } of expressions.values()) {
+			for (const { name, isShorthand, offset, end } of references) {
+				if (offsets && isShorthand && name) {
+					const nameEnd = block.offset + offsets.toSource(end);
+					yield {
+						start: block.offset + offsets.toSource(offset),
+						end: nameEnd,
+						replacedEnd: nameEnd,
+						valueName: name,
+						write: (key = name, value = name) => key === value ? key : `${key}: ${value}`,
+					};
 				}
 			}
 		}

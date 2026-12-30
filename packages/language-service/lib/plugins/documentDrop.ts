@@ -21,7 +21,7 @@ export function create(
 					if (document.languageId !== 'html') {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -44,7 +44,7 @@ export function create(
 					const incomingFileName = URI.parse(importUri).fsPath.replace(/\\/g, '/');
 					const importEdits = placeScriptImportEdits(
 						info.root,
-						await getDefaultImportEdits(info.root.fileName, incomingFileName),
+						await getDefaultImportEdits(info.root.fileName, incomingFileName, info.root),
 					);
 					const name = importEdits && getDefaultImportName(info.root.ts, importEdits);
 					if (!importEdits || !name) {

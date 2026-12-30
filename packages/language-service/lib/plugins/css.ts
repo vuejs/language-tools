@@ -33,7 +33,7 @@ export function create(
 				},
 				/** The expression of a `v-bind()` completes as those of the template. */
 				provideCompletionItems(document, position, ...rest) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const style = info && getStyle(info.root.ir, info.code.id);
 					if (style && getStyleBindingAt(style, document.offsetAt(position))) {
 						return;
@@ -85,13 +85,17 @@ export function create(
 				document: TextDocument,
 				position: css.Position,
 			) {
-				const info = resolveEmbeddedCode(context, document.uri);
+				const info = resolveEmbeddedCode(context, document);
 				const block = info && getStyle(info.root.ir, info.code.id);
 				if (!block) {
 					return false;
 				}
 
-				return !!await isRenamedByTypeScript(info.root.fileName, block.offset + document.offsetAt(position));
+				return !!await isRenamedByTypeScript(
+					info.root.fileName,
+					block.offset + document.offsetAt(position),
+					info.root,
+				);
 			}
 
 			function worker<T>(

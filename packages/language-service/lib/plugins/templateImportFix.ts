@@ -18,7 +18,7 @@ export function create(
 					if (ctx.only && !ctx.only.some(kind => kind === 'quickfix' || kind.startsWith('quickfix.'))) {
 						return;
 					}
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const template = info?.root.ir.template;
 					if (info?.code.id !== embeddedCodeIds.template || !template) {
 						return;
@@ -29,6 +29,7 @@ export function create(
 						info.root.fileName,
 						template.offset + offset,
 						tag?.element.loc.start.offset,
+						info.root,
 					);
 					if (!fixes?.length) {
 						return;

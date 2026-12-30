@@ -16,10 +16,10 @@ export function create(
 		create(context) {
 			return {
 				async provideHover(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const block = info && getExpressionBlock(info.root.ir, info.code.id);
 					const value = info && block
-						&& await getReadValue(info.root.fileName, block.offset + document.offsetAt(position));
+						&& await getReadValue(info.root.fileName, block.offset + document.offsetAt(position), info.root);
 					if (!value) {
 						return;
 					}

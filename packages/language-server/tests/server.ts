@@ -59,6 +59,11 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 	open: (uri: string, languageId: string, content: string) => Promise<TextDocument>;
 	close: (uri: string) => Promise<void>;
 	/**
+	 * The answer to what `request` sends to the Vue language server at once, when an edit of the opened document `uri` to `content`,
+	 * which the TypeScript language server has already, comes right behind it.
+	 */
+	editDuring: <T>(uri: string, content: string, request: () => Promise<T>) => Promise<T>;
+	/**
 	 * The edits of a rename as an editor gets them: those of TypeScript, which the Vue language server completes, and for
 	 * which it gives the start when the rename starts on a shorthand of a template.
 	 */
@@ -98,23 +103,18 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 		},
 		open: async (uri, languageId, content) => {
 			if (uri.startsWith('file://')) {
-				// What an editor does for its TypeScript language server, which the Vue language server's API session reads from.
-				const server = await (typescriptServer ??= startLspServer(testWorkspacePath));
-				const version = (typescriptServerVersions.get(uri) ?? 0) + 1;
-				if (version === 1) {
-					server.notify('textDocument/didOpen', { textDocument: { uri, languageId, version, text: content } });
-				}
-				else {
-					server.notify('textDocument/didChange', {
-						textDocument: { uri, version },
-						contentChanges: [{ text: content }],
-					});
-				}
-				typescriptServerVersions.set(uri, version);
-				// a round trip on the same connection guarantees the notification was read before the API is asked
-				await server.request('vue/sync', {}).catch(() => {});
+				await openInTypeScript(uri, languageId, content);
 			}
 			return await serverHandle.openInMemoryDocument(uri, languageId, content);
+		},
+		editDuring: async (uri, content, request) => {
+			await openInTypeScript(uri, 'vue', content);
+			const all = { start: { line: 0, character: 0 }, end: { line: Number.MAX_SAFE_INTEGER, character: 0 } };
+			const [answer] = await Promise.all([
+				request(),
+				serverHandle.updateTextDocument(uri, [{ range: all, newText: content }]),
+			]);
+			return answer;
 		},
 		close: async uri => {
 			if (uri.startsWith('file://')) {
@@ -131,6 +131,24 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 			await server.request('vue/sync', {}).catch(() => {});
 		},
 	};
+}
+
+/** What an editor does for its TypeScript language server, which the Vue language server's API session reads from. */
+async function openInTypeScript(uri: string, languageId: string, content: string) {
+	const server = await (typescriptServer ??= startLspServer(testWorkspacePath));
+	const version = (typescriptServerVersions.get(uri) ?? 0) + 1;
+	if (version === 1) {
+		server.notify('textDocument/didOpen', { textDocument: { uri, languageId, version, text: content } });
+	}
+	else {
+		server.notify('textDocument/didChange', {
+			textDocument: { uri, version },
+			contentChanges: [{ text: content }],
+		});
+	}
+	typescriptServerVersions.set(uri, version);
+	// a round trip on the same connection guarantees the notification was read before the API is asked
+	await server.request('vue/sync', {}).catch(() => {});
 }
 
 async function startVueServer(serverModule: string) {

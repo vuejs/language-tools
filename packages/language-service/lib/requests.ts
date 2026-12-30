@@ -1,3 +1,5 @@
+import type { VueVirtualCode } from './virtualCode/index.js';
+
 type Response<T> = T | null | undefined | Promise<T | null | undefined>;
 
 /** An edit in UTF-16 offsets of a file's source text. */
@@ -86,19 +88,27 @@ export interface ExtractPropsInfo {
 	model: boolean;
 }
 
+/**
+ * The questions to TypeScript. `code` is the version of the file `fileName` that a question is about, in whose text its offsets and
+ * those of the answer are. TypeScript can have another text of the file, as an edit reaches it earlier or later: a question about a
+ * place that is another one there has no answer.
+ */
 export interface Requests {
 	collectExtractProps(
 		fileName: string,
 		templateCodeRange: [number, number],
+		code: VueVirtualCode,
 	): Response<ExtractPropsInfo[]>;
 	/** Edits in UTF-16 offsets of `fileName`'s source text that add a default import of `incomingFileName`. */
 	getDefaultImportEdits(
 		fileName: string,
 		incomingFileName: string,
+		code: VueVirtualCode,
 	): Response<readonly TextEdit[]>;
 	isRefAtPosition(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<boolean>;
 	/**
 	 * The values that the template or a `v-bind()` in a style reads by the name at `position` of `fileName`'s source text,
@@ -107,6 +117,7 @@ export interface Requests {
 	getReadValue(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<ReadValue>;
 	/**
 	 * What `name` is for an expression of the template, or of a `v-bind()` in a style, at `position` of `fileName`'s source
@@ -117,6 +128,7 @@ export interface Requests {
 		position: number,
 		name: string,
 		isUnwrapped: boolean,
+		code: VueVirtualCode,
 	): Response<VariableInfo>;
 	/**
 	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
@@ -125,6 +137,7 @@ export interface Requests {
 	getObjectLiteralKeys(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<ObjectLiteralKey[]>;
 	/**
 	 * The literals, and the enums of the enum members, of the type that the code expects of the argument, array
@@ -133,37 +146,46 @@ export interface Requests {
 	getExpectedValues(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<ExpectedValue[]>;
 	/** Whether TypeScript renames the code at `position` of `fileName`'s source text. */
 	isRenamedByTypeScript(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<boolean>;
 	getComponentDirectives(
 		fileName: string,
+		code: VueVirtualCode,
 	): Response<string[]>;
 	/** The metadata of the component element that `position` of the template lies in (or after the start of). */
 	getComponentMeta(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<import('vue-component-meta').ComponentMeta>;
 	getComponentNames(
 		fileName: string,
+		code: VueVirtualCode,
 	): Response<string[]>;
 	getComponentProps(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<ComponentPropInfo[]>;
 	getComponentSlots(
 		fileName: string,
+		code: VueVirtualCode,
 	): Response<string[]>;
 	/** The attributes of the intrinsic element that `position` of the template lies in (or after the start of). */
 	getElementAttrs(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<ComponentPropInfo[]>;
 	getElementNames(
 		fileName: string,
+		code: VueVirtualCode,
 	): Response<string[]>;
 	/** The components that the modules of `fileName`'s project, other than external libraries, export. */
 	getAutoImportComponents(
@@ -184,6 +206,7 @@ export interface Requests {
 	getComponentImportEdits(
 		fileName: string,
 		component: AutoImportComponent,
+		code: VueVirtualCode,
 	): Response<readonly TextEdit[]>;
 	/**
 	 * Quick fixes that import, into the Vue file `fileName`, the components named like the tag of the component element
@@ -194,6 +217,7 @@ export interface Requests {
 		fileName: string,
 		position: number,
 		elementPosition: number | undefined,
+		code: VueVirtualCode,
 	): Response<ImportFix[]>;
 	/**
 	 * The declaration of the component of the element that `position` of the template lies in (or after the start of),
@@ -202,6 +226,7 @@ export interface Requests {
 	getComponentDefinition(
 		fileName: string,
 		position: number,
+		code: VueVirtualCode,
 	): Response<DefinitionLocation>;
 	/**
 	 * Where the component of the element at `elementPosition` of the template declares the event of the listener whose
@@ -212,6 +237,7 @@ export interface Requests {
 		elementPosition: number,
 		position: number,
 		name: string,
+		code: VueVirtualCode,
 	): Response<DefinitionLocation[]>;
 	/**
 	 * The documentation of the event of the listener whose argument `name` is at `position` of the template, where the
@@ -222,5 +248,6 @@ export interface Requests {
 		elementPosition: number,
 		position: number,
 		name: string,
+		code: VueVirtualCode,
 	): Response<string>;
 }

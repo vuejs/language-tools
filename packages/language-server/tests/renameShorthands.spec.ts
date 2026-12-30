@@ -753,6 +753,18 @@ test('TypeScript alone leaves the shorthands out', async () => {
 	}
 });
 
+test('a rename does not start at a place of the text before an edit in the text after it', async () => {
+	const text = sfc('let count = 1; let other = 2;', '<div :count />');
+	const { uri } = await open('tsconfigProject/fixture.vue', text);
+	const edited = text.replace(':count', ':other :count');
+	const server = await getLanguageServer();
+	const params = getRenameParams(uri, text, 'count />');
+	await assert.rejects(
+		server.editDuring(uri, edited, () => server.vueserver.connection.sendRequest('vue/renameStart', params)),
+		/TypeScript has another text/,
+	);
+});
+
 test('edits of another text are not completed', async () => {
 	const text = sfc('let count = 1;', '<div :count />');
 	const { uri } = await open('tsconfigProject/fixture.vue', text);

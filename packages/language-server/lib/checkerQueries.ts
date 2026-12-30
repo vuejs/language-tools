@@ -4,6 +4,7 @@ import {
 	getMissingItems,
 	getSelfComponentName,
 	getStartEnd,
+	type IR,
 	type IRTemplate,
 	type TextRange,
 } from '@vue/content-mapper';
@@ -18,6 +19,7 @@ import type {
 	ReadValue,
 	VariableInfo,
 } from '@vue/language-service/lib/requests';
+import { isSameUpTo } from '@vue/language-service/lib/virtualCodeQueries';
 import { camelize, hyphenate } from '@vue/shared';
 import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
@@ -161,23 +163,38 @@ async function getExportedTypeProperties(checker: Checker, moduleSymbol: Symbol,
 	return symbol && await (await checker.getDeclaredTypeOfSymbol(symbol)).getProperties();
 }
 
+/**
+ * The offset in the text that TypeScript has of a Vue file of what stands from `start` to `end` in the text of `ir`; undefined if
+ * they differ by more than an edit before or behind it.
+ */
+function toOriginalOffset({ originalText }: SourceFile, { content }: IR, start: number, end: number) {
+	return isSameUpTo(content, originalText, end)
+		? start
+		: originalText.endsWith(content.slice(start))
+		? start + originalText.length - content.length
+		: undefined;
+}
+
 /** The property names of the type of the script block expression at `range` of a Vue file, e.g. a component option. */
 async function getOptionNames(
 	ts: TypeScript,
 	checker: Checker,
 	sourceFile: SourceFile,
-	block: { offset: number } | undefined,
+	{ ir }: VueVirtualCode,
 	range: TextRange | undefined,
 ) {
-	if (!block || !range) {
+	const block = ir.script;
+	const offset = block && range
+		&& toOriginalOffset(sourceFile, ir, block.offset + range.start, block.offset + range.end);
+	if (offset === undefined) {
 		return [];
 	}
 	const type = await getExpressionType(
 		ts,
 		checker,
 		sourceFile,
-		block.offset + range.start,
-		range.end - range.start,
+		offset,
+		range!.end - range!.start,
 	);
 	return type ? (await type.getProperties()).map(symbol => symbol.name) : [];
 }
@@ -193,7 +210,7 @@ export async function getComponentNames(
 	sourceFile: SourceFile,
 	virtualCode: VueVirtualCode,
 ) {
-	const { ir, scriptAnalysis } = virtualCode;
+	const { scriptAnalysis } = virtualCode;
 	const { lib, target } = scriptAnalysis.getResolvedOptions();
 	const vue = await getModuleSymbol(ts, program, checker, sourceFile.fileName, lib);
 	if (!vue) {
@@ -205,7 +222,7 @@ export async function getComponentNames(
 			ts,
 			checker,
 			sourceFile,
-			ir.script,
+			virtualCode,
 			scriptAnalysis.getScriptRanges()?.exportDefault?.options?.components,
 		),
 		...(await getExportedTypeProperties(checker, vue, 'GlobalComponents') ?? []).map(symbol => symbol.name),
@@ -243,8 +260,11 @@ function getSetupScopeNode(ts: TypeScript, sourceFile: SourceFile, { ir }: VueVi
 			continue;
 		}
 		for (const statement of [...block.ast.statements].reverse()) {
-			const offset = block.offset + getStartEnd(statement, block.ast).start;
-			const [position] = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition);
+			const { start, end } = getStartEnd(statement, block.ast);
+			const offset = toOriginalOffset(sourceFile, ir, block.offset + start, block.offset + end);
+			const [position] = offset === undefined
+				? []
+				: toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition);
 			if (position !== undefined) {
 				return getNodeAt(sourceFile, position, false);
 			}
@@ -1414,18 +1434,15 @@ export async function getComponentSlots(
 	sourceFile: SourceFile,
 	virtualCode: VueVirtualCode,
 ) {
-	const { scriptSetup } = virtualCode.ir;
-	const defineSlots = virtualCode.scriptAnalysis.getScriptSetupRanges()?.defineSlots;
-	if (!scriptSetup || !defineSlots) {
+	const { ir, scriptAnalysis } = virtualCode;
+	const { scriptSetup } = ir;
+	const exp = scriptAnalysis.getScriptSetupRanges()?.defineSlots?.exp;
+	const offset = scriptSetup && exp
+		&& toOriginalOffset(sourceFile, ir, scriptSetup.offset + exp.start, scriptSetup.offset + exp.end);
+	if (offset === undefined) {
 		return;
 	}
-	for (
-		const position of toCheckedPositions(
-			sourceFile,
-			scriptSetup.offset + defineSlots.exp.start,
-			ts.SpanMapFeature.Definition,
-		)
-	) {
+	for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)) {
 		const callee = getNodeAt(sourceFile, position, false);
 		const call = callee.parent;
 		if (call && ts.isCallExpression(call) && call.expression === callee) {
@@ -1469,7 +1486,7 @@ export async function getComponentDirectives(
 	sourceFile: SourceFile,
 	virtualCode: VueVirtualCode,
 ) {
-	const { ir, scriptAnalysis } = virtualCode;
+	const { scriptAnalysis } = virtualCode;
 	const vue = await getModuleSymbol(ts, program, checker, sourceFile.fileName, scriptAnalysis.getResolvedOptions().lib);
 	if (!vue) {
 		return;
@@ -1478,7 +1495,7 @@ export async function getComponentDirectives(
 		ts,
 		checker,
 		sourceFile,
-		ir.script,
+		virtualCode,
 		scriptAnalysis.getScriptRanges()?.exportDefault?.options?.directives,
 	);
 	return [

@@ -28,9 +28,9 @@ for (
 		const b = second!.createVirtualCode!(fileName, 'vue', stringToSnapshot(before))!;
 		assert.notStrictEqual(a, b);
 
-		assert.strictEqual(first!.updateVirtualCode!(fileName, a, stringToSnapshot(after)), a);
-		assert.strictEqual(text(a), after);
-		assert.ok(a.ir.template?.content.includes('<span>'));
+		const edited = first!.updateVirtualCode!(fileName, a, stringToSnapshot(after))!;
+		assert.strictEqual(text(edited), after);
+		assert.ok(edited.ir.template?.content.includes('<span>'));
 		assert.strictEqual(text(b), before);
 		assert.ok(b.ir.template?.content.includes('<div>'));
 	});
@@ -56,19 +56,6 @@ test('the embedded codes of the language service come from the built-in plugins 
 		['scriptsetup_raw', ''],
 		['template', '<div>{{ before }}</div>'],
 	]);
-});
-
-test('the virtual code of the language service reads its source', () => {
-	const setupBefore = '<script setup lang="ts">const before = 1;</script>\n';
-	const setupAfter = '<script setup lang="ts">const after = 1;</script>\n';
-	const plugin = createVueLanguagePlugin<string>(loadTypeScript(), getDefaultCompilerOptions(), id => id);
-	const code = plugin.createVirtualCode!(fileName, 'vue', stringToSnapshot(setupBefore))!;
-	assert.strictEqual(code.ir, code.source.ir);
-	assert.strictEqual(code.scriptAnalysis, code.source.analysis);
-
-	plugin.updateVirtualCode!(fileName, code, stringToSnapshot(setupAfter));
-	assert.strictEqual(text(code.source), setupAfter);
-	assert.deepStrictEqual([...code.scriptAnalysis.getSetupBindings()], ['after']);
 });
 
 test('parses every file by the format option, whatever its extension', () => {

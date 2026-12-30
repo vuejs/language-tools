@@ -18,9 +18,8 @@ export function createVueLanguagePlugin<T>(
 		createVirtualCode(scriptId, _languageId, snapshot) {
 			return new VueVirtualCode(asFileName(scriptId), snapshot, vueCompilerOptions, pipeline, ts);
 		},
-		updateVirtualCode(_scriptId, code, snapshot) {
-			code.update(snapshot);
-			return code;
+		updateVirtualCode(scriptId, code, snapshot) {
+			return new VueVirtualCode(asFileName(scriptId), snapshot, vueCompilerOptions, pipeline, ts, code);
 		},
 	};
 }

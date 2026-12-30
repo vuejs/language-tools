@@ -14,6 +14,7 @@ import type {
 	TextEdit,
 	VariableInfo,
 } from '@vue/language-service/lib/requests';
+import { isSameUpTo } from '@vue/language-service/lib/virtualCodeQueries';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ComponentMeta, TypeScript } from 'vue-component-meta';
@@ -60,6 +61,8 @@ type Project = import('typescript/async', { with: { 'resolution-mode': 'import' 
 type Snapshot = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Snapshot;
 
 const defaultImportRE = /\bimport\s+[\w$]+(?=\s*(?:,|from\b))/;
+/** What is left of a name, also of an element or a component. */
+const nameRE = /[\p{ID_Continue}$.-]*/uy;
 const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs'];
 
 /** How long the snapshot of a request waits for the next one, in milliseconds. */
@@ -110,6 +113,10 @@ export interface TypeScriptProject {
 	contentMappers: ContentMappers | undefined;
 }
 
+/**
+ * `text` is the text that a question about the file `fileName` is asked from, in which its offsets are. TypeScript can have another
+ * one, as an edit reaches it earlier or later. An offset is the same place in both if they agree up to it, and has no answer else.
+ */
 export interface TypeScriptProjectResolver {
 	/** The TS 7.1 AST API and parser of the installation that the TypeScript language server runs. */
 	parser: CoreTypeScript;
@@ -123,7 +130,11 @@ export interface TypeScriptProjectResolver {
 	 * The TypeScript language server's edits that add a default import of `incomingFileName` to `fileName`, or
 	 * undefined when `incomingFileName` has no default export in `fileName`'s project.
 	 */
-	getDefaultImportEdits(fileName: string, incomingFileName: string): Promise<readonly TextEdit[] | undefined>;
+	getDefaultImportEdits(
+		fileName: string,
+		text: string,
+		incomingFileName: string,
+	): Promise<readonly TextEdit[] | undefined>;
 	/**
 	 * The components that the modules of `fileName`'s project, other than external libraries, export. Cached per
 	 * project for `fileName` until another file changes, so edits to `fileName` itself reuse the answer.
@@ -140,27 +151,33 @@ export interface TypeScriptProjectResolver {
 	 */
 	getAutoImportValues(fileName: string): Promise<AutoImportExport[] | undefined>;
 	/** The TypeScript language server's edits that import `component` into `fileName` under `component.name`. */
-	getComponentImportEdits(fileName: string, component: AutoImportComponent): Promise<readonly TextEdit[] | undefined>;
+	getComponentImportEdits(
+		fileName: string,
+		text: string,
+		component: AutoImportComponent,
+	): Promise<readonly TextEdit[] | undefined>;
 	/** The name of the identifier at `offset` in the source text of the Vue file `fileName`, when it resolves to nothing. */
-	getUnresolvedName(fileName: string, offset: number): Promise<string | undefined>;
+	getUnresolvedName(fileName: string, text: string, offset: number): Promise<string | undefined>;
 	/** Whether the tag name starting at `offset` in the source text of the Vue file `fileName` resolves to nothing. */
-	isUnresolvedTag(fileName: string, offset: number): Promise<boolean | undefined>;
+	isUnresolvedTag(fileName: string, text: string, offset: number): Promise<boolean | undefined>;
 	/** The TypeScript language server's edits that import each named value export called `name` into `fileName`. */
 	getNamedImportFixes(
 		fileName: string,
+		text: string,
 		name: string,
-	): Promise<{ fileName: string; edits: readonly TextEdit[] }[] | undefined>;
+	): Promise<{ fileName: string; edits: readonly TextEdit[] | undefined }[] | undefined>;
 	/**
 	 * The declaration, in another file, of the component whose tag name starts at `offset` in the source text of the
 	 * Vue file `fileName`.
 	 */
-	getComponentDefinition(fileName: string, offset: number): Promise<DefinitionLocation | undefined>;
+	getComponentDefinition(fileName: string, text: string, offset: number): Promise<DefinitionLocation | undefined>;
 	/**
 	 * Where the component whose tag name starts at `tagOffset` in the source text of the Vue file `fileName` declares the
 	 * event of the listener at `offset`, whose argument is `name`, when TypeScript has no definition of it.
 	 */
 	getEventDefinitions(
 		fileName: string,
+		text: string,
 		tagOffset: number,
 		offset: number,
 		name: string,
@@ -171,12 +188,13 @@ export interface TypeScriptProjectResolver {
 	 */
 	getEventDescription(
 		fileName: string,
+		text: string,
 		tagOffset: number,
 		offset: number,
 		name: string,
 	): Promise<string | undefined>;
 	/** The metadata of the component whose tag name starts at `offset` in the source text of the Vue file `fileName`. */
-	getComponentMeta(fileName: string, offset: number): Promise<ComponentMeta | undefined>;
+	getComponentMeta(fileName: string, text: string, offset: number): Promise<ComponentMeta | undefined>;
 	/** The intrinsic element names available in the template of the Vue file `fileName`. */
 	getElementNames(fileName: string, virtualCode: VueVirtualCode): Promise<string[] | undefined>;
 	/**
@@ -185,6 +203,7 @@ export interface TypeScriptProjectResolver {
 	 */
 	getComponentProps(
 		fileName: string,
+		text: string,
 		offset: number,
 		expressionLength?: number,
 	): Promise<ComponentPropInfo[] | undefined>;
@@ -212,18 +231,19 @@ export interface TypeScriptProjectResolver {
 		end: number,
 	): Promise<ExtractPropsInfo[] | undefined>;
 	/** Whether the value that the name ending at `offset` in the source text of the Vue file `fileName` reads is a `Ref`. */
-	isRefAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
+	isRefAtOffset(fileName: string, text: string, offset: number): Promise<boolean | undefined>;
 	/**
 	 * The values that the template reads by the name at `offset` in the source text of the Vue file `fileName`, where
 	 * TypeScript's own hover does not show them.
 	 */
-	getReadValue(fileName: string, offset: number): Promise<ReadValue | undefined>;
+	getReadValue(fileName: string, text: string, offset: number): Promise<ReadValue | undefined>;
 	/**
 	 * What `name` is for an expression of the template at `offset` in the source text of the Vue file `fileName`;
 	 * `isUnwrapped`: the template unwraps a ref that the variable has.
 	 */
 	getVariableInfo(
 		fileName: string,
+		text: string,
 		offset: number,
 		name: string,
 		isUnwrapped: boolean,
@@ -232,14 +252,14 @@ export interface TypeScriptProjectResolver {
 	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
 	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
 	 */
-	getObjectLiteralKeys(fileName: string, offset: number): Promise<ObjectLiteralKey[] | undefined>;
+	getObjectLiteralKeys(fileName: string, text: string, offset: number): Promise<ObjectLiteralKey[] | undefined>;
 	/**
 	 * What the argument, array element or property value may be that is missing at `offset` in the source text of the
 	 * Vue file `fileName`.
 	 */
-	getExpectedValues(fileName: string, offset: number): Promise<ExpectedValue[] | undefined>;
+	getExpectedValues(fileName: string, text: string, offset: number): Promise<ExpectedValue[] | undefined>;
 	/** Whether TypeScript renames the code at `offset` in the source text of the Vue file `fileName`. */
-	isRenamedAtOffset(fileName: string, offset: number): Promise<boolean | undefined>;
+	isRenamedAtOffset(fileName: string, text: string, offset: number): Promise<boolean | undefined>;
 	/**
 	 * The ids of the symbols that the identifiers at `offsets` of the source text of `fileName` refer to, the value of a
 	 * shorthand property for its name; undefined when the source text TypeScript checks is not `text`.
@@ -570,6 +590,35 @@ export async function connectTypeScriptProjectResolver(
 		});
 	}
 
+	/** `withSourceFile` for a question about a place that ends at `end` in `text`: nothing if it is another place in the text of TypeScript. */
+	function withPlace<T>(
+		fileName: string,
+		text: string,
+		end: number,
+		fn: (project: Project, sourceFile: SourceFile) => T | undefined | Promise<T | undefined>,
+	) {
+		return withSourceFile(
+			fileName,
+			(project, sourceFile) => isSameUpTo(text, sourceFile.originalText, end) ? fn(project, sourceFile) : undefined,
+		);
+	}
+
+	/** `withPlace` for the name that `offset` touches. */
+	function withName<T>(
+		fileName: string,
+		text: string,
+		offset: number,
+		fn: (project: Project, sourceFile: SourceFile) => T | undefined | Promise<T | undefined>,
+	) {
+		return withPlace(fileName, text, getNameEnd(text, offset), fn);
+	}
+
+	/** The `edits` of TypeScript to its text of `fileName`, unless `text` has other places there. */
+	async function toEditsOf(project: Project, fileName: string, text: string, edits: readonly TextEdit[]) {
+		const sourceFile = await project.program.getSourceFile(fileName);
+		return sourceFile && edits.every(edit => isSameUpTo(text, sourceFile.originalText, edit.end)) ? edits : undefined;
+	}
+
 	return {
 		parser,
 		packageJsonPath,
@@ -598,11 +647,16 @@ export async function connectTypeScriptProjectResolver(
 			}
 			return result;
 		},
-		getDefaultImportEdits(fileName, incomingFileName) {
+		getDefaultImportEdits(fileName, text, incomingFileName) {
 			return withProject(fileName, async project => {
 				const moduleSymbol = await project.checker.getSymbolOfSourceFile(incomingFileName);
 				const defaultExport = moduleSymbol && await project.checker.getMemberInModuleExports(moduleSymbol, 'default');
-				return defaultExport && await project.languageService.getImportEditsForSymbols(fileName, [defaultExport]);
+				return defaultExport && toEditsOf(
+					project,
+					fileName,
+					text,
+					await project.languageService.getImportEditsForSymbols(fileName, [defaultExport]),
+				);
 			});
 		},
 		getAutoImportComponents(fileName) {
@@ -614,7 +668,7 @@ export async function connectTypeScriptProjectResolver(
 		getAutoImportValues(fileName) {
 			return getAutoImportExports(fileName, 'values');
 		},
-		getComponentImportEdits(fileName, { name, fileName: moduleFileName, exportName }) {
+		getComponentImportEdits(fileName, text, { name, fileName: moduleFileName, exportName }) {
 			return withProject(fileName, async project => {
 				const moduleSymbol = await project.checker.getSymbolOfSourceFile(moduleFileName);
 				const symbol = moduleSymbol && await project.checker.getMemberInModuleExports(moduleSymbol, exportName);
@@ -625,13 +679,18 @@ export async function connectTypeScriptProjectResolver(
 				const edits = await project.languageService.getImportEditsForSymbols(fileName, [symbol], {
 					isValidTypeOnlyUseSite: false,
 				});
-				return exportName === 'default'
-					? edits.map(edit => ({ ...edit, newText: edit.newText.replace(defaultImportRE, `import ${name}`) }))
-					: edits;
+				return toEditsOf(
+					project,
+					fileName,
+					text,
+					exportName === 'default'
+						? edits.map(edit => ({ ...edit, newText: edit.newText.replace(defaultImportRE, `import ${name}`) }))
+						: edits,
+				);
 			});
 		},
-		getUnresolvedName(fileName, offset) {
-			return withSourceFile(fileName, async (project, sourceFile) => {
+		getUnresolvedName(fileName, text, offset) {
+			return withName(fileName, text, offset, async (project, sourceFile) => {
 				for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)) {
 					const name = await getUnresolvedName(ts, project.checker, sourceFile, position);
 					if (name) {
@@ -640,44 +699,57 @@ export async function connectTypeScriptProjectResolver(
 				}
 			});
 		},
-		isUnresolvedTag(fileName, offset) {
-			return withSourceFile(
+		isUnresolvedTag(fileName, text, offset) {
+			return withName(
 				fileName,
+				text,
+				offset,
 				(project, sourceFile) => isUnresolvedTag(ts, project.checker, sourceFile, offset),
 			);
 		},
-		getNamedImportFixes(fileName, name) {
+		getNamedImportFixes(fileName, text, name) {
 			return withProject(fileName, async project => {
 				const exports = await getNamedValueExports(ts, project.program, project.checker, name);
 				return await Promise.all(exports.map(async ({ fileName: moduleFileName, symbol }) => ({
 					fileName: moduleFileName,
 					// A template use site needs a value import.
-					edits: await project.languageService.getImportEditsForSymbols(fileName, [symbol], {
-						isValidTypeOnlyUseSite: false,
-					}),
+					edits: await toEditsOf(
+						project,
+						fileName,
+						text,
+						await project.languageService.getImportEditsForSymbols(fileName, [symbol], {
+							isValidTypeOnlyUseSite: false,
+						}),
+					),
 				})));
 			});
 		},
-		getComponentDefinition(fileName, offset) {
-			return withSourceFile(
+		getComponentDefinition(fileName, text, offset) {
+			return withName(
 				fileName,
+				text,
+				offset,
 				(project, sourceFile) => getComponentDefinition(ts, project.checker, sourceFile, offset),
 			);
 		},
-		getEventDefinitions(fileName, tagOffset, offset, name) {
-			return withSourceFile(
+		getEventDefinitions(fileName, text, tagOffset, offset, name) {
+			return withPlace(
 				fileName,
+				text,
+				offset + name.length + 1,
 				(project, sourceFile) => getEventDefinitions(ts, project.checker, sourceFile, tagOffset, offset, name),
 			);
 		},
-		getEventDescription(fileName, tagOffset, offset, name) {
-			return withSourceFile(
+		getEventDescription(fileName, text, tagOffset, offset, name) {
+			return withPlace(
 				fileName,
+				text,
+				offset + name.length + 1,
 				(project, sourceFile) => getEventDescription(ts, project.checker, sourceFile, tagOffset, offset, name),
 			);
 		},
-		getComponentMeta(fileName, offset) {
-			return withSourceFile(fileName, async (project, sourceFile) => {
+		getComponentMeta(fileName, text, offset) {
+			return withName(fileName, text, offset, async (project, sourceFile) => {
 				const component = await getTagType(ts, project.checker, sourceFile, offset);
 				return component && await getComponentMetaOfType(ts, project, component.type, component.node);
 			});
@@ -688,9 +760,11 @@ export async function connectTypeScriptProjectResolver(
 				(project, sourceFile) => getElementNames(ts, project.program, project.checker, sourceFile, virtualCode),
 			);
 		},
-		getComponentProps(fileName, offset, expressionLength) {
-			return withSourceFile(
+		getComponentProps(fileName, text, offset, expressionLength) {
+			return withPlace(
 				fileName,
+				text,
+				expressionLength === undefined ? getNameEnd(text, offset) : offset + expressionLength + 1,
 				(project, sourceFile) => getComponentProps(ts, project.checker, sourceFile, offset, expressionLength),
 			);
 		},
@@ -701,8 +775,11 @@ export async function connectTypeScriptProjectResolver(
 			);
 		},
 		getElementAttrs(fileName, virtualCode, offset, tag) {
-			return withSourceFile(
+			const text = virtualCode.ir.content;
+			return withPlace(
 				fileName,
+				text,
+				offset === undefined ? 0 : getNameEnd(text, offset),
 				(project, sourceFile) =>
 					getElementAttrs(ts, project.program, project.checker, sourceFile, virtualCode, offset, tag),
 			);
@@ -720,44 +797,58 @@ export async function connectTypeScriptProjectResolver(
 			);
 		},
 		collectExtractProps(fileName, virtualCode, start, end) {
-			return withSourceFile(
+			return withPlace(
 				fileName,
+				virtualCode.ir.content,
+				end,
 				(project, sourceFile) => collectExtractProps(ts, project.checker, sourceFile, virtualCode, start, end),
 			);
 		},
-		isRefAtOffset(fileName, offset) {
-			return withSourceFile(
+		isRefAtOffset(fileName, text, offset) {
+			return withName(
 				fileName,
+				text,
+				offset,
 				(project, sourceFile) => isRefAtOffset(ts, project.checker, sourceFile, offset),
 			);
 		},
-		getReadValue(fileName, offset) {
-			return withSourceFile(
+		getReadValue(fileName, text, offset) {
+			return withName(
 				fileName,
+				text,
+				offset,
 				(project, sourceFile) => getReadValue(ts, project.checker, sourceFile, offset),
 			);
 		},
-		getVariableInfo(fileName, offset, name, isUnwrapped) {
-			return withSourceFile(
+		getVariableInfo(fileName, text, offset, name, isUnwrapped) {
+			return withPlace(
 				fileName,
+				text,
+				offset,
 				(project, sourceFile) => getVariableInfo(ts, project.checker, sourceFile, offset, name, isUnwrapped),
 			);
 		},
-		getObjectLiteralKeys(fileName, offset) {
-			return withSourceFile(
+		getObjectLiteralKeys(fileName, text, offset) {
+			return withPlace(
 				fileName,
+				text,
+				offset,
 				(project, sourceFile) => getObjectLiteralKeys(ts, project.checker, sourceFile, offset),
 			);
 		},
-		getExpectedValues(fileName, offset) {
-			return withSourceFile(
+		getExpectedValues(fileName, text, offset) {
+			return withPlace(
 				fileName,
+				text,
+				offset,
 				(project, sourceFile) => getExpectedValues(ts, project.checker, sourceFile, offset),
 			);
 		},
-		isRenamedAtOffset(fileName, offset) {
-			return withSourceFile(
+		isRenamedAtOffset(fileName, text, offset) {
+			return withName(
 				fileName,
+				text,
+				offset,
 				(_project, sourceFile) =>
 					!!sourceFile.spanMap?.originalToVirtualPositions(offset, ts.SpanMapFeature.Rename).length,
 			);
@@ -848,6 +939,13 @@ export async function connectTypeScriptProjectResolver(
 			api.close().catch(() => {});
 		},
 	};
+}
+
+/** Where the name that `offset` of `text` touches has ended: after the character behind it, which more of a name could stand in place of. */
+function getNameEnd(text: string, offset: number) {
+	nameRE.lastIndex = offset;
+	nameRE.test(text);
+	return nameRE.lastIndex + 1;
 }
 
 function toExports({ modules }: ProjectValueExports) {

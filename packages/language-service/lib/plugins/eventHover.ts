@@ -17,7 +17,7 @@ export function create(
 		create(context) {
 			return {
 				async provideHover(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const template = info?.root.ir.template;
 					if (info?.code.id !== embeddedCodeIds.template || !template) {
 						return;
@@ -27,7 +27,13 @@ export function create(
 						return;
 					}
 					const { element, start, end, name } = listener;
-					const value = await getEventDescription(info.root.fileName, element.loc.start.offset, start, name);
+					const value = await getEventDescription(
+						info.root.fileName,
+						element.loc.start.offset,
+						start,
+						name,
+						info.root,
+					);
 					return value
 						? {
 							contents: { kind: 'markdown', value },

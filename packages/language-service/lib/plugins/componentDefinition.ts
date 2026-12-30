@@ -21,7 +21,7 @@ export function create(
 		create(context) {
 			return {
 				async provideDefinition(document, position) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					const template = info?.root.ir.template;
 					if (info?.code.id !== embeddedCodeIds.template || !template) {
 						return;
@@ -30,13 +30,13 @@ export function create(
 					const offset = document.offsetAt(position);
 					const tag = getComponentTagAt(template, offset);
 					if (tag) {
-						const definition = await getComponentDefinition(fileName, tag.element.loc.start.offset);
+						const definition = await getComponentDefinition(fileName, tag.element.loc.start.offset, info.root);
 						return definition && [toLink(tag, definition)];
 					}
 					const listener = getComponentListenerAt(template, offset);
 					if (listener) {
 						const { element, start, name } = listener;
-						const definitions = await getEventDefinitions(fileName, element.loc.start.offset, start, name);
+						const definitions = await getEventDefinitions(fileName, element.loc.start.offset, start, name, info.root);
 						return definitions?.map(definition => toLink(listener, definition));
 					}
 

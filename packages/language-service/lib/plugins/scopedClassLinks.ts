@@ -1,7 +1,7 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
 import { forEachElementNode, forEachStyleScopedClassReference } from '@vue/content-mapper';
 import { embeddedCodeIds } from '../virtualCode/index.js';
-import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { createSourceLink, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 export function create(): LanguageServicePlugin {
 	return {
@@ -12,7 +12,7 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentLinks(document) {
-					const info = resolveEmbeddedCode(context, document.uri);
+					const info = resolveEmbeddedCode(context, document);
 					if (info?.code.id !== embeddedCodeIds.template) {
 						return;
 					}
@@ -45,22 +45,8 @@ export function create(): LanguageServicePlugin {
 							continue;
 						}
 
-						const styleDocumentUri = context.encodeEmbeddedDocumentUri(info.script.id, style.name);
-						const styleVirtualCode = info.script.generated.embeddedCodes.get(style.name);
-						if (!styleVirtualCode) {
-							continue;
-						}
-						const styleDocument = context.documents.get(
-							styleDocumentUri,
-							styleVirtualCode.languageId,
-							styleVirtualCode.snapshot,
-						);
-
 						for (const { text, offset } of style.classNames) {
-							const start = styleDocument.positionAt(offset);
-							const end = styleDocument.positionAt(offset + text.length);
-							const target = styleDocumentUri
-								+ `#L${start.line + 1},${start.character + 1}-L${end.line + 1},${end.character + 1}`;
+							const target = createSourceLink(context, info.script, style.offset + offset, text.length);
 							if (!styleClasses.has(text)) {
 								styleClasses.set(text, []);
 							}
