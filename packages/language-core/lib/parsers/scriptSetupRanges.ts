@@ -217,21 +217,21 @@ export function parseScriptSetupRanges(
 
 				if (options && ts.isObjectLiteralExpression(options)) {
 					for (const property of options.properties) {
+						// an option may be quoted: `{ 'required': true }`
+						const optionName = property.name
+							&& (ts.isStringLiteral(property.name) ? property.name.text : _getNodeText(property.name));
 						let initializer: ts.Node;
 						if (ts.isPropertyAssignment(property)) {
 							initializer = property.initializer;
 						}
-						else if (ts.isMethodDeclaration(property) && _getNodeText(property.name) === 'default') {
+						else if (ts.isMethodDeclaration(property) && optionName === 'default') {
 							initializer = property;
 						}
 						else {
 							continue;
 						}
-						if (!ts.isIdentifier(property.name)) {
-							continue;
-						}
 
-						switch (_getNodeText(property.name)) {
+						switch (optionName) {
 							case 'type': {
 								runtimeType = _getStartEnd(property);
 								break;
