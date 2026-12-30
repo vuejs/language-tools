@@ -463,24 +463,27 @@ for (
 	] as const
 ) {
 	test(`the lines around an import after other code see the variables of ${name}`, async () => {
-		const [imported, other] = [`import {} from 'vue';`, `import {} from './comp';`];
+		const [imported, other, code] = [`import {} from 'vue';`, `import {} from './comp';`, `const c = 1;`];
 		for (
 			const lines of [
-				[`loc^`, imported],
+				[`loc^`, imported, code],
+				[imported, `loc^`, code],
 				[imported, `loc^`],
+				[imported, `^`, code],
 				[imported, `^`],
 				[imported, `^`, other],
 				[imported, `loc^`, other],
 				[imported, ``, `^`, ``, other],
-				[`local.^`, imported],
+				[imported, `^\t${other}`],
+				[`${imported} ^// text`, code],
+				[`${imported} /* text */^`, code],
+				[`local.^`, imported, code],
 				[imported, `local.^`, other],
-				[`local.member(^`, imported],
-				[imported, `local.member(^`],
+				[`local.member(^`, imported, code],
+				[imported, `local.member(^`, code],
 			]
 		) {
-			const content = `${start}const local = { member(first: number) {} };\n${
-				lines.join('\n')
-			}\nconst c = 1;\n</script>`;
+			const content = `${start}const local = { member(first: number) {} };\n${lines.join('\n')}</script>`;
 			const line = lines.find(line => line.includes('^'))!;
 			if (line.includes('(')) {
 				const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('^', ''));
@@ -496,10 +499,17 @@ for (
 				'vue',
 				content.replace('^', '|'),
 			)).map(item => item.label);
-			assert.ok(labels.includes(line.includes('.') ? 'member' : 'local'), content);
+			assert.ok(labels.includes(line.includes('.^') ? 'member' : 'local'), content);
 		}
 	});
 }
+
+test('Nothing completes in the comment behind an import after other code', async () => {
+	const content =
+		`<script setup lang="ts" generic="T">\nconst local = 1;\nimport {} from 'vue'; // text|\nlocal;\n</script>`;
+	const { length } = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+	assert.strictEqual(length, 0);
+});
 
 test('The TypeScript language server completes nothing after a self-closing script block', async () => {
 	assert.deepStrictEqual(

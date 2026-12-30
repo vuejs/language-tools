@@ -90,7 +90,7 @@ export function parseScriptSetupRanges(
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 	const jsDocImportOffsets: number[] = [];
-	const importsAfterSection: { start: number; end: number }[] = [];
+	const importsAfterSection: { start: number; end: number; places: number[] }[] = [];
 
 	sourceFile.forEachChild(node => {
 		if (foundNonImportExportNode) {
@@ -152,22 +152,32 @@ export function parseScriptSetupRanges(
 
 	/**
 	 * Adds the text of `node`, an import, to `importsAfterSection`: with the line breaks before and behind it, where it has
-	 * its lines for itself, and in one range with an import on the line before, which has the same line break.
+	 * its lines for itself, and in one range with an import on the line before, which has the same line break. Its
+	 * `places` are those inside the range where a statement can start.
 	 */
 	function addImportAfterSection(node: ts.Node) {
 		let { start, end } = getStartEnd(node, sourceFile);
-		const lineEnd = ts.getTrailingCommentRanges(text, end)?.at(-1)?.end ?? end;
+		const comments = ts.getTrailingCommentRanges(text, end) ?? [];
+		const lastComment = comments.at(-1);
+		const lineEnd = lastComment?.end ?? end;
 		const lineBreak = /^[ \t]*(?:\r\n?|\n)/.exec(text.slice(lineEnd));
 		if (lineBreak) {
 			end = lineEnd + lineBreak[0].length;
 		}
-		start -= /(?:(?:\r\n?|\n)[ \t]*)?$/.exec(text.slice(0, start))![0].length;
+		const [before, indent] = /(?:(?:\r\n?|\n)([ \t]*))?$/.exec(text.slice(0, start))!;
+		const places = [
+			...indent ? [start - indent.length] : [],
+			...comments.slice(0, 1).map(comment => comment.pos),
+			...lastComment?.kind === ts.SyntaxKind.MultiLineCommentTrivia ? [lineEnd] : [],
+		];
+		start -= before.length;
 		const last = importsAfterSection.at(-1);
 		if (last && start < last.end) {
 			last.end = end;
+			last.places.push(...places);
 		}
 		else {
-			importsAfterSection.push({ start, end });
+			importsAfterSection.push({ start, end, places });
 		}
 	}
 

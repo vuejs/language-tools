@@ -116,15 +116,17 @@ export function createScriptSetupCopies(
 		blockRewrite.replace(importSectionEnd, importSectionEnd, bodyIndent);
 	}
 	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(
-		({ start, end }, index, { [index + 1]: next }) => {
-			// the body has no code of its own on the empty line between two imports
-			const isEmptyLine = next?.start === end;
-			if (!isEmptyLine && end < length) {
+		({ start, end, places }, index, { [index + 1]: next }) => {
+			if (end < (next?.start ?? length)) {
 				blockRewrite.replace(end, end, bodyIndent);
+			}
+			else {
+				// the body has no code of its own there
+				places = [...places, end];
 			}
 			return blockRewrite.cutRange(start, end, {
 				data: { features: scriptBlockFeatures },
-				placeholder: isEmptyLine ? [newLine, bodyIndent, createPlace(scriptSetup, end)] : newLine,
+				placeholder: [...places.flatMap(place => [newLine, bodyIndent, createPlace(scriptSetup, place)]), newLine],
 			});
 		},
 	);
