@@ -108,6 +108,11 @@ test('class references keep empty names and source offsets across CRLF', () => {
 	assert.deepStrictEqual(classReferences('class="a\r\n b"'), [['a', 12], ['', 14], ['', 15], ['b', 16]]);
 });
 
+test('bound class literals keep source offsets across CRLF and escapes', () => {
+	assert.deepStrictEqual(classReferences(':class="`a\r\nb`"'), [['a', 14], ['', 16], ['b', 17]]);
+	assert.deepStrictEqual(classReferences(`:class="'a b-[\\'c\\']'"`), [['a', 14], [`b-[\\'c\\']`, 16]]);
+});
+
 test('bound class literals keep non-breaking spaces inside a name', () => {
 	assert.deepStrictEqual(classReferences(`:class="'a\u00A0b\tc'"`), [['a\u00A0b', 14], ['c', 18]]);
 });
