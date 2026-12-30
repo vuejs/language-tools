@@ -16,12 +16,14 @@ export interface CallExpressionRange {
 
 export interface DefineModel {
 	arg?: TextRange;
+	/** The variable of the ref, where the ref has the type of the prop. */
 	localName?: TextRange;
 	name?: TextRange & { node: ts.Node };
 	type?: TextRange;
 	modifierType?: TextRange;
 	/** The type argument that the update event has, and whether it takes parentheses in a union. */
 	emitType?: TextRange & { needsParentheses: boolean };
+	/** The whole `type` option, with the JSDoc cast that its value may have. */
 	runtimeType?: TextRange;
 	defaultValue?: TextRange;
 	/** A `default` written as a method, `default(props) {}`, with the range of its name. */
@@ -184,10 +186,6 @@ export function parseScriptSetupRanges(
 				let defaultMethod: DefineModel['defaultMethod'];
 				let required = false;
 
-				if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-					localName = _getStartEnd(parent.name);
-				}
-
 				if (node.typeArguments) {
 					if (node.typeArguments.length >= 1) {
 						type = _getStartEnd(node.typeArguments[0]!);
@@ -222,23 +220,26 @@ export function parseScriptSetupRanges(
 					};
 				}
 
-				// `const [model, modifiers] = defineModel()`; with a `get` option, the ref does not have the type of the prop
-				if (
-					ts.isVariableDeclaration(parent)
-					&& ts.isArrayBindingPattern(parent.name)
-					&& !(options && mayHaveOption(options, 'get'))
-				) {
-					const [model] = parent.name.elements;
-					if (
-						model && ts.isBindingElement(model) && !model.dotDotDotToken && model.name && ts.isIdentifier(model.name)
-					) {
-						localName = _getStartEnd(model.name);
+				// with a `get` option, the ref has the type that `get` returns, not that of the prop
+				if (ts.isVariableDeclaration(parent) && !(options && mayHaveOption(options, 'get'))) {
+					if (ts.isIdentifier(parent.name)) {
+						localName = _getStartEnd(parent.name);
+					}
+					else if (ts.isArrayBindingPattern(parent.name)) {
+						// `const [model, modifiers] = defineModel()`
+						const [model] = parent.name.elements;
+						if (
+							model && ts.isBindingElement(model) && !model.dotDotDotToken && model.name && ts.isIdentifier(model.name)
+						) {
+							localName = _getStartEnd(model.name);
+						}
 					}
 				}
 
 				if (options && ts.isObjectLiteralExpression(options)) {
 					for (const property of options.properties) {
-						if (ts.isSpreadAssignment(property)) {
+						// the generated code repeats an option, and a syntax error in it has no place there
+						if (ts.isSpreadAssignment(property) || property.flags & ts.NodeFlags.ThisNodeOrAnySubNodesHasError) {
 							continue;
 						}
 						const key = getPropertyKey(ts, property.name);
@@ -255,7 +256,7 @@ export function parseScriptSetupRanges(
 
 						switch (key) {
 							case 'type': {
-								runtimeType = _getStartEnd(initializer);
+								runtimeType = _getStartEnd(property);
 								break;
 							}
 							case 'default': {

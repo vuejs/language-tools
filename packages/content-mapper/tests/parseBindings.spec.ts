@@ -25,6 +25,18 @@ defineOptions({ inherit\u0041ttrs: false });
 	assert.equal(setup.defineOptions?.inheritAttrs, 'false');
 });
 
+it('leaves out an option of `defineModel` with a syntax error', () => {
+	const sourceFile = ts.createSourceFile(
+		'App.vue.ts',
+		`defineModel({ type: String as , default: , required: true });`,
+		ts.ScriptTarget.Latest,
+	);
+	const [model] = parseScriptSetupRanges(ts, sourceFile, getDefaultCompilerOptions()).defineModel;
+	assert.equal(model?.runtimeType, undefined);
+	assert.equal(model?.defaultValue, undefined);
+	assert.equal(model?.required, true);
+});
+
 it('collects the local names of destructured props with escapes', () => {
 	const sourceFile = ts.createSourceFile(
 		'App.vue.ts',

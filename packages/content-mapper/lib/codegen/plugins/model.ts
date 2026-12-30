@@ -7,7 +7,7 @@ import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
-import { endOfLine, generateTypedVar, isTsLang, newLine } from '../writers/index.js';
+import { asType, endOfLine, generateTypedVar, isTsLang, newLine } from '../writers/index.js';
 
 type DefineModel = ScriptSetupRanges['defineModel'][number];
 
@@ -15,6 +15,7 @@ type DefineModel = ScriptSetupRanges['defineModel'][number];
 export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsCode> {
 	const { ir, analysis, name } = file;
 	const defaultModels = name('defaultModels');
+	const typedModels = name('typedModels');
 	const ModelProps = name('ModelProps');
 	const ModelEmit = name('ModelEmit');
 	const modelEmit = name('modelEmit');
@@ -61,6 +62,7 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 	function* generateModels(scriptSetup: IRScriptSetup, defineModels: DefineModel[]): Generator<TsCode> {
 		const scriptLang = getScriptLang(ir);
 		const defaultCodes: string[] = [];
+		const typedCodes: string[] = [];
 		const propCodes: Generator<TsCode>[] = [];
 		const emitCodes: Generator<TsCode>[] = [];
 
@@ -75,6 +77,12 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			else if (defineModel.runtimeType && defineModel.localName) {
 				// Infer from actual prop declaration code
 				modelType = `typeof ${getRangeText(scriptSetup, defineModel.localName)}['value']`;
+			}
+			else if (defineModel.runtimeType) {
+				// Infer from a prop with the `type` option: no `get` that returns another type
+				const typeOption = getRangeText(scriptSetup, defineModel.runtimeType);
+				typedCodes.push(`'${propName}': { ${typeOption}, required: true },${newLine}`);
+				modelType = `typeof ${typedModels}['${propName}']`;
 			}
 			else if (defineModel.defaultValue && propName) {
 				// Infer from defineModel({ default: T })
@@ -104,6 +112,12 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			yield* defaultCodes;
 			yield `}${endOfLine}`;
 			yield `void ${defaultModels}${endOfLine}`;
+		}
+		if (typedCodes.length) {
+			const { lib } = analysis.getResolvedOptions();
+			yield `const ${typedModels} = (${asType(`typeof import('${lib}')`, scriptLang)}).defineProps({${newLine}`;
+			yield* typedCodes;
+			yield `})${endOfLine}`;
 		}
 
 		yield* generateTypedVar('let', ModelProps, scriptLang, function*() {
