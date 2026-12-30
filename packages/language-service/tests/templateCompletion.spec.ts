@@ -188,14 +188,20 @@ test('A completion after an inlined image does not take the longer the longer th
 		getComponentProps: () => [{ name: 'label' }],
 		getKnownAutoImportComponents: () => ({ components: [], isIncomplete: false }),
 	});
-	const image = `<img src="data:image/png;base64,${'A'.repeat(150_000)}">`;
-	for (const [template, label] of [['<Foo :¦/>', ':label'], ['<F¦', 'Foo']] as const) {
+	const image = `data:image/png;base64,${'A'.repeat(150_000)}`;
+	for (
+		const [before, after, label] of [
+			['<img src="', '"><Foo :¦/>', ':label'],
+			['<img src="', '"><F¦', 'Foo'],
+			[`<img :src="'`, `' + typ¦">`, 'typeof'],
+		] as const
+	) {
 		const start = performance.now();
-		const { labels } = await complete(image + template);
+		const { labels } = await complete(before + image + after);
 		const time = performance.now() - start;
 
 		assert.ok(labels.includes(label));
 		// To read the image once takes milliseconds. To read it again from each of its characters takes many seconds.
-		assert.ok(time < 3000, `${template}: ${time} ms`);
+		assert.ok(time < 3000, `${after}: ${time} ms`);
 	}
 });
