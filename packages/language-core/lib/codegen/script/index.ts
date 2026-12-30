@@ -10,6 +10,7 @@ import {
 	generateCodeAfter,
 	generateSfcBlockSection,
 	generateSfcBlockSectionEnd,
+	isTsLang,
 	newLine,
 } from '../utils';
 import { Boundary } from '../utils/boundary';
@@ -67,6 +68,8 @@ function* generateWorker(
 		options.scriptLang,
 	);
 
+	// The start of this code is what the path of an import of the file leads to.
+	yield [``, 'main', 0, codeFeatures.navigationTarget];
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
 	// <script src="">
@@ -95,7 +98,7 @@ function* generateWorker(
 		]);
 		yield boundary.end();
 		yield endOfLine;
-		yield `export default ${names.src}${endOfLine}`;
+		yield* generateDefaultExport(names.src);
 
 		yield* generateTemplate(options, names.src);
 	}
@@ -120,7 +123,7 @@ function* generateWorker(
 		}
 		else {
 			yield* generateSfcBlockSectionEnd(script, 0, script.content.length, codeFeatures.all);
-			yield `export default ${exportExpression}${endOfLine}`;
+			yield* generateDefaultExport(exportExpression);
 		}
 
 		// <script setup>
@@ -190,7 +193,7 @@ function* generateWorker(
 				generateExportDeclareEqual(scriptSetup, names.export),
 			);
 		}
-		yield `export default ${exportExpression}${endOfLine}`;
+		yield* generateDefaultExport(exportExpression);
 	}
 	// only <script>
 	else if (script && scriptRanges) {
@@ -212,7 +215,7 @@ function* generateWorker(
 			yield* generateExportDeclareEqual(script, names.export);
 			yield `(await import('${vueCompilerOptions.lib}')).defineComponent({})${endOfLine}`;
 			yield* generateTemplate(options, names.export);
-			yield `export default ${exportExpression}${endOfLine}`;
+			yield* generateDefaultExport(exportExpression);
 		}
 	}
 
@@ -227,7 +230,7 @@ function getTemplateSelf(exportDefault: NonNullable<ScriptRanges['exportDefault'
 }
 
 function* generateScriptWithExportDefault(
-	{ typescript: ts, vueCompilerOptions }: ScriptCodegenOptions,
+	{ typescript: ts, vueCompilerOptions, scriptLang }: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	script: IRScript,
 	scriptRanges: ScriptRanges,
@@ -263,10 +266,36 @@ function* generateScriptWithExportDefault(
 		});
 	}
 
-	yield* generateSfcBlockSection(script, 0, expression.start, codeFeatures.all);
-	yield exportExpression;
+	let start = 0;
+	// in parentheses for `<T>{ … }`: an assertion before `{} as U` would be on the `{}`
+	let exported = isTsLang(scriptLang) ? `(${exportExpression})` : exportExpression;
+	if (componentOptions?.isChecked) {
+		// The operators are on the expression of the user, which the component is not:
+		// - The options do not satisfy the type of a component, and the component has no `as const`. In their place is an
+		//   object literal that satisfies any type.
+		// - TypeScript infers `defineComponent({ … })` with the type of `satisfies` as the context, so that it accepts what
+		//   the component as it is does not satisfy. In its place is a copy, and the component has no context: its props
+		//   would be those of that type.
+		exported = isObjectLiteral
+			? `({ ...${asType(`any`, scriptLang)} })`
+			: `(${script.content.slice(expression.start, expression.end)})`;
+		if (!componentOptions.isAsserted) {
+			// in a statement of their own, where they give the export no type
+			start = exportDefault.expression.start;
+			yield* generateSfcBlockSection(script, 0, start, codeFeatures.all);
+			yield exportExpression;
+			yield* generateDefaultExportEnd(script, exportDefault);
+		}
+	}
+	else if (componentOptions?.isAsserted && !isObjectLiteral) {
+		// The same context makes `defineComponent({ … }) as DefineComponent<Props>` no mistake (TS2352). An assertion is no
+		// check, so that it is on any object rather than on a copy, which doubles the time to check the component.
+		exported = `(${asType(`object`, scriptLang)})`;
+	}
+	yield* generateSfcBlockSection(script, start, expression.start, codeFeatures.all);
+	yield exported;
 	yield* generateSfcBlockSection(script, expression.end, exportDefault.end, codeFeatures.all);
-	yield endOfLine;
+	yield* generateDefaultExportEnd(script, exportDefault);
 	if (templateGenerator) {
 		yield* templateGenerator;
 	}
@@ -299,7 +328,33 @@ function* generateScriptWithExportDefault(
 		yield ignoreLineBreaks(content.slice(args.end - 1, expression.end));
 		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
 	}
+	if (exportDefault.node.flags & ts.NodeFlags.ThisNodeHasError) {
+		// TypeScript reports a `;` that is missing between two statements at the second one. The statement before the code
+		// of the user that follows is a generated one, which is then followed by one that has no `;` either.
+		yield `void 0 `;
+	}
 	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
+}
+
+/** The default export of a component that writes none: an import of the component leads to the start of the file. */
+function* generateDefaultExport(expression: string): Generator<Code> {
+	const boundary = yield* Boundary.start('main', 0, 0, codeFeatures.navigationTarget);
+	yield `export default ${expression};`;
+	yield boundary.end();
+	yield newLine;
+}
+
+/**
+ * The end of the statement that is generated for the default export of the user. An import of the component leads to the
+ * statement, whose end with this `;` is the end of that of the user, who may write none.
+ */
+function* generateDefaultExportEnd(
+	script: IRScript,
+	{ end }: NonNullable<ScriptRanges['exportDefault']>,
+): Generator<Code> {
+	yield `;`;
+	yield [``, script.name, end, codeFeatures.navigationTarget];
+	yield newLine;
 }
 
 function* generateGlobalTypesReference(

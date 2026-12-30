@@ -1047,6 +1047,17 @@ test('Global component tags', async () => {
 	);
 });
 
+test('Import of the file itself', async () => {
+	const { locs } = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script lang="ts" setup>\nimport M|e from './fixture.vue';\n</script>\n<template><div><Me /><Fixture /></div></template>`,
+	);
+	assert.deepStrictEqual(toRanges(locs), [
+		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:8-2:10', '4:17-4:19'] },
+	]);
+});
+
 test('#4673', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(

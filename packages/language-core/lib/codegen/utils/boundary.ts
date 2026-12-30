@@ -17,3 +17,23 @@ export class Boundary {
 		return [``, this.source, this.endOffset, this.features];
 	}
 }
+
+/**
+ * The name `code`, which the source writes as other text between `start` and `end`: a request at any place of the text
+ * is one at the name, and the name is the whole text.
+ */
+export function* generateNameOf(
+	code: string,
+	source: string,
+	start: number,
+	end: number,
+	features: VueCodeInformation,
+): Generator<Code> {
+	const boundary = yield* Boundary.start(source, start, end, features);
+	const inner = { ...features, __combineToken: Symbol() };
+	for (let offset = start + 1; offset < end; offset++) {
+		yield [``, source, offset, inner];
+	}
+	yield code;
+	yield boundary.end();
+}

@@ -224,6 +224,7 @@ function useCodegen(
 		return generateTemplate({
 			typescript: ts,
 			vueCompilerOptions: getResolvedOptions(),
+			fileName,
 			template: ir.template,
 			isVapor: getIsVapor(),
 			scriptLang: computeLang(ir),
