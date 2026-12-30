@@ -812,6 +812,9 @@
 			"path": "./noPropertyAccessFromIndexSignature/tsconfig.json"
 		},
 		{
+			"path": "./options-type-operators/tsconfig.json"
+		},
+		{
 			"path": "./propDefaults/tsconfig.json"
 		},
 		{
