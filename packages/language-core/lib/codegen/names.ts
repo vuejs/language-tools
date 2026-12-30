@@ -86,6 +86,7 @@ const raw = {
 	SpreadMerge: '',
 	UnionToIntersection: '',
 	ValuelessAttribute: '',
+	ValuelessProp: '',
 	WithComponent: '',
 	WithDotValue: '',
 	// #endregion

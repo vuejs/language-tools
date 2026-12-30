@@ -33,6 +33,8 @@ export function* generateElementProps(
 	// type of the object the props are passed to, if any
 	attrsType?: string,
 	isDom = false,
+	// the component that takes the props, if any
+	componentVar?: string,
 ): Generator<Code> {
 	const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
 
@@ -244,6 +246,10 @@ export function* generateElementProps(
 			else if (attrsType && node.tagType === CompilerDOM.ElementTypes.ELEMENT && !isBooleanAttr(prop.name)) {
 				// Vue sets an attribute without a value to `''`, as `alt` or `crossorigin`
 				yield asType(`${names.ValuelessAttribute}<${attrsType}, ${toStringLiteral(prop.name)}>`, options.scriptLang);
+			}
+			else if (componentVar) {
+				const name = toStringLiteral(shouldCamelize ? camelize(prop.name) : prop.name);
+				yield asType(`${names.ValuelessProp}<typeof ${componentVar}, ${name}>`, options.scriptLang);
 			}
 			else {
 				yield `true`;

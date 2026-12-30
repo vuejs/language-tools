@@ -92,6 +92,16 @@ declare global {
 		: any[];
 	// an attribute without a value, as `<img alt>`: the empty string, or `true` for a type that does not take it (`Booleanish`)
 	type __VLS_ValuelessAttribute<T, K extends PropertyKey> = K extends keyof T ? '' extends T[K] ? '' : true : true;
+	// an attribute without a value on a component: Vue passes the empty string, and casts it to `true` for a prop that
+	// takes a boolean
+	type __VLS_ValuelessProp<C, K extends PropertyKey> = __VLS_PropOf<C, K> extends infer V ? [V] extends [never] ? true
+		: [Extract<V, boolean>] extends [never] ? '' extends V ? '' : true
+		: true
+		: never;
+	type __VLS_PropOf<C, K extends PropertyKey> = C extends new(...args: any) => { $props: infer P }
+		? P extends unknown ? K extends keyof P ? P[K] : never : never
+		: C extends (props: infer P, ...args: any) => any ? P extends unknown ? K extends keyof P ? P[K] : never : never
+		: never;
 	// fix https://github.com/vuejs/language-tools/issues/926
 	type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends
 		((arg: infer P) => unknown) ? P : never;

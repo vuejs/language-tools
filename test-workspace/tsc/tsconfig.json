@@ -905,6 +905,9 @@
 			"path": "./valuelessAttribute/tsconfig.json"
 		},
 		{
+			"path": "./valuelessProp/tsconfig.json"
+		},
+		{
 			"path": "./withDefaults/tsconfig.json"
 		},
 		{

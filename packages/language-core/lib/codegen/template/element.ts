@@ -203,6 +203,9 @@ export function* generateComponent(
 		props,
 		options.vueCompilerOptions.checkUnknownProps,
 		failedPropExps,
+		undefined,
+		false,
+		componentVar,
 	)];
 	const propsStr = toString(propCodes);
 
