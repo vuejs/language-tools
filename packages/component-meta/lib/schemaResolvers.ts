@@ -218,7 +218,14 @@ export function createSchemaResolvers(
 			},
 		};
 	}
-	function resolveEventSignature(call: ts.Signature, name: string): EventMeta {
+	/**
+	 * @param declared what declares the event, if it is not the signature itself
+	 */
+	function resolveEventSignature(
+		call: ts.Signature,
+		name: string,
+		declared: ts.Symbol | ts.Signature = call,
+	): EventMeta {
 		let schema: PropertyMetaSchema[] | undefined;
 		let declarations: Declaration[] | undefined;
 		let subtype: ts.Type | undefined;
@@ -243,8 +250,8 @@ export function createSchemaResolvers(
 
 		return {
 			name,
-			description: ts.displayPartsToString(call.getDocumentationComment(typeChecker)),
-			tags: getJsDocTags(call),
+			description: ts.displayPartsToString(declared.getDocumentationComment(typeChecker)),
+			tags: getJsDocTags(declared),
 			type: subtypeStr,
 			signature: typeChecker.signatureToString(call),
 			get schema() {
@@ -262,7 +269,11 @@ export function createSchemaResolvers(
 				}
 			},
 			getDeclarations() {
-				return declarations ??= call.declaration ? getDeclarations([call.declaration]) : [];
+				return declarations ??= getDeclarations(
+					'parameters' in declared
+						? declared.declaration ? [declared.declaration] : []
+						: declared.declarations ?? [],
+				);
 			},
 			getTypeObject() {
 				return subtype;

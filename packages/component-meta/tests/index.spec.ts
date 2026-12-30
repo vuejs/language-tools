@@ -2291,6 +2291,152 @@ defineEmits<{ change: [a: string] | [a: number, b: string] }>();
 	});
 });
 
+describe('documentation of events', () => {
+	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': ['empty-component/**/*'],
+		},
+		checkerOptions,
+	);
+	const componentPath = path.join(rootDir, 'empty-component/event-docs.vue');
+
+	function getEvents(source: string, exportName?: string) {
+		checker.updateFile(componentPath, source);
+		return checker.getComponentMeta(componentPath, exportName).events;
+	}
+
+	function getDocs(source: string, exportName?: string) {
+		return Object.fromEntries(
+			getEvents(source, exportName).map(({ name, description, tags }) => [name, { description, tags }]),
+		);
+	}
+
+	test('properties of a type', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts">
+interface CloseEmits {
+	/** Closes the dialog */
+	close: [];
+}
+interface Emits extends CloseEmits {
+	/**
+	 * Saves the item
+	 * @deprecated use \`store\`
+	 */
+	save: [id: number, force?: boolean];
+	reset: [];
+}
+defineEmits<Emits>();
+</script>`),
+			{
+				close: { description: 'Closes the dialog', tags: [] },
+				save: { description: 'Saves the item', tags: [{ name: 'deprecated', text: 'use `store`' }] },
+				reset: { description: '', tags: [] },
+			},
+		);
+	});
+
+	test('call signatures', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts">
+defineEmits<{
+	/**
+	 * Saves the item
+	 * @since 1.2.0
+	 */
+	(e: 'save', id: number): void;
+	/** Shows or hides the dialog */
+	(e: 'open' | 'close'): void;
+}>();
+</script>`),
+			{
+				save: { description: 'Saves the item', tags: [{ name: 'since', text: '1.2.0' }] },
+				open: { description: 'Shows or hides the dialog', tags: [] },
+				close: { description: 'Shows or hides the dialog', tags: [] },
+			},
+		);
+	});
+
+	test('generic component', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts" generic="T">
+defineEmits<{
+	/** Picks a row */
+	pick: [row: T];
+}>();
+</script>`),
+			{ pick: { description: 'Picks a row', tags: [] } },
+		);
+	});
+
+	test('options of defineEmits', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup>
+defineEmits({
+	/** Saves the item */
+	save: null,
+});
+defineModel();
+</script>`),
+			{
+				save: { description: 'Saves the item', tags: [] },
+				'update:modelValue': { description: '', tags: [] },
+			},
+		);
+	});
+
+	test('Options API', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script lang="ts">
+import { defineComponent } from 'vue';
+export default defineComponent({
+	emits: {
+		/** Saves the item */
+		save: (id: number) => id > 0,
+	},
+});
+</script>`),
+			{ save: { description: 'Saves the item', tags: [] } },
+		);
+	});
+
+	// `filter` and `sort` are methods of the array, too
+	test('emits array', () => {
+		const docs = { filter: { description: '', tags: [] }, sort: { description: '', tags: [] } };
+		assert.deepStrictEqual(getDocs(`<script setup> defineEmits(['filter', 'sort']); </script>`), docs);
+		assert.deepStrictEqual(getDocs(`<script> export default { emits: ['filter', 'sort'] }; </script>`), docs);
+	});
+
+	test('another component of the file', () => {
+		const source = `<script lang="ts">
+import { defineComponent } from 'vue';
+export const Other = defineComponent({ emits: { save: null } });
+</script>
+<script setup lang="ts">
+defineEmits<{
+	/** Saves the item */
+	save: [id: number];
+}>();
+</script>`;
+		assert.deepStrictEqual(getDocs(source), { save: { description: 'Saves the item', tags: [] } });
+		assert.deepStrictEqual(getDocs(source, 'Other'), { save: { description: '', tags: [] } });
+	});
+
+	test('declarations', () => {
+		for (const declaration of ['save: [id: number]', `(e: 'save', id: number): void`]) {
+			const source = `<script setup lang="ts"> defineEmits<{ ${declaration} }>(); </script>`;
+			const [event] = getEvents(source);
+			assert.deepStrictEqual(
+				event!.getDeclarations().map(({ file, range }) => [path.basename(file), source.slice(...range)]),
+				[['event-docs.vue', declaration]],
+			);
+		}
+	});
+});
+
 describe('prop names with leading underscores or hyphens', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 	const checker = createCheckerByJson(
