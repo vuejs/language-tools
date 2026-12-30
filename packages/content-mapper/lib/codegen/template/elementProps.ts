@@ -43,6 +43,8 @@ export function* generateElementProps(
 	// Receives the names of the props written here, as they are written, whose keys are camelized; `undefined` for names
 	// that only the type of an expression knows (a dynamic argument, a `v-bind` object).
 	writtenNames?: (string | undefined)[],
+	// the component that takes the props, if any
+	componentVar?: string,
 ): Generator<TsCode> {
 	const isComponent = node.tagType === CompilerDOM.ElementTypes.COMPONENT;
 	const isInferredSlot = node.tagType === CompilerDOM.ElementTypes.SLOT && attrsType === undefined;
@@ -316,6 +318,13 @@ export function* generateElementProps(
 				// Vue sets an attribute without a value to `''`, as `alt` or `crossorigin`
 				yield asType(
 					`${names.ValuelessAttribute}<${attrsType}, ${JSON.stringify(prop.name)}>`,
+					options.scriptLang,
+				);
+			}
+			else if (componentVar) {
+				const { keys: [key], formsType } = getWrittenNameForms([prop.name]);
+				yield asType(
+					`${names.ValuelessProp}<typeof ${componentVar}, ${toStringLiteral(key!)}${formsType && `, ${formsType}`}>`,
 					options.scriptLang,
 				);
 			}

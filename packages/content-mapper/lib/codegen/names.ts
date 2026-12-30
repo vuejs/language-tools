@@ -76,6 +76,7 @@ const helperTypes = {
 	ShortEmits: '',
 	SpreadMerge: '',
 	ValuelessAttribute: '',
+	ValuelessProp: '',
 	WithComponent: '',
 	// #endregion
 };

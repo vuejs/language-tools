@@ -283,6 +283,14 @@ declare global {
 			: any[];
 		// an attribute without a value, as `<img alt>`: the empty string, or `true` for a type that does not take it (`Booleanish`)
 		type __VLS_ValuelessAttribute<T, K extends PropertyKey> = K extends keyof T ? '' extends T[K] ? '' : true : true;
+		// The same on a component: Vue passes the empty string, and casts it to `true` for a prop that takes a boolean. `F`:
+		// the other form of the name, as of `asFunctionalComponent0`.
+		type __VLS_ValuelessProp<C, K extends string, F = {}> =
+			(C extends unknown ? __VLS_PropOf<__VLS_FtDeclaredProps<C>, C, K, F> : never) extends infer V
+				? [V] extends [never] ? true
+				: [Extract<V, boolean>] extends [never] ? '' extends V ? '' : true
+				: true
+				: never;
 		type __VLS_NormalizeEmits<T> = __VLS_PrettifyGlobal<
 			__VLS_UnionToIntersection<
 				& __VLS_ConstructorOverloads<T>
@@ -605,6 +613,15 @@ type __VLS_FtExtraOf<T, P, W, F> = [keyof F & keyof P] extends [never] ? __VLS_F
 type __VLS_FtExtraRest<T, U, F> = [U] extends [never] ? {}
 	: string extends U ? {}
 	: __VLS_FtKnown<__VLS_FtRest<T, U, F, never>, U>;
+// The type of the prop `K` of the component `C`, which declares the props `P`: as it declares it, else as what its
+// attributes fall through to does. That is looked up only for a name that the component does not declare.
+type __VLS_PropOf<P, C, K extends string, F> = P extends unknown ? K extends keyof P ? P[K]
+	: __VLS_MemberOf<
+		C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtExtraIn<S, K, F> : __VLS_FtExtraOf<C, P, K, F>,
+		K
+	>
+	: never;
+type __VLS_MemberOf<T, K> = T extends unknown ? K extends keyof T ? T[K] : never : never;
 type __VLS_FtKnown<R, U> = 0 extends 1 & R ? { [K in U & string]?: unknown } : R;
 type __VLS_FtInstanceProps<K> = K extends { $props: infer P } ? P : {};
 // Not behind a conditional type: the keys would lose the declarations of the props.

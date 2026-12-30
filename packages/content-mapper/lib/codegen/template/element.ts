@@ -286,6 +286,7 @@ export function* generateComponent(
 		undefined,
 		false,
 		writtenNames,
+		componentVar,
 	)];
 	// the copies need code that parses: a name where a name is missing, which the call reports
 	const propsStr = codeToString((propCodes as TsPiece[]).flatMap(ctx.fillMissingNames));
