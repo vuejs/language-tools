@@ -60,14 +60,14 @@ export class VueVirtualCode implements VirtualCode {
 		old?: VueVirtualCode,
 	) {
 		this.languageId = getRootLanguageId(vueCompilerOptions);
-		this.source = old?.source ?? createVueSource(ts, vueCompilerOptions, pipeline, fileName, initSnapshot);
+		this.source = old?.source ?? createVueSource(ts, vueCompilerOptions, pipeline, fileName, getText(initSnapshot));
 		this._embeddedCodes = old?._embeddedCodes ?? useEmbeddedCodes(ts, this.source.ir);
 		this.update(initSnapshot);
 	}
 
 	/** Changes this version, also for the requests that read it. For a version of its own, give the constructor this one as `old`. */
 	update(newSnapshot: IScriptSnapshot) {
-		this.source.update(newSnapshot);
+		this.source.update(getText(newSnapshot));
 		this.snapshot = newSnapshot;
 		this.embeddedCodes = this._embeddedCodes();
 		this.ir = readIR(this.source.ir);
@@ -89,10 +89,10 @@ export class VueVirtualCode implements VirtualCode {
  * did not change. An analysis of its own is made for a request that reads it after an edit. The blocks in the template scope can be
  * those of the cells, which show the text after an edit: `forEachScopeExpressions` gives those of the version.
  */
-function createVersionAnalysis({ ts, vueCompilerOptions, fileName, snapshot, ir, source }: VueVirtualCode) {
+function createVersionAnalysis({ ts, vueCompilerOptions, fileName, ir, source }: VueVirtualCode) {
 	let own: ScriptAnalysis | undefined;
 	const getAnalysis = () =>
-		source.snapshot === snapshot
+		source.text === ir.content
 			? source.analysis
 			: own ??= createScriptAnalysis(ts, vueCompilerOptions, fileName, ir);
 	const analysis: Partial<Record<keyof ScriptAnalysis, () => unknown>> = {};
@@ -100,6 +100,10 @@ function createVersionAnalysis({ ts, vueCompilerOptions, fileName, snapshot, ir,
 		analysis[name] = () => getAnalysis()[name]();
 	}
 	return analysis as ScriptAnalysis;
+}
+
+function getText(snapshot: IScriptSnapshot) {
+	return snapshot.getText(0, snapshot.getLength());
 }
 
 /** The present values of the cells of `ir`. */

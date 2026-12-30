@@ -11,7 +11,6 @@ import type {
 	IRScriptSetup,
 	IRStyle,
 	IRTemplate,
-	SourceSnapshot,
 	TemplateCompileResult,
 	TypeScript,
 	VueFormatBlock,
@@ -23,12 +22,9 @@ export function useIR(
 	ts: TypeScript,
 	pipeline: IRPipeline,
 	fileName: string,
-	getSnapshot: () => SourceSnapshot,
+	getText: () => string,
 	getFormatResult: () => VueFormatResult | undefined,
 ): IR {
-	const getContent = computed(() => {
-		return getSnapshot().getText(0, getSnapshot().getLength());
-	});
 	const getComments = computedArray(
 		() => getFormatResult()?.comments ?? [],
 		(oldItem, newItem) => oldItem.content === newItem.content && oldItem.offset === newItem.offset,
@@ -187,7 +183,7 @@ export function useIR(
 
 	return {
 		get content() {
-			return getContent();
+			return getText();
 		},
 		get comments() {
 			return getComments();

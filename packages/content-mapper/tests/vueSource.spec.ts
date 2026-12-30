@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createIRPipeline } from '../lib/ir/irPipeline.js';
 import { createVueSource } from '../lib/ir/vueSource.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
-import { createSnapshot, ts } from './typescript.ts';
+import { ts } from './typescript.ts';
 
 const fileName = '/project/src/Comp.vue';
 const before = '<script setup lang="ts">const before = 1;</script>\n<template>{{ before }}</template>\n';
@@ -15,7 +15,7 @@ function createSource(content: string, vueCompilerOptions = getDefaultCompilerOp
 		vueCompilerOptions,
 		createIRPipeline(ts, vueCompilerOptions),
 		fileName,
-		createSnapshot(content),
+		content,
 	);
 }
 
@@ -24,7 +24,7 @@ test('a source keeps its IR and analysis across updates', () => {
 	const { ir, analysis } = source;
 	assert.deepStrictEqual([...analysis.getSetupBindings()], ['before']);
 
-	source.update(createSnapshot(after));
+	source.update(after);
 	assert.strictEqual(source.ir, ir);
 	assert.strictEqual(source.analysis, analysis);
 	assert.ok(ir.scriptSetup?.content.includes('after'));

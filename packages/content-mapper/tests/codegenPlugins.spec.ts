@@ -20,7 +20,7 @@ import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import { SpanMapKind } from '../lib/protocol.js';
 import { codeToString, type IRScript, type IRScriptSetup } from '../lib/types.js';
 import { loadTypeScript } from '../lib/typescript/loadTypeScript.js';
-import { createSnapshot, createSource, generate } from './utils.ts';
+import { createSource, generate } from './utils.ts';
 
 /** The plugin of `codegen`, loaded as the `codegen` export of an entry `name`. */
 function plugin(codegen: VueCodegenPlugin, name = 'test-plugin'): CodegenPlugin {
@@ -378,7 +378,7 @@ test('places the slices of a slot of a plugin in each rewrite of its snapshot', 
 	const getServiceScript = useServiceScript(loadTypeScript(), source, [moveTypeArgument(undefined, () => rewrites++)]);
 	const render = () => codeToString(resolveCodeOffsets(source.ir, getServiceScript().codes));
 	assert.ok(render().includes('{ foo: string }'));
-	source.update(createSnapshot(script + `<template>{{ 2 }}</template>\n`));
+	source.update(script + `<template>{{ 2 }}</template>\n`);
 	const text = render();
 	assert.ok(text.includes('{ foo: string }'));
 	assert.ok(text.includes('2'));

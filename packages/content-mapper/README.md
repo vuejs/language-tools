@@ -520,24 +520,23 @@ language plugin of the editor, `createVueLanguagePlugin`, is in
 ### `createVueSource`
 
 Reads a Vue file into its IR and script analysis, without any embedded or generated code. It updates
-in place when given a new snapshot.
+in place when given a new text.
 
 ```typescript
 import { createIRPipeline, createVueSource } from '@vue/content-mapper';
 
 const pipeline = createIRPipeline(ts, vueCompilerOptions);
-const source = createVueSource(ts, vueCompilerOptions, pipeline, fileName, snapshot);
+const source = createVueSource(ts, vueCompilerOptions, pipeline, fileName, text);
 source.ir; // the blocks of the file
 source.analysis; // what its script blocks declare
-source.update(newSnapshot);
+source.update(newText);
 ```
 
 `ts` is the TypeScript 7 `typescript/ast` module plus a synchronous `createSourceFile` and
 `createSourceFiles`, which parses several files in one request: TypeScript 7 only offers its parser
 through its API process. `loadTypeScript` from
 `@vue/content-mapper/typescript` builds it from `typescript/sync`, and the mapper and
-`@vue/language-server` use that. `snapshot` is a `SourceSnapshot` (`getText`, `getLength`,
-`getChangeRange`), which a Volar `IScriptSnapshot` is.
+`@vue/language-server` use that.
 
 `createIRPipeline` builds the IR of every file by `vueCompilerOptions.format`, with the built-in
 compilers and the `ir` exports of `vueCompilerOptions.plugins` ([Plugins](#plugins)). Its `errors`

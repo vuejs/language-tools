@@ -60,14 +60,6 @@ export function normalizeCompilerOutput(output: { stdout: string; stderr: string
 		.join('\n');
 }
 
-export function createSnapshot(text: string) {
-	return {
-		getText: (start: number, end: number) => text.slice(start, end),
-		getLength: () => text.length,
-		getChangeRange: () => undefined,
-	};
-}
-
 export function createSource(
 	fileName: string,
 	content: string,
@@ -79,7 +71,7 @@ export function createSource(
 		vueCompilerOptions,
 		createIRPipeline(ts, vueCompilerOptions),
 		fileName,
-		createSnapshot(content),
+		content,
 	);
 }
 

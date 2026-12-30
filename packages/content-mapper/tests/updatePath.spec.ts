@@ -5,25 +5,15 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { sfcParser } from '../lib/formats/sfc.js';
 import { createContentMapper } from '../lib/mapper/contentMapper.js';
-import type { SourceSnapshot } from '../lib/types.js';
 import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
 
-// A source that takes edits against a fresh one: after each edit, one that took it through its change range has the IR
+// A source that takes edits against a fresh one: after each edit, one that took it into its last result has the IR
 // and the generated code of a source made from the new text. The full run over the test workspace is a script outside the repository; this is a subset that runs in seconds.
 
 interface Edit {
 	start: number;
 	end: number;
 	newText: string;
-}
-
-function snapshot(text: string, change?: Edit): SourceSnapshot {
-	return {
-		getText: (start, end) => text.slice(start, end),
-		getLength: () => text.length,
-		getChangeRange: () =>
-			change && { span: { start: change.start, length: change.end - change.start }, newLength: change.newText.length },
-	};
 }
 
 /** Every field of `value`, keys sorted, functions left out. */
@@ -90,14 +80,14 @@ function read(source: ReturnType<typeof createSource>) {
 	};
 }
 
-/** Applies `edits` in turn with their change ranges, and compares the source after each with a fresh one. */
+/** Applies `edits` in turn, and compares the source after each with a fresh one. */
 function assertSameAsFresh(base: string, edits: Edit[]) {
 	const source = createSource('/Comp.vue', base);
 	read(source);
 	let text = base;
 	for (const edit of edits) {
 		text = text.slice(0, edit.start) + edit.newText + text.slice(edit.end);
-		source.update(snapshot(text, edit));
+		source.update(text);
 		const fresh = createSource('/Comp.vue', text);
 		assert.deepStrictEqual(read(source), read(fresh), JSON.stringify(text));
 	}
@@ -181,7 +171,7 @@ test('leaves the AST of a template as it is when the text changes', () => {
 	const { ast } = source.ir.template!;
 	const before = canonical(ast);
 	const start = at(sites, 'c.d }}', 3);
-	source.update(snapshot(sites.slice(0, start) + 'x' + sites.slice(start), { start, end: start, newText: 'x' }));
+	source.update(sites.slice(0, start) + 'x' + sites.slice(start));
 	assert.notStrictEqual(source.ir.template!.ast, ast);
 	assert.deepStrictEqual(canonical(ast), before);
 });
@@ -237,7 +227,7 @@ test('keeps the options of a file when an edit moves the comment that sets them'
 	const options = source.analysis.getResolvedOptions();
 	assert.strictEqual(options.jsxSlots, true);
 	const start = at(base, '{{ a', 4);
-	source.update(snapshot(base.slice(0, start) + 'b' + base.slice(start), { start, end: start, newText: 'b' }));
+	source.update(base.slice(0, start) + 'b' + base.slice(start));
 	assert.strictEqual(source.analysis.getResolvedOptions(), options);
 });
 

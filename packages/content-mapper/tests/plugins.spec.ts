@@ -5,7 +5,7 @@ import { createIRPipeline } from '../lib/ir/irPipeline.js';
 import { createVueSource } from '../lib/ir/vueSource.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import type { VueCompilerOptions, VueFormatResult } from '../lib/types.js';
-import { createSnapshot, ts } from './typescript.ts';
+import { ts } from './typescript.ts';
 
 const legacyMessage =
 	'VueLanguagePlugin functions are no longer supported; export `{ ir: … }` (see the @vue/content-mapper README)';
@@ -236,7 +236,7 @@ describe('createIRPipeline', () => {
 			},
 		};
 		const options = withPlugins({ custom }, { format: 'custom' });
-		const source = createVueSource(ts, options, createIRPipeline(ts, options), '/project/App.vue', createSnapshot(''));
+		const source = createVueSource(ts, options, createIRPipeline(ts, options), '/project/App.vue', '');
 		assert.throws(
 			() => source.ir.template!.lang,
 			(error: Error) => error.message.includes(`The format gave the block 'template' no \`lang\`.`),
@@ -250,13 +250,10 @@ describe('createIRPipeline', () => {
 			ir: { formats: { custom: { parse: () => ({ ...emptyResult(), errors: [error] }), update: () => updated } } },
 		};
 		const options = withPlugins({ custom }, { format: 'custom' });
-		const source = createVueSource(ts, options, createIRPipeline(ts, options), '/project/App.vue', createSnapshot('a'));
+		const source = createVueSource(ts, options, createIRPipeline(ts, options), '/project/App.vue', 'a');
 		assert.deepStrictEqual(source.ir.errors, [error]);
 
-		source.update({
-			...createSnapshot('ab'),
-			getChangeRange: () => ({ span: { start: 1, length: 0 }, newLength: 1 }),
-		});
+		source.update('ab');
 		assert.deepStrictEqual(source.ir.comments, updated.comments);
 	});
 
