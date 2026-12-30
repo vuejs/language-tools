@@ -218,6 +218,7 @@ export interface VueFormatRange {
 }
 
 export interface VueFormatScript extends VueFormatBlock {
+	/** The file that the component is in, in place of the block. A file with `scriptSetup` has none. */
 	src?: IRAttr;
 }
 

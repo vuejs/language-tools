@@ -544,9 +544,8 @@ function getLinkMembers(options: ScriptCodegenOptions): string[] {
 		// they are in what its setup function returns, with its type parameters, and in its type
 		return [];
 	}
-	const { scriptSetup, script } = options;
 	const { fallthroughLink } = options.slots;
-	const instanceSlots = scriptSetup && typeof script?.src !== 'object' ? getInstanceSlots(options) : undefined;
+	const instanceSlots = options.scriptSetup ? getInstanceSlots(options) : undefined;
 	return [
 		...instanceSlots ? [`new (...args: any[]): { $slots: ${instanceSlots} }`] : [],
 		...fallthroughLink.length ? [`readonly __fallthroughAttributes?: true`] : [],
@@ -620,13 +619,10 @@ function* generateResult(options: ScriptCodegenOptions, self: string | undefined
 	yield `})()${endOfLine}`;
 }
 
-/**
- * Whether the component is generic, by `<script setup>`; with the `src` of a `<script>`, the component is that of the
- * file of `src`.
- */
+/** Whether the component is generic, by `<script setup>`. */
 function isGenericComponent(options: ScriptCodegenOptions) {
-	const { script, scriptSetup, scriptSetupRanges } = options;
-	return !!scriptSetup && !!scriptSetupRanges && typeof script?.src !== 'object'
+	const { scriptSetup, scriptSetupRanges } = options;
+	return !!scriptSetup && !!scriptSetupRanges
 		&& isGenericSetup(scriptSetup, options.slots.generic, options.scriptLang, options.vueCompilerOptions);
 }
 

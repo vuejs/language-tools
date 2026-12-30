@@ -58,6 +58,7 @@ export function parse(source: string): VueFormatResult {
 	let vapor = false;
 	const emptyScripts: VueFormatScript[] = [];
 	const emptyScriptSetups: VueFormatScriptSetup[] = [];
+	let scriptSrc: CompilerDOM.AttributeNode | undefined;
 	for (const node of ast.children) {
 		if (node.type === CompilerDOM.NodeTypes.COMMENT) {
 			result.comments.push({ content: node.content, offset: node.loc.start.offset + '<!--'.length });
@@ -104,6 +105,13 @@ export function parse(source: string): VueFormatResult {
 					}
 					else {
 						result.scriptSetup = scriptSetup;
+						const src = attrs.get('src');
+						if (src?.value?.content) {
+							errors.push(createSetupSrcError(
+								src,
+								'<script setup> cannot use the "src" attribute because its syntax will be ambiguous outside of the component.',
+							));
+						}
 					}
 				}
 				else {
@@ -117,6 +125,7 @@ export function parse(source: string): VueFormatResult {
 					}
 					else {
 						result.script = script;
+						scriptSrc = src;
 					}
 				}
 				break;
@@ -152,6 +161,21 @@ export function parse(source: string): VueFormatResult {
 	if (!result.scriptSetup && !result.script) {
 		result.script = emptyScripts.pop();
 	}
+	// The component is that of `<script setup>`: a `<script>` beside it is the one that it is without its `src`.
+	if (result.scriptSetup && result.script?.src) {
+		const script = { ...result.script, src: undefined };
+		result.script = script;
+		if (scriptSrc?.value?.content) {
+			errors.push(createSetupSrcError(
+				scriptSrc,
+				'<script> cannot use the "src" attribute when <script setup> is also present because they must be processed together.',
+			));
+			if (!script.content.trim()) {
+				result.script = undefined;
+				emptyScripts.push(script);
+			}
+		}
+	}
 	result.droppedScripts = [
 		...emptyScripts.map(script => toDroppedScript(script, false)),
 		...emptyScriptSetups.map(scriptSetup => toDroppedScript(scriptSetup, true)),
@@ -174,6 +198,11 @@ function createRepeatedBlockError(node: CompilerDOM.ElementNode, name: string): 
 		code: 'repeated-block',
 		loc: { start: node.loc.start, end: node.innerLoc!.start, source: '' },
 	});
+}
+
+/** The error of `@vue/compiler-sfc` for the `src` of a script in a file with `<script setup>`, at the attribute. */
+function createSetupSrcError({ loc }: CompilerDOM.AttributeNode, message: string): CompilerDOM.CompilerError {
+	return Object.assign(new SyntaxError(message), { code: 'script-setup-src', loc });
 }
 
 const defaultLangs: Record<string, string> = {

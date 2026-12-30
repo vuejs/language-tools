@@ -27,14 +27,14 @@ function assertBlanks(source: string, { content, blanks }: VueFormatBlock) {
 }
 
 test('reads the blocks of an SFC at the offsets of the file', () => {
-	const content = `<!-- @vue-ignore -->\n<script lang="ts" src="./a.ts"></script>\n`
+	const content = `<!-- @vue-ignore -->\n<script lang="ts">export {};</script>\n`
 		+ `<script setup lang="ts" generic="T">const a = 1;</script>\n`
 		+ `<template><div/></template>\n<style module="m" scoped>.a {}</style>\n<i18n>{}</i18n>\n`;
 	const sfc = sfcParser.parse('/a.vue', content)!;
 
 	assert.deepStrictEqual(sfc.comments, [{ content: ' @vue-ignore ', offset: '<!--'.length }]);
 	assert.deepStrictEqual(tags(content, sfc.template), ['<template>', '<div/>', '</template>']);
-	assert.deepStrictEqual(tags(content, sfc.script), ['<script lang="ts" src="./a.ts">', '', '</script>']);
+	assert.deepStrictEqual(tags(content, sfc.script), ['<script lang="ts">', 'export {};', '</script>']);
 	assert.deepStrictEqual(tags(content, sfc.scriptSetup), [
 		'<script setup lang="ts" generic="T">',
 		'const a = 1;',
@@ -42,11 +42,50 @@ test('reads the blocks of an SFC at the offsets of the file', () => {
 	]);
 	assert.deepStrictEqual(tags(content, sfc.styles[0]), ['<style module="m" scoped>', '.a {}', '</style>']);
 	assert.deepStrictEqual(tags(content, sfc.customBlocks[0]), ['<i18n>', '{}', '</i18n>']);
-	assert.deepStrictEqual(sfc.script!.src, { text: './a.ts', offset: content.indexOf('./a.ts') });
 	assert.deepStrictEqual(sfc.scriptSetup!.generic, { text: 'T', offset: content.indexOf('T">') });
 	assert.partialDeepStrictEqual(sfc.styles[0], { module: { text: 'm', offset: content.indexOf('m"') }, scoped: true });
 	assert.strictEqual(sfc.customBlocks[0]!.type, 'i18n');
 	assert.strictEqual(sfc.vapor, false);
+});
+
+test('reads the file that a script is in', () => {
+	const content = `<script lang="ts" src="./a.ts"></script>\n<script setup></script>\n`;
+	const sfc = sfcParser.parse('/a.vue', content)!;
+
+	assert.deepStrictEqual(tags(content, sfc.script), ['<script lang="ts" src="./a.ts">', '', '</script>']);
+	assert.deepStrictEqual(sfc.script!.src, { text: './a.ts', offset: content.indexOf('./a.ts') });
+	assert.deepStrictEqual(sfc.errors, []);
+});
+
+test('reads no script from a file beside <script setup>, which Vue refuses, and reports the attribute', () => {
+	for (
+		const [content, script, ...reported] of [
+			['<script src="./a.js"></script><script setup>a;</script>', undefined, 'src="./a.js"'],
+			['<script setup vapor></script><script src=./a.js></script>', undefined, 'src=./a.js'],
+			// the code is that of the `<script>` once the attribute is removed
+			['<script src="./a.js">b;</script><script setup>a;</script>', 'b;', 'src="./a.js"'],
+			['<script setup src="./a.js"></script>', undefined, 'src="./a.js"'],
+			['<script setup src="./a.js"></script><script src="./b.js"></script>', undefined, 'src="./a.js"', 'src="./b.js"'],
+			['<script src="">b;</script><script setup>a;</script>', 'b;'],
+			['<script src></script><script setup src>a;</script>', ''],
+		] as const
+	) {
+		const sfc = sfcParser.parse('/a.vue', content)!;
+		assert.deepStrictEqual([sfc.script?.content, sfc.script?.src], [script, undefined], content);
+		assert.ok(sfc.scriptSetup, content);
+		assert.deepStrictEqual(
+			sfc.errors.map(({ loc }) => content.slice(loc!.start.offset, loc!.end.offset)),
+			reported,
+			content,
+		);
+		if (!content.includes('vapor')) {
+			assert.deepStrictEqual(
+				sfc.errors.map(({ message }) => message),
+				parseSFC(content, { sourceMap: false }).errors.map(({ message }) => message),
+				content,
+			);
+		}
+	}
 });
 
 test('reads an empty block at the end of its start tag, whatever its attributes hold', () => {
@@ -96,6 +135,9 @@ for (
 		`<script setup> </script>${a}<script setup>a;</script>`,
 		`<script src="./a.js"></script><script setup></script>`,
 		`<script src></script><script setup></script>`,
+		`<script src="./a.js"></script><script setup>a;</script>`,
+		`<script src=""></script><script setup>a;</script>`,
+		`<script src></script><script setup>a;</script>`,
 	]
 ) {
 	test(`reads the scripts of the SFC ${JSON.stringify(content)} that @vue/compiler-sfc does`, () => {
