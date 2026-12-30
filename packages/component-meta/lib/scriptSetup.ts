@@ -51,17 +51,18 @@ export function findEmitsDeclaration(ts: TypeScript, sourceFile: SourceFile): No
 	return call?.typeArguments?.[0] ?? call?.arguments[0];
 }
 
-/** Whether a Vue file has a `defineModel`, whose events replace those of the `emits` option of its `<script>`. */
-export function hasModel(ts: TypeScript, sourceFile: SourceFile) {
+/** The calls of `defineModel` in a Vue file, whose events replace those of the `emits` option of its `<script>`. */
+export function findModels(ts: TypeScript, sourceFile: SourceFile): CallExpression[] {
 	const macros = getMacroNames(ts, sourceFile, 'defineModel');
-	return getSetupStatements(ts, sourceFile).some(statement =>
-		ts.isExpressionStatement(statement)
-			? isCallOf(ts, statement.expression, macros)
-			: ts.isVariableStatement(statement)
-				&& statement.declarationList.declarations.some(({ initializer }) =>
-					!!initializer && isCallOf(ts, initializer, macros)
-				)
-	);
+	return getSetupStatements(ts, sourceFile)
+		.flatMap((statement): (Node | undefined)[] =>
+			ts.isExpressionStatement(statement)
+				? [statement.expression]
+				: ts.isVariableStatement(statement)
+				? statement.declarationList.declarations.map(({ initializer }) => initializer)
+				: []
+		)
+		.filter((node): node is CallExpression => !!node && isCallOf(ts, node, macros));
 }
 
 /**

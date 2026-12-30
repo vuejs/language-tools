@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EventsArray from './EventsArray.vue';
+import EventsArrayModel from './EventsArrayModel.vue';
 import EventsBesideModel from './EventsBesideModel.vue';
 import EventsBesideSetup from './EventsBesideSetup.vue';
 import EventsBesideSetupObject from './EventsBesideSetupObject.vue';
@@ -18,6 +19,7 @@ import EventsVariable from './EventsVariable.vue';
 	<EventsRuntime @foo-bar="" />
 	<EventsProperty @foo-bar="" />
 	<EventsArray @foo-bar="" />
+	<EventsArrayModel @update:foo-bar="" @update:model-value="" />
 	<EventsOptionsArray @foo-bar="" />
 	<EventsVariable @foo-bar="" />
 	<EventsOptionsVariable @foo-bar="" @two="" />

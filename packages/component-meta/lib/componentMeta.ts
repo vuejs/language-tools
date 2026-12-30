@@ -1,4 +1,4 @@
-import type { Node } from 'typescript/ast' with { 'resolution-mode': 'import' };
+import type { Node, SignatureDeclaration } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Project, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
 import {
 	getComponentExpression,
@@ -246,16 +246,23 @@ export async function getComponentMetaOfType(
 				table.resolveNodes(signature.declaration ? [signature.declaration] : []),
 				table.refSignature(signature, 1),
 			]);
-			return names.map(name => {
+			const declarations = names.map(name => {
 				const sameName = declared.filter(event => event.names.includes(name));
 				// the signature is one of the declared ones itself, or Vue computed it from all of that name
-				const same = sameName.filter(event => event.node && event.node === nodes[0]);
-				const docs = same.length ? same : sameName.length ? sameName : nodes.map(node => getDeclarationDocs(ts, node));
+				const same = sameName.filter(event => nodes[0] && event.nodes.includes(nodes[0]));
+				return same.length ? same : sameName;
+			});
+			// a signature that declares its events itself, as the `$emit` of a class does
+			const own = nodes[0] && declarations.some(({ length }) => !length) && !await isComputedEvent(nodes[0])
+				? [{ nodes, ...getDeclarationDocs(ts, nodes[0]) }]
+				: [];
+			return names.map((name, i) => {
+				const sources = declarations[i]!.length ? declarations[i]! : own;
 				return {
 					name,
-					description: [...new Set(docs.map(doc => doc.description))].filter(text => !!text).join('\n'),
-					tags: docs.flatMap(doc => doc.tags),
-					declarations: toDeclarations(ts, nodes),
+					description: [...new Set(sources.map(source => source.description))].filter(text => !!text).join('\n'),
+					tags: sources.flatMap(source => source.tags),
+					declarations: toDeclarations(ts, sources.flatMap(source => source.nodes)),
 					type,
 				};
 			});
@@ -263,19 +270,29 @@ export async function getComponentMetaOfType(
 		return events.flat();
 	}
 
-	/** The call signatures and the properties that the component declares its events by, with their documentation. */
-	async function getDocumentedEvents(): Promise<{ names: string[]; node?: Node; description: string; tags: Tag[] }[]> {
+	/** Whether Vue computes the signature `node` for each event: the name that it takes is then a type parameter. */
+	async function isComputedEvent(node: Node) {
+		const [name] = (node as SignatureDeclaration).parameters;
+		const type = name && await checker.getTypeAtLocation(name);
+		return !!type && !!(type.flags & ts.TypeFlags.Instantiable);
+	}
+
+	/** What the component declares its events by, with the documentation of it. */
+	async function getDocumentedEvents(): Promise<
+		{ names: string[]; nodes: Node[]; description: string; tags: Tag[] }[]
+	> {
 		const events = await getDeclaredEvents(ts, checker, componentType, declaration);
 		return await Promise.all(events.map(async ({ names, signature, property, literal }) => {
 			if (property) {
-				return { names, ...await getDocs(property) };
+				const [nodes, docs] = await Promise.all([table.resolveNodes(property.declarations), getDocs(property)]);
+				return { names, nodes, ...docs };
 			}
 			// a string of an array has no documentation of its own
 			if (literal) {
-				return { names, description: '', tags: [] };
+				return { names, nodes: [literal], description: '', tags: [] };
 			}
-			const [node] = await table.resolveNodes(signature.declaration ? [signature.declaration] : []);
-			return { names, node, ...node ? getDeclarationDocs(ts, node) : { description: '', tags: [] } };
+			const nodes = await table.resolveNodes(signature.declaration ? [signature.declaration] : []);
+			return { names, nodes, ...nodes[0] ? getDeclarationDocs(ts, nodes[0]) : { description: '', tags: [] } };
 		}));
 	}
 

@@ -198,6 +198,9 @@ test('listeners lead to the events that TypeScript links no declaration to', asy
 		'EventsBesideSetupObject.vue 1:26-1:32',
 	]);
 	assert.deepStrictEqual(await definitions('<EventsBesideModel @foo-bar'), []);
+	// a model beside `defineEmits`; nothing in the source names the default one
+	assert.deepStrictEqual(await definitions('<EventsArrayModel @update:foo-bar'), ['EventsArrayModel.vue 2:20-2:28']);
+	assert.deepStrictEqual(await definitions('@update:model-value'), []);
 });
 
 /** The Vue language server's definitions at `search` + `delta` of a file in `hoverComponentMeta`, as it is on disk. */

@@ -178,9 +178,9 @@ describe('vue-component-meta', async () => {
 			barModifiers: [],
 		});
 		assert.deepStrictEqual(declarations(meta.events), {
-			'update:bar': [runtimeCore],
-			'update:foo': [runtimeCore],
-			'update:modelValue': [runtimeCore],
+			'update:bar': [`reference-type-model/component.vue: 'bar'`],
+			'update:foo': [`reference-type-model/component.vue: 'foo'`],
+			'update:modelValue': [],
 		});
 	});
 
@@ -485,7 +485,12 @@ describe('vue-component-meta', async () => {
 		]);
 		// the props of the events are not props of the component
 		assert.deepStrictEqual(meta.props.filter(prop => !prop.global), []);
-		assert.deepStrictEqual(declarations(meta.events), { foo: [runtimeCore], bar: [runtimeCore], baz: [runtimeCore] });
+		const file = 'reference-type-events/my-events.ts';
+		assert.deepStrictEqual(declarations(meta.events), {
+			foo: [`${file}: (event: MyEventsFoo, data?: { foo: string }): void;`],
+			bar: [`${file}: (event: 'bar', value: { arg1: number; arg2?: any }): void;`],
+			baz: [`${file}: (e: 'baz'): void;`],
+		});
 	});
 
 	test('reference-type-events w/ documentation', async () => {
@@ -532,6 +537,33 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(await docs('vapor'), [['save', 'Fired on save.']]);
 		// fails when Vue declares the `emits` option or `TypeEmitsToOptions` otherwise
 		assert.deepStrictEqual(await docs('library'), [['save', 'Fired on save.']]);
+	});
+
+	// the signatures that Vue computes are declared in Vue
+	test('the declarations of an event lead to what declares it', async () => {
+		const file = 'reference-type-events/documented-events.ts';
+		const signatures = await getMeta('reference-type-events/component-docs-signatures.vue');
+		assert.deepStrictEqual(declarations(signatures.events), {
+			blur: [`${file}: (e: 'blur'): void;`],
+			change: [`${file}: (e: 'change' | 'update', value: string): void;`],
+			input: [`${file}: (e: 'input', value: string): void;`, `${file}: (e: 'input', value: number): void;`],
+			undocumented: [`${file}: (e: 'undocumented'): void;`],
+			update: [`${file}: (e: 'change' | 'update', value: string): void;`],
+			// the default model has no name in the source
+			'update:modelValue': [],
+		});
+
+		// a `defineModel` beside `defineEmits`
+		const model = await getMeta('vapor/component.vue');
+		assert.deepStrictEqual(declarations(model.events), {
+			ping: ['vapor/component.vue: ping: [n: number]'],
+			'update:val': [`vapor/component.vue: 'val'`],
+		});
+
+		const library = await getMeta('reference-type-events/component-docs-library.vue');
+		assert.deepStrictEqual(declarations(library.events), {
+			save: [`reference-type-events/library.d.ts: (e: 'save', id: number): void;`],
+		});
 	});
 
 	test('the documentation of an event reads as that of a prop', async () => {
@@ -685,8 +717,7 @@ describe('vue-component-meta', async () => {
 		});
 		assert.deepStrictEqual(declarations(meta.events), {
 			bar: [`generic/component.vue: (e: 'bar', data: number): void`],
-			// a `defineModel` writes no event: its signature is of a helper type, which a generic component declares itself
-			'update:title': [],
+			'update:title': [`generic/component.vue: 'title'`],
 		});
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: ['generic/component.vue: foo: number'],
@@ -821,7 +852,9 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			label: ['reference-type-exposed/component.vue: label: string'],
 		});
-		assert.deepStrictEqual(declarations(meta.events), { click: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), {
+			click: ['reference-type-exposed/component.vue: click: [event: Event]'],
+		});
 		assert.deepStrictEqual(declarations(meta.slots), {
 			default: ['reference-type-exposed/component.vue: default: () => VNode[]'],
 		});
@@ -878,7 +911,7 @@ describe('vue-component-meta', async () => {
 			title: ['#5546/main.vue: title: string;'],
 			onCompleted: ['#5546/main.vue: onCompleted: () => void;'],
 		});
-		assert.deepStrictEqual(declarations(meta.events), { close: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), { close: ['#5546/main.vue: close: []'] });
 	});
 
 	test('non-component', async () => {
@@ -1017,7 +1050,11 @@ describe('vue-component-meta', async () => {
 			arrayDefault: component('arrayDefault: {\n\t\t\ttype: Array,\n\t\t\tdefault: () => [1, 2, 3],\n\t\t}'),
 			complexDefault: complexDeclarations,
 		});
-		assert.deepStrictEqual(declarations(meta.events), { submit: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), {
+			submit: component(
+				`submit: ({ email, password }: SubmitPayload) => {\n\t\t\tif (email && password) {\n\t\t\t\treturn true;\n\t\t\t}\n\t\t\telse {\n\t\t\t\tconsole.warn('Invalid submit event payload!');\n\t\t\t\treturn false;\n\t\t\t}\n\t\t}`,
+			),
+		});
 	});
 
 	test('js-component (script setup)', async () => {
@@ -1048,7 +1085,10 @@ describe('vue-component-meta', async () => {
 		assert.deepStrictEqual(declarations(declaredProps(meta)), {
 			foo: ['js-component/component-options.vue: foo: {\n\t\t\ttype: String,\n\t\t\trequired: true\n\t\t}'],
 		});
-		assert.deepStrictEqual(declarations(meta.events), { change: [runtimeCore], update: [runtimeCore] });
+		assert.deepStrictEqual(declarations(meta.events), {
+			change: ["js-component/component-options.vue: 'change'"],
+			update: ["js-component/component-options.vue: 'update'"],
+		});
 	});
 
 	test('component-name-description (vue)', async () => {
