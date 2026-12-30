@@ -10,6 +10,7 @@ import Js from './js.vue';
 import OptionsFile from './options-file.vue';
 import Slots from './slots.vue';
 import Spread from './spread.vue';
+import Vapor from './vapor.vue';
 
 const spread = useTemplateRef('spread');
 spread.value?.$emit('event', 1);
@@ -85,4 +86,13 @@ exactType(spread.value!.$props.required, {} as string);
 	<Js required="a" unknown="a" />
 	<Spread ref="spread" required="a" />
 	<Slots v-slot="{ count }" required="a">{{ exactType(count, {} as number) }}</Slots>
+	<Vapor v-slot="{ count }" required="a" @event="id => exactType(id, {} as number)">
+		{{ exactType(count, {} as number) }}
+	</Vapor>
+	<!-- @vue-expect-error a required prop is missing -->
+	<Vapor />
+	<Vapor required="a">
+		<!-- @vue-expect-error an unknown slot -->
+		<template #unknown />
+	</Vapor>
 </template>

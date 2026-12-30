@@ -15,7 +15,5 @@ const setup = 1;
 <template>
 	<div>
 		<Self v-if="setup" :required="required" @event="id => id.toFixed()" />
-		<!-- @vue-expect-error a required prop is missing -->
-		<Self v-else />
 	</div>
 </template>

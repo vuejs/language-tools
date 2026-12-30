@@ -43,7 +43,7 @@ export function* generateComponent(
 	yield* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, !!emitOptionCodes.length);
 	if (isVapor) {
 		// without the option, a Vapor component would take any slot
-		const slotsType = hasSlotsType(options) ? getVaporSlotsType(options) : `{}`;
+		const slotsType = hasSlotsType(options) && !hasScriptMembers(options) ? getVaporSlotsType(options) : `{}`;
 		yield `slots: ${asType(slotsType, options.scriptLang)},${newLine}`;
 	}
 
@@ -383,9 +383,13 @@ export function getScriptMembersType(
 	if (hasScriptEmits) {
 		members.push(`$emit: ${typeAliasRef(names.ScriptEmit, scriptLang)}`);
 	}
-	if (hasSlotsType(options) && !isVaporComponent(options)) {
+	if (hasSlotsType(options)) {
 		// one signature with all of them: TypeScript before 5.9 compares two to put them together
-		members.push(`$slots: ${typeAliasRef(names.Slots, scriptLang)}`);
+		members.push(
+			isVaporComponent(options)
+				? `slots: ${getVaporSlotsType(options)}`
+				: `$slots: ${typeAliasRef(names.Slots, scriptLang)}`,
+		);
 	}
 	return `{${newLine}${members.join(endOfLine)}${endOfLine}}`;
 }

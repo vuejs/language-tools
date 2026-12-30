@@ -1,11 +1,12 @@
 <script lang="ts">
+import { defineComponent } from 'vue';
 import Self from './slots.vue';
-const common = {
+const options = {
 	components: { Self },
 	props: { required: { type: String, required: true as const } },
 	emits: { event: (id: number) => id > 0 },
 };
-export default { ...common };
+export default defineComponent(options);
 </script>
 
 <script setup lang="ts">
