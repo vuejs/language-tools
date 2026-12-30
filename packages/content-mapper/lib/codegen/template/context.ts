@@ -2,19 +2,18 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { completionFeatures } from '../../mappings/features.js';
 import { ownText } from '../../names.js';
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol.js';
+import { ElementText, getStart } from '../../template/elementText.js';
 import {
 	directiveCommentRE,
-	getRange,
-	getStart,
 	type ScopeNames,
 	type ScopePart,
-	type ScopePartOwner,
 	type TemplateBlockScope,
 	type TemplateBlockScopeOwner,
 	type TemplateNode,
 	type TemplateScopeMember,
 } from '../../template/templateScope.js';
-import type { IRBlock, IRStyle, IRTemplate, PieceSource, TemplateText, VueCodeMarker } from '../../types.js';
+import { type AskedNames, AskedValues } from '../../template/tracked.js';
+import type { IRBlock, IRStyle, IRTemplate, PieceSource, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { isSlice } from '../plugin.js';
 import {
@@ -29,10 +28,8 @@ import {
 	type TsPiece,
 } from '../tsCode.js';
 import { endOfLine, generateScopeVar, isTsLang, newLine } from '../writers/index.js';
-
-import type { TemplateNodeFacts } from './index.js';
+import type { TemplateOptions } from './index.js';
 import type { ElementCodes } from './reuse.js';
-import { type AskedNames, AskedValues } from './tracked.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
@@ -165,27 +162,6 @@ export interface ElementCodegen {
 	rendering: { render: CodeRenderer; sourceText: string; elements: ElementCodes | undefined } | undefined;
 }
 
-/** The text of `template` for the code of the element of `node`, which reads its own: that of any other range throws. */
-class ElementText implements TemplateText {
-	constructor(private template: IRTemplate | undefined, private node: TemplateNode | undefined) {}
-
-	get lang() {
-		return this.template!.lang;
-	}
-
-	get content() {
-		return this;
-	}
-
-	slice(start = 0, end = Infinity) {
-		const range = this.node && getRange(this.node);
-		if (!range || start < range.start || end > range.end) {
-			throw new RangeError(`The code of an element reads the text of the template from ${start} to ${end}.`);
-		}
-		return this.template!.content.slice(start, end);
-	}
-}
-
 /**
  * The context of the code of an element of the template, or of the code around all elements: what the code of the
  * element reads besides its nodes (`input`), and what it gives. Each element has its own, which the one around it creates
@@ -193,7 +169,7 @@ class ElementText implements TemplateText {
  */
 export function createTemplateCodegenContext(
 	scriptLang: string,
-	facts: Pick<TemplateNodeFacts, 'blockScopes' | 'scopeParts'>,
+	templateScope: TemplateOptions['scope'],
 	template?: IRTemplate,
 	codegen?: ElementCodegen,
 	/** The node of the element; without it, the code is the one around all elements. */
@@ -251,7 +227,7 @@ export function createTemplateCodegenContext(
 		if (!element) {
 			const child: TemplateCodegenContext = createTemplateCodegenContext(
 				scriptLang,
-				facts,
+				templateScope,
 				template,
 				codegen,
 				node,
@@ -413,7 +389,10 @@ export function createTemplateCodegenContext(
 		for (const type of element.inheritedAttrTypes) {
 			inheritedAttrTypes.add(type);
 		}
-		elementMembers.set(node, element.members);
+		const part = templateScope.scopeParts.get(node);
+		if (part) {
+			elementMembers.set(part, element.members);
+		}
 		return element.codes.length ? [...endReopenedRange(), ...element.codes] : [];
 	}
 
@@ -468,13 +447,13 @@ export function createTemplateCodegenContext(
 	 * What the element has in the block scope around it, without the elements in it; `undefined` for a text, and for the code
 	 * around all elements.
 	 */
-	const elementPart = elementNode && facts.scopeParts.get(elementNode);
+	const elementPart = elementNode && templateScope.scopeParts.get(elementNode);
 
 	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
 	function getExpression(block: PieceSource, start: number, code: string) {
 		const { scope, start: partStart } = block === template
 			? blockScopes.at(-1) ?? { scope: elementPart, start: elementStart }
-			: { scope: facts.scopeParts.get(block as IRStyle), start: 0 };
+			: { scope: templateScope.scopeParts.get(block as IRStyle), start: 0 };
 		const expression = scope?.expressions.get(start - partStart);
 		if (expression?.code !== code) {
 			const { name } = block as IRBlock;
@@ -484,17 +463,17 @@ export function createTemplateCodegenContext(
 	}
 
 	/** The block scopes of the element that the code is in. */
-	const blockScopes: { scope: TemplateBlockScope; start: number }[] = [];
-	/** The members of the elements within. */
-	const elementMembers = new Map<ScopePartOwner, MemberLists>();
+	const blockScopes: { scope: TemplateBlockScope; owner: TemplateBlockScopeOwner; start: number }[] = [];
+	/** The members of the elements within, by what the block scope around them has in each. */
+	const elementMembers = new Map<ScopePart, MemberLists>();
 	const memberFeatures = new Map<PieceSource, Map<number, VueCodeMarker>>();
 
 	function enterBlockScope(owner: TemplateBlockScopeOwner) {
-		const scope = facts.blockScopes.get(owner);
+		const scope = templateScope.blockScopes.get(owner);
 		if (!scope) {
 			throw new Error(`The template scope has no block scope of the node.`);
 		}
-		blockScopes.push({ scope, start: getStart(owner) });
+		blockScopes.push({ scope, owner, start: getStart(owner) });
 	}
 
 	/** The names of all block scopes that the code is in. */
@@ -525,9 +504,14 @@ export function createTemplateCodegenContext(
 	 * block whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
 	 */
 	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
-		const { scope, start } = blockScopes.at(-1)!;
+		const { scope, owner, start } = blockScopes.at(-1)!;
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
+		for (const style of 'content' in owner || 'loc' in owner ? [] : owner) {
+			// it has no code of its own around that of its expressions
+			const part = templateScope.scopeParts.get(style)!;
+			elementMembers.set(part, getMemberLists(style, part, 0));
+		}
 		for (const members of getMemberLists(template, scope, start).values()) {
 			const list = generateMemberList(members, reachesEnd);
 			ends.push(...list.ends);
@@ -556,11 +540,7 @@ export function createTemplateCodegenContext(
 				}
 				continue;
 			}
-			// a style has no code of its own around that of its expressions
-			const members = 'loc' in member
-				? elementMembers.get(member)
-				: getMemberLists(member, facts.scopeParts.get(member)!, 0);
-			for (const [key, { expressionLocals, ...codes }] of members ?? []) {
+			for (const [key, { expressionLocals, ...codes }] of elementMembers.get(member.part) ?? []) {
 				const list = getList(key, expressionLocals);
 				for (const name of ['typed', 'ends', 'starts'] as const) {
 					list[name].push(...codes[name]);

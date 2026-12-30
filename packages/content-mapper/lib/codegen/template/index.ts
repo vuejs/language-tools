@@ -1,4 +1,5 @@
 import type { TemplateScope } from '../../template/templateScope.js';
+import { AskedNames, trackOptions } from '../../template/tracked.js';
 import type { IRTemplate, TemplateSource, TypeScript, VueCompilerOptions } from '../../types.js';
 import type { ImportedSelf } from '../script/index.js';
 import type { CodeRenderer } from '../tsCode.js';
@@ -13,7 +14,6 @@ import type { ElementNodeSlots, ElementSlots } from './element.js';
 import type { createTemplateReuse } from './reuse.js';
 import type { SlotOutletSlots } from './slotOutlet.js';
 import { generateNode, generateTemplateChild } from './templateChild.js';
-import { AskedNames, trackOptions } from './tracked.js';
 
 /** What the code of the elements is generated from that is one for all of them. */
 export interface TemplateCodegenOptions {
@@ -53,6 +53,8 @@ export interface TemplateCodegenOptions {
 	componentName: string | undefined;
 	/** The name that Vue gives the component by its file. */
 	fileComponentName: string;
+	/** The scope analysis: `scopeParts` has one object for each element, which is another one if anything in it is. */
+	scope: NodeFacts<TemplateScope, 'blockScopes' | 'scopeParts'>;
 	facts: TemplateNodeFacts;
 	slots: ElementSlots & SlotOutletSlots;
 }
@@ -62,8 +64,7 @@ export interface TemplateCodegenOptions {
  * its nodes. A node that is moved has the same: an offset is from the start of the node, but for one of a piece of code.
  */
 export type TemplateNodeFacts =
-	& NodeFacts<TemplateScope, 'blockScopes' | 'scopeParts' | 'handlerForms' | 'vForAliases'>
-	& NodeFacts<TemplateScope, 'slotParameters' | 'classBindings' | 'singleRootNodes'>
+	& NodeFacts<TemplateScope, 'handlerForms' | 'vForAliases' | 'slotParameters' | 'classBindings' | 'singleRootNodes'>
 	& NodeFacts<ElementNodeSlots, keyof ElementNodeSlots>;
 
 type NodeFacts<T, K extends keyof T> = {
@@ -98,7 +99,7 @@ function generate(untracked: TemplateOptions, rendering: TemplateRendering | und
 		...trackOptions(untracked, asked),
 		template: template as unknown as TemplateSource,
 	};
-	const ctx = createTemplateCodegenContext(options.scriptLang, options.facts, template, {
+	const ctx = createTemplateCodegenContext(options.scriptLang, options.scope, template, {
 		generate: (ctx, node, treatTemplateAsFragment) => generateNode(options, ctx, node, treatTemplateAsFragment),
 		asked,
 		rendering: rendering && { render: rendering.render, sourceText: getMappableText(template), elements },

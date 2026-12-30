@@ -325,9 +325,8 @@ function useCodegen(
 			dollarVars,
 			inheritAttrs: getInheritAttrs(),
 			isGeneric: getIsGeneric(),
+			scope: { blockScopes, scopeParts },
 			facts: {
-				blockScopes,
-				scopeParts,
 				handlerForms,
 				vForAliases,
 				slotParameters,

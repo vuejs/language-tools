@@ -7,7 +7,7 @@ import { forEachNode } from '../typescript/typescriptAST.js';
 
 /** The scopes of the locals that template expressions declare around the identifiers they reference. */
 export interface ExpressionScopes {
-	scopes: readonly Set<string>[];
+	scopes: readonly ReadonlySet<string>[];
 	scope(): ExpressionScope;
 }
 

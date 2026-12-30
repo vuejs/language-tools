@@ -103,7 +103,15 @@ interface ScopeExpression {
 export function* forEachScopeExpression({ ir, scriptAnalysis }: VueVirtualCode): Generator<ScopeExpression> {
 	const { blockScopes, scopeParts } = scriptAnalysis.getTemplateScope();
 	for (const [owner, scope] of blockScopes) {
-		yield* walk(scope, getStart(owner), scope.names.locals, ir.template);
+		if ('content' in owner || 'loc' in owner) {
+			yield* walk(scope, getStart(owner), scope.names.locals, ir.template);
+			continue;
+		}
+		for (const analyzed of owner) {
+			// the style of this version, not the one that the analysis goes on with
+			const style = ir.styles.find(style => style.name === analyzed.name);
+			yield* walk(scopeParts.get(analyzed)!, 0, scope.names.locals, style);
+		}
 	}
 
 	function* walk(
@@ -118,12 +126,9 @@ export function* forEachScopeExpression({ ir, scriptAnalysis }: VueVirtualCode):
 			}
 		}
 		for (const member of part.members) {
-			if ('sourceName' in member) {
-				continue;
+			if ('part' in member) {
+				yield* walk(member.part, start + member.start, scopeLocals, block);
 			}
-			// the style of this version, not the one that the analysis goes on with
-			const style = 'loc' in member ? undefined : ir.styles.find(style => style.name === member.name);
-			yield* walk(scopeParts.get(member)!, getStart(member), scopeLocals, 'loc' in member ? block : style);
 		}
 	}
 }

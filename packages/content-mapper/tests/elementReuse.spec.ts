@@ -5,11 +5,11 @@ import { mock, test } from 'node:test';
 import { createTemplateCodegenContext, flattenCodes } from '../lib/codegen/template/context.js';
 import type { TemplateCodegenOptions, TemplateOptions } from '../lib/codegen/template/index.js';
 import { createTemplateReuse } from '../lib/codegen/template/reuse.js';
-import { AskedNames, isSameData, trackOptions } from '../lib/codegen/template/tracked.js';
 import { getTexts, type PlacedCode, type TsPiece } from '../lib/codegen/tsCode.js';
 import { createContentMapper } from '../lib/mapper/contentMapper.js';
 import { renderCode } from '../lib/result/renderedCode.js';
 import { getElementTagOffsets } from '../lib/template/elementTag.js';
+import { AskedNames, isSameData, trackOptions } from '../lib/template/tracked.js';
 import { createSource, repositoryRoot } from './utils.ts';
 
 // The code of an element of a template is used again in the next version of the file where all that it was made from is the
@@ -98,7 +98,7 @@ test('gives an element nothing of the template to read but its own text', () => 
 		// @ts-expect-error
 		getElementTagOffsets(node as CompilerDOM.ElementNode, options.template);
 		// @ts-expect-error
-		void options.facts.scopeParts.size;
+		void options.scope.scopeParts.size;
 		// @ts-expect-error
 		void [...options.facts.singleRootNodes];
 	});
@@ -108,17 +108,17 @@ test('makes the code of an element anew when a list that nothing here knows of h
 	const source = createSource('/element.vue', '<template><p /></template>');
 	const template = source.ir.template!;
 	const { blockScopes, scopeParts } = source.analysis.getTemplateScope();
-	const facts = { blockScopes, scopeParts };
+	const scope = { blockScopes, scopeParts };
 	const reuse = createTemplateReuse();
 	const generate = (unheardOf: ReadonlySet<string>) => {
-		const untracked = { template, facts, unheardOf } as unknown as TemplateOptions & {
+		const untracked = { template, scope, facts: {}, unheardOf } as unknown as TemplateOptions & {
 			unheardOf: ReadonlySet<string>;
 		};
 		const elements = reuse.start(untracked)!;
 		const asked = new AskedNames();
 		const options = trackOptions(untracked, asked);
 		let generated = 0;
-		const ctx = createTemplateCodegenContext('ts', facts, template, {
+		const ctx = createTemplateCodegenContext('ts', scope, template, {
 			*generate() {
 				generated++;
 				yield options.unheardOf.has('a') ? 'there' : 'not there';
@@ -146,7 +146,9 @@ function countElements(run: () => void) {
 	const collect = mock.method(AskedNames.prototype, 'collect');
 	try {
 		run();
-		return collect.mock.callCount();
+		// the scope analysis, which goes over all elements first, has names of its own
+		const [first] = collect.mock.calls;
+		return collect.mock.calls.filter(call => call.this !== first!.this).length;
 	}
 	finally {
 		collect.mock.restore();
@@ -197,12 +199,21 @@ test('makes only the code of the elements anew that ask the code around them for
 	const elementsOf = (template: string) => countElements(() => transform(contentOf(template)));
 	elementsOf('<div v-if="a.b"><p>{{ b }}</p><i @click="c()" /></div>');
 	// the template, the `v-if` and the handler, which has the condition in it
-	assert.strictEqual(elementsOf('<div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'), 3);
+	assert.strictEqual(
+		elementsOf('<div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'),
+		3,
+	);
 	// the template and the component, whose names are numbered: those after it have others, but the elements have none
-	assert.strictEqual(elementsOf('<Foo /><div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'), 2);
+	assert.strictEqual(
+		elementsOf('<Foo /><div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'),
+		2,
+	);
 	// of a scope, too
 	elementsOf('<div v-for="a in 9"><p>{{ b }}</p><i @click="c()" /></div>');
-	assert.strictEqual(elementsOf('<div v-for="d in 9"><p>{{ b }}</p><i @click="c()" /></div>'), 3);
+	assert.strictEqual(
+		elementsOf('<div v-for="d in 9"><p>{{ b }}</p><i @click="c()" /></div>'),
+		3,
+	);
 });
 
 for (

@@ -1,17 +1,19 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { ownText } from '../../names.js';
 import type { RenderedCode } from '../../result/renderedCode.js';
+import type { ElementScope } from '../../template/elementScope.js';
+import { getRange } from '../../template/elementText.js';
 import { forEachElementNode } from '../../template/forEachTemplateNode.js';
-import { getRange, type TemplateNode } from '../../template/templateScope.js';
+import type { TemplateNode } from '../../template/templateScope.js';
+import { type AskedValues, getChangedNames, isSameData } from '../../template/tracked.js';
 import type { IRTemplate } from '../../types.js';
 import { isSlice } from '../plugin.js';
 import { PlacedCode, type TsCode, type TsPiece } from '../tsCode.js';
 import type { MemberList, TemplateElementCode, TemplateElementInput } from './context.js';
 import type { TemplateOptions } from './index.js';
-import { type AskedValues, getChangedNames, isSameData } from './tracked.js';
 
 /** The options that are one for all nodes: the code of an element asks their lists for some names each (`trackOptions`). */
-type SharedOptions = Omit<TemplateOptions, 'template' | 'facts'>;
+type SharedOptions = Omit<TemplateOptions, 'template' | 'scope' | 'facts'>;
 
 /** The code of an element with the input that it was made from, both plain data that holds nothing of the source. */
 interface ElementRecord {
@@ -49,7 +51,7 @@ interface Version {
 	options: SharedOptions;
 	template: IRTemplate;
 	ast: CompilerDOM.RootNode;
-	facts: TemplateOptions['facts'];
+	facts: TemplateOptions['facts'] & TemplateOptions['scope'];
 	getRecord(node: TemplateNode): ElementRecord | undefined;
 }
 
@@ -93,7 +95,7 @@ export function createTemplateReuse() {
 
 	/** `undefined` for a template of a language or a format whose nodes are not at one place of the text each. */
 	function start(options: TemplateOptions): ElementCodes | undefined {
-		const { template, facts, ...shared } = options;
+		const { template, scope, facts, ...shared } = options;
 		const { ast, html, blanks } = template;
 		if (!ast) {
 			// one that does not compile, as it is being typed: the next one goes on from the last one that did
@@ -112,7 +114,7 @@ export function createTemplateReuse() {
 			options: shared,
 			template,
 			ast,
-			facts,
+			facts: { ...facts, ...scope },
 			getRecord(node) {
 				const element = generated.get(node);
 				if (element) {
@@ -278,10 +280,14 @@ function matchRecords(last: Version, version: Version, changedNames: ReadonlySet
 	}
 
 	/** Whether two things that have a place are the same but for `shift`; `undefined` for others. */
-	function isSamePlaced(a: object, b: object, shift: number) {
-		if (isNode(a) && isNode(b)) {
-			// one that is in the node, and is compared there
-			return a.loc.start.offset + shift === b.loc.start.offset;
+	function isSamePlaced(a: object, b: object, shift: number): boolean | undefined {
+		if (isElementScope(a) && isElementScope(b)) {
+			// what the analysis was made from decides on nothing of the code by itself
+			return isSameData(
+				[a.expressions, a.members],
+				[b.expressions, b.members],
+				(a, b) => isSamePlaced(a, b, shift),
+			);
 		}
 		if (isPiece(a) && isPiece(b)) {
 			// one of another block is not rendered
@@ -351,6 +357,10 @@ function isLocation(value: object): value is CompilerDOM.SourceLocation {
 
 function isNode(value: object): value is CompilerDOM.Node {
 	return 'type' in value && 'loc' in value;
+}
+
+function isElementScope(value: object): value is ElementScope {
+	return 'given' in value;
 }
 
 function isPiece(value: object): value is Exclude<TsPiece, string> {

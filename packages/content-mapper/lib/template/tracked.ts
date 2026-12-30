@@ -32,10 +32,13 @@ export class AskedNames {
 		}
 	}
 
-	/** What `run` gives, and the names that it asks for, without those that a `collect` within it has. */
-	collect<T>(run: () => T): [result: T, names: readonly string[]] {
+	/**
+	 * What `run` gives, and the names that it asks for, without those that a `collect` within it has. `names`: those that
+	 * were asked for before, by what `run` goes on with.
+	 */
+	collect<T>(run: () => T, names = none): [result: T, names: readonly string[]] {
 		const around = this.names;
-		this.names = none;
+		this.names = names;
 		try {
 			return [run(), this.names];
 		}
@@ -156,6 +159,11 @@ class TrackedMap<V> implements ReadonlyMap<string, V> {
 	}
 }
 
+/** `names`, which note in `asked` what is asked of them. */
+export function trackNames(names: ReadonlySet<string>, asked: AskedNames): ReadonlySet<string> {
+	return new TrackedSet(names, asked);
+}
+
 /**
  * `options` with each list of names noting in `asked` what is asked of it. The other options are as they are: they are few
  * and seldom change, and count as asked by all.
@@ -195,7 +203,8 @@ export function getChangedNames<T extends TrackableOptions<T>>(last: T, options:
 	return changed;
 }
 
-function addChangedNames(a: Names, b: Names, changed: Set<string>) {
+/** Adds the names for which `a` and `b` have another answer to `changed`. */
+export function addChangedNames(a: Names, b: Names, changed: Set<string>) {
 	let isChanged = !isSameData([...a.keys()], [...b.keys()]);
 	const getAnswer = (names: Names, name: string) => names instanceof Map ? names.get(name) : names.has(name);
 	for (const name of [...a.keys(), ...b.keys()]) {
