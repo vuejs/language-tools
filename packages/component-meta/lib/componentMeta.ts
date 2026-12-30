@@ -1,6 +1,7 @@
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import {
+	getEventNames,
 	inferComponentEmit,
 	inferComponentExposed,
 	inferComponentProps,
@@ -129,23 +130,89 @@ export function getComponentMeta(
 
 		if (emitType) {
 			const calls = emitType.getCallSignatures();
+			const declarations = getEventDeclarations();
 
 			return calls.flatMap(call => {
 				const {
 					resolveEventSignature,
 				} = createSchemaResolvers(ts, typeChecker, printer, getSourceScript, options, deprecatedOptions);
 
-				// `emits: ['a', 'b']` puts all event names into one signature as a union
-				const event = typeChecker.getTypeOfSymbol(call.parameters[0]!);
-
-				return (event.isUnion() ? event.types : [event])
-					.map(type => (type as ts.StringLiteralType).value)
-					.filter(name => name)
-					.map(name => resolveEventSignature(call, name));
+				return getEventNames(typeChecker, call)
+					.map(name => resolveEventSignature(call, name, declarations.get(name)));
 			});
 		}
 
 		return [];
+	}
+
+	/**
+	 * The properties (`save: [id: number]`) and the call signatures (`(e: 'save', id: number): void`) that declare each
+	 * event. Vue computes the type of `$emit` from them, and a computed signature does not have their documentation.
+	 */
+	function getEventDeclarations() {
+		const result = new Map<string, (ts.Symbol | ts.Signature)[]>();
+		const type = getDefineEmitsType() ?? getEmitsOptionType();
+		const types = (type?.isUnion() ? type.types : type ? [type] : [])
+			// the properties of `emits: ['save']` are those of an array
+			.filter(type => !typeChecker.isArrayLikeType(type));
+
+		for (const type of types) {
+			for (const property of type.getProperties()) {
+				// a computed one, as those of `Record` and of the option that Vue computes from a type, has no declarations
+				if (property.declarations?.length) {
+					add(property.getName(), property);
+				}
+			}
+			for (const call of type.getCallSignatures()) {
+				getEventNames(typeChecker, call).forEach(name => add(name, call));
+			}
+		}
+
+		return result;
+
+		function add(name: string, declaration: ts.Symbol | ts.Signature) {
+			const declarations = result.get(name);
+			if (declarations) {
+				declarations.push(declaration);
+			}
+			else {
+				result.set(name, [declaration]);
+			}
+		}
+	}
+
+	function getEmitsOptionType() {
+		const emitsOption = componentType.getProperty('emits');
+		return emitsOption && typeChecker.getTypeOfSymbol(emitsOption);
+	}
+
+	/** The type argument of `defineEmits`, or the type of the options it is given. */
+	function getDefineEmitsType() {
+		const sourceScript = isVueFileComponent() ? getSourceScript(componentFile.fileName) : undefined;
+		const virtualCode = sourceScript?.generated?.root as core.VueVirtualCode | undefined;
+		const serviceScript = virtualCode
+			&& sourceScript!.generated!.languagePlugin.typescript?.getServiceScript(virtualCode);
+		const scriptSetup = virtualCode?.ir.scriptSetup;
+		const defineEmits = virtualCode && core.tsCodegen.get(virtualCode.ir)?.getScriptSetupRanges()?.defineEmits;
+		if (!serviceScript || !scriptSetup || !defineEmits) {
+			return;
+		}
+		const { code } = serviceScript;
+		// in the program of a TypeScript plugin, the code comes after the text of the Vue file
+		const codeOffset = componentFile.text.length - code.text.length;
+		// by its place, not by its name: `<script>` and the functions of the setup may call a function of that name, too
+		const starts = [
+			...core.getMapper(sourceScript!, code).toGeneratedLocation(scriptSetup.startTagEnd + defineEmits.exp.start),
+		].map(([start]) => codeOffset + start);
+		const call = componentFile.forEachChild(function visit(node): ts.CallExpression | undefined {
+			return ts.isCallExpression(node)
+					&& ts.isIdentifier(node.expression)
+					&& starts.includes(node.expression.getStart(componentFile))
+				? node
+				: node.forEachChild(visit);
+		});
+		const emits = call?.typeArguments?.[0] ?? call?.arguments[0];
+		return emits && typeChecker.getTypeAtLocation(emits);
 	}
 
 	function getSlots() {
@@ -205,9 +272,13 @@ export function getComponentMeta(
 		return false;
 	}
 
+	// `export default {} as typeof __VLS_export` or `const __VLS_export = ...`: the component of a Vue file
+	function isVueFileComponent() {
+		return componentFile.text.slice(componentNode.pos, componentNode.end).includes(core.names.export);
+	}
+
 	function getName() {
-		// `export default {} as typeof __VLS_export` or `const __VLS_export = ...`: the component of a Vue file
-		if (componentFile.text.slice(componentNode.pos, componentNode.end).includes(core.names.export)) {
+		if (isVueFileComponent()) {
 			const virtualCode = getSourceScript(componentFile.fileName)?.generated?.root as core.VueVirtualCode | undefined;
 			const codegen = virtualCode && core.tsCodegen.get(virtualCode.ir);
 			// Vue spreads the options of `defineOptions` after those of `<script>`

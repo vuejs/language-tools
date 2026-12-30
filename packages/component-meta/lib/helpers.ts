@@ -105,6 +105,18 @@ export function inferComponentEmit(
 	}
 }
 
+/** The names of the events of a signature of `emit`, `(event: 'save', id: number) => void`. */
+export function getEventNames(
+	typeChecker: ts.TypeChecker,
+	call: ts.Signature,
+): string[] {
+	const event = call.parameters[0] && typeChecker.getTypeOfSymbol(call.parameters[0]);
+	// `emits: ['a', 'b']` puts all event names into one signature as a union
+	return (event?.isUnion() ? event.types : event ? [event] : [])
+		.map(type => (type as ts.StringLiteralType).value)
+		.filter(name => name);
+}
+
 export function inferComponentExposed(
 	typeChecker: ts.TypeChecker,
 	componentType: ts.Type,

@@ -157,3 +157,33 @@ const count = ${initializer};
 		assert.ok(!res.body?.displayString.includes('const count'));
 	});
 }
+
+test('event documentation of a component', async () => {
+	const content = `<script setup lang="ts">
+defineEmits<{
+	/** Saves the item */
+	save: [id: number];
+}>();
+</script>
+<template><Fixture /></template>`;
+
+	const server = await getLanguageServer();
+	const document = await server.open(
+		URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`).toString(),
+		'vue',
+		content,
+	);
+
+	const res = await server.tsserver.message({
+		seq: server.nextSeq(),
+		command: '_vue:getComponentMeta',
+		arguments: [URI.parse(document.uri).fsPath.replace(/\\/g, '/'), 'Fixture'],
+	});
+
+	await server.close(document.uri);
+
+	assert.deepStrictEqual(
+		res.body?.events.map(({ name, description }: any) => ({ name, description })),
+		[{ name: 'save', description: 'Saves the item' }],
+	);
+});
