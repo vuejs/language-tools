@@ -24,7 +24,7 @@ for (const line of readFileSync(typePath, 'utf-8').split('\n')) {
 	if (/^\t\t(?:interface __VLS_Values \{|\})$/.test(line)) {
 		inValues = !line.includes('}');
 	}
-	const declaration = (inValues ? /^(\t{3})(\w+)[<(:]/ : /^(\t*)type (\w+)/).exec(line);
+	const declaration = (inValues ? /^(\t{3})(\w+)[<(:]/ : /^(\t*)(?:type|interface) (\w+)/).exec(line);
 	// a declaration ends where a line of its own indentation starts the next one, or closes the block it is in
 	if (declaration && (!current || declaration[1].length <= current.indent.length)) {
 		current = { indent: declaration[1], name: declaration[2] };

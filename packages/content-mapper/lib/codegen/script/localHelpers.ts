@@ -65,11 +65,6 @@ export function* generateLocalHelpers(codes: readonly (TsPiece | PlacedCode)[]):
 	yield `}${newLine}`;
 }
 
-/** The declarations of the helper types `used` and of those they read, each once. */
-export function getHelperDeclarations(used: Iterable<string>) {
-	return [...getReferencedHelpers(used)].map(name => helpers[name]! + newLine).join(``);
-}
-
 /** The helpers `used` and those that their declarations read. */
 function getReferencedHelpers(used: Iterable<string>) {
 	const result = new Set(used);

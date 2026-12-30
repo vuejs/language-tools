@@ -19,16 +19,12 @@ export const genericRootProps: IsAny<Parameters<typeof GBase>[0]> = false;
 type Link = typeof WImport extends { __VLS_ft: infer F } ? F : 'none';
 export const link: IsAny<Link> = false;
 
-// the attributes that a template writes on a generic component are passed to it by name, and it looks up those that
-// it does not declare: through its root, with the type parameters of the call
-GWrap({ items: [1], selected: 2 }, undefined, undefined, undefined, {} as 'items' | 'selected');
+// such a call takes the props that the component declares: what its root takes is looked up by a template, which brings
+// the lookup (`main.vue`)
 // @ts-expect-error
-GWrap({ items: [1], selected: 'x' }, undefined, undefined, undefined, {} as 'items' | 'selected');
+GWrap({ items: [1], selected: 2 });
 // @ts-expect-error
-GWrap({ items: [1], nope: 1 }, undefined, undefined, undefined, {} as 'items' | 'nope');
-GBase({ items: [1], id: 'a' }, undefined, undefined, undefined, {} as 'items' | 'id');
-// @ts-expect-error
-GBase({ items: [1], id: 1 }, undefined, undefined, undefined, {} as 'items' | 'id');
+GBase({ items: [1], id: 'a' });
 
 // what a root is called with, where no import names the root: each is a type, and takes what the root does
 export const functionRoot: IsAny<typeof functionLink> = false;
@@ -45,11 +41,6 @@ writtenLink({ fooBar: 'x' });
 // a root that only a type parameter of the component knows
 type LinkOf<T extends 'a' | 'button'> = Awaited<ReturnType<typeof GIs.__VLS_ftSetup<T>>>['__VLS_ft'];
 export const typeParameterRoot: IsAny<LinkOf<'a'>> = false;
-GIs({ as: 'a', href: 'x' }, undefined, undefined, undefined, {} as 'as' | 'href');
-// @ts-expect-error
-GIs({ as: 'a', href: 1 }, undefined, undefined, undefined, {} as 'as' | 'href');
-// @ts-expect-error
-GIs({ as: 'button', href: 'x' }, undefined, undefined, undefined, {} as 'as' | 'href');
 
 // the types of a file that is no component, derived from those of components
 export const derived: IsAny<
@@ -63,6 +54,6 @@ export const derived: IsAny<
 export const installedLabel: string | undefined = new Installed().$props.label2;
 // @ts-expect-error
 export const installedLabelType: number = new Installed().$props.label2;
-InstalledGeneric({ items: [1], selected: 2 }, undefined, undefined, undefined, {} as 'items' | 'selected');
+InstalledGeneric({ items: [1], label: 'x' });
 // @ts-expect-error
-InstalledGeneric({ items: [1], selected: 'x' }, undefined, undefined, undefined, {} as 'items' | 'selected');
+InstalledGeneric({ items: [1], label: 1 });

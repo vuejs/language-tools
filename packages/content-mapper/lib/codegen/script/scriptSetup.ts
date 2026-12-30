@@ -18,7 +18,6 @@ import { generateSpreadMerge } from '../writers/merge.js';
 import { generateComponent, generatePublicSlots, isVaporComponent } from './component.js';
 import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
-import { getHelperDeclarations } from './localHelpers.js';
 import { generatePropsChildren } from './localTypes.js';
 
 /** The slots of `<script setup>`. */
@@ -262,12 +261,13 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 	const typeArguments = typeParameters.length ? `<${typeParameters.map(({ name }) => name).join(`, `)}>` : ``;
 	const setup = `${typeNames.Setup}${typeArguments}`;
 
-	// A generic component that falls through takes the names a call site writes, and their other forms, as type
-	// parameters, inferred from the last arguments, and adds to its props those it does not declare, looked up through
-	// what it falls through to: the lookup needs the type parameters of the call, which only the signature has. The
-	// lookup is the default of a type parameter that nothing infers (`NoInfer`), not a type of the signature: TypeScript
-	// walks the types of a signature, through the levels below, wherever the function type is passed on, and a default
-	// only for a call (measured).
+	// A generic component that falls through adds to its props the attributes that a call site writes and it does not
+	// declare, looked up through what it falls through to. The lookup needs the type parameters of the call, which only
+	// the signature has, and the call brings the rest as its last argument (`__VLS_FtLookup`): only a template writes
+	// such attributes, so the declaration file of the component has no copy of the lookup. A call without one takes the
+	// declared props. What the lookup gives is the default of a type parameter that nothing infers (`NoInfer`), not a
+	// type of the signature: TypeScript walks the types of a signature, through the levels below, wherever the function
+	// type is passed on, and a default only for a call (measured).
 	// Of several roots one renders, and the lookup gives one member for each: the props are distributed over them
 	// (`__VLS_X extends unknown ?`), so that a call site is checked against a union, name by name. Against
 	// `NoInfer` of the union as a whole, a value of a name that not every root declares was accepted.
@@ -276,9 +276,8 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 		...typeParameters.map(({ declaration }) => declaration),
 		...written
 			? [
-				`__VLS_W extends string = never`,
-				`__VLS_F = {}`,
-				`__VLS_X = ${typeNames.FtExtraIn}<${setup}, __VLS_W, __VLS_F>`,
+				`__VLS_L extends ${typeNames.Lookup} = ${typeNames.Lookup}<{}>`,
+				`__VLS_X = ${typeNames.Extra}<${setup}, __VLS_L>`,
 			]
 			: [],
 	];
@@ -293,11 +292,10 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 		// `Slots`; the slots as declared are in the context that the call returns
 		+ `	ctx?: { attrs: any; emit: ${setup}['emit']; slots: Partial<${setup}['slots']> },${newLine}`
 		+ `	exposed?: ${setup}['expose'],${newLine}`
-		// the place that published declaration files have for setup, which the calls count the last two arguments from
+		// the place that published declaration files have for setup, which the calls count the last arguments from
 		+ (written
 			? `	setup?: Promise<${setup}>,${newLine}`
-				+ `	written?: __VLS_W,${newLine}`
-				+ `	forms?: __VLS_F,${newLine}`
+				+ `	lookup?: __VLS_L,${newLine}`
 			: ``)
 		// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
 		// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
@@ -306,8 +304,8 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 			written ? ` & { props?: __VLS_X }; __VLS_ftLevel: { ${levelMembers.join(`; `)} }` : ``} }`;
 
 	const members = [
-		// it looks the written names up in its own signature, and takes them as an argument; the props that it declares
-		// are read from its setup function, not from that signature
+		// it takes the lookup of the written names as an argument; the props that it declares are read from its setup
+		// function, not from its signature
 		...written ? [`readonly __fallthroughAttributes?: true`, `__VLS_ftSetup: typeof ${names.handle}`] : [],
 		...options.hasSelfMark ? [`__VLS_self: '${options.selfMark}'`] : [],
 	];
@@ -324,8 +322,10 @@ export function* generateGenericComponentTypes(options: ScriptCodegenOptions): G
 		getSetupResult(names.handle + typeArguments)
 	}${endOfLine}`;
 	if (written) {
-		yield getHelperDeclarations([`__VLS_FtExtraIn`])
-			.replace(/\b__VLS_(?=[A-Z])\w+/g, name => getFreeName(options, name.slice(`__VLS_`.length)));
+		// What a lookup gives for the component. Read as a member: `infer` also compares the type that it finds with the
+		// member, which costs more than the lookup where the props are a union (measured).
+		yield `type ${typeNames.Lookup}<T = unknown> = { extra: T }${endOfLine}`;
+		yield `type ${typeNames.Extra}<T, U extends ${typeNames.Lookup}> = (U & { level: T })['extra']${endOfLine}`;
 	}
 	yield `}${newLine}`;
 }
@@ -352,7 +352,8 @@ function getGenericTypeNames(options: ScriptCodegenOptions) {
 	return {
 		Component: getFreeName(options, `C`),
 		Setup: getFreeName(options, `S`),
-		FtExtraIn: getFreeName(options, `FtExtraIn`),
+		Lookup: getFreeName(options, `L`),
+		Extra: getFreeName(options, `X`),
 	};
 }
 

@@ -129,13 +129,18 @@ declare global {
 			): C extends (props: infer P, ...args: any) => infer R
 				? R extends { __VLS_ftLevel: infer S } ? __VLS_WithExtra<P, R, __VLS_FtExtraIn<S, W, F>> : C
 				: C;
-			// A generic component that falls through (it names its setup function, `__VLS_ftSetup`) takes the names the call
-			// site writes, and their other forms, as its last arguments: it looks them up in its own signature, where its type parameters are.
+			// A generic component that falls through (it names its setup function, `__VLS_ftSetup`) takes the lookup of the
+			// names the call site writes as its last argument: its signature has the type parameters that the lookup needs.
+			// One of a declaration file that 4.0.0-alpha.13 to alpha.20 wrote has its own lookup, and takes the names and
+			// their other forms.
 			functionalComponentArgsRest<T extends (...args: any) => any, W extends string = never, F = {}>(
 				t: T,
 				written?: W,
 				forms?: F,
-			): T extends { __VLS_ftSetup: unknown } ? [any, any, any, W, F]
+			): T extends { __VLS_ftSetup: unknown }
+				? T extends (props: any, ctx: any, exposed: any, setup: any, written: string, forms: {}) => any
+					? [any, any, any, W, F]
+				: [any, any, any, __VLS_FtLookup<W, F>]
 				: __VLS_PadArgs<Parameters<T> extends [any, ...infer Rest] ? Rest : []>;
 			asFunctionalElement0<T>(tag: T, endTag?: T): (attrs: T) => void;
 			// The object of a `v-bind` on an element, whose attributes do not list the names of `dataAttributes` (`Names`).
@@ -637,8 +642,7 @@ type __VLS_FtCamelize<S extends string> = S extends `${infer Head}-${infer Tail}
 type __VLS_FtHyphenate<S extends string> = S extends `${infer Head}${infer Tail}`
 	? `${Head extends Lowercase<Head> ? Head : `-${Lowercase<Head>}`}${__VLS_FtHyphenate<Tail>}`
 	: S;
-// The lookup, level by level. A generic component makes it in its own signature, which a declaration file prints:
-// its file has copies of these types (`generateGenericComponentTypes`).
+// The lookup, level by level.
 //
 // For a generic component, from what its setup returns: its props, and its root with the type parameters of the call.
 // As in `__VLS_FtExtra`, the split comes first and only a call with a name the component does not declare reads
@@ -649,6 +653,12 @@ type __VLS_FtExtraIn<S, W, F> = [W] extends [never] ? {}
 			& ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeForms<P, W & F[keyof F & keyof P], F>)
 			& __VLS_FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never>
 	: {};
+// The same as an argument of the call, in whose signature the type parameters are: the signature intersects it with the
+// `level` and reads `extra` (`generateGenericComponentTypes`). Published declaration files name these two.
+interface __VLS_FtLookup<W, F> {
+	level: unknown;
+	extra: __VLS_FtExtraIn<this['level'], W, F>;
+}
 // Distributes over the members of `C`, of which one renders: an attribute fits one that declares its name. Several
 // receivers that all get the attributes (`__VLS_ftAll`) are each looked up, and the attribute must fit all of them.
 // Each question costs 8 to 25 instantiations per level and per distinct set of names (measured), so a level asks
@@ -686,9 +696,7 @@ type __VLS_FtLevelIn<P, C, N, F, S> = P extends any ?
 // One test reads the link and its mark, in either place: on the level, or in what the call of a generic component
 // returns (`__ctx`). All of it optional, so a level matches by having one of the three (TypeScript asks that of a
 // type with only optional members), and the mark is written nowhere but beside a link. Measured against a test for
-// each place and for each of marked and not: a third of the cost for each level looked through, and nothing for
-// a generic component to declare more than before (each reference to a helper here is paid by every generic
-// component, which declares these types itself).
+// each place and for each of marked and not: a third of the cost for each level looked through.
 type __VLS_FtRest<C, N, F, S> = [N] extends [never] ? {}
 	: C extends {
 		__VLS_ft?: infer L;

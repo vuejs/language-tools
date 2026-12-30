@@ -5,7 +5,9 @@ import WEl from './lib/WEl.vue';
 import WIs from './lib/WIs.vue';
 import WIsComp from './lib/WIsComp.vue';
 import WGeneric from './lib/WGeneric.vue';
+import GBase from './lib/GBase.vue';
 import GWrap from './lib/GWrap.vue';
+import { InstalledGeneric } from './lib/derived';
 import WGlobal from './lib/WGlobal.vue';
 import WU from './lib/WU.vue';
 import WConst from './lib/WConst.vue';
@@ -48,6 +50,12 @@ function onClick(_e: MouseEvent) {}
 	<GWrap :items="[1]" :selected="'x'" />
 	<!-- @vue-expect-error -->
 	<GWrap :items="[1]" nope="x" />
+	<GBase :items="[1]" id="a" />
+	<!-- @vue-expect-error -->
+	<GBase :items="[1]" :id="{}" />
+	<InstalledGeneric :items="[1]" :selected="2" />
+	<!-- @vue-expect-error -->
+	<InstalledGeneric :items="[1]" :selected="'x'" />
 	<WGlobal size="sm" />
 	<!-- @vue-expect-error -->
 	<WGlobal :size="1" />
