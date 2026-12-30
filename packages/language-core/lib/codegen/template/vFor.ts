@@ -27,7 +27,7 @@ export function* generateVFor(
 	if (leftExpressionRange && leftExpressionText) {
 		const wrap = `const [`;
 		const collectAst = getTypeScriptAST(options.typescript, options.template, `${wrap}${leftExpressionText}]`);
-		bindingNames = collectBindingNames(options.typescript, collectAst, collectAst);
+		bindingNames = collectBindingNames(options.typescript, collectAst);
 		const declaration = (collectAst.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
 		const initializers: ts.Expression[] = [];
 		collectDefaultInitializers(options.typescript, declaration.name, initializers);

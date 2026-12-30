@@ -2,7 +2,6 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { toString } from 'muggle-string';
 import type * as ts from 'typescript';
 import type { Code } from '../../types';
-import { getNodeText } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { getTypeScriptAST, newLine } from '../utils';
 import { forEachDeclarations } from './bindingReferences';
@@ -90,7 +89,7 @@ function analyzeCondition(
 
 	const scope = ctx.scope();
 	for (const { id, skipped } of forEachDeclarations(ts, ast, ast, ctx, scope, true)) {
-		const name = getNodeText(ts, id, ast);
+		const name = ts.idText(id);
 		if (skipped) {
 			if (outerScopes.some(scope => scope.has(name))) {
 				names.push(name);

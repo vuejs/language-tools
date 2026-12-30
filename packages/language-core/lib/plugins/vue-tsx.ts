@@ -10,7 +10,6 @@ import { parseScriptSetupRanges } from '../parsers/scriptSetupRanges';
 import { BindingFlag } from '../parsers/utils';
 import { parseVueCompilerOptions } from '../parsers/vueCompilerOptions';
 import type { IR, VueCompilerOptions, VueLanguagePlugin } from '../types';
-import { getNodeText } from '../utils/shared';
 import { computedSet } from '../utils/signals';
 
 export const serviceScriptRE = /^script_(?:js|jsx|ts|tsx)$/;
@@ -172,10 +171,7 @@ function useCodegen(
 			name = defineOptions.name;
 		}
 		else if (ir.script && componentOptions?.name) {
-			name = ir.script.content.slice(
-				componentOptions.name.start + 1,
-				componentOptions.name.end - 1,
-			);
+			name = componentOptions.name.node.text;
 		}
 		else {
 			const baseName = path.basename(fileName);
@@ -197,7 +193,7 @@ function useCodegen(
 			for (const property of option.node.properties) {
 				const name = ts.isSpreadAssignment(property) ? undefined : property.name;
 				if (name && ts.isIdentifier(name)) {
-					keys.add(getNodeText(ts, name, ir.script!.ast));
+					keys.add(ts.idText(name));
 				}
 				else if (name && ts.isStringLiteral(name)) {
 					keys.add(name.text);

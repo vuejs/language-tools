@@ -2498,6 +2498,19 @@ defineModel<string>("last\u002dname", { default: "escaped" });
 		});
 	});
 
+	test('defaults of names that are written with escapes', () => {
+		const destructured = getMeta(String.raw`<script setup lang="ts">
+const { c\u006flor = 'red', si\u007ae: s = 1 } = definePr\u006fps<{ color?: string; size?: number }>();
+</script>`);
+		assert.deepStrictEqual(destructured.defaults, { color: '"red"', size: '1' });
+
+		const { defaults } = getMeta(String.raw`<script setup lang="ts">
+withDef\u0061ults(defineProps<{ color?: string }>(), { c\u006flor: 'red' });
+defineModel<string>('size', { def\u0061ult: 's' });
+</script>`);
+		assert.deepStrictEqual(defaults, { color: '"red"', size: '"s"' });
+	});
+
 	test('nested object schema', () => {
 		const { props } = getMeta(`<script setup lang="ts">
 defineProps<{ item: { __typename: string; ___triple: number; _single: boolean; __proto__: string } }>();

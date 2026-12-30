@@ -2,7 +2,7 @@ import { type LanguageServicePlugin, TextDocument } from '@volar/language-servic
 import { tsCodegen } from '@vue/language-core';
 import { resolveEmbeddedCode } from '../utils';
 
-export function create(): LanguageServicePlugin {
+export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 	return {
 		name: 'vue-template-ref-links',
 		capabilities: {
@@ -39,10 +39,10 @@ export function create(): LanguageServicePlugin {
 					const useTemplateRefs = codegen?.getScriptSetupRanges()?.useTemplateRef ?? [];
 
 					return useTemplateRefs.flatMap(({ arg }) => {
-						if (!arg) {
+						if (!arg || !ts.isStringLiteralLike(arg.node)) {
 							return [];
 						}
-						const name = ir.scriptSetup!.content.slice(arg.start + 1, arg.end - 1);
+						const name = arg.node.text;
 						const range = {
 							start: document.positionAt(arg.start + 1),
 							end: document.positionAt(arg.end - 1),

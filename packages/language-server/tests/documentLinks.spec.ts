@@ -103,6 +103,30 @@ test('Document links', async () => {
 	);
 });
 
+test('Document links of a template ref whose name is written with escapes', async () => {
+	const links = await requestDocumentLinks(
+		'fixture.vue',
+		'vue',
+		String.raw`
+			<script setup>
+			import { useTemplateRef } from 'vue';
+			const field = useTemplateRef('fi\u0065ld');
+			</script>
+
+			<template>
+				<input ref="field">
+			</template>
+		`,
+	);
+	assert.deepStrictEqual(links, [{
+		range: {
+			start: { line: 3, character: 33 },
+			end: { line: 3, character: 43 },
+		},
+		target: 'file://${testWorkspacePath}/fixture.vue#L8%2C17-L8%2C22',
+	}]);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {

@@ -1,12 +1,13 @@
 import type * as ts from 'typescript';
-import { getNodeText, getStartEnd } from './shared';
+import { getStartEnd } from './shared';
 
 export function collectBindingNames(
 	ts: typeof import('typescript'),
 	node: ts.Node,
-	ast: ts.SourceFile,
+	/** Not read. Kept for callers that pass it. */
+	_ast?: ts.SourceFile,
 ) {
-	return collectBindingIdentifiers(ts, node).map(({ id }) => getNodeText(ts, id, ast));
+	return collectBindingIdentifiers(ts, node).map(({ id }) => ts.idText(id));
 }
 
 export function collectBindingRanges(

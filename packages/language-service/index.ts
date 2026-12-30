@@ -49,7 +49,7 @@ export function createVueLanguageServicePlugins(
 		createVueDirectiveCommentsPlugin(),
 		createVueScopedClassLinksPlugin(),
 		createVueSfcPlugin(),
-		createVueTemplateRefLinksPlugin(),
+		createVueTemplateRefLinksPlugin(ts),
 		createEmmetPlugin({
 			mappedLanguages: {
 				'vue-root-tags': 'html',

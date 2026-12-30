@@ -76,7 +76,7 @@ export function parseOptionsFromExtression(
 		let exposeOptionNode: ts.Expression | undefined;
 		ts.forEachChild(obj, node => {
 			if (ts.isPropertyAssignment(node)) {
-				const name = getPropertyName(ts, node.name, sourceFile);
+				const name = getPropertyName(ts, node.name);
 				if (name === 'components' && ts.isObjectLiteralExpression(node.initializer)) {
 					componentsOptionNode = node.initializer;
 				}
@@ -87,13 +87,13 @@ export function parseOptionsFromExtression(
 					nameOptionNode = node.initializer;
 				}
 				else if (name === 'inheritAttrs') {
-					inheritAttrsOption = _getNodeText(node.initializer);
+					inheritAttrsOption = getNodeText(ts, node.initializer, sourceFile);
 				}
 				else if (name === 'expose') {
 					exposeOptionNode = node.initializer;
 				}
 			}
-			else if (ts.isShorthandPropertyAssignment(node) && _getNodeText(node.name) === 'directives') {
+			else if (ts.isShorthandPropertyAssignment(node) && ts.idText(node.name) === 'directives') {
 				directivesOptionNode = node.name;
 			}
 		});
@@ -114,9 +114,5 @@ export function parseOptionsFromExtression(
 
 	function _getStartEnd<T extends ts.Node>(node: T): TextRange<T> {
 		return getStartEnd(ts, node, sourceFile);
-	}
-
-	function _getNodeText(node: ts.Node) {
-		return getNodeText(ts, node, sourceFile);
 	}
 }

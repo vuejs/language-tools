@@ -441,16 +441,15 @@ export function* generateSetupFunction(
 // of any statement, and the import-section/content junction stays intact.
 export function* generateMacros(options: ScriptCodegenOptions): Generator<Code> {
 	if (options.vueCompilerOptions.target >= 3.3) {
-		const scriptSetup = options.scriptSetup;
-		const scriptSetupRanges = options.scriptSetupRanges;
-		if (!scriptSetup || !scriptSetupRanges) {
+		const { typescript: ts, scriptSetupRanges } = options;
+		if (!options.scriptSetup || !scriptSetupRanges) {
 			return;
 		}
 
 		const usedMacros: { canonical: string; alias: string }[] = [];
 		const add = (canonical: string, exp: TextRange | undefined) => {
 			if (exp) {
-				usedMacros.push({ canonical, alias: getRangeText(scriptSetup, exp) });
+				usedMacros.push({ canonical, alias: ts.idText(exp.node as ts.Identifier) });
 			}
 		};
 		add('defineProps', scriptSetupRanges.defineProps?.exp);

@@ -99,6 +99,21 @@ const form = ref({ name: '' });
 	]);
 });
 
+test('v-model writes a variable that is written with escapes', async () => {
+	const props = await collectExtractProps(
+		String.raw`<script setup lang="ts">
+import { ref } from 'vue';
+const text = ref('');
+</script>
+<template>
+<div><p><input v-model="t\u0065xt"></p></div>
+</template>
+`,
+		/<p[\s\S]*<\/p>/,
+	);
+	assert.deepStrictEqual(props, [{ name: 'text', type: 'string', model: true }]);
+});
+
 async function collectExtractProps(content: string, selection: RegExp) {
 	const server = await getLanguageServer();
 	const uri = URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`);

@@ -60,7 +60,7 @@ export function* generateVSlot(
 	if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		const slotAst = getTypeScriptAST(options.typescript, options.template, `(${slotDir.exp.content}) => {}`);
 		yield* generateSlotParameters(options, ctx, slotAst, slotDir.exp, slotVar);
-		scope.declare(...collectBindingNames(options.typescript, slotAst, slotAst));
+		scope.declare(...collectBindingNames(options.typescript, slotAst));
 	}
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);

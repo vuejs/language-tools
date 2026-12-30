@@ -1,7 +1,6 @@
 import type * as ts from 'typescript';
 import type { TextRange } from '../types';
-import { collectBindingRanges } from '../utils/collectBindings';
-import { getNodeText } from '../utils/shared';
+import { collectBindingNames } from '../utils/collectBindings';
 
 export const enum BindingFlag {
 	None,
@@ -23,37 +22,37 @@ export function parseBindings(
 			const isConst = !!(node.declarationList.flags & ts.NodeFlags.Const);
 			for (const decl of node.declarationList.declarations) {
 				const flags = isConst ? BindingFlag.None : BindingFlag.Variable;
-				for (const { start, end } of collectBindingRanges(ts, decl.name, ast)) {
-					bindings.set(ast.text.slice(start, end), flags);
+				for (const name of collectBindingNames(ts, decl.name)) {
+					bindings.set(name, flags);
 				}
 			}
 		}
 		else if (ts.isFunctionDeclaration(node)) {
 			if (node.name && ts.isIdentifier(node.name)) {
-				bindings.set(_getNodeText(node.name), BindingFlag.Const);
+				bindings.set(ts.idText(node.name), BindingFlag.Const);
 			}
 		}
 		else if (ts.isClassDeclaration(node)) {
 			if (node.name) {
-				bindings.set(_getNodeText(node.name), BindingFlag.Const);
+				bindings.set(ts.idText(node.name), BindingFlag.Const);
 			}
 		}
 		else if (ts.isEnumDeclaration(node)) {
-			bindings.set(_getNodeText(node.name), BindingFlag.Const);
+			bindings.set(ts.idText(node.name), BindingFlag.Const);
 		}
 
 		if (ts.isImportDeclaration(node)) {
-			const moduleName = _getNodeText(node.moduleSpecifier).slice(1, -1);
+			const moduleName = ts.isStringLiteral(node.moduleSpecifier) ? node.moduleSpecifier.text : '';
 
 			if (node.importClause && !node.importClause.isTypeOnly) {
 				const { name, namedBindings } = node.importClause;
 
 				if (name) {
 					if (componentExtsensions.some(ext => moduleName.endsWith(ext))) {
-						bindings.set(_getNodeText(name), BindingFlag.Const | BindingFlag.Component);
+						bindings.set(ts.idText(name), BindingFlag.Const | BindingFlag.Component);
 					}
 					else {
-						bindings.set(_getNodeText(name), BindingFlag.Variable);
+						bindings.set(ts.idText(name), BindingFlag.Variable);
 					}
 				}
 				if (namedBindings) {
@@ -64,18 +63,19 @@ export function parseBindings(
 							}
 							if (
 								element.propertyName
-								&& _getNodeText(element.propertyName) === 'default'
+								&& ts.isIdentifier(element.propertyName)
+								&& ts.idText(element.propertyName) === 'default'
 								&& componentExtsensions.some(ext => moduleName.endsWith(ext))
 							) {
-								bindings.set(_getNodeText(element.name), BindingFlag.Const | BindingFlag.Component);
+								bindings.set(ts.idText(element.name), BindingFlag.Const | BindingFlag.Component);
 							}
 							else {
-								bindings.set(_getNodeText(element.name), BindingFlag.Variable);
+								bindings.set(ts.idText(element.name), BindingFlag.Variable);
 							}
 						}
 					}
 					else {
-						bindings.set(_getNodeText(namedBindings.name), BindingFlag.Variable);
+						bindings.set(ts.idText(namedBindings.name), BindingFlag.Variable);
 					}
 				}
 			}
@@ -83,10 +83,6 @@ export function parseBindings(
 	});
 
 	return bindings;
-
-	function _getNodeText(node: ts.Node) {
-		return getNodeText(ts, node, ast);
-	}
 }
 
 export function getClosestMultiLineCommentRange(
@@ -130,13 +126,12 @@ export function getUnwrappedExpression(ts: typeof import('typescript'), node: ts
 export function getPropertyName(
 	ts: typeof import('typescript'),
 	name: ts.PropertyName,
-	ast: ts.SourceFile,
 ): string | undefined {
 	const literal = ts.isComputedPropertyName(name) ? name.expression : name;
 	if (ts.isStringLiteralLike(literal)) {
 		return literal.text;
 	}
 	if (ts.isIdentifier(name)) {
-		return getNodeText(ts, name, ast);
+		return ts.idText(name);
 	}
 }

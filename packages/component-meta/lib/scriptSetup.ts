@@ -138,8 +138,11 @@ function resolveModelOption(
 	return _default;
 }
 
-/** The name of a property: that of a quoted name (`'default'`, `['default']`) is without its quotes. */
+/** The name of a property: without the quotes of a quoted name (`'default'`, `['default']`), and without escapes. */
 export function getNameText(ts: typeof import('typescript'), name: ts.Node, sourceFile: ts.SourceFile) {
+	if (ts.isIdentifier(name)) {
+		return name.text;
+	}
 	const literal = ts.isComputedPropertyName(name) ? name.expression : name;
 	return ts.isStringLiteralLike(literal) || ts.isNumericLiteral(literal) ? literal.text : name.getText(sourceFile);
 }

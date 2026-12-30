@@ -1010,6 +1010,21 @@ test('<script setup>', async () => {
 	);
 });
 
+test('a name that is written with escapes', async () => {
+	await requestCompletionItemToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		String.raw`
+		<template>{{ co\u006co| }}</template>
+
+		<script lang="ts" setup>
+		const color = 1;
+		</script>
+	`,
+		'color',
+	);
+});
+
 test('completion while typing into a new <script setup>', async () => {
 	await requestCompletionItemToTsServer(
 		'fixture.vue',

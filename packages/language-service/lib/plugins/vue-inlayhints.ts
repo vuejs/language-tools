@@ -45,8 +45,7 @@ export function create(ts: typeof import('typescript')): LanguageServicePlugin {
 								)
 							) {
 								const name = prop.text;
-								const end = prop.getEnd();
-								const pos = isShorthand ? end : end - name.length;
+								const pos = isShorthand ? prop.getEnd() : prop.getStart(ir.scriptSetup.ast);
 								const label = isShorthand ? `: props.${name}` : 'props.';
 								inlayHints.push({
 									blockName: 'scriptSetup',
@@ -200,7 +199,8 @@ export function findDestructuredProps(
 		const isDefineProps = isRoot
 			&& initializer
 			&& ts.isCallExpression(initializer)
-			&& initializer.expression.getText(ast) === 'defineProps';
+			&& ts.isIdentifier(initializer.expression)
+			&& initializer.expression.text === 'defineProps';
 
 		for (const { id } of collectBindingIdentifiers(ts, name)) {
 			if (isDefineProps) {

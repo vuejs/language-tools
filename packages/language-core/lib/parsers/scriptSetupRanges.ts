@@ -163,7 +163,7 @@ export function parseScriptSetupRanges(
 			ts.isCallExpression(node)
 			&& ts.isIdentifier(node.expression)
 		) {
-			const callText = _getNodeText(node.expression);
+			const callText = ts.idText(node.expression);
 			if (vueCompilerOptions.macros.defineModel.includes(callText)) {
 				let localName: TextRange | undefined;
 				let propName: ts.Expression | undefined;
@@ -218,7 +218,7 @@ export function parseScriptSetupRanges(
 
 				if (options && ts.isObjectLiteralExpression(options)) {
 					for (const property of options.properties) {
-						const name = property.name && getPropertyName(ts, property.name, sourceFile);
+						const name = property.name && getPropertyName(ts, property.name);
 						let initializer: ts.Node;
 						if (ts.isPropertyAssignment(property)) {
 							initializer = property.initializer;
@@ -282,7 +282,7 @@ export function parseScriptSetupRanges(
 					defineProps.destructured = new Map();
 					const identifiers = collectBindingIdentifiers(ts, parent.name);
 					for (const { id, isRest, initializer } of identifiers) {
-						const name = _getNodeText(id);
+						const name = ts.idText(id);
 						if (isRest) {
 							defineProps.destructuredRest = name;
 						}
@@ -303,11 +303,11 @@ export function parseScriptSetupRanges(
 				}
 				else if (
 					ts.isCallExpression(parent)
-					&& vueCompilerOptions.macros.withDefaults.includes(_getNodeText(parent.expression))
+					&& vueCompilerOptions.macros.withDefaults.includes(_getNameOrText(parent.expression))
 				) {
 					const grand = parents.at(-2);
 					if (grand && ts.isVariableDeclaration(grand)) {
-						defineProps.name = _getNodeText(grand.name);
+						defineProps.name = _getNameOrText(grand.name);
 					}
 				}
 			}
@@ -354,7 +354,7 @@ export function parseScriptSetupRanges(
 				const obj = node.arguments[0];
 				for (const prop of obj.properties) {
 					if (ts.isPropertyAssignment(prop)) {
-						const name = getPropertyName(ts, prop.name, sourceFile);
+						const name = getPropertyName(ts, prop.name);
 						if (name === 'inheritAttrs') {
 							defineOptions.inheritAttrs = _getNodeText(prop.initializer);
 						}
@@ -395,7 +395,7 @@ export function parseScriptSetupRanges(
 	function mayHaveOption(options: ts.Expression, option: 'get' | 'set') {
 		return !ts.isObjectLiteralExpression(options)
 			|| options.properties.some(({ name }) => {
-				const text = name && getPropertyName(ts, name, sourceFile);
+				const text = name && getPropertyName(ts, name);
 				return text === undefined || text === option;
 			});
 	}
@@ -412,7 +412,7 @@ export function parseScriptSetupRanges(
 	function parseCallExpressionAssignment(node: ts.CallExpression, parent: ts.Node) {
 		return {
 			name: ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)
-				? _getNodeText(parent.name)
+				? ts.idText(parent.name)
 				: undefined,
 			...parseCallExpression(node),
 		};
@@ -424,6 +424,11 @@ export function parseScriptSetupRanges(
 
 	function _getNodeText(node: ts.Node) {
 		return getNodeText(ts, node, sourceFile);
+	}
+
+	/** The name of an identifier, and the source text of any other node, as a destructure. */
+	function _getNameOrText(node: ts.Node) {
+		return ts.isIdentifier(node) ? ts.idText(node) : _getNodeText(node);
 	}
 }
 

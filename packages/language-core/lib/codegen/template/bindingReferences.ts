@@ -1,7 +1,6 @@
 import { isGloballyAllowed, makeMap } from '@vue/shared';
 import type * as ts from 'typescript';
 import { collectBindingNames } from '../../utils/collectBindings';
-import { getNodeText } from '../../utils/shared';
 import { forEachNode } from '../utils';
 import type { TemplateCodegenContext } from './context';
 
@@ -30,7 +29,7 @@ export function* forEachDeclarations(
 			id: node,
 			isShorthand: false,
 			isNarrowing: inNarrowing,
-			skipped: shouldIdentifierSkipped(ctx, getNodeText(ts, node, ast)),
+			skipped: shouldIdentifierSkipped(ctx, ts.idText(node)),
 			inTypeQuery: false,
 			isNewOperand: false,
 		};
@@ -40,7 +39,7 @@ export function* forEachDeclarations(
 			id: node.name,
 			isShorthand: true,
 			isNarrowing: inNarrowing,
-			skipped: shouldIdentifierSkipped(ctx, getNodeText(ts, node.name, ast)),
+			skipped: shouldIdentifierSkipped(ctx, ts.idText(node.name)),
 			inTypeQuery: false,
 			isNewOperand: false,
 		};
@@ -69,7 +68,7 @@ export function* forEachDeclarations(
 				id: node.expression,
 				isShorthand: false,
 				isNarrowing: false,
-				skipped: shouldIdentifierSkipped(ctx, getNodeText(ts, node.expression, ast)),
+				skipped: shouldIdentifierSkipped(ctx, ts.idText(node.expression)),
 				inTypeQuery: false,
 				isNewOperand: true,
 			};
@@ -162,7 +161,7 @@ export function* forEachDeclarations(
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, true);
 	}
 	else if (ts.isVariableDeclaration(node)) {
-		scope.declare(...collectBindingNames(ts, node.name, ast));
+		scope.declare(...collectBindingNames(ts, node.name));
 		yield* forEachDeclarationsInBinding(ts, node, ast, ctx, scope);
 	}
 	else if (ts.isArrayBindingPattern(node) || ts.isObjectBindingPattern(node)) {
@@ -177,20 +176,20 @@ export function* forEachDeclarations(
 	}
 	else if (ts.isFunctionDeclaration(node)) {
 		if (node.name) {
-			scope.declare(getNodeText(ts, node.name, ast));
+			scope.declare(ts.idText(node.name));
 		}
 		yield* forEachDeclarationsInFunction(ts, node, ast, ctx);
 	}
 	else if (ts.isClassDeclaration(node)) {
 		if (node.name) {
-			scope.declare(getNodeText(ts, node.name, ast));
+			scope.declare(ts.idText(node.name));
 		}
 		yield* forEachDeclarationsInClass(ts, node, ast, ctx, scope);
 	}
 	else if (ts.isClassExpression(node)) {
 		const classScope = ctx.scope();
 		if (node.name) {
-			classScope.declare(getNodeText(ts, node.name, ast));
+			classScope.declare(ts.idText(node.name));
 		}
 		yield* forEachDeclarationsInClass(ts, node, ast, ctx, classScope);
 		classScope.end();
@@ -228,7 +227,7 @@ export function* forEachDeclarations(
 	}
 	else if (ts.isBlock(node)) {
 		const scope = ctx.scope();
-		predeclareFunctionDeclarations(ts, node.statements, ast, scope);
+		predeclareFunctionDeclarations(ts, node.statements, scope);
 		for (const child of forEachNode(ts, node)) {
 			yield* forEachDeclarations(ts, child, ast, ctx, scope, false);
 		}
@@ -251,7 +250,7 @@ export function* forEachDeclarations(
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, false);
 		if (declarations) {
 			for (const decl of declarations) {
-				scope.declare(...collectBindingNames(ts, decl.name, ast));
+				scope.declare(...collectBindingNames(ts, decl.name));
 			}
 		}
 		yield* forEachDeclarations(ts, node.statement, ast, ctx, scope, false);
@@ -279,7 +278,7 @@ export function* forEachDeclarations(
 		if (node.initializer) {
 			if (ts.isVariableDeclarationList(node.initializer)) {
 				for (const decl of node.initializer.declarations) {
-					scope.declare(...collectBindingNames(ts, decl.name, ast));
+					scope.declare(...collectBindingNames(ts, decl.name));
 					if (decl.initializer) {
 						yield* forEachDeclarations(ts, decl.initializer, ast, ctx, scope, false);
 					}
@@ -298,7 +297,7 @@ export function* forEachDeclarations(
 		scope.end();
 	}
 	else if (ts.isSwitchStatement(node)) {
-		predeclareFunctionDeclarations(ts, node.caseBlock.clauses.flatMap(clause => [...clause.statements]), ast, scope);
+		predeclareFunctionDeclarations(ts, node.caseBlock.clauses.flatMap(clause => [...clause.statements]), scope);
 		yield* forEachNarrowedBy(ts, node.expression, ast, ctx, scope, function*() {
 			for (const clause of node.caseBlock.clauses) {
 				if (ts.isCaseClause(clause)) {
@@ -323,7 +322,7 @@ export function* forEachDeclarations(
 		yield* forEachDeclarationsInTypeNode(ts, node, ast, ctx, scope);
 	}
 	else if (ts.isEnumDeclaration(node)) {
-		scope.declare(getNodeText(ts, node.name, ast));
+		scope.declare(ts.idText(node.name));
 		for (const member of node.members) {
 			if (member.initializer) {
 				yield* forEachDeclarations(ts, member.initializer, ast, ctx, scope, false);
@@ -333,7 +332,7 @@ export function* forEachDeclarations(
 	else if (ts.isModuleDeclaration(node)) {
 		if (node.body && ts.isModuleBlock(node.body)) {
 			const scope = ctx.scope();
-			predeclareFunctionDeclarations(ts, node.body.statements, ast, scope);
+			predeclareFunctionDeclarations(ts, node.body.statements, scope);
 			for (const statement of node.body.statements) {
 				yield* forEachDeclarations(ts, statement, ast, ctx, scope, false);
 			}
@@ -354,7 +353,7 @@ export function* forEachDeclarations(
 		scope.end();
 	}
 	else if (ts.isSourceFile(node)) {
-		predeclareFunctionDeclarations(ts, node.statements, ast, scope);
+		predeclareFunctionDeclarations(ts, node.statements, scope);
 		for (const statement of node.statements) {
 			yield* forEachDeclarations(ts, statement, ast, ctx, scope, inNarrowing);
 		}
@@ -387,12 +386,11 @@ function* forEachNarrowedBy(
 function predeclareFunctionDeclarations(
 	ts: typeof import('typescript'),
 	statements: readonly ts.Statement[],
-	ast: ts.SourceFile,
 	scope: ReturnType<TemplateCodegenContext['scope']>,
 ) {
 	for (const statement of statements) {
 		if (ts.isFunctionDeclaration(statement) && statement.name) {
-			scope.declare(getNodeText(ts, statement.name, ast));
+			scope.declare(ts.idText(statement.name));
 		}
 	}
 }
@@ -409,7 +407,7 @@ function* forEachDeclarationsInAssignmentTarget(
 			id: node,
 			isShorthand: false,
 			isNarrowing: true,
-			skipped: shouldIdentifierSkipped(ctx, getNodeText(ts, node, ast)),
+			skipped: shouldIdentifierSkipped(ctx, ts.idText(node)),
 			inTypeQuery: false,
 			isNewOperand: false,
 		};
@@ -427,7 +425,7 @@ function* forEachDeclarationsInAssignmentTarget(
 					id: prop.name,
 					isShorthand: true,
 					isNarrowing: true,
-					skipped: shouldIdentifierSkipped(ctx, getNodeText(ts, prop.name, ast)),
+					skipped: shouldIdentifierSkipped(ctx, ts.idText(prop.name)),
 					inTypeQuery: false,
 					isNewOperand: false,
 				};
@@ -500,10 +498,10 @@ function* forEachDeclarationsInFunction(
 ): Generator<DeclarationItem> {
 	const scope = ctx.scope();
 	if (ts.isFunctionExpression(node) && node.name) {
-		scope.declare(getNodeText(ts, node.name, ast));
+		scope.declare(ts.idText(node.name));
 	}
 	for (const param of node.parameters) {
-		scope.declare(...collectBindingNames(ts, param.name, ast));
+		scope.declare(...collectBindingNames(ts, param.name));
 	}
 	if (node.typeParameters) {
 		for (const typeParam of node.typeParameters) {
@@ -577,7 +575,7 @@ function* forEachDeclarationsInClass(
 		}
 		else if (ts.isClassStaticBlockDeclaration(member)) {
 			const blockScope = ctx.scope();
-			predeclareFunctionDeclarations(ts, member.body.statements, ast, blockScope);
+			predeclareFunctionDeclarations(ts, member.body.statements, blockScope);
 			for (const statement of member.body.statements) {
 				yield* forEachDeclarations(ts, statement, ast, ctx, blockScope, false);
 			}
@@ -602,7 +600,7 @@ function* forEachDeclarationsInTypeNode(
 			id,
 			isShorthand: false,
 			isNarrowing: false,
-			skipped: shouldIdentifierSkipped(ctx, getNodeText(ts, id, ast)),
+			skipped: shouldIdentifierSkipped(ctx, ts.idText(id)),
 			inTypeQuery: true,
 			isNewOperand: false,
 		};

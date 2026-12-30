@@ -125,7 +125,7 @@ export function collectExtractProps(
 	/** Whether the identifier is the whole expression of a `v-model` in the selection. */
 	function isVModelExpression(id: ts.Identifier) {
 		for (const [start] of map.toSourceLocation(id.getStart(sourceFile) - leadingOffset, isSemanticTokensEnabled)) {
-			return vModelExpressions.has(`${start}:${id.text.length}`);
+			return vModelExpressions.has(`${start}:${id.getWidth(sourceFile)}`);
 		}
 		return false;
 	}

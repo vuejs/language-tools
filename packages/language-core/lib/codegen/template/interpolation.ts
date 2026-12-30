@@ -1,5 +1,5 @@
 import type { Code, IRBlock, VueCodeInformation, VueCompilerOptions } from '../../types';
-import { getNodeText, getStartEnd } from '../../utils/shared';
+import { getStartEnd } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { endOfLine, getRefBrandArgument, getTypeScriptAST, identifierRE, isTsLang } from '../utils';
@@ -56,7 +56,7 @@ export function* generateInterpolation(
 
 	let prevEnd = 0;
 	for (
-		const [name, offset, isShorthand, isNarrowing, inTypeQuery, isNewOperand] of forEachIdentifiers(
+		const [name, offset, end, isShorthand, isNarrowing, inTypeQuery, isNewOperand] of forEachIdentifiers(
 			options.typescript,
 			ctx,
 			block,
@@ -68,11 +68,11 @@ export function* generateInterpolation(
 	) {
 		if (omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd)) {
 			yield* generateCodeUntil(prevEnd, offset);
-			prevEnd = offset + name.length;
+			prevEnd = end;
 			continue;
 		}
 		if (isShorthand) {
-			yield* generateCodeUntil(prevEnd, offset + name.length);
+			yield* generateCodeUntil(prevEnd, end);
 			yield `: `;
 		}
 		else {
@@ -82,7 +82,7 @@ export function* generateInterpolation(
 		const codes = [
 			...generateText(
 				offset,
-				offset + name.length,
+				end,
 				isShorthand
 					? { ...features, __shorthandExpression: 'js' as const }
 					: features,
@@ -96,13 +96,14 @@ export function* generateInterpolation(
 			name,
 			block.name,
 			toSource(offset),
-			toSource(offset + name.length),
+			toSource(end),
 			isNarrowing,
 			inTypeQuery,
 			isNewOperand,
+			code.slice(offset, end),
 		);
 
-		prevEnd = offset + name.length;
+		prevEnd = end;
 	}
 
 	yield* generateCodeUntil(prevEnd, code.length);
@@ -158,6 +159,7 @@ export function* generateIdentifier(
 	isNarrowing = false,
 	inTypeQuery = false,
 	isNewOperand = false,
+	sourceName = name,
 ): Generator<Code> {
 	if (options.setupConsts.has(name) || shouldIdentifierSkipped(ctx, name)) {
 		yield* codes;
@@ -176,7 +178,7 @@ export function* generateIdentifier(
 	}
 	else if (options.setupBindings.has(name)) {
 		// First pass records narrowing accesses here; the second pass emits from dotValueBindings.
-		ctx.accessVariable(source, name, start, inTypeQuery || isNarrowing);
+		ctx.accessVariable(source, name, start, inTypeQuery || isNarrowing, sourceName);
 		if (inTypeQuery || options.dotValueBindings.has(name)) {
 			// The template reads a wrapper that shadows the binding. A type query outside
 			// the template function links the source to the binding without reading it;
@@ -249,7 +251,7 @@ export function* generateIdentifier(
 			yield names.dollars;
 		}
 		else {
-			ctx.accessVariable(source, name, start);
+			ctx.accessVariable(source, name, start, false, sourceName);
 			yield names.ctx;
 		}
 		yield `.`;
@@ -268,7 +270,7 @@ function* forEachIdentifiers(
 	inNarrowing: boolean,
 ): Generator<IdentifierAccess> {
 	if (identifierRE.test(code) && !shouldIdentifierSkipped(ctx, code)) {
-		yield [code, 0, false, inNarrowing, false, false];
+		yield [code, 0, code.length, false, inNarrowing, false, false];
 		return;
 	}
 
@@ -287,8 +289,15 @@ function* forEachIdentifiers(
 		if (skipped) {
 			continue;
 		}
-		const text = getNodeText(ts, id, ast);
-		yield [text, getStartEnd(ts, id, ast).start - prefix.length, isShorthand, isNarrowing, inTypeQuery, isNewOperand];
+		yield [
+			ts.idText(id),
+			getStartEnd(ts, id, ast).start - prefix.length,
+			id.end - prefix.length,
+			isShorthand,
+			isNarrowing,
+			inTypeQuery,
+			isNewOperand,
+		];
 	}
 	scope.end();
 }
@@ -296,6 +305,7 @@ function* forEachIdentifiers(
 type IdentifierAccess = [
 	name: string,
 	offset: number,
+	end: number,
 	isShorthand: boolean,
 	isNarrowing: boolean,
 	inTypeQuery: boolean,
