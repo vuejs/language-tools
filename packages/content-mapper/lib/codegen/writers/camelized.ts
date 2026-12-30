@@ -1,18 +1,18 @@
 import { capitalize } from '@vue/shared';
-import type { CodeSource, VueCodeMarker } from '../../types.js';
+import type { PieceSource, VueCodeMarker } from '../../types.js';
 import { Boundary, mapped, type MappedPiece, type TsCode } from '../tsCode.js';
 
 /** Without features, the parts map only as part of the enclosing boundary. */
-export function generateCamelized(code: string, source: CodeSource, offset: number): Generator<MappedPiece<undefined>>;
+export function generateCamelized(code: string, source: PieceSource, offset: number): Generator<MappedPiece<undefined>>;
 export function generateCamelized(
 	code: string,
-	source: CodeSource,
+	source: PieceSource,
 	offset: number,
 	features: VueCodeMarker,
 ): Generator<TsCode>;
 export function* generateCamelized(
 	code: string,
-	source: CodeSource,
+	source: PieceSource,
 	offset: number,
 	features?: VueCodeMarker,
 ): Generator<TsCode> {

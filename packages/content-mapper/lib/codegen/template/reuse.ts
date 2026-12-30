@@ -2,16 +2,16 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { ownText } from '../../names.js';
 import type { RenderedCode } from '../../result/renderedCode.js';
 import { forEachElementNode } from '../../template/forEachTemplateNode.js';
-import type { TemplateNode } from '../../template/templateScope.js';
+import { getRange, type TemplateNode } from '../../template/templateScope.js';
 import type { IRTemplate } from '../../types.js';
 import { isSlice } from '../plugin.js';
 import { PlacedCode, type TsCode, type TsPiece } from '../tsCode.js';
 import type { MemberList, TemplateElementCode, TemplateElementInput } from './context.js';
-import type { TemplateCodegenOptions } from './index.js';
+import type { TemplateOptions } from './index.js';
 import { type AskedValues, getChangedNames, hasNoOther, isSameData } from './tracked.js';
 
 /** The options that are one for all nodes: the code of an element asks their lists for some names each (`trackOptions`). */
-type SharedOptions = Omit<TemplateCodegenOptions, 'template' | 'facts'>;
+type SharedOptions = Omit<TemplateOptions, 'template' | 'facts'>;
 
 /** The code of an element with the input that it was made from, both plain data that holds nothing of the source. */
 interface ElementRecord {
@@ -49,7 +49,7 @@ interface Version {
 	options: SharedOptions;
 	template: IRTemplate;
 	ast: CompilerDOM.RootNode;
-	facts: TemplateCodegenOptions['facts'];
+	facts: TemplateOptions['facts'];
 	getRecord(node: TemplateNode): ElementRecord | undefined;
 }
 
@@ -86,7 +86,7 @@ export function createTemplateReuse() {
 	return { start };
 
 	/** `undefined` for a template of a language or a format whose nodes are not at one place of the text each. */
-	function start(options: TemplateCodegenOptions): ElementCodes | undefined {
+	function start(options: TemplateOptions): ElementCodes | undefined {
 		const { template, facts, ...shared } = options;
 		const { ast, html, blanks } = template;
 		if (!ast) {
@@ -176,7 +176,7 @@ function matchRecords(last: Version, version: Version, changedNames: ReadonlySet
 	return kept;
 
 	function match(node: TemplateNode) {
-		const text = getText(node, version.ast);
+		const text = version.ast.source.slice(...getRange(node));
 		const nodes = lastNodes.get(node.type)?.get(text);
 		if (nodes) {
 			// of several with the text, the one that is where this one was; another one is likely to have other names
@@ -269,7 +269,7 @@ function matchRecords(last: Version, version: Version, changedNames: ReadonlySet
 				return a.source === last.template && b.source === version.template
 					&& a.start + shift === b.start
 					&& a.end + shift === b.end
-					&& a.text === b.text
+					&& (a.text ?? last.ast.source.slice(a.start, a.end)) === (b.text ?? version.ast.source.slice(b.start, b.end))
 					&& isSameData(a.data, b.data);
 			}
 		});
@@ -287,7 +287,7 @@ function getNodesByText(ast: CompilerDOM.RootNode) {
 		if (!byText) {
 			byType.set(node.type, byText = new Map());
 		}
-		const text = getText(node, ast);
+		const text = ast.source.slice(...getRange(node));
 		let nodes = byText.get(text);
 		if (!nodes) {
 			byText.set(text, nodes = new Map());
@@ -297,16 +297,6 @@ function getNodesByText(ast: CompilerDOM.RootNode) {
 			add(child);
 		}
 	}
-}
-
-/** The text of all of `node`: the location of a `v-if` chain and of neighboring interpolations is that of the first. */
-function getText(node: TemplateNode, ast: CompilerDOM.RootNode) {
-	const last = node.type === CompilerDOM.NodeTypes.IF
-		? node.branches.at(-1)!
-		: node.type === CompilerDOM.NodeTypes.COMPOUND_EXPRESSION
-		? node.children.at(-1) as CompilerDOM.InterpolationNode | CompilerDOM.TextNode
-		: undefined;
-	return last ? ast.source.slice(node.loc.start.offset, last.loc.end.offset) : node.loc.source;
 }
 
 function getChildren(node: TemplateNode): readonly TemplateNode[] {

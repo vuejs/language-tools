@@ -4,6 +4,7 @@ import { ownText } from '../../names.js';
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol.js';
 import {
 	directiveCommentRE,
+	getRange,
 	getStart,
 	type ScopeNames,
 	type ScopePart,
@@ -13,7 +14,7 @@ import {
 	type TemplateNode,
 	type TemplateScopeMember,
 } from '../../template/templateScope.js';
-import type { IRBlock, IRStyle, IRTemplate, VueCodeMarker } from '../../types.js';
+import type { IRBlock, IRStyle, IRTemplate, PieceSource, TemplateText, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { isSlice } from '../plugin.js';
 import {
@@ -187,6 +188,22 @@ export function createTemplateCodegenContext(
 ) {
 	const rendering = codegen?.rendering;
 	const elementStart = elementNode ? getStart(elementNode) : 0;
+
+	/** The text of the element. */
+	const text: TemplateText = {
+		get lang() {
+			return getTemplate().lang;
+		},
+		content: {
+			slice(start = 0, end = Infinity) {
+				const [from, to] = elementNode ? getRange(elementNode) : [0, 0];
+				if (start < from || end > to) {
+					throw new RangeError(`The code of an element reads the text of the template from ${start} to ${end}.`);
+				}
+				return getTemplate().content.slice(start, end);
+			},
+		},
+	};
 
 	function getTemplate() {
 		if (!template) {
@@ -449,7 +466,7 @@ export function createTemplateCodegenContext(
 	const elementPart = elementNode && facts.scopeParts.get(elementNode);
 
 	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
-	function getExpression(block: IRBlock, start: number, code: string) {
+	function getExpression(block: PieceSource, start: number, code: string) {
 		const ownScope = blockScopes.at(-1);
 		const [part, partStart] = block !== template
 			? [facts.scopeParts.get(block as IRStyle), 0]
@@ -458,7 +475,8 @@ export function createTemplateCodegenContext(
 			: [elementPart, elementStart];
 		const expression = part?.expressions.get(start - partStart);
 		if (expression?.code !== code) {
-			throw new Error(`The template scope has no expression \`${code}\` at offset ${start} of ${block.name}.`);
+			const { name } = block as IRBlock;
+			throw new Error(`The template scope has no expression \`${code}\` at offset ${start} of ${name}.`);
 		}
 		return expression;
 	}
@@ -467,7 +485,7 @@ export function createTemplateCodegenContext(
 	const blockScopes: { scope: TemplateBlockScope; start: number }[] = [];
 	/** The members of the elements within. */
 	const elementMembers = new Map<ScopePartOwner, MemberLists>();
-	const memberFeatures = new Map<IRBlock, Map<number, VueCodeMarker>>();
+	const memberFeatures = new Map<PieceSource, Map<number, VueCodeMarker>>();
 
 	function enterBlockScope(owner: TemplateBlockScopeOwner) {
 		const scope = facts.blockScopes.get(owner);
@@ -483,7 +501,7 @@ export function createTemplateCodegenContext(
 	}
 
 	/** The features of the code of a reference, which its member in the block scope maps with for completion. */
-	function setMemberFeatures(block: IRBlock, offset: number, features: VueCodeMarker) {
+	function setMemberFeatures(block: PieceSource, offset: number, features: VueCodeMarker) {
 		let blockFeatures = memberFeatures.get(block);
 		if (!blockFeatures) {
 			memberFeatures.set(block, blockFeatures = new Map());
@@ -564,6 +582,7 @@ export function createTemplateCodegenContext(
 		features: VueCodeMarker,
 	) {
 		const nameStart = start + offset;
+		const { content } = block === template ? text : block;
 		if (name && name === sourceName) {
 			const first = String.fromCodePoint(name.codePointAt(0)!);
 			typed.push(
@@ -578,7 +597,7 @@ export function createTemplateCodegenContext(
 		for (const [placeStart, placeEnd] of places) {
 			const from = start + placeStart;
 			(isShorthand ? starts : ends).push(
-				mapped(block.content.slice(from, start + placeEnd), block, from, features),
+				mapped(content.slice(from, start + placeEnd), block, from, features),
 			);
 		}
 	}
@@ -741,6 +760,7 @@ export function createTemplateCodegenContext(
 	}
 
 	const ctx = {
+		text,
 		/** The type arguments of a `@vue-generic` comment before the element, with their offset in the template. */
 		generic: directives.generic
 			&& { content: directives.generic.content, offset: elementStart + directives.generic.start },

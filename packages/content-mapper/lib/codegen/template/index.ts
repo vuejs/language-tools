@@ -1,5 +1,5 @@
 import type { TemplateScope } from '../../template/templateScope.js';
-import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
+import type { IRTemplate, TemplateSource, TypeScript, VueCompilerOptions } from '../../types.js';
 import type { ImportedSelf } from '../script/index.js';
 import type { CodeRenderer } from '../tsCode.js';
 import {
@@ -15,10 +15,11 @@ import type { SlotOutletSlots } from './slotOutlet.js';
 import { generateNode, generateTemplateChild } from './templateChild.js';
 import { AskedNames, trackOptions } from './tracked.js';
 
+/** What the code of the elements is generated from that is one for all of them. */
 export interface TemplateCodegenOptions {
 	typescript: TypeScript;
 	vueCompilerOptions: VueCompilerOptions;
-	template: IRTemplate;
+	template: TemplateSource;
 	isVapor: boolean;
 	scriptLang: string;
 	setupRefs: ReadonlySet<string>;
@@ -71,6 +72,10 @@ type NodeFacts<T, K extends keyof T> = {
 		: never;
 };
 
+export interface TemplateOptions extends Omit<TemplateCodegenOptions, 'template'> {
+	template: IRTemplate;
+}
+
 export interface TemplateRendering {
 	/** Renders the code of each element. */
 	render: CodeRenderer;
@@ -84,17 +89,21 @@ export { generate as generateTemplate };
  * The code of the template, in the scope of the template, and the code that ends the scope: the code at the end of
  * the template goes between them. Without `rendering`, the code is its pieces.
  */
-function generate(untracked: TemplateCodegenOptions, rendering: TemplateRendering | undefined) {
+function generate(untracked: TemplateOptions, rendering: TemplateRendering | undefined) {
+	const { template } = untracked;
 	const asked = new AskedNames();
 	const elements = rendering?.reuse.start(untracked);
 	// the code of the elements has no other way to the options
-	const options = trackOptions(untracked, asked);
-	const ctx = createTemplateCodegenContext(options.scriptLang, options.facts, options.template, {
+	const options: TemplateCodegenOptions = {
+		...trackOptions(untracked, asked),
+		template: template as unknown as TemplateSource,
+	};
+	const ctx = createTemplateCodegenContext(options.scriptLang, options.facts, template, {
 		generate: (ctx, node, treatTemplateAsFragment) => generateNode(options, ctx, node, treatTemplateAsFragment),
 		asked,
-		rendering: rendering && { render: rendering.render, sourceText: getMappableText(options.template), elements },
+		rendering: rendering && { render: rendering.render, sourceText: getMappableText(template), elements },
 	});
-	const templateCodes = ctx.collectCodes(generateWorker(options, ctx));
+	const templateCodes = ctx.collectCodes(generateWorker(options, ctx, template));
 	const { ends, starts } = ctx.exitBlockScope();
 	const vars: TemplateDeclarations = ctx;
 	elements?.end();
@@ -110,8 +119,8 @@ function generate(untracked: TemplateCodegenOptions, rendering: TemplateRenderin
 function* generateWorker(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
+	template: IRTemplate,
 ): Generator<TemplateCode> {
-	const { template } = options;
 	ctx.enterBlockScope(template);
 	if (template.ast) {
 		yield generateTemplateChild(options, ctx, template.ast);

@@ -4,7 +4,7 @@ import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeature
 import { SpanMapFeature } from '../../protocol.js';
 import { getModelPropName } from '../../template/elements.js';
 import { isHandlerBody } from '../../template/templateExpressions.js';
-import type { CodeSource, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import type { PieceSource, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
@@ -250,7 +250,7 @@ function* generateEventLink(
 
 export function* generateEventArg(
 	name: string,
-	source: CodeSource,
+	source: PieceSource,
 	start: number,
 	directive = 'on',
 	features?: VueCodeMarker,

@@ -93,8 +93,30 @@ function generateWithReads(root: VueSource) {
 	};
 	track(templateScope.blockScopes);
 	getParts(templateScope).forEach(([, part]) => track(part.expressions));
+	// an element that an edit moves keeps its code, whatever lines and columns it has then
+	const positionReads = new Set<string>();
+	let isGenerating = false;
+	trackPositions(root.ir.template?.ast, key => isGenerating && positionReads.add(new Error(key).stack!));
+	isGenerating = true;
 	const text = getText(root);
-	return { templateScope, reads, text };
+	isGenerating = false;
+	return { templateScope, reads, text, positionReads };
+}
+
+/** Calls `onRead` for each read of a line or a column of the nodes of `value`. */
+function trackPositions(value: unknown, onRead: (key: string) => void, seen = new Set<unknown>()) {
+	if (typeof value !== 'object' || !value || seen.has(value)) {
+		return;
+	}
+	seen.add(value);
+	for (const [key, child] of Object.entries(value)) {
+		if (key === 'line' || key === 'column') {
+			Object.defineProperty(value, key, { configurable: true, get: () => (onRead(key), child) });
+		}
+		else {
+			trackPositions(child, onRead, seen);
+		}
+	}
 }
 
 function getText(root: VueSource) {
@@ -117,7 +139,7 @@ function getEntries(templateScope: TemplateScope) {
 	];
 }
 
-test('the code generation reads the scope of every expression and block scope that the template scope walks', () => {
+test('the code generation reads the scope of every expression and block scope that the template scope walks, and no line', () => {
 	const files = findVueFiles(workspace).filter(fileName => fileName !== failedCodegen);
 	const unread: string[] = [];
 	let expressions = 0;
@@ -126,7 +148,8 @@ test('the code generation reads the scope of every expression and block scope th
 		const [configFile, entry] = findMapperEntry(fileName);
 		const { vueOptions } = resolveMapperOptions(readFileIfExists, configFile, entry?.options);
 		const content = fs.readFileSync(fileName, 'utf8');
-		const { templateScope, reads } = generateWithReads(createSource(fileName, content, vueOptions));
+		const { templateScope, reads, positionReads } = generateWithReads(createSource(fileName, content, vueOptions));
+		assert.deepStrictEqual([...positionReads], [], fileName);
 		for (const [name, value] of getEntries(templateScope)) {
 			expressions++;
 			if (!reads.has(value)) {

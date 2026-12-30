@@ -4,9 +4,9 @@ import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
 import { notParameters } from '../../template/expressionRepair.js';
 import type { TemplateReference } from '../../template/templateScope.js';
-import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types.js';
+import type { PieceSource, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
-import { Boundary, mapped, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
+import { Boundary, mapped, mappedRange, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
 import { asType, getRefBrandArgument, isTsLang } from '../writers/index.js';
 import type { TemplateCodegenContext } from './context.js';
 
@@ -21,7 +21,7 @@ import type { TemplateCodegenContext } from './context.js';
 export function* generateInterpolation(
 	options: IdentifierOptions,
 	ctx: TemplateCodegenContext,
-	block: IRBlock,
+	block: PieceSource,
 	features: VueCodeMarker,
 	code: string,
 	start: number,
@@ -150,7 +150,7 @@ export function* generateInterpolation(
 		const text = repair.closers.map(closer => closer === `:` ? `: (${asType(`never`, options.scriptLang)})` : closer)
 			.join(``) + suffix;
 		if (text) {
-			yield { source: block, start: end, end, data: { features: 0 }, text };
+			yield mappedRange(text, block, end, end, { features: 0 });
 		}
 		// the syntax error, from a statement of its own: a segment of its own, as no segment may start where the empty
 		// name of a missing reference does
@@ -158,7 +158,7 @@ export function* generateInterpolation(
 			const { text, errorOffset, at } = repair.report;
 			ctx.syntaxReports.push(
 				text.slice(0, errorOffset),
-				{ source: block, start: toSource(at), end: toSource(at), data: { features: 0 }, text: text.slice(errorOffset) },
+				mappedRange(text.slice(errorOffset), block, toSource(at), toSource(at), { features: 0 }),
 				`\n`,
 			);
 		}
@@ -168,7 +168,7 @@ export function* generateInterpolation(
 		// may also take as its own, like `foo(` the `)` of the suffix: that code maps to the end of the expression.
 		const end = toSource(code.length);
 		if (suffix) {
-			yield { source: block, start: end, end, data: { features: 0 }, text: suffix };
+			yield mappedRange(suffix, block, end, end, { features: 0 });
 		}
 	}
 	else if (suffix) {
@@ -222,7 +222,7 @@ export function* generateIdentifier<Code extends TsCode>(
 	ctx: TemplateCodegenContext,
 	codes: Iterable<Code>,
 	{ name, local, inTypeQuery, isNewOperand }: TemplateReference,
-	source: CodeSource,
+	source: PieceSource,
 	start: number,
 	end: number,
 ): Generator<Code | TsPiece> {

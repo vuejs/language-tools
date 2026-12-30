@@ -30,7 +30,7 @@ export function* generateSlotOutlet(
 	node: CompilerDOM.SlotOutletNode,
 ): Generator<TemplateCode> {
 	const { declaredSlots } = options.slots;
-	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
+	const [startTagOffset] = getWrittenTagOffsets(node, ctx.text);
 	const startTagEndOffset = startTagOffset + node.tag.length;
 	const propsVar = ctx.getInternalVariable();
 	const nameProp = node.props.find(prop => {

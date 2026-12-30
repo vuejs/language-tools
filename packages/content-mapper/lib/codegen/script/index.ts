@@ -6,11 +6,11 @@ import { isTypeAssertion, type ScriptRanges } from '../../script/scriptRanges.js
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { TypeParameter } from '../../script/typeParameters.js';
 import type {
-	CodeSource,
 	IR,
 	IRBlock,
 	IRScript,
 	IRScriptSetup,
+	PieceSource,
 	TextRange,
 	TypeScript,
 	VueCompilerOptions,
@@ -1212,7 +1212,7 @@ function* generateComponentName(ir: IR, block: IRBlock, name: string): Generator
 }
 
 export function* generateExportDeclareEqual(
-	source: CodeSource,
+	source: PieceSource,
 	name: string,
 	start: number,
 	end: number,

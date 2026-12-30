@@ -1,5 +1,5 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import type { IRTemplate } from '../types.js';
+import type { TemplateText } from '../types.js';
 
 // as the parser reads an end tag: its name may follow whitespace and runs to a whitespace or `>`, so `</div/>` names
 // `div/`
@@ -11,18 +11,20 @@ const endTagRE = /^(\s*<\/\s*)([^\s>]+)[^>]*>$/;
  */
 export function getElementTagOffsets(
 	node: CompilerDOM.ElementNode,
-	template: IRTemplate,
+	template: TemplateText,
 ): [] | [number] | [number, number] {
-	const startTagOffset = template.content.indexOf(node.tag, node.loc.start.offset);
-	if (startTagOffset < 0) {
+	const { start, end } = node.loc;
+	const tagIndex = template.content.slice(start.offset, end.offset).indexOf(node.tag);
+	if (tagIndex < 0) {
 		return [];
 	}
+	const startTagOffset = start.offset + tagIndex;
 	// a template compiled by a plugin of its own may not state where the content ends: no end tag is found then
 	if (template.lang === 'html' && node.innerLoc) {
 		// the parser ends an element after its content, at the end of its end tag if it has one: what lies between can
 		// only be that end tag, whose name is matched as the parser matches it
 		const contentEnd = node.innerLoc.end.offset;
-		const match = endTagRE.exec(template.content.slice(contentEnd, node.loc.end.offset));
+		const match = endTagRE.exec(template.content.slice(contentEnd, end.offset));
 		if (match && match[2]!.toLowerCase() === node.tag.toLowerCase()) {
 			return [startTagOffset, contentEnd + match[1]!.length];
 		}
@@ -36,7 +38,7 @@ export function getElementTagOffsets(
  */
 export function getWrittenTagOffsets(
 	node: CompilerDOM.ElementNode,
-	template: IRTemplate,
+	template: TemplateText,
 ): [number] | [number, number] {
 	const offsets = getElementTagOffsets(node, template);
 	if (!offsets.length) {

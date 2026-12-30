@@ -82,6 +82,25 @@ export interface VueCodeMarker {
 /** The IR of the file, at offsets of the file, or one of its blocks, at offsets of the block's content. */
 export type CodeSource = IR | IRBlock;
 
+/** What code is made from. */
+export type PieceSource = CodeSource | TemplateSource;
+
+/**
+ * The template as the code of its elements has it: what a piece of code is from, with nothing that can be read. An element
+ * reads its own text (`TemplateText`), and nothing else of the template, which can be another one in the next version.
+ */
+export interface TemplateSource {
+	readonly [templateSource]: never;
+}
+
+declare const templateSource: unique symbol;
+
+/** The text of the template, or of one element of it: that of any other range throws. */
+export interface TemplateText {
+	lang: string;
+	content: Pick<string, 'slice'>;
+}
+
 /**
  * A piece of code: new text, which maps nowhere, or the range `start`..`end` of `source`, which maps by its `data`. A
  * range without `text` is a copy of the content of `source` there. `text` maps to the range char by char when it is as

@@ -1,4 +1,4 @@
-import type { CodeSource, VueCodeMarker } from '../../types.js';
+import type { PieceSource, VueCodeMarker } from '../../types.js';
 import { Boundary, mapped, type MappedPiece, type TsCode } from '../tsCode.js';
 import { identifierRE } from './index.js';
 
@@ -32,7 +32,7 @@ export function* generateStringLiteral(codes: Iterable<string | MappedPiece<unde
 /** `code` at `offset` of `source` as the key of an object type or literal: as it is if an identifier, else quoted. */
 export function* generatePropertyKey(
 	code: string,
-	source: CodeSource,
+	source: PieceSource,
 	offset: number,
 	features: VueCodeMarker,
 ): Generator<TsCode> {
@@ -46,7 +46,7 @@ export function* generatePropertyKey(
 
 export function* generateStringLiteralKey(
 	code: string,
-	source: CodeSource,
+	source: PieceSource,
 	offset: number,
 	features: VueCodeMarker,
 ): Generator<TsCode> {

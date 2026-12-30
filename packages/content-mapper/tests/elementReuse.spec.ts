@@ -1,13 +1,15 @@
+import type * as CompilerDOM from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import * as path from 'node:path';
 import { mock, test } from 'node:test';
 import { createTemplateCodegenContext, flattenCodes } from '../lib/codegen/template/context.js';
-import type { TemplateCodegenOptions } from '../lib/codegen/template/index.js';
+import type { TemplateCodegenOptions, TemplateOptions } from '../lib/codegen/template/index.js';
 import { createTemplateReuse } from '../lib/codegen/template/reuse.js';
 import { AskedNames, trackOptions } from '../lib/codegen/template/tracked.js';
 import { getTexts, type PlacedCode, type TsPiece } from '../lib/codegen/tsCode.js';
 import { createContentMapper } from '../lib/mapper/contentMapper.js';
 import { renderCode } from '../lib/result/renderedCode.js';
+import { getElementTagOffsets } from '../lib/template/elementTag.js';
 import { createSource, repositoryRoot } from './utils.ts';
 
 // The code of an element of a template is used again in the next version of the file where all that it was made from is the
@@ -41,6 +43,29 @@ for (const names of [new Set(['a']), new Map([['a', 1]])]) {
 	});
 }
 
+// what an element could read of the template besides its own nodes, whose text and facts are compared
+test('gives an element nothing of the template to read but its own text', () => {
+	const source = createSource('/element.vue', '<template><b /><p>a</p><i /></template>');
+	const template = source.ir.template!;
+	const [, node] = template.ast!.children;
+	const { text } = createTemplateCodegenContext('ts', source.analysis.getTemplateScope(), template, undefined, node);
+	assert.strictEqual(text.content.slice(5, 13), '<p>a</p>');
+	assert.throws(() => text.content.slice(4, 13), RangeError);
+	assert.throws(() => text.content.slice(5, 14), RangeError);
+	assert.throws(() => text.content.slice(5), RangeError);
+
+	void ((options: TemplateCodegenOptions) => {
+		// @ts-expect-error
+		void options.template.ast;
+		// @ts-expect-error
+		getElementTagOffsets(node as CompilerDOM.ElementNode, options.template);
+		// @ts-expect-error
+		void options.facts.scopeParts.size;
+		// @ts-expect-error
+		void [...options.facts.singleRootNodes];
+	});
+});
+
 test('makes the code of an element anew when a list that nothing here knows of has another answer', () => {
 	const source = createSource('/element.vue', '<template><p /></template>');
 	const template = source.ir.template!;
@@ -48,7 +73,7 @@ test('makes the code of an element anew when a list that nothing here knows of h
 	const facts = { blockScopes, scopeParts };
 	const reuse = createTemplateReuse();
 	const generate = (unheardOf: ReadonlySet<string>) => {
-		const untracked = { template, facts, unheardOf } as unknown as TemplateCodegenOptions & {
+		const untracked = { template, facts, unheardOf } as unknown as TemplateOptions & {
 			unheardOf: ReadonlySet<string>;
 		};
 		const elements = reuse.start(untracked)!;

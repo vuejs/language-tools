@@ -11,7 +11,7 @@ import {
 	hasDataAttributes,
 	normalizeAttributeValue,
 } from '../../template/elements.js';
-import type { IRTemplate, VueCodeMarker } from '../../types.js';
+import type { TemplateSource, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
@@ -292,7 +292,7 @@ export function* generateElementProps(
 				prop.loc.end.offset,
 				{ features: 0 },
 			);
-			const prefix = options.template.content.slice(prop.loc.start.offset, prop.loc.start.offset + 1);
+			const prefix = ctx.text.content.slice(prop.loc.start.offset, prop.loc.start.offset + 1);
 			if (prefix === '.' || prefix === '#') {
 				// Pug shorthand syntax
 				for (const char of prop.name) {
@@ -466,7 +466,7 @@ export function* generatePropExp(
 }
 
 function* generateAttrValue(
-	template: IRTemplate,
+	template: TemplateSource,
 	node: CompilerDOM.TextNode,
 	features: VueCodeMarker,
 ): Generator<TsCode> {

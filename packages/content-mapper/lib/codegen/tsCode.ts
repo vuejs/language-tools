@@ -1,7 +1,7 @@
 import { rewritePieceText } from 'muggle-string';
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../protocol.js';
 import type { RenderedCode } from '../result/renderedCode.js';
-import type { CodePiece, CodeSource, IRTemplate, VueCodeMarker } from '../types.js';
+import type { CodePiece, CodeSource, IRTemplate, PieceSource, TemplateSource, VueCodeMarker } from '../types.js';
 import type { PluginSlice } from './plugin.js';
 
 /**
@@ -64,14 +64,28 @@ export interface MappedPiece<Data extends TsCodeData, Source extends CodeSource 
 	text: string;
 }
 
+/** The source of a piece that is made from `Source`: what renders the piece reads the text of the template. */
+type SourceOf<Source extends PieceSource> = Source extends TemplateSource ? IRTemplate : Source & CodeSource;
+
 /** `text`, which maps by `data` char by char from `offset` of `source`. */
-export function mapped<Data extends TsCodeData, Source extends CodeSource>(
+export function mapped<Data extends TsCodeData, Source extends PieceSource>(
 	text: string,
 	source: Source,
 	offset: number,
 	data: Data,
-): MappedPiece<Data, Source> {
-	return { source, start: offset, end: offset + text.length, data, text };
+): MappedPiece<Data, SourceOf<Source>> {
+	return mappedRange(text, source, offset, offset + text.length, data);
+}
+
+/** `text`, which stands for the range from `start` to `end` of `source`. */
+export function mappedRange<Data extends TsCodeData, Source extends PieceSource>(
+	text: string,
+	source: Source,
+	start: number,
+	end: number,
+	data: Data,
+): MappedPiece<Data, SourceOf<Source>> {
+	return { source: source as SourceOf<Source>, start, end, data, text };
 }
 
 const end: CodeBoundary = Object.freeze({ end: true as const });
@@ -93,28 +107,28 @@ export class Boundary<Source extends CodeSource = CodeSource> {
 		private endOffset: number,
 	) {}
 
-	static *start<Source extends CodeSource>(
+	static *start<Source extends PieceSource>(
 		source: Source,
 		start: number,
 		end: number,
 		data: VueCodeMarker | DiagnosticDirectiveMapping,
-	): Generator<MappedPiece<CodeBoundary, Source>, Boundary<Source>> {
+	): Generator<MappedPiece<CodeBoundary, SourceOf<Source>>, Boundary<SourceOf<Source>>> {
 		yield mapped(``, source, start, { start: data });
-		return new Boundary(source, end);
+		return new Boundary(source as SourceOf<Source>, end);
 	}
 
 	/** The start piece of the range and the range, for code that is not generated in order. */
-	static open<Source extends CodeSource>(
+	static open<Source extends PieceSource>(
 		source: Source,
 		start: number,
 		end: number,
 		data: VueCodeMarker | DiagnosticDirectiveMapping,
-	): [MappedPiece<CodeBoundary, Source>, Boundary<Source>] {
-		return [mapped(``, source, start, { start: data }), new Boundary(source, end)];
+	): [MappedPiece<CodeBoundary, SourceOf<Source>>, Boundary<SourceOf<Source>>] {
+		return [mapped(``, source, start, { start: data }), new Boundary(source as SourceOf<Source>, end)];
 	}
 
 	end(): MappedPiece<CodeBoundary, Source> {
-		return mapped(``, this.source, this.endOffset, end);
+		return { source: this.source, start: this.endOffset, end: this.endOffset, data: end, text: `` };
 	}
 }
 

@@ -79,7 +79,7 @@ export function* generateComponent(
 	node: CompilerDOM.ElementNode,
 ): Generator<TemplateCode> {
 	let { tag, props } = node;
-	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, options.template);
+	let [startTagOffset, endTagOffset] = getWrittenTagOffsets(node, ctx.text);
 	let isExpression = false;
 	let isIsShorthand = false;
 	let isDynamicComponent = false;
@@ -519,7 +519,7 @@ export function* generateElement(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<TemplateCode> {
-	const [tagOffset, endTagOffset] = getElementTagOffsets(node, options.template);
+	const [tagOffset, endTagOffset] = getElementTagOffsets(node, ctx.text);
 	// the source does not write the tag, as the `div` that Pug adds to `.foo`: its code maps nowhere, and what is
 	// reported at the tag maps to the point where the element starts
 	const startTagOffset = tagOffset ?? node.loc.start.offset;
@@ -659,7 +659,7 @@ export function* generateFragment(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 ): Generator<TemplateCode> {
-	const [startTagOffset] = getWrittenTagOffsets(node, options.template);
+	const [startTagOffset] = getWrittenTagOffsets(node, ctx.text);
 	const failedPropExps: FailedPropExpressions[] = [];
 
 	// special case for <template v-for="..." :key="..." />

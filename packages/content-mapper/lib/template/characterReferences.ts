@@ -1,7 +1,7 @@
 import { DecodingMode, EntityDecoder, htmlDecodeTree } from 'entities/decode';
 import type { Piece } from 'muggle-string';
 import { SpanMapKind } from '../protocol.js';
-import type { IRBlock, VueCodeMarker } from '../types.js';
+import type { CodeSource, IRBlock, PieceSource, VueCodeMarker } from '../types.js';
 
 export { decodeHTMLAttribute } from 'entities/decode';
 
@@ -82,13 +82,13 @@ export class DecodedOffsets {
 export function mapDecoded(
 	offsets: DecodedOffsets,
 	code: string,
-	source: IRBlock,
+	source: PieceSource,
 	from: number,
 	end: number,
 	data: VueCodeMarker,
 ) {
 	return offsets.slice(from, end).map(({ start, end, sourceStart, sourceEnd, verbatim }) => ({
-		source,
+		source: source as CodeSource,
 		start: sourceStart,
 		end: sourceEnd,
 		data: verbatim ? data : { ...data, kind: SpanMapKind.Atom },

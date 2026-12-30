@@ -1564,6 +1564,25 @@ export function getStart(owner: TemplateBlockScopeOwner | ScopePartOwner) {
 	return 'loc' in owner ? owner.loc.start.offset : 0;
 }
 
+/**
+ * The range of all of `node`: the location of a `v-if` chain and of neighboring interpolations is that of the first, and
+ * the one of a `v-for` is that of the directive.
+ */
+export function getRange(node: TemplateNode): [start: number, end: number] {
+	const { start, end } = node.loc;
+	const nodes = node.type === CompilerDOM.NodeTypes.IF
+		? node.branches
+		: node.type === CompilerDOM.NodeTypes.COMPOUND_EXPRESSION
+		? node.children.filter(child => typeof child === 'object')
+		: node.type === CompilerDOM.NodeTypes.FOR
+		? node.children
+		: [];
+	return [
+		Math.min(start.offset, nodes[0]?.loc.start.offset ?? Infinity),
+		Math.max(end.offset, nodes.at(-1)?.loc.end.offset ?? 0),
+	];
+}
+
 /** Whether the last token of `node` is a name that the code misses. */
 function endsWithMissing(node: ts.Node) {
 	for (let last: ts.Node | undefined = node; last;) {

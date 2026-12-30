@@ -63,7 +63,7 @@ export function generateNode(
 	}
 	if (node.type === CompilerDOM.NodeTypes.INTERPOLATION) {
 		// {{ ... }}
-		const [content, start] = parseInterpolationNode(node, options.template.content);
+		const [content, start] = parseInterpolationNode(node, ctx.text.content);
 		return generateInterpolation(
 			options,
 			ctx,

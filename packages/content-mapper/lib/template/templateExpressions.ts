@@ -3,7 +3,7 @@ import { decodeHTMLAttribute } from 'entities/decode';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { collectBindingNames } from '../script/bindingPatterns.js';
 import { getUnwrappedExpression } from '../script/scriptBindings.js';
-import type { TypeScript } from '../types.js';
+import type { TemplateText, TypeScript } from '../types.js';
 import { getStartEnd } from '../typescript/nodes.js';
 import type { CodeRun } from './characterReferences.js';
 
@@ -29,21 +29,17 @@ export function parseVForNode(node: CompilerDOM.ForNode) {
 }
 
 /** The code of an interpolation, and the range of the template it is read from. */
-export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, template: string) {
-	let start = node.content.loc.start.offset;
-	let end = node.content.loc.end.offset;
+export function parseInterpolationNode(node: CompilerDOM.InterpolationNode, template: TemplateText['content']) {
+	const { content, loc } = node.content as CompilerDOM.SimpleExpressionNode;
 
 	// fix https://github.com/vuejs/language-tools/issues/1787
-	while (template[start - 1]?.trim() === '') {
-		start--;
-	}
-	while (template[end]?.trim() === '') {
-		end++;
-	}
+	const before = template.slice(node.loc.start.offset, loc.start.offset);
+	const start = node.loc.start.offset + before.trimEnd().length;
+	const after = template.slice(loc.end.offset, node.loc.end.offset);
+	const end = node.loc.end.offset - after.trimStart().length;
 
 	// the code is the expression as the compiler decodes it, with the blanks around it; the range of an expression of
 	// blanks ends before it starts
-	const { content, loc } = node.content as CompilerDOM.SimpleExpressionNode;
 	return [
 		template.slice(start, loc.start.offset) + content
 		+ template.slice(Math.max(loc.start.offset, loc.end.offset), end),
