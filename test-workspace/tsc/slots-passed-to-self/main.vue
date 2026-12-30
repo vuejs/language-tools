@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { exactType } from '../shared';
 import Dynamic from './dynamic.vue';
+import FileName from './file-name.vue';
 import Generic from './generic.vue';
 import Names from './names.vue';
 import Options from './options.vue';
@@ -18,6 +19,7 @@ import Tree from './tree.vue';
 		<template #cell="props">{{ exactType(props, {} as { cell: string }) }}</template>
 		<template #count="props">{{ exactType(props, {} as { count: number }) }}</template>
 	</Names>
+	<FileName :depth="1" v-slot="props">{{ exactType(props, {} as { depth: number }) }}</FileName>
 	<Dynamic v-slot="props">{{ exactType(props.id, {} as number) }}</Dynamic>
 	<Options :depth="1" v-slot="props">{{ exactType(props, {} as { depth: number }) }}</Options>
 	<Generic :items="[1]" v-slot="props">{{ exactType(props, {} as { items: number[] }) }}</Generic>

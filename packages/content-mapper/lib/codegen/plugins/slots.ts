@@ -2,7 +2,7 @@ import type { ElementNode } from '@vue/compiler-dom';
 import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures } from '../../mappings/features.js';
-import { getAssetKeys, hyphenateTag } from '../../names.js';
+import { getAssetKeys, getSelfComponentName, hyphenateTag } from '../../names.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { addMacroTransforms, generateMacroCall } from '../script/scriptSetup.js';
@@ -55,7 +55,7 @@ export function createSlotsPlugin(
 	/** The outlets that pass on what a slot of the component is given, by the variable that has the type of each. */
 	const getPassedOn = computed(() =>
 		new Map(
-			getTemplateSlots() ? [...analysis.getCircularOutlets()].map((node, i) => [node, `${passedOn}_${i}`]) : [],
+			getTemplateSlots() ? [...analysis.getCircularOutlets().keys()].map((node, i) => [node, `${passedOn}_${i}`]) : [],
 		)
 	);
 	const getSlotsType = () =>
@@ -93,7 +93,7 @@ export function createSlotsPlugin(
 			return type ? [type] : [];
 		},
 		// Such an outlet gives its slot nothing else: the others say what that is, and where there is no other, nothing
-		// does. Where another component is registered by the name of this one, the tags of that name are that component
+		// does. Where another component is registered by the name of the file, the tags of that name are that component
 		// (`__VLS_WithComponent`), and the outlet is one like any other. A variable has the type, as a declaration file
 		// prints the condition where the slots have it.
 		templateBody: () => {
@@ -104,11 +104,15 @@ export function createSlotsPlugin(
 			const { slots } = getTemplateSlots()!;
 			const given = new Set(slots.filter(({ node }) => !variables.has(node)).map(({ name }) => name));
 			const slotNames = new Map(slots.map(({ node, name }) => [node, name]));
-			const keys = getAssetKeys(hyphenateTag(analysis.getComponentName())).map(toStringLiteral).join(` | `);
+			const keys = getAssetKeys(hyphenateTag(getSelfComponentName(file.fileName))).map(toStringLiteral).join(` | `);
 			return [...variables].map(([node, variable]) => [
 				...generateTypedVar('let', variable, getScriptLang(ir), function*() {
-					yield `((${keys}) & keyof typeof ${names.components}) extends never`;
-					yield ` ? ${given.has(slotNames.get(node)!) ? `unknown` : `(props: any) => any`}`;
+					const type = given.has(slotNames.get(node)!) ? `unknown` : `(props: any) => any`;
+					if (!analysis.getCircularOutlets().get(node)!.unlessRegistered) {
+						yield type;
+						return;
+					}
+					yield `((${keys}) & keyof typeof ${names.components}) extends never ? ${type}`;
 					yield ` : (props: ${template.slotOutletTypes(node)!.props}) => any`;
 				}),
 			]);

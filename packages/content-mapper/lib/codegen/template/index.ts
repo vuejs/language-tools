@@ -43,7 +43,10 @@ export interface TemplateCodegenOptions {
 	inheritAttrs: boolean;
 	/** Whether the component is generic: its template is in its setup function, with its type parameters. */
 	isGeneric: boolean;
-	componentName: string;
+	/** The `name` option of the component. */
+	componentName: string | undefined;
+	/** The name that Vue gives the component by its file. */
+	fileComponentName: string;
 	templateScope: TemplateCodegenScope;
 	/** Renders the code of each element; without it, the code of the template is its pieces. */
 	render: CodeRenderer | undefined;

@@ -2,7 +2,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import { computed } from 'alien-signals';
 import path from 'path-browserify';
-import { getAssetKeys, getBaseNameWithoutExtension, getFileComponentName, normalizeComponentName } from '../names.js';
+import { getAssetKeys, getFileComponentName, getSelfComponentName, normalizeComponentName } from '../names.js';
 import { parseVueCompilerOptions } from '../options/commentOptions.js';
 import { CompilerOptionsResolver } from '../options/compilerOptions.js';
 import { isScriptLang, type ScriptLang } from '../script/compileScript.js';
@@ -96,7 +96,11 @@ export function createScriptAnalysis(
 	});
 
 	const getOwnNames = computedSet(() =>
-		new Set([getFileComponentName(fileName), getComponentName()].map(normalizeComponentName))
+		new Set(
+			[getFileComponentName(fileName), getSelfComponentName(fileName), getComponentName()]
+				.filter(name => name !== undefined)
+				.map(normalizeComponentName),
+		)
 	);
 
 	/** Whether what is called `name` may be the component of this file, as far as the name tells. */
@@ -201,23 +205,13 @@ export function createScriptAnalysis(
 		return value !== 'false';
 	});
 
-	/** The name of the component: its `defineOptions` name, its `name` option, or the name of the file. */
-	const getComponentName = computed(() => {
-		let name: string;
-		const { defineOptions } = getScriptSetupRanges() ?? {};
-		const componentOptions = getScriptRanges()?.exportDefault?.options;
+	/** The `name` option of the component. */
+	const getComponentName = computed(() =>
 		// Vue spreads the options of `defineOptions` after those of `<script>`
-		if (ir.scriptSetup && defineOptions?.name) {
-			name = defineOptions.name;
-		}
-		else if (componentOptions?.name) {
-			name = componentOptions.name.node.text;
-		}
-		else {
-			name = getBaseNameWithoutExtension(fileName);
-		}
-		return capitalize(camelize(name));
-	});
+		ir.scriptSetup && getScriptSetupRanges()?.defineOptions?.name
+		|| getScriptRanges()?.exportDefault?.options?.name?.node.text
+		|| undefined
+	);
 
 	const getTemplateScope = computed(() => {
 		const scriptSetupRanges = getScriptSetupRanges();
@@ -232,21 +226,33 @@ export function createScriptAnalysis(
 		});
 	});
 
-	/** The slot outlets that pass on what the slots of the component are given, to the component itself. */
+	/**
+	 * Whether `tag` is the component of this file. By the name of the file it is only where no component is registered by
+	 * that name, which the types tell: such a tag is one if not `always`.
+	 */
+	const isSelfTag = (tag: string, always: boolean) => {
+		const keys = getAssetKeys(tag);
+		const binding = keys.find(key => getSetupBindings().has(key));
+		if (binding === undefined) {
+			return keys.includes(getComponentName()!) || !always && keys.includes(getSelfComponentName(fileName));
+		}
+		// an import of this file by its path: another module may have the name for another component
+		const specifier = getMaybeSelfImports().get(binding);
+		return !!specifier && path.resolve(path.dirname(fileName), specifier) === path.resolve(fileName);
+	};
+
+	/**
+	 * The slot outlets that pass on what the slots of the component are given, to the component itself, and whether each
+	 * does so only where no component is registered by the name of the file.
+	 */
 	const getCircularOutlets = computed(() => {
 		const root = ir.template?.ast;
-		return root
-			? collectCircularOutlets(root, getTemplateScope(), tag => {
-				const keys = getAssetKeys(tag);
-				const binding = keys.find(key => getSetupBindings().has(key));
-				if (binding === undefined) {
-					return keys.includes(getComponentName());
-				}
-				// an import of this file by its path: another module may have the name for another component
-				const specifier = getMaybeSelfImports().get(binding);
-				return !!specifier && path.resolve(path.dirname(fileName), specifier) === path.resolve(fileName);
-			})
-			: new Set<CompilerDOM.ElementNode>();
+		const getOutlets = (always: boolean) =>
+			root
+				? collectCircularOutlets(root, getTemplateScope(), tag => isSelfTag(tag, always))
+				: new Set<CompilerDOM.ElementNode>();
+		const always = getOutlets(true);
+		return new Map([...getOutlets(false)].map(node => [node, { unlessRegistered: !always.has(node) }]));
 	});
 
 	/** The setup bindings and consts that the template scope lists, as the template and the styles reference them. */

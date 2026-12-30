@@ -212,14 +212,17 @@ export function* generateComponent(
 		else {
 			// The component as its users see it, with its mark and what its attributes fall through to, for what may
 			// receive the attributes; elsewhere the component without them.
-			const isSelfName = originalNames.has(options.componentName);
+			// As Vue resolves it, a tag is this component by its `name`, whatever is registered by that name, and by the name
+			// of its file where nothing is.
+			const isOwnName = options.componentName !== undefined && originalNames.has(options.componentName);
+			const [localComponents, globalComponents] = isOwnName
+				? [`{}`, `{}`]
+				: [`typeof ${names.LocalComponents}`, `typeof ${names.GlobalComponents}`];
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				const self = !isSelfName
+				const self = !isOwnName && !originalNames.has(options.fileComponentName)
 					? `never`
 					: maybeSelf && options.importedSelfType || `typeof ${names.export}`;
-				yield `${names.WithComponent}<${
-					toStringLiteral(tag)
-				}, typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${self}${
+				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${globalComponents}, ${self}${
 					[...originalNames].map(name => `, ${toStringLiteral(name)}`).join(``)
 				}>`;
 				yield `[`;

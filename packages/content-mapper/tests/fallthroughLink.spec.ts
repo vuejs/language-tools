@@ -48,6 +48,7 @@ const selfRoots = [
 	'fallthroughAttributes_cycles/only-self.vue',
 	'script-components-circular/generic.vue',
 	'script-components-circular/options.vue',
+	'self-file-name/declared.vue',
 ];
 /** Components whose export is `any`, or has the type that the user asserts: the link is written, and that type has none. */
 const typedByUser = [

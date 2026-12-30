@@ -1,6 +1,7 @@
 import { computed } from 'alien-signals';
 import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis.js';
 import type { VueSource } from '../ir/vueSource.js';
+import { getSelfComponentName } from '../names.js';
 import type { ScriptLang } from '../script/compileScript.js';
 import { endsWithComma, parseTypeParameters } from '../script/typeParameters.js';
 import type { IR, TypeScript } from '../types.js';
@@ -299,6 +300,7 @@ function useCodegen(
 			isVapor: getIsVapor(),
 			scriptLang: getScriptLang(ir),
 			componentName: getComponentName(),
+			fileComponentName: getSelfComponentName(fileName),
 			setupRefs: getSetupRefs(),
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
