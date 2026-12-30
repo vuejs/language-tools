@@ -205,9 +205,10 @@ export function useEmbeddedCodes(
 				const token = mapping.data.__combineToken;
 				if (tokenMappings.has(token)) {
 					const offsetMapping = tokenMappings.get(token)!;
-					offsetMapping.sourceOffsets.push(...mapping.sourceOffsets);
-					offsetMapping.generatedOffsets.push(...mapping.generatedOffsets);
-					offsetMapping.lengths.push(...mapping.lengths);
+					// `push` would leave spare capacity in these arrays, which are kept as long as the virtual code
+					offsetMapping.sourceOffsets = offsetMapping.sourceOffsets.concat(mapping.sourceOffsets);
+					offsetMapping.generatedOffsets = offsetMapping.generatedOffsets.concat(mapping.generatedOffsets);
+					offsetMapping.lengths = offsetMapping.lengths.concat(mapping.lengths);
 				}
 				else {
 					tokenMappings.set(token, mapping);
