@@ -1,6 +1,7 @@
 import type * as ts from 'typescript';
 import type { TextRange } from '../types';
 import { collectBindingNames } from '../utils/collectBindings';
+import { isSatisfiesExpression } from '../utils/typeGuards';
 
 export const enum BindingFlag {
 	None,
@@ -115,7 +116,7 @@ export function getUnwrappedExpression(ts: typeof import('typescript'), node: ts
 		ts.isParenthesizedExpression(node)
 		|| ts.isAssertionExpression(node)
 		|| ts.isNonNullExpression(node)
-		|| ts.isSatisfiesExpression(node)
+		|| isSatisfiesExpression(ts, node)
 	) {
 		node = node.expression;
 	}

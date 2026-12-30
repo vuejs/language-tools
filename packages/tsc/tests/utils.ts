@@ -7,8 +7,9 @@ const require = createRequire(import.meta.url);
 /**
  * @param typescript the package that provides `tsc`: `typescript`, or an alias of the `typescript` of npm, which the
  * override of `typescript` in `pnpm-workspace.yaml` does not reach
+ * @param start what runs this `tsc`: vue-tsc
  */
-export function runTsc(projectName: string, typescript = 'typescript') {
+export function runTsc(projectName: string, typescript = 'typescript', start: (tscPath: string) => void = run) {
 	const consoleOutput: string[] = [];
 	const originalConsoleLog = process.stdout.write;
 	const originalArgv = process.argv;
@@ -38,7 +39,7 @@ export function runTsc(projectName: string, typescript = 'typescript') {
 			`${typescript}/lib/tsc`,
 			{ paths: [path.resolve(import.meta.dirname, '../../../test-workspace')] },
 		);
-		run(tscPath);
+		start(tscPath);
 	}
 	catch (err) {
 		// anything but tsc's own exit is a crash: it must fail the test, not look like a clean run

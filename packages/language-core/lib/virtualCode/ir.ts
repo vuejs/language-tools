@@ -120,7 +120,7 @@ export function useIR(
 				generic: undefined,
 				genericOffset: 0,
 				attrs: {},
-				ast: ts.createSourceFile('', '', 99 satisfies ts.ScriptTarget.Latest, false, ts.ScriptKind.TS),
+				ast: ts.createSourceFile('', '', 99 satisfies ts.ScriptTarget.Latest, false, 3 satisfies ts.ScriptKind.TS),
 			};
 		}
 		return getOriginalScriptSetup();
