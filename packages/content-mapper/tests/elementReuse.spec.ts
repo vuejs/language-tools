@@ -5,7 +5,7 @@ import { mock, test } from 'node:test';
 import { createTemplateCodegenContext, flattenCodes } from '../lib/codegen/template/context.js';
 import type { TemplateCodegenOptions, TemplateOptions } from '../lib/codegen/template/index.js';
 import { createTemplateReuse } from '../lib/codegen/template/reuse.js';
-import { AskedNames, trackOptions } from '../lib/codegen/template/tracked.js';
+import { AskedNames, isSameData, trackOptions } from '../lib/codegen/template/tracked.js';
 import { getTexts, type PlacedCode, type TsPiece } from '../lib/codegen/tsCode.js';
 import { createContentMapper } from '../lib/mapper/contentMapper.js';
 import { renderCode } from '../lib/result/renderedCode.js';
@@ -42,6 +42,44 @@ for (const names of [new Set(['a']), new Map([['a', 1]])]) {
 		}
 	});
 }
+
+// what the code of an element is made from is compared by this alone, whatever kinds of data are added to it
+test('takes two values as the same data only where all of them is the same', () => {
+	class Other {}
+	const values: (() => unknown)[] = [
+		() => undefined,
+		() => null,
+		() => 'a',
+		() => ({}),
+		() => ({ a: undefined }),
+		() => ({ b: undefined }),
+		() => ({ a: { b: 1 } }),
+		() => ({ a: { b: 1, c: 1 } }),
+		() => [],
+		() => [undefined],
+		() => [{ a: 1 }],
+		() => new Set(),
+		() => new Set(['a', 'b']),
+		() => new Set(['b', 'a']),
+		() => new Map(),
+		() => new Map([['a', [1]], ['b', [2]]]),
+		() => new Map([['b', [2]], ['a', [1]]]),
+		() => new Map([['a', [1]], ['b', [3]]]),
+	];
+	for (const [i, a] of values.entries()) {
+		for (const [j, b] of values.entries()) {
+			assert.strictEqual(isSameData(a(), b(), () => undefined), i === j, `${i} and ${j}`);
+		}
+	}
+	const other = new Other();
+	assert.ok(isSameData({ other }, { other }) && !isSameData({ other }, { other: new Other() }));
+	// what has a place is asked for, also of something that is the same object: what has it may have moved
+	const placed = { start: 1 };
+	assert.ok(
+		!isSameData([placed], [placed], () => false)
+			&& isSameData({ a: placed }, { a: { start: 2 } }, (_, b) => 'start' in b || undefined),
+	);
+});
 
 // what an element could read of the template besides its own nodes, whose text and facts are compared
 test('gives an element nothing of the template to read but its own text', () => {

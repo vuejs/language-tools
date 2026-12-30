@@ -252,10 +252,12 @@ class Scope extends Set<string> implements ExpressionScope {
 	}
 }
 
+const noNames: ScopeNames = { declared: new Set(), locals: [] };
+
 class BlockScope extends Scope {
 	readonly data: TemplateBlockScope = {
 		// known when the block scope ends
-		names: { declared: new Set(), locals: [] },
+		names: noNames,
 		expressions: new Map(),
 		members: [],
 	};
@@ -1568,19 +1570,15 @@ export function getStart(owner: TemplateBlockScopeOwner | ScopePartOwner) {
  * The range of all of `node`: the location of a `v-if` chain and of neighboring interpolations is that of the first, and
  * the one of a `v-for` is that of the directive.
  */
-export function getRange(node: TemplateNode): [start: number, end: number] {
-	const { start, end } = node.loc;
+export function getRange(node: TemplateNode) {
 	const nodes = node.type === CompilerDOM.NodeTypes.IF
 		? node.branches
 		: node.type === CompilerDOM.NodeTypes.COMPOUND_EXPRESSION
 		? node.children.filter(child => typeof child === 'object')
 		: node.type === CompilerDOM.NodeTypes.FOR
 		? node.children
-		: [];
-	return [
-		Math.min(start.offset, nodes[0]?.loc.start.offset ?? Infinity),
-		Math.max(end.offset, nodes.at(-1)?.loc.end.offset ?? 0),
-	];
+		: [node];
+	return { start: (nodes[0] ?? node).loc.start.offset, end: (nodes.at(-1) ?? node).loc.end.offset };
 }
 
 /** Whether the last token of `node` is a name that the code misses. */

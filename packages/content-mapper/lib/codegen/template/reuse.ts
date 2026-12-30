@@ -8,7 +8,7 @@ import { isSlice } from '../plugin.js';
 import { PlacedCode, type TsCode, type TsPiece } from '../tsCode.js';
 import type { MemberList, TemplateElementCode, TemplateElementInput } from './context.js';
 import type { TemplateOptions } from './index.js';
-import { type AskedValues, getChangedNames, hasNoOther, isSameData } from './tracked.js';
+import { type AskedValues, getChangedNames, isSameData } from './tracked.js';
 
 /** The options that are one for all nodes: the code of an element asks their lists for some names each (`trackOptions`). */
 type SharedOptions = Omit<TemplateOptions, 'template' | 'facts'>;
@@ -51,6 +51,12 @@ interface Version {
 	ast: CompilerDOM.RootNode;
 	facts: TemplateOptions['facts'];
 	getRecord(node: TemplateNode): ElementRecord | undefined;
+}
+
+/** What there is of one kind for the nodes, as the code of an element can ask for it. */
+interface Facts {
+	has(node: never): boolean;
+	get?(node: never): unknown;
 }
 
 /** The code of the elements of a version of the template: of those of the last version whose input is the same. */
@@ -168,15 +174,16 @@ export function createTemplateReuse() {
 function matchRecords(last: Version, version: Version, changedNames: ReadonlySet<string>) {
 	const kept = new Map<TemplateNode, ElementRecord>();
 	const lastNodes = getNodesByText(last.ast);
-	const lastFacts = getFacts(last);
-	const facts = getFacts(version);
+	/** The facts of each kind, those of the last version and those of `version`. */
+	const facts = (Object.keys(version.facts) as (keyof Version['facts'])[])
+		.map((key): { before: Facts; now: Facts } => ({ before: last.facts[key], now: version.facts[key] }));
 	/** How far what is after the edit moved. */
 	const growth = version.ast.source.length - last.ast.source.length;
 	match(version.ast);
 	return kept;
 
 	function match(node: TemplateNode) {
-		const text = version.ast.source.slice(...getRange(node));
+		const text = getText(node, version.ast);
 		const nodes = lastNodes.get(node.type)?.get(text);
 		if (nodes) {
 			// of several with the text, the one that is where this one was; another one is likely to have other names
@@ -259,20 +266,31 @@ function matchRecords(last: Version, version: Version, changedNames: ReadonlySet
 	}
 
 	function isSameFacts(a: CompilerDOM.Node, b: CompilerDOM.Node, shift: number) {
-		return isSameData(lastFacts.get(a), facts.get(b), (a, b) => {
-			if (isNode(a) && isNode(b)) {
-				// one that is in the node, and is compared there
-				return a.loc.start.offset + shift === b.loc.start.offset;
+		return facts.every(({ before, now }) => {
+			if (a === b && before === now) {
+				// an edit of the script can leave the template, and what is known of it, as it is
+				return true;
 			}
-			if (isPiece(a) && isPiece(b)) {
-				// one of another block is not rendered
-				return a.source === last.template && b.source === version.template
-					&& a.start + shift === b.start
-					&& a.end + shift === b.end
-					&& (a.text ?? last.ast.source.slice(a.start, a.end)) === (b.text ?? version.ast.source.slice(b.start, b.end))
-					&& isSameData(a.data, b.data);
-			}
+			const has = before.has(a as never);
+			return has === now.has(b as never)
+				&& (!has || isSameData(before.get?.(a as never), now.get?.(b as never), (a, b) => isSamePlaced(a, b, shift)));
 		});
+	}
+
+	/** Whether two things that have a place are the same but for `shift`; `undefined` for others. */
+	function isSamePlaced(a: object, b: object, shift: number) {
+		if (isNode(a) && isNode(b)) {
+			// one that is in the node, and is compared there
+			return a.loc.start.offset + shift === b.loc.start.offset;
+		}
+		if (isPiece(a) && isPiece(b)) {
+			// one of another block is not rendered
+			return a.source === last.template && b.source === version.template
+				&& a.start + shift === b.start
+				&& a.end + shift === b.end
+				&& (a.text ?? last.ast.source.slice(a.start, a.end)) === (b.text ?? version.ast.source.slice(b.start, b.end))
+				&& isSameData(a.data, b.data);
+		}
 	}
 }
 
@@ -287,7 +305,7 @@ function getNodesByText(ast: CompilerDOM.RootNode) {
 		if (!byText) {
 			byType.set(node.type, byText = new Map());
 		}
-		const text = ast.source.slice(...getRange(node));
+		const text = getText(node, ast);
 		let nodes = byText.get(text);
 		if (!nodes) {
 			byText.set(text, nodes = new Map());
@@ -297,6 +315,13 @@ function getNodesByText(ast: CompilerDOM.RootNode) {
 			add(child);
 		}
 	}
+}
+
+/** The text of all of `node`: the one that it has, whose hash is known since the last version, where that is all. */
+function getText(node: TemplateNode, ast: CompilerDOM.RootNode) {
+	const { start, end } = getRange(node);
+	const { loc } = node;
+	return start === loc.start.offset && end === loc.end.offset ? loc.source : ast.source.slice(start, end);
 }
 
 function getChildren(node: TemplateNode): readonly TemplateNode[] {
@@ -310,26 +335,14 @@ function getChildren(node: TemplateNode): readonly TemplateNode[] {
 	return children.filter(({ type }) => type !== CompilerDOM.NodeTypes.TEXT && type !== CompilerDOM.NodeTypes.COMMENT);
 }
 
-/** What `facts` have for each node, by the names of the facts. */
-function getFacts({ facts }: Version) {
-	const byNode = new Map<CompilerDOM.Node, Record<string, unknown>>();
-	for (
-		const [key, nodes] of Object.entries(facts) as [string, ReadonlyMap<unknown, unknown> | ReadonlySet<unknown>][]
-	) {
-		for (const [node, fact] of nodes.entries()) {
-			if (typeof node !== 'object' || !node || !isNode(node)) {
-				// a block, whose scope is around all nodes, or no root
-				continue;
-			}
-			let nodeFacts = byNode.get(node);
-			if (!nodeFacts) {
-				byNode.set(node, nodeFacts = {});
-			}
-			// a set has the node itself
-			nodeFacts[key] = fact;
+/** Whether `a` has no field that `b` does not have. */
+function hasNoOther(a: object, b: object) {
+	for (const key in a) {
+		if (!(key in b)) {
+			return false;
 		}
 	}
-	return byNode;
+	return true;
 }
 
 function isLocation(value: object): value is CompilerDOM.SourceLocation {

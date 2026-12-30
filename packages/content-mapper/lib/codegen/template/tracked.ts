@@ -57,10 +57,11 @@ export class AskedValues<T extends object> {
 	constructor(private source: { readonly [K in keyof T]-?: () => T[K] }) {}
 
 	get<K extends keyof T>(key: K): T[K] {
-		if (!(key in this.answers)) {
-			this.answers[key] = this.source[key]();
+		const answer = this.answers[key];
+		if (answer !== undefined || key in this.answers) {
+			return answer!;
 		}
-		return this.answers[key]!;
+		return this.answers[key] = this.source[key]();
 	}
 
 	/** Whether all of `answers` are the same here: what is made from them is asked for by what takes it, too. */
@@ -224,39 +225,64 @@ export function isSameData(
 	if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) {
 		return a === b;
 	}
-	const isSamePlaced = isSame?.(a, b);
-	if (isSamePlaced !== undefined) {
-		return isSamePlaced;
-	}
-	if (a === b) {
-		return true;
+	if (Array.isArray(a)) {
+		return Array.isArray(b) && isSameList(a, b, isSame);
 	}
 	const prototype = Object.getPrototypeOf(a);
-	if (prototype !== Object.getPrototypeOf(b)) {
-		return false;
+	if (a === b && !isSame || prototype !== Object.getPrototypeOf(b)) {
+		return a === b;
+	}
+	if (prototype === Object.prototype) {
+		return isSame?.(a, b) ?? isSameFields(a, b, isSame);
 	}
 	if (prototype === Set.prototype || prototype === Map.prototype) {
-		return (a as Set<unknown>).size === (b as Set<unknown>).size
-			&& isSameData([...a as Set<unknown>], [...b as Set<unknown>], isSame);
+		return isSameEntries(a as Set<unknown>, b as Set<unknown>, isSame);
 	}
-	if (Array.isArray(a)) {
-		return a.length === (b as unknown[]).length && a.every((item, i) => isSameData(item, (b as unknown[])[i], isSame));
-	}
-	if (prototype !== Object.prototype) {
-		return false;
-	}
+	return a === b;
+}
+
+function isSameFields(a: object, b: object, isSame: Parameters<typeof isSameData>[2]) {
+	// a field without a value is not the same as no field; to count them takes less time than to look for each in the other
+	let others = 0;
 	for (const key in a) {
-		if (!isSameData(a[key as never], b[key as never], isSame)) {
+		others--;
+		const value: unknown = a[key as never];
+		const other: unknown = b[key as never];
+		if (value === undefined && !(key in b)) {
+			return false;
+		}
+		// most are no objects
+		if ((value !== other || typeof value === 'object') && !isSameData(value, other, isSame)) {
 			return false;
 		}
 	}
-	return hasNoOther(b, a);
+	for (const _ in b) {
+		others++;
+	}
+	return !others;
 }
 
-/** Whether `a` has no field that `b` does not have. */
-export function hasNoOther(a: object, b: object) {
-	for (const key in a) {
-		if (!(key in b)) {
+function isSameList(a: unknown[], b: unknown[], isSame: Parameters<typeof isSameData>[2]) {
+	if (a.length !== b.length) {
+		return false;
+	}
+	for (let i = 0; i < a.length; i++) {
+		if (!isSameData(a[i], b[i], isSame)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/** Of a set, each value is its own key. */
+function isSameEntries<T>(a: Map<T, T> | Set<T>, b: Map<T, T> | Set<T>, isSame: Parameters<typeof isSameData>[2]) {
+	if (a.size !== b.size) {
+		return false;
+	}
+	const others = b.entries();
+	for (const [key, value] of a.entries()) {
+		const [otherKey, otherValue]: [T, T] = others.next().value!;
+		if (!isSameData(key, otherKey, isSame) || !isSameData(value, otherValue, isSame)) {
 			return false;
 		}
 	}

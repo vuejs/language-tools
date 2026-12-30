@@ -165,6 +165,27 @@ export interface ElementCodegen {
 	rendering: { render: CodeRenderer; sourceText: string; elements: ElementCodes | undefined } | undefined;
 }
 
+/** The text of `template` for the code of the element of `node`, which reads its own: that of any other range throws. */
+class ElementText implements TemplateText {
+	constructor(private template: IRTemplate | undefined, private node: TemplateNode | undefined) {}
+
+	get lang() {
+		return this.template!.lang;
+	}
+
+	get content() {
+		return this;
+	}
+
+	slice(start = 0, end = Infinity) {
+		const range = this.node && getRange(this.node);
+		if (!range || start < range.start || end > range.end) {
+			throw new RangeError(`The code of an element reads the text of the template from ${start} to ${end}.`);
+		}
+		return this.template!.content.slice(start, end);
+	}
+}
+
 /**
  * The context of the code of an element of the template, or of the code around all elements: what the code of the
  * element reads besides its nodes (`input`), and what it gives. Each element has its own, which the one around it creates
@@ -188,22 +209,6 @@ export function createTemplateCodegenContext(
 ) {
 	const rendering = codegen?.rendering;
 	const elementStart = elementNode ? getStart(elementNode) : 0;
-
-	/** The text of the element. */
-	const text: TemplateText = {
-		get lang() {
-			return getTemplate().lang;
-		},
-		content: {
-			slice(start = 0, end = Infinity) {
-				const [from, to] = elementNode ? getRange(elementNode) : [0, 0];
-				if (start < from || end > to) {
-					throw new RangeError(`The code of an element reads the text of the template from ${start} to ${end}.`);
-				}
-				return getTemplate().content.slice(start, end);
-			},
-		},
-	};
 
 	function getTemplate() {
 		if (!template) {
@@ -467,13 +472,10 @@ export function createTemplateCodegenContext(
 
 	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
 	function getExpression(block: PieceSource, start: number, code: string) {
-		const ownScope = blockScopes.at(-1);
-		const [part, partStart] = block !== template
-			? [facts.scopeParts.get(block as IRStyle), 0]
-			: ownScope
-			? [ownScope.scope, ownScope.start]
-			: [elementPart, elementStart];
-		const expression = part?.expressions.get(start - partStart);
+		const { scope, start: partStart } = block === template
+			? blockScopes.at(-1) ?? { scope: elementPart, start: elementStart }
+			: { scope: facts.scopeParts.get(block as IRStyle), start: 0 };
+		const expression = scope?.expressions.get(start - partStart);
 		if (expression?.code !== code) {
 			const { name } = block as IRBlock;
 			throw new Error(`The template scope has no expression \`${code}\` at offset ${start} of ${name}.`);
@@ -497,7 +499,9 @@ export function createTemplateCodegenContext(
 
 	/** The names of all block scopes that the code is in. */
 	function getScopeNames() {
-		return [...input.get('scopeNames'), ...blockScopes.map(({ scope }) => scope.names)];
+		const around = input.get('scopeNames');
+		// most elements have none of their own
+		return blockScopes.length ? [...around, ...blockScopes.map(({ scope }) => scope.names)] : around;
 	}
 
 	/** The features of the code of a reference, which its member in the block scope maps with for completion. */
@@ -582,7 +586,7 @@ export function createTemplateCodegenContext(
 		features: VueCodeMarker,
 	) {
 		const nameStart = start + offset;
-		const { content } = block === template ? text : block;
+		const { content } = block === template ? ctx.text : block;
 		if (name && name === sourceName) {
 			const first = String.fromCodePoint(name.codePointAt(0)!);
 			typed.push(
@@ -607,10 +611,10 @@ export function createTemplateCodegenContext(
 		{ expressionLocals, typed, ends, starts }: MemberList,
 		reachesEnd: boolean,
 	) {
-		const around = getScopeNames();
-		const scope = around.pop()!;
+		const scopeNames = getScopeNames();
+		const scope = scopeNames.at(-1)!;
 		const nearer = new Set([
-			...[scope, ...around].flatMap(({ locals, declared }) => [...locals, ...declared]),
+			...[scope, ...scopeNames.slice(0, -1)].flatMap(({ locals, declared }) => [...locals, ...declared]),
 			...expressionLocals,
 		]);
 		// Only referenced locals are listed: a type query reads the variable,
@@ -760,7 +764,7 @@ export function createTemplateCodegenContext(
 	}
 
 	const ctx = {
-		text,
+		text: new ElementText(template, elementNode),
 		/** The type arguments of a `@vue-generic` comment before the element, with their offset in the template. */
 		generic: directives.generic
 			&& { content: directives.generic.content, offset: elementStart + directives.generic.start },
