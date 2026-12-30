@@ -27,7 +27,7 @@ import { format } from '../htmlFormatter.js';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing.js';
 import type { KnownAutoImportComponents } from '../requests.js';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
-import { isInsideTemplateTag, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 import { canMatchWord } from '../wordMatch.js';
 import { formatJSDoc, formatTable, supportsHtmlTable } from './template/componentHoverDocs.js';
 
@@ -186,11 +186,14 @@ export function create(
 					return parseHTMLDocument(document);
 				};
 				htmlService.format = (document, range, options) => {
+					// only a file itself is formatted with a range, which is an HTML file without a template
+					if (range) {
+						return [];
+					}
 					let voidElements: string[] | undefined;
-					// the document may be one that the HTML service makes, with the URI of the one it was asked about and tags around its
-					// text for the indentation
-					const info = resolveEmbeddedCode(context, document)
-						?? resolveEmbeddedCode(context, URI.parse(document.uri));
+					// the document is one that the HTML service makes, with the URI of the one it was asked about and tags around its text for
+					// the indentation
+					const info = resolveEmbeddedCode(context, URI.parse(document.uri));
 					if (info) {
 						const componentNames = info.root.scriptAnalysis.getLocalComponents();
 						voidElements = [
@@ -203,8 +206,6 @@ export function create(
 								.filter(tag => !componentNames.has(tag) && !componentNames.has(capitalize(tag))),
 						];
 					}
-					// the parse of the template tells where its tags are; without one, a range is left as it is
-					const template = info?.code?.id === embeddedCodeIds.template ? info.root.ir.template : undefined;
 					// An interpolation is one word of the text: the blanks in it are those of its strings and are kept, no line is
 					// broken in it, and no `<` in it starts a tag. Its lines are for the formatter of its code.
 					const templating = options.templating === true
@@ -212,7 +213,6 @@ export function create(
 						: ['handlebars' as const, ...options.templating || []];
 					return format(
 						document,
-						range,
 						{
 							...options,
 							templating,
@@ -220,7 +220,6 @@ export function create(
 							endWithNewline: options.endWithNewline ?? document.getText().endsWith('\n'),
 						},
 						voidElements,
-						offset => !template || isInsideTemplateTag(template, offset),
 					);
 				};
 			}

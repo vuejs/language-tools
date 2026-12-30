@@ -5,7 +5,6 @@ import type {
 	TextDocument,
 	VirtualCode,
 } from '@volar/language-service';
-import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, type IR, type IRStyle, type IRTemplate } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
 import type { URI } from 'vscode-uri';
@@ -89,10 +88,7 @@ export function* forEachScopeExpressions({ ir, scriptAnalysis }: VueVirtualCode)
 	}
 }
 
-/**
- * A link to a place in the source text of `script`. Volar.js would place one to an embedded document with the newest version of the
- * file.
- */
+/** A link to a place in the source text of `script`. */
 export function createSourceLink({ uri, document }: SourceScript, offset: number, length: number) {
 	const start = document.positionAt(offset);
 	const end = document.positionAt(offset + length);
@@ -157,59 +153,5 @@ export function getComponentListenerAt(template: IRTemplate, offset: number) {
 				}
 			}
 		}
-	}
-}
-
-/**
- * Whether `offset` in the content of `template` lies inside a start tag, an end tag or a comment, after its first
- * character: a range that starts there cuts it. A template that has no parse result, or an element whose content the
- * template compiler does not locate, answers yes.
- */
-export function isInsideTemplateTag(template: IRTemplate, offset: number) {
-	if (!template.ast) {
-		return true;
-	}
-	for (const node of forEachMarkupNode(template.ast)) {
-		const { loc } = node;
-		if (offset <= loc.start.offset || offset >= loc.end.offset) {
-			continue;
-		}
-		// NodeTypes.COMMENT
-		if (node.type === 3) {
-			return true;
-		}
-		const { innerLoc } = node;
-		if (!innerLoc || offset < innerLoc.start.offset || offset > innerLoc.end.offset) {
-			return true;
-		}
-	}
-	return false;
-}
-
-function* forEachMarkupNode(
-	node: CompilerDOM.RootNode | CompilerDOM.TemplateChildNode,
-): Generator<CompilerDOM.ElementNode | CompilerDOM.CommentNode> {
-	switch (node.type) {
-		// NodeTypes.COMMENT
-		case 3:
-			yield node;
-			break;
-		// NodeTypes.ELEMENT
-		case 1:
-			yield node;
-		// NodeTypes.ROOT, IF_BRANCH, FOR
-		case 0:
-		case 10:
-		case 11:
-			for (const child of node.children) {
-				yield* forEachMarkupNode(child);
-			}
-			break;
-		// NodeTypes.IF
-		case 9:
-			for (const branch of node.branches) {
-				yield* forEachMarkupNode(branch);
-			}
-			break;
 	}
 }
