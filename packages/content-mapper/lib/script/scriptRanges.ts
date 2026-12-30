@@ -25,7 +25,7 @@ export function parseScriptRanges(
 				hasSpread: boolean;
 				/** The expressions that the options spread. */
 				spreads: TextRange<ts.Expression>[];
-				name: TextRange<ts.StringLiteral> | undefined;
+				name: TextRange<ts.StringLiteral | ts.NoSubstitutionTemplateLiteral> | undefined;
 				inheritAttrs: string | undefined;
 				/** The `expose` property, which the syntax tree shows. */
 				expose: TextRange | undefined;
@@ -151,7 +151,7 @@ export function parseOptionsFromExtression(
 	if (obj) {
 		let componentsOptionNode: ts.Expression | undefined;
 		let directivesOptionNode: ts.Expression | undefined;
-		let nameOptionNode: ts.StringLiteral | undefined;
+		let nameOptionNode: ts.StringLiteral | ts.NoSubstitutionTemplateLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
 		let exposeProperty: ts.Node | undefined;
 		let slotsProperty: ts.Node | undefined;
@@ -187,11 +187,14 @@ export function parseOptionsFromExtression(
 				else if (name === 'directives') {
 					directivesOptionNode = node.initializer;
 				}
-				else if (name === 'name' && ts.isStringLiteral(node.initializer)) {
-					nameOptionNode = node.initializer;
+				else if (name === 'name') {
+					const value = getUnwrappedExpression(ts, node.initializer);
+					if (isStringLiteralLike(ts, value)) {
+						nameOptionNode = value;
+					}
 				}
 				else if (name === 'inheritAttrs') {
-					inheritAttrsOption = _getNodeText(node.initializer);
+					inheritAttrsOption = _getNodeText(getUnwrappedExpression(ts, node.initializer));
 				}
 				else if (name === 'expose') {
 					exposeProperty = node;

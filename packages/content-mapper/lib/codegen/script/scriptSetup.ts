@@ -502,9 +502,7 @@ export function* generateMacros(options: ScriptCodegenOptions): Generator<string
 		if (scriptSetupRanges.defineModel.length) {
 			usedMacros.push({ canonical: 'defineModel', alias: 'defineModel' });
 		}
-		if (scriptSetupRanges.defineOptions) {
-			usedMacros.push({ canonical: 'defineOptions', alias: 'defineOptions' });
-		}
+		add('defineOptions', scriptSetupRanges.defineOptions?.exp);
 
 		const toImport = usedMacros.filter(({ alias }) => !options.setupBindings.has(alias));
 
