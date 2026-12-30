@@ -144,7 +144,7 @@ export function create(
 					];
 
 					if (ir.script) {
-						const edit = createAddComponentToOptionEdit(ir, ir.script.ast, newName);
+						const edit = createAddComponentToOptionEdit(ts, ir, ir.script.ast, newName);
 						if (edit) {
 							sfcEdits.push({
 								range: {
@@ -292,13 +292,21 @@ export function getLastImportNode(ts: typeof import('typescript'), sourceFile: t
 	return lastImportNode;
 }
 
-export function createAddComponentToOptionEdit(ir: IR, ast: ts.SourceFile, componentName: string) {
+export function createAddComponentToOptionEdit(
+	ts: typeof import('typescript'),
+	ir: IR,
+	ast: ts.SourceFile,
+	componentName: string,
+) {
 	const componentOptions = tsCodegen.get(ir)?.getScriptRanges()?.exportDefault?.options;
 	if (!componentOptions) {
 		return;
 	}
 	if (componentOptions.components) {
-		return addObjectProperty(ast, componentOptions.components.node, componentName);
+		// an option that is not an object literal, such as a variable, is left as it is
+		return ts.isObjectLiteralExpression(componentOptions.components.node)
+			? addObjectProperty(ast, componentOptions.components.node, componentName)
+			: undefined;
 	}
 	return addObjectProperty(ast, componentOptions.args.node, `components: { ${componentName} }`);
 }

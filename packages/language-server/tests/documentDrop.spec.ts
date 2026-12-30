@@ -225,6 +225,31 @@ export default defineComponent({
 	},`));
 });
 
+test('Leave a components option that is not an object literal as it is', async () => {
+	const edit = await requestDocumentDrop(
+		'tsconfigProject/fixture.vue',
+		`
+			<script lang="ts">
+			import { defineComponent } from 'vue';
+			import Foo from './foo.vue';
+
+			const components = { Foo };
+
+			export default defineComponent({
+				components,
+			});
+			</script>
+
+			<template><div>|</div></template>
+			`,
+		'tsconfigProject/empty.vue',
+	);
+	assert.deepStrictEqual(
+		Object.values(edit!.additionalEdit!.changes!).flat().map(({ newText }) => newText),
+		[`\nimport Empty from './empty.vue'`],
+	);
+});
+
 test('Skip dropped component in SFC without script', async () => {
 	const content = `<template>\n\t<div></div>\n</template>\n`;
 	const server = await getLanguageServer();

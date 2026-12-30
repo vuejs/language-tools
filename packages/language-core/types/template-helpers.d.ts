@@ -16,24 +16,30 @@ declare global {
 	type __VLS_Constructable<T> = T extends new(...args: any) => any ? T : never;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
 	// `Self` has the type of the component of the file in a member, so that it is read only where the tag is that component
+	// `LocalNames` are the names that `LocalComponents` registers for certain: they hide the global components. The other
+	// names that it takes do not, and are known names only where the unknown ones are reported.
 	type __VLS_WithComponent<
 		N0 extends string,
 		LocalComponents,
+		LocalNames,
 		GlobalComponents,
 		Self,
 		Strict extends boolean,
 		N1 extends string,
 		N2 extends string = N1,
 		N3 extends string = N1,
-	> = N1 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N1] }
-		: N2 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N2] }
-		: N3 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N3] }
+	> = N1 extends LocalNames ? { [K in N0]: LocalComponents[N1 & keyof LocalComponents] }
+		: N2 extends LocalNames ? { [K in N0]: LocalComponents[N2 & keyof LocalComponents] }
+		: N3 extends LocalNames ? { [K in N0]: LocalComponents[N3 & keyof LocalComponents] }
 		: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 		: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 		: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
 		: Self extends { type: infer T } ? { [K in N0]: T }
-		: Strict extends true ? {}
+		: Strict extends true ? [(N1 | N2 | N3) & keyof LocalComponents] extends [never] ? {}
+			: { [K in N0]: LocalComponents[(N1 | N2 | N3) & keyof LocalComponents] }
 		: { [K in N0]: new(...args: any) => Record<string, any> };
+	// The keys that `T` names: a type that takes any key, such as `Record<string, Component>`, does not say which it has.
+	type __VLS_NamedKeys<T> = keyof { [K in keyof T as {} extends Record<K, unknown> ? never : K]: unknown } & keyof T;
 	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 		'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
 		T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any
@@ -174,6 +180,11 @@ declare global {
 	};
 	type __VLS_FirstKey<T, Keys> = Keys extends [infer K, ...infer Rest] ? K extends keyof T ? K : __VLS_FirstKey<T, Rest>
 		: never;
+	// The entries that the `K` option of the component `T` registers by name, without the index signature by which Vue's
+	// option types allow any name.
+	type __VLS_OptionAssets<T, K extends string> = T extends { [P in K]?: infer A }
+		? Pick<NonNullable<A>, __VLS_NamedKeys<NonNullable<A>>>
+		: {};
 	type __VLS_PrettifyGlobal<T> = (T extends any ? { [K in keyof T]: T[K] } : { [K in keyof T as K]: T[K] }) & {};
 
 	// hooks are called with their own arity; those taking fewer than (el, binding) are padded so the binding can be passed

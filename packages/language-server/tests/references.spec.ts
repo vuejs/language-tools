@@ -361,6 +361,50 @@ const vMyDir = { mounted() {} };
 	);
 });
 
+test('A tag of the component itself', async () => {
+	await prepareDocument(
+		'tsconfigProject/foo.vue',
+		'vue',
+		`<script setup lang="ts">\nimport Fixture from './fixture.vue';\n</script>\n<template><Fixture /></template>`,
+	);
+	for (const [name, options] of [['Fixture', ''], ['Tree', `defineOptions({ name: 'Tree' });`]] as const) {
+		const component =
+			`<script setup lang="ts">${options}</script>\n<template><div><${name}></${name}></div></template>`;
+		const expected = [
+			'foo.vue:2:8-2:15',
+			'foo.vue:4:12-4:19',
+			`fixture.vue:2:17-2:${17 + name.length}`,
+			`fixture.vue:2:${20 + name.length}-2:${20 + name.length * 2}`,
+		].sort();
+		assert.deepStrictEqual(
+			await requestReferencePlaces('tsconfigProject/fixture.vue', component.replace('<div><', '<div><|')),
+			expected,
+		);
+		assert.deepStrictEqual(
+			await requestReferencePlaces(
+				'tsconfigProject/foo.vue',
+				`<script setup lang="ts">\nimport |Fixture from './fixture.vue';\n</script>\n<template><Fixture /></template>`,
+			),
+			expected,
+		);
+	}
+});
+
+test('A tag of a global component by the name of the file', async () => {
+	assert.deepStrictEqual(
+		await requestReferencePlaces(
+			'tsconfigProject/fixture.vue',
+			`<script setup lang="ts">
+declare module 'vue' {
+	interface GlobalComponents { Fixture: any }
+}
+</script>
+<template><div><|Fixture></Fixture></div></template>`,
+		),
+		['fixture.vue:3:31-3:38', 'fixture.vue:6:17-6:24', 'fixture.vue:6:27-6:34'],
+	);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {
@@ -395,6 +439,16 @@ async function requestReferences(fileName: string, languageId: string, content: 
 	}
 
 	return res.body;
+}
+
+/** The places of the references in all files. */
+async function requestReferencePlaces(fileName: string, content: string): Promise<string[]> {
+	const { refs } = await requestReferences(fileName, 'vue', content);
+	return refs
+		.map(({ file, start, end }: any) =>
+			`${file.split('/').pop()}:${start.line}:${start.offset}-${end.line}:${end.offset}`
+		)
+		.sort();
 }
 
 // The references in the file, one line per position, sorted by position.

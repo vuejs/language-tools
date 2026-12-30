@@ -1047,6 +1047,17 @@ test('Global component tags', async () => {
 	);
 });
 
+test('Import of the file itself', async () => {
+	const { locs } = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script lang="ts" setup>\nimport M|e from './fixture.vue';\n</script>\n<template><div><Me /><Fixture /></div></template>`,
+	);
+	assert.deepStrictEqual(toRanges(locs), [
+		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:8-2:10', '4:17-4:19'] },
+	]);
+});
+
 test('#4673', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
@@ -1651,6 +1662,42 @@ function toRanges(locations: ts.server.protocol.SpanGroup[]) {
 }
 
 const openedDocuments: TextDocument[] = [];
+
+test('Variable of a components or directives option in shorthand', async () => {
+	const server = await getLanguageServer();
+	const configure = (providePrefixAndSuffixTextForRename: true | null) =>
+		server.tsserver.message({
+			seq: server.nextSeq(),
+			command: 'configure',
+			arguments: { preferences: { providePrefixAndSuffixTextForRename } },
+		});
+	// as VS Code does
+	await configure(true);
+	try {
+		for (const name of ['components', 'directives']) {
+			const result = await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<script lang="ts">
+const |${name} = { foo: {} };
+export default { ${name} };
+</script>
+
+<template><foo v-foo /></template>
+`,
+			);
+			// the key stays: `{ components: renamed }`
+			assert.deepStrictEqual(
+				result.locs.flatMap(({ locs }: any) => locs).map(({ start, prefixText }: any) => [start.line, prefixText]),
+				[[2, undefined], [3, `${name}: `]],
+			);
+		}
+	}
+	finally {
+		// the other tests have no preference
+		await configure(null);
+	}
+});
 
 test('Setup binding access positions', async () => {
 	// interpolation read

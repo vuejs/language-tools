@@ -1,13 +1,14 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { toString } from 'muggle-string';
+import * as path from 'path-browserify';
 import type { Code } from '../../types';
 import { getElementTagOffsets, getWrittenTagOffsets, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
 import { asType, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRef } from '../utils';
-import { Boundary } from '../utils/boundary';
+import { Boundary, generateNameOf } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { ignoreEachLine } from '../utils/ignore';
 import { generateStringLiteralKey, toStringLiteral } from '../utils/stringLiteral';
@@ -140,17 +141,19 @@ export function* generateComponent(
 			// As Vue resolves it, a tag is the component itself by its `name`, whatever is registered by that name, and by
 			// the name of its file where nothing is.
 			let localComponents = typeAliasRef(names.LocalComponents, options.scriptLang);
+			let localNames = `typeof ${names.localComponentNames}`;
 			let globalComponents = typeAliasRef(names.GlobalComponents, options.scriptLang);
-			if (options.componentName !== undefined && originalNames.has(options.componentName)) {
+			const isOwnName = options.componentName !== undefined && originalNames.has(options.componentName);
+			if (isOwnName) {
 				localComponents = globalComponents = `{}`;
-				registeredNames = `never`;
+				localNames = registeredNames = `never`;
 			}
 			else if (originalNames.has(options.fileComponentName)) {
 				registeredNames = `(${[...originalNames].map(toStringLiteral).join(` | `)})`
-					+ ` & (keyof ${localComponents} | keyof ${globalComponents})`;
+					+ ` & (${localNames} | keyof ${globalComponents})`;
 			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${globalComponents}`;
+				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${localNames}, ${globalComponents}`;
 				yield registeredNames
 					? `, { type: typeof ${names.export} }`
 					: `, void`;
@@ -171,11 +174,39 @@ export function* generateComponent(
 			});
 
 			if (identifierRE.test(camelize(tag))) {
+				// The module of this file where the tag is this component itself: by its default export the tag leads to where
+				// an import of the component leads, and is found with the imports. TypeScript finds the import only in a
+				// variable, as it reads none in the JSDoc of a TS file.
+				let selfModuleVar: string | undefined;
+				if (registeredNames) {
+					selfModuleVar = ctx.getInternalVariable();
+					const selfModule = `typeof import(${JSON.stringify(`./${path.basename(options.fileName)}`)})`;
+					const type = `[${registeredNames}] extends [never] ? ${selfModule} : {}`;
+					yield* generateTypedVar('let', selfModuleVar, options.scriptLang, function*() {
+						yield type;
+					});
+					// the JSDoc is no use of it
+					yield `void ${selfModuleVar}${endOfLine}`;
+				}
+
 				// navigation support
 				yield `/** @ts-ignore @type {`;
 				for (const offset of [startTagOffset, endTagOffset]) {
 					if (offset === undefined) {
 						continue;
+					}
+					if (selfModuleVar !== undefined) {
+						yield ` | typeof ${selfModuleVar}.`;
+						yield* generateNameOf(
+							`default`,
+							'template',
+							offset,
+							offset + tag.length,
+							codeFeatures.navigationWithoutRename,
+						);
+						if (isOwnName) {
+							continue;
+						}
 					}
 					for (const name of new Set([tag, capitalize(tag)])) {
 						yield ` | typeof ${options.setupBindings.has(camelize(name)) ? '' : `${names.components}.`}`;

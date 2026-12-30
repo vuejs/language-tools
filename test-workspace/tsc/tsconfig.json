@@ -665,6 +665,9 @@
 			"path": "./_failed_directives/tsconfig.json"
 		},
 		{
+			"path": "./_failed_exportDefault_semicolon/tsconfig.json"
+		},
+		{
 			"path": "./_failed_fragment_props/tsconfig.json"
 		},
 		{
@@ -678,6 +681,9 @@
 		},
 		{
 			"path": "./_failed_noPropertyAccessFromIndexSignature_nonStrict/tsconfig.json"
+		},
+		{
+			"path": "./_failed_options_satisfies/tsconfig.json"
 		},
 		{
 			"path": "./_failed_templateNarrowing/tsconfig.json"
@@ -696,6 +702,9 @@
 		},
 		{
 			"path": "./components/tsconfig.json"
+		},
+		{
+			"path": "./components-of-any-name/tsconfig.json"
 		},
 		{
 			"path": "./core#9923/tsconfig.json"
@@ -882,6 +891,9 @@
 		},
 		{
 			"path": "./unknownTag/tsconfig.json"
+		},
+		{
+			"path": "./unlistedOptions/tsconfig.json"
 		},
 		{
 			"path": "./unwrapBindingAccess/tsconfig.json"

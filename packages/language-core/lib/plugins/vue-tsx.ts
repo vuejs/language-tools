@@ -180,12 +180,23 @@ function useCodegen(
 		return capitalize(camelize(baseName.slice(0, baseName.lastIndexOf('.'))));
 	};
 
+	// Whether the default export may register components and directives that the syntax of `<script>` does not show: the
+	// script is external (`<script src>`), its default export is neither an object literal nor a call on one, or that
+	// object spreads other options.
+	const getHasUnlistedOptions = computed(() => {
+		if (typeof ir.script?.src === 'object') {
+			return true;
+		}
+		const exportDefault = getScriptRanges()?.exportDefault;
+		return !!exportDefault && (!exportDefault.options || exportDefault.options.hasSpread);
+	});
+
 	// The keys that the syntax of the `directives` option lists, and whether they are all of its keys: not when it
-	// has a spread or a computed key, or is not an object literal.
+	// has a spread or a computed key, or is not an object literal, nor when the syntax does not show the option.
 	const getDirectivesOptionKeys = computed(() => {
 		const option = getScriptRanges()?.exportDefault?.options?.directives;
 		if (!option) {
-			return;
+			return getHasUnlistedOptions() ? { keys: new Set<string>(), complete: false } : undefined;
 		}
 		const keys = new Set<string>();
 		let complete = ts.isObjectLiteralExpression(option.node);
@@ -213,6 +224,7 @@ function useCodegen(
 		return generateTemplate({
 			typescript: ts,
 			vueCompilerOptions: getResolvedOptions(),
+			fileName,
 			template: ir.template,
 			isVapor: getIsVapor(),
 			scriptLang: computeLang(ir),
@@ -342,6 +354,7 @@ function useCodegen(
 				...getGeneratedTemplate()?.codes ?? [],
 			],
 			templateUnlistedDirectives: getGeneratedTemplate()?.unlistedDirectives ?? new Map(),
+			hasUnlistedOptions: getHasUnlistedOptions(),
 			templateAndStyleBindingReferences: [
 				...getGeneratedStyle()?.bindingReferences ?? [],
 				...getGeneratedTemplate()?.bindingReferences ?? [],

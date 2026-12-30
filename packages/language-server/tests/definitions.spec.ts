@@ -223,6 +223,28 @@ export default {
 	assert.deepStrictEqual(await positions(content.replace('v-focus', '|v-focus')), ['4:23']);
 });
 
+test('Component of a components option that is not an object literal', async () => {
+	const positions = async (options: string) =>
+		(await requestDefinition(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script lang="ts">
+import { defineComponent } from 'vue';
+const components = { LocalChild: defineComponent({}) };
+const options = { components };
+export default defineComponent(${options});
+</script>
+
+<template>
+	<|LocalChild />
+</template>
+`,
+		)).map(({ start }: any) => `${start.line}:${start.offset}`);
+	assert.deepStrictEqual(await positions('{ components }'), ['3:22']);
+	assert.deepStrictEqual(await positions('{ ...options }'), ['3:22']);
+	assert.deepStrictEqual(await positions('options'), ['3:22']);
+});
+
 test('Directive of a setup binding', async () => {
 	const content = `<script setup lang="ts">
 const vMyDir = { mounted() {} };
@@ -238,6 +260,95 @@ const vMyDir = { mounted() {} };
 		['2:7'],
 	);
 });
+
+test('Import of the file itself', async () => {
+	const setup = `<script setup lang="ts">\nIMPORT\nvoid Me;\n</script>\n<template><div /></template>`;
+	const options =
+		`<script lang="ts">\nIMPORT\nexport default { components: { Me } }\n</script>\n<template><div /></template>`;
+	const [byName, byPath] = [`import M|e from './fixture.vue';`, `import Me from './fix|ture.vue';`];
+	const [top, statement] = ['fixture.vue:1:1-1:1', 'fixture.vue:3:1-3:38'];
+	for (
+		const [component, target] of [
+			[setup.replace('IMPORT', byName), top],
+			[setup.replace('IMPORT', byPath), top],
+			[setup.replace(' lang="ts"', '').replace('IMPORT', byName), top],
+			[setup.replace(' lang="ts"', ' lang="ts" generic="T"').replace('IMPORT', byName), top],
+			[`<script lang="ts">\nexport const a = 1;\n</script>\n${setup.replace('IMPORT', byName)}`, top],
+			[`<script lang="ts">\n${byName}\nexport const a = Me;\n</script>`, top],
+			[options.replace('IMPORT', byName), statement],
+			[options.replace('IMPORT', byName).replace('} }', '} };'), 'fixture.vue:3:1-3:39'],
+			[options.replace('IMPORT', byName).replace('} }', '} } as const'), 'fixture.vue:3:1-3:47'],
+			[options.replace('IMPORT', byPath), top],
+		] as const
+	) {
+		assert.deepStrictEqual(await requestDefinitionPlaces(component), [target], component);
+	}
+});
+
+test('A default export without a semicolon', async () => {
+	await prepareDocument(
+		'tsconfigProject/foo.vue',
+		'vue',
+		`<script lang="ts">\nexport default { name: 'Foo' }\n</script>\n<template><div /></template>`,
+	);
+	assert.deepStrictEqual(
+		await requestDefinitionPlaces(`<script setup lang="ts">\nimport F|oo from './foo.vue';\n</script>`),
+		['foo.vue:2:1-2:31'],
+	);
+});
+
+test('A tag of the component itself leads to where its import leads', async () => {
+	const setup = `<script setup lang="ts">\nconst a = 1;\n</script>\n`;
+	const options = `<script lang="ts">\nexport default { props: { a: String } }\n</script>\n`;
+	const [top, statement] = ['fixture.vue:1:1-1:1', 'fixture.vue:2:1-2:40'];
+	for (
+		const [component, target] of [
+			[`${setup}<template><div><|Fixture></Fixture></div></template>`, top],
+			[`${setup}<template><div><Fix|ture></Fixture></div></template>`, top],
+			[`${setup}<template><div><Fixture></Fixtur|e></div></template>`, top],
+			// the root, which receives the attributes of the component
+			[`${setup}<template><fix|ture /></template>`, top],
+			[`${setup.replace(' lang="ts"', '')}<template><div><Fix|ture /></div></template>`, top],
+			[`<template><div><Fix|ture /></div></template>`, top],
+			[`${options}<template><div><Fix|ture /></div></template>`, statement],
+			[`${options.replace(' lang="ts"', '')}<template><div><Fix|ture /></div></template>`, statement],
+			// by its `name`, which is longer than the name of the export
+			[
+				`${
+					setup.replace('const a = 1', `defineOptions({ name: 'MyComponent' })`)
+				}<template><div><my-compon|ent /></div></template>`,
+				top,
+			],
+			[
+				`${
+					options.replace('props: { a: String }', `name: 'MyComponent'`)
+				}<template><div><MyCompone|nt /></div></template>`,
+				'fixture.vue:2:1-2:39',
+			],
+		] as const
+	) {
+		assert.deepStrictEqual(await requestDefinitionPlaces(component), [target], component);
+	}
+});
+
+test('A tag of a global component by the name of the file leads to the global component', async () => {
+	await prepareDocument(
+		'tsconfigProject/components.ts',
+		'typescript',
+		`import Foo from './empty.vue';\ndeclare module 'vue' {\n\tinterface GlobalComponents { Fixture: typeof Foo }\n}`,
+	);
+	assert.deepStrictEqual(
+		await requestDefinitionPlaces(`<template><div><Fix|ture /></div></template>`),
+		['components.ts:3:31-3:38'],
+	);
+});
+
+/** The places that `fixture.vue` leads to. */
+async function requestDefinitionPlaces(content: string): Promise<string[]> {
+	return (await requestDefinition('tsconfigProject/fixture.vue', 'vue', content)).map(({ file, start, end }: any) =>
+		`${file.split('/').pop()}:${start.line}:${start.offset}-${end.line}:${end.offset}`
+	);
+}
 
 async function requestDefinition(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
