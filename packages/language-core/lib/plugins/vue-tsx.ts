@@ -188,7 +188,7 @@ function useCodegen(
 			return true;
 		}
 		const exportDefault = getScriptRanges()?.exportDefault;
-		return !!exportDefault && (!exportDefault.options || exportDefault.options.hasSpread);
+		return !!exportDefault && (!exportDefault.options || exportDefault.options.spreads.length > 0);
 	});
 
 	// The keys that the syntax of the `directives` option lists, and whether they are all of its keys: not when it

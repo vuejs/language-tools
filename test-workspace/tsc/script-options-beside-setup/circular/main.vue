@@ -1,0 +1,80 @@
+<script setup lang="ts">
+import { exactType } from '../../shared';
+import Argument from './argument.vue';
+import Component from './component.vue';
+import Extends from './extends.vue';
+import GenericArgument from './generic-argument.vue';
+import GenericSpread from './generic-spread.vue';
+import Js from './js.vue';
+import OptionsFile from './options-file.vue';
+import Slots from './slots.vue';
+import Spread from './spread.vue';
+</script>
+
+<template>
+	<!-- the options of each have `components` that lead back to the component -->
+	<Spread required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Spread />
+	<!-- @vue-expect-error a number is no string -->
+	<Spread :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<Spread required="a" unknown="a" />
+	<Argument required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Argument />
+	<!-- @vue-expect-error a number is no string -->
+	<Argument :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<Argument required="a" unknown="a" />
+	<Component required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Component />
+	<!-- @vue-expect-error a number is no string -->
+	<Component :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<Component required="a" unknown="a" />
+	<Extends required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Extends />
+	<!-- @vue-expect-error a number is no string -->
+	<Extends :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<Extends required="a" unknown="a" />
+	<OptionsFile required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<OptionsFile />
+	<!-- @vue-expect-error a number is no string -->
+	<OptionsFile :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<OptionsFile required="a" unknown="a" />
+	<Slots required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Slots />
+	<!-- @vue-expect-error a number is no string -->
+	<Slots :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<Slots required="a" unknown="a" />
+	<GenericSpread required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<GenericSpread />
+	<!-- @vue-expect-error a number is no string -->
+	<GenericSpread :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<GenericSpread required="a" unknown="a" />
+	<GenericArgument required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<GenericArgument />
+	<!-- @vue-expect-error a number is no string -->
+	<GenericArgument :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<GenericArgument required="a" unknown="a" />
+	<Js required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Js />
+	<!-- @vue-expect-error a number is no string -->
+	<Js :required="1" />
+	<!-- @vue-expect-error neither a prop nor an event -->
+	<Js required="a" unknown="a" />
+	<Slots v-slot="{ count }" required="a">{{ exactType(count, {} as number) }}</Slots>
+</template>

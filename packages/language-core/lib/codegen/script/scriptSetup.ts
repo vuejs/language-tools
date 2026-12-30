@@ -23,10 +23,12 @@ import { toStringLiteral } from '../utils/stringLiteral';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
 import {
 	generateComponent,
+	generateScriptMembers,
 	getGeneric,
 	getPublicPropTypes,
 	getScriptComponentType,
 	getVuePropsType,
+	hasScriptMembers,
 	hasSlotsType,
 	isVaporComponent,
 } from './component';
@@ -58,7 +60,10 @@ export function* generateGeneric(
 	generic: NonNullable<IRScriptSetup['generic']>,
 	body: Iterable<Code>,
 ): Generator<Code> {
-	yield `(`;
+	// a function declaration, whose type refers to its signature: TypeScript checks the types of an arrow function
+	// before it gives it a type, and those of the props may lead back to the component
+	yield `(() => {${newLine}`;
+	yield `function ${names.genericComponent}`;
 	if (typeof generic === 'object') {
 		const boundary = yield* Boundary.start(
 			'main',
@@ -175,9 +180,13 @@ export function* generateGeneric(
 	yield `})(),${newLine}`; // __VLS_setup = (async () => {
 	// mapped, not the bare alias: TypeScript infers no type parameter through a local alias without type arguments,
 	// so `ReturnType` of the component would fall back to the parameter defaults, fail to match and give `any` (#6461)
-	yield `) => ({} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${
+	yield `) {${newLine}`;
+	yield `return {} as import('${vueCompilerOptions.lib}').VNode & { __ctx?: ${
 		ctx.localTypes.PrettifyLocal(`NonNullable<Awaited<typeof ${names.setup}>>`)
-	} }))${endOfLine}`;
+	} }${endOfLine}`;
+	yield `}${newLine}`;
+	yield `return ${names.genericComponent}${endOfLine}`;
+	yield `})()${endOfLine}`;
 }
 
 export function* generateSetupFunction(
@@ -440,8 +449,22 @@ export function* generateSetupFunction(
 	yield* body;
 
 	if (output) {
+		if (hasScriptMembers(options)) {
+			yield `const ${names.base} = `;
+			yield* generateComponent(options, ctx, scriptSetup, scriptSetupRanges);
+			yield endOfLine;
+			// an alias: TypeScript checks a type literal in the assertion before the assertion has a type
+			yield* generateTypeAlias(names.SetupComponent, options.scriptLang, function*() {
+				yield `typeof ${names.base} & {${newLine}`;
+				yield* generateScriptMembers(options, scriptSetup, scriptSetupRanges);
+				yield `}`;
+			});
+			yield* output;
+			yield asType(typeAliasRef(names.SetupComponent, options.scriptLang), options.scriptLang);
+			yield endOfLine;
+		}
 		// a Vapor component takes its slots type as an option
-		if (hasSlotsType(options) && !isVaporComponent(options)) {
+		else if (hasSlotsType(options) && !isVaporComponent(options)) {
 			yield `const ${names.base} = `;
 			yield* generateComponent(options, ctx, scriptSetup, scriptSetupRanges);
 			yield endOfLine;
@@ -616,7 +639,7 @@ function* generatePropDefaults(
 		ctx.propDefaults = { props, defaults };
 	}
 	const scriptComponent = getScriptComponentType(options, 'props');
-	if (scriptComponent) {
+	if (scriptComponent && !hasScriptMembers(options)) {
 		ctx.propDefaults = {
 			props: [typeAliasRef(names.ScriptProps, options.scriptLang)],
 			defaults: [`${names.OptionsDefaults}<${scriptComponent}>`],
@@ -634,8 +657,13 @@ function* generateScriptOptions(options: ScriptCodegenOptions, scriptSetup: IRSc
 		});
 	}
 	const withEmits = getScriptComponentType(options, 'emits');
-	// read by the result of setup of a generic component, and to take the listeners off the inherited attributes
-	if (withEmits && (getGeneric(options, scriptSetup) || options.templateAndStyleTypes.has(names.InheritedAttrs))) {
+	// read by the result of setup of a generic component, by the members of one whose options are not all seen, and to
+	// take the listeners off the inherited attributes
+	if (
+		withEmits
+		&& (getGeneric(options, scriptSetup) || hasScriptMembers(options)
+			|| options.templateAndStyleTypes.has(names.InheritedAttrs))
+	) {
 		yield* generateTypeAlias(names.ScriptEmit, scriptLang, function*() {
 			yield `${names.OptionsEmit}<${withEmits}>`;
 		});
