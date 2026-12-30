@@ -12,6 +12,9 @@ type ScriptBlock = IRScript | IRScriptSetup;
  * A further copy of the code of `node`, a node of the AST of `block`. It has no errors: those of the user's code are on the
  * code itself. A diagnostic directive leaves out those of the checker, but none of the parser, which reports a syntax
  * error wherever the code is. So a copy of code with a syntax error has only the parts without one (`getCopyParts`).
+ *
+ * A shorthand property, of which `node` is the name, is one of an object again: a rename of the variable keeps the key
+ * then, and TypeScript refuses a rename where the copies of a name get different edits.
  */
 export function* generateCopy(
 	ts: TypeScript,
@@ -21,9 +24,16 @@ export function* generateCopy(
 	unknown: string,
 	omit?: ts.Node,
 ): Generator<BlockPiece> {
+	const shorthand = ts.isIdentifier(node) && ts.isShorthandPropertyAssignment(node.parent) ? node.text : undefined;
 	const ignore = yield* Boundary.start(block, 0, 0, synthesizedIgnore);
+	if (shorthand !== undefined) {
+		yield `({ `;
+	}
 	for (const part of getCopyParts(ts, block.ast, node, unknown, omit)) {
 		yield typeof part === 'string' ? part : { source: block, start: part.start, end: part.end, data };
+	}
+	if (shorthand !== undefined) {
+		yield ` }).${shorthand}`;
 	}
 	yield ignore.end();
 	if (!hasSyntaxError(ts, node)) {

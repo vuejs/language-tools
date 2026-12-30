@@ -996,6 +996,22 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
+test('the variable of the `components` and of the `directives` option in shorthand', async () => {
+	const file = 'tsconfigProject/fixture.vue';
+	for (const name of ['components', 'directives']) {
+		const content =
+			`<script lang="ts">\nconst ^${name} = { foo: {} };\nexport default { ^${name} };\n</script>\n\n<template><foo v-foo /></template>`;
+		for (const place of content.matchAll(/\^/g)) {
+			const marked = `${content.slice(0, place.index)}|${content.slice(place.index + 1)}`.replaceAll('^', '');
+			assert.deepStrictEqual(await requestRenameToTsServer(file, 'vue', marked), [
+				`${file}:1:6-1:16 -> NEW`,
+				// the option keeps its name
+				`${file}:2:17-2:27 -> ${name}: NEW`,
+			]);
+		}
+	}
+});
+
 async function requestRenameToVueServer(fileName: string, languageId: string, _content: string, newName: string) {
 	const offset = _content.indexOf('|');
 	assert.ok(offset >= 0);
