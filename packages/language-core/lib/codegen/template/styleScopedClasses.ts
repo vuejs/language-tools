@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript';
 import type { Code, IRBlock } from '../../types';
-import { getNodeText, normalizeAttributeValue } from '../../utils/shared';
+import { getNodeText, getStartEnd, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { endOfLine, forEachNode, getTypeScriptAST, typeAliasRef } from '../utils';
@@ -60,9 +60,16 @@ export function* generateStyleScopedClassReferences(
 			}
 
 			for (const literal of literals) {
-				const start = literal.end - literal.text.length - 1 + startOffset;
-				for (const [className, offset] of forEachClassName(literal.text)) {
-					yield* generateStyleScopedClassReference(ctx, template, scriptLang, className, start + offset);
+				// as it is written: in `literal.text`, an escape and the line end `\r\n` of a template literal are one character
+				const start = getStartEnd(ts, literal, ast).start + 1;
+				for (const [className, offset] of forEachClassName(content.slice(start, literal.end - 1))) {
+					yield* generateStyleScopedClassReference(
+						ctx,
+						template,
+						scriptLang,
+						className,
+						start + offset + startOffset,
+					);
 				}
 			}
 
@@ -121,7 +128,7 @@ export function* generateStyleScopedClassReferences(
 
 function* forEachClassName(content: string) {
 	let offset = 0;
-	for (const className of content.split(' ')) {
+	for (const className of content.split(/[\t\n\f\r ]/)) {
 		yield [className, offset] as const;
 		offset += className.length + 1;
 	}
