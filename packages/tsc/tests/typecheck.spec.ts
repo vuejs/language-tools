@@ -169,6 +169,7 @@ const expected = [
 	+ "    Object literal may only specify known properties, and 'default' does not exist in type 'DefineModelRuntimeOptions<number, number, number>'.",
 	"test-workspace/tsc/_failed_noPropertyAccessFromIndexSignature/unknownSlot.vue(6,14): error TS2339: Property 'footer' does not exist on type 'Readonly<__VLS_Slots> & __VLS_Slots'.",
 	"test-workspace/tsc/_failed_noPropertyAccessFromIndexSignature_nonStrict/unknownSlot.vue(6,14): error TS2339: Property 'footer' does not exist on type 'Readonly<__VLS_Slots> & __VLS_Slots'.",
+	"test-workspace/tsc/_failed_options_satisfies/call-instance.vue(4,16): error TS1360: Type 'DefineComponent<ExtractPropTypes<{ foo: { type: StringConstructor; required: true; }; }>, {}, {}, {}, {}, ComponentOptionsMixin, ... 13 more ..., any>' does not satisfy the expected type '{ foo: string; }'.",
 	"test-workspace/tsc/_failed_templateNarrowing/callback.vue(10,34): error TS2322: Type 'Promise<number>' is not assignable to type 'string'.",
 	"test-workspace/tsc/_failed_templateNarrowing/callback.vue(9,22): error TS2322: Type 'number' is not assignable to type 'string'.",
 	"test-workspace/tsc/_failed_templateNarrowing/main.vue(7,5): error TS18048: 'maybe.value' is possibly 'undefined'.",

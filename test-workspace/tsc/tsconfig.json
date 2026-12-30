@@ -683,6 +683,9 @@
 			"path": "./_failed_noPropertyAccessFromIndexSignature_nonStrict/tsconfig.json"
 		},
 		{
+			"path": "./_failed_options_satisfies/tsconfig.json"
+		},
+		{
 			"path": "./_failed_templateNarrowing/tsconfig.json"
 		},
 		{

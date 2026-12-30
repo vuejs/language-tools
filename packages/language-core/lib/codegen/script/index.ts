@@ -267,17 +267,28 @@ function* generateScriptWithExportDefault(
 	let start = 0;
 	// in parentheses for `<T>{ … }`: an assertion before `{} as U` would be on the `{}`
 	let exported = isTsLang(scriptLang) ? `(${exportExpression})` : exportExpression;
-	if (isObjectLiteral && componentOptions?.isChecked) {
-		// The operators are on the options of the user, which the component is not: it does not satisfy `ComponentOptions`,
-		// and has no `as const`. They have an object literal that satisfies any type, in a statement of their own where
-		// they give the export no type.
-		exported = `({ ...${asType(`any`, scriptLang)} })`;
+	if (componentOptions?.isChecked) {
+		// The operators are on the expression of the user, which the component is not:
+		// - The options do not satisfy the type of a component, and the component has no `as const`. In their place is an
+		//   object literal that satisfies any type.
+		// - TypeScript infers `defineComponent({ … })` with the type of `satisfies` as the context, so that it accepts what
+		//   the component as it is does not satisfy. In its place is a copy, and the component has no context: its props
+		//   would be those of that type.
+		exported = isObjectLiteral
+			? `({ ...${asType(`any`, scriptLang)} })`
+			: `(${script.content.slice(expression.start, expression.end)})`;
 		if (!componentOptions.isAsserted) {
+			// in a statement of their own, where they give the export no type
 			start = exportDefault.expression.start;
 			yield* generateSfcBlockSection(script, 0, start, codeFeatures.all);
 			yield exportExpression;
 			yield* generateDefaultExportEnd(script, exportDefault);
 		}
+	}
+	else if (componentOptions?.isAsserted && !isObjectLiteral) {
+		// The same context makes `defineComponent({ … }) as DefineComponent<Props>` no mistake (TS2352). An assertion is no
+		// check, so that it is on any object rather than on a copy, which doubles the time to check the component.
+		exported = `(${asType(`object`, scriptLang)})`;
 	}
 	yield* generateSfcBlockSection(script, start, expression.start, codeFeatures.all);
 	yield exported;
