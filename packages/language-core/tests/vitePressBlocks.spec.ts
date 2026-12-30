@@ -66,3 +66,14 @@ test('the template of a VitePress page: autolinks, and text with a colon', () =>
 	const { ir } = plugin.createVirtualCode!('/page.md', 'markdown', snapshot, {} as never) as any;
 	assert.deepStrictEqual(ir.template.content.split(/ +/), ['<p>', '</p>', '<b>{{h}}:{{m}}</b>']);
 });
+
+test('the template of a VitePress page: a comment is not an autolink', () => {
+	const page = '<!--@vue-ignore--><b :a="1" />';
+	const { ir } = plugin.createVirtualCode!(
+		'/page.md',
+		'markdown',
+		ts.ScriptSnapshot.fromString(page),
+		{} as never,
+	) as any;
+	assert.strictEqual(ir.template.content, page);
+});
