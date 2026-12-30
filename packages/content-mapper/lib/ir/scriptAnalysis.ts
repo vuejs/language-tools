@@ -196,9 +196,6 @@ export function createScriptAnalysis(
 
 	const getIsVapor = computed(() => getResolvedOptions().vapor || ir.vapor);
 
-	/** The names that `<script setup>` alone declares, without the ones of `<script>`. */
-	const getScriptSetupBindingNames = computedSet(() => new Set(getScriptSetupRanges()?.bindings.keys()));
-
 	const getInheritAttrs = computed(() => {
 		const value = getScriptSetupRanges()?.defineOptions?.inheritAttrs
 			?? getScriptRanges()?.exportDefault?.options?.inheritAttrs;
@@ -408,7 +405,6 @@ export function createScriptAnalysis(
 		getSetupConsts,
 		getSetupRefs,
 		getIsVapor,
-		getScriptSetupBindingNames,
 		getInheritAttrs,
 		getComponentName,
 		getUnlistedOptions,
