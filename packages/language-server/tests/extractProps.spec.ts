@@ -99,6 +99,33 @@ const form = ref({ name: '' });
 	]);
 });
 
+test('a variable is written in parentheses, with `!` and with `as` too', async () => {
+	const props = await collectExtractProps(
+		`<script setup lang="ts">
+import { ref } from 'vue';
+const a = ref<string>();
+const b = ref<unknown>();
+const c = ref('');
+const d = ref<number>();
+const e = ref<unknown>();
+const f = ref({ g: '' });
+</script>
+<template>
+<div><p @click="d!++; (e as string) = ''"><input v-model="a!"><input v-model="b as string"><input v-model=" (c) "><input v-model="f.g"></p></div>
+</template>
+`,
+		/<p[\s\S]*<\/p>/,
+	);
+	assert.deepStrictEqual(props.map(({ name, model }) => [name, model]), [
+		['a', true],
+		['b', true],
+		['c', true],
+		['d', true],
+		['e', true],
+		['f', false],
+	]);
+});
+
 test('v-model writes a variable that is written with escapes', async () => {
 	const props = await collectExtractProps(
 		String.raw`<script setup lang="ts">
@@ -127,7 +154,7 @@ async function collectExtractProps(content: string, selection: RegExp) {
 			command: '_vue:collectExtractProps',
 			arguments: [uri.fsPath, [start, start + match[0].length]],
 		});
-		return (res.body as { name: string }[]).sort((a, b) => a.name.localeCompare(b.name));
+		return (res.body as { name: string; type: string; model: boolean }[]).sort((a, b) => a.name.localeCompare(b.name));
 	}
 	finally {
 		await server.close(document.uri);

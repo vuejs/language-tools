@@ -2,6 +2,7 @@ import type { ServiceScriptReader } from '@volar/typescript';
 import { getMappingOffset } from '@volar/typescript/lib/node/transform';
 import type { NodeTypes } from '@vue/compiler-dom';
 import { forEachElementNode, getMapper, isSemanticTokensEnabled, names, type VueVirtualCode } from '@vue/language-core';
+import { getUnwrappedExpression } from '@vue/language-core/lib/parsers/utils';
 import type * as ts from 'typescript';
 import { getTemplateBindingRead } from './utils';
 
@@ -43,8 +44,8 @@ export function collectExtractProps(
 		return false;
 	};
 
-	// `v-model` writes its expression back: the expressions of those in the selection, by their place in the file
-	const vModelExpressions = new Set<string>();
+	// `v-model` writes its variable, which `!`, `as` or parentheses may be around: the places of those in the file
+	const vModelVariables = new Set<number>();
 	if (ir.template!.ast) {
 		for (const element of forEachElementNode(ir.template!.ast)) {
 			for (const prop of element.props) {
@@ -53,11 +54,14 @@ export function collectExtractProps(
 					&& prop.name === 'model'
 					&& prop.exp?.type === 4 satisfies NodeTypes.SIMPLE_EXPRESSION
 				) {
-					const { source } = prop.exp.loc;
-					const start = ir.template!.startTagEnd + prop.exp.loc.start.offset + source.length
-						- source.trimStart().length;
-					if (start >= selectionStart && start <= selectionEnd) {
-						vModelExpressions.add(`${start}:${source.trim().length}`);
+					const ast = ts.createSourceFile('', `(${prop.exp.loc.source})`, ts.ScriptTarget.Latest);
+					const statement = ast.statements[0];
+					const variable = statement && ts.isExpressionStatement(statement)
+						&& getUnwrappedExpression(ts, statement.expression);
+					if (variable && ts.isIdentifier(variable)) {
+						vModelVariables.add(
+							ir.template!.startTagEnd + prop.exp.loc.start.offset + variable.getStart(ast) - 1,
+						);
 					}
 				}
 			}
@@ -81,7 +85,7 @@ export function collectExtractProps(
 						},
 					);
 				}
-				if (isWrite(read) || isVModelExpression(node)) {
+				if (isWrite(read) || isVModelVariable(node)) {
 					info.model = true;
 				}
 			}
@@ -122,15 +126,18 @@ export function collectExtractProps(
 		return getTemplateBindingRead(ts, id) ?? id;
 	}
 
-	/** Whether the identifier is the whole expression of a `v-model` in the selection. */
-	function isVModelExpression(id: ts.Identifier) {
+	function isVModelVariable(id: ts.Identifier) {
 		for (const [start] of map.toSourceLocation(id.getStart(sourceFile) - leadingOffset, isSemanticTokensEnabled)) {
-			return vModelExpressions.has(`${start}:${id.getWidth(sourceFile)}`);
+			return vModelVariables.has(start);
 		}
 		return false;
 	}
 
-	function isWrite(read: ts.Expression) {
+	/** Whether the code assigns, increments or decrements `read`, also with `!`, `as` or parentheses around it. */
+	function isWrite(read: ts.Node) {
+		while (getUnwrappedExpression(ts, read.parent) !== read.parent) {
+			read = read.parent;
+		}
 		const { parent } = read;
 		if (ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) {
 			return parent.operator === ts.SyntaxKind.PlusPlusToken || parent.operator === ts.SyntaxKind.MinusMinusToken;
