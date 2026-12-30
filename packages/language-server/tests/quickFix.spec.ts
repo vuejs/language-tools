@@ -92,6 +92,23 @@ test('"Add import" quick fix for an unresolved kebab-case component tag', async 
 	);
 });
 
+test('"Add import" quick fix directly below the imports', async () => {
+	for (
+		const [start, end] of [
+			[`<script lang="ts">\nimport { ref } from 'vue';\n`, `export default {};\n</script>`],
+			[`<script setup lang="ts">\nimport { ref } from 'vue';\n`, `defineProps<{ a?: string }>();\n</script>`],
+		] as const
+	) {
+		assert.deepStrictEqual(
+			await applyImportFixes('tsconfigProject/fixture.vue', `${start}${end}\n\n<template>{{ |testFn }}</template>`),
+			{
+				'Add import from "./functions"':
+					`${start}import { testFn } from './functions';\n${end}\n\n<template>{{ testFn }}</template>`,
+			},
+		);
+	}
+});
+
 test('no "Add import" quick fix for an imported or global component tag', async () => {
 	assert.deepStrictEqual(
 		await applyImportFixes(

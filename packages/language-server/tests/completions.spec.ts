@@ -373,6 +373,54 @@ for (
 	});
 }
 
+// `^` is where the import is written, `|` where its name is typed in the script
+const vueImport = `import { ref } from 'vue';`;
+for (
+	const [name, script] of [
+		['with `export default` below', `<script lang="ts">\n${vueImport}\n^export default {};\n|\n</script>`],
+		[
+			'with a comment and `export default` below',
+			`<script lang="ts">\n${vueImport}\n^/** A component */\nexport default {};\n|\n</script>`,
+		],
+		['with a macro below', `<script setup lang="ts">\n${vueImport}\n^defineProps<{ a?: string }>();\n|\n</script>`],
+		[
+			'with a macro below in JavaScript',
+			`<script setup>\n${vueImport}\n^const props = defineProps(['a']);\n|\n</script>`,
+		],
+		[
+			'with a comment and a macro below',
+			`<script setup lang="ts">\n${vueImport}\n^// @ts-check\nconst emit = defineEmits<{ a: [] }>();\n|\n</script>`,
+		],
+	] as const
+) {
+	test(`Auto import among the imports ${name}`, async () => {
+		const getExpected = (content: string, line: string) =>
+			content.replace('|', '').replace(/\^([ \t]*)/, (_, indent) => `${indent}${line}\n${indent}`);
+		for (const newLine of ['\n', '\r\n']) {
+			const component = `${script.replace('|', '')}\n\n<template><| /></template>\n`;
+			assert.strictEqual(
+				await applyCompletionItem(
+					'tsconfigProject/fixture.vue',
+					component.replace('^', '').replaceAll('\n', newLine),
+					'Comp',
+				),
+				getExpected(component.replace('|', 'Comp'), `import { Comp } from './comp';`),
+			);
+
+			const value = `${script.replace('|', 'testF|')}\n\n<template><div /></template>\n`;
+			const content = value.replace('^', '').replaceAll('\n', newLine);
+			const item = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+				.find(item => item.label === 'testFn');
+			assert.ok(item?.additionalTextEdits);
+			const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('|', ''));
+			assert.strictEqual(
+				applyEdits(document, item.additionalTextEdits).replace(/\r\n/g, '\n'),
+				getExpected(value, `import { testFn } from './functions';`),
+			);
+		}
+	});
+}
+
 test('The TypeScript language server completes nothing after a self-closing script block', async () => {
 	assert.deepStrictEqual(
 		await requestCompletionListToTsServer(

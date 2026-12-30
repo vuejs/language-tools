@@ -108,6 +108,7 @@ export function createScriptSetupCopies(
 				yield* blockRewrite.render(0, importSectionEnd, false);
 			}
 			for (const slice of importsAfterSection) {
+				yield newLine;
 				yield* blockRewrite.renderSlice(slice);
 				yield newLine;
 			}

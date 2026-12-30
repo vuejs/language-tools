@@ -405,6 +405,10 @@ function* generateWorker(
 			yield { source: scriptSetup, start: importsEnd, end: importsEnd, data: { features: 0 }, text: `0` };
 			yield endOfLine;
 		}
+		else {
+			// the end of the imports is a place of `<script setup>`, and the start of `<script>` another one
+			yield newLine;
+		}
 
 		const { exportDefault } = scriptRanges;
 		if (exportDefault) {

@@ -43,9 +43,10 @@ export interface BlockRewrite extends BlockWriter {
 	writer(rank: number): BlockWriter;
 	/**
 	 * The code of the text at `start`..`end`, with the edits in it, but for the text of the slices cut from it. `terminate`
-	 * adds the terminator of a truncated copy of the block (#3632). With `lineEnd`, the code that follows starts on a
-	 * new line where the text ends its line of the block without a line break (#6346); a caller that ends the
-	 * statement of the text itself passes `false`.
+	 * adds the terminator of a truncated copy of the block (#3632). With `lineEnd`, the code that follows is generated: it
+	 * starts on a new line where the text ends its line of the block without a line break (#6346), and TypeScript can
+	 * write below the statements of the text (`addLineEnds`). A caller that ends the statement of the text itself passes
+	 * `false`.
 	 */
 	render(start: number, end: number, terminate?: boolean, lineEnd?: boolean): TsCode[];
 	/** The code of `slice`, which the rewrite cut, placed in the generated code by itself. */
@@ -80,6 +81,15 @@ export function* generateBlockAnchor(ir: IR, block: ScriptBlock): Generator<TsCo
 	}
 }
 
+/**
+ * An empty copy of `block` at `offset`, which makes the end of the code before it that place of the block, where TypeScript
+ * completes and writes: it takes the end of a piece for a place of the block only where another piece starts. No code of
+ * the user may start right behind it, as TypeScript reads the first piece at a place for all that starts there.
+ */
+function createPlace(block: ScriptBlock, offset: number): BlockPiece {
+	return { source: block, start: offset, end: offset, data: { features: completionFeatures } };
+}
+
 /** A rewrite of the content of `block`. */
 export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 	const rewrite = createSourceRewrite<IRBlock, BlockData>(block);
@@ -95,14 +105,14 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 	return {
 		...createWriter(rewrite),
 		writer: rank => createWriter(rewrite.writer(rank)),
-		render: (start, end, terminate = true, lineEnd = true) => [
-			...collect(
+		render(start, end, terminate = true, lineEnd = true) {
+			const codes = collect(
 				block,
 				terminate,
 				sink => rewrite.render(start, end, sink, { data: { features: scriptBlockFeatures } }),
-			),
-			...lineEnd ? generateLineEnd(block, start, end) : [],
-		],
+			);
+			return lineEnd ? [...addLineEnds(block, codes), ...generateLineEnd(block, start, end)] : codes;
+		},
 		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),
 		unrendered: () => rewrite.unrendered(),
 	};
@@ -113,17 +123,16 @@ function collect(
 	terminate: boolean,
 	render: (sink: (piece: Piece<RewriteOrigin<IRBlock, BlockData>>) => void) => void,
 ) {
-	const out: TsCode[] = [];
+	const out: BlockPiece[] = [];
 	render(piece => {
 		out.push(piece);
 		if (typeof piece === 'string' || piece.text !== undefined || piece.source !== block) {
 			return;
 		}
-		// TypeScript takes the end of a piece for a place of the block only where another piece starts, and offers no auto
-		// import outside: the end of the block has an empty one.
+		// TypeScript offers no auto import outside of the places of the block
 		const { length } = block.content;
 		if (piece.end === length && piece.start < length) {
-			out.push({ source: block, start: length, end: length, data: { features: completionFeatures } });
+			out.push(createPlace(block, length));
 		}
 		if (terminate) {
 			out.push(...generateTerminator(block, piece.end));
@@ -133,6 +142,25 @@ function collect(
 }
 
 const lineBreakRE = /[\r\n]/;
+
+/**
+ * `pieces`, with the end of each copy of `block` that ends with a line break and has generated code behind it as a place of
+ * the block. TypeScript writes a statement, such as an import, at the start of the line below another one, and drops the
+ * edit where that is no place of the block.
+ */
+function* addLineEnds(block: ScriptBlock, pieces: readonly BlockPiece[]): Generator<BlockPiece> {
+	for (const [index, piece] of pieces.entries()) {
+		yield piece;
+		const next = pieces[index + 1];
+		if (
+			(next === undefined || typeof next === 'string')
+			&& typeof piece !== 'string' && piece.text === undefined && piece.source === block && piece.start < piece.end
+			&& lineBreakRE.test(block.content[piece.end - 1]!)
+		) {
+			yield createPlace(block, piece.end);
+		}
+	}
+}
 
 /**
  * The line break after the copy of `start`..`end` of `block`, if the text there is the last of its line and has no
