@@ -146,3 +146,26 @@ defineFormatTest({
 </template>
 `.trim(),
 });
+
+defineFormatTest({
+	title: 'a comment alone in an interpolation is indented with its element',
+	languageId: 'vue',
+	input: `
+<template>
+	<div>
+{{
+// a
+}}
+	</div>
+</template>
+`.trim(),
+	output: `
+<template>
+	<div>
+		{{
+		// a
+		}}
+	</div>
+</template>
+`.trim(),
+});

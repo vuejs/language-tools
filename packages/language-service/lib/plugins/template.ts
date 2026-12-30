@@ -206,16 +206,10 @@ export function create(
 								.filter(tag => !componentNames.has(tag) && !componentNames.has(capitalize(tag))),
 						];
 					}
-					// An interpolation is one word of the text: the blanks in it are those of its strings and are kept, no line is
-					// broken in it, and no `<` in it starts a tag. Its lines are for the formatter of its code.
-					const templating = options.templating === true
-						? true
-						: ['handlebars' as const, ...options.templating || []];
 					return format(
 						document,
 						{
 							...options,
-							templating,
 							// an editor that asks for neither form of the end keeps the one of the text
 							endWithNewline: options.endWithNewline ?? document.getText().endsWith('\n'),
 						},
