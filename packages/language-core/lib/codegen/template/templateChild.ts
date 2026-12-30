@@ -38,7 +38,7 @@ export function* generateTemplateChild(
 		else {
 			const slotDir = node.props.find(CompilerDOM.isVSlot);
 			if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && ctx.components.length && slotDir) {
-				yield* generateVSlot(options, ctx, node, slotDir, ctx.components.at(-1)!());
+				yield* generateVSlot(options, ctx, node, slotDir, ctx.components.at(-1)!);
 			}
 			else if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && treatTemplateAsFragment) {
 				yield* generateFragment(options, ctx, node);

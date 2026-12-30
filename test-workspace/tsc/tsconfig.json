@@ -860,6 +860,12 @@
 			"path": "./slots/tsconfig.json"
 		},
 		{
+			"path": "./slots-passed-to-registered/tsconfig.json"
+		},
+		{
+			"path": "./slots-passed-to-self/tsconfig.json"
+		},
+		{
 			"path": "./template-function-scope/tsconfig.json"
 		},
 		{

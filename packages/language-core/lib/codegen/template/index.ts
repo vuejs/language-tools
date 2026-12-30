@@ -4,7 +4,7 @@ import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { endOfLine, generateTypeAlias, generateTypedVar, newLine, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
-import { createTemplateCodegenContext, type TemplateCodegenContext } from './context';
+import { createTemplateCodegenContext, type SelfSlot, type TemplateCodegenContext } from './context';
 import { generateObjectProperty } from './objectProperty';
 import { generateTemplateChild } from './templateChild';
 
@@ -15,6 +15,8 @@ export interface TemplateCodegenOptions {
 	isVapor: boolean;
 	scriptLang: string;
 	importedComponents: Set<string>;
+	/** The imports of the file itself. */
+	selfImports: Set<string>;
 	setupRefs: Set<string>;
 	setupConsts: Set<string>;
 	setupBindings: Set<string>;
@@ -128,10 +130,14 @@ function* generateSlotsType(
 	}
 	ctx.generatedTypes.add(names.Slots);
 
+	const passedOnTypes = yield* generatePassedOnTypes(options, ctx);
+	const getSlotType = (slot: { propsVar: string }) =>
+		passedOnTypes.get(slot.propsVar) ?? `(props: typeof ${slot.propsVar}) => any`;
+
 	yield* generateTypeAlias(names.Slots, options.scriptLang, function*() {
 		yield `{}`;
-		for (const { expVar, propsVar } of ctx.dynamicSlots) {
-			yield `${newLine}& { [K in NonNullable<typeof ${expVar}>]?: (props: typeof ${propsVar}) => any }`;
+		for (const slot of ctx.dynamicSlots) {
+			yield `${newLine}& { [K in NonNullable<typeof ${slot.expVar}>]?: ${getSlotType(slot)} }`;
 		}
 		for (const slot of ctx.slots) {
 			yield `${newLine}& { `;
@@ -147,9 +153,51 @@ function* generateSlotsType(
 				yield `default`;
 				yield boundary.end();
 			}
-			yield `?: (props: typeof ${slot.propsVar}) => any }`;
+			yield `?: ${getSlotType(slot)} }`;
 		}
 	});
+}
+
+/**
+ * The types that the slots of the component have from the outlets that pass on what these slots are given, to the
+ * component itself, by the variable of the props of each outlet:
+ *
+ *     <slot :item="item" />
+ *     <Tree v-for="child in item.children" :item="child" v-slot="props"><slot v-bind="props" /></Tree>
+ *
+ * The slot is given `item` by the first outlet, and by the second what it is given: a type that leads back to itself,
+ * which TypeScript does not infer (TS7022). The other outlets say what the slot is given, and where there is no other,
+ * nothing does. Where another component is registered by the name of the file, the tags of that name are that component,
+ * and the outlet is one like any other.
+ */
+function* generatePassedOnTypes(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+): Generator<Code, Map<string, string>> {
+	type Outlet = { name?: string; propsVar: string; selfSlots: readonly SelfSlot[] };
+	const outlets: Outlet[] = [...ctx.dynamicSlots, ...ctx.slots];
+	const isSame = (a: string | undefined, b: string | undefined) => a === undefined || b === undefined || a === b;
+	/** Whether what the outlet is given is among what the slot `name` is given. */
+	const leadsTo = (outlet: Outlet, name: string | undefined, seen: Set<Outlet>): boolean =>
+		!seen.has(outlet) && !!seen.add(outlet) && outlet.selfSlots.some(slot =>
+			isSame(slot.name, name)
+			|| outlets.some(outlet => isSame(outlet.name, slot.name) && leadsTo(outlet, name, seen))
+		);
+	const passedOn = new Set(outlets.filter(outlet => leadsTo(outlet, outlet.name, new Set())));
+	const types = new Map<string, string>();
+
+	for (const { name, propsVar, selfSlots } of passedOn) {
+		const isGiven = name !== undefined && outlets.some(outlet => outlet.name === name && !passedOn.has(outlet));
+		const registeredNames = [...new Set(selfSlots.map(slot => slot.registeredNames))].join(` | `);
+		// a variable has the type: a declaration file prints the condition where the slots have it
+		const typeVar = ctx.getInternalVariable();
+		yield* generateTypedVar('let', typeVar, options.scriptLang, function*() {
+			yield `[${registeredNames}] extends [never] ? ${isGiven ? `unknown` : `(props: any) => any`}`;
+			yield ` : (props: typeof ${propsVar}) => any`;
+		});
+		types.set(propsVar, `typeof ${typeVar}`);
+	}
+	return types;
 }
 
 function* generateInheritedAttrsType(

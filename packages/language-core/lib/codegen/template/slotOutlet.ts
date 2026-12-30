@@ -113,6 +113,7 @@ export function* generateSlotOutlet(
 		yield `)${endOfLine}`;
 	}
 	else {
+		const getSelfSlots = ctx.trackSelfSlots();
 		yield `var ${propsVar} = {${newLine}`;
 		yield* generateElementProps(
 			options,
@@ -122,6 +123,7 @@ export function* generateSlotOutlet(
 			options.vueCompilerOptions.checkUnknownProps,
 		);
 		yield `}${endOfLine}`;
+		const selfSlots = getSelfSlots();
 
 		if (
 			nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE
@@ -132,6 +134,7 @@ export function* generateSlotOutlet(
 				offset: normalizeAttributeValue(nameProp.value)[1],
 				tagRange: [startTagOffset, startTagOffset + node.tag.length],
 				propsVar: ctx.getHoistVariable(propsVar),
+				selfSlots,
 			});
 		}
 		else if (
@@ -158,6 +161,7 @@ export function* generateSlotOutlet(
 			ctx.dynamicSlots.push({
 				expVar: ctx.getHoistVariable(expVar),
 				propsVar: ctx.getHoistVariable(propsVar),
+				selfSlots,
 			});
 		}
 		else {
@@ -165,6 +169,7 @@ export function* generateSlotOutlet(
 				name: 'default',
 				tagRange: [startTagOffset, startTagEndOffset],
 				propsVar: ctx.getHoistVariable(propsVar),
+				selfSlots,
 			});
 		}
 	}
