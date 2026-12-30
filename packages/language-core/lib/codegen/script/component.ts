@@ -2,7 +2,7 @@ import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRScriptSetup } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { asType, endOfLine, generateSfcBlockSection, newLine, typeAliasRef } from '../utils';
+import { asType, endOfLine, generateSfcBlockSection, isTsLang, newLine, typeAliasRef } from '../utils';
 import { generateSpreadMerge } from '../utils/merge';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
@@ -353,6 +353,7 @@ export function hasScriptMembers(options: ScriptCodegenOptions) {
  */
 export function* generateScriptMembers(
 	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<string> {
@@ -368,7 +369,11 @@ export function* generateScriptMembers(
 	}
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
 		const hasEmits = !!scriptSetupRanges.defineEmits || !!scriptSetupRanges.defineModel.length || hasScriptEmits;
-		props.push(getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmits));
+		const attrsType = getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmits);
+		// the types of the elements may be `any` in a JavaScript file, which would let the component take any prop
+		props.push(
+			isTsLang(scriptLang) ? attrsType : `${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
+		);
 	}
 	yield `new(): {${newLine}`;
 	yield `$props: ${props.join(` & `)}${endOfLine}`;

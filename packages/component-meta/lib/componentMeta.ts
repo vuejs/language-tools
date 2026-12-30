@@ -153,24 +153,33 @@ export function getComponentMeta(
 	 */
 	function getEventDeclarations() {
 		const result = new Map<string, (ts.Symbol | ts.Signature)[]>();
-		const type = getDefineEmitsType() ?? getEmitsOptionType();
-		const types = (type?.isUnion() ? type.types : type ? [type] : [])
-			// the properties of `emits: ['save']` are those of an array
-			.filter(type => !typeChecker.isArrayLikeType(type));
-
-		for (const type of types) {
-			for (const property of type.getProperties()) {
-				// a computed one, as those of `Record` and of the option that Vue computes from a type, has no declarations
-				if (property.declarations?.length) {
-					add(property.getName(), property);
-				}
-			}
-			for (const call of type.getCallSignatures()) {
-				getEventNames(typeChecker, call).forEach(name => add(name, call));
-			}
+		const defineEmitsType = getDefineEmitsType();
+		addAll(defineEmitsType ?? getEmitsOptionType(componentType));
+		if (!defineEmitsType && !result.size) {
+			// the options of the `<script>` beside `<script setup>`, which are not those of a generic component, nor of one
+			// whose `<script>` does not show them, as in `{ ...base }`
+			addAll(getEmitsOptionType(getScriptComponentType()));
 		}
 
 		return result;
+
+		function addAll(type: ts.Type | undefined) {
+			const types = (type?.isUnion() ? type.types : type ? [type] : [])
+				// the properties of `emits: ['save']` are those of an array
+				.filter(type => !typeChecker.isArrayLikeType(type));
+
+			for (const type of types) {
+				for (const property of type.getProperties()) {
+					// a computed one, as those of `Record` and of the option that Vue computes from a type, has no declarations
+					if (property.declarations?.length) {
+						add(property.getName(), property);
+					}
+				}
+				for (const call of type.getCallSignatures()) {
+					getEventNames(typeChecker, call).forEach(name => add(name, call));
+				}
+			}
+		}
 
 		function add(name: string, declaration: ts.Symbol | ts.Signature) {
 			const declarations = result.get(name);
@@ -183,9 +192,8 @@ export function getComponentMeta(
 		}
 	}
 
-	/** The type of the `emits` option, which a generic component has only in the `<script>` beside its `<script setup>`. */
-	function getEmitsOptionType() {
-		const emitsOption = componentType.getProperty('emits') ?? getScriptComponentType()?.getProperty('emits');
+	function getEmitsOptionType(type: ts.Type | undefined) {
+		const emitsOption = type?.getProperty('emits');
 		return emitsOption && typeChecker.getTypeOfSymbol(emitsOption);
 	}
 

@@ -456,7 +456,7 @@ export function* generateSetupFunction(
 			// an alias: TypeScript checks a type literal in the assertion before the assertion has a type
 			yield* generateTypeAlias(names.SetupComponent, options.scriptLang, function*() {
 				yield `typeof ${names.base} & {${newLine}`;
-				yield* generateScriptMembers(options, scriptSetup, scriptSetupRanges);
+				yield* generateScriptMembers(options, ctx, scriptSetup, scriptSetupRanges);
 				yield `}`;
 			});
 			yield* output;

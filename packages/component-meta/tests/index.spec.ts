@@ -2259,6 +2259,14 @@ export default { props: { size: { type: String, default: 'large' }, fn: { type: 
 			getDefaults(`${script}<script setup lang="ts">const count = 1;</script>`),
 			{ size: `'large'`, fn: '() => 1', required: undefined },
 		);
+		// options that the syntax does not show
+		assert.deepStrictEqual(
+			getDefaults(`<script lang="ts">
+const base = { props: { size: { type: String, default: 'large' }, required: { type: String, required: true as const } } };
+export default { ...base };
+</script><script setup lang="ts">const count = 1;</script>`),
+			{ size: `'large'`, required: undefined },
+		);
 	});
 
 	test('defineModel', () => {
@@ -2482,6 +2490,13 @@ export default {
 		const setup = `const count = 1;`;
 		assert.deepStrictEqual(getDocs(`${script}<script setup lang="ts">${setup}</script>`), save);
 		assert.deepStrictEqual(getDocs(`${script}<script setup lang="ts" generic="T">${setup}</script>`), save);
+		// options that the syntax does not show
+		const spread = script.replace('export default', 'const base =').replace(
+			'</script>',
+			'export default { ...base };\n</script>',
+		);
+		assert.deepStrictEqual(getDocs(`${spread}<script setup lang="ts">${setup}</script>`), save);
+		assert.deepStrictEqual(getDocs(`${spread}<script setup lang="ts" generic="T">${setup}</script>`), save);
 		// Vue takes the events of the macros instead
 		assert.deepStrictEqual(
 			getDocs(`${script}<script setup lang="ts">defineEmits(['close']);</script>`),
