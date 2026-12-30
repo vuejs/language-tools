@@ -807,12 +807,14 @@ function getComponentRange({ options, expression }: NonNullable<ScriptRanges['ex
 }
 
 /**
- * Takes the code of the component (`getComponentRange`) out of the default export, with `exported` in its place, which
+ * Takes the code of the component (`getComponentRange`) out of the default export, with an operand in its place, which
  * an operator around it is on then. What TypeScript reports on that as a whole is an error of the call that the user
- * writes there, and none of the user where the options are an object literal, which is no component yet.
+ * writes there, and none of the user where the options are an object literal: they are no component yet, and the operand
+ * is `exported`.
  *
- * A type assertion is on any object: `defineComponent({ … }) as DefineComponent<Props>` is no mistake (TS2352) for
- * TypeScript, which infers the component with that type as the context, but may be one for the component as it is.
+ * TypeScript infers `defineComponent({ … })` with the type of the operator as the context, and accepts what the component
+ * as it is may not satisfy (TS1360), or may be a mistake for (TS2352). `satisfies` is then on a copy of the call, and a
+ * type assertion, which is no check, on any object: a copy doubles the time to check the component.
  */
 function cutComponent(
 	{ typescript: ts, scriptLang }: ScriptCodegenOptions,
@@ -827,12 +829,16 @@ function cutComponent(
 		operator = operator.parent;
 	}
 	const isAsserted = isTypeAssertion(ts, operator);
-	const operand = `(${isAsserted ? asType(`object`, scriptLang) : exported})`;
-	const isOfUser = isAsserted || !exportDefault.options?.isObjectLiteral && !exportDefault.options?.retyped;
+	const isOptions = !isAsserted && !!exportDefault.options?.isObjectLiteral;
+	const operand = isAsserted
+		? asType(`object`, scriptLang)
+		: isOptions
+		? exported
+		: script.content.slice(start, end);
 	const [open, boundary] = Boundary.open(script, start, end, { features: 0 });
 	return blockRewrite.cut(node, {
 		data: { features: scriptBlockFeatures },
-		placeholder: isOfUser ? [open, operand, boundary.end()] : operand,
+		placeholder: isOptions ? `(${operand})` : [open, `(${operand})`, boundary.end()],
 	});
 }
 
