@@ -26,6 +26,9 @@ importers:
       typescript-5:
         specifier: npm:typescript@^5.9.3
         version: typescript@5.9.3
+      typescript-5.0:
+        specifier: npm:typescript@~5.0.4
+        version: typescript@5.0.4
       typescript-6:
         specifier: npm:typescript@^6.0.3
         version: typescript@6.0.3
@@ -1054,6 +1057,11 @@ packages:
     engines: {node: '>=20.19'}
     hasBin: true
 
+  typescript@5.0.4:
+    resolution: {integrity: sha512-cW9T5W9xY37cc+jfEnaUvX91foxtHkza3Nw3wkoF4sSlKn0MONdkdEndig/qPBWXNkmplh3NzayQzCiHM4/hqw==}
+    engines: {node: '>=12.20'}
+    hasBin: true
+
   typescript@5.9.3:
     resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
     engines: {node: '>=14.17'}
@@ -1871,6 +1879,8 @@ snapshots:
       '@typescript-native-bridge/linux-x64': 6.0.3-tsgo.7.1.2.bridge.3
       '@typescript-native-bridge/win32-arm64': 6.0.3-tsgo.7.1.2.bridge.3
       '@typescript-native-bridge/win32-x64': 6.0.3-tsgo.7.1.2.bridge.3
+
+  typescript@5.0.4: {}
 
   typescript@5.9.3: {}
 

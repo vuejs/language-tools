@@ -2,6 +2,7 @@ import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
+import { isJSDocImportTag } from '../utils/typeGuards';
 import {
 	getClosestMultiLineCommentRange,
 	getPropertyName,
@@ -127,9 +128,9 @@ export function parseScriptSetupRanges(
 		// last one only
 		const jsDocs = (node as { jsDoc?: ts.JSDoc[] }).jsDoc ?? [];
 		const importJsDocOffsets = jsDocs
-			.filter(jsDoc => jsDoc.tags?.some(tag => ts.isJSDocImportTag(tag)))
+			.filter(jsDoc => jsDoc.tags?.some(tag => isJSDocImportTag(ts, tag)))
 			.map(jsDoc => jsDoc.pos);
-		const documents = !!jsDocs.at(-1)?.tags?.some(tag => !ts.isJSDocImportTag(tag));
+		const documents = !!jsDocs.at(-1)?.tags?.some(tag => !isJSDocImportTag(ts, tag));
 		let bodyCommentIndex = 0;
 		commentRanges.forEach((range, index) => {
 			if (

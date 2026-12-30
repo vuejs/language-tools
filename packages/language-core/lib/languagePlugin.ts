@@ -195,12 +195,12 @@ function createLanguagePlugin(
 							code,
 							extension: '.' + lang,
 							scriptKind: lang === 'js'
-								? ts.ScriptKind.JS
+								? 1 satisfies ts.ScriptKind.JS
 								: lang === 'jsx'
-								? ts.ScriptKind.JSX
+								? 2 satisfies ts.ScriptKind.JSX
 								: lang === 'tsx'
-								? ts.ScriptKind.TSX
-								: ts.ScriptKind.TS,
+								? 4 satisfies ts.ScriptKind.TSX
+								: 3 satisfies ts.ScriptKind.TS,
 						};
 					}
 				}

@@ -226,8 +226,9 @@ export function useEmbeddedCodes(
 // A plugin that throws leaves the script code empty, which TypeScript then checks as an empty
 // file: nothing reports the failure, neither in the editor nor in `vue-tsc` (#6456). The virtual
 // code is the only channel back to the user, so the message becomes a type error of the file.
-// The mappings bracket the expression and cover its `satisfies` keyword, the two ranges that
-// TypeScript reports the error on, and share a token so that either of them maps to the file.
+// It is the type and not the value: TypeScript before 5.7 writes `string` for the type of the value.
+// The mappings bracket the expression and its type and cover the `satisfies` keyword, the ranges that
+// TypeScript reports the error on (5.0 on the type), and share a token so that any of them maps to the file.
 function* generateFailureMarker(lang: string, message: string): Generator<Code> {
 	// A JavaScript file reports no type error of its own, and `satisfies` would only report that
 	// it is TypeScript syntax.
@@ -237,9 +238,11 @@ function* generateFailureMarker(lang: string, message: string): Generator<Code> 
 	const features: VueCodeInformation = { ...codeFeatures.verification, __combineToken: Symbol() };
 	yield newLine;
 	yield ['', undefined, 0, features];
-	yield `${JSON.stringify(`[Vue] Failed to generate the virtual code: ${message}`)} `;
+	yield `0 `;
 	yield ['satisfies', undefined, 0, features];
-	yield ` never`;
+	yield ` `;
+	yield ['', undefined, 0, features];
+	yield JSON.stringify(`[Vue] Failed to generate the virtual code: ${message}`);
 	yield ['', undefined, 0, features];
 	yield endOfLine;
 }

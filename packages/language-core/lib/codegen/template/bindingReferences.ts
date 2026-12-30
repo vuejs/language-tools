@@ -1,6 +1,15 @@
 import { isGloballyAllowed, makeMap } from '@vue/shared';
 import type * as ts from 'typescript';
 import { collectBindingNames } from '../../utils/collectBindings';
+import {
+	isAsExpression,
+	isBreakOrContinueStatement,
+	isDeleteExpression,
+	isDoStatement,
+	isSatisfiesExpression,
+	isTypeAssertionExpression,
+	isWhileStatement,
+} from '../../utils/typeGuards';
 import { forEachNode } from '../utils';
 import type { TemplateCodegenContext } from './context';
 
@@ -95,11 +104,11 @@ export function* forEachDeclarations(
 	else if (ts.isNonNullExpression(node)) {
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, inNarrowing);
 	}
-	else if (ts.isTypeAssertionExpression(node)) {
+	else if (isTypeAssertionExpression(ts, node)) {
 		yield* forEachDeclarationsInTypeNode(ts, node.type, ast, ctx, scope);
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, inNarrowing);
 	}
-	else if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+	else if (isAsExpression(ts, node) || isSatisfiesExpression(ts, node)) {
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, inNarrowing);
 		yield* forEachDeclarationsInTypeNode(ts, node.type, ast, ctx, scope);
 	}
@@ -631,26 +640,4 @@ export function shouldIdentifierSkipped(
 		|| isLiteralWhitelisted(text)
 		|| text === 'require'
 		|| text.startsWith('__VLS_');
-}
-
-// vue-tsc runs against TypeScript's tsc bundle, which does not include
-// type guards that the compiler itself never uses, so check `kind` directly.
-
-function isDeleteExpression(ts: typeof import('typescript'), node: ts.Node): node is ts.DeleteExpression {
-	return node.kind === ts.SyntaxKind.DeleteExpression;
-}
-
-function isWhileStatement(ts: typeof import('typescript'), node: ts.Node): node is ts.WhileStatement {
-	return node.kind === ts.SyntaxKind.WhileStatement;
-}
-
-function isDoStatement(ts: typeof import('typescript'), node: ts.Node): node is ts.DoStatement {
-	return node.kind === ts.SyntaxKind.DoStatement;
-}
-
-function isBreakOrContinueStatement(
-	ts: typeof import('typescript'),
-	node: ts.Node,
-): node is ts.BreakOrContinueStatement {
-	return node.kind === ts.SyntaxKind.BreakStatement || node.kind === ts.SyntaxKind.ContinueStatement;
 }
