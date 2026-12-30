@@ -132,12 +132,12 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 						kind: 'enum',
 						schema: [
 							'undefined',
-							'Partial<Record<"lazy" | "trim", true>>',
+							'Partial<Record<"lazy" | "number" | "trim", true>>',
 						],
-						type: 'Partial<Record<"lazy" | "trim", true>> | undefined',
+						type: 'Partial<Record<"lazy" | "number" | "trim", true>> | undefined',
 					},
 					tags: [],
-					type: 'Partial<Record<"lazy" | "trim", true>> | undefined',
+					type: 'Partial<Record<"lazy" | "number" | "trim", true>> | undefined',
 				});
 			}
 			else {
@@ -155,12 +155,12 @@ const worker = (checker: ComponentMetaChecker, withTsconfig: boolean) =>
 						kind: 'enum',
 						schema: [
 							'undefined',
-							'Partial<Record<"trim" | "lazy", true>>',
+							'Partial<Record<"number" | "trim" | "lazy", true>>',
 						],
-						type: 'Partial<Record<"trim" | "lazy", true>> | undefined',
+						type: 'Partial<Record<"number" | "trim" | "lazy", true>> | undefined',
 					},
 					tags: [],
-					type: 'Partial<Record<"trim" | "lazy", true>> | undefined',
+					type: 'Partial<Record<"number" | "trim" | "lazy", true>> | undefined',
 				});
 			}
 			assert.notStrictEqual(onUpdateBaz, undefined);

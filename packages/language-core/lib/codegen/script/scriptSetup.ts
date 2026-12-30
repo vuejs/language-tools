@@ -739,7 +739,8 @@ function* generateModelProp(
 	if (defineModel.modifierType) {
 		const modifierName = `${propName === 'modelValue' ? 'model' : propName}Modifiers`;
 		const modifierType = getRangeText(scriptSetup, defineModel.modifierType);
-		yield `'${modifierName}'?: Partial<Record<${modifierType}, true>>${endOfLine}`;
+		// `emit` applies `trim` and `number`, which the component does not have to declare
+		yield `'${modifierName}'?: Partial<Record<(${modifierType}) | 'trim' | 'number', true>>${endOfLine}`;
 	}
 }
 

@@ -648,7 +648,7 @@ type __VLS_ModelProps = {
      * optional string bar with lazy and trim modifiers
      */
     'bar'?: string;
-    'barModifiers'?: Partial<Record<'lazy' | 'trim', true>>;
+    'barModifiers'?: Partial<Record<('lazy' | 'trim') | 'trim' | 'number', true>>;
 };
 declare const __VLS_export: import("vue").DefineComponent<__VLS_ModelProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     "update:modelValue": (value: number) => any;
