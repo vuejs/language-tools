@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue';
 import { exactType } from '../../shared';
 import Argument from './argument.vue';
 import Component from './component.vue';
@@ -9,6 +10,12 @@ import Js from './js.vue';
 import OptionsFile from './options-file.vue';
 import Slots from './slots.vue';
 import Spread from './spread.vue';
+
+const spread = useTemplateRef('spread');
+spread.value?.$emit('event', 1);
+// @ts-expect-error an unknown event
+spread.value?.$emit('unknown');
+exactType(spread.value!.$props.required, {} as string);
 </script>
 
 <template>
@@ -76,5 +83,6 @@ import Spread from './spread.vue';
 	<Js :required="1" />
 	<!-- @vue-expect-error neither a prop nor an event -->
 	<Js required="a" unknown="a" />
+	<Spread ref="spread" required="a" />
 	<Slots v-slot="{ count }" required="a">{{ exactType(count, {} as number) }}</Slots>
 </template>

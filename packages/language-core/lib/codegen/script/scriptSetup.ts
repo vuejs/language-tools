@@ -23,10 +23,10 @@ import { toStringLiteral } from '../utils/stringLiteral';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
 import {
 	generateComponent,
-	generateScriptMembers,
 	getGeneric,
 	getPublicPropTypes,
 	getScriptComponentType,
+	getScriptMembersType,
 	getVuePropsType,
 	hasScriptMembers,
 	hasSlotsType,
@@ -455,9 +455,10 @@ export function* generateSetupFunction(
 			yield endOfLine;
 			// an alias: TypeScript checks a type literal in the assertion before the assertion has a type
 			yield* generateTypeAlias(names.SetupComponent, options.scriptLang, function*() {
-				yield `typeof ${names.base} & {${newLine}`;
-				yield* generateScriptMembers(options, ctx, scriptSetup, scriptSetupRanges);
-				yield `}`;
+				yield ctx.localTypes.WithMembers(
+					`typeof ${names.base}`,
+					getScriptMembersType(options, ctx, scriptSetup, scriptSetupRanges),
+				);
 			});
 			yield* output;
 			yield asType(typeAliasRef(names.SetupComponent, options.scriptLang), options.scriptLang);

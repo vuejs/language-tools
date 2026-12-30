@@ -147,10 +147,7 @@ declare global {
 		Comp,
 		Emits,
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
-		// without the signature for any name, which Vue gives a component that declares no events
-		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E
-			? { [K in keyof E as string extends K ? never : K]: E[K] }
-			: never,
+		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
 	// The options without the components that they register. A component keeps them: its type is made of its options.
 	function __VLS_withoutComponents<T>(

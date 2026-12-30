@@ -49,6 +49,10 @@ type __VLS_WithSlots<T, S> = T & {
 `.trimStart()
 				: jsGenericAlias(`T, S`, `__VLS_WithSlots`, `T & { new(): { $slots: S; } }`),
 	);
+	const WithMembers = defineHelper(
+		`__VLS_WithMembers`,
+		() => `type __VLS_WithMembers<T, M> = T & { new(): M }${endOfLine}`,
+	);
 	// Without a `JSX.ElementChildrenAttribute` declaration there is no name for the children prop, and no key: the
 	// keys are those of `{}`, as `keyof never` is every key and would make the props an index signature.
 	const PropsChildren = defineHelper(
@@ -106,6 +110,7 @@ type __VLS_TypePropsToOption<T> = {
 		[PrettifyLocal.name]: PrettifyLocal,
 		[WithDefaults.name]: WithDefaults,
 		[WithSlots.name]: WithSlots,
+		[WithMembers.name]: WithMembers,
 		[PropsChildren.name]: PropsChildren,
 		[TypePropsToOption.name]: TypePropsToOption,
 		[OmitIndexSignature.name]: OmitIndexSignature,
@@ -124,6 +129,12 @@ type __VLS_TypePropsToOption<T> = {
 		},
 		get WithSlots(): (component: string, slots: string) => string {
 			return instantiate(WithSlots.name);
+		},
+		get WithMembers(): (component: string, members: string) => string {
+			// TypeScript would read the members to know the return type that `reference` takes in JavaScript
+			return isTs
+				? instantiate(WithMembers.name)
+				: (component, members) => `${component} & { new(): ${members} }`;
 		},
 		get PropsChildren(): (slots: string) => string {
 			return instantiate(PropsChildren.name);

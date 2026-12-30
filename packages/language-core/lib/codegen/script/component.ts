@@ -114,8 +114,12 @@ function* generateRuntimeEmitsOption(
 		);
 	}
 	const scriptComponent = getScriptComponentType(options, 'emits');
-	if (scriptComponent && !hasUnseenOptions(options)) {
-		yield asType(`${names.OptionsEmits}<${scriptComponent}>`, options.scriptLang);
+	if (scriptComponent) {
+		yield asType(
+			// no event, which the members of `getScriptMembersType` add to: without the option, `$emit` takes any event
+			hasUnseenOptions(options) ? `never[]` : `${names.OptionsEmits}<${scriptComponent}>`,
+			options.scriptLang,
+		);
 	}
 }
 
@@ -308,7 +312,7 @@ export function getScriptComponentType(options: ScriptCodegenOptions, option: 'p
  * may be made of this file, which would make the types of both circular. They are an object literal, with its
  * `components` and what it spreads, or the argument of `defineComponent(options)`.
  *
- * None for a component with the members of `generateScriptMembers`: TypeScript infers the component of `<script>` without
+ * None for a component with the members of `getScriptMembersType`: TypeScript infers the component of `<script>` without
  * reading those of the components in it. It does read the parameters of a generic one.
  */
 export function getScriptOptionsToCopy(options: ScriptCodegenOptions) {
@@ -338,7 +342,7 @@ function hasUnseenOptions({ scriptRanges }: ScriptCodegenOptions) {
 		&& (!exportDefault.options || !!exportDefault.options.spreads.length || exportDefault.options.hasMixins);
 }
 
-/** Whether the component has members of `generateScriptMembers`. */
+/** Whether the component has members of `getScriptMembersType`. */
 export function hasScriptMembers(options: ScriptCodegenOptions) {
 	return hasUnseenOptions(options) && (takesScriptOption(options, 'props') || takesScriptOption(options, 'emits'));
 }
@@ -351,12 +355,12 @@ export function hasScriptMembers(options: ScriptCodegenOptions) {
  *
  * So the instance has the props in `$props` only: for a property of each, TypeScript needs their names.
  */
-export function* generateScriptMembers(
+export function getScriptMembersType(
 	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
-): Generator<string> {
+): string {
 	const { scriptLang } = options;
 	const props: string[] = [];
 	const hasScriptEmits = takesScriptOption(options, 'emits');
@@ -375,16 +379,15 @@ export function* generateScriptMembers(
 			isTsLang(scriptLang) ? attrsType : `${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
 		);
 	}
-	yield `new(): {${newLine}`;
-	yield `$props: ${props.join(` & `)}${endOfLine}`;
+	const members = [`$props: ${props.join(` & `)}`];
 	if (hasScriptEmits) {
-		yield `$emit: ${typeAliasRef(names.ScriptEmit, scriptLang)}${endOfLine}`;
+		members.push(`$emit: ${typeAliasRef(names.ScriptEmit, scriptLang)}`);
 	}
 	if (hasSlotsType(options) && !isVaporComponent(options)) {
 		// one signature with all of them: TypeScript before 5.9 compares two to put them together
-		yield `$slots: ${typeAliasRef(names.Slots, scriptLang)}${endOfLine}`;
+		members.push(`$slots: ${typeAliasRef(names.Slots, scriptLang)}`);
 	}
-	yield `}${endOfLine}`;
+	return `{${newLine}${members.join(endOfLine)}${endOfLine}}`;
 }
 
 export function hasSlotsType(options: ScriptCodegenOptions): boolean {
