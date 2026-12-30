@@ -45,7 +45,7 @@ export function create(
 					}
 					const script = (ir.scriptSetup ?? ir.script)!;
 
-					const tagNameCasing = await getTagNameCasing(context, info.script.id);
+					const tagNameCasing = await getTagNameCasing(context, info.script.id, info.root);
 					const baseName = path.basename(importUri);
 					const newName = capitalize(camelize(baseName.slice(0, baseName.lastIndexOf('.'))));
 

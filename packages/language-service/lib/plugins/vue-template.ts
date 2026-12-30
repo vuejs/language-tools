@@ -538,8 +538,8 @@ export function create(
 				mode: 'completion' | 'hover',
 			) {
 				const [tagNameCasing, attrNameCasing] = await Promise.all([
-					getTagNameCasing(context, sourceDocumentUri),
-					getAttrNameCasing(context, sourceDocumentUri),
+					getTagNameCasing(context, sourceDocumentUri, root),
+					getAttrNameCasing(context, sourceDocumentUri, root),
 				]);
 
 				customData ??= await readCustomData(context);

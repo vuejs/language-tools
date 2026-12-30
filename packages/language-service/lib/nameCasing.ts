@@ -1,7 +1,7 @@
 import type { LanguageServiceContext } from '@volar/language-service';
 import type { NodeTypes } from '@vue/compiler-dom';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, hyphenateTag, VueVirtualCode } from '@vue/language-core';
+import { forEachElementNode, hyphenateTag, type VueVirtualCode } from '@vue/language-core';
 import type { URI } from 'vscode-uri';
 
 // By template: the versions of a file have the same one until it is edited.
@@ -18,7 +18,7 @@ export const enum AttrNameCasing {
 	Camel,
 }
 
-export async function getTagNameCasing(context: LanguageServiceContext, uri: URI) {
+export async function getTagNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {
 	const config = await context.env.getConfiguration<
 		'preferKebabCase' | 'preferPascalCase' | 'alwaysKebabCase' | 'alwaysPascalCase'
 	>?.('vue.suggest.componentNameCasing', uri.toString());
@@ -30,12 +30,9 @@ export async function getTagNameCasing(context: LanguageServiceContext, uri: URI
 		return TagNameCasing.Pascal;
 	}
 
-	const root = context.getScript(uri)?.generated?.root;
-	if (root instanceof VueVirtualCode) {
-		const detectedCasings = getCasings(root, tagCasings, detectTagCasing);
-		if (detectedCasings.size === 1) {
-			return detectedCasings.values().next().value!;
-		}
+	const detectedCasings = getCasings(root, tagCasings, detectTagCasing);
+	if (detectedCasings.size === 1) {
+		return detectedCasings.values().next().value!;
 	}
 	if (config === 'preferKebabCase') {
 		return TagNameCasing.Kebab;
@@ -44,7 +41,7 @@ export async function getTagNameCasing(context: LanguageServiceContext, uri: URI
 	return TagNameCasing.Pascal;
 }
 
-export async function getAttrNameCasing(context: LanguageServiceContext, uri: URI) {
+export async function getAttrNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {
 	const config = await context.env.getConfiguration<
 		'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase'
 	>?.('vue.suggest.propNameCasing', uri.toString());
@@ -56,12 +53,9 @@ export async function getAttrNameCasing(context: LanguageServiceContext, uri: UR
 		return AttrNameCasing.Camel;
 	}
 
-	const root = context.getScript(uri)?.generated?.root;
-	if (root instanceof VueVirtualCode) {
-		const detectedCasings = getCasings(root, attrCasings, detectAttrCasing);
-		if (detectedCasings.size === 1) {
-			return detectedCasings.values().next().value!;
-		}
+	const detectedCasings = getCasings(root, attrCasings, detectAttrCasing);
+	if (detectedCasings.size === 1) {
+		return detectedCasings.values().next().value!;
 	}
 	if (config === 'preferKebabCase') {
 		return AttrNameCasing.Kebab;

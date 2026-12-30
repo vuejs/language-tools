@@ -44,7 +44,8 @@ type Edits = Record<string, (text: string) => string>;
 const edits: Edits = {
 	'in an interpolation': text => text.replace('{{ first }}</p>', '{{ first.a.toFixed }}</p>'),
 	'of a new element': text => text.replace('<p>', '<b>new one</b>\n\t<p>'),
-	'of a new import': text => text.replace('import Req', `import Sha from './sha.vue';\nimport Req`),
+	'of the script and the template': text =>
+		text.replace('import Req', `import Sha from './sha.vue';\nimport Req`).replace('name=""', 'name="" data-a=""'),
 };
 // Of a completion: after an edit elsewhere an editor drops it. After this one it shows it, and shows none if it is refused.
 const typing: Edits = {

@@ -31,7 +31,7 @@ export function create(
 					}
 
 					const result: InlayHint[] = [];
-					const attrNameCasing = await getAttrNameCasing(context, info.script.id);
+					const attrNameCasing = await getAttrNameCasing(context, info.script.id, info.root);
 					const { map } = info;
 
 					for (const node of forEachElementNode(template.ast)) {
