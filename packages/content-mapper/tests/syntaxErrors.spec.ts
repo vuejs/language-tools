@@ -47,6 +47,12 @@ const options = [
 	`export default { expose: ['a'], data() { return { a: V }; } };`,
 	`export default { name: 'A' } as T;`,
 	`export default { name: 'A' } satisfies T;`,
+	// no `;` before the next statement
+	`export default { name: 'A' } const b = 1;`,
+	`export default { expose: ['a'] }const b = 1;`,
+	`export default { name: 'A' } as any const b = 1;`,
+	`export default { name: 'A' } as\nconst b = 1;`,
+	`export default Object.assign({ name: 'A' }) const b = 1;`,
 ];
 
 // The parser of TypeScript tells the expected errors: those of the same code in a file of its own. No list of errors, as

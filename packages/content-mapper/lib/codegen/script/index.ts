@@ -925,9 +925,7 @@ function* generateScriptAroundExport(
 		exportDefault,
 		getAssertedExport(options.typescript, script, exportDefault, exportExpression),
 	);
-	if (exportDefault.end < script.content.length) {
-		yield* blockRewrite.render(exportDefault.end, script.content.length);
-	}
+	yield* generateCodeBehindExport(options.typescript, script, blockRewrite, exportDefault);
 }
 
 /**
@@ -1026,9 +1024,26 @@ function* generateScriptWithExport(
 		exportDefault,
 		getAssertedExport(options.typescript, script, exportDefault, exported),
 	);
-	if (exportDefault.end < content.length) {
-		yield* blockRewrite.render(exportDefault.end, content.length);
+	yield* generateCodeBehindExport(options.typescript, script, blockRewrite, exportDefault);
+}
+
+/**
+ * The code of `<script>` behind the default export, where the statement before it is generated. TypeScript reports a `;`
+ * that is missing between two statements at the token after it: the generated one is then followed by one without a `;`.
+ */
+function* generateCodeBehindExport(
+	ts: TypeScript,
+	{ content }: IRScript,
+	blockRewrite: BlockRewrite,
+	{ end, expression }: NonNullable<ScriptRanges['exportDefault']>,
+): Generator<TsCode> {
+	if (end >= content.length) {
+		return;
 	}
+	if (expression.node.parent.flags & ts.NodeFlags.ThisNodeHasError) {
+		yield `void 0 `;
+	}
+	yield* blockRewrite.render(end, content.length);
 }
 
 /** Whether `code` is text of the user as it is. */
