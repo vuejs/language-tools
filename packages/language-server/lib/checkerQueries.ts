@@ -1597,10 +1597,13 @@ async function getComponentDeclaration(
 	return target ? await getComponentDeclaration(ts, checker, target, seen) : declaration;
 }
 
-/** The symbol whose type `typeof X` or `typeof import('./X.vue')['default']` refers to. */
+/** The symbol whose type `typeof X`, `typeof import('./X.vue').default` or `typeof import('./X.vue')['default']` refers to. */
 async function getSymbolOfTypeNode(ts: TypeScript, checker: Checker, node: TypeNode) {
 	if (ts.isTypeQueryNode(node)) {
 		return await checker.getSymbolAtLocation(node.exprName);
+	}
+	if (ts.isImportTypeNode(node) && node.isTypeOf && node.qualifier) {
+		return await checker.getSymbolAtLocation(node.qualifier);
 	}
 	if (
 		ts.isIndexedAccessTypeNode(node)

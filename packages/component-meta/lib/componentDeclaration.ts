@@ -1,7 +1,7 @@
 import type { Expression, Node, ObjectLiteralExpression, SourceFile } from 'typescript/ast' with {
 	'resolution-mode': 'import',
 };
-import type { Checker, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
+import type { Checker, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
 import { findOptionsDeclarations, findVariable, getPropertyKey, isNamed } from './scriptSetup.js';
 import type { TypeScript } from './types.js';
 
@@ -12,7 +12,21 @@ export async function resolveComponentDeclaration(
 	componentType: Type,
 	node: Node,
 ) {
-	const componentSymbol = await checker.getSymbolAtLocation(node);
+	const seen = new Set<Node>();
+	let componentSymbol: Symbol | undefined;
+	// the component of `const A = B` is that of `B`; a variable that is declared with itself is an error of the user
+	while (!seen.has(node)) {
+		seen.add(node);
+		node = getComponentExpression(ts, node);
+		componentSymbol = await checker.getSymbolAtLocation(node);
+		const variable = componentSymbol && !(componentSymbol.flags & ts.SymbolFlags.Alias)
+			? await componentSymbol.valueDeclaration?.resolve()
+			: undefined;
+		if (!variable || !ts.isVariableDeclaration(variable) || !variable.initializer) {
+			break;
+		}
+		node = variable;
+	}
 	if (componentSymbol) {
 		const symbol = componentSymbol.flags & ts.SymbolFlags.Alias
 			? await checker.getAliasedSymbol(componentSymbol)
@@ -46,7 +60,7 @@ async function resolveSrcComponent(ts: TypeScript, checker: Checker, node: Node)
 export function getComponentExpression(ts: TypeScript, node: Node): Node {
 	return ts.isExportAssignment(node)
 		? node.expression
-		: ts.isVariableDeclaration(node) && node.initializer
+		: (ts.isVariableDeclaration(node) || ts.isPropertyAssignment(node)) && node.initializer
 		? node.initializer
 		: node;
 }

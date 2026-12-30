@@ -868,6 +868,59 @@ defineEmits<{
 	}
 });
 
+test('the component meta of a tag, however the file has the component', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const file = toFileName('a.vue');
+	const local = `defineComponent({ name: 'Child', props: { size: { type: String, default: 'small' } } })`;
+	try {
+		for (
+			const script of [
+				`import Tag from './child.vue';`,
+				`import { Child } from './child';\nconst Tag = Child;`,
+				`import { Child } from './child';\nconst Other = Child;\nconst Tag = Other;`,
+				`import { defineComponent } from 'vue';\n/** A child. */\nconst Other = ${local};\nconst Tag = Other;`,
+				`import { defineComponent } from 'vue';\nexport default { components: {\n/** A child. */\nTag: ${local} } };`,
+				`import { Child } from './child';\nexport default { components: { Tag: Child } };`,
+				`declare module 'vue' { interface GlobalComponents { Tag: typeof import('./child.vue').default } }\nexport {};`,
+				`declare module 'vue' { interface GlobalComponents { Tag: typeof import('./child.vue')['default'] } }\nexport {};`,
+			]
+		) {
+			const text = `<script lang="ts">\n${script}\n</script>
+<script setup lang="ts">
+withDefaults(defineProps<{ size?: string }>(), { size: 'of the parent' });
+</script>
+<template><Tag /></template>
+`;
+			await write({
+				'tsconfig.json': JSON.stringify({
+					compilerOptions: { target: 'esnext', module: 'esnext', moduleResolution: 'bundler', strict: true },
+					include: ['*'],
+					contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+				}),
+				'a.vue': text,
+				'child.ts': `export { default as Child } from './child.vue';\n`,
+				'child.vue': `<script lang="ts">
+/** A child. */
+export default { name: 'Child' };
+</script>
+<script setup lang="ts">
+withDefaults(defineProps<{ size?: string }>(), { size: 'small' });
+</script>
+`,
+			});
+			const meta = await resolver.getComponentMeta(file, text, text.indexOf('<Tag') + 1);
+			assert.deepStrictEqual(
+				meta && [meta.name, meta.description, meta.props.filter(prop => !prop.global).map(prop => prop.default)],
+				['Child', 'A child.', [`'small'`]],
+				script,
+			);
+		}
+	}
+	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 // the timeout is what a question that never ends runs into
 test('a component that is registered as itself', { timeout: 60_000 }, async () => {
 	const { dir, toFileName, write } = createProjectFolder();
