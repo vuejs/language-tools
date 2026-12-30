@@ -475,5 +475,5 @@ function getDeclaredNames(ts: TypeScript, node: CompilerDOM.TemplateChildNode | 
 
 function getBindingNames(ts: TypeScript, text: string) {
 	const ast = ts.createSourceFile('/a.ts', text, ts.ScriptTarget.Latest);
-	return collectBindingNames(ts, ast, ast);
+	return collectBindingNames(ts, ast);
 }

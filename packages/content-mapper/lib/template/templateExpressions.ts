@@ -136,7 +136,7 @@ export function readVForAliases(
 		text,
 		start: offsets.start,
 		offsets,
-		bindingNames: collectBindingNames(ts, ast, ast),
+		bindingNames: collectBindingNames(ts, ast),
 		defaultInitializerRanges: initializers
 			.map((initializer): [number, number] => {
 				const { start, end } = getStartEnd(initializer, ast);

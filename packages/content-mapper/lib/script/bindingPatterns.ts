@@ -1,13 +1,9 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TypeScript } from '../types.js';
-import { getNodeText, getStartEnd } from '../typescript/nodes.js';
+import { getStartEnd } from '../typescript/nodes.js';
 
-export function collectBindingNames(
-	ts: TypeScript,
-	node: ts.Node,
-	ast: ts.SourceFile,
-) {
-	return collectBindingIdentifiers(ts, node).map(({ id }) => getNodeText(id, ast));
+export function collectBindingNames(ts: TypeScript, node: ts.Node) {
+	return collectBindingIdentifiers(ts, node).map(({ id }) => id.text);
 }
 
 export function collectBindingRanges(

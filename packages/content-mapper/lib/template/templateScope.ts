@@ -141,6 +141,7 @@ export interface ClassBinding {
 export type TemplateExpressions = ReadonlyMap<IRBlock, ReadonlyMap<number, TemplateExpression>>;
 
 export interface TemplateScopeMember {
+	/** The spelling in the generated code, including any Unicode escapes, for completion inside the name. */
 	name: string;
 	/** The block that references the member. */
 	block: IRBlock;
@@ -485,6 +486,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		places: TemplateScopeMember['places'] = [[offset, offset]],
 		isShorthand = false,
 		expressionLocals?: string[],
+		spelling = name,
 	) {
 		if (isLiteralWhitelisted(name) || name === 'require' || name.startsWith('__VLS_')) {
 			return false;
@@ -504,7 +506,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					}
 					expressionLocals ??= getExpressionLocals(i + 1);
 					const member: TemplateScopeMember = {
-						name,
+						name: spelling,
 						block,
 						offset,
 						sourceName,
@@ -732,13 +734,13 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				continue;
 			}
 			const { id, isShorthand, isNarrowing, skipped, inTypeQuery, isNewOperand } = item;
-			const name = getNodeText(id, ast);
+			const name = id.text;
 			if (name && getStartEnd(id, ast).start - prefix.length >= cut) {
 				continue;
 			}
 			const offset = Math.min(getStartEnd(id, ast).start - prefix.length, cut);
 			// the start of a missing name is before the trivia, which the next token ends
-			const end = Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, cut) + name.length;
+			const end = name ? id.end - prefix.length : Math.min(ts.skipTrivia(ast.text, id.pos) - prefix.length, cut);
 			missingNames = missingNames.filter(node => node !== id);
 			// the blanks before a name are its place too, but those before the key of a shorthand property or in a type
 			const blanks = name && !isShorthand && !inTypeQuery ? getBlanksBefore(id.pos, offset) : [];
@@ -750,6 +752,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					sourceText(offset, end),
 					toPlaces([...blanks, offset]),
 					isShorthand,
+					undefined,
+					name.length === end - offset ? name : code.slice(offset, end),
 				)
 				: recordMissing(offset, getBlanks(offset, end));
 			const reach = blanks.length && offset - blanks[0]!;
@@ -1235,7 +1239,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					});
 					readInterpolation(template, content, loc.start.offset, prefix, item);
 				}
-				scope.declare(...collectBindingNames(ts, ast, ast));
+				scope.declare(...collectBindingNames(ts, ast));
 			});
 		}
 		for (const child of node.children) {

@@ -182,6 +182,27 @@ test('Destructured props', async () => {
 	);
 });
 
+test('Destructured props with escaped identifiers', async () => {
+	assert.strictEqual(
+		await requestInlayHintsResult(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			String.raw`
+			<script setup lang="ts">
+			const { f\u006fo } = definePr\u006fps<{ foo: string }>();
+			console.log(f\u006fo, foo, { f\u006fo });
+			</script>
+		`,
+		),
+		String.raw`
+			<script setup lang="ts">
+			const { f\u006fo } = definePr\u006fps<{ foo: string }>();
+			console.log(/* props. */f\u006fo, /* props. */foo, { f\u006fo/* : props.foo */ });
+			</script>
+		`,
+	);
+});
+
 test('Destructured props var declaration shadowing', async () => {
 	assert.strictEqual(
 		await requestInlayHintsResult(

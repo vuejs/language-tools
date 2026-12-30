@@ -85,8 +85,11 @@ function reads(ts: TypeScript, sourceFile: ts.SourceFile, dollarName: string, co
 		) {
 			return true;
 		}
-		if (ts.isCallExpression(node) && composables.includes(getNodeText(node.expression, sourceFile))) {
-			return true;
+		if (ts.isCallExpression(node)) {
+			const name = ts.isIdentifier(node.expression) ? node.expression.text : getNodeText(node.expression, sourceFile);
+			if (composables.includes(name)) {
+				return true;
+			}
 		}
 		return node.forEachChild(visit);
 	};
@@ -150,7 +153,6 @@ export function parseOptionsFromExtression(
 					|| setup.parameters.some(param => !!param.dotDotDotToken);
 			}
 			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
-				const name = _getNodeText(node.name);
 				if (name === 'components') {
 					componentsOptionNode = node.initializer;
 				}
@@ -168,7 +170,6 @@ export function parseOptionsFromExtression(
 				}
 			}
 			else if (ts.isShorthandPropertyAssignment(node) && ts.isIdentifier(node.name)) {
-				const name = _getNodeText(node.name);
 				if (name === 'components') {
 					componentsOptionNode = node.name;
 				}

@@ -78,7 +78,7 @@ export function* generateInterpolation(
 		const identifierFeatures = member ? featuresWithoutCompletion : features;
 		// the code before the name, the trivia before a missing name, stays where the code of the expression has it:
 		// TypeScript reports the missing name at the next token, where its empty name maps
-		const nameStart = end - name.length;
+		const nameStart = name ? offset : end;
 		// a missing name and the blanks before it have nothing to show or go to, only the completion of the name being
 		// typed, which its member in the block scope gives first
 		const nameCodes = [

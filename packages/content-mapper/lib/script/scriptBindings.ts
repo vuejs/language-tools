@@ -1,7 +1,6 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TextRange, TypeScript } from '../types.js';
-import { getNodeText } from '../typescript/nodes.js';
-import { collectBindingRanges } from './bindingPatterns.js';
+import { collectBindingNames } from './bindingPatterns.js';
 
 export const enum BindingFlag {
 	None,
@@ -23,23 +22,23 @@ export function parseBindings(
 			const isConst = !!(node.declarationList.flags & ts.NodeFlags.Const);
 			for (const decl of node.declarationList.declarations) {
 				const flags = isConst ? BindingFlag.None : BindingFlag.Variable;
-				for (const { start, end } of collectBindingRanges(ts, decl.name, ast)) {
-					bindings.set(ast.text.slice(start, end), flags);
+				for (const name of collectBindingNames(ts, decl.name)) {
+					bindings.set(name, flags);
 				}
 			}
 		}
 		else if (ts.isFunctionDeclaration(node)) {
 			if (node.name && ts.isIdentifier(node.name)) {
-				bindings.set(_getNodeText(node.name), BindingFlag.Const);
+				bindings.set(node.name.text, BindingFlag.Const);
 			}
 		}
 		else if (ts.isClassDeclaration(node)) {
 			if (node.name) {
-				bindings.set(_getNodeText(node.name), BindingFlag.Const);
+				bindings.set(node.name.text, BindingFlag.Const);
 			}
 		}
 		else if (ts.isEnumDeclaration(node)) {
-			bindings.set(_getNodeText(node.name), BindingFlag.Const);
+			bindings.set(node.name.text, BindingFlag.Const);
 		}
 
 		if (ts.isImportDeclaration(node)) {
@@ -47,18 +46,18 @@ export function parseBindings(
 				const { name, namedBindings } = node.importClause;
 
 				if (name) {
-					bindings.set(_getNodeText(name), BindingFlag.Variable | BindingFlag.Import);
+					bindings.set(name.text, BindingFlag.Variable | BindingFlag.Import);
 				}
 				if (namedBindings) {
 					if (ts.isNamedImports(namedBindings)) {
 						for (const element of namedBindings.elements) {
 							if (!element.isTypeOnly) {
-								bindings.set(_getNodeText(element.name), BindingFlag.Variable | BindingFlag.Import);
+								bindings.set(element.name.text, BindingFlag.Variable | BindingFlag.Import);
 							}
 						}
 					}
 					else {
-						bindings.set(_getNodeText(namedBindings.name), BindingFlag.Variable | BindingFlag.Import);
+						bindings.set(namedBindings.name.text, BindingFlag.Variable | BindingFlag.Import);
 					}
 				}
 			}
@@ -66,10 +65,6 @@ export function parseBindings(
 	});
 
 	return bindings;
-
-	function _getNodeText(node: ts.Node) {
-		return getNodeText(node, ast);
-	}
 }
 
 export function getClosestMultiLineCommentRange(

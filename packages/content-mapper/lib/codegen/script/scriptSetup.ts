@@ -1,3 +1,4 @@
+import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { IRScriptSetup, TextRange, VueCompilerOptions } from '../../types.js';
@@ -420,16 +421,15 @@ function* generatePropDefaults(options: ScriptCodegenOptions): Generator<string>
 // of any statement, and the import-section/content junction stays intact.
 export function* generateMacros(options: ScriptCodegenOptions): Generator<string> {
 	if (options.vueCompilerOptions.target >= 3.3) {
-		const scriptSetup = options.scriptSetup;
 		const scriptSetupRanges = options.scriptSetupRanges;
-		if (!scriptSetup || !scriptSetupRanges) {
+		if (!options.scriptSetup || !scriptSetupRanges) {
 			return;
 		}
 
 		const usedMacros: { canonical: string; alias: string }[] = [];
 		const add = (canonical: string, exp: TextRange | undefined) => {
 			if (exp) {
-				usedMacros.push({ canonical, alias: getRangeText(scriptSetup, exp) });
+				usedMacros.push({ canonical, alias: (exp.node as ts.Identifier).text });
 			}
 		};
 		add('defineProps', scriptSetupRanges.defineProps?.exp);
@@ -810,11 +810,4 @@ export function getExposeTypes(
 
 export function getSlotsType(options: ScriptCodegenOptions): string | undefined {
 	return options.slots.componentSlots.join(` & `) || undefined;
-}
-
-function getRangeText(
-	scriptSetup: IRScriptSetup,
-	range: TextRange,
-) {
-	return scriptSetup.content.slice(range.start, range.end);
 }

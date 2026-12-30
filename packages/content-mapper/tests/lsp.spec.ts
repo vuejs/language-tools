@@ -33,6 +33,7 @@ const styleClassNames = new LspDocument(path.join(workspace, 'StyleClassNames.vu
 const unscopedClassNames = new LspDocument(path.join(workspace, 'UnscopedClassNames.vue'));
 const templateType = new LspDocument(path.join(workspace, 'TemplateType.vue'));
 const unnamedProps = new LspDocument(path.join(workspace, 'UnnamedProps.vue'));
+const escapedIdentifiers = new LspDocument(path.join(workspace, 'EscapedIdentifiers.vue'));
 const emptySetup = new LspDocument(path.join(workspace, 'EmptySetup.vue'));
 const emptyScript = new LspDocument(path.join(workspace, 'EmptyScript.vue'));
 const emptySetupTemplate = new LspDocument(path.join(workspace, 'EmptySetupTemplate.vue'));
@@ -90,6 +91,7 @@ const documents = [
 	emitsParent,
 	emitsForms,
 	unnamedProps,
+	escapedIdentifiers,
 	emptySetup,
 	emptyScript,
 	emptySetupTemplate,
@@ -622,6 +624,18 @@ test('directives that a spread of the directives option registers link their key
 		'1:18 v-spread-dir',
 		'5:17 spreadDir',
 	]);
+});
+
+test('an escaped macro call does not redeclare an imported macro', async () => {
+	const report = await server.request('textDocument/diagnostic', {
+		textDocument: { uri: escapedIdentifiers.uri },
+	});
+	assert.deepStrictEqual(report.items, []);
+});
+
+test('completes names inside an escaped identifier', async () => {
+	const items = await completionItems(escapedIdentifiers, escapedIdentifiers.at('co\\u006cor', 0, 2));
+	assert.ok(items.some(item => item.label === 'color'));
 });
 
 test('an unnamed macro call at the start of its statement links like any call', async () => {

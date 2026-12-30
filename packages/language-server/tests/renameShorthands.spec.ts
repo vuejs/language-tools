@@ -627,6 +627,15 @@ test('the rename of a shorthand offers the name of the variable', async () => {
 	}
 });
 
+test('the rename range of an escaped shorthand covers its full spelling', async () => {
+	const text = sfc('const co\\u006cor = 1;', '{{ { co\\u006cor } }}');
+	const { uri } = await open('tsconfigProject/fixture.vue', text);
+	const { vue } = await prepareRename('tsconfigProject/fixture.vue', text.lastIndexOf('co\\u006cor'));
+	assert.ok(vue.range);
+	assert.strictEqual(formatLocations({ uri, range: vue.range })[0], 'tsconfigProject/fixture.vue:4:5-4:15');
+	assert.strictEqual(vue.placeholder, 'color');
+});
+
 for (
 	const [name, script, template, expected] of [
 		['a variable of TypeScript', '', '<p :|console />', /defined in the standard TypeScript library/],
