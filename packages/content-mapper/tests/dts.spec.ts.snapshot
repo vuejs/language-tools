@@ -1572,7 +1572,7 @@ declare const _default: import("vue").DefineComponent<{
      * optional string bar with lazy and trim modifiers
      */
     bar?: string;
-    barModifiers?: Partial<Record<'lazy' | 'trim', true>>;
+    barModifiers?: Partial<Record<('lazy' | 'trim') | 'trim' | 'number', true>>;
 }, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     'update:modelValue': (value: number) => any;
     'update:foo': (value: boolean) => any;
@@ -1590,7 +1590,7 @@ declare const _default: import("vue").DefineComponent<{
      * optional string bar with lazy and trim modifiers
      */
     bar?: string;
-    barModifiers?: Partial<Record<'lazy' | 'trim', true>>;
+    barModifiers?: Partial<Record<('lazy' | 'trim') | 'trim' | 'number', true>>;
 }> & Readonly<{
     "onUpdate:bar"?: ((value: string | undefined) => any) | undefined;
     "onUpdate:foo"?: ((value: boolean) => any) | undefined;

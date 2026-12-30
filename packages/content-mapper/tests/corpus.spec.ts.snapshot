@@ -131,6 +131,7 @@ exports[`content mapper full corpus 1`] = `
   "test-workspace/tsc/_failed_vueIgnoreScope/main.vue(45,2): error TS2578: Unused '@vue-expect-error' directive.",
   "test-workspace/tsc/_failed_vueIgnoreScope/main.vue(48,3): error TS2345: Argument of type '{}' is not assignable to parameter of type '{ foo: string; } & Record<string, unknown>'.\\n  Property 'foo' is missing in type '{}' but required in type '{ foo: string; }'.",
   "test-workspace/tsc/components/main.vue(80,11): error TS2345: Argument of type '<T>(props: VNodeProps & AllowedComponentProps & ComponentCustomProps & { foo: T; onBar?: ((data: T) => any) | undefined; }, ctx?: ... | undefined, exposed?: ... | undefined) => VNode<...> & ...' is not assignable to parameter of type 'never'.",
+  "test-workspace/tsc/defineModelModifiers/main.vue(15,44): error TS2322: Type 'string | number' is not assignable to type 'string'.\\n  Type 'number' is not assignable to type 'string'.",
   "test-workspace/tsc/eventArgs/main.vue(48,3): error TS2559: Type '{ onCustomEvent: (...[$event]: any[]) => void; }' has no properties in common with type 'HTMLAttributes & ReservedProps'.",
   "test-workspace/tsc/noPropertyAccessFromIndexSignature/#2236/main.vue(2,3): error TS2339: Property 'component' does not exist on type '{}'.",
   "test-workspace/tsc/noPropertyAccessFromIndexSignature/#2236/main.vue(5,3): error TS2339: Property 'component' does not exist on type '{}'.",

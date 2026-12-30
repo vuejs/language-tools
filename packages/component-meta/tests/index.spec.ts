@@ -150,7 +150,7 @@ describe('vue-component-meta', async () => {
 				required: false,
 				description: '',
 				tags: [],
-				type: { union: ['undefined', '<external Partial<Record<"lazy" | "trim", true>> @ lib.es5.d.ts>'] },
+				type: { union: ['undefined', '<external Partial<Record<"lazy" | "number" | "trim", true>> @ lib.es5.d.ts>'] },
 			},
 		});
 		assert.deepStrictEqual(members(meta, meta.events), {
