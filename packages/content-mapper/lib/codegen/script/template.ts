@@ -91,7 +91,7 @@ export function* generateTemplate(
 	yield* generateTemplateComponents(options, componentsOption, unlistedFrom);
 	yield* generateTemplateDirectives(options, directivesOption, unlistedFrom);
 	yield* generateTemplateScope(options);
-	yield `void ${names.ctx}, ${names.components}, ${names.directives}${endOfLine}`;
+	yield `void ${names.ctx}, ${names.components}, ${names.LocalComponentNames}, ${names.directives}${endOfLine}`;
 	yield* options.templateBindingReferences;
 
 	// Bindings the template narrows are read through `.value` wrappers. The wrappers keep the
@@ -306,6 +306,9 @@ function* generateTemplateComponents(
 	// writes a value, which the template completes as a member of its scope.
 	yield* generateTypedVar('let', names.LocalComponents, scriptLang, function*() {
 		yield types.length ? types.join(` & `) : `{}`;
+	});
+	yield* generateTypedVar('let', names.LocalComponentNames, scriptLang, function*() {
+		yield `${names.NamedKeys}<typeof ${names.LocalComponents}>`;
 	});
 	yield* generateTypedVar('let', names.GlobalComponents, scriptLang, function*() {
 		yield vueCompilerOptions.target >= 3.5

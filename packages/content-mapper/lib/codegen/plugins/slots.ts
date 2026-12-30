@@ -112,7 +112,7 @@ export function createSlotsPlugin(
 						yield type;
 						return;
 					}
-					yield `((${keys}) & keyof typeof ${names.components}) extends never ? ${type}`;
+					yield `((${keys}) & (typeof ${names.LocalComponentNames} | keyof typeof ${names.GlobalComponents})) extends never ? ${type}`;
 					yield ` : (props: ${template.slotOutletTypes(node)!.props}) => any`;
 				}),
 			]);

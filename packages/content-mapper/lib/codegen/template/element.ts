@@ -215,9 +215,13 @@ export function* generateComponent(
 			// As Vue resolves it, a tag is this component by its `name`, whatever is registered by that name, and by the name
 			// of its file where nothing is.
 			const isOwnName = options.componentName !== undefined && originalNames.has(options.componentName);
-			const [localComponents, globalComponents] = isOwnName
-				? [`{}`, `{}`]
-				: [`typeof ${names.LocalComponents}`, `typeof ${names.GlobalComponents}`];
+			const [localComponents, localNames, globalComponents] = isOwnName
+				? [`{}`, `never`, `{}`]
+				: [
+					`typeof ${names.LocalComponents}`,
+					`typeof ${names.LocalComponentNames}`,
+					`typeof ${names.GlobalComponents}`,
+				];
 			const isSelfName = isOwnName || originalNames.has(options.fileComponentName);
 			const { importedSelf } = options;
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
@@ -226,7 +230,9 @@ export function* generateComponent(
 					: maybeSelf && importedSelf
 					? `${importedSelf.file}.${importedSelf.member}`
 					: `typeof ${names.export}`;
-				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${globalComponents}, ${self}${
+				yield `${names.WithComponent}<${
+					toStringLiteral(tag)
+				}, ${localComponents}, ${localNames}, ${globalComponents}, ${self}${
 					[...originalNames].map(name => `, ${toStringLiteral(name)}`).join(``)
 				}>`;
 				yield `[`;
@@ -249,7 +255,7 @@ export function* generateComponent(
 					yield* generateTypedVar('let', selfVar, options.scriptLang, function*() {
 						yield isOwnName
 							? importedSelf.file
-							: `[(${tagNames}) & keyof typeof ${names.components}] extends [never] ? ${importedSelf.file} : {}`;
+							: `[(${tagNames}) & (${localNames} | keyof ${globalComponents})] extends [never] ? ${importedSelf.file} : {}`;
 					});
 				}
 

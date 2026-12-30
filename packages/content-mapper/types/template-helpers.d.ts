@@ -200,23 +200,28 @@ declare global {
 		type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
 		// What a tag that is no binding of the file renders, as Vue's `resolveAsset` resolves it: a component registered
 		// in the file, one registered globally, and only then the component itself by the name of its file (`Self`; `never`
-		// for a tag of another name).
+		// for a tag of another name). `LocalNames` are the names that `LocalComponents` registers for certain; what else it
+		// takes is only then what the tag may be.
 		type __VLS_WithComponent<
 			N0 extends string,
 			LocalComponents,
+			LocalNames,
 			GlobalComponents,
 			Self,
 			N1 extends string,
 			N2 extends string = N1,
 			N3 extends string = N1,
-		> = N1 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N1] }
-			: N2 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N2] }
-			: N3 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N3] }
+		> = N1 extends LocalNames ? { [K in N0]: LocalComponents[N1 & keyof LocalComponents] }
+			: N2 extends LocalNames ? { [K in N0]: LocalComponents[N2 & keyof LocalComponents] }
+			: N3 extends LocalNames ? { [K in N0]: LocalComponents[N3 & keyof LocalComponents] }
 			: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 			: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 			: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
-			: [Self] extends [never] ? {}
+			: [Self] extends [never] ? [(N1 | N2 | N3) & keyof LocalComponents] extends [never] ? {}
+				: { [K in N0]: LocalComponents[(N1 | N2 | N3) & keyof LocalComponents] }
 			: { [K in N0]: Self };
+		// The keys that `T` names: a type that takes any key, such as `Record<string, Component>`, does not say which it has.
+		type __VLS_NamedKeys<T> = keyof { [K in keyof T as {} extends Record<K, unknown> ? never : K]: unknown } & keyof T;
 		type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 			'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
 			T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any
@@ -385,9 +390,8 @@ declare global {
 				& {};
 		// the entries that the `K` option of the component `T` registers by name, without the index signature by which
 		// Vue's option types allow any name
-		type __VLS_OptionAssets<T, K extends string> = T extends { [P in K]?: infer A } ? {
-				[N in keyof NonNullable<A> as {} extends Record<N, unknown> ? never : N]: NonNullable<A>[N];
-			}
+		type __VLS_OptionAssets<T, K extends string> = T extends { [P in K]?: infer A }
+			? Pick<NonNullable<A>, __VLS_NamedKeys<NonNullable<A>>>
 			: {};
 		// the entries of `T` by the names of `Searched`, each the entry of the first key in its list that `T` has
 		type __VLS_ResolveAssets<T, Searched extends Record<string, string[]>> = {
