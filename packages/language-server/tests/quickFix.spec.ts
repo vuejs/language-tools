@@ -1,4 +1,4 @@
-import type { TextDocument } from '@volar/language-server';
+import type { TextDocument, TextEdit } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { URI } from 'vscode-uri';
@@ -161,6 +161,38 @@ test('no "Add import" quick fix for a resolved name or a component tag name only
 	);
 });
 
+for (
+	const [name, content, expected] of [
+		[
+			'directly behind the start tag',
+			`<script setup lang="ts">import { ref } from 'vue';\nconst a = 1;\n</script>`,
+			`<script setup lang="ts">const a = 1;\n</script>`,
+		],
+		[
+			'with code of a generic component on its line',
+			`<script setup lang="ts" generic="T">\nimport { ref } from 'vue'; const a = 1;\n</script>`,
+			`<script setup lang="ts" generic="T">\nconst a = 1;\n</script>`,
+		],
+		[
+			'after code of a generic component',
+			`<script setup lang="ts" generic="T">\nconst a = 1;\nimport { ref } from 'vue';\nconst b = 1;\n</script>`,
+			`<script setup lang="ts" generic="T">\nconst a = 1;\nconst b = 1;\n</script>`,
+		],
+	] as const
+) {
+	test(`"Organize Imports" removes an unused import ${name}`, async () => {
+		const { typescript } = await getLanguageServer();
+		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
+		const start = { line: 0, character: 0 };
+		const [action] = await typescript('textDocument/codeAction', {
+			textDocument: { uri: document.uri },
+			range: { start, end: start },
+			context: { diagnostics: [], only: ['source.organizeImports'] },
+		});
+		assert.strictEqual(applyEdits(document, content, action?.edit?.changes?.[document.uri] ?? []), expected);
+	});
+}
+
 /** The text of the document after each quick fix the Vue language server offers at `|`, by title. */
 async function applyImportFixes(fileName: string, content: string) {
 	const offset = content.indexOf('|');
@@ -178,17 +210,21 @@ async function applyImportFixes(fileName: string, content: string) {
 		if (!('edit' in action) || !action.edit?.changes) {
 			continue;
 		}
-		const edits = [...action.edit.changes[document.uri] ?? []]
-			.sort((a, b) => document.offsetAt(b.range.start) - document.offsetAt(a.range.start));
-		let text = content;
-		for (const edit of edits) {
-			text = text.slice(0, document.offsetAt(edit.range.start)) + edit.newText
-				+ text.slice(document.offsetAt(edit.range.end));
-		}
-		// The TypeScript language server may generate CRLF on Windows
-		result[action.title] = text.replace(/\r\n/g, '\n');
+		result[action.title] = applyEdits(document, content, action.edit.changes[document.uri] ?? []);
 	}
 	return result;
+}
+
+function applyEdits(document: TextDocument, text: string, edits: readonly TextEdit[]) {
+	for (
+		const { range, newText } of [...edits].sort((a, b) =>
+			document.offsetAt(b.range.start) - document.offsetAt(a.range.start)
+		)
+	) {
+		text = text.slice(0, document.offsetAt(range.start)) + newText + text.slice(document.offsetAt(range.end));
+	}
+	// The TypeScript language server may generate CRLF on Windows
+	return text.replace(/\r\n/g, '\n');
 }
 
 async function prepareDocument(fileName: string, languageId: string, content: string) {

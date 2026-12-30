@@ -908,6 +908,61 @@ for (
 	});
 }
 
+for (
+	const [startTag, rest] of [
+		['<script lang="ts">', ''],
+		['<script lang="ts">', ' export default {};'],
+		['<script setup lang="ts">', ''],
+		['<script setup lang="ts" generic="T">', ''],
+	] as const
+) {
+	test(`the name directly behind the start tag: ${startTag}…${rest}</script>`, async () => {
+		const file = 'tsconfigProject/fixture.vue';
+		const [first, second] = [0, 16].map(offset => startTag.length + offset).map(start =>
+			`${file}:0:${start}-0:${start + 3}`
+		);
+		for (const code of ['|foo(); function foo() {}', 'foo(); function |foo() {}']) {
+			assert.deepStrictEqual(
+				await requestRenameToTsServer(file, 'vue', `${startTag}${code}${rest}</script>`),
+				[`${first} -> NEW`, `${second} -> NEW`],
+			);
+		}
+
+		const { uri } = await prepareDocument(file, 'vue', `${startTag}foo(); function foo() {}${rest}</script>`);
+		const params = { textDocument: { uri }, position: { line: 0, character: startTag.length } };
+		const { typescript } = await getLanguageServer();
+		const hover = await typescript('textDocument/hover', params);
+		assert.deepStrictEqual(formatLocations({ uri, range: hover.range }), [first]);
+		assert.deepStrictEqual(formatLocations(await typescript('textDocument/definition', params)), [second]);
+	});
+}
+
+// Generated code stands in the middle of the code of the user here, and its first name is not the one that is asked for.
+for (
+	const [name, content, expected] of [
+		[
+			'below the imports of a generic component',
+			`<script setup lang="ts" generic="T">\nimport {} from 'vue';\n^foo();\nfunction ^foo() {}\n</script>`,
+			['2:0-2:3', '3:9-3:12'],
+		],
+		[
+			'behind `export default`',
+			`<script lang="ts">\nconst ^options = {};\nexport default ^options;\n</script>\n\n<template><div /></template>`,
+			['1:6-1:13', '2:15-2:22'],
+		],
+	] as const
+) {
+	test(`the name ${name}`, async () => {
+		for (const place of content.matchAll(/\^/g)) {
+			const marked = `${content.slice(0, place.index)}|${content.slice(place.index + 1)}`.replaceAll('^', '');
+			assert.deepStrictEqual(
+				await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', marked),
+				expected.map(range => `tsconfigProject/fixture.vue:${range} -> NEW`),
+			);
+		}
+	});
+}
+
 afterEach(async () => {
 	const server = await getLanguageServer();
 	for (const document of openedDocuments) {

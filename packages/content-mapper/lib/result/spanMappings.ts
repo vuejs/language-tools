@@ -131,7 +131,7 @@ export function selectMappings(
 
 	selected.sort((left, right) => left.generatedStart - right.generatedStart);
 	return {
-		mappings: selected.map(mapping => [
+		mappings: selected.filter((mapping, index) => !isStartOf(mapping, selected[index + 1])).map(mapping => [
 			mapping.generatedStart,
 			mapping.generatedEnd - mapping.generatedStart,
 			mapping.originalStart,
@@ -141,6 +141,19 @@ export function selectMappings(
 		]),
 		fills: fillStarts,
 	};
+}
+
+/**
+ * Whether `mapping` is an empty one that only says what the start of the text of `next` says too. The host takes the first
+ * mapping that starts at a place for all that starts there, so with the empty one the name at the start of that text has no
+ * range in the source: a rename leaves it out.
+ */
+function isStartOf(mapping: Candidate, next: Candidate | undefined) {
+	return mapping.generatedStart === mapping.generatedEnd
+		&& next?.kind === SpanMapKind.Verbatim
+		&& next.generatedStart === mapping.generatedStart
+		&& next.originalStart === mapping.originalStart
+		&& !(mapping.features & ~next.features);
 }
 
 /**

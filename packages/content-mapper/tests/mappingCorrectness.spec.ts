@@ -99,6 +99,10 @@ test('every mapping of the workspace maps its chars to the right source chars', 
 			) {
 				report(`mapping ${key} is out of bounds`);
 			}
+			// the host takes the first mapping that starts at a place for all that starts there: a name would have no range
+			if (previous?.[0] === virtualStart && !previous[1] && /\S/.test(text.charAt(virtualStart)) && virtualLength) {
+				report(`mapping ${key} starts with code where the empty one before it is`);
+			}
 			if (virtualLength) {
 				if (virtualStart < coveredEnd) {
 					report(`mapping ${key} overlaps a previous one`);

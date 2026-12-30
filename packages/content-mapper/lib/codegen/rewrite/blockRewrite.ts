@@ -8,7 +8,12 @@ import {
 	type RewriteWriter,
 } from 'muggle-string';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { completionFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
+import {
+	completionFeatures,
+	navigationFeatures,
+	scriptBlockFeatures,
+	scriptFeatures,
+} from '../../mappings/features.js';
 import type { IR, IRBlock, IRScript, IRScriptSetup } from '../../types.js';
 import { getStartEnd } from '../../typescript/nodes.js';
 import type { TsCode, TsCodeData } from '../tsCode.js';
@@ -69,8 +74,14 @@ export interface BlockRewrite extends BlockWriter {
 export function* generateBlockAnchor(ir: IR, block: ScriptBlock): Generator<TsCode> {
 	const hasEndTag = !!block.element && ir.content.startsWith('</', block.offset + block.content.length);
 	// nothing can be typed in an empty block without an end tag, like a self-closing one
-	const features = block.content || hasEndTag ? scriptFeatures : scriptFeatures & ~completionFeatures;
-	yield { source: block, start: 0, end: 0, data: { features } };
+	const isWritable = !!block.content || hasEndTag;
+	if (isWritable && !/^\s/.test(block.content)) {
+		// TypeScript writes the first import of a file into the first piece that ends behind the header of the file
+		// (`InsertAtTopOfFile` in tsc/internal/ls/change/tracker.go), and the anchor would end at the header.
+		yield newLine;
+	}
+	// TypeScript asks the first piece about the name at a place, and a name can start here: only its copy has it
+	yield { source: block, start: 0, end: 0, data: { features: isWritable ? completionFeatures : navigationFeatures } };
 	if (ir.script?.content || ir.scriptSetup?.content || block !== (ir.scriptSetup ?? ir.script)) {
 		return;
 	}
@@ -143,7 +154,39 @@ function collect(
 			out.push(...generateTerminator(block, piece.end));
 		}
 	});
-	return out;
+	return [...separateNames(block, out)];
+}
+
+const nameStartRE = /^[\w$]/;
+
+/**
+ * `pieces`, with one more blank before each generated name that follows a blank of the block, where the text of the block
+ * goes on in a later piece. TypeScript takes the name behind a place for the one that is asked for, and would not come to
+ * that of the user.
+ */
+function* separateNames(block: ScriptBlock, pieces: readonly BlockPiece[]): Generator<BlockPiece> {
+	const lastStarts = new Map<number, number>();
+	for (const [index, piece] of pieces.entries()) {
+		if (isTextOf(block, piece)) {
+			lastStarts.set(piece.start, index);
+		}
+	}
+	for (const [index, piece] of pieces.entries()) {
+		yield piece;
+		const next = pieces[index + 1];
+		if (
+			typeof next === 'string' && nameStartRE.test(next)
+			&& isTextOf(block, piece) && /\s/.test(block.content[piece.end - 1]!)
+			&& lastStarts.get(piece.end)! > index
+		) {
+			yield ` `;
+		}
+	}
+}
+
+/** Whether `piece` is a copy of text of `block`. */
+function isTextOf(block: ScriptBlock, piece: BlockPiece): piece is Exclude<BlockPiece, string> {
+	return typeof piece !== 'string' && piece.text === undefined && piece.source === block && piece.start < piece.end;
 }
 
 const lineBreakRE = /[\r\n]/;
@@ -160,7 +203,7 @@ const lineStartRE = /(?:^|[\r\n])[ \t]*$/;
 function* addEnds(block: ScriptBlock, pieces: readonly BlockPiece[], isCut: boolean): Generator<BlockPiece> {
 	for (const [index, piece] of pieces.entries()) {
 		yield piece;
-		if (typeof piece === 'string' || piece.text !== undefined || piece.source !== block || piece.start === piece.end) {
+		if (!isTextOf(block, piece)) {
 			continue;
 		}
 		const next = pieces[index + 1];

@@ -153,13 +153,13 @@ test('a conditional without its first value is an expression', async () => {
 	assert.deepStrictEqual(
 		report.items.map(diagnostic => `${unfinishedConditional.describe(diagnostic.range)}: ${diagnostic.code}`),
 		[
-			'6:14 : 1003',
+			'6:14 :: 1003',
 			'7:14 : 1003',
-			'8:17 : 1003',
+			'8:17 :: 1003',
 			'9:19 : 1003',
-			'10:19 : 1003',
-			'11:26 : 1003',
-			'12:19 : 1003',
+			'10:19 :: 1003',
+			'11:26 :: 1003',
+			'12:19 :: 1003',
 			'13:13 : 1003',
 			'13:26 : 1003',
 		],

@@ -14,7 +14,7 @@ import {
 	type VueCodegenSlice,
 	type VueCodegenWriter,
 } from '../lib/codegen/plugin.js';
-import { scriptFeatures } from '../lib/mappings/features.js';
+import { completionFeatures, scriptFeatures } from '../lib/mappings/features.js';
 import { resolveCodeOffsets } from '../lib/mappings/resolveCodeOffsets.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import { SpanMapKind } from '../lib/protocol.js';
@@ -76,7 +76,7 @@ test('applies the rewrites of plugins, mapping the source ranges that they keep'
 			writer.insertAfter(call.end, ' as X');
 		}),
 	);
-	assert.ok(text.includes('const a = wrap(useFoo()) as X;'));
+	assert.ok(text.includes('const a =  wrap(useFoo()) as X;'));
 	const copied = text.indexOf('useFoo()');
 	assert.strictEqual(
 		mappings.some(({ virtualStart, originalStart }) =>
@@ -208,7 +208,7 @@ test('inserts the pieces of a plugin, mapped to their ranges', () => {
 			]);
 		}),
 	);
-	assert.ok(text.includes('const a = wrap(useFoo) || useFoo();'));
+	assert.ok(text.includes('const a =  wrap(useFoo) || useFoo();'));
 	const copied = text.indexOf('wrap(') + 'wrap('.length;
 	assert.ok(hasMapping(mappings, {
 		virtualStart: copied,
@@ -231,7 +231,7 @@ test('moves the code that a plugin cuts to where it inserts the cut, with the ed
 			writer.replace(b.start, b.end, '');
 		}),
 	);
-	assert.ok(text.includes('/* moved */ const a = wrap.useFoo();'));
+	assert.ok(text.includes('/* moved */ const a =  wrap.useFoo();'));
 	assert.ok(!text.includes('const b'));
 	assert.ok(text.indexOf(' = 1;') < text.indexOf('/* moved */'));
 	const moved = text.indexOf('/* moved */ ') + '/* moved */ '.length;
@@ -535,7 +535,7 @@ test('splits a removal of a plugin across the imports and the body of `<script s
 			writer.insertBefore(start, `'b'; let`);
 		}),
 	);
-	assert.ok(text.includes(`import { a } from 'b'; let\n`));
+	assert.ok(text.includes(`import { a } from 'b'; let \n`));
 	assert.ok(text.indexOf(` b = a;\n`) > text.indexOf('setupScope(async () => {'));
 });
 
@@ -549,7 +549,7 @@ test('maps a `<script setup>` whose code a plugin removes by one empty copy', ()
 	assert.strictEqual(
 		mappings.filter(({ virtualStart, virtualEnd, originalStart, originalEnd, features }) =>
 			virtualStart === virtualEnd && originalStart === originalEnd && originalStart === content.indexOf('\n')
-			&& features === scriptFeatures
+			&& features === completionFeatures
 		).length,
 		1,
 	);

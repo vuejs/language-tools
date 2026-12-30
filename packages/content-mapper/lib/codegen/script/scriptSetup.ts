@@ -142,14 +142,15 @@ export function createScriptSetupCopies(
 	});
 	return {
 		*generateImports() {
-			if (!importSectionEnd) {
-				// TypeScript writes the first import of a file into the first piece that ends behind the header of the file
-				// (`InsertAtTopOfFile` in tsc/internal/ls/change/tracker.go), and the anchor would end at the header.
-				yield newLine;
-			}
 			yield* generateBlockAnchor(options.ir, scriptSetup);
 			if (importSectionEnd > 0) {
 				yield* blockRewrite.render(0, importSectionEnd, false);
+				if (importSectionEnd < length) {
+					// As in `separateNames`: the body, which starts at the end of this, comes later. On the line of an import, a
+					// blank would be the end of the import, and TypeScript does not remove what is not all in the block.
+					const { end } = getImportOnLine(scriptSetup, importSectionEnd) ?? {};
+					yield end && scriptSetup.content[end - 1] === `;` ? `;` : ` `;
+				}
 			}
 		},
 		*generateBody() {
@@ -164,6 +165,12 @@ export function createScriptSetupCopies(
 			}
 		},
 	};
+}
+
+/** The last of the imports that `scriptSetup` starts with, which end at `importsEnd`, if that is on the line of the import. */
+export function getImportOnLine(scriptSetup: IRScriptSetup, importsEnd: number) {
+	const lastImport = scriptSetup.ast.statements.filter(statement => statement.end <= importsEnd).pop();
+	return lastImport && !scriptSetup.content.slice(lastImport.end, importsEnd).includes(`\n`) ? lastImport : undefined;
 }
 
 function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {

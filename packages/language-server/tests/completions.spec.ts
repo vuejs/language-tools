@@ -347,6 +347,11 @@ for (
 			`<script setup lang="ts">${computedImport}comput</script>`,
 		],
 		[
+			'a <script> that starts with `export default`',
+			`<script lang="ts">export default {};\ncomput|\n</script>`,
+			`<script lang="ts">\nimport { computed } from "vue";\nexport default {};\ncomput\n</script>`,
+		],
+		[
 			'a block whose macro has the name as its argument',
 			`<script setup lang="ts">\nimport { ref } from 'vue';\ndefineExpose(comput|);\n</script>`,
 			`<script setup lang="ts">\nimport { computed, ref } from 'vue';\ndefineExpose(comput);\n</script>`,

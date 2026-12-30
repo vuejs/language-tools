@@ -34,6 +34,7 @@ import {
 	generateSetupDeclarations,
 	generateSetupResult,
 	getGenericComponentType,
+	getImportOnLine,
 	getSlotsType,
 	isGenericSetup,
 	type ScriptSetupCopies,
@@ -399,11 +400,7 @@ function* generateWorker(
 		// Code of the user that follows its imports on their line is in the setup function, and what follows them here
 		// may be generated code: a separator that the imports lack is reported on this statement, at their end (#5071).
 		const importsEnd = scriptSetupRanges.importSectionEndOffset;
-		const lastImport = scriptSetup.ast.statements.filter(statement => statement.end <= importsEnd).pop();
-		if (
-			lastImport && importsEnd < scriptSetup.content.length
-			&& !scriptSetup.content.slice(lastImport.end, importsEnd).includes(`\n`)
-		) {
+		if (importsEnd < scriptSetup.content.length && getImportOnLine(scriptSetup, importsEnd)) {
 			yield { source: scriptSetup, start: importsEnd, end: importsEnd, data: { features: 0 }, text: `0` };
 			yield endOfLine;
 		}
