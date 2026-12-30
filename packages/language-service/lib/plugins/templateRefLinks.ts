@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
-import { forEachElementNode, getTemplateRef } from '@vue/content-mapper';
+import { forEachElementNode, getTemplateRef, isStringLiteralLike } from '@vue/content-mapper';
 import { embeddedCodeIds } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
@@ -17,7 +17,7 @@ export function create(): LanguageServicePlugin {
 						return;
 					}
 
-					const { ir } = info.root;
+					const { ir, ts } = info.root;
 					if (!ir.scriptSetup) {
 						return;
 					}
@@ -50,10 +50,10 @@ export function create(): LanguageServicePlugin {
 					const useTemplateRefs = info.root.scriptAnalysis.getScriptSetupRanges()?.useTemplateRef ?? [];
 
 					return useTemplateRefs.flatMap(({ arg }) => {
-						if (!arg) {
+						if (!arg || !isStringLiteralLike(ts, arg.node)) {
 							return [];
 						}
-						const name = ir.scriptSetup!.content.slice(arg.start + 1, arg.end - 1);
+						const name = arg.node.text;
 						const range = {
 							start: document.positionAt(arg.start + 1),
 							end: document.positionAt(arg.end - 1),

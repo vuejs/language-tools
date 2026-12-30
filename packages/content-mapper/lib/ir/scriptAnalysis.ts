@@ -209,11 +209,8 @@ export function createScriptAnalysis(
 		if (ir.scriptSetup && defineOptions?.name) {
 			name = defineOptions.name;
 		}
-		else if (ir.script && componentOptions?.name) {
-			name = ir.script.content.slice(
-				componentOptions.name.start + 1,
-				componentOptions.name.end - 1,
-			);
+		else if (componentOptions?.name) {
+			name = componentOptions.name.node.text;
 		}
 		else {
 			name = getBaseNameWithoutExtension(fileName);

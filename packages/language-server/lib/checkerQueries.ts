@@ -839,7 +839,7 @@ export async function collectExtractProps(
 				continue;
 			}
 			// the value of a setup binding, as the template unwraps it
-			const [read = node] = findReads(ts, sourceFile, sourceOffset + name.length);
+			const [read = node] = findReads(ts, sourceFile, sourceOffset + node.getWidth(sourceFile));
 			const typeString = await checker.typeToString(
 				await checker.getTypeAtLocation(read),
 				read,

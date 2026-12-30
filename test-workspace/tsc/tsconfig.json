@@ -815,6 +815,9 @@
 			"path": "./dynamic-component/tsconfig.json"
 		},
 		{
+			"path": "./escapedIdentifiers/tsconfig.json"
+		},
+		{
 			"path": "./escapedNames/tsconfig.json"
 		},
 		{

@@ -367,6 +367,14 @@ describe('vue-component-meta', async () => {
 		});
 	});
 
+	test('reference-type-props-escaped-names', async () => {
+		const meta = await getMeta('reference-type-props/component-escaped-names.vue');
+
+		assert.partialDeepStrictEqual(props(meta).color, { default: `'red'` });
+		assert.partialDeepStrictEqual(props(meta).size, { default: '1' });
+		assert.partialDeepStrictEqual(props(meta).text, { default: `'t'` });
+	});
+
 	test('reference-type-props-block-default', async () => {
 		const meta = await getMeta('reference-type-props/component-block-default.vue');
 
