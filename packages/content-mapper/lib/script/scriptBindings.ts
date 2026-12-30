@@ -22,7 +22,7 @@ export function parseBindings(
 			const isConst = !!(node.declarationList.flags & ts.NodeFlags.Const);
 			for (const decl of node.declarationList.declarations) {
 				const flags = isConst ? BindingFlag.None : BindingFlag.Variable;
-				for (const name of collectBindingNames(ts, decl.name, ast)) {
+				for (const name of collectBindingNames(ts, decl.name)) {
 					bindings.set(name, flags);
 				}
 			}

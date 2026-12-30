@@ -203,7 +203,7 @@ export function* forEachDeclarations(
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, true);
 	}
 	else if (ts.isVariableDeclaration(node)) {
-		scope.declare(...collectBindingNames(ts, node.name, ast));
+		scope.declare(...collectBindingNames(ts, node.name));
 		yield* forEachDeclarationsInBinding(ts, node, ast, ctx, scope);
 	}
 	else if (ts.isArrayBindingPattern(node) || ts.isObjectBindingPattern(node)) {
@@ -295,7 +295,7 @@ export function* forEachDeclarations(
 		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, false);
 		if (declarations) {
 			for (const decl of declarations) {
-				scope.declare(...collectBindingNames(ts, decl.name, ast));
+				scope.declare(...collectBindingNames(ts, decl.name));
 			}
 		}
 		yield* forEachDeclarations(ts, node.statement, ast, ctx, scope, false);
@@ -323,7 +323,7 @@ export function* forEachDeclarations(
 		if (node.initializer) {
 			if (ts.isVariableDeclarationList(node.initializer)) {
 				for (const decl of node.initializer.declarations) {
-					scope.declare(...collectBindingNames(ts, decl.name, ast));
+					scope.declare(...collectBindingNames(ts, decl.name));
 					if (decl.initializer) {
 						yield* forEachDeclarations(ts, decl.initializer, ast, ctx, scope, false);
 					}
@@ -625,7 +625,7 @@ function* forEachDeclarationsInFunction(
 		scope.declare(node.name.text);
 	}
 	for (const param of node.parameters) {
-		scope.declare(...collectBindingNames(ts, param.name, ast));
+		scope.declare(...collectBindingNames(ts, param.name));
 	}
 	if (node.typeParameters) {
 		for (const typeParam of node.typeParameters) {

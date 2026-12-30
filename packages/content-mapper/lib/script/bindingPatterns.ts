@@ -2,11 +2,7 @@ import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TypeScript } from '../types.js';
 import { getStartEnd } from '../typescript/nodes.js';
 
-export function collectBindingNames(
-	ts: TypeScript,
-	node: ts.Node,
-	_ast: ts.SourceFile,
-) {
+export function collectBindingNames(ts: TypeScript, node: ts.Node) {
 	return collectBindingIdentifiers(ts, node).map(({ id }) => id.text);
 }
 

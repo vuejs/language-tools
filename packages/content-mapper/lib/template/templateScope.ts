@@ -1239,7 +1239,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 					});
 					readInterpolation(template, content, loc.start.offset, prefix, item);
 				}
-				scope.declare(...collectBindingNames(ts, ast, ast));
+				scope.declare(...collectBindingNames(ts, ast));
 			});
 		}
 		for (const child of node.children) {
