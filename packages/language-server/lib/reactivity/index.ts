@@ -6,7 +6,13 @@ import {
 	type TypeScript,
 } from '@vue/content-mapper';
 import type { VueVirtualCode } from '@vue/language-service';
-import { type AnalysisContext, analyze, type ReactivityAnalysisResult, type SameFileSymbols } from './analyze.js';
+import {
+	type AnalysisContext,
+	analyze,
+	findSignal,
+	type ReactivityAnalysisResult,
+	type SameFileSymbols,
+} from './analyze.js';
 import { vueRules } from './rules.js';
 import { collectAccesses, collectSignals } from './signals.js';
 
@@ -32,7 +38,12 @@ export type SymbolIdResolver = (
 
 /** Analyzes one script at a time, keeping what it collected from the last one. */
 export function createReactivityAnalyzer(getSymbolIds: SymbolIdResolver) {
-	let current: { ts: TypeScript; fileName: string; text: string; context: AnalysisContext } | undefined;
+	let current: {
+		fileName: string;
+		text: string;
+		context: AnalysisContext;
+		symbols?: SameFileSymbols;
+	} | undefined;
 
 	/** `text` is the source text of `fileName`, `scriptText` the same text with what is not script blanked out. */
 	async function analyzeText(
@@ -43,14 +54,9 @@ export function createReactivityAnalyzer(getSymbolIds: SymbolIdResolver) {
 		scriptText: string,
 		offset: number,
 	) {
-		if (current?.ts !== ts || current.fileName !== fileName || current.text !== text) {
+		if (current?.context.ts !== ts || current.fileName !== fileName || current.text !== text) {
 			const sourceFile = ts.createSourceFile(scriptFileName, scriptText, ts.ScriptTarget.ESNext);
-			const symbols = await resolveSymbols(ts, sourceFile, offsets => getSymbolIds(fileName, text, offsets));
-			if (!symbols) {
-				return;
-			}
 			current = {
-				ts,
 				fileName,
 				text,
 				context: {
@@ -58,11 +64,23 @@ export function createReactivityAnalyzer(getSymbolIds: SymbolIdResolver) {
 					sourceFile,
 					signals: collectSignals(ts, sourceFile, vueRules),
 					accesses: collectAccesses(ts, sourceFile),
-					symbols,
 				},
 			};
 		}
-		return analyze(current.context, offset);
+		const collected = current;
+		const { context } = collected;
+		// The editor asks after every edit, and a question to TypeScript then costs it the index of its auto imports, which it
+		// builds again at the next edit.
+		const signal = findSignal(context.signals, offset);
+		if (!signal) {
+			return;
+		}
+		collected.symbols ??= await resolveSymbols(
+			ts,
+			context.sourceFile,
+			offsets => getSymbolIds(fileName, text, offsets),
+		);
+		return collected.symbols && analyze(context, collected.symbols, signal);
 	}
 
 	return {

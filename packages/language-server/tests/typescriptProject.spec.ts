@@ -9,6 +9,7 @@ import * as path from 'node:path';
 import { after, before, mock, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { type LspServer, startLspServer } from '../../content-mapper/tests/lsp.ts';
+import { createReactivityAnalyzer } from '../lib/reactivity/index.js';
 import { connectTypeScriptProjectResolver, type TypeScriptProjectResolver } from '../lib/typescriptProject.js';
 import { testWorkspacePath, typescriptPackageJsonPath } from './server.ts';
 
@@ -194,6 +195,45 @@ test('the auto-import exports enumerated for a file are answered to it without a
 		assert.strictEqual(await resolver.getAutoImportValues(file), values);
 		assert.strictEqual(await resolver.getAutoImportComponents(file), components);
 		assert.strictEqual(snapshots.mock.callCount(), 0);
+	}
+	finally {
+		snapshots.mock.restore();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the reactivity analysis takes a snapshot of TypeScript only where the syntax leaves an answer open', async () => {
+	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'reactivity-analysis-'));
+	// the editor asks for it after every edit, and TypeScript drops the index of its auto imports when the session moves on to a snapshot
+	const { API } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
+	const snapshots = mock.method(API.prototype, 'getCurrentLanguageServerSnapshot');
+	try {
+		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
+		const analyzer = createReactivityAnalyzer((...args) => resolver.getSymbolIds(...args));
+		const analyze = async (name: string, text: string, cursor: string) => {
+			const file = path.join(dir, name).replace(/\\/g, '/');
+			fs.writeFileSync(file, text);
+			snapshots.mock.resetCalls();
+			const result = await analyzer.analyzeScript(resolver.parser, file, text, text.indexOf(cursor));
+			return { answered: !!result, asked: snapshots.mock.callCount() > 0 };
+		};
+		const nothing = { answered: false, asked: false };
+
+		const read = `const count = ref(0);\nconst read = () => count.value;\n`;
+		const watched =
+			`import { ref, watchEffect } from 'vue';\n${read}watchEffect(() => {\n\tread();\n});\nconst other = 1;\n`;
+		assert.deepStrictEqual(await analyze('watched.ts', watched, 'other = 1'), nothing);
+		assert.deepStrictEqual(await analyze('watched.ts', watched, 'count.value'), { answered: true, asked: true });
+		assert.deepStrictEqual(await analyze('watched.ts', watched, 'read();'), { answered: true, asked: false });
+
+		// nothing runs when `count` changes
+		assert.deepStrictEqual(
+			await analyze('noDependent.ts', `import { ref } from 'vue';\n${read}`, 'count.value'),
+			nothing,
+		);
+		// `read` reads nothing that changes
+		const constant = `import { watchEffect } from 'vue';\nconst read = () => 1;\nwatchEffect(() => read());\n`;
+		assert.deepStrictEqual(await analyze('noDependency.ts', constant, 'read = '), nothing);
 	}
 	finally {
 		snapshots.mock.restore();
