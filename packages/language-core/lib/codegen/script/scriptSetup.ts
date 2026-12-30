@@ -636,10 +636,10 @@ function* generateModels(
 			modelType = `typeof ${getRangeText(scriptSetup, defineModel.localName)}['value']`;
 		}
 		else if (defineModel.runtimeType) {
-			// Infer from a model that has only the `type` option: no `get` that returns another type
+			// Infer from a prop with the `type` option: no `get` that returns another type
 			const typeOption = getRangeText(scriptSetup, defineModel.runtimeType);
-			typedCodes.push(`'${propName}': defineModel({ ${typeOption}, required: true }),${newLine}`);
-			modelType = `typeof ${names.typedModels}['${propName}']['value']`;
+			typedCodes.push(`'${propName}': { ${typeOption}, required: true },${newLine}`);
+			modelType = `typeof ${names.typedModels}['${propName}']`;
 		}
 		else if (defineModel.defaultValue && propName) {
 			// Infer from defineModel({ default: T })
@@ -679,9 +679,12 @@ function* generateModels(
 		yield `void ${names.defaultModels}${endOfLine}`;
 	}
 	if (typedCodes.length) {
-		yield `const ${names.typedModels} = {${newLine}`;
+		// `defineModel` itself gives `string` for `type: Date`
+		yield `const ${names.typedModels} = (${
+			asType(`typeof import('${options.vueCompilerOptions.lib}')`, options.scriptLang)
+		}).defineProps({${newLine}`;
 		yield* typedCodes;
-		yield `}${endOfLine}`;
+		yield `})${endOfLine}`;
 	}
 
 	yield* generateTypeAlias(names.ModelProps, options.scriptLang, function*() {
