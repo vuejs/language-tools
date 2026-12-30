@@ -24,7 +24,7 @@ test('creates no generated script code', async () => {
 			const ids = await getEmbeddedCodeIds(entry, document.uri);
 			assert.ok(ids.includes('template'));
 			assert.ok(ids.includes('scriptsetup_raw'));
-			assert.deepStrictEqual(ids.filter(id => /^script_(?:js|jsx|ts|tsx)$/.test(id)), []);
+			assert.deepStrictEqual(ids.filter(id => id && /^script_(?:js|jsx|ts|tsx)$/.test(id)), []);
 		}
 		finally {
 			await server.close(document.uri);
@@ -210,7 +210,7 @@ async function getEmbeddedCodeIds(entry: string | undefined, uri: string) {
 		'volar/client/virtualFiles',
 		{ uri },
 	);
-	const ids: string[] = [];
+	const ids: (string | undefined)[] = [];
 	const collect = (code: NonNullable<GetVirtualFileRequest.ResponseType>) => {
 		ids.push(code.virtualCodeId);
 		code.embeddedCodes.forEach(collect);

@@ -22,7 +22,7 @@ export function create(
 						return;
 					}
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.template) {
+					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
 
@@ -51,7 +51,7 @@ export function create(
 						return;
 					}
 
-					const sfcDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
+					const sfcDocument = info.script.document;
 					const sfcEdits: TextEdit[] = importEdits.map(edit => ({
 						range: {
 							start: sfcDocument.positionAt(edit.pos),
@@ -73,7 +73,7 @@ export function create(
 						}
 					}
 
-					const tagNameCasing = await getTagNameCasing(context, info.script.id, info.root);
+					const tagNameCasing = await getTagNameCasing(context, info.script.uri, info.root);
 
 					return {
 						insertText: `<${tagNameCasing === TagNameCasing.Kebab ? hyphenate(name) : name}$0 />`,

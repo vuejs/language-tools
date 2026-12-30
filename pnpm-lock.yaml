@@ -71,6 +71,9 @@ importers:
       vscode-ext-gen:
         specifier: latest
         version: 1.6.0
+      vscode-languageclient:
+        specifier: ^9.0.1
+        version: 9.0.1
       vscode-oniguruma:
         specifier: latest
         version: 2.0.1
@@ -415,7 +418,7 @@ importers:
         specifier: ^9.0.1
         version: 9.0.1
       vscode-languageserver-protocol:
-        specifier: ^3.17.5
+        specifier: ~3.17.5
         version: 3.17.5
       vscode-languageserver-textdocument:
         specifier: ^1.0.11
@@ -430,7 +433,7 @@ importers:
         specifier: workspace:*
         version: link:../language-core
       vscode-languageserver-protocol:
-        specifier: ^3.17.5
+        specifier: ~3.17.5
         version: 3.17.5
       vscode-languageserver-textdocument:
         specifier: ^1.0.11
@@ -458,9 +461,6 @@ importers:
 
   volar.js/packages/vscode:
     dependencies:
-      vscode-languageclient:
-        specifier: ^9.0.1
-        version: 9.0.1
       vscode-nls:
         specifier: ^5.2.0
         version: 5.2.0
@@ -471,6 +471,9 @@ importers:
       '@volar/language-server':
         specifier: workspace:*
         version: link:../language-server
+      vscode-languageclient:
+        specifier: ^9.0.1
+        version: 9.0.1
 
 packages:
 

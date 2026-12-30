@@ -28,7 +28,7 @@ export function create(): LanguageServicePlugin {
 			};
 			async function shouldSkip(document: TextDocument): Promise<boolean> {
 				const info = resolveEmbeddedCode(context, document);
-				if (!info) {
+				if (!info?.code) {
 					return false;
 				}
 
@@ -39,7 +39,7 @@ export function create(): LanguageServicePlugin {
 
 				// Both are the whole text of a page. That of a VitePress page is Markdown: it is read as HTML for its
 				// tags, but its lines are not HTML.
-				if (isMarkup && info.root.languageId === 'markdown') {
+				if (isMarkup && info.root.vueCompilerOptions.format === 'vitepress') {
 					return true;
 				}
 

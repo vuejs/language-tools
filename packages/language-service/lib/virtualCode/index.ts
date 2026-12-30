@@ -1,11 +1,8 @@
-import { type IScriptSnapshot, SpanMapKind, type SpanMapSegment, type VirtualCode } from '@volar/language-service';
+import type { GeneratedCode, VirtualCode } from '@volar/language-service';
 import {
-	allFeatures,
-	type BuiltInFormat,
 	createVueSource,
 	type IR,
 	type IRPipeline,
-	isBuiltInFormat,
 	type ScriptAnalysis,
 	type TypeScript,
 	type VueCompilerOptions,
@@ -14,33 +11,19 @@ import {
 import { createScriptAnalysis } from '@vue/content-mapper/lib/ir/scriptAnalysis.js';
 import { useEmbeddedCodes } from './embeddedCodes.js';
 
-export * from './embeddedDocument.js';
-
-const rootLanguageIds: Record<BuiltInFormat, string> = {
-	sfc: 'vue',
-	vitepress: 'markdown',
-	'petite-vue': 'html',
-};
-
-export function getRootLanguageId({ format }: VueCompilerOptions) {
-	return isBuiltInFormat(format) ? rootLanguageIds[format] : 'vue';
-}
+export { type Code, embeddedCodeIds, rootTagsLanguageId, structureFeatures } from './embeddedDocument.js';
 
 /**
- * One version of a Vue file for the language service: what is read from one text, and the embedded documents of it. It stays as it
- * is when the file is edited, for the requests that read it. The next version takes over its cells, so that only what the edit
- * changed is computed again.
+ * One version of a Vue file for the language service: what is read from one text, and the embedded codes of it. It stays as it is
+ * when the file is edited, for the requests that read it. The next version takes over its cells, so that only what the edit changed
+ * is computed again.
  */
-export class VueVirtualCode implements VirtualCode {
-	readonly id = 'main';
-	readonly languageId: string;
-	ir!: IR;
-	scriptAnalysis!: ScriptAnalysis;
-	snapshot!: IScriptSnapshot;
-	embeddedCodes!: VirtualCode[];
-	mappings!: SpanMapSegment[];
+export class VueVirtualCode implements GeneratedCode {
+	readonly ir: IR;
+	readonly scriptAnalysis: ScriptAnalysis;
+	readonly embeddedCodes: readonly VirtualCode[];
 
-	/** The cells of the file, which hold what the newest version read. */
+	/** The cells of the file, which hold what the version that was made last read. */
 	readonly source: VueSource;
 	private readonly _embeddedCodes: () => VirtualCode[];
 
@@ -50,37 +33,21 @@ export class VueVirtualCode implements VirtualCode {
 	}
 
 	constructor(
-		public fileName: string,
-		public initSnapshot: IScriptSnapshot,
-		public vueCompilerOptions: VueCompilerOptions,
+		readonly fileName: string,
+		readonly text: string,
+		readonly vueCompilerOptions: VueCompilerOptions,
 		pipeline: IRPipeline,
 		/** The TypeScript AST API that parsed this file, which the plugins read its script ASTs with. */
-		public readonly ts: TypeScript,
-		/** The version that this one takes the place of. */
+		readonly ts: TypeScript,
+		/** An earlier version. */
 		old?: VueVirtualCode,
 	) {
-		this.languageId = getRootLanguageId(vueCompilerOptions);
-		this.source = old?.source ?? createVueSource(ts, vueCompilerOptions, pipeline, fileName, getText(initSnapshot));
+		this.source = old?.source ?? createVueSource(ts, vueCompilerOptions, pipeline, fileName, text);
 		this._embeddedCodes = old?._embeddedCodes ?? useEmbeddedCodes(ts, this.source.ir);
-		this.update(initSnapshot);
-	}
-
-	/** Changes this version, also for the requests that read it. For a version of its own, give the constructor this one as `old`. */
-	update(newSnapshot: IScriptSnapshot) {
-		this.source.update(getText(newSnapshot));
-		this.snapshot = newSnapshot;
+		this.source.update(text);
 		this.embeddedCodes = this._embeddedCodes();
 		this.ir = readIR(this.source.ir);
 		this.scriptAnalysis = createVersionAnalysis(this);
-		const length = newSnapshot.getLength();
-		this.mappings = [{
-			virtualStart: 0,
-			virtualEnd: length,
-			originalStart: 0,
-			originalEnd: length,
-			kind: SpanMapKind.Verbatim,
-			features: allFeatures,
-		}];
 	}
 }
 
@@ -89,10 +56,10 @@ export class VueVirtualCode implements VirtualCode {
  * did not change. An analysis of its own is made for a request that reads it after an edit. The blocks in the template scope can be
  * those of the cells, which show the text after an edit: `forEachScopeExpressions` gives those of the version.
  */
-function createVersionAnalysis({ ts, vueCompilerOptions, fileName, ir, source }: VueVirtualCode) {
+function createVersionAnalysis({ ts, vueCompilerOptions, fileName, text, ir, source }: VueVirtualCode) {
 	let own: ScriptAnalysis | undefined;
 	const getAnalysis = () =>
-		source.text === ir.content
+		source.text === text
 			? source.analysis
 			: own ??= createScriptAnalysis(ts, vueCompilerOptions, fileName, ir);
 	const analysis: Partial<Record<keyof ScriptAnalysis, () => unknown>> = {};
@@ -100,10 +67,6 @@ function createVersionAnalysis({ ts, vueCompilerOptions, fileName, ir, source }:
 		analysis[name] = () => getAnalysis()[name]();
 	}
 	return analysis as ScriptAnalysis;
-}
-
-function getText(snapshot: IScriptSnapshot) {
-	return snapshot.getText(0, snapshot.getLength());
 }
 
 /** The present values of the cells of `ir`. */

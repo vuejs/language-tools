@@ -1,10 +1,10 @@
 import {
 	type CompletionItem,
 	type CompletionItemKind,
+	getSourceRange,
 	type LanguageServicePlugin,
 	transformCompletionItem,
 } from '@volar/language-service';
-import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers.js';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import {
 	collectBindingNames,
@@ -111,7 +111,7 @@ export function create(
 			return {
 				async provideCompletionItems(document, position) {
 					const info = resolveEmbeddedCode(context, document);
-					const block = info && getExpressionBlock(info.root.ir, info.code.id);
+					const block = info && getExpressionBlock(info.root.ir, info.code?.id);
 					if (!block) {
 						return;
 					}
@@ -257,7 +257,7 @@ export function create(
 					const variable = (item.data as VariableData | undefined)?.__vue__variable;
 					if (variable) {
 						const { uri, fileName, position, isUnwrapped } = variable;
-						const root = resolveEmbeddedCode(context, uri)?.root;
+						const root = resolveEmbeddedCode(context, URI.parse(uri))?.root;
 						const info = root && await getVariableInfo(fileName, position, item.label, isUnwrapped, root);
 						if (info) {
 							// as TypeScript shows a name that the template reads
@@ -272,25 +272,23 @@ export function create(
 					if (!data) {
 						return item;
 					}
-					const info = resolveEmbeddedCode(context, data.uri);
+					const info = resolveEmbeddedCode(context, URI.parse(data.uri));
 					const edits = info && await getComponentImportEdits(data.fileName, data.entry, info.root);
 					if (!info || !edits) {
 						return item;
 					}
-					const sourceDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
-					const embeddedDocument = context.documents.get(URI.parse(data.uri), info.code.languageId, info.code.snapshot);
-					const map = context.language.maps.get(info.code);
+					const { embedded } = info;
 					item = transformCompletionItem(
 						item,
-						embeddedRange => getSourceRange([sourceDocument, embeddedDocument, map], embeddedRange),
-						embeddedDocument,
+						embeddedRange => getSourceRange(embedded, embeddedRange),
+						embedded.document,
 						context,
 					);
 					// The import edits are in the source document already.
 					item.additionalTextEdits = edits.map(edit => ({
 						range: {
-							start: sourceDocument.positionAt(edit.pos),
-							end: sourceDocument.positionAt(edit.end),
+							start: embedded.source.positionAt(edit.pos),
+							end: embedded.source.positionAt(edit.end),
 						},
 						newText: edit.newText,
 					}));

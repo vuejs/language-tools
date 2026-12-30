@@ -13,7 +13,7 @@ export function create(): LanguageServicePlugin {
 			return {
 				provideDocumentLinks(document) {
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.scriptSetupRaw) {
+					if (info?.code?.id !== embeddedCodeIds.scriptSetupRaw) {
 						return;
 					}
 
@@ -50,7 +50,7 @@ export function create(): LanguageServicePlugin {
 
 						return templateRefs.get(name)?.map(offset => ({
 							range,
-							target: createSourceLink(context, info.script, template.offset + offset, name.length),
+							target: createSourceLink(info.script, template.offset + offset, name.length),
 						})) ?? [];
 					});
 				},

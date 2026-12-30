@@ -1,12 +1,4 @@
-import {
-	createLanguage,
-	createLanguageService,
-	createUriMap,
-	type IScriptSnapshot,
-	type LanguageService,
-	type SourceScript,
-	type TextDocument,
-} from '@volar/language-service';
+import { createLanguageService, type LanguageService, type TextDocument } from '@volar/language-service';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -15,15 +7,16 @@ import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins, type ScriptFormatter } from '../index.js';
 import type { Requests } from '../lib/requests.js';
 import type { VueVirtualCode } from '../lib/virtualCode/index.js';
-import { isSameUpTo, setScriptVersion } from '../lib/virtualCodeQueries.js';
+import { isSameUpTo } from '../lib/virtualCodeQueries.js';
 import { createTestEnvironment } from './utils/environment.ts';
+import { createTestHost } from './utils/host.ts';
 
 // A feature that waits, for TypeScript or for a setting, answers for the text that it was asked about, or for that of an edit that
 // came meanwhile, or gives no answer. An answer that is made of both texts puts something at a place where it does not belong.
 // Of the hints, it can leave out those that it asks for after the edit: an editor would remove all of them if it gave none.
 
 const uri = URI.file('/a.vue');
-const languagePlugin = createVueLanguagePlugin<URI>(loadTypeScript(), getDefaultCompilerOptions(), ({ path }) => path);
+const languagePlugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
 const text = `<script setup lang="ts">
 import Req from './req.vue';
 import Second from './second.vue';
@@ -52,6 +45,8 @@ type Edits = Record<string, (text: string) => string>;
 const edits: Edits = {
 	'in an interpolation': text => text.replace('{{ first }}</p>', '{{ first.a.toFixed }}</p>'),
 	'of a new element': text => text.replace('<p>', '<b>new one</b>\n\t<p>'),
+	'of the script alone': text => text.replace('const first', '\nconst another = 1;\nconst first'),
+	'of the style alone': text => text.replace('.k {', '.other { top: 0 }\n.k {'),
 	'of the script and the template': text =>
 		text.replace('import Req', `import Sha from './sha.vue';\nimport Req`).replace('name=""', 'name="" data-a=""'),
 };
@@ -200,14 +195,9 @@ interface Edit {
 /** What `feature` answers about `text`, or `undefined` if it gives nothing, and what it waited for. */
 async function run(feature: string, text: string, edit?: Edit) {
 	let current = text;
-	let snapshot = createSnapshot(text);
 	const waits: string[] = [];
-	const scripts = createUriMap<SourceScript<URI>>();
-	const language = createLanguage<URI>([languagePlugin], scripts, id => {
-		if (id.toString() === uri.toString()) {
-			setScriptVersion(service.context, scripts, uri, { languageId: 'vue', snapshot });
-		}
-	});
+	const host = createTestHost(() => languagePlugin);
+	host.set(uri, text);
 	const env = createTestEnvironment(() => settings);
 	const typescript = new Proxy({} as Requests, {
 		get: (_target, name: keyof Requests) => (...args: unknown[]) => {
@@ -216,7 +206,7 @@ async function run(feature: string, text: string, edit?: Edit) {
 		},
 	});
 	const service: LanguageService = createLanguageService(
-		language,
+		host,
 		createVueLanguageServicePlugins(typescript, createFormatter(wait)),
 		{ ...env, getConfiguration: section => wait(section, () => env.getConfiguration!(section)) as Promise<any> },
 	);
@@ -243,30 +233,10 @@ async function run(feature: string, text: string, edit?: Edit) {
 
 	function open(text: string) {
 		current = text;
-		snapshot = createSnapshot(text);
+		host.set(uri, text);
 		// as another request does
-		language.scripts.get(uri);
+		service.context.getScript(uri);
 	}
-}
-
-/** As the language server gives it: with what an edit changed. */
-function createSnapshot(text: string): IScriptSnapshot {
-	return {
-		getText: (start, end) => text.slice(start, end),
-		getLength: () => text.length,
-		getChangeRange(oldSnapshot) {
-			const old = oldSnapshot.getText(0, oldSnapshot.getLength());
-			let start = 0;
-			while (start < old.length && start < text.length && old[start] === text[start]) {
-				start++;
-			}
-			let end = 0;
-			while (end < old.length - start && end < text.length - start && old.at(-end - 1) === text.at(-end - 1)) {
-				end++;
-			}
-			return { span: { start, length: old.length - end - start }, newLength: text.length - end - start };
-		},
-	};
 }
 
 /** Doubles the spaces that stand in the script or expression. */

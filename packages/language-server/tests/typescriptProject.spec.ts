@@ -777,13 +777,7 @@ function vueFile(file: string): [string, VueVirtualCode] {
 }
 
 function createCode(name: string, text: string) {
-	const plugin = createVueLanguagePlugin<string>(resolver.parser, getDefaultCompilerOptions(), id => id);
-	const snapshot = {
-		getText: (start: number, end: number) => text.slice(start, end),
-		getLength: () => text.length,
-		getChangeRange: () => undefined,
-	};
-	return plugin.createVirtualCode!(name, 'vue', snapshot) as VueVirtualCode;
+	return createVueLanguagePlugin(resolver.parser, getDefaultCompilerOptions()).createVirtualCode(name, text);
 }
 
 test('a question about a place that is another one in the text of TypeScript has no answer', async () => {

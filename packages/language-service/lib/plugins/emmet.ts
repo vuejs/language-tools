@@ -4,11 +4,7 @@ import { embeddedCodeIds, rootTagsLanguageId } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 import { getExpressionStartAt } from './templateExpressions.js';
 
-/**
- * Emmet, except in the template expressions of the HTML template, which are JavaScript. Emmet completes only the
- * first embedded document at the position, which is not the template when a script code generation plugin maps the
- * expression to its script.
- */
+/** Emmet, except in the template expressions of the HTML template, which are JavaScript. */
 export function create(): LanguageServicePlugin {
 	const plugin = createEmmetPlugin({
 		mappedLanguages: {
@@ -24,9 +20,13 @@ export function create(): LanguageServicePlugin {
 				...instance,
 				provideCompletionItems(document, position, completionContext, token) {
 					const info = resolveEmbeddedCode(context, document);
+					// an HTML page is asked about too, with the text of all its codes
+					if (info && !info.code) {
+						return;
+					}
 					const ast = info?.root.ir.template?.ast;
 					if (
-						info?.code.id === embeddedCodeIds.template && ast
+						info?.code?.id === embeddedCodeIds.template && ast
 						&& getExpressionStartAt(info.root.ts, ast, document.offsetAt(position), []) !== undefined
 					) {
 						return;

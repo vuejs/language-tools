@@ -1,25 +1,15 @@
-import {
-	createLanguage,
-	createLanguageService,
-	createUriMap,
-	type SourceScript,
-	type VirtualCode,
-} from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import type { VirtualCode } from '@volar/language-service';
 import { getDefaultCompilerOptions, type VueCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { URI } from 'vscode-uri';
-import { createVueLanguagePlugin, type LanguageService, type VueVirtualCode } from '../index.js';
-import { setScriptVersion } from '../lib/virtualCodeQueries.js';
+import { createVueLanguagePlugin, type VueVirtualCode } from '../index.js';
 
 const createPlugin = (format: VueCompilerOptions['format']) =>
-	createVueLanguagePlugin<URI>(loadTypeScript(), { ...getDefaultCompilerOptions(), format }, ({ path }) => path);
+	createVueLanguagePlugin(loadTypeScript(), { ...getDefaultCompilerOptions(), format });
 const plugins = { sfc: createPlugin('sfc'), vitepress: createPlugin('vitepress') };
-const uri = URI.file('/a.vue');
 
 const sources = {
 	setup: `<script setup lang="ts" generic="T extends string">
@@ -76,14 +66,12 @@ function createRandom(seed: number) {
 }
 
 const generate = (text: string, old?: VueVirtualCode, plugin = plugins.sfc) =>
-	old
-		? plugin.updateVirtualCode!(uri, old, stringToSnapshot(text))!
-		: plugin.createVirtualCode!(uri, 'vue', stringToSnapshot(text))!;
+	plugin.createVirtualCode('/a.vue', text, old);
 
 /** All that a request can read of a version, but for the plugins and options it was generated with. */
-function read({ snapshot, ir, scriptAnalysis, embeddedCodes, mappings }: VueVirtualCode) {
+function read({ text, ir, scriptAnalysis, embeddedCodes }: VueVirtualCode) {
 	const analysis = Object.entries(scriptAnalysis).map(([name, get]) => name === 'getResolvedOptions' || [name, get()]);
-	return { text: getText(snapshot), ir, analysis, embeddedCodes: embeddedCodes.map(readCode), mappings };
+	return { text, ir, analysis, embeddedCodes: embeddedCodes.map(readCode) };
 }
 
 /** Of the blocks that the analysis holds, only the names are read. */
@@ -114,12 +102,8 @@ function printJson(all: unknown, isInAnalysis: boolean) {
 	});
 }
 
-function readCode({ id, languageId, snapshot, mappings, embeddedCodes }: VirtualCode): unknown {
-	return { id, languageId, text: getText(snapshot), mappings, embeddedCodes: embeddedCodes?.map(readCode) };
-}
-
-function getText(snapshot: VirtualCode['snapshot']) {
-	return snapshot.getText(0, snapshot.getLength());
+function readCode({ id, languageId, text, mappings, embeddedCodes }: VirtualCode): unknown {
+	return { id, languageId, text, mappings, embeddedCodes: embeddedCodes?.map(readCode) };
 }
 
 for (
@@ -146,9 +130,17 @@ for (
 				const oldContent = print(oldRead);
 				code = generate(text, old, plugin);
 				const message = `round ${round}, edits ${edits.join(' ')}`;
-				assert.strictEqual(print(read(code)), print(read(generate(text, undefined, plugin))), message);
+				const expected = print(read(generate(text, undefined, plugin)));
+				assert.strictEqual(print(read(code)), expected, message);
 				assert.strictEqual(print(read(old)), oldContent, `old version, ${message}`);
 				assert.strictEqual(print(oldRead), oldContent, `what was read of it before, ${message}`);
+				// as for a request about a text that an edit has overtaken
+				assert.strictEqual(
+					print(read(generate(text, old, plugin))),
+					expected,
+					`a second version of the old one, ${message}`,
+				);
+				assert.strictEqual(print(read(code)), expected, `the first version of the old one, ${message}`);
 			}
 		}
 	});
@@ -162,21 +154,16 @@ test('an edit keeps the parts it does not change', () => {
 	assert.strictEqual(code.ir.scriptSetup!.ast, old.ir.scriptSetup!.ast);
 });
 
-test('a version is gone when no request reads it', async () => {
+test('a version does not keep the ones before it', async () => {
 	setFlagsFromString('--expose-gc');
-	const scripts = createUriMap<SourceScript<URI>>();
-	const language = createLanguage<URI>([plugins.sfc], scripts, () => {});
-	const service: LanguageService = createLanguageService(language, [], { workspaceFolders: [] });
-	const roots: WeakRef<VirtualCode>[] = [];
+	const versions: WeakRef<VueVirtualCode>[] = [];
+	let code: VueVirtualCode | undefined;
 	for (let i = 0; i < 5; i++) {
-		const snapshot = stringToSnapshot(sources.setup + '\n'.repeat(i));
-		setScriptVersion(service.context, scripts, uri, { languageId: 'vue', snapshot });
-		roots.push(new WeakRef(scripts.get(uri)!.generated!.root));
+		code = generate(sources.setup + '\n'.repeat(i), code);
+		versions.push(new WeakRef(code));
 	}
 	// a `WeakRef` keeps its target until the job that made it is over
 	await new Promise(resolve => setTimeout(resolve));
 	runInNewContext('gc')();
-	assert.deepStrictEqual(roots.map(ref => !!ref.deref()), [false, false, false, false, true]);
-	setScriptVersion(service.context, scripts, uri, undefined);
-	assert.strictEqual(scripts.get(uri), undefined);
+	assert.deepStrictEqual(versions.map(ref => ref.deref()), [undefined, undefined, undefined, undefined, code]);
 });

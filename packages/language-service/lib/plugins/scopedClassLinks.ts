@@ -13,7 +13,7 @@ export function create(): LanguageServicePlugin {
 			return {
 				provideDocumentLinks(document) {
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.template) {
+					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
 					const { ir } = info.root;
@@ -46,7 +46,7 @@ export function create(): LanguageServicePlugin {
 						}
 
 						for (const { text, offset } of style.classNames) {
-							const target = createSourceLink(context, info.script, style.offset + offset, text.length);
+							const target = createSourceLink(info.script, style.offset + offset, text.length);
 							if (!styleClasses.has(text)) {
 								styleClasses.set(text, []);
 							}

@@ -571,6 +571,7 @@
 		"reactive-vscode": "^1.0.2",
 		"rolldown": "latest",
 		"vscode-ext-gen": "latest",
+		"vscode-languageclient": "^9.0.1",
 		"vscode-oniguruma": "latest",
 		"vscode-textmate": "latest"
 	}

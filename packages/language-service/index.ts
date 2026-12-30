@@ -1,6 +1,4 @@
 export * from '@volar/language-service';
-// for @vue/language-server usage
-export * from '@volar/language-service/lib/utils/featureWorkers.js';
 export * from './lib/languagePlugin.js';
 export type { ScriptFormatSettings, ScriptFormatter } from './lib/plugins/typescriptFormat.js';
 export * from './lib/virtualCode/index.js';

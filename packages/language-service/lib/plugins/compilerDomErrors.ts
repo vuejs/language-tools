@@ -15,7 +15,7 @@ export function create(): LanguageServicePlugin {
 			return {
 				provideDiagnostics(document) {
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.template) {
+					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
 

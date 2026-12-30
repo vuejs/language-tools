@@ -22,9 +22,9 @@ export function create(): LanguageServicePlugin {
 			return {
 				provideDocumentSymbols(document) {
 					const info = resolveEmbeddedCode(context, document);
-					const block = info?.code.id === embeddedCodeIds.scriptRaw
+					const block = info?.code?.id === embeddedCodeIds.scriptRaw
 						? info.root.ir.script
-						: info?.code.id === embeddedCodeIds.scriptSetupRaw
+						: info?.code?.id === embeddedCodeIds.scriptSetupRaw
 						? info.root.ir.scriptSetup
 						: undefined;
 					return info && block && getSymbols(info.root.ts, block.ast, document);

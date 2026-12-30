@@ -39,7 +39,7 @@ export function create(
 					}
 
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.template) {
+					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
 
@@ -72,11 +72,11 @@ export function create(
 					const { uri, version, range, newName } = codeAction.data as ActionData;
 					const [startOffset, endOffset]: [number, number] = range;
 
-					const info = resolveEmbeddedCode(context, uri);
-					if (info?.code.id !== embeddedCodeIds.template) {
+					const info = resolveEmbeddedCode(context, URI.parse(uri));
+					if (info?.code?.id !== embeddedCodeIds.template) {
 						return codeAction;
 					}
-					const document = context.documents.get(URI.parse(uri), info.code.languageId, info.code.snapshot);
+					const { document } = info.embedded;
 					if (document.version !== version) {
 						return codeAction;
 					}
@@ -98,11 +98,11 @@ export function create(
 					const scriptInitialIndent = await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')
 						?? false;
 					// The edits have no version that an editor could compare: after an edit they would go to other places.
-					if (!toExtract || context.language.scripts.get(info.script.id) !== info.script) {
+					if (!toExtract || context.getScript(info.script.uri) !== info.script) {
 						return codeAction;
 					}
 
-					const sfcDocument = context.documents.get(info.script.id, info.script.languageId, info.script.snapshot);
+					const sfcDocument = info.script.document;
 					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;
 					const lastImportNode = 'ast' in script ? getLastImportNode(info.root.ts, script.ast) : undefined;
 
@@ -180,7 +180,7 @@ export function create(
 								// editing vue sfc
 								{
 									textDocument: {
-										uri: info.script.id.toString(),
+										uri: info.script.uri.toString(),
 										version: null,
 									},
 									edits: sfcEdits,

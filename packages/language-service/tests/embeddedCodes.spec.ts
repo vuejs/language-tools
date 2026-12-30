@@ -1,5 +1,4 @@
 import type { VirtualCode } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -9,11 +8,11 @@ import { createVueLanguagePlugin } from '../lib/languagePlugin.js';
 const fileName = '/project/src/Comp.vue';
 
 function getEmbeddedCodes(content: string) {
-	const plugin = createVueLanguagePlugin<string>(loadTypeScript(), getDefaultCompilerOptions(), id => id);
-	return plugin.createVirtualCode!(fileName, 'vue', stringToSnapshot(content))!.embeddedCodes;
+	const plugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
+	return plugin.createVirtualCode(fileName, content).embeddedCodes;
 }
 
-function findCode(codes: VirtualCode[] | undefined, id: string): VirtualCode | undefined {
+function findCode(codes: readonly VirtualCode[] | undefined, id: string): VirtualCode | undefined {
 	for (const code of codes ?? []) {
 		if (code.id === id) {
 			return code;
@@ -25,14 +24,10 @@ function findCode(codes: VirtualCode[] | undefined, id: string): VirtualCode | u
 	}
 }
 
-function text(code: VirtualCode | undefined) {
-	return code?.snapshot.getText(0, code.snapshot.getLength());
-}
-
 test('a pug template has a template document without any plugin', () => {
 	const template = findCode(getEmbeddedCodes('<template lang="pug">\ndiv\n  span\n</template>\n'), 'template');
 	assert.strictEqual(template?.languageId, 'jade');
-	assert.strictEqual(text(template), '\ndiv\n  span\n');
+	assert.strictEqual(template?.text, '\ndiv\n  span\n');
 });
 
 test('an indented pug template document is the template as written', () => {
@@ -40,7 +35,7 @@ test('an indented pug template document is the template as written', () => {
 	const content = '\n  div\n    span\n';
 	const template = findCode(getEmbeddedCodes(`${startTag}${content}</template>\n`), 'template');
 	assert.strictEqual(template?.languageId, 'jade');
-	assert.strictEqual(text(template), content);
+	assert.strictEqual(template?.text, content);
 	// one mapping, with these properties among its own
 	assert.strictEqual(template?.mappings.length, 1);
 	assert.partialDeepStrictEqual(template!.mappings[0], {
@@ -54,7 +49,7 @@ test('an indented pug template document is the template as written', () => {
 test('an inline style is its value with the character references decoded', () => {
 	const source = '<template><p style="font-family: &quot;Arial&quot;; color: red" /></template>\n';
 	const css = findCode(getEmbeddedCodes(source), 'template_inline_css');
-	assert.strictEqual(text(css), 'x { font-family: "Arial"; color: red }\n');
+	assert.strictEqual(css?.text, 'x { font-family: "Arial"; color: red }\n');
 	assert.deepStrictEqual(
 		css!.mappings.map(({ originalStart, originalEnd }) => source.slice(originalStart, originalEnd)),
 		['font-family: ', '&quot;', 'Arial', '&quot;', '; color: red'],

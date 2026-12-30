@@ -20,7 +20,7 @@ export function create(): LanguageServicePlugin {
 			return {
 				async provideInlayHints(document, range) {
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== 'main') {
+					if (!info || info.code) {
 						return;
 					}
 

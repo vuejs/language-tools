@@ -1,4 +1,3 @@
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -12,13 +11,8 @@ import { getComponentTagAt, isInsideTemplateTag } from '../lib/virtualCodeQuerie
 const { Range, TextDocument } = htmlLanguageService;
 
 function getTemplate(template: string) {
-	const plugin = createVueLanguagePlugin<string>(loadTypeScript(), getDefaultCompilerOptions(), id => id);
-	const code = plugin.createVirtualCode!(
-		'/Comp.vue',
-		'vue',
-		stringToSnapshot(`<template>${template}</template>`),
-	)!;
-	return code.ir.template!;
+	const plugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
+	return plugin.createVirtualCode('/Comp.vue', `<template>${template}</template>`).ir.template!;
 }
 
 function getTagAt(template: string, offset: number) {

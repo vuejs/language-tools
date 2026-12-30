@@ -26,7 +26,7 @@ export function create(): LanguageServicePlugin {
 		},
 		async getFormattingOptions(document, options, context) {
 			const info = resolveEmbeddedCode(context, document);
-			if (info?.code.id !== embeddedCodeIds.rootTags) {
+			if (info?.code?.id !== embeddedCodeIds.rootTags) {
 				return {};
 			}
 
@@ -58,6 +58,7 @@ export function create(): LanguageServicePlugin {
 		name: 'vue-sfc',
 		capabilities: {
 			...htmlService.capabilities,
+			documentLinkProvider: undefined,
 			diagnosticProvider: {
 				interFileDependencies: false,
 				workspaceDiagnostics: false,
@@ -69,7 +70,6 @@ export function create(): LanguageServicePlugin {
 			return {
 				...htmlServiceInstance,
 
-				provideDocumentLinks: undefined,
 				async resolveEmbeddedCodeFormattingOptions(sourceScript, virtualCode, options) {
 					if (sourceScript.generated?.root instanceof VueVirtualCode) {
 						if (virtualCode.id === embeddedCodeIds.scriptRaw || virtualCode.id === embeddedCodeIds.scriptSetupRaw) {
@@ -97,7 +97,7 @@ export function create(): LanguageServicePlugin {
 
 				async provideDiagnostics(document, token) {
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.rootTags) {
+					if (info?.code?.id !== embeddedCodeIds.rootTags) {
 						return [];
 					}
 
@@ -130,7 +130,7 @@ export function create(): LanguageServicePlugin {
 
 				provideDocumentSymbols(document) {
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.rootTags) {
+					if (info?.code?.id !== embeddedCodeIds.rootTags) {
 						return;
 					}
 

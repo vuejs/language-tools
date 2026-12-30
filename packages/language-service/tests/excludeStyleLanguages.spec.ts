@@ -1,5 +1,4 @@
-import { createLanguage, createLanguageService, createUriMap } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { createLanguageService } from '@volar/language-service';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -7,6 +6,7 @@ import { describe, it } from 'node:test';
 import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../index.js';
 import { createTestEnvironment } from './utils/environment.ts';
+import { createTestHost } from './utils/host.ts';
 
 const source = `<template>
 	<div class="foo"></div>
@@ -34,19 +34,14 @@ const scssLines = { start: lineOf('<style lang="scss"'), end: lineOf('</style>')
 const isInScss = (line: number) => line > scssLines.start && line < scssLines.end;
 
 function createService(settings: Record<string, unknown>) {
-	const language = createLanguage(
-		[createVueLanguagePlugin<URI>(loadTypeScript(), getDefaultCompilerOptions(), uri => uri.path)],
-		createUriMap(false),
-		() => {},
-	);
+	const plugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
+	const host = createTestHost(() => plugin);
 	const languageService = createLanguageService(
-		language,
+		host,
 		createVueLanguageServicePlugins(),
 		createTestEnvironment(() => settings),
 	);
-	const snapshot = stringToSnapshot(source);
-	language.scripts.set(uri, snapshot, 'vue');
-	const document = languageService.context.documents.get(uri, 'vue', snapshot);
+	const document = host.set(uri, source);
 	// position at the given offset inside the first occurrence of `text`
 	const at = (text: string, offset = 1) => document.positionAt(source.indexOf(text) + offset);
 	return { languageService, at };
@@ -85,7 +80,7 @@ describe('excludeStyleLanguages', () => {
 				const references = await languageService.getReferences(uri, at('$c:'), { includeDeclaration: true });
 				assert.deepStrictEqual(
 					references?.map(ref => ref.range.start.line),
-					expectCss ? [lineOf('\tcolor: $c'), lineOf('$c:')] : undefined,
+					expectCss ? [lineOf('$c:'), lineOf('\tcolor: $c')] : undefined,
 				);
 
 				const renameRange = await languageService.getRenameRange(uri, at('$c:'));

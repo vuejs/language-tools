@@ -1,40 +1,39 @@
-import { createLanguage, forEachEmbeddedCode } from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { createLanguageService } from '@volar/language-service';
 import { resolveMapperOptions } from '@vue/content-mapper/lib/mapper/mapperOptions.js';
 import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists.js';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
 import * as path from 'node:path';
 import { describe, mock, test } from 'node:test';
+import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin } from '../lib/languagePlugin.js';
+import { createTestEnvironment } from './utils/environment.ts';
+import { createTestHost } from './utils/host.ts';
 
 const directory = path.resolve(import.meta.dirname, '../../../test-workspace/content-mapper-pug');
 const fileName = path.join(directory, 'Values.vue');
 const { vueOptions } = resolveMapperOptions(readFileIfExists, path.join(directory, 'tsconfig.json'), {
 	plugins: ['../../packages/language-plugin-pug'],
 });
+const plugin = createVueLanguagePlugin(loadTypeScript(), vueOptions);
 
 /** The generated codes for `template`, and the text of the file that each of their mappings covers. */
 function getCodes(template: string) {
 	const content = `<template lang="pug">\n${template}\n</template>\n`;
-	const scripts = new Map();
-	const language = createLanguage<string>(
-		[createVueLanguagePlugin<string>(loadTypeScript(), vueOptions, id => id)],
-		scripts,
-		() => {},
-	);
+	const uri = URI.file(fileName);
+	const host = createTestHost(() => plugin);
+	const { context } = createLanguageService(host, [], createTestEnvironment(() => ({})));
+	host.set(uri, content);
 	// a code whose generation fails is only logged, and missing
 	const log = mock.method(console, 'error', () => {});
-	const script = language.scripts.set(fileName, stringToSnapshot(content), 'vue')!;
-	const codes = [...forEachEmbeddedCode(script.generated!.root)];
+	const { documents } = context.getScript(uri)!;
 	log.mock.restore();
 	assert.deepStrictEqual(log.mock.calls.map(call => call.arguments), []);
-	return codes.map(code => ({
-		id: code.id,
-		text: code.snapshot.getText(0, code.snapshot.getLength()),
+	return [...documents.values()].filter(({ code }) => code).map(({ code, map }) => ({
+		id: code!.id,
+		text: code!.text,
 		// throws for an invalid mapping, like one of a text to another text
-		covered: language.maps.get(code).segments
-			.map(({ originalStart, originalEnd }) => content.slice(originalStart, originalEnd)),
+		covered: map.segments.map(({ originalStart, originalEnd }) => content.slice(originalStart, originalEnd)),
 	}));
 }
 

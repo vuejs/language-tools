@@ -1,10 +1,4 @@
-import {
-	type CompletionTriggerKind,
-	createLanguage,
-	createLanguageService,
-	createUriMap,
-} from '@volar/language-service';
-import { stringToSnapshot } from '@volar/language-service/lib/utils/common.js';
+import { type CompletionTriggerKind, createLanguageService } from '@volar/language-service';
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
@@ -13,16 +7,17 @@ import { URI } from 'vscode-uri';
 import { createVueLanguagePlugin, createVueLanguageServicePlugins } from '../index.js';
 import type { Requests } from '../lib/requests.js';
 import { createTestEnvironment } from './utils/environment.ts';
+import { createTestHost } from './utils/host.ts';
 
 const uri = URI.parse('file:///Comp.vue');
-const vuePlugin = createVueLanguagePlugin<URI>(loadTypeScript(), getDefaultCompilerOptions(), ({ path }) => path);
+const vuePlugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
 
 /** A language service that records the questions to TypeScript, which `answers` answers. */
 function createCompleter(answers: Partial<Requests> = {}) {
 	const asked: string[] = [];
-	const language = createLanguage([vuePlugin], createUriMap(false), () => {});
+	const host = createTestHost(() => vuePlugin);
 	const languageService = createLanguageService(
-		language,
+		host,
 		createVueLanguageServicePlugins(
 			new Proxy({} as Requests, {
 				get: (_target, name: keyof Requests) => (...args: unknown[]) => {
@@ -41,9 +36,7 @@ function createCompleter(answers: Partial<Requests> = {}) {
 		async complete(template: string, lang?: string, triggerKind: CompletionTriggerKind = 1, start = '\n') {
 			const text = `<template${lang ? ` lang="${lang}"` : ''}>${start}${template}\n</template>`;
 			const offset = text.indexOf('¦');
-			const snapshot = stringToSnapshot(text.replace('¦', ''));
-			language.scripts.set(uri, snapshot, 'vue');
-			const position = languageService.context.documents.get(uri, 'vue', snapshot).positionAt(offset);
+			const position = host.set(uri, text.replace('¦', '')).positionAt(offset);
 			asked.length = 0;
 			const list = await languageService.getCompletionItems(uri, position, { triggerKind });
 			return { list, labels: list.items.map(item => item.label), asked: [...asked] };
@@ -204,4 +197,26 @@ test('A completion after an inlined image does not take the longer the longer th
 		// To read the image once takes milliseconds. To read it again from each of its characters takes many seconds.
 		assert.ok(time < 3000, `${after}: ${time} ms`);
 	}
+});
+
+test('Emmet offers no elements in the style and the script of an HTML page', async () => {
+	const page = URI.parse('file:///page.html');
+	const plugin = createVueLanguagePlugin(loadTypeScript(), { ...getDefaultCompilerOptions(), format: 'petite-vue' });
+	const host = createTestHost(() => plugin);
+	const languageService = createLanguageService(
+		host,
+		createVueLanguageServicePlugins(),
+		createTestEnvironment(() => ({})),
+	);
+	const text = '<html>\n<style>\n#a>.b\n</style>\n<body>\n#a>.b\n</body>\n<script>\n#a>.b\n</script>\n</html>\n';
+	host.set(page, text, 'html');
+	const getEmmetLabels = async (line: number) =>
+		(await languageService.getCompletionItems(page, { line, character: 5 }))
+			.items.filter(item => item.detail === 'Emmet Abbreviation' && item.documentation?.toString().includes('<div'))
+			.map(item => item.label);
+	assert.deepStrictEqual([await getEmmetLabels(2), await getEmmetLabels(5), await getEmmetLabels(8)], [
+		[],
+		['#a>.b'],
+		[],
+	]);
 });

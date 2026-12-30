@@ -3,12 +3,12 @@ import {
 	type CompletionItemTag,
 	type CompletionList,
 	type CompletionTriggerKind,
+	getSourceRange,
 	type LanguageServicePlugin,
 	type Position,
 	type TextDocument,
 	transformCompletionItem,
 } from '@volar/language-service';
-import { getSourceRange } from '@volar/language-service/lib/utils/featureWorkers.js';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import {
 	forEachElementNode,
@@ -158,13 +158,13 @@ export function create(
 					const scan = htmlService[method] as (document: html.TextDocument, ...args: unknown[]) => never;
 					htmlService[method] = (document: html.TextDocument, ...args: unknown[]) => {
 						const info = resolveEmbeddedCode(context, document);
-						const templateAst = info?.code.id === embeddedCodeIds.template ? info.root.ir.template?.ast : undefined;
+						const templateAst = info?.code?.id === embeddedCodeIds.template ? info.root.ir.template?.ast : undefined;
 						return scan(templateAst ? getMarkup(document, templateAst) : document, ...args);
 					};
 				}
 				htmlService.parseHTMLDocument = document => {
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id === embeddedCodeIds.template) {
+					if (info?.code?.id === embeddedCodeIds.template) {
 						const templateAst = info.root.ir.template?.ast;
 						if (templateAst) {
 							// The parser ignores the case of tags: `<Input>` is a component, not the void element `<input>`.
@@ -187,7 +187,10 @@ export function create(
 				};
 				htmlService.format = (document, range, options) => {
 					let voidElements: string[] | undefined;
-					const info = resolveEmbeddedCode(context, document);
+					// the document may be one that the HTML service makes, with the URI of the one it was asked about and tags around its
+					// text for the indentation
+					const info = resolveEmbeddedCode(context, document)
+						?? resolveEmbeddedCode(context, URI.parse(document.uri));
 					if (info) {
 						const componentNames = info.root.scriptAnalysis.getLocalComponents();
 						voidElements = [
@@ -201,7 +204,7 @@ export function create(
 						];
 					}
 					// the parse of the template tells where its tags are; without one, a range is left as it is
-					const template = info?.code.id === embeddedCodeIds.template ? info.root.ir.template : undefined;
+					const template = info?.code?.id === embeddedCodeIds.template ? info.root.ir.template : undefined;
 					// An interpolation is one word of the text: the blanks in it are those of its strings and are kept, no line is
 					// broken in it, and no `<` in it starts a tag. Its lines are for the formatter of its code.
 					const templating = options.templating === true
@@ -251,7 +254,7 @@ export function create(
 						return;
 					}
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.template) {
+					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
 
@@ -272,7 +275,7 @@ export function create(
 							tagNames,
 						},
 					} = await runWithVueDataProvider(
-						info.script.id,
+						info.script.uri,
 						info.root,
 						document.offsetAt(position),
 						hint,
@@ -389,32 +392,24 @@ export function create(
 					const data = item.data as AutoImportData | undefined;
 
 					if (data?.__vue__autoImport) {
-						const embeddedUri = URI.parse(data.__vue__autoImport.embeddedDocumentUri);
-						const info = resolveEmbeddedCode(context, data.__vue__autoImport.embeddedDocumentUri);
+						const info = resolveEmbeddedCode(context, URI.parse(data.__vue__autoImport.embeddedDocumentUri));
 						if (!info) {
 							return item;
 						}
-						const { script, code, root } = info;
+						const { embedded, root } = info;
 						const { fileName, component } = data.__vue__autoImport;
 						const edits = await tsserver.getComponentImportEdits(fileName, component, root);
 						if (edits) {
-							const sourceDocument = context.documents.get(script.id, script.languageId, script.snapshot);
-							const embeddedDocument = context.documents.get(embeddedUri, code.languageId, code.snapshot);
-							const map = context.language.maps.get(code);
 							item = transformCompletionItem(
 								item,
-								embeddedRange =>
-									getSourceRange(
-										[sourceDocument, embeddedDocument, map],
-										embeddedRange,
-									),
-								embeddedDocument,
+								embeddedRange => getSourceRange(embedded, embeddedRange),
+								embedded.document,
 								context,
 							);
 							item.additionalTextEdits = edits.map(edit => ({
 								range: {
-									start: sourceDocument.positionAt(edit.pos),
-									end: sourceDocument.positionAt(edit.end),
+									start: embedded.source.positionAt(edit.pos),
+									end: embedded.source.positionAt(edit.end),
 								},
 								newText: edit.newText,
 							}));
@@ -435,13 +430,13 @@ export function create(
 						return;
 					}
 					const info = resolveEmbeddedCode(context, document);
-					if (info?.code.id !== embeddedCodeIds.template) {
+					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
 					let {
 						result: htmlHover,
 					} = await runWithVueDataProvider(
-						info.script.id,
+						info.script.uri,
 						info.root,
 						document.offsetAt(position),
 						undefined,

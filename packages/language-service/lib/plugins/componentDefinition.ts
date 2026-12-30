@@ -23,7 +23,7 @@ export function create(
 				async provideDefinition(document, position) {
 					const info = resolveEmbeddedCode(context, document);
 					const template = info?.root.ir.template;
-					if (info?.code.id !== embeddedCodeIds.template || !template) {
+					if (info?.code?.id !== embeddedCodeIds.template || !template) {
 						return;
 					}
 					const { fileName } = info.root;

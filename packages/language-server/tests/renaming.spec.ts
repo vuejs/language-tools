@@ -14,11 +14,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 18,
+								character: 13,
 								line: 0,
 							},
 							start: {
-								character: 16,
+								character: 11,
 								line: 0,
 							},
 						},
@@ -27,11 +27,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 13,
+								character: 18,
 								line: 0,
 							},
 							start: {
-								character: 11,
+								character: 16,
 								line: 0,
 							},
 						},
@@ -49,11 +49,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 18,
+								character: 13,
 								line: 0,
 							},
 							start: {
-								character: 16,
+								character: 11,
 								line: 0,
 							},
 						},
@@ -62,11 +62,11 @@ test('#2410', async () => {
 						newText: 'h2',
 						range: {
 							end: {
-								character: 13,
+								character: 18,
 								line: 0,
 							},
 							start: {
-								character: 11,
+								character: 16,
 								line: 0,
 							},
 						},
