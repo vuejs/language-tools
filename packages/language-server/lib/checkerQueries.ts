@@ -1563,15 +1563,24 @@ async function getTypeOfSymbol(ts: TypeScript, checker: Checker, symbol: Symbol,
 	return await checker.getTypeOfSymbolAtLocation(symbol, location);
 }
 
-/** Follows aliases and the registrations of `__VLS_components` to the declaration of a component. */
-async function getComponentDeclaration(ts: TypeScript, checker: Checker, symbol: Symbol): Promise<Node | undefined> {
+/**
+ * Follows aliases and the registrations of `__VLS_components` to the declaration of a component. None where a
+ * registration leads back to itself, as in code that is being typed.
+ */
+async function getComponentDeclaration(
+	ts: TypeScript,
+	checker: Checker,
+	symbol: Symbol,
+	seen = new Set<Node>(),
+): Promise<Node | undefined> {
 	if (symbol.flags & ts.SymbolFlags.Alias) {
 		symbol = await checker.getAliasedSymbol(symbol);
 	}
 	const declaration = await (symbol.valueDeclaration ?? symbol.declarations[0])?.resolve();
-	if (!declaration) {
+	if (!declaration || seen.has(declaration)) {
 		return;
 	}
+	seen.add(declaration);
 	let target: Symbol | undefined;
 	if (ts.isShorthandPropertyAssignment(declaration)) {
 		target = await checker.getShorthandAssignmentValueSymbol(declaration);
@@ -1585,7 +1594,7 @@ async function getComponentDeclaration(ts: TypeScript, checker: Checker, symbol:
 	) {
 		target = await getSymbolOfTypeNode(ts, checker, declaration.type);
 	}
-	return target ? await getComponentDeclaration(ts, checker, target) : declaration;
+	return target ? await getComponentDeclaration(ts, checker, target, seen) : declaration;
 }
 
 /** The symbol whose type `typeof X` or `typeof import('./X.vue')['default']` refers to. */

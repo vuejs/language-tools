@@ -868,6 +868,46 @@ defineEmits<{
 	}
 });
 
+// the timeout is what a question that never ends runs into
+test('a component that is registered as itself', { timeout: 60_000 }, async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const file = toFileName('a.vue');
+	try {
+		for (
+			const members of [
+				`Registered: GlobalComponents['Registered']`,
+				`Registered: GlobalComponents['Other']; Other: GlobalComponents['Registered']`,
+				`Registered: typeof components.Registered`,
+			]
+		) {
+			const text = `<script lang="ts">
+declare const components: import('vue').GlobalComponents;
+declare module 'vue' {
+	interface GlobalComponents { ${members} }
+}
+export {};
+</script>
+<template><Registered /></template>
+`;
+			await write({
+				'tsconfig.json': JSON.stringify({
+					compilerOptions: { target: 'esnext', module: 'esnext', moduleResolution: 'bundler', strict: true },
+					include: ['*'],
+					contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+				}),
+				'a.vue': text,
+			});
+			const offset = text.indexOf('<Registered') + 1;
+			const meta = await resolver.getComponentMeta(file, text, offset);
+			assert.deepStrictEqual(meta && [meta.name, meta.props, meta.events], [undefined, [], []], members);
+			assert.strictEqual(await resolver.getComponentDefinition(file, text, offset), undefined, members);
+		}
+	}
+	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 test('the names for a template are not those of another place in the text of TypeScript', async () => {
 	const { dir, toFileName, write } = createProjectFolder();
 	const options = toFileName('options.vue');
