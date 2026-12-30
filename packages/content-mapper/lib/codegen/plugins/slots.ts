@@ -1,11 +1,14 @@
+import type { ElementNode } from '@vue/compiler-dom';
 import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures } from '../../mappings/features.js';
+import { getAssetKeys, hyphenateTag } from '../../names.js';
+import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { addMacroTransforms, generateMacroCall } from '../script/scriptSetup.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
-import { endOfLine, isTsLang, newLine } from '../writers/index.js';
-import { generatePropertyKey } from '../writers/stringLiteral.js';
+import { endOfLine, generateTypedVar, isTsLang, newLine } from '../writers/index.js';
+import { generatePropertyKey, toStringLiteral } from '../writers/stringLiteral.js';
 
 /**
  * The slots of the component, decided here once for every kind of component: the slots that it declares
@@ -21,6 +24,7 @@ export function createSlotsPlugin(
 	const { ts, ir, analysis, template, name } = file;
 	const Slots = name('Slots');
 	const slots = name('slots');
+	const passedOn = name('passedOn');
 	const getDefineSlots = () => analysis.getScriptSetupRanges()?.defineSlots;
 	// the template types its slot outlets only when no plugin declares the slots
 	const getTemplateSlots = computed(() => {
@@ -48,6 +52,12 @@ export function createSlotsPlugin(
 			: slotReads.filter(({ name }) => !outletNames.has(name) && outletNames.add(name));
 		return { slots, dynamicSlots, reads, takesOtherSlots };
 	});
+	/** The outlets that pass on what a slot of the component is given, by the variable that has the type of each. */
+	const getPassedOn = computed(() =>
+		new Map(
+			getTemplateSlots() ? [...analysis.getCircularOutlets()].map((node, i) => [node, `${passedOn}_${i}`]) : [],
+		)
+	);
 	const getSlotsType = () =>
 		getDefineSlots()
 			// the alias of the type argument of `defineSlots`, which the code of the user declares
@@ -82,6 +92,27 @@ export function createSlotsPlugin(
 			const type = getSlotsType();
 			return type ? [type] : [];
 		},
+		// Such an outlet gives its slot nothing else: the others say what that is, and where there is no other, nothing
+		// does. Where another component is registered by the name of this one, the tags of that name are that component
+		// (`__VLS_WithComponent`), and the outlet is one like any other. A variable has the type, as a declaration file
+		// prints the condition where the slots have it.
+		templateBody: () => {
+			const variables = getPassedOn();
+			if (!variables.size) {
+				return [];
+			}
+			const { slots } = getTemplateSlots()!;
+			const given = new Set(slots.filter(({ node }) => !variables.has(node)).map(({ name }) => name));
+			const slotNames = new Map(slots.map(({ node, name }) => [node, name]));
+			const keys = getAssetKeys(hyphenateTag(analysis.getComponentName())).map(toStringLiteral).join(` | `);
+			return [...variables].map(([node, variable]) => [
+				...generateTypedVar('let', variable, getScriptLang(ir), function*() {
+					yield `((${keys}) & keyof typeof ${names.components}) extends never`;
+					yield ` ? ${given.has(slotNames.get(node)!) ? `unknown` : `(props: any) => any`}`;
+					yield ` : (props: ${template.slotOutletTypes(node)!.props}) => any`;
+				}),
+			]);
+		},
 		templateTypes: () => {
 			const templateSlots = getTemplateSlots();
 			if (!templateSlots) {
@@ -89,13 +120,16 @@ export function createSlotsPlugin(
 			}
 			const templateBlock = ir.template!;
 			const { slots, dynamicSlots, reads, takesOtherSlots } = templateSlots;
+			const getSlotType = (node: ElementNode) => {
+				const passedOn = getPassedOn().get(node);
+				return passedOn ? `typeof ${passedOn}` : `(props: ${template.slotOutletTypes(node)!.props}) => any`;
+			};
 			return [{
 				name: Slots,
 				code: [...(function*(): Generator<TsCode> {
 					yield `{}`;
 					for (const node of dynamicSlots) {
-						const { name, props } = template.slotOutletTypes(node)!;
-						yield `${newLine}& { [K in ${name}]?: (props: ${props}) => any }`;
+						yield `${newLine}& { [K in ${template.slotOutletTypes(node)!.name}]?: ${getSlotType(node)} }`;
 					}
 					for (const slot of slots) {
 						yield `${newLine}& { `;
@@ -109,7 +143,7 @@ export function createSlotsPlugin(
 							yield boundary.end();
 						}
 						yield ignore.end();
-						yield `?: (props: ${template.slotOutletTypes(slot.node)!.props}) => any }`;
+						yield `?: ${getSlotType(slot.node)} }`;
 					}
 					for (const read of reads) {
 						yield `${newLine}& { `;

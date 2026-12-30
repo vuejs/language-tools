@@ -9,6 +9,7 @@ import { isScriptLang, type ScriptLang } from '../script/compileScript.js';
 import { BindingFlag } from '../script/scriptBindings.js';
 import { parseScriptRanges } from '../script/scriptRanges.js';
 import { parseScriptSetupRanges } from '../script/scriptSetupRanges.js';
+import { getCircularOutlets as collectCircularOutlets } from '../template/circularOutlets.js';
 import { forEachElementNode } from '../template/forEachTemplateNode.js';
 import { collectTemplateScope, type InlayHintInfo } from '../template/templateScope.js';
 import type { IR, TypeScript, VueCompilerOptions } from '../types.js';
@@ -231,6 +232,23 @@ export function createScriptAnalysis(
 		});
 	});
 
+	/** The slot outlets that pass on what the slots of the component are given, to the component itself. */
+	const getCircularOutlets = computed(() => {
+		const root = ir.template?.ast;
+		return root
+			? collectCircularOutlets(root, getTemplateScope(), tag => {
+				const keys = getAssetKeys(tag);
+				const binding = keys.find(key => getSetupBindings().has(key));
+				if (binding === undefined) {
+					return keys.includes(getComponentName());
+				}
+				// an import of this file by its path: another module may have the name for another component
+				const specifier = getMaybeSelfImports().get(binding);
+				return !!specifier && path.resolve(path.dirname(fileName), specifier) === path.resolve(fileName);
+			})
+			: new Set<CompilerDOM.ElementNode>();
+	});
+
 	/** The setup bindings and consts that the template scope lists, as the template and the styles reference them. */
 	const getScopeBindings = computedSet(() => {
 		const bindings = getSetupBindings();
@@ -392,6 +410,7 @@ export function createScriptAnalysis(
 		getLocalDirectives,
 		getOptionDirectives,
 		getTemplateScope,
+		getCircularOutlets,
 		getScopeBindings,
 		getDotValueBindings,
 		getInlayHints,
