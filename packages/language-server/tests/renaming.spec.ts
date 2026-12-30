@@ -406,6 +406,31 @@ test('Global component tags', async () => {
 			'tsconfigProject/fixture.vue:4:5-4:8 -> NEW',
 		],
 	);
+	// by the name of the file
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<script lang="ts" setup>
+			declare module 'vue' {
+				export interface GlobalComponents {
+					Fixture: any;
+				}
+			}
+			</script>
+
+			<template>
+				<Fixture|></Fixture>
+			</template>
+		`,
+		),
+		[
+			'tsconfigProject/fixture.vue:10:15-10:22 -> NEW',
+			'tsconfigProject/fixture.vue:10:5-10:12 -> NEW',
+			'tsconfigProject/fixture.vue:4:5-4:12 -> NEW',
+		],
+	);
 });
 
 test('#4673', async () => {

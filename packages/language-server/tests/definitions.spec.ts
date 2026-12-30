@@ -152,6 +152,48 @@ test('a component with a default export of its own leads to it', async () => {
 	}
 });
 
+test('a tag of the component itself leads to where its import leads', async () => {
+	const setup = `<script setup lang="ts">\nconst a = 1;\n</script>\n`;
+	const options = `<script lang="ts">\nexport default { props: { a: String } };\n</script>\n`;
+	const [top, statement] = ['0:0-0:0', '1:0-1:14'];
+	for (
+		const [component, target] of [
+			[`${setup}<template><div><F|oo></Foo></div></template>`, top],
+			[`${setup}<template><div><Foo></F|oo></div></template>`, top],
+			// the root, which receives the attributes of the component
+			[`${setup}<template><f|oo /></template>`, top],
+			[`${setup.replace(' lang="ts"', '')}<template><div><F|oo /></div></template>`, top],
+			[`<template><div><F|oo /></div></template>`, top],
+			[`${options}<template><div><F|oo /></div></template>`, statement],
+			[`${options.replace(' lang="ts"', '')}<template><div><F|oo /></div></template>`, statement],
+			// by its `name`
+			[
+				`${setup.replace('const a = 1', `defineOptions({ name: 'Bar' })`)}<template><div><B|ar /></div></template>`,
+				top,
+			],
+			[`${options.replace('{ props', `{ name: 'Bar', props`)}<template><div><B|ar /></div></template>`, statement],
+		] as const
+	) {
+		assert.deepStrictEqual(
+			await requestDefinition('tsconfigProject/foo.vue', 'vue', component),
+			[`tsconfigProject/foo.vue:${target}`],
+			component,
+		);
+	}
+});
+
+test('a tag of a global component by the name of the file leads to the global component', async () => {
+	await prepareDocument(
+		'tsconfigProject/components.ts',
+		'typescript',
+		`import Foo from './empty.vue';\ndeclare module 'vue' {\n\tinterface GlobalComponents { Foo: typeof Foo }\n}`,
+	);
+	assert.deepStrictEqual(
+		await requestDefinition('tsconfigProject/foo.vue', 'vue', `<template><div><F|oo /></div></template>`),
+		['tsconfigProject/components.ts:2:30-2:33'],
+	);
+});
+
 test('global component tags lead to the file declaring the component', async () => {
 	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalChild', 1), ['Child.vue 0:0-0:0']);
 	assert.deepStrictEqual(await requestVueDefinitions('ParentGlobal.vue', '<GlobalTsChild', 1), [

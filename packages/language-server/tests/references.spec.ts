@@ -155,6 +155,51 @@ test('The `default` of the default export of a component', async () => {
 	}
 });
 
+test('A tag of the component itself', async () => {
+	await prepareDocument(
+		'tsconfigProject/foo.vue',
+		'vue',
+		`<script setup lang="ts">\nimport Fixture from './fixture.vue';\n</script>\n<template><Fixture /></template>`,
+	);
+	for (const [name, options] of [['Fixture', ''], ['Tree', `defineOptions({ name: 'Tree' });`]] as const) {
+		const template = `<template><div><${name}></${name}></div></template>`;
+		assert.deepStrictEqual(
+			await requestReferences(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<script setup lang="ts">${options}</script>\n${template.replace('<div><', '<div><|')}`,
+			),
+			[
+				'tsconfigProject/fixture.vue:0:0-0:0',
+				`tsconfigProject/fixture.vue:1:16-1:${16 + name.length}`,
+				`tsconfigProject/fixture.vue:1:${19 + name.length}-1:${19 + name.length * 2}`,
+				'tsconfigProject/foo.vue:1:7-1:14',
+				'tsconfigProject/foo.vue:3:11-3:18',
+			],
+		);
+	}
+});
+
+test('A tag of a global component by the name of the file', async () => {
+	assert.deepStrictEqual(
+		await requestReferences(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
+declare module 'vue' {
+	interface GlobalComponents { Fixture: any }
+}
+</script>
+<template><div><|Fixture></Fixture></div></template>`,
+		),
+		[
+			'tsconfigProject/fixture.vue:2:30-2:37',
+			'tsconfigProject/fixture.vue:5:16-5:23',
+			'tsconfigProject/fixture.vue:5:26-5:33',
+		],
+	);
+});
+
 async function requestReferences(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	assert.ok(offset >= 0);

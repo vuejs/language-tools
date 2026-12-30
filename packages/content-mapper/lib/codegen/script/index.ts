@@ -147,16 +147,21 @@ function combineExports(all: readonly ComponentExports[]) {
 	};
 }
 
+/** The component of a file as another file imports it: the type of the file, and the name of its export. */
+export interface ImportedSelf {
+	file: string;
+	member: string;
+}
+
 /**
- * The type of the component of `fileName` as another file imports it, which the template reads of a tag that may be
- * the component itself: that of its default export, or of its first named export; none where it has no export. The
- * file imports itself for it, as a name of the generated code that is the type of the export is in the scope of the
- * user's code.
+ * The component of `fileName` as another file imports it, which the template reads and leads to of a tag that may be
+ * the component itself: its default export, or its first named export; none where it has no export. The file imports
+ * itself for it, as a name of the generated code that is the type of the export is in the scope of the user's code.
  */
-export function getImportedSelfType(fileName: string, exports: readonly ComponentExports[]): string | undefined {
+export function getImportedSelf(fileName: string, exports: readonly ComponentExports[]): ImportedSelf | undefined {
 	const { default: hasDefault, names: [name] } = combineExports(exports);
 	const member = hasDefault ? `default` : name;
-	return member && getImportedMemberType(fileName, member);
+	return member ? { file: `typeof ${getSelfImport(fileName)}`, member } : undefined;
 }
 
 function getImportedMemberType(fileName: string, member: string) {

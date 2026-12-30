@@ -1,4 +1,5 @@
 import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
+import type { ImportedSelf } from '../script/index.js';
 import type { CodeRenderer } from '../tsCode.js';
 import {
 	createTemplateCodegenContext,
@@ -29,8 +30,8 @@ export interface TemplateCodegenOptions {
 	ownNames: ReadonlySet<string>;
 	/** The mark of the component of this file, see `getSelfMark`. */
 	selfMark: string;
-	/** The type of the component of this file as another file imports it (`getImportedSelfType`). */
-	importedSelfType: string | undefined;
+	/** The component of this file as another file imports it (`getImportedSelf`). */
+	importedSelf: ImportedSelf | undefined;
 	// The setup bindings that a template directive refers to by its name, like `vFoo` for `v-foo`.
 	localDirectives: Set<string>;
 	// The keys of the `directives` option that template directives resolve to, by the name the template refers to them by.

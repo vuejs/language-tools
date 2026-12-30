@@ -2,7 +2,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { getAssetKeys, hyphenateTag, normalizeComponentName } from '../../names.js';
-import { SpanMapKind } from '../../protocol.js';
+import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import {
 	getComponentIsAttribute,
 	getComponentIsBinding,
@@ -218,10 +218,14 @@ export function* generateComponent(
 			const [localComponents, globalComponents] = isOwnName
 				? [`{}`, `{}`]
 				: [`typeof ${names.LocalComponents}`, `typeof ${names.GlobalComponents}`];
+			const isSelfName = isOwnName || originalNames.has(options.fileComponentName);
+			const { importedSelf } = options;
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				const self = !isOwnName && !originalNames.has(options.fileComponentName)
+				const self = !isSelfName
 					? `never`
-					: maybeSelf && options.importedSelfType || `typeof ${names.export}`;
+					: maybeSelf && importedSelf
+					? `${importedSelf.file}.${importedSelf.member}`
+					: `typeof ${names.export}`;
 				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${globalComponents}, ${self}${
 					[...originalNames].map(name => `, ${toStringLiteral(name)}`).join(``)
 				}>`;
@@ -236,11 +240,35 @@ export function* generateComponent(
 			});
 
 			if (identifierRE.test(camelize(tag))) {
+				// The file of the component where the tag is the component itself: by its export the tag leads to where an import
+				// of the component leads, and is found with the imports. A variable, as TypeScript resolves no import in a JSDoc.
+				let selfVar: string | undefined;
+				if (isSelfName && importedSelf) {
+					selfVar = ctx.getInternalVariable();
+					const tagNames = [...originalNames].map(toStringLiteral).join(` | `);
+					yield* generateTypedVar('let', selfVar, options.scriptLang, function*() {
+						yield isOwnName
+							? importedSelf.file
+							: `[(${tagNames}) & keyof typeof ${names.components}] extends [never] ? ${importedSelf.file} : {}`;
+					});
+				}
+
 				// navigation support; TypeScript does not check the type of a JSDoc on an expression statement
 				yield `/** @type {`;
 				for (const offset of [startTagOffset, endTagOffset]) {
 					if (offset === undefined) {
 						continue;
+					}
+					if (selfVar !== undefined) {
+						yield ` | typeof ${selfVar}.`;
+						const boundary = yield* Boundary.start(options.template, offset, offset + tag.length, {
+							features: navigationFeatures & ~SpanMapFeature.Rename,
+						});
+						yield importedSelf!.member;
+						yield boundary.end();
+						if (isOwnName) {
+							continue;
+						}
 					}
 					for (const name of new Set([tag, capitalize(tag)])) {
 						yield ` | typeof ${options.setupBindings.has(camelize(name)) ? '' : `${names.components}.`}`;

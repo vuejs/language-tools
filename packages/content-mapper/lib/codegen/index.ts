@@ -21,7 +21,7 @@ import { createPropsPlugin } from './plugins/props.js';
 import { createRefsPlugin } from './plugins/refs.js';
 import { createRootElPlugin } from './plugins/rootEl.js';
 import { createSlotsPlugin } from './plugins/slots.js';
-import { generateScript, getImportedSelfType } from './script/index.js';
+import { generateScript, getImportedSelf } from './script/index.js';
 import { isGenericSetup } from './script/scriptSetup.js';
 import { getSelfMark } from './selfMark.js';
 import { createStylePlugin } from './style/index.js';
@@ -308,7 +308,7 @@ function useCodegen(
 			maybeSelfImports: analysis.getMaybeSelfImports(),
 			ownNames: analysis.getOwnNames(),
 			selfMark: getMark(),
-			importedSelfType: getImportedSelfType(fileName, slots.exports()),
+			importedSelf: getImportedSelf(fileName, slots.exports()),
 			localDirectives: getLocalDirectives(),
 			optionDirectives: getOptionDirectives().keys,
 			unlistedOptionDirectives: getOptionDirectives().unlisted,
