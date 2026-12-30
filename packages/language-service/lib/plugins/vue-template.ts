@@ -728,13 +728,6 @@ export function create(
 							});
 						}
 
-						// dedupe from tsserver
-						if (mode === 'hover') {
-							for (const item of attributes) {
-								item.description = undefined;
-							}
-						}
-
 						return attributes;
 					},
 				});
@@ -758,8 +751,8 @@ export function create(
 								getId: () => 'vue-template',
 								isApplicable: () => true,
 								provideTags,
-								provideAttributes,
-								provideValues,
+								provideAttributes: mode === 'hover' ? () => [] : provideAttributes,
+								provideValues: mode === 'hover' ? () => [] : provideValues,
 							},
 							{
 								getId: () => 'vue-auto-imports',
