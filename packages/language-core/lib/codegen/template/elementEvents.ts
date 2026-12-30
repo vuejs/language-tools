@@ -8,6 +8,7 @@ import { names } from '../names';
 import { endOfLine, generateTypedVar, getTypeScriptAST, identifierRE, isTsLang, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
+import { generateStringLiteral, toStringLiteral } from '../utils/stringLiteral';
 import type { TemplateCodegenContext } from './context';
 import { getModelPropName } from './elementProps';
 import type { TemplateCodegenOptions } from './index';
@@ -103,7 +104,7 @@ export function* generateElementEvents(
 			options,
 			ctx,
 			prop,
-			`[${names.ModelWriteBack}<typeof ${getPropsVar()}, '${propName}'>]`,
+			`[${names.ModelWriteBack}<typeof ${getPropsVar()}, ${toStringLiteral(propName)}>]`,
 		);
 		yield endOfLine;
 		yield `void ${writeBackVar}${endOfLine}`;
@@ -122,9 +123,9 @@ export function* generateElementEvents(
 		const eventVar = ctx.getInternalVariable();
 		const eventType = `${
 			options.vueCompilerOptions.checkUnknownEvents ? '' : 'Record<string, unknown> & '
-		}Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, '${propName}', '${emitName}', '${
-			camelize(emitName)
-		}', '${hyphenate(emitName)}'>>`;
+		}Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${
+			[propName, emitName, camelize(emitName), hyphenate(emitName)].map(toStringLiteral).join(', ')
+		}>>`;
 		if (isTsLang(options.scriptLang)) {
 			yield `const ${eventVar}: ${eventType} = {${newLine}`;
 		}
@@ -132,7 +133,7 @@ export function* generateElementEvents(
 			yield `/** @type {${eventType}} */${newLine}const ${eventVar} = {${newLine}`;
 		}
 		for (const { prop, source, offset } of items) {
-			const argsType = `${names.EventArgs}<${eventType}, '${propName}'>`;
+			const argsType = `${names.EventArgs}<${eventType}, ${toStringLiteral(propName)}>`;
 			if (prop.name === 'on') {
 				yield `/** @type {typeof ${emitsVar}.`;
 				yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
@@ -148,7 +149,7 @@ export function* generateElementEvents(
 					isTsLang(options.scriptLang)
 						? argsType
 						: identifierRE.test(emitArgName)
-						? `${names.EventArgs}<typeof ${emitsVar}, '${emitArgName}'>`
+						? `${names.EventArgs}<typeof ${emitsVar}, ${toStringLiteral(emitArgName)}>`
 						: `any[]`,
 				);
 			}
@@ -159,7 +160,7 @@ export function* generateElementEvents(
 					prop.arg?.loc.end.offset ?? prop.loc.start.offset + 'v-model'.length,
 					codeFeatures.verification,
 				);
-				yield `'${propName}'`;
+				yield toStringLiteral(propName);
 				yield boundary.end();
 				yield ': ';
 				yield* generateModelEventExpression(options, ctx, prop, argsType);
@@ -195,10 +196,10 @@ export function* generateEventArg(
 		yield* generateCamelized(name, 'template', start, boundary.features);
 	}
 	else {
-		yield `'`;
-		yield directive;
-		yield* generateCamelized(name, 'template', start, boundary.features);
-		yield `'`;
+		yield* generateStringLiteral([
+			directive,
+			...generateCamelized(name, 'template', start, boundary.features),
+		]);
 		yield boundary.end();
 	}
 }

@@ -10,7 +10,7 @@ import { asType, endOfLine, generateTypedVar, identifierRE, newLine, typeAliasRe
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { ignoreEachLine } from '../utils/ignore';
-import { generateStringLiteralKey } from '../utils/stringLiteralKey';
+import { generateStringLiteralKey, toStringLiteral } from '../utils/stringLiteral';
 import type { TemplateCodegenContext } from './context';
 import { generateElementDirectives } from './elementDirectives';
 import { generateElementEvents } from './elementEvents';
@@ -136,15 +136,15 @@ export function* generateComponent(
 		}
 		else {
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield `${names.WithComponent}<'${tag}', ${typeAliasRef(names.LocalComponents, options.scriptLang)}, ${
-					typeAliasRef(names.GlobalComponents, options.scriptLang)
-				}`;
+				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${
+					typeAliasRef(names.LocalComponents, options.scriptLang)
+				}, ${typeAliasRef(names.GlobalComponents, options.scriptLang)}`;
 				yield originalNames.has(options.componentName)
 					? `, typeof ${names.export}`
 					: `, void`;
 				yield `, ${options.vueCompilerOptions.checkUnknownComponents}`;
 				for (const name of originalNames) {
-					yield `, '${name}'`;
+					yield `, ${toStringLiteral(name)}`;
 				}
 				yield `>[`;
 				yield* generateStringLiteralKey(

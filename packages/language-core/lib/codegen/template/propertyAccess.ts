@@ -1,7 +1,7 @@
 import { shouldReportDiagnostics } from '@volar/language-core';
 import type { Code, VueCodeInformation } from '../../types';
 import { identifierRE } from '../utils';
-import { generateStringLiteralKey } from '../utils/stringLiteralKey';
+import { generateStringLiteralKey } from '../utils/stringLiteral';
 
 /** The access of a property whose name the template writes, like a tag name or a static slot name. */
 export function* generatePropertyAccess(

@@ -734,6 +734,9 @@
 			"path": "./dynamic-component/tsconfig.json"
 		},
 		{
+			"path": "./escapedNames/tsconfig.json"
+		},
+		{
 			"path": "./eventArgs/tsconfig.json"
 		},
 		{
@@ -816,6 +819,9 @@
 		},
 		{
 			"path": "./pug/tsconfig.json"
+		},
+		{
+			"path": "./quotedOptions/tsconfig.json"
 		},
 		{
 			"path": "./reference-type-in-template/tsconfig.json"
