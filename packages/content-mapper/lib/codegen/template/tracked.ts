@@ -45,6 +45,35 @@ export class AskedNames {
 	}
 }
 
+/**
+ * Values that are made when they are asked for. The answers are noted, and what does not ask here has no other way to them.
+ * A value that is made from other ones of this kind asks for them only then, so that what these are asked for is noted all
+ * the way up.
+ */
+export class AskedValues<T extends object> {
+	/** The values that were asked for. */
+	readonly answers: Partial<T> = {};
+
+	constructor(private source: { readonly [K in keyof T]-?: () => T[K] }) {}
+
+	get<K extends keyof T>(key: K): T[K] {
+		if (!(key in this.answers)) {
+			this.answers[key] = this.source[key]();
+		}
+		return this.answers[key]!;
+	}
+
+	/** Whether all of `answers` are the same here: what is made from them is asked for by what takes it, too. */
+	hasSame(answers: Partial<T>) {
+		for (const key in answers) {
+			if (!isSameData(answers[key], this.get(key))) {
+				return false;
+			}
+		}
+		return true;
+	}
+}
+
 class TrackedSet implements ReadonlySet<string> {
 	constructor(private source: ReadonlySet<string>, private asked: AskedNames) {}
 
@@ -183,38 +212,45 @@ function isNames(value: unknown): value is Names {
 	return value instanceof Set || value instanceof Map;
 }
 
-/** Whether two values are the same plain data, in the same order; anything else is only the same as itself. */
-export function isSameData(a: unknown, b: unknown): boolean {
+/**
+ * Whether two values are the same plain data, in the same order; anything else is only the same as itself. `isSame`: whether
+ * two objects of a kind that has a place are the same, `undefined` for others.
+ */
+export function isSameData(
+	a: unknown,
+	b: unknown,
+	isSame?: (a: object, b: object) => boolean | undefined,
+): boolean {
+	if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) {
+		return a === b;
+	}
+	const isSamePlaced = isSame?.(a, b);
+	if (isSamePlaced !== undefined) {
+		return isSamePlaced;
+	}
 	if (a === b) {
 		return true;
-	}
-	if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) {
-		return false;
 	}
 	const prototype = Object.getPrototypeOf(a);
 	if (prototype !== Object.getPrototypeOf(b)) {
 		return false;
 	}
-	if (Array.isArray(a)) {
-		return isSameItems(a, b as unknown[], isSameData);
-	}
 	if (prototype === Set.prototype || prototype === Map.prototype) {
 		return (a as Set<unknown>).size === (b as Set<unknown>).size
-			&& isSameData([...a as Set<unknown>], [...b as Set<unknown>]);
+			&& isSameData([...a as Set<unknown>], [...b as Set<unknown>], isSame);
+	}
+	if (Array.isArray(a)) {
+		return a.length === (b as unknown[]).length && a.every((item, i) => isSameData(item, (b as unknown[])[i], isSame));
 	}
 	if (prototype !== Object.prototype) {
 		return false;
 	}
 	for (const key in a) {
-		if (!isSameData(a[key as never], b[key as never])) {
+		if (!isSameData(a[key as never], b[key as never], isSame)) {
 			return false;
 		}
 	}
 	return hasNoOther(b, a);
-}
-
-export function isSameItems<T>(a: readonly T[], b: readonly T[], isSame: (a: T, b: T) => boolean) {
-	return a.length === b.length && a.every((item, i) => isSame(item, b[i]!));
 }
 
 /** Whether `a` has no field that `b` does not have. */

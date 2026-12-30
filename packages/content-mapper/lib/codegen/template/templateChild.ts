@@ -45,8 +45,9 @@ export function generateNode(
 			return generateSlotOutlet(options, ctx, node);
 		}
 		const slotDir = node.props.find(CompilerDOM.isVSlot);
-		if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && ctx.componentCtxVar !== undefined && slotDir) {
-			return generateVSlot(options, ctx, node, slotDir, ctx.componentCtxVar);
+		const componentCtxVar = node.tagType === CompilerDOM.ElementTypes.TEMPLATE && slotDir && ctx.getComponentCtxVar();
+		if (slotDir && componentCtxVar) {
+			return generateVSlot(options, ctx, node, slotDir, componentCtxVar);
 		}
 		if (node.tagType === CompilerDOM.ElementTypes.TEMPLATE && treatTemplateAsFragment) {
 			return generateFragment(options, ctx, node);

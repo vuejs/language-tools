@@ -1,3 +1,4 @@
+import type { TemplateScope } from '../../template/templateScope.js';
 import type { IRTemplate, TypeScript, VueCompilerOptions } from '../../types.js';
 import type { ImportedSelf } from '../script/index.js';
 import type { CodeRenderer } from '../tsCode.js';
@@ -8,8 +9,8 @@ import {
 	type TemplateCodegenContext,
 	type TemplateDeclarations,
 } from './context.js';
-import type { ElementSlots } from './element.js';
-import type { createTemplateReuse, TemplateCodegenScope } from './reuse.js';
+import type { ElementNodeSlots, ElementSlots } from './element.js';
+import type { createTemplateReuse } from './reuse.js';
 import type { SlotOutletSlots } from './slotOutlet.js';
 import { generateNode, generateTemplateChild } from './templateChild.js';
 import { AskedNames, trackOptions } from './tracked.js';
@@ -51,9 +52,24 @@ export interface TemplateCodegenOptions {
 	componentName: string | undefined;
 	/** The name that Vue gives the component by its file. */
 	fileComponentName: string;
-	templateScope: TemplateCodegenScope;
+	facts: TemplateNodeFacts;
 	slots: ElementSlots & SlotOutletSlots;
 }
+
+/**
+ * What the scope analysis and the codegen plugins have for the nodes of the template. The code of an element asks them for
+ * its nodes. A node that is moved has the same: an offset is from the start of the node, but for one of a piece of code.
+ */
+export type TemplateNodeFacts =
+	& NodeFacts<TemplateScope, 'blockScopes' | 'scopeParts' | 'handlerForms' | 'vForAliases'>
+	& NodeFacts<TemplateScope, 'slotParameters' | 'classBindings' | 'singleRootNodes'>
+	& NodeFacts<ElementNodeSlots, keyof ElementNodeSlots>;
+
+type NodeFacts<T, K extends keyof T> = {
+	[P in K]: T[P] extends ReadonlyMap<unknown, unknown> ? Pick<T[P], 'get' | 'has'>
+		: T[P] extends ReadonlySet<unknown> ? Pick<T[P], 'has'>
+		: never;
+};
 
 export interface TemplateRendering {
 	/** Renders the code of each element. */
@@ -73,7 +89,7 @@ function generate(untracked: TemplateCodegenOptions, rendering: TemplateRenderin
 	const elements = rendering?.reuse.start(untracked);
 	// the code of the elements has no other way to the options
 	const options = trackOptions(untracked, asked);
-	const ctx = createTemplateCodegenContext(options.scriptLang, options.templateScope, options.template, {
+	const ctx = createTemplateCodegenContext(options.scriptLang, options.facts, options.template, {
 		generate: (ctx, node, treatTemplateAsFragment) => generateNode(options, ctx, node, treatTemplateAsFragment),
 		asked,
 		rendering: rendering && { render: rendering.render, sourceText: getMappableText(options.template), elements },

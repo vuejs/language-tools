@@ -10,7 +10,13 @@ import { createVueSource, type VueSource } from '../lib/ir/vueSource.js';
 import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import { readFileIfExists } from '../lib/options/readFileIfExists.js';
-import type { TemplateBlockScope, TemplateExpression, TemplateScope } from '../lib/template/templateScope.js';
+import {
+	getStart,
+	type ScopePart,
+	type TemplateBlockScope,
+	type TemplateExpression,
+	type TemplateScope,
+} from '../lib/template/templateScope.js';
 import type { TypeScript } from '../lib/types.js';
 import { loadTypeScript } from '../typescript.js';
 import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
@@ -86,7 +92,7 @@ function generateWithReads(root: VueSource) {
 		});
 	};
 	track(templateScope.blockScopes);
-	templateScope.blockScopes.forEach(scope => scope.expressions.forEach(track));
+	getParts(templateScope).forEach(([, part]) => track(part.expressions));
 	const text = getText(root);
 	return { templateScope, reads, text };
 }
@@ -95,14 +101,15 @@ function getText(root: VueSource) {
 	return generateFromSource(root).text;
 }
 
+/** What each block scope has of its own, in the node that it belongs to and in the ones that are entered in that. */
+function getParts({ blockScopes, scopeParts }: TemplateScope) {
+	return [...blockScopes, ...scopeParts].map(([owner, part]): [start: number, ScopePart] => [getStart(owner), part]);
+}
+
 function getEntries(templateScope: TemplateScope) {
 	return [
-		...[...templateScope.blockScopes.values()].flatMap(scope =>
-			[...scope.expressions].flatMap(([block, expressions]) =>
-				[...expressions].map(([offset, expression]) =>
-					[`${block.name}@${offset} ${expression.code}`, expression] as const
-				)
-			)
+		...getParts(templateScope).flatMap(([start, { expressions }]) =>
+			[...expressions].map(([offset, expression]) => [`${start + offset} ${expression.code}`, expression] as const)
 		),
 		...[...templateScope.blockScopes].map(([owner, scope]) =>
 			[`block scope at ${'loc' in owner ? owner.loc.start.offset : 0}`, scope] as const
@@ -153,10 +160,11 @@ function createSourceRoot(name: string) {
 	);
 }
 
-/** The expressions of each block scope of the template, by their offsets. */
-function getExpressions(root: VueSource) {
-	return [...root.analysis.getTemplateScope().blockScopes.values()].flatMap(scope =>
-		(scope.expressions.get(root.ir.template!) ?? []) as Map<number, TemplateExpression>
+/** The expressions whose code has `code`, each with all of its node and its offset there. */
+function getExpressions(root: VueSource, code: string) {
+	return getParts(root.analysis.getTemplateScope()).flatMap(([, { expressions }]) =>
+		[...expressions].filter(([, expression]) => expression.code.includes(code))
+			.map(([offset, expression]) => ({ expressions, offset, expression }))
 	);
 }
 
@@ -188,11 +196,11 @@ test('an expression that the HTML of a template language has twice is analyzed i
 		},
 	);
 	assert.deepStrictEqual(
-		getExpressions(root).flatMap(expressions => [...expressions.values()])
-			.filter(expression => expression.code.includes('item'))
-			.map(({ references }) => references.filter(({ name }) => name).map(({ name, local }) => [name, local])),
-		// the template before the `v-for` in it, as the code of a scope starts with what completes its names
-		[[['item', false]], [['item', true]]],
+		getExpressions(root, 'item')
+			.map(({ expression: { references } }) =>
+				references.filter(({ name }) => name).map(({ name, local }) => [name, local])
+			),
+		[[['item', true]], [['item', false]]],
 	);
 	assert.match(getText(root), /\( item \);[^]*\(  __VLS_ctx\.item \);/);
 });
@@ -200,8 +208,8 @@ test('an expression that the HTML of a template language has twice is analyzed i
 test('the code generation fails for an expression that the template scope does not walk', () => {
 	const root = createSourceRoot('missing');
 	const start = source.indexOf('value + item') - root.ir.template!.offset;
-	const expressions = getExpressions(root).find(expressions => expressions.has(start))!;
-	assert.strictEqual(expressions.delete(start), true);
+	const { expressions, offset } = getExpressions(root, 'value + item')[0]!;
+	assert.strictEqual(expressions.delete(offset), true);
 
 	assert.throws(
 		() => getText(root),
@@ -215,9 +223,7 @@ test('the code generation reads the locals and the members of a template express
 	assert.ok(original.includes(` __VLS_helpers.unwrap(value, null! as import('vue').Ref<unknown>)[0]  + item`));
 
 	const root = createSourceRoot('changedReferences');
-	const start = source.indexOf('value + item') - root.ir.template!.offset;
-	const { references } = getExpressions(root).find(expressions => expressions.has(start))!.get(start)!;
-	const [value, item] = references;
+	const [value, item] = getExpressions(root, 'value + item')[0]!.expression.references;
 	assert.deepStrictEqual([value!.name, value!.local, item!.name, item!.local], ['value', false, 'item', true]);
 	value!.local = true;
 	item!.member = false;
@@ -239,7 +245,7 @@ test('the code generation reads the block scopes of the template from the templa
 	const [, forNode] = [...root.analysis.getTemplateScope().blockScopes].find(([owner]) =>
 		'type' in owner && owner.type === CompilerDOM.NodeTypes.FOR
 	)!;
-	forNode.locals.push('extra');
+	forNode.names = { ...forNode.names, locals: [...forNode.names.locals, 'extra'] };
 
 	assert.ok(getText(root).includes(`null! as { item: typeof item; extra: typeof extra })`));
 });

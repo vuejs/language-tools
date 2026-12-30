@@ -293,6 +293,16 @@ function useCodegen(
 		if (!ir.template) {
 			return;
 		}
+		const {
+			dollarVars,
+			blockScopes,
+			scopeParts,
+			handlerForms,
+			vForAliases,
+			slotParameters,
+			classBindings,
+			singleRootNodes,
+		} = getTemplateScope();
 		return generateTemplate({
 			typescript: ts,
 			vueCompilerOptions: getResolvedOptions(),
@@ -313,13 +323,21 @@ function useCodegen(
 			optionDirectives: getOptionDirectives().keys,
 			unlistedOptionDirectives: getOptionDirectives().unlisted,
 			dotValueBindings: getDotValueBindings(),
-			dollarVars: getTemplateScope().dollarVars,
+			dollarVars,
 			inheritAttrs: getInheritAttrs(),
 			isGeneric: getIsGeneric(),
-			templateScope: getTemplateScope(),
-			slots: {
+			facts: {
+				blockScopes,
+				scopeParts,
+				handlerForms,
+				vForAliases,
+				slotParameters,
+				classBindings,
+				singleRootNodes,
 				elementEnd: slots.elementEnd(),
 				instances: slots.instances(),
+			},
+			slots: {
 				fallthroughAttrs: slots.fallthroughAttrs(),
 				declaredSlots: slots.declaredSlots(),
 				slotOutlets: slots.slotOutlets(),

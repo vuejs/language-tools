@@ -13,7 +13,7 @@ import {
 	parse,
 	type SimpleExpressionNode,
 } from '@vue/compiler-dom';
-import { DecodedOffsets } from '../characterReferences.js';
+import { DecodedOffsets, readCodeRuns } from '../characterReferences.js';
 import { createStructuralDirectiveTransform } from './structuralDirective.js';
 
 export const transformFor = createStructuralDirectiveTransform(
@@ -122,7 +122,7 @@ function toSourceLocations(result: ForParseResult, exp: DirectiveNode['exp']): F
 /** `alias`, which is at `offset` of the decoded value `exp`, at its place in the source. */
 function relocate(exp: SimpleExpressionNode, alias: SimpleExpressionNode, offset: number): SimpleExpressionNode {
 	const raw = exp.loc.source;
-	const offsets = new DecodedOffsets({ content: raw }, 0, exp.content);
+	const offsets = new DecodedOffsets(readCodeRuns({ content: raw }, 0, exp.content), 0);
 	const sourceStart = offsets.toSource(offset);
 	const sourceEnd = offsets.toSource(offset + alias.content.length);
 	const start = advancePositionWithClone(exp.loc.start, raw.slice(0, sourceStart));

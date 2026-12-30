@@ -19,7 +19,7 @@ import { URI } from 'vscode-uri';
 import type { AutoImportExport } from '../requests.js';
 import type { VueVirtualCode } from '../virtualCode/index.js';
 import {
-	forEachScopeExpressions,
+	forEachScopeExpression,
 	getExpressionBlock,
 	getStyleBindingAt,
 	resolveEmbeddedCode,
@@ -329,25 +329,27 @@ function getPlaceAt(
 	offset: number,
 ): { member?: TemplateReference; scopeLocals: readonly string[]; toSource(offset: number): number } | undefined {
 	// an expression is the same in each block scope that has it, and TypeScript answers from the first one
-	for (const { block: scopeBlock, expressions, locals: scopeLocals } of forEachScopeExpressions(root)) {
-		for (const [codeStart, { code, offsets, references, repair }] of scopeBlock === block ? expressions : []) {
-			if (!offsets || codeStart < start || codeStart > wordStart || offset > offsets.toSource(code.length)) {
-				continue;
-			}
-			const nameStart = offsets.toCode(wordStart);
-			const getMember = (offset: number) =>
-				references.find(({ member, offset: start, leading = 0, end }) =>
-					member && start - leading <= offset && offset <= end
-				);
-			const member = getMember(nameStart);
-			// a word at a place without a name is no name: a keyword, or the parameter of an arrow function
-			const isName = member && (member.name || wordStart === offset);
-			const isUnwritten = repair && repair.end < code.length && repair.end <= nameStart;
-			if (isName || isUnwritten || getMember(offsets.toCode(offset))) {
-				return { member, scopeLocals, toSource: offset => offsets.toSource(offset) };
-			}
-			return;
+	for (const { block: scopeBlock, expression, offsets, scopeLocals } of forEachScopeExpression(root)) {
+		const { code, references, repair } = expression;
+		if (
+			scopeBlock !== block || offsets.start < start || offsets.start > wordStart
+			|| offset > offsets.toSource(code.length)
+		) {
+			continue;
 		}
+		const nameStart = offsets.toCode(wordStart);
+		const getMember = (offset: number) =>
+			references.find(({ member, offset: start, leading = 0, end }) =>
+				member && start - leading <= offset && offset <= end
+			);
+		const member = getMember(nameStart);
+		// a word at a place without a name is no name: a keyword, or the parameter of an arrow function
+		const isName = member && (member.name || wordStart === offset);
+		const isUnwritten = repair && repair.end < code.length && repair.end <= nameStart;
+		if (isName || isUnwritten || getMember(offsets.toCode(offset))) {
+			return { member, scopeLocals, toSource: offset => offsets.toSource(offset) };
+		}
+		return;
 	}
 }
 

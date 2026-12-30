@@ -54,7 +54,7 @@ export class VueVirtualCode implements GeneratedCode {
 /**
  * The analysis of the version that it is given. While the cells of the file hold its text, it is theirs, which have what the last edit
  * did not change. An analysis of its own is made for a request that reads it after an edit. The blocks in the template scope can be
- * those of the cells, which show the text after an edit: `forEachScopeExpressions` gives those of the version.
+ * those of the cells, which show the text after an edit: `forEachScopeExpression` gives those of the version.
  */
 function createVersionAnalysis({ ts, vueCompilerOptions, fileName, text, ir, source }: VueVirtualCode) {
 	let own: ScriptAnalysis | undefined;

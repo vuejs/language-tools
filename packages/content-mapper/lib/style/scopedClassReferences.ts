@@ -1,6 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { SpanMapKind } from '../protocol.js';
+import { DecodedOffsets } from '../template/characterReferences.js';
 import { normalizeAttributeValue } from '../template/elements.js';
 import type { TemplateScope } from '../template/templateScope.js';
 import type { TypeScript } from '../types.js';
@@ -21,18 +22,18 @@ export type StyleScopedClassReference = [
  */
 export function* forEachStyleScopedClassReference(
 	ts: TypeScript,
-	templateScope: Pick<TemplateScope, 'classBindings'>,
+	facts: { classBindings: Pick<TemplateScope['classBindings'], 'get'> },
 	node: CompilerDOM.ElementNode,
 ): Generator<StyleScopedClassReference> {
 	for (const prop of node.props) {
-		yield* forEachPropStyleScopedClassReference(ts, templateScope, prop);
+		yield* forEachPropStyleScopedClassReference(ts, facts, prop);
 	}
 }
 
 /** The class names that the `class` attribute or the `:class` binding `prop` refers to, at template offsets. */
 export function* forEachPropStyleScopedClassReference(
 	ts: TypeScript,
-	templateScope: Pick<TemplateScope, 'classBindings'>,
+	facts: { classBindings: Pick<TemplateScope['classBindings'], 'get'> },
 	prop: CompilerDOM.ElementNode['props'][number],
 ): Generator<StyleScopedClassReference> {
 	if (
@@ -48,9 +49,10 @@ export function* forEachPropStyleScopedClassReference(
 	else if (
 		prop.type === CompilerDOM.NodeTypes.DIRECTIVE
 		&& prop.exp
-		&& templateScope.classBindings.has(prop)
+		&& facts.classBindings.get(prop)
 	) {
-		const { ast, offsets } = templateScope.classBindings.get(prop)!;
+		const { ast, runs } = facts.classBindings.get(prop)!;
+		const offsets = new DecodedOffsets(runs, prop.exp.loc.start.offset);
 		// the offset in the source of an offset in the code of `ast`, which is in parentheses
 		const toSource = (offset: number) => offsets.toSource(offset - 1);
 		const literals: (ts.StringLiteral | ts.NoSubstitutionTemplateLiteral)[] = [];

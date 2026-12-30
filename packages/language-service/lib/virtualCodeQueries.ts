@@ -6,7 +6,16 @@ import type {
 	VirtualCode,
 } from '@volar/language-service';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, type IR, type IRStyle, type IRTemplate } from '@vue/content-mapper';
+import {
+	forEachElementNode,
+	getStart,
+	type IR,
+	type IRStyle,
+	type IRTemplate,
+	type ScopePart,
+	type TemplateExpression,
+} from '@vue/content-mapper';
+import { DecodedOffsets } from '@vue/content-mapper/lib/template/characterReferences.js';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
 import type { URI } from 'vscode-uri';
 import type { TextEdit } from './requests.js';
@@ -76,15 +85,45 @@ export function resolveEmbeddedCode(
 	};
 }
 
-/** The expressions of the template and the styles, by the block scope and the block of `root` that they are in. */
-export function* forEachScopeExpressions({ ir, scriptAnalysis }: VueVirtualCode) {
-	const blocks = [ir.template, ...ir.styles];
-	for (const { expressions, locals } of scriptAnalysis.getTemplateScope().blockScopes.values()) {
-		for (const [{ name }, blockExpressions] of expressions) {
-			const block = blocks.find(block => block?.name === name);
-			if (block) {
-				yield { block, expressions: blockExpressions, locals };
+interface ScopeExpression {
+	/** The template or the style that the expression is in. */
+	block: IRTemplate | IRStyle;
+	expression: TemplateExpression;
+	/** Where the code of the expression is in `block`. */
+	offsets: DecodedOffsets;
+	/** The names that the nearest block scope around the expression lists as its own. */
+	scopeLocals: readonly string[];
+}
+
+/**
+ * The expressions of the template and the styles of `root` whose code has a place there, by the block scope that they are
+ * in. Another block scope can have the same source with other references: the body of a pug mixin is in the scope of each
+ * of its calls.
+ */
+export function* forEachScopeExpression({ ir, scriptAnalysis }: VueVirtualCode): Generator<ScopeExpression> {
+	const { blockScopes, scopeParts } = scriptAnalysis.getTemplateScope();
+	for (const [owner, scope] of blockScopes) {
+		yield* walk(scope, getStart(owner), scope.names.locals, ir.template);
+	}
+
+	function* walk(
+		part: ScopePart,
+		start: number,
+		scopeLocals: readonly string[],
+		block: IRTemplate | IRStyle | undefined,
+	): Generator<ScopeExpression> {
+		for (const [offset, expression] of part.expressions) {
+			if (block && expression.runs) {
+				yield { block, expression, offsets: new DecodedOffsets(expression.runs, start + offset), scopeLocals };
 			}
+		}
+		for (const member of part.members) {
+			if ('sourceName' in member) {
+				continue;
+			}
+			// the style of this version, not the one that the analysis goes on with
+			const style = 'loc' in member ? undefined : ir.styles.find(style => style.name === member.name);
+			yield* walk(scopeParts.get(member)!, getStart(member), scopeLocals, 'loc' in member ? block : style);
 		}
 	}
 }

@@ -44,18 +44,18 @@ for (const names of [new Set(['a']), new Map([['a', 1]])]) {
 test('makes the code of an element anew when a list that nothing here knows of has another answer', () => {
 	const source = createSource('/element.vue', '<template><p /></template>');
 	const template = source.ir.template!;
-	const templateScope = source.analysis.getTemplateScope();
+	const { blockScopes, scopeParts } = source.analysis.getTemplateScope();
+	const facts = { blockScopes, scopeParts };
 	const reuse = createTemplateReuse();
 	const generate = (unheardOf: ReadonlySet<string>) => {
-		const slots = { elementEnd: new Map(), instances: new Map() };
-		const untracked = { template, templateScope, slots, unheardOf } as unknown as TemplateCodegenOptions & {
+		const untracked = { template, facts, unheardOf } as unknown as TemplateCodegenOptions & {
 			unheardOf: ReadonlySet<string>;
 		};
 		const elements = reuse.start(untracked)!;
 		const asked = new AskedNames();
 		const options = trackOptions(untracked, asked);
 		let generated = 0;
-		const ctx = createTemplateCodegenContext('ts', templateScope, template, {
+		const ctx = createTemplateCodegenContext('ts', facts, template, {
 			*generate() {
 				generated++;
 				yield options.unheardOf.has('a') ? 'there' : 'not there';
@@ -127,6 +127,21 @@ test('makes only the code of the elements anew that ask for the name of a new va
 	assert.strictEqual(countElements(() => transform(contentOf('let a = 1;\nlet b = 1;'))), 5);
 });
 
+test('makes only the code of the elements anew that ask the code around them for what changed', () => {
+	const transform = openProject();
+	const contentOf = (template: string) =>
+		`<script setup lang="ts"></script>\n<template>${template}<p v-if="a">{{ a }}</p></template>\n`;
+	const elementsOf = (template: string) => countElements(() => transform(contentOf(template)));
+	elementsOf('<div v-if="a.b"><p>{{ b }}</p><i @click="c()" /></div>');
+	// the template, the `v-if` and the handler, which has the condition in it
+	assert.strictEqual(elementsOf('<div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'), 3);
+	// the template and the component, whose names are numbered: those after it have others, but the elements have none
+	assert.strictEqual(elementsOf('<Foo /><div v-if="a.c"><p>{{ b }}</p><i @click="c()" /></div>'), 2);
+	// of a scope, too
+	elementsOf('<div v-for="a in 9"><p>{{ b }}</p><i @click="c()" /></div>');
+	assert.strictEqual(elementsOf('<div v-for="d in 9"><p>{{ b }}</p><i @click="c()" /></div>'), 3);
+});
+
 for (
 	const [name, before, after, template] of [
 		['the variable that it reads is there', '', 'const a = 1;', '<p>{{ a }}</p>'],
@@ -143,6 +158,35 @@ for (
 	test(`gives an element of a template the code of a fresh project once ${name}`, () => {
 		const contentOf = (script: string) =>
 			`<script setup lang="ts">\n${script}\n</script>\n<template><b>{{ d }}</b>${template}</template>\n`;
+		const kept = openProject();
+		kept(contentOf(before));
+		assert.deepStrictEqual(kept(contentOf(after)), openProject()(contentOf(after)));
+	});
+}
+
+for (
+	const [name, before, after] of [
+		[
+			'the condition around it is another',
+			'<b v-if="a.b"><p><i @click="c()" /></p></b>',
+			'<b v-if="a.c"><p><i @click="c()" /></p></b>',
+		],
+		['the names before it are more', '<p><i><Foo /></i></p>', '<Foo /><p><i><Foo /></i></p>'],
+		[
+			'the comment before it is farther from it',
+			'<!-- @vue-ignore --><i :a="b" />',
+			'<!-- @vue-ignore --> <i :a="b" />',
+		],
+		[
+			'it moved',
+			'<p><i v-for="(a, b) in 9" v-foo="a" :class="{ b }" :c @click="d(" /></p>',
+			'{{ a }}<p><i v-for="(a, b) in 9" v-foo="a" :class="{ b }" :c @click="d(" /></p>',
+		],
+	] as const
+) {
+	test(`gives an element of a template the code of a fresh project once ${name}`, () => {
+		const contentOf = (template: string) =>
+			`<script setup lang="ts">const a = { b: 1 };</script>\n<template><b>{{ d }}</b>${template}</template>\n<style scoped>.b {}</style>`;
 		const kept = openProject();
 		kept(contentOf(before));
 		assert.deepStrictEqual(kept(contentOf(after)), openProject()(contentOf(after)));

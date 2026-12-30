@@ -38,12 +38,16 @@ import { generateVSlot } from './vSlot.js';
 const SVG_NAMESPACE = 1;
 const MATH_ML_NAMESPACE = 2;
 
-/** The slots of the code of the elements of the template. */
-export interface ElementSlots {
+/** The slots of the code of the elements of the template, by the node. */
+export interface ElementNodeSlots {
 	/** Code after the props of a component or a native element, before its children. */
 	elementEnd: Map<CompilerDOM.ElementNode, TsCode[]>;
 	/** The components whose instance a plugin reads, which the template declares, hoisted for a read out of its scope. */
 	instances: ReadonlyMap<CompilerDOM.ElementNode, { hoisted: boolean }>;
+}
+
+/** Those that are one for all elements. */
+export interface ElementSlots {
 	/** Whether a plugin reads the type of the attributes that fall through to the root, which the template declares. */
 	fallthroughAttrs: boolean;
 }
@@ -437,7 +441,7 @@ export function* generateComponent(
 	);
 	yield* generateElementDirectives(options, ctx, node);
 
-	const instance = options.slots.instances.get(node);
+	const instance = options.facts.instances.get(node);
 	if (instance) {
 		const instanceVar = ctx.getInternalVariable();
 		yield* generateTypedVar('var', instanceVar, options.scriptLang, function*() {
@@ -480,7 +484,7 @@ export function* generateComponent(
 		});
 	}
 
-	yield* options.slots.elementEnd.get(node) ?? [];
+	yield* options.facts.elementEnd.get(node) ?? [];
 
 	const slotDir = node.props.find(CompilerDOM.isVSlot);
 	const hasSlots = !!slotDir || node.children.length > 0;
@@ -595,7 +599,7 @@ export function* generateElement(
 		});
 	}
 
-	yield* options.slots.elementEnd.get(node) ?? [];
+	yield* options.facts.elementEnd.get(node) ?? [];
 
 	yield* ctx.generateDiagnosticDirectiveEnd();
 	for (const child of node.children) {
@@ -697,7 +701,7 @@ function* generateFailedExpressions(failedPropExps: FailedPropExpressions[]): Ge
 }
 
 function isFallthroughRoot(options: TemplateCodegenOptions, node: CompilerDOM.ElementNode) {
-	return options.inheritAttrs && options.templateScope.singleRootNodes.has(node);
+	return options.inheritAttrs && options.facts.singleRootNodes.has(node);
 }
 
 function hasVBindAttrs(options: TemplateCodegenOptions, node: CompilerDOM.ElementNode) {

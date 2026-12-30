@@ -51,3 +51,8 @@ export function getFileComponentName(fileName: string) {
 export function normalizeComponentName(name: string) {
 	return name.replace(/-/g, '').toLowerCase();
 }
+
+/** `text` as a string of its own: one that is a part of the source would keep all of it. */
+export function ownText(text: string) {
+	return text.length < 13 ? text : (text + '\0').slice(0, text.length);
+}

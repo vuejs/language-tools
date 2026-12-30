@@ -298,7 +298,7 @@ export function* generateEventExpression(
 	argsType: string,
 ): Generator<TsCode> {
 	if (prop.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-		const form = options.templateScope.handlerForms.get(prop)!;
+		const form = options.facts.handlerForms.get(prop)!;
 		const isCompound = isHandlerBody(form);
 		// the code of a single expression returns
 		const returns = form === 'expression';

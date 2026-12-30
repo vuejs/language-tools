@@ -1,64 +1,28 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import { ownText } from '../../names.js';
 import type { RenderedCode } from '../../result/renderedCode.js';
-import type { DecodedOffsets } from '../../template/characterReferences.js';
 import { forEachElementNode } from '../../template/forEachTemplateNode.js';
-import type { VForAliases } from '../../template/templateExpressions.js';
-import type {
-	ClassBinding,
-	TemplateExpression,
-	TemplateNode,
-	TemplateScope,
-	TemplateScopeMember,
-} from '../../template/templateScope.js';
+import type { TemplateNode } from '../../template/templateScope.js';
 import type { IRTemplate } from '../../types.js';
 import { isSlice } from '../plugin.js';
 import { PlacedCode, type TsCode, type TsPiece } from '../tsCode.js';
-import type {
-	MemberList,
-	TemplateBlockScopes,
-	TemplateDirectives,
-	TemplateElementCode,
-	TemplateElementInput,
-	TemplateSurroundings,
-} from './context.js';
+import type { MemberList, TemplateElementCode, TemplateElementInput } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
-import { getChangedNames, hasNoOther, isSameData, isSameItems } from './tracked.js';
+import { type AskedValues, getChangedNames, hasNoOther, isSameData } from './tracked.js';
 
-/** What the code of the template reads of the scope analysis. */
-export type TemplateCodegenScope = Pick<
-	TemplateScope,
-	| 'blockScopes'
-	| 'nodeScopes'
-	| 'elementMembers'
-	| 'handlerForms'
-	| 'vForAliases'
-	| 'slotParameters'
-	| 'classBindings'
-	| 'singleRootNodes'
->;
-
-/** What the code of the elements reads that is of a node of the template. */
-type NodeFacts =
-	& TemplateCodegenScope
-	& Pick<TemplateCodegenOptions['slots'], 'elementEnd' | 'instances'>;
-
-/** The options that are not of the nodes: the code of an element asks them for some names each (`trackOptions`). */
-type NamesOptions =
-	& Omit<TemplateCodegenOptions, 'template' | 'templateScope' | 'slots'>
-	& { slots: Omit<TemplateCodegenOptions['slots'], 'elementEnd' | 'instances'> };
+/** The options that are one for all nodes: the code of an element asks their lists for some names each (`trackOptions`). */
+type SharedOptions = Omit<TemplateCodegenOptions, 'template' | 'facts'>;
 
 /** The code of an element with the input that it was made from, both plain data that holds nothing of the source. */
 interface ElementRecord {
-	input: ComparedInput;
+	/** What the code asks the code around it for. */
+	answers: Partial<TemplateElementInput>;
 	/** The offset of the node when the code was made, from which all offsets of the code are. */
 	start: number;
 	code: RenderedElement;
 	/** The names that the code asks the options for, without the elements in it. */
 	askedNames: readonly string[];
 }
-
-/** The input of an element besides its nodes, without the offset of the element. */
-type ComparedInput = { readonly [K in keyof TemplateElementInput]-?: unknown };
 
 /** The code of an element (`TemplateElementCode`), with the offsets of the nodes that it names in place of the nodes. */
 interface RenderedElement {
@@ -82,21 +46,23 @@ interface RenderedElement {
 }
 
 interface Version {
-	options: NamesOptions;
+	options: SharedOptions;
 	template: IRTemplate;
 	ast: CompilerDOM.RootNode;
-	/** What the scope analysis and the codegen plugins have for each node, in the order of `factComparers`. */
-	getFacts: () => ReadonlyMap<CompilerDOM.Node, readonly unknown[]>;
+	facts: TemplateCodegenOptions['facts'];
 	getRecord(node: TemplateNode): ElementRecord | undefined;
 }
 
 /** The code of the elements of a version of the template: of those of the last version whose input is the same. */
 export interface ElementCodes {
-	get(node: TemplateNode, input: TemplateElementInput): TemplateElementCode | undefined;
-	/** `askedNames`: what the code of `node` asks the options for, without the elements in it. */
+	get(node: TemplateNode, input: AskedValues<TemplateElementInput>): TemplateElementCode | undefined;
+	/**
+	 * `answers`: what the code of `node` asks the code around it for, with the elements in it. `askedNames`: what it asks
+	 * the options for, without these.
+	 */
 	set(
 		node: TemplateNode,
-		input: TemplateElementInput,
+		answers: Partial<TemplateElementInput>,
 		code: TemplateElementCode,
 		askedNames: readonly string[],
 	): void;
@@ -121,7 +87,7 @@ export function createTemplateReuse() {
 
 	/** `undefined` for a template of a language or a format whose nodes are not at one place of the text each. */
 	function start(options: TemplateCodegenOptions): ElementCodes | undefined {
-		const { template, templateScope, slots, ...rest } = options;
+		const { template, facts, ...shared } = options;
 		const { ast, html, blanks } = template;
 		if (!ast) {
 			// one that does not compile, as it is being typed: the next one goes on from the last one that did
@@ -131,28 +97,25 @@ export function createTemplateReuse() {
 			last = undefined;
 			return;
 		}
-		const { elementEnd, instances, ...otherSlots } = slots;
-		let facts: ReturnType<typeof getFacts> | undefined;
 		/** The elements whose code is new: a file that is only opened needs no record of them. */
 		const generated = new Map<
 			TemplateNode,
-			{ input: TemplateElementInput; code: TemplateElementCode; askedNames: readonly string[] }
+			{ answers: Partial<TemplateElementInput>; code: TemplateElementCode; askedNames: readonly string[] }
 		>();
 		const version: Version = {
-			options: { ...rest, slots: otherSlots },
+			options: shared,
 			template,
 			ast,
-			getFacts: () => facts ??= getFacts({ ...templateScope, elementEnd, instances }),
+			facts,
 			getRecord(node) {
 				const element = generated.get(node);
 				if (element) {
 					generated.delete(node);
 					const code = toRendered(element.code);
 					if (code) {
-						const start = node.loc.start.offset;
 						records.set(node, {
-							input: getComparedInput(element.input, start, getScopeNames),
-							start,
+							answers: element.answers,
+							start: node.loc.start.offset,
 							code,
 							askedNames: element.askedNames.map(ownText),
 						});
@@ -166,14 +129,6 @@ export function createTemplateReuse() {
 			? matchRecords(last, version, changedNames)
 			: new Map<TemplateNode, ElementRecord>();
 
-		const scopeNames = new Map<TemplateBlockScopes[number], string>();
-		const getScopeNames = (scope: TemplateBlockScopes[number]) => {
-			let names = scopeNames.get(scope);
-			if (names === undefined) {
-				scopeNames.set(scope, names = JSON.stringify([[...scope.declared], scope.locals]));
-			}
-			return names;
-		};
 		const elements = new Map<number, CompilerDOM.ElementNode>();
 		const getElement = (offset: number) => {
 			if (!elements.size) {
@@ -186,14 +141,13 @@ export function createTemplateReuse() {
 		return {
 			get(node, input) {
 				const record = records.get(node);
-				const start = node.loc.start.offset;
-				if (record && isSameData(record.input, getComparedInput(input, start, getScopeNames))) {
-					return placeElement(record.code, template, start - record.start, getElement);
+				if (record && input.hasSame(record.answers)) {
+					return placeElement(record.code, template, node.loc.start.offset - record.start, getElement);
 				}
 			},
-			set(node, input, code, askedNames) {
+			set(node, answers, code, askedNames) {
 				records.delete(node);
-				generated.set(node, { input, code, askedNames });
+				generated.set(node, { answers, code, askedNames });
 			},
 			end() {
 				last = version;
@@ -203,30 +157,6 @@ export function createTemplateReuse() {
 }
 
 // input ------------------------------------------------------------------------
-
-function getComparedInput(
-	{ directives, surroundings, firstVariable, treatTemplateAsFragment }: TemplateElementInput,
-	start: number,
-	getScopeNames: (scope: TemplateBlockScopes[number]) => string,
-): ComparedInput {
-	const { ignore, expectError, generic } = directives;
-	const { blockScopes, conditions, componentCtxVar } = surroundings;
-	return {
-		directives: {
-			ignore: ignore && [ignore.start - start, ignore.end - start],
-			expectError: expectError && [expectError.start - start, expectError.end - start],
-			generic: generic && { ...generic, content: ownText(generic.content), offset: generic.offset - start },
-		} satisfies { [K in keyof Required<TemplateDirectives>]: unknown },
-		surroundings: {
-			// the expressions and the members of the scopes that are in the element are those of its nodes
-			blockScopes: blockScopes.map(getScopeNames),
-			conditions,
-			componentCtxVar,
-		} satisfies { [K in keyof TemplateSurroundings]: unknown },
-		firstVariable,
-		treatTemplateAsFragment,
-	};
-}
 
 /**
  * The records of the nodes of `version` that are the same as one of the last version, with all that is in them. A node is
@@ -238,8 +168,8 @@ function getComparedInput(
 function matchRecords(last: Version, version: Version, changedNames: ReadonlySet<string>) {
 	const kept = new Map<TemplateNode, ElementRecord>();
 	const lastNodes = getNodesByText(last.ast);
-	const lastFacts = last.getFacts();
-	const facts = version.getFacts();
+	const lastFacts = getFacts(last);
+	const facts = getFacts(version);
 	/** How far what is after the edit moved. */
 	const growth = version.ast.source.length - last.ast.source.length;
 	match(version.ast);
@@ -329,16 +259,20 @@ function matchRecords(last: Version, version: Version, changedNames: ReadonlySet
 	}
 
 	function isSameFacts(a: CompilerDOM.Node, b: CompilerDOM.Node, shift: number) {
-		const aFacts = lastFacts.get(a);
-		const bFacts = facts.get(b);
-		if (!aFacts || !bFacts) {
-			return aFacts === bFacts;
-		}
-		const move: Move = { shift, last: last.template, template: version.template };
-		return comparers.every((isSame, i) =>
-			aFacts[i] === bFacts[i]
-			|| aFacts[i] !== undefined && bFacts[i] !== undefined && isSame(aFacts[i], bFacts[i], move)
-		);
+		return isSameData(lastFacts.get(a), facts.get(b), (a, b) => {
+			if (isNode(a) && isNode(b)) {
+				// one that is in the node, and is compared there
+				return a.loc.start.offset + shift === b.loc.start.offset;
+			}
+			if (isPiece(a) && isPiece(b)) {
+				// one of another block is not rendered
+				return a.source === last.template && b.source === version.template
+					&& a.start + shift === b.start
+					&& a.end + shift === b.end
+					&& a.text === b.text
+					&& isSameData(a.data, b.data);
+			}
+		});
 	}
 }
 
@@ -386,19 +320,23 @@ function getChildren(node: TemplateNode): readonly TemplateNode[] {
 	return children.filter(({ type }) => type !== CompilerDOM.NodeTypes.TEXT && type !== CompilerDOM.NodeTypes.COMMENT);
 }
 
-function getFacts(facts: NodeFacts) {
-	const byNode = new Map<CompilerDOM.Node, unknown[]>();
-	for (const [i, key] of factKeys.entries()) {
-		for (const [node, fact] of facts[key].entries()) {
-			if (node === null || !('type' in node)) {
+/** What `facts` have for each node, by the names of the facts. */
+function getFacts({ facts }: Version) {
+	const byNode = new Map<CompilerDOM.Node, Record<string, unknown>>();
+	for (
+		const [key, nodes] of Object.entries(facts) as [string, ReadonlyMap<unknown, unknown> | ReadonlySet<unknown>][]
+	) {
+		for (const [node, fact] of nodes.entries()) {
+			if (typeof node !== 'object' || !node || !isNode(node)) {
 				// a block, whose scope is around all nodes, or no root
 				continue;
 			}
-			let nodeFacts = byNode.get(node as CompilerDOM.Node);
+			let nodeFacts = byNode.get(node);
 			if (!nodeFacts) {
-				byNode.set(node as CompilerDOM.Node, nodeFacts = []);
+				byNode.set(node, nodeFacts = {});
 			}
-			nodeFacts[i] = fact;
+			// a set has the node itself
+			nodeFacts[key] = fact;
 		}
 	}
 	return byNode;
@@ -412,81 +350,8 @@ function isNode(value: object): value is CompilerDOM.Node {
 	return 'type' in value && 'loc' in value;
 }
 
-interface Move {
-	/** How far the node is from where it was. */
-	shift: number;
-	/** The template of the last version, and the one of this version. */
-	last: IRTemplate;
-	template: IRTemplate;
-}
-
-type Comparer<T> = (a: T, b: T, move: Move) => boolean;
-
-/** How the fields of `T` are compared that are not the same data where the node moved. */
-type FieldComparers<T> = { [K in keyof T]?: Comparer<T[K]> };
-
-type Fact<T> = T extends ReadonlyMap<infer _K, infer V> ? V : unknown;
-
-const isMoved: Comparer<number> = (a, b, { shift }) => a + shift === b;
-const isSameOffsets: Comparer<DecodedOffsets | undefined> = (a, b, { shift }) =>
-	a && b ? a.isSameAt(b, shift) : a === b;
-const isSameBlock: Comparer<unknown> = (a, b, { last, template }) => a === last && b === template;
-
-const expressionComparers: FieldComparers<TemplateExpression> = { offsets: isSameOffsets };
-const memberComparers: FieldComparers<TemplateScopeMember> = {
-	block: isSameBlock,
-	offset: isMoved,
-	places: (a, b, move) => isSameItems(a, b, (a, b) => isMoved(a[0], b[0], move) && isMoved(a[1], b[1], move)),
-};
-const vForAliasesComparers: FieldComparers<VForAliases> = { start: isMoved, offsets: isSameOffsets };
-const classBindingComparers: FieldComparers<ClassBinding> = {
-	// the syntax tree is that of its text
-	ast: (a, b) => a.text === b.text,
-	offsets: isSameOffsets,
-};
-// a piece of another block is not rendered
-const pieceComparers: FieldComparers<Exclude<TsPiece, string>> = { source: isSameBlock, start: isMoved, end: isMoved };
-
-const factComparers: { [K in keyof NodeFacts]: Comparer<Fact<NodeFacts[K]>> } = {
-	// the expressions and the members are those of the nodes in the block scope
-	blockScopes: (a, b) => isSameData([...a.declared], [...b.declared]) && isSameData(a.locals, b.locals),
-	nodeScopes: (a, b, move) =>
-		isSameItems(
-			a.expressions,
-			b.expressions,
-			([aStart, a], [bStart, b]) => isMoved(aStart, bStart, move) && isSameExcept(a, b, expressionComparers, move),
-		)
-		&& isSameItems(a.members, b.members, (a, b) => isSameExcept(a, b, memberComparers, move)),
-	elementMembers: (a, b) => a[1] - a[0] === b[1] - b[0],
-	handlerForms: isSameData,
-	vForAliases: (a, b, move) => isSameExcept(a, b, vForAliasesComparers, move),
-	slotParameters: isSameData,
-	classBindings: (a, b, move) => isSameExcept(a, b, classBindingComparers, move),
-	// of a set: any node of it is as another
-	singleRootNodes: () => true,
-	elementEnd: (a, b, move) =>
-		isSameItems(a, b, (a, b) =>
-			typeof a === 'string'
-				? a === b
-				: isPiece(a) && isPiece(b) && isSameExcept(a, b, pieceComparers, move)),
-	instances: isSameData,
-};
-const factKeys = Object.keys(factComparers) as (keyof NodeFacts)[];
-const comparers = Object.values(factComparers) as Comparer<unknown>[];
-
-function isPiece(code: TsCode): code is Exclude<TsPiece, string> {
-	return typeof code === 'object' && !isSlice(code) && !(code instanceof PlacedCode);
-}
-
-/** Whether the fields of `a` and `b` are the same data, those of `comparers` by these. */
-function isSameExcept<T extends object>(a: T, b: T, comparers: FieldComparers<T>, move: Move) {
-	for (const key in a) {
-		const isSame = comparers[key];
-		if (isSame ? !isSame(a[key], b[key], move) : !isSameData(a[key], b[key])) {
-			return false;
-		}
-	}
-	return hasNoOther(b, a);
+function isPiece(value: object): value is Exclude<TsPiece, string> {
+	return 'source' in value && 'data' in value && !isSlice(value as TsCode);
 }
 
 // output -----------------------------------------------------------------------
@@ -574,9 +439,4 @@ function placeElement(
 		fallthroughTargets: new Map(code.fallthroughTargets),
 		hoistVars: new Map(code.hoistVars),
 	};
-}
-
-/** `text` as a string of its own: one that is a part of the source would keep all of it. */
-export function ownText(text: string) {
-	return text.length < 13 ? text : (text + '\0').slice(0, text.length);
 }

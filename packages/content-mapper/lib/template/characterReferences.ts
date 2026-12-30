@@ -8,8 +8,8 @@ export { decodeHTMLAttribute } from 'entities/decode';
 /** The block that an expression is read from. */
 type ExpressionBlock = Pick<IRBlock, 'content' | 'html'>;
 
-/** A part of the code of an expression, and the range of the block that it is read from. */
-interface CodeRun {
+/** A part of the code of an expression, and the range that it is read from, at offsets from where the code starts. */
+export interface CodeRun {
 	start: number;
 	end: number;
 	sourceStart: number;
@@ -18,31 +18,27 @@ interface CodeRun {
 	verbatim: boolean;
 }
 
-/**
- * The offsets of the code of an expression at `start` of `block`. The code is the text that the template compiler reads
- * there: that of the block, or of the HTML that a template language converts it to, with its character references
- * decoded.
- */
+/** The offsets in a block of the code of an expression that is read from `runs` at `start` of it. */
 export class DecodedOffsets {
-	/** All of the code, in its order. */
-	private readonly runs: readonly CodeRun[];
-
-	constructor(block: ExpressionBlock, readonly start: number, code: string) {
-		this.runs = readRuns(block, start, code);
-	}
+	constructor(
+		/** All of the code, in its order. */
+		private readonly runs: readonly CodeRun[],
+		readonly start: number,
+	) {}
 
 	/** The offset in the block of `offset` of the code; an offset inside a run that is not verbatim is its start. */
 	toSource(offset: number) {
 		const run = this.findRun('start', offset);
 		if (offset >= run.end) {
 			// the end of the code, or past it
-			return run.sourceEnd + offset - run.end;
+			return this.start + run.sourceEnd + offset - run.end;
 		}
-		return run.verbatim ? run.sourceStart + offset - run.start : run.sourceStart;
+		return this.start + (run.verbatim ? run.sourceStart + offset - run.start : run.sourceStart);
 	}
 
-	/** The offset in the code of `offset` of the block; an offset inside a run that is not verbatim is its start. */
-	toCode(offset: number) {
+	/** The offset in the code of `sourceOffset` of the block; an offset inside a run that is not verbatim is its start. */
+	toCode(sourceOffset: number) {
+		const offset = sourceOffset - this.start;
 		const run = this.findRun('sourceStart', offset);
 		if (offset >= run.sourceEnd) {
 			return run.end;
@@ -50,21 +46,7 @@ export class DecodedOffsets {
 		return run.verbatim ? run.start + offset - run.sourceStart : run.start;
 	}
 
-	/** Whether the same code is read at `other`, `shift` chars from here. */
-	isSameAt(other: DecodedOffsets, shift: number) {
-		return this.start + shift === other.start
-			&& this.runs.length === other.runs.length
-			&& this.runs.every((run, i) => {
-				const { start, end, sourceStart, sourceEnd, verbatim } = other.runs[i]!;
-				return run.start === start
-					&& run.end === end
-					&& run.sourceStart + shift === sourceStart
-					&& run.sourceEnd + shift === sourceEnd
-					&& run.verbatim === verbatim;
-			});
-	}
-
-	/** The runs of the code from `from` to `end`; a run that is not verbatim keeps its whole range of the block. */
+	/** The runs of the code from `from` to `end` in the block; one that is not verbatim keeps its whole range of the block. */
 	slice(from: number, end: number) {
 		const runs: CodeRun[] = [];
 		for (const run of this.runs) {
@@ -74,8 +56,8 @@ export class DecodedOffsets {
 				runs.push({
 					start,
 					end: runEnd,
-					sourceStart: run.verbatim ? run.sourceStart + start - run.start : run.sourceStart,
-					sourceEnd: run.verbatim ? run.sourceStart + runEnd - run.start : run.sourceEnd,
+					sourceStart: this.start + (run.verbatim ? run.sourceStart + start - run.start : run.sourceStart),
+					sourceEnd: this.start + (run.verbatim ? run.sourceStart + runEnd - run.start : run.sourceEnd),
 					verbatim: run.verbatim,
 				});
 			}
@@ -122,13 +104,18 @@ export function mapDecodedText(code: string, source: IRBlock, start: number, dat
 	if (!code) {
 		return [{ source, start, end: start, data, text: code }];
 	}
-	return mapDecoded(new DecodedOffsets(source, start, code), code, source, 0, code.length, data);
+	return mapDecoded(new DecodedOffsets(readCodeRuns(source, start, code), start), code, source, 0, code.length, data);
 }
 
-function readRuns(block: ExpressionBlock, start: number, code: string): CodeRun[] {
+/**
+ * What the code of an expression at `start` of `block` is read from. The code is the text that the template compiler reads
+ * there: that of the block, or of the HTML that a template language converts it to, with its character references
+ * decoded.
+ */
+export function readCodeRuns(block: ExpressionBlock, start: number, code: string): CodeRun[] {
 	const { content, html = [{ start: 0, end: content.length }] } = block;
 	if (content.startsWith(code, start)) {
-		return [{ start: 0, end: code.length, sourceStart: start, sourceEnd: start + code.length, verbatim: true }];
+		return [{ start: 0, end: code.length, sourceStart: 0, sourceEnd: code.length, verbatim: true }];
 	}
 	// the blanks around an interpolation are those of the block (see `parseInterpolationNode`), of which the HTML can
 	// have less, as it has no indentation of the lines of a pug text
@@ -143,7 +130,11 @@ function readRuns(block: ExpressionBlock, start: number, code: string): CodeRun[
 			// of the pieces of one range, like that of a pug mixin that is called twice, any that reads as the code
 			const runs = readPieces(content, html, i, start, blanks, code);
 			if (runs) {
-				return runs;
+				return runs.map(run => ({
+					...run,
+					sourceStart: run.sourceStart - start,
+					sourceEnd: run.sourceEnd - start,
+				}));
 			}
 		}
 	}
@@ -151,7 +142,7 @@ function readRuns(block: ExpressionBlock, start: number, code: string): CodeRun[
 }
 
 /**
- * The runs of the `code` at `start`, whose first `blanks` chars are those of the block and whose others are read from
+ * The runs of the `code` at `start`, at offsets of the block, whose first `blanks` chars are those of the block and whose others are read from
  * the pieces from `index` on; `undefined` if these read as other code.
  */
 function readPieces(

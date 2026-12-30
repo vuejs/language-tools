@@ -13,7 +13,7 @@ import type { ComponentSlots } from './script/component.js';
 import type { ModuleSlots } from './script/index.js';
 import type { ScriptSetupSlots } from './script/scriptSetup.js';
 import type { TemplateFunctionSlots } from './script/template.js';
-import type { ElementSlots } from './template/element.js';
+import type { ElementNodeSlots, ElementSlots } from './template/element.js';
 import type { SlotOutletSlots } from './template/slotOutlet.js';
 import type { TsCode } from './tsCode.js';
 
@@ -23,6 +23,7 @@ export type CodegenSlots =
 	& TemplateFunctionSlots
 	& ComponentSlots
 	& ScriptSetupSlots
+	& ElementNodeSlots
 	& ElementSlots
 	& SlotOutletSlots;
 

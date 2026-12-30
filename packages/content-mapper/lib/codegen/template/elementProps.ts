@@ -4,6 +4,7 @@ import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mapp
 import { hyphenateAttr } from '../../names.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import { forEachPropStyleScopedClassReference } from '../../style/scopedClassReferences.js';
+import { DecodedOffsets } from '../../template/characterReferences.js';
 import {
 	getDynamicArgKey,
 	getModelPropName,
@@ -639,11 +640,12 @@ function getClassNameRanges(
 	options: TemplateCodegenOptions,
 	prop: CompilerDOM.DirectiveNode,
 ): (readonly [number, number])[] {
-	const offsets = options.templateScope.classBindings.get(prop)?.offsets;
-	if (!offsets) {
+	const runs = options.facts.classBindings.get(prop)?.runs;
+	if (!runs) {
 		return [];
 	}
-	return [...forEachPropStyleScopedClassReference(options.typescript, options.templateScope, prop)]
+	const offsets = new DecodedOffsets(runs, prop.exp!.loc.start.offset);
+	return [...forEachPropStyleScopedClassReference(options.typescript, options.facts, prop)]
 		.map(([className, offset]) => [offsets.toCode(offset) - 1, offsets.toCode(offset + className.length) + 1] as const)
 		.sort((a, b) => a[0] - b[0]);
 }

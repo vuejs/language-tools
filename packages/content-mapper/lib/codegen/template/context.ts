@@ -1,14 +1,19 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { completionFeatures } from '../../mappings/features.js';
+import { ownText } from '../../names.js';
 import { type DiagnosticDirectiveMapping, DiagnosticDirectivePolicy } from '../../protocol.js';
 import {
 	directiveCommentRE,
+	getStart,
+	type ScopeNames,
+	type ScopePart,
+	type ScopePartOwner,
 	type TemplateBlockScope,
 	type TemplateBlockScopeOwner,
 	type TemplateNode,
 	type TemplateScopeMember,
 } from '../../template/templateScope.js';
-import type { IRBlock, IRTemplate, VueCodeMarker } from '../../types.js';
+import type { IRBlock, IRStyle, IRTemplate, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { isSlice } from '../plugin.js';
 import {
@@ -24,8 +29,9 @@ import {
 } from '../tsCode.js';
 import { endOfLine, generateScopeVar, isTsLang, newLine } from '../writers/index.js';
 
-import { type ElementCodes, ownText, type TemplateCodegenScope } from './reuse.js';
-import type { AskedNames } from './tracked.js';
+import type { TemplateNodeFacts } from './index.js';
+import type { ElementCodes } from './reuse.js';
+import { type AskedNames, AskedValues } from './tracked.js';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
@@ -76,34 +82,33 @@ export interface TemplateDeclarations {
 	hoistVars: ReadonlyMap<string, string>;
 }
 
-/** What the code of an element is generated from besides its nodes and what is one for all elements. */
+/**
+ * What the code around an element decides for the code of the element: what this is generated from besides its nodes and
+ * what is one for all elements. All of it is plain data without a place in the template.
+ */
 export interface TemplateElementInput {
 	/** Those of the comments before the element. */
 	directives: TemplateDirectives;
-	surroundings: TemplateSurroundings;
+	/** The names of the block scopes around the element, the outermost first. */
+	scopeNames: readonly ScopeNames[];
+	guards: readonly TemplateGuard[];
+	/** The variable of the context of the nearest component, whose slots a `<template v-slot>` fills. */
+	componentCtxVar: string | undefined;
 	/** The number of the first name that the generated code of the element takes. */
 	firstVariable: number;
 	treatTemplateAsFragment: boolean;
 }
 
-/** What the code around an element decides for the code of the element. */
-export interface TemplateSurroundings {
-	/** The block scopes around the element, the outermost first. */
-	blockScopes: TemplateBlockScopes;
-	conditions: readonly TemplateCondition[];
-	/** The variable of the context of the nearest component, whose slots a `<template v-slot>` fills. */
-	componentCtxVar: string | undefined;
-}
-
-export type TemplateBlockScopes = readonly TemplateBlockScope[];
-
-/** An active branch condition. An inline handler, a closure, replays the guards of the ones that it does not keep. */
-export interface TemplateCondition {
+/** An active branch condition that a closure, like an inline handler, does not keep the narrowing of, and replays. */
+export interface TemplateGuard {
 	text: string;
-	replayed: boolean;
 	/** The variables that the condition reads by name. */
 	names: readonly string[];
-	/** The number of block scopes around the condition. */
+}
+
+/** An active branch condition of the element, in the innermost one of its first `scopeDepth` block scopes. */
+interface TemplateCondition extends TemplateGuard {
+	replayed: boolean;
 	scopeDepth: number;
 }
 
@@ -166,17 +171,22 @@ export interface ElementCodegen {
  */
 export function createTemplateCodegenContext(
 	scriptLang: string,
-	templateScope: TemplateCodegenScope,
+	facts: Pick<TemplateNodeFacts, 'blockScopes' | 'scopeParts'>,
 	template?: IRTemplate,
 	codegen?: ElementCodegen,
-	{ directives, surroundings, firstVariable }: TemplateElementInput = {
-		directives: {},
-		surroundings: { blockScopes: [], conditions: [], componentCtxVar: undefined },
-		firstVariable: 0,
-		treatTemplateAsFragment: false,
-	},
+	/** The node of the element; without it, the code is the one around all elements. */
+	elementNode?: TemplateNode,
+	input = new AskedValues<TemplateElementInput>({
+		directives: () => ({}),
+		scopeNames: () => [],
+		guards: () => [],
+		componentCtxVar: () => undefined,
+		firstVariable: () => 0,
+		treatTemplateAsFragment: () => false,
+	}),
 ) {
 	const rendering = codegen?.rendering;
+	const elementStart = elementNode ? getStart(elementNode) : 0;
 
 	function getTemplate() {
 		if (!template) {
@@ -202,39 +212,40 @@ export function createTemplateCodegenContext(
 			commentBuffer.push(node);
 			return [];
 		}
-		const directives = readDirectives(commentBuffer.splice(0));
+		const directives = readDirectives(commentBuffer.splice(0), getStart(node));
 		if (!directives || node.type === CompilerDOM.NodeTypes.TEXT && !Object.keys(directives).length) {
 			return [];
 		}
-		const input: TemplateElementInput = {
-			directives,
-			surroundings: {
-				blockScopes: [...blockScopes],
-				conditions: ctx.conditions,
-				componentCtxVar: ctx.componentCtxVar,
-			},
-			firstVariable: variableId,
-			treatTemplateAsFragment,
-		};
-		let element = rendering?.elements?.get(node, input);
+		// what the element does not ask for is not asked for here either
+		const elementInput = new AskedValues<TemplateElementInput>({
+			directives: () => directives,
+			scopeNames: getScopeNames,
+			guards: getGuards,
+			componentCtxVar: getComponentCtxVar,
+			firstVariable: getVariable,
+			treatTemplateAsFragment: () => treatTemplateAsFragment,
+		});
+		let element = rendering?.elements?.get(node, elementInput);
 		if (!element) {
 			const child: TemplateCodegenContext = createTemplateCodegenContext(
 				scriptLang,
-				templateScope,
+				facts,
 				template,
 				codegen,
-				input,
+				node,
+				elementInput,
 			);
 			const [code, askedNames] = codegen.asked.collect(() =>
-				child.finish(node, codegen.generate(child, node, treatTemplateAsFragment))
+				child.finish(codegen.generate(child, node, elementInput.get('treatTemplateAsFragment')))
 			);
 			element = code;
-			rendering?.elements?.set(node, input, element, askedNames);
+			rendering?.elements?.set(node, elementInput.answers, element, askedNames);
 		}
 		return addElement(node, element);
 	}
 
-	const diagnosticDirectives = getDiagnosticDirectives(directives);
+	const directives = input.get('directives');
+	const diagnosticDirectives = getDiagnosticDirectives(directives, elementStart);
 	/** The range of the directive over the tag of the element. */
 	let directiveBoundary: [DiagnosticDirectiveMapping, Boundary] | undefined;
 	let directiveEnded = false;
@@ -369,7 +380,7 @@ export function createTemplateCodegenContext(
 
 	/** Takes in what the element of `node` generates, and gives its code. */
 	function addElement(node: TemplateNode, element: TemplateElementCode): TemplateCode {
-		variableId += element.variables;
+		variables += element.variables;
 		bindingReferences.push(...element.bindingReferences);
 		syntaxReports.push(...element.syntaxReports);
 		readsSelfMark ||= element.readsSelfMark;
@@ -380,28 +391,21 @@ export function createTemplateCodegenContext(
 		for (const type of element.inheritedAttrTypes) {
 			inheritedAttrTypes.add(type);
 		}
-		const members = templateScope.elementMembers.get(node);
-		if (members) {
-			elementMembers.at(-1)!.push([members, element.members]);
-		}
+		elementMembers.set(node, element.members);
 		return element.codes.length ? [...endReopenedRange(), ...element.codes] : [];
 	}
 
-	/** What the element of `node` generates, whose codes are `codes` in the range of its directive comments. */
-	function finish(
-		node: TemplateNode,
-		codes: Iterable<TemplateCode>,
-	): TemplateElementCode {
+	/** What the element generates, whose codes are `codes` in the range of its directive comments. */
+	function finish(codes: Iterable<TemplateCode>): TemplateElementCode {
 		const collected = collectCodes(generateDiagnosticDirectiveStart());
 		collectCodes(codes, collected);
 		collectCodes(generateDiagnosticDirectiveEnd(), collected);
 		collected.push(...endReopenedRange());
-		const members = templateScope.elementMembers.get(node);
 		return {
 			codes: renderCodes(collected),
-			variables: variableId - firstVariable,
+			variables,
 			members: new Map(
-				[...members ? getMemberLists(blockScopes.at(-1)!, members, elementMembers.at(-1)!) : []]
+				[...elementPart ? getMemberLists(template!, elementPart, elementStart) : []]
 					.map(([key, { expressionLocals, typed, ends, starts }]) => [key, {
 						expressionLocals,
 						typed: renderCodes(typed),
@@ -422,38 +426,60 @@ export function createTemplateCodegenContext(
 
 	// internal variables ---------------------------------------------------------
 
-	let variableId = firstVariable;
+	/** How many the element has taken. */
+	let variables = 0;
+
+	/** The number of the next one. */
+	function getVariable() {
+		return input.get('firstVariable') + variables;
+	}
 
 	function getInternalVariable() {
-		return `__VLS_${variableId++}`;
+		const name = `__VLS_${getVariable()}`;
+		variables++;
+		return name;
 	}
 
 	// template scope -------------------------------------------------------------
 
+	/**
+	 * What the element has in the block scope around it, without the elements in it; `undefined` for a text, and for the code
+	 * around all elements.
+	 */
+	const elementPart = elementNode && facts.scopeParts.get(elementNode);
+
 	/** The scope analysis of an expression; the code generation of every expression reads it from the template scope (`template/templateScope`). */
 	function getExpression(block: IRBlock, start: number, code: string) {
-		const expression = blockScopes.at(-1)?.expressions.get(block)?.get(start);
+		const ownScope = blockScopes.at(-1);
+		const [part, partStart] = block !== template
+			? [facts.scopeParts.get(block as IRStyle), 0]
+			: ownScope
+			? [ownScope.scope, ownScope.start]
+			: [elementPart, elementStart];
+		const expression = part?.expressions.get(start - partStart);
 		if (expression?.code !== code) {
 			throw new Error(`The template scope has no expression \`${code}\` at offset ${start} of ${block.name}.`);
 		}
 		return expression;
 	}
 
-	const blockScopes = [...surroundings.blockScopes];
-	/**
-	 * Of each block scope that the code is in, from the nearest one around the element on, the members of the elements
-	 * within, with the range of them in those of the block scope.
-	 */
-	const elementMembers: [range: readonly [start: number, end: number], members: MemberLists][][] = [[]];
+	/** The block scopes of the element that the code is in. */
+	const blockScopes: { scope: TemplateBlockScope; start: number }[] = [];
+	/** The members of the elements within. */
+	const elementMembers = new Map<ScopePartOwner, MemberLists>();
 	const memberFeatures = new Map<IRBlock, Map<number, VueCodeMarker>>();
 
 	function enterBlockScope(owner: TemplateBlockScopeOwner) {
-		const scope = templateScope.blockScopes.get(owner);
+		const scope = facts.blockScopes.get(owner);
 		if (!scope) {
 			throw new Error(`The template scope has no block scope of the node.`);
 		}
-		blockScopes.push(scope);
-		elementMembers.push([]);
+		blockScopes.push({ scope, start: getStart(owner) });
+	}
+
+	/** The names of all block scopes that the code is in. */
+	function getScopeNames() {
+		return [...input.get('scopeNames'), ...blockScopes.map(({ scope }) => scope.names)];
 	}
 
 	/** The features of the code of a reference, which its member in the block scope maps with for completion. */
@@ -477,23 +503,20 @@ export function createTemplateCodegenContext(
 	 * block whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
 	 */
 	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
-		const scope = blockScopes.pop()!;
+		const { scope, start } = blockScopes.at(-1)!;
 		const ends: TsCode[] = [];
 		const starts: TsCode[] = [];
-		for (const members of getMemberLists(scope, [0, scope.members.length], elementMembers.pop()!).values()) {
-			const list = generateMemberList(scope, members, reachesEnd);
+		for (const members of getMemberLists(template, scope, start).values()) {
+			const list = generateMemberList(members, reachesEnd);
 			ends.push(...list.ends);
 			starts.push(...list.starts);
 		}
+		blockScopes.pop();
 		return { ends, starts };
 	}
 
-	/** The codes of the members of `scope` from `start` to `end`, of which `elements` have those of the elements. */
-	function getMemberLists(
-		scope: TemplateBlockScope,
-		[start, end]: readonly [start: number, end: number],
-		elements: typeof elementMembers[number],
-	): MemberLists {
+	/** The codes of the members of `part`, which starts at `start` of `block`, with those of the elements in it. */
+	function getMemberLists(block: IRBlock | undefined, part: ScopePart, start: number): MemberLists {
 		const lists = new Map<string, MemberList>();
 		const getList = (key: string, expressionLocals: readonly string[]) => {
 			let list = lists.get(key);
@@ -502,27 +525,26 @@ export function createTemplateCodegenContext(
 			}
 			return list;
 		};
-		const addMembers = (end: number) => {
-			for (; start < end; start++) {
-				const member = scope.members[start]!;
-				const features = memberFeatures.get(member.block)?.get(member.offset);
+		for (const member of part.members) {
+			if ('sourceName' in member) {
+				const features = memberFeatures.get(block!)?.get(start + member.offset);
 				if (features && features.features & completionFeatures) {
 					const { expressionLocals = [] } = member;
-					addMember(getList(expressionLocals.join(), expressionLocals), member, features);
+					addMember(getList(expressionLocals.join(), expressionLocals), member, block!, start, features);
 				}
+				continue;
 			}
-		};
-		for (const [[elementStart, elementEnd], members] of elements) {
-			addMembers(elementStart);
-			for (const [key, { expressionLocals, ...codes }] of members) {
+			// a style has no code of its own around that of its expressions
+			const members = 'loc' in member
+				? elementMembers.get(member)
+				: getMemberLists(member, facts.scopeParts.get(member)!, 0);
+			for (const [key, { expressionLocals, ...codes }] of members ?? []) {
 				const list = getList(key, expressionLocals);
 				for (const name of ['typed', 'ends', 'starts'] as const) {
 					list[name].push(...codes[name]);
 				}
 			}
-			start = elementEnd;
 		}
-		addMembers(end);
 		return lists;
 	}
 
@@ -536,33 +558,40 @@ export function createTemplateCodegenContext(
 	 */
 	function addMember(
 		{ typed, ends, starts }: MemberList,
-		{ name, block, offset, sourceName, places, isShorthand }: TemplateScopeMember,
+		{ name, offset, sourceName, places, isShorthand }: TemplateScopeMember,
+		block: IRBlock,
+		start: number,
 		features: VueCodeMarker,
 	) {
+		const nameStart = start + offset;
 		if (name && name === sourceName) {
 			const first = String.fromCodePoint(name.codePointAt(0)!);
 			typed.push(
 				`typeof ${names.scope}.${first}`,
-				mapped(name.slice(first.length), block, offset + first.length, features),
+				mapped(name.slice(first.length), block, nameStart + first.length, features),
 				`,`,
 			);
 		}
 		else if (name) {
-			ends.push(mapped(``, block, offset + sourceName.length, features));
+			ends.push(mapped(``, block, nameStart + sourceName.length, features));
 		}
-		for (const [start, end] of places) {
-			(isShorthand ? starts : ends).push(mapped(block.content.slice(start, end), block, start, features));
+		for (const [placeStart, placeEnd] of places) {
+			const from = start + placeStart;
+			(isShorthand ? starts : ends).push(
+				mapped(block.content.slice(from, start + placeEnd), block, from, features),
+			);
 		}
 	}
 
-	/** `scope` is the innermost block scope no longer. */
+	/** The code of members of the innermost block scope, at its ends. */
 	function generateMemberList(
-		scope: TemplateBlockScope,
 		{ expressionLocals, typed, ends, starts }: MemberList,
 		reachesEnd: boolean,
 	) {
+		const around = getScopeNames();
+		const scope = around.pop()!;
 		const nearer = new Set([
-			...[scope, ...blockScopes].flatMap(scope => [...scope.locals, ...scope.declared]),
+			...[scope, ...around].flatMap(({ locals, declared }) => [...locals, ...declared]),
 			...expressionLocals,
 		]);
 		// Only referenced locals are listed: a type query reads the variable,
@@ -629,6 +658,16 @@ export function createTemplateCodegenContext(
 		];
 	}
 
+	/** The guards that a closure in the current block scope replays. */
+	function getGuards(): TemplateGuard[] {
+		return [
+			...input.get('guards').filter(guard => !isShadowed(guard, 0)),
+			...ctx.conditions
+				.filter(condition => condition.replayed && !isShadowed(condition, condition.scopeDepth))
+				.map(({ text, names }) => ({ text, names })),
+		];
+	}
+
 	/** Turns the last branch condition into the one of the branches after its own. */
 	function negateCondition() {
 		const condition = ctx.conditions.at(-1)!;
@@ -636,12 +675,12 @@ export function createTemplateCodegenContext(
 	}
 
 	// A guard reads the variables of its condition by name, which a block scope within may declare again.
-	function isShadowed({ names, scopeDepth }: TemplateCondition) {
-		return blockScopes.slice(scopeDepth).some(scope => names.some(name => scope.declared.has(name)));
+	function isShadowed({ names }: TemplateGuard, scopeDepth: number) {
+		return blockScopes.slice(scopeDepth).some(({ scope }) => names.some(name => scope.names.declared.has(name)));
 	}
 
 	function* generateConditionGuards(): Generator<TsCode> {
-		const guards = ctx.conditions.filter(condition => condition.replayed && !isShadowed(condition));
+		const guards = getGuards();
 		if (!guards.length) {
 			return;
 		}
@@ -661,7 +700,7 @@ export function createTemplateCodegenContext(
 	function getHoistVariable(originalVar: string) {
 		let name = hoistVars.get(originalVar);
 		if (name === undefined) {
-			hoistVars.set(originalVar, name = `__VLS_${variableId++}`);
+			hoistVars.set(originalVar, name = getInternalVariable());
 		}
 		return name;
 	}
@@ -697,9 +736,14 @@ export function createTemplateCodegenContext(
 	const componentInstanceVars = new Map<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>();
 	const slotVars = new Map<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>();
 
+	function getComponentCtxVar() {
+		return ctx.componentCtxVar ?? input.get('componentCtxVar');
+	}
+
 	const ctx = {
-		/** The type arguments of a `@vue-generic` comment before the element. */
-		generic: directives.generic,
+		/** The type arguments of a `@vue-generic` comment before the element, with their offset in the template. */
+		generic: directives.generic
+			&& { content: directives.generic.content, offset: elementStart + directives.generic.start },
 		generateElement,
 		finish,
 		generateDiagnosticDirectiveEnd,
@@ -713,15 +757,16 @@ export function createTemplateCodegenContext(
 		syntaxReports,
 		missingNames,
 		fillMissingNames,
-		/** The active branch conditions. */
-		conditions: surroundings.conditions,
+		/** The active branch conditions of the element. */
+		conditions: [] as readonly TemplateCondition[],
 		addCondition,
 		negateCondition,
 		generateConditionGuards,
 		getHoistVariable,
 		generateHoistVariables,
-		/** The variable of the context of the nearest component. */
-		componentCtxVar: surroundings.componentCtxVar,
+		/** The variable of the context of the component whose slots the code is in, if the element is one. */
+		componentCtxVar: undefined as string | undefined,
+		getComponentCtxVar,
 		readSelfMark: () => {
 			readsSelfMark = true;
 		},
@@ -741,17 +786,20 @@ function addAll<K, V>(to: Map<K, V>, from: ReadonlyMap<K, V>) {
 	}
 }
 
-/** The directives of the comments before a node. */
+/** The directives of the comments before a node, at offsets from the start of the node. */
 export interface TemplateDirectives {
 	/** The range of the comment. */
 	ignore?: { start: number; end: number };
 	expectError?: { start: number; end: number };
-	/** The type arguments of a component, and their offset. */
-	generic?: { content: string; offset: number };
+	/** The type arguments of a component, and where they start. */
+	generic?: { content: string; start: number };
 }
 
-/** The directives of `comments`, the comments before a node, unless they skip it. */
-function readDirectives(comments: readonly CompilerDOM.CommentNode[]): TemplateDirectives | undefined {
+/** The directives of `comments`, the comments before a node that starts at `nodeStart`, unless they skip it. */
+function readDirectives(
+	comments: readonly CompilerDOM.CommentNode[],
+	nodeStart: number,
+): TemplateDirectives | undefined {
 	const directives: TemplateDirectives = {};
 	for (const comment of comments) {
 		const match = comment.loc.source.match(directiveCommentRE);
@@ -759,24 +807,26 @@ function readDirectives(comments: readonly CompilerDOM.CommentNode[]): TemplateD
 			continue;
 		}
 		const { name, content } = match.groups!;
+		const start = comment.loc.start.offset - nodeStart;
+		const end = comment.loc.end.offset - nodeStart;
 		switch (name) {
 			case 'skip': {
 				return;
 			}
 			case 'ignore': {
-				directives.ignore = { start: comment.loc.start.offset, end: comment.loc.end.offset };
+				directives.ignore = { start, end };
 				break;
 			}
 			case 'expect-error': {
-				directives.expectError = { start: comment.loc.start.offset, end: comment.loc.end.offset };
+				directives.expectError = { start, end };
 				break;
 			}
 			case 'generic': {
 				const text = content!.trim();
 				if (text.startsWith('{') && text.endsWith('}')) {
 					directives.generic = {
-						content: text.slice(1, -1),
-						offset: comment.loc.start.offset + comment.loc.source.indexOf('{') + 1,
+						content: ownText(text.slice(1, -1)),
+						start: start + comment.loc.source.indexOf('{') + 1,
 					};
 				}
 				break;
@@ -786,7 +836,7 @@ function readDirectives(comments: readonly CompilerDOM.CommentNode[]): TemplateD
 	return directives;
 }
 
-function getDiagnosticDirectives({ ignore, expectError }: TemplateDirectives) {
+function getDiagnosticDirectives({ ignore, expectError }: TemplateDirectives, nodeStart: number) {
 	const mappings: DiagnosticDirectiveMapping[] = [];
 	for (
 		const [policy, comment] of [
@@ -796,7 +846,7 @@ function getDiagnosticDirectives({ ignore, expectError }: TemplateDirectives) {
 	) {
 		if (comment) {
 			const { start, end } = comment;
-			mappings.push([start, end - start, 0, 0, policy]);
+			mappings.push([nodeStart + start, end - start, 0, 0, policy]);
 		}
 	}
 	return mappings;

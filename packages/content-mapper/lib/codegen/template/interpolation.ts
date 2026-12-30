@@ -1,7 +1,7 @@
 import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
 import { completionFeatures } from '../../mappings/features.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
-import { mapDecoded } from '../../template/characterReferences.js';
+import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
 import { notParameters } from '../../template/expressionRepair.js';
 import type { TemplateReference } from '../../template/templateScope.js';
 import type { CodeSource, IRBlock, VueCodeMarker, VueCompilerOptions } from '../../types.js';
@@ -36,7 +36,7 @@ export function* generateInterpolation(
 		features: features.features & ~completionFeatures,
 	};
 
-	const { offsets: codeOffsets, references, hasError, repair, missingNames, readsAsParameters } = ctx.getExpression(
+	const { runs, references, hasError, repair, missingNames, readsAsParameters } = ctx.getExpression(
 		block,
 		start,
 		code,
@@ -44,7 +44,7 @@ export function* generateInterpolation(
 	if (prefix) {
 		yield readsAsParameters && prefix.endsWith('(') ? prefix + notParameters : prefix;
 	}
-	const offsets = codeOffsets!;
+	const offsets = new DecodedOffsets(runs!, start);
 	const toSource = (offset: number) => offsets.toSource(offset);
 	/** The code from `from` to `end`, mapped by `data`. */
 	const mapCode = (from: number, end: number, data: VueCodeMarker) => mapDecoded(offsets, code, block, from, end, data);

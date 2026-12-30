@@ -108,7 +108,7 @@ function* generateSlotParameters(
 	exp: CompilerDOM.SimpleExpressionNode,
 	slotVar: string,
 ): Generator<TsCode> {
-	const parameters = options.templateScope.slotParameters.get(slotDir);
+	const parameters = options.facts.slotParameters.get(slotDir);
 	if (!parameters) {
 		return;
 	}

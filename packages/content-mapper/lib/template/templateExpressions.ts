@@ -5,7 +5,7 @@ import { collectBindingNames } from '../script/bindingPatterns.js';
 import { getUnwrappedExpression } from '../script/scriptBindings.js';
 import type { TypeScript } from '../types.js';
 import { getStartEnd } from '../typescript/nodes.js';
-import type { DecodedOffsets } from './characterReferences.js';
+import type { CodeRun } from './characterReferences.js';
 
 export function parseVForNode(node: CompilerDOM.ForNode) {
 	const { value, key, index } = node.parseResult;
@@ -107,10 +107,10 @@ export function isHandlerBody(form: HandlerForm) {
 export interface VForAliases {
 	/** The text with its character references decoded. */
 	text: string;
-	/** The offset of `text` in the template. */
+	/** The offset of `text` from the start of the node. */
 	start: number;
-	/** The offsets of `text` in the template. */
-	offsets: DecodedOffsets;
+	/** What `text` is read from (`DecodedOffsets`). */
+	runs: readonly CodeRun[];
 	bindingNames: string[];
 	/** The ranges in `text` of the default values of the destructuring patterns, in source order. */
 	defaultInitializerRanges: [start: number, end: number][];
@@ -126,16 +126,11 @@ export function getVForAliasesCode(text: string) {
 export function readVForAliases(
 	ts: TypeScript,
 	ast: ts.SourceFile,
-	offsets: DecodedOffsets,
-	text: string,
-): VForAliases {
+): Pick<VForAliases, 'bindingNames' | 'defaultInitializerRanges'> {
 	const declaration = (ast.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
 	const initializers: ts.Expression[] = [];
 	collectDefaultInitializers(ts, declaration.name, initializers);
 	return {
-		text,
-		start: offsets.start,
-		offsets,
 		bindingNames: collectBindingNames(ts, ast),
 		defaultInitializerRanges: initializers
 			.map((initializer): [number, number] => {

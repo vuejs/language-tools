@@ -1,6 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { scriptFeatures } from '../../mappings/features.js';
-import { mapDecoded } from '../../template/characterReferences.js';
+import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
 import { names } from '../names.js';
 import { asType, endOfLine, newLine } from '../writers/index.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
@@ -14,7 +14,7 @@ export function* generateVFor(
 	node: CompilerDOM.ForNode,
 ): Generator<TemplateCode> {
 	const { source } = node.parseResult;
-	const aliases = options.templateScope.vForAliases.get(node);
+	const aliases = options.facts.vForAliases.get(node);
 
 	// Evaluate the source before the loop bindings enter scope (`v-for="x in x"` reads the outer `x`);
 	// destructuring defaults (`{ a, b = a }`) are interpolated after the declaration to see the sibling aliases.
@@ -55,7 +55,8 @@ export function* generateVFor(
 	yield `const [`;
 	if (aliases) {
 		// the aliases are the code of the template, with the defaults in it as expressions of the template
-		const { offsets, text, defaultInitializerRanges } = aliases;
+		const { text, defaultInitializerRanges } = aliases;
+		const offsets = new DecodedOffsets(aliases.runs, node.loc.start.offset + aliases.start);
 		const { template } = options;
 		const data = { features: scriptFeatures };
 		let end = 0;

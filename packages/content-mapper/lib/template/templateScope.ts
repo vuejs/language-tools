@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { hyphenateTag, identifierRE } from '../names.js';
+import { hyphenateTag, identifierRE, ownText } from '../names.js';
 import { collectBindingNames } from '../script/bindingPatterns.js';
 import { getUnwrappedExpression } from '../script/scriptBindings.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
@@ -14,7 +14,7 @@ import {
 	shouldIdentifierSkipped,
 	statementsGoOn,
 } from './bindingReferences.js';
-import { DecodedOffsets } from './characterReferences.js';
+import { type CodeRun, DecodedOffsets, readCodeRuns } from './characterReferences.js';
 import {
 	getComponentIsBinding,
 	getDynamicArgExpression,
@@ -105,10 +105,10 @@ export interface TemplateReference {
 export interface TemplateExpression {
 	code: string;
 	/**
-	 * Where the code is in the block, as every other offset is one in the code, whose character references are decoded.
-	 * An identifier like a component tag has none, as the block can have it in another spelling.
+	 * What the code is read from (`DecodedOffsets`), as every other offset is one in the code, whose character references
+	 * are decoded. An identifier like a component tag has none, as the block can have it in another spelling.
 	 */
-	offsets?: DecodedOffsets;
+	runs?: readonly CodeRun[];
 	references: TemplateReference[];
 	/** The code does not parse as the code generation writes it, like `foo.` or `foo(` being typed. */
 	hasError: boolean;
@@ -133,19 +133,16 @@ export interface SlotParameters {
 	types: ([start: number, end: number] | undefined)[];
 }
 
-/** A `:class` binding: the syntax tree of its code in parentheses, and the offsets of the code in the source. */
+/** A `:class` binding: the syntax tree of its code in parentheses, and what the code is read from. */
 export interface ClassBinding {
 	ast: ts.SourceFile;
-	offsets: DecodedOffsets;
+	runs: readonly CodeRun[];
 }
 
-export type TemplateExpressions = ReadonlyMap<IRBlock, ReadonlyMap<number, TemplateExpression>>;
-
+/** A name, or a place for one, that a block scope completes. Its offsets are from the start of its `ScopePart`. */
 export interface TemplateScopeMember {
 	/** The spelling in the generated code, including any Unicode escapes, for completion inside the name. */
 	name: string;
-	/** The block that references the member. */
-	block: IRBlock;
 	offset: number;
 	/** The name as written, like the hyphenated `v-my-dir` of `vMyDir`. */
 	sourceName: string;
@@ -161,22 +158,34 @@ export interface TemplateScopeMember {
 	expressionLocals?: string[];
 }
 
-/** The template, a `v-for`, a slot, an inline handler, or the styles. */
-export interface TemplateBlockScope {
+/**
+ * What a block scope has in one node: in the one that it belongs to, or in one that the traversal enters within it. What is
+ * in a node that is entered within that one is a part of its own. A node that is moved has the same: all offsets are from
+ * its start, those of a style from the start of the style.
+ */
+export interface ScopePart {
+	/** The expressions by their offsets. */
+	expressions: Map<number, TemplateExpression>;
+	/** What the block scope lists, in the order of the first reference: members, and nodes or styles with their own. */
+	members: (TemplateScopeMember | ScopePartOwner)[];
+}
+
+export type ScopePartOwner = TemplateNode | IRStyle;
+
+/** The names that a block scope declares, and those that it lists as its own. */
+export interface ScopeNames {
 	/** The names that the block scope declares, like the aliases of a `v-for`. */
 	declared: ReadonlySet<string>;
-	/** The references that the block scope lists, in the order of their first reference. */
-	members: TemplateScopeMember[];
-	/**
-	 * The expressions that have no nearer block scope, by their offset in the block. Another block scope can have the
-	 * same source with other references: the body of a pug mixin is in the scope of each of its calls.
-	 */
-	expressions: TemplateExpressions;
 	/**
 	 * The declared names of the block scope and the block scopes around it that their members reference when the
 	 * block scope ends, and the names that the code of the block scope always reads, like `$event`.
 	 */
-	locals: string[];
+	locals: readonly string[];
+}
+
+/** The template, a `v-for`, a slot, an inline handler, or the styles. */
+export interface TemplateBlockScope extends ScopePart {
+	names: ScopeNames;
 }
 
 /**
@@ -194,15 +203,6 @@ export type TemplateBlockScopeOwner =
 export type TemplateNode = CompilerDOM.RootNode | CompilerDOM.TemplateChildNode | CompilerDOM.SimpleExpressionNode;
 
 export type TemplateScope = ReturnType<typeof collectTemplateScope>;
-
-/**
- * What the traversal finds in a node that it enters, but not in one that it enters within: the expressions by their
- * offsets, and the members, each of the nearest block scope around it.
- */
-export interface NodeScope {
-	expressions: [start: number, expression: TemplateExpression][];
-	members: TemplateScopeMember[];
-}
 
 /** An element with a static `ref`: the name of the ref, its offset, and whether a `v-for` repeats the element. */
 export interface TemplateRef {
@@ -252,17 +252,21 @@ class Scope extends Set<string> implements ExpressionScope {
 	}
 }
 
-class BlockScope extends Scope implements TemplateBlockScope {
-	readonly declared: ReadonlySet<string> = this;
-	/** Known when the block scope ends. */
-	locals: string[] = [];
+class BlockScope extends Scope {
+	readonly data: TemplateBlockScope = {
+		// known when the block scope ends
+		names: { declared: new Set(), locals: [] },
+		expressions: new Map(),
+		members: [],
+	};
+	/** The part that the traversal is in, and what its offsets are from. */
+	part: ScopePart = this.data;
+	start = 0;
 	/** Of a `v-for` or a slot, the offset in the template's content of the code that declares its names. */
 	declaration?: number;
 	read = new Set<string>();
-	members: TemplateScopeMember[] = [];
 	memberNames = new Set<string>();
 	memberOffsets = new Map<IRBlock, Set<number>>();
-	expressions = new Map<IRBlock, Map<number, TemplateExpression>>();
 }
 
 /** A text that the template scope lists to be parsed. */
@@ -279,8 +283,7 @@ interface ListedText {
  * and whether they are locals or members of a block scope, the block scopes, the names that the block scopes list,
  * the setup bindings that a narrowing position reads, the template's reads of the variables that its expressions do not
  * declare, and the inlay hints of the template. The traversal visits the expressions in the order of the code
- * generation, which reads `blockScopes` by the node of each block scope, and the expressions of a block scope by their
- * offsets.
+ * generation, which reads `blockScopes` by the node of each block scope, and `scopeParts` by the node that it is in.
  *
  * The parser is another process, so the expressions are parsed together: the traversal lists their texts (`list`) and
  * what is to be read from the syntax trees and the scopes, in order (`reads`), which runs once the list is parsed. The
@@ -294,10 +297,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	const variableAccesses: VariableAccess[] = [];
 	const inlayHints: InlayHintInfo[] = [];
 	const dotValueBindings = new Set<string>();
-	const blockScopes = new Map<TemplateBlockScopeOwner, BlockScope>();
-	const elementMembers = new Map<TemplateNode, [start: number, end: number]>();
-	const nodeScopes = new Map<TemplateNode, NodeScope>();
-	const enteredScopes: NodeScope[] = [];
+	const blockScopes = new Map<TemplateBlockScopeOwner, TemplateBlockScope>();
+	const scopeParts = new Map<ScopePartOwner, ScopePart>();
 
 	let names = templateNames;
 	const scopes: Scope[] = [];
@@ -360,9 +361,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			openBlockScope(scope, ir.styles);
 		});
 		for (const style of ir.styles) {
-			for (const binding of style.bindings) {
-				visitInterpolation(style, binding.text, binding.offset, `(`, `)`);
-			}
+			visitPart(style, () => {
+				for (const binding of style.bindings) {
+					visitInterpolation(style, binding.text, binding.offset, `(`, `)`);
+				}
+			});
 		}
 		reads.push(() => closeBlockScope(scope));
 	}
@@ -384,12 +387,8 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		dotValueBindings,
 		/** In the order of the code that completes their members, which each has at its start. */
 		blockScopes: blockScopes as ReadonlyMap<TemplateBlockScopeOwner, TemplateBlockScope>,
-		/**
-		 * Of each node that the traversal enters, the range of the members of the block scope around it that are in it. The
-		 * ones of its own block scopes are not.
-		 */
-		elementMembers: elementMembers as ReadonlyMap<TemplateNode, readonly [start: number, end: number]>,
-		nodeScopes: nodeScopes as ReadonlyMap<TemplateNode, NodeScope>,
+		/** What the block scope around it has in each node that the traversal enters, and in each style. */
+		scopeParts: scopeParts as ReadonlyMap<ScopePartOwner, ScopePart>,
 		/** The `$` names that the template reads from the variable of the code generation rather than the context. */
 		dollarVars: dollarVars as ReadonlySet<string>,
 		/** The elements with a static `ref`, by the name of the ref, in template order. */
@@ -447,8 +446,24 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 	}
 
 	function openBlockScope(scope: BlockScope, owner: TemplateBlockScopeOwner) {
-		blockScopes.set(owner, scope);
+		blockScopes.set(owner, scope.data);
+		scope.start = getStart(owner);
 		return openScope(scope);
+	}
+
+	/** What `visit` visits is in `owner`, which starts at `start`: a part of the block scope around it. */
+	function visitPart(owner: ScopePartOwner, visit: () => void) {
+		let around: Pick<BlockScope, 'part' | 'start'>;
+		reads.push(() => {
+			const scope = getBlockScope();
+			around = { part: scope.part, start: scope.start };
+			scope.part.members.push(owner);
+			scope.part = { expressions: new Map(), members: [] };
+			scope.start = getStart(owner);
+			scopeParts.set(owner, scope.part);
+		});
+		visit();
+		reads.push(() => Object.assign(getBlockScope(), around));
 	}
 
 	function closeBlockScope(scope: BlockScope) {
@@ -456,21 +471,19 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		const isDeclared = (name: string) =>
 			scope.has(name) || scopes.some(scope => scope instanceof BlockScope && scope.has(name));
 		const memberNames = [scope, ...scopes].flatMap(scope => scope instanceof BlockScope ? [...scope.memberNames] : []);
-		scope.locals = [...new Set([...scope.read, ...memberNames.filter(isDeclared)])];
+		scope.data.names = {
+			declared: new Set([...scope].map(ownText)),
+			locals: [...new Set([...scope.read, ...memberNames.filter(isDeclared)])].map(ownText),
+		};
 	}
 
 	function getBlockScope() {
 		return [...scopes].reverse().find(scope => scope instanceof BlockScope)!;
 	}
 
-	function addExpression(block: IRBlock, start: number, expression: TemplateExpression) {
-		const { expressions } = getBlockScope();
-		let blockExpressions = expressions.get(block);
-		if (!blockExpressions) {
-			expressions.set(block, blockExpressions = new Map());
-		}
-		blockExpressions.set(start, expression);
-		enteredScopes.at(-1)?.expressions.push([start, expression]);
+	function addExpression(start: number, expression: TemplateExpression) {
+		const scope = getBlockScope();
+		scope.part.expressions.set(start - scope.start, expression);
 	}
 
 	/**
@@ -504,17 +517,15 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 						scope.memberNames.add(name);
 					}
 					expressionLocals ??= getExpressionLocals(i + 1);
-					const member: TemplateScopeMember = {
+					const { start } = scope;
+					scope.part.members.push({
 						name: spelling,
-						block,
-						offset,
+						offset: offset - start,
 						sourceName,
-						places,
+						places: places.map(([from, end]) => [from - start, end - start]),
 						...isShorthand && { isShorthand },
 						...expressionLocals.length && { expressionLocals },
-					};
-					scope.members.push(member);
-					enteredScopes.at(-1)?.members.push(member);
+					});
 				}
 				if (isListed) {
 					names.add(name);
@@ -590,15 +601,16 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		} = {},
 	) {
 		const references: TemplateReference[] = [];
-		const offsets = new DecodedOffsets(block, start, code);
+		const runs = readCodeRuns(block, start, code);
+		const offsets = new DecodedOffsets(runs, start);
 		const expression: TemplateExpression = {
 			code,
-			offsets,
+			runs,
 			references,
 			hasError: false,
 			...readsAsParameters && { readsAsParameters },
 		};
-		addExpression(block, start, expression);
+		addExpression(start, expression);
 		const toSource = (offset: number) => offsets.toSource(offset);
 		const sourceText = (offset: number, end: number) => block.content.slice(toSource(offset), toSource(end));
 		if (!item) {
@@ -904,7 +916,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			local: shouldIdentifierSkipped(ctx, name),
 			member: false,
 		};
-		addExpression(block, start, { code: name, references: [reference], hasError: false });
+		addExpression(start, { code: name, references: [reference], hasError: false });
 		if (isValue) {
 			visitVariableAccess(block, name, start, reference.local, false);
 		}
@@ -970,18 +982,24 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		enterNode = true,
 		treatTemplateAsFragment = false,
 	) {
-		if (enterNode && !enter(node)) {
+		if (!enterNode) {
+			visitNode(template, isVapor, node, treatTemplateAsFragment);
 			return;
 		}
-		if (enterNode) {
-			reads.push(() => {
-				const start = getBlockScope().members.length;
-				elementMembers.set(node, [start, start]);
-				const scope: NodeScope = { expressions: [], members: [] };
-				nodeScopes.set(node, scope);
-				enteredScopes.push(scope);
-			});
+		if (enter(node)) {
+			if (node.type !== CompilerDOM.NodeTypes.TEXT) {
+				visitPart(node, () => visitNode(template, isVapor, node, treatTemplateAsFragment));
+			}
+			commentBuffer.length = 0;
 		}
+	}
+
+	function visitNode(
+		template: IRTemplate,
+		isVapor: boolean,
+		node: TemplateNode,
+		treatTemplateAsFragment: boolean,
+	) {
 		if (node.type === CompilerDOM.NodeTypes.ROOT) {
 			for (const child of node.children) {
 				visitTemplateChild(template, isVapor, child);
@@ -1038,13 +1056,6 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 		}
 		else if (node.type === CompilerDOM.NodeTypes.FOR) {
 			visitVFor(template, isVapor, node);
-		}
-		if (enterNode) {
-			commentBuffer.length = 0;
-			reads.push(() => {
-				elementMembers.get(node)![1] = getBlockScope().members.length;
-				enteredScopes.pop();
-			});
 		}
 	}
 
@@ -1119,7 +1130,7 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 				reads.push(() =>
 					classBindings.set(prop, {
 						ast: item.ast!,
-						offsets: new DecodedOffsets(template, loc.start.offset, content),
+						runs: readCodeRuns(template, loc.start.offset, content),
 					})
 				);
 			}
@@ -1260,8 +1271,14 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			const item = list(template, getVForAliasesCode(leftExpressionText));
 			const defaults: (() => void)[] = [];
 			relists.push(() => {
-				const offsets = new DecodedOffsets(template, leftExpressionRange.start, leftExpressionText);
-				const aliases = readVForAliases(ts, item.ast!, offsets, leftExpressionText);
+				const runs = readCodeRuns(template, leftExpressionRange.start, leftExpressionText);
+				const offsets = new DecodedOffsets(runs, leftExpressionRange.start);
+				const aliases: VForAliases = {
+					text: leftExpressionText,
+					start: leftExpressionRange.start - node.loc.start.offset,
+					runs,
+					...readVForAliases(ts, item.ast!),
+				};
 				vForAliases.set(node, aliases);
 				for (const [start, end] of aliases.defaultInitializerRanges) {
 					const code = leftExpressionText.slice(start, end);
@@ -1540,6 +1557,11 @@ export function collectTemplateScope(ts: TypeScript, ir: IR, options: TemplateSc
 			}
 		}
 	}
+}
+
+/** What the offsets of a block scope, or of a part of one, are from. */
+export function getStart(owner: TemplateBlockScopeOwner | ScopePartOwner) {
+	return 'loc' in owner ? owner.loc.start.offset : 0;
 }
 
 /** Whether the last token of `node` is a name that the code misses. */
