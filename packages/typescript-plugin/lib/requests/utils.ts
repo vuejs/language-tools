@@ -69,20 +69,23 @@ export function getComponentType(
 
 /**
  * The node of the component that `symbol` names. A member of `__VLS_components` is a property of the `components`
- * option or of an interface, which registers a component that is declared elsewhere.
+ * option or of an interface, which registers a component that is declared elsewhere. None where a registration leads
+ * back to itself, as in code that is being typed.
  */
 function getComponentNode(
 	ts: typeof import('typescript'),
 	checker: ts.TypeChecker,
 	symbol: ts.Symbol,
+	seen = new Set<ts.Declaration>(),
 ): ts.Node | undefined {
 	if (symbol.flags & ts.SymbolFlags.Alias) {
 		symbol = checker.getAliasedSymbol(symbol);
 	}
 	const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
-	if (!declaration) {
+	if (!declaration || seen.has(declaration)) {
 		return;
 	}
+	seen.add(declaration);
 	let registered: ts.Symbol | undefined;
 	if (ts.isShorthandPropertyAssignment(declaration)) {
 		registered = checker.getShorthandAssignmentValueSymbol(declaration);
@@ -94,7 +97,7 @@ function getComponentNode(
 		registered = getSymbolOfTypeNode(ts, checker, declaration.type);
 	}
 	if (registered) {
-		return getComponentNode(ts, checker, registered);
+		return getComponentNode(ts, checker, registered, seen);
 	}
 	if (ts.isExportAssignment(declaration)) {
 		return declaration.expression;

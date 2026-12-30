@@ -305,3 +305,43 @@ withDefaults(defineProps<{ size?: string }>(), { size: "of the parent" });
 		);
 	});
 }
+
+for (
+	const [title, script] of [
+		['itself', `interface GlobalComponents { Registered: GlobalComponents['Registered'] }`],
+		[
+			'a component that it registers',
+			`interface GlobalComponents { Registered: GlobalComponents['Other']; Other: GlobalComponents['Registered'] }`,
+		],
+		['its own type', `interface GlobalComponents { Registered: typeof components.Registered }`],
+	] as const
+) {
+	test(`component meta of a component that is registered as ${title}`, async () => {
+		const server = await getLanguageServer();
+		const document = await server.open(
+			URI.file(`${testWorkspacePath}/tsconfigProject/fixture.vue`).toString(),
+			'vue',
+			`<script lang="ts">
+declare const components: import('vue').GlobalComponents;
+declare module 'vue' {
+	${script}
+}
+export {};
+</script>
+<template><Registered /></template>`,
+		);
+
+		const { success, body } = await server.tsserver.message({
+			seq: server.nextSeq(),
+			command: '_vue:getComponentMeta',
+			arguments: [URI.parse(document.uri).fsPath.replace(/\\/g, '/'), 'Registered'],
+		});
+
+		await server.close(document.uri);
+
+		assert.deepStrictEqual(
+			{ success, name: body?.name, props: body?.props, events: body?.events },
+			{ success: true, name: undefined, props: [], events: [] },
+		);
+	});
+}
