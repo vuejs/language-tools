@@ -11,6 +11,7 @@ import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, PlacedCode, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
+import { generateStringLiteral } from '../writers/stringLiteral.js';
 import { type ComponentSlots, getInstanceSlots } from './component.js';
 import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
 import {
@@ -368,9 +369,7 @@ function* generateWorker(
 			script.src.offset + script.src.text.length,
 			src !== script.src.text ? { features: scriptFeatures & ~SpanMapFeature.Rename } : { features: scriptFeatures },
 		);
-		yield `'`;
-		yield mapped(src, options.ir, script.src.offset, undefined);
-		yield `'`;
+		yield* generateStringLiteral([mapped(src, options.ir, script.src.offset, undefined)]);
 		yield boundary.end();
 		yield endOfLine;
 		yield `const ${names.handle} = (() => {${newLine}`;

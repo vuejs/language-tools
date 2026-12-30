@@ -8,6 +8,7 @@ import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
 import { asType, endOfLine, generateTypedVar, isTsLang, newLine } from '../writers/index.js';
+import { toStringLiteral } from '../writers/stringLiteral.js';
 
 type DefineModel = ScriptSetupRanges['defineModel'][number];
 
@@ -67,7 +68,8 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 		const emitCodes: Generator<TsCode>[] = [];
 
 		for (const defineModel of defineModels) {
-			const propName = getDefineModelPropName(scriptSetup, defineModel);
+			const propName = getDefineModelPropName(defineModel);
+			const propKey = toStringLiteral(propName);
 
 			let modelType: string;
 			if (defineModel.type) {
@@ -81,12 +83,12 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 			else if (defineModel.runtimeType) {
 				// Infer from a prop with the `type` option: no `get` that returns another type
 				const typeOption = getRangeText(scriptSetup, defineModel.runtimeType);
-				typedCodes.push(`'${propName}': { ${typeOption}, required: true },${newLine}`);
-				modelType = `typeof ${typedModels}['${propName}']`;
+				typedCodes.push(`${propKey}: { ${typeOption}, required: true },${newLine}`);
+				modelType = `typeof ${typedModels}[${propKey}]`;
 			}
 			else if (defineModel.defaultValue && propName) {
 				// Infer from defineModel({ default: T })
-				modelType = `typeof ${defaultModels}['${propName}']`;
+				modelType = `typeof ${defaultModels}[${propKey}]`;
 			}
 			else {
 				modelType = `any`;
@@ -94,13 +96,13 @@ export function createModelPlugin(file: VueCodegenFile): VueCodegenFilePlugin<Ts
 
 			if (defineModel.defaultValue) {
 				defaultCodes.push(
-					`'${propName}': ${getRangeText(scriptSetup, defineModel.defaultValue)},${newLine}`,
+					`${propKey}: ${getRangeText(scriptSetup, defineModel.defaultValue)},${newLine}`,
 				);
 			}
 			else if (defineModel.defaultMethod) {
 				// `default() {}` keeps its form, a method named after the prop
 				const { name, end } = defineModel.defaultMethod;
-				defaultCodes.push(`'${propName}'${scriptSetup.content.slice(name.end, end)},${newLine}`);
+				defaultCodes.push(`${propKey}${scriptSetup.content.slice(name.end, end)},${newLine}`);
 			}
 
 			propCodes.push(generateModelProp(scriptLang, scriptSetup, defineModel, propName, modelType));
@@ -158,13 +160,13 @@ function* generateModelProp(
 	}
 
 	if (defineModel.name) {
+		const literal = getRangeText(scriptSetup, defineModel.name);
+		// a template literal is a key of a type only in brackets
+		const isTemplate = literal.startsWith('`');
 		const ignore = yield* Boundary.start(scriptSetup, 0, 0, synthesizedIgnore);
-		yield* generateCamelized(
-			getRangeText(scriptSetup, defineModel.name),
-			scriptSetup,
-			defineModel.name.start,
-			{ features: navigationFeatures },
-		);
+		yield isTemplate ? `[` : ``;
+		yield* generateCamelized(literal, scriptSetup, defineModel.name.start, { features: navigationFeatures });
+		yield isTemplate ? `]` : ``;
 		yield ignore.end();
 	}
 	else {
@@ -179,7 +181,7 @@ function* generateModelProp(
 		const modifierName = `${propName === 'modelValue' ? 'model' : propName}Modifiers`;
 		const modifierType = getRangeText(scriptSetup, defineModel.modifierType);
 		// `emit` applies `trim` and `number`, which the component does not have to declare
-		yield `'${modifierName}'?: Partial<Record<(${modifierType}) | 'trim' | 'number', true>>${endOfLine}`;
+		yield `${toStringLiteral(modifierName)}?: Partial<Record<(${modifierType}) | 'trim' | 'number', true>>${endOfLine}`;
 	}
 }
 
@@ -196,12 +198,12 @@ function* generateModelEmit(
 		const name = yield* Boundary.start(scriptSetup, defineModel.name.start, defineModel.name.end, {
 			features: SpanMapFeature.Definition,
 		});
-		yield `'update:${propName}'`;
+		yield toStringLiteral(`update:${propName}`);
 		yield name.end();
 		yield ignore.end();
 	}
 	else {
-		yield `'update:${propName}'`;
+		yield toStringLiteral(`update:${propName}`);
 	}
 	yield `: [value: `;
 	const { emitType } = defineModel;

@@ -1,6 +1,6 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '../types.js';
+import type { TextRange, TypeScript, VueCompilerOptions } from '../types.js';
 import { getNodeText, getPropertyKey, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
 import { collectBindingIdentifiers } from './bindingPatterns.js';
 import { getClosestMultiLineCommentRange, parseBindings } from './scriptBindings.js';
@@ -18,7 +18,8 @@ export interface DefineModel {
 	arg?: TextRange;
 	/** The variable of the ref, where the ref has the type of the prop. */
 	localName?: TextRange;
-	name?: TextRange & { node: ts.Node };
+	/** The literal of the name, and its value. */
+	name?: TextRange & { text: string };
 	type?: TextRange;
 	modifierType?: TextRange;
 	/** The type argument that the update event has, and whether it takes parentheses in a union. */
@@ -280,7 +281,7 @@ export function parseScriptSetupRanges(
 
 				let name: DefineModel['name'];
 				if (propName && isStringLiteralLike(ts, propName)) {
-					name = { ..._getStartEnd(propName), node: propName };
+					name = { ..._getStartEnd(propName), text: propName.text };
 				}
 
 				defineModel.push({
@@ -474,9 +475,7 @@ function getStatementRange(
 	return statementRange;
 }
 
-/** The prop that `defineModel` declares in `scriptSetup`. */
-export function getDefineModelPropName(scriptSetup: IRScriptSetup, defineModel: DefineModel) {
-	return defineModel.name
-		? camelize(scriptSetup.content.slice(defineModel.name.start + 1, defineModel.name.end - 1))
-		: 'modelValue';
+/** The prop that `defineModel` declares. */
+export function getDefineModelPropName(defineModel: DefineModel) {
+	return defineModel.name ? camelize(defineModel.name.text) : 'modelValue';
 }

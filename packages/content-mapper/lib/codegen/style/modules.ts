@@ -3,6 +3,7 @@ import type { IR, IRAttr, IRStyle, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, type TsCode } from '../tsCode.js';
 import { endOfLine, identifierRE, newLine } from '../writers/index.js';
+import { generateStringLiteral } from '../writers/stringLiteral.js';
 import { generateClassProperty, generateStyleSrc } from './common.js';
 
 /**
@@ -52,9 +53,7 @@ export function* generateStyleModulesType(
 					offset + text.length,
 					{ features: navigationFeatures },
 				);
-				yield `'`;
-				yield mapped(text, ir, offset, undefined);
-				yield `'`;
+				yield* generateStringLiteral([mapped(text, ir, offset, undefined)]);
 				yield boundary.end();
 			}
 		}

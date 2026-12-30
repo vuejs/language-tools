@@ -3,6 +3,7 @@ import { SpanMapFeature } from '../../protocol.js';
 import type { CodeSource, IR, IRAttr } from '../../types.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { identifierRE, newLine } from '../writers/index.js';
+import { generateStringLiteral } from '../writers/stringLiteral.js';
 
 /** The features whose results span a quoted name without its quotes. */
 const quotedNameFeatures = SpanMapFeature.References | SpanMapFeature.DocumentHighlights | SpanMapFeature.Rename;
@@ -64,8 +65,6 @@ export function* generateStyleSrc(ir: IR, src: Exclude<IRAttr, true>): Generator
 		src.offset + src.text.length,
 		{ features: navigationFeatures },
 	);
-	yield `'`;
-	yield mapped(src.text, ir, src.offset, undefined);
-	yield `'`;
+	yield* generateStringLiteral([mapped(src.text, ir, src.offset, undefined)]);
 	yield boundary.end();
 }
