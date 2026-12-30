@@ -34,9 +34,12 @@ function createCompleter(answers: Partial<Requests> = {}) {
 		createTestEnvironment(() => ({})),
 	);
 	return {
-		/** The labels at the `¦` of `template`, which is the new content of the file, and what they were asked from. */
-		async complete(template: string, lang?: string, triggerKind: CompletionTriggerKind = 1) {
-			const text = `<template${lang ? ` lang="${lang}"` : ''}>\n${template}\n</template>`;
+		/**
+		 * The labels at the `¦` of `template`, which is the new content of the file, and what they were asked from. `start` is
+		 * what stands before it in the block.
+		 */
+		async complete(template: string, lang?: string, triggerKind: CompletionTriggerKind = 1, start = '\n') {
+			const text = `<template${lang ? ` lang="${lang}"` : ''}>${start}${template}\n</template>`;
 			const offset = text.indexOf('¦');
 			const snapshot = stringToSnapshot(text.replace('¦', ''));
 			language.scripts.set(uri, snapshot, 'vue');
@@ -153,4 +156,52 @@ test('A list of tags is incomplete while the components of the project are, unle
 	assert.deepStrictEqual(empty.labels, ['Local', 'FooBar', 'Zoo']);
 	assert.strictEqual(empty.isIncomplete, false);
 	assert.ok(empty.asked.includes('getComponentNames'));
+});
+
+test('The first character of the word at the cursor tells which forms of an attribute are listed', async () => {
+	const { complete } = createCompleter({
+		getComponentProps: () => [{ name: 'label' }, { name: 'onClose' }],
+	});
+	const all = ['label', ':label', 'v-bind:label', '@close', 'v-on:close'];
+	for (
+		const [template, labels, isIncomplete] of [
+			['<Foo ¦/>', [':label', '@close'], true],
+			['<Foo a="1"\n¦/>', [':label', '@close'], true],
+			['<Foo\t:¦/>', [':label'], false],
+			['<Foo a="1" :la¦/>', [':label'], false],
+			['<Foo a="1" @¦/>', ['@close'], false],
+			['<Foo l¦/>', all, false],
+			['<Foo v-on:¦/>', all, false],
+		] as const
+	) {
+		const completion = await complete(template);
+		assert.deepStrictEqual(all.filter(label => completion.labels.includes(label)), labels, template);
+		assert.strictEqual(completion.list.isIncomplete, isIncomplete, template);
+	}
+	// no blank is before the word
+	assert.strictEqual((await complete('<¦', undefined, undefined, '')).list.isIncomplete, false);
+});
+
+test('A completion after an inlined image does not take the longer the longer the image is', async () => {
+	const { complete } = createCompleter({
+		getComponentNames: () => ['Foo'],
+		getComponentProps: () => [{ name: 'label' }],
+		getKnownAutoImportComponents: () => ({ components: [], isIncomplete: false }),
+	});
+	const image = `data:image/png;base64,${'A'.repeat(150_000)}`;
+	for (
+		const [before, after, label] of [
+			['<img src="', '"><Foo :¦/>', ':label'],
+			['<img src="', '"><F¦', 'Foo'],
+			[`<img :src="'`, `' + typ¦">`, 'typeof'],
+		] as const
+	) {
+		const start = performance.now();
+		const { labels } = await complete(before + image + after);
+		const time = performance.now() - start;
+
+		assert.ok(labels.includes(label));
+		// To read the image once takes milliseconds. To read it again from each of its characters takes many seconds.
+		assert.ok(time < 3000, `${after}: ${time} ms`);
+	}
 });

@@ -118,7 +118,7 @@ export function create(
 						return;
 					}
 					const text = document.getText().slice(start, offset);
-					const word = /[\w$]*$/.exec(text)![0];
+					const word = /(?<![\w$])[\w$]*$/.exec(text)![0];
 					if (/^\d/.test(word) || !isIdentifierStart(info.root.ts, text.slice(0, text.length - word.length))) {
 						return;
 					}
