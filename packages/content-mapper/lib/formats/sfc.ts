@@ -35,6 +35,9 @@ export const sfcParser: VueFormat = {
 		return sfc;
 	},
 
+	// Kept for what it saves the language service per edit, measured on a CI runner in components of 169 to 1436 lines: in the script
+	// 0.2 ms, at most 0.6, which is 12 % of what the new version of the median component takes; in the template 0.2 ms, 7 %. The
+	// content mapper, which generates the code as well, gains 0.1 ms.
 	update(sfc, change) {
 		if (parsedWithErrors.has(sfc)) {
 			return;
