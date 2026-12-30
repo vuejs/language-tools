@@ -665,6 +665,9 @@
 			"path": "./_failed_directives/tsconfig.json"
 		},
 		{
+			"path": "./_failed_exportDefault_semicolon/tsconfig.json"
+		},
+		{
 			"path": "./_failed_fragment_props/tsconfig.json"
 		},
 		{

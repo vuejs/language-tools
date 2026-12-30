@@ -315,6 +315,11 @@ function* generateScriptWithExportDefault(
 		yield ignoreLineBreaks(content.slice(args.end - 1, expression.end));
 		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
 	}
+	if (exportDefault.node.flags & ts.NodeFlags.ThisNodeHasError) {
+		// TypeScript reports a `;` that is missing between two statements at the second one. The statement before the code
+		// of the user that follows is a generated one, which is then followed by one that has no `;` either.
+		yield `void 0 `;
+	}
 	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
 }
 
