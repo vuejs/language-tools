@@ -1,7 +1,7 @@
 import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { getNodeText, getStartEnd } from '../utils/shared';
-import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './utils';
+import { getClosestMultiLineCommentRange, getPropertyName, getUnwrappedExpression, parseBindings } from './utils';
 
 export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
 
@@ -75,8 +75,8 @@ export function parseOptionsFromExtression(
 		let inheritAttrsOption: string | undefined;
 		let exposeOptionNode: ts.Expression | undefined;
 		ts.forEachChild(obj, node => {
-			if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
-				const name = _getNodeText(node.name);
+			if (ts.isPropertyAssignment(node)) {
+				const name = getPropertyName(ts, node.name, sourceFile);
 				if (name === 'components' && ts.isObjectLiteralExpression(node.initializer)) {
 					componentsOptionNode = node.initializer;
 				}

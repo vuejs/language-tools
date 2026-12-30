@@ -2,7 +2,7 @@ import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
-import { getClosestMultiLineCommentRange, parseBindings } from './utils';
+import { getClosestMultiLineCommentRange, getPropertyName, parseBindings } from './utils';
 
 const tsCheckRE = /^\/\/(?:\s*@ts-(?:no)?check(?:$|\s)|\/\s*<reference\s)/;
 
@@ -217,21 +217,19 @@ export function parseScriptSetupRanges(
 
 				if (options && ts.isObjectLiteralExpression(options)) {
 					for (const property of options.properties) {
+						const name = property.name && getPropertyName(ts, property.name, sourceFile);
 						let initializer: ts.Node;
 						if (ts.isPropertyAssignment(property)) {
 							initializer = property.initializer;
 						}
-						else if (ts.isMethodDeclaration(property) && _getNodeText(property.name) === 'default') {
+						else if (ts.isMethodDeclaration(property) && name === 'default') {
 							initializer = property;
 						}
 						else {
 							continue;
 						}
-						if (!ts.isIdentifier(property.name)) {
-							continue;
-						}
 
-						switch (_getNodeText(property.name)) {
+						switch (name) {
 							case 'type': {
 								runtimeType = _getStartEnd(property);
 								break;
@@ -354,8 +352,8 @@ export function parseScriptSetupRanges(
 				defineOptions = {};
 				const obj = node.arguments[0];
 				for (const prop of obj.properties) {
-					if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name)) {
-						const name = _getNodeText(prop.name);
+					if (ts.isPropertyAssignment(prop)) {
+						const name = getPropertyName(ts, prop.name, sourceFile);
 						if (name === 'inheritAttrs') {
 							defineOptions.inheritAttrs = _getNodeText(prop.initializer);
 						}
@@ -396,10 +394,8 @@ export function parseScriptSetupRanges(
 	function mayHaveOption(options: ts.Expression, option: 'get' | 'set') {
 		return !ts.isObjectLiteralExpression(options)
 			|| options.properties.some(({ name }) => {
-				if (name && ts.isStringLiteral(name)) {
-					return name.text === option;
-				}
-				return !name || !ts.isIdentifier(name) || _getNodeText(name) === option;
+				const text = name && getPropertyName(ts, name, sourceFile);
+				return text === undefined || text === option;
 			});
 	}
 

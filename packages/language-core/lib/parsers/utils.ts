@@ -125,3 +125,18 @@ export function getUnwrappedExpression(ts: typeof import('typescript'), node: ts
 	}
 	return node;
 }
+
+/** The name of a property as written in any way: `name`, `'name'` or `['name']`. None for an expression. */
+export function getPropertyName(
+	ts: typeof import('typescript'),
+	name: ts.PropertyName,
+	ast: ts.SourceFile,
+): string | undefined {
+	const literal = ts.isComputedPropertyName(name) ? name.expression : name;
+	if (ts.isStringLiteralLike(literal)) {
+		return literal.text;
+	}
+	if (ts.isIdentifier(name)) {
+		return getNodeText(ts, name, ast);
+	}
+}
