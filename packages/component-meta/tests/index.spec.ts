@@ -1988,6 +1988,7 @@ describe('component name', () => {
 
 	test('defineOptions', () => {
 		assert.strictEqual(getName(`<script setup lang="ts">defineOptions({ name: 'Setup' })</script>`), 'Setup');
+		assert.strictEqual(getName(`<script setup lang="ts">defineOptions({ name: 'Self' } as const)</script>`), 'Self');
 		// the default export of the generated code is a cast in a JSDoc comment
 		assert.strictEqual(getName(`<script setup>defineOptions({ name: 'Setup' })</script>`), 'Setup');
 	});

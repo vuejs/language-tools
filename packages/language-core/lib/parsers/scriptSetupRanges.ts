@@ -2,7 +2,13 @@ import type * as ts from 'typescript';
 import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
-import { getClosestMultiLineCommentRange, getPropertyName, getSyntaxError, parseBindings } from './utils';
+import {
+	getClosestMultiLineCommentRange,
+	getPropertyName,
+	getSyntaxError,
+	getUnwrappedExpression,
+	parseBindings,
+} from './utils';
 
 const tsCheckRE = /^\/\/(?:\s*@ts-(?:no)?check(?:$|\s)|\/\s*<reference\s)/;
 
@@ -51,6 +57,7 @@ export interface DefineSlots extends CallExpressionRange {
 }
 
 export interface DefineOptions {
+	exp?: TextRange;
 	name?: string;
 	inheritAttrs?: string;
 }
@@ -345,21 +352,30 @@ export function parseScriptSetupRanges(
 			else if (vueCompilerOptions.macros.defineExpose.includes(callText)) {
 				defineExpose = parseCallExpression(node);
 			}
-			else if (
-				vueCompilerOptions.macros.defineOptions.includes(callText)
-				&& node.arguments.length
-				&& ts.isObjectLiteralExpression(node.arguments[0]!)
-			) {
-				defineOptions = {};
-				const obj = node.arguments[0];
-				for (const prop of obj.properties) {
-					if (ts.isPropertyAssignment(prop)) {
-						const name = getPropertyName(ts, prop.name);
-						if (name === 'inheritAttrs') {
-							defineOptions.inheritAttrs = _getNodeText(prop.initializer);
+			else if (vueCompilerOptions.macros.defineOptions.includes(callText)) {
+				defineOptions = { exp: _getStartEnd(node.expression) };
+				const arg = node.arguments[0] && getUnwrappedExpression(ts, node.arguments[0]);
+				if (arg && ts.isObjectLiteralExpression(arg)) {
+					for (const prop of arg.properties) {
+						const name = prop.name && getPropertyName(ts, prop.name);
+						if (ts.isSpreadAssignment(prop) || (name === undefined && ts.isComputedPropertyName(prop.name))) {
+							defineOptions.name = undefined;
+							defineOptions.inheritAttrs = undefined;
+							continue;
 						}
-						else if (name === 'name' && ts.isStringLiteral(prop.initializer)) {
-							defineOptions.name = prop.initializer.text;
+						if (name !== 'name' && name !== 'inheritAttrs') {
+							continue;
+						}
+						if (!ts.isPropertyAssignment(prop)) {
+							defineOptions[name] = undefined;
+							continue;
+						}
+						const initializer = getUnwrappedExpression(ts, prop.initializer);
+						if (name === 'inheritAttrs') {
+							defineOptions.inheritAttrs = _getNodeText(initializer);
+						}
+						else {
+							defineOptions.name = ts.isStringLiteral(initializer) ? initializer.text : undefined;
 						}
 					}
 				}
