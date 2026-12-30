@@ -240,12 +240,21 @@ export function* generateModifiers(
 		}
 		yield `{ `;
 		for (const mod of modifiers) {
+			// TypeScript 5.0 reports an unknown modifier on the whole property
+			const boundary = yield* Boundary.start(
+				'template',
+				mod.loc.start.offset,
+				mod.loc.end.offset,
+				codeFeatures.verification,
+			);
 			yield* generateObjectProperty(
 				mod.content,
 				mod.loc.start.offset,
 				codeFeatures.withoutHighlight,
 			);
-			yield `: true, `;
+			yield `: true`;
+			yield boundary.end();
+			yield `, `;
 		}
 		yield `}, `;
 	}

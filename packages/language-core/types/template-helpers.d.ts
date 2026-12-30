@@ -15,6 +15,7 @@ declare global {
 	// the members of a component type that can be constructed
 	type __VLS_Constructable<T> = T extends new(...args: any) => any ? T : never;
 	type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
+	// `Self` has the type of the component of the file in a member, so that it is read only where the tag is that component
 	type __VLS_WithComponent<
 		N0 extends string,
 		LocalComponents,
@@ -27,10 +28,10 @@ declare global {
 	> = N1 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N1] }
 		: N2 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N2] }
 		: N3 extends keyof LocalComponents ? { [K in N0]: LocalComponents[N3] }
-		: Self extends object ? { [K in N0]: Self }
 		: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 		: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 		: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
+		: Self extends { type: infer T } ? { [K in N0]: T }
 		: Strict extends true ? {}
 		: { [K in N0]: new(...args: any) => Record<string, any> };
 	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<

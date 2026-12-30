@@ -5,6 +5,9 @@ import declaredProp from './declared-prop.vue';
 import inheritAttrsFalse from './inherit-attrs-false.vue';
 import defineOptionsInheritAttrsFalse from './inherit-attrs-false-define-options.vue';
 import inheritAttrsFalseVBind from './inherit-attrs-false-v-bind.vue';
+import libraryLink from './library-link.vue';
+import selfName from './self-name.vue';
+import self from './self.vue';
 </script>
 
 <template>
@@ -18,4 +21,13 @@ import inheritAttrsFalseVBind from './inherit-attrs-false-v-bind.vue';
 	<declaredProp :bar="1" />
 	<!-- @vue-expect-error -->
 	<declaredProp bar="1" />
+	<self :depth="1" @click="e => exactType(e, {} as PointerEvent)" />
+	<!-- @vue-expect-error -->
+	<self depth="1" />
+	<selfName :depth="1" @click="e => exactType(e, {} as PointerEvent)" />
+	<!-- @vue-expect-error -->
+	<selfName depth="1" />
+	<libraryLink replace />
+	<!-- @vue-expect-error -->
+	<libraryLink replace="1" />
 </template>

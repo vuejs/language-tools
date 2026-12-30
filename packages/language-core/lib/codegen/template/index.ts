@@ -28,7 +28,10 @@ export interface TemplateCodegenOptions {
 	hasDefineSlots?: boolean;
 	slotsAssignName?: string;
 	inheritAttrs: boolean;
-	componentName: string;
+	/** The `name` option of the component. */
+	componentName: string | undefined;
+	/** The name that Vue gives the component by its file, in PascalCase. */
+	fileComponentName: string;
 }
 
 export { generate as generateTemplate };

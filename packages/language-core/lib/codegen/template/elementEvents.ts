@@ -184,7 +184,7 @@ export function* generateEventArg(
 		...codeFeatures.navigationWithoutRename,
 		...options.vueCompilerOptions.checkUnknownEvents
 			? codeFeatures.verification
-			: codeFeatures.doNotReportTs2353AndTs2561,
+			: codeFeatures.doNotReportExcessProperties,
 	};
 
 	if (directive.length) {

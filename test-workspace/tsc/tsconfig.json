@@ -851,6 +851,9 @@
 			"path": "./script_src/tsconfig.json"
 		},
 		{
+			"path": "./self-file-name/tsconfig.json"
+		},
+		{
 			"path": "./slot-parameter-types/tsconfig.json"
 		},
 		{

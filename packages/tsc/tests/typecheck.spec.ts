@@ -36,9 +36,13 @@ test(`vue-tsc on ${typescript}`, () => {
 	else {
 		// the wording of a message is TypeScript's own: the errors are compared by position and code, and by the
 		// message of vue-tsc for a code generation that failed
+		const { instead, also } = typescript === 'typescript-5.0' ? differencesOf50 : differencesOfStockTypeScript;
 		assert.deepStrictEqual(
 			output.map(errorOf).sort(),
-			expected.map(errorOf).map(error => codesOfStockTypeScript[error] ?? error).sort(),
+			[
+				...expected.map(errorOf).flatMap(error => error in instead ? instead[error]! : error),
+				...also,
+			].sort(),
 		);
 	}
 });
@@ -49,20 +53,66 @@ function errorOf(line: string) {
 	return vueMessage ? `${error} ${vueMessage}` : error;
 }
 
-/**
- * The errors that the `tsc` of TypeScript 5.9 and 6.0 reports with another code than that of this repository.
- */
-const codesOfStockTypeScript: Record<string, string> = {
-	// an argument that is not assignable: TypeScript 7 reports what the type lacks (TS2740), 5.9 and 6.0 report that the
-	// argument is not assignable (TS2345), with what it lacks beneath
-	'test-workspace/tsc/withDotValue/main.vue(7,24): error TS2740':
-		'test-workspace/tsc/withDotValue/main.vue(7,24): error TS2345',
-	'test-workspace/tsc/withDotValue/main.vue(8,16): error TS2740':
-		'test-workspace/tsc/withDotValue/main.vue(8,16): error TS2345',
-	'test-workspace/tsc/withDotValue/main.vue(9,27): error TS2740':
-		'test-workspace/tsc/withDotValue/main.vue(9,27): error TS2345',
-	'test-workspace/tsc/withDotValue/main.vue(10,19): error TS2740':
-		'test-workspace/tsc/withDotValue/main.vue(10,19): error TS2345',
+/** The errors that a version reports `instead` of the expected ones, and those that it `also` reports. */
+interface Differences {
+	instead: Record<string, string | []>;
+	also: string[];
+}
+
+/** The `tsc` of TypeScript 5.9 and 6.0. */
+const differencesOfStockTypeScript: Differences = {
+	instead: {
+		// an argument that is not assignable: TypeScript 7 reports what the type lacks (TS2740), 5.9 and 6.0 report that the
+		// argument is not assignable (TS2345), with what it lacks beneath
+		'test-workspace/tsc/withDotValue/main.vue(7,24): error TS2740':
+			'test-workspace/tsc/withDotValue/main.vue(7,24): error TS2345',
+		'test-workspace/tsc/withDotValue/main.vue(8,16): error TS2740':
+			'test-workspace/tsc/withDotValue/main.vue(8,16): error TS2345',
+		'test-workspace/tsc/withDotValue/main.vue(9,27): error TS2740':
+			'test-workspace/tsc/withDotValue/main.vue(9,27): error TS2345',
+		'test-workspace/tsc/withDotValue/main.vue(10,19): error TS2740':
+			'test-workspace/tsc/withDotValue/main.vue(10,19): error TS2345',
+	},
+	also: [],
+};
+
+/** The `tsc` of TypeScript 5.0. */
+const differencesOf50: Differences = {
+	instead: {
+		...differencesOfStockTypeScript.instead,
+		// it writes the private name out in the declaration
+		'test-workspace/tsc/_failed_#4569/main.vue(1,33): error TS4025': [],
+		// an unknown property has no code of its own before 5.3, and is reported on `name: value` instead of the name
+		'test-workspace/tsc/_failed_directive_arity/main.vue(11,16): error TS2353':
+			'test-workspace/tsc/_failed_directive_arity/main.vue(11,16): error TS2322',
+		'test-workspace/tsc/_failed_fragment_props/main.vue(9,32): error TS2353':
+			'test-workspace/tsc/_failed_fragment_props/main.vue(9,31): error TS2345',
+		'test-workspace/tsc/_failed_unknownComponent/mixed.vue(17,19): error TS2353':
+			'test-workspace/tsc/_failed_unknownComponent/mixed.vue(17,18): error TS2345',
+		// a call without a matching overload is reported on the call instead of the argument
+		'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(6,2): error TS2769':
+			'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(5,1): error TS2769',
+		'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(9,2): error TS2769':
+			'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(8,1): error TS2769',
+		'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(14,2): error TS2769':
+			'test-workspace/tsc/_failed_modelDefaultMethod/main.vue(13,1): error TS2769',
+	},
+	also: [
+		// the same: `@ts-expect-error` stands above the argument
+		'test-workspace/tsc/#6236/main.vue(47,1): error TS2769',
+		'test-workspace/tsc/#6236/main.vue(48,2): error TS2578',
+		// the keys of a `v-for` over a type parameter without a constraint: 5.4 resolves them
+		'test-workspace/tsc/#3656/child.vue(30,55): error TS2339',
+		'test-workspace/tsc/#3656/child.vue(31,30): error TS2339',
+		// a variable stays narrowed in a function after its last assignment: since 5.4
+		'test-workspace/tsc/#4391/main.vue(11,9): error TS2322',
+		// JSDoc `@import`: since 5.5
+		'test-workspace/tsc/#4899/main.vue(11,13): error TS2304',
+		// the value of a type parameter that is a union of refs narrows it: since 5.3
+		'test-workspace/tsc/#6237/generic-ref-discriminant.vue(7,43): error TS2540',
+		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(9,2): error TS2578',
+		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(11,2): error TS2578',
+	],
 };
 
 const expected = [
@@ -74,7 +124,7 @@ const expected = [
 	"test-workspace/tsc/_failed_#5071/withScript.vue(1,19): error TS1005: ';' expected.",
 	"test-workspace/tsc/_failed_#5071/withoutScript.vue(2,26): error TS1005: ';' expected.",
 	'test-workspace/tsc/_failed_#5823/main.vue(6,13): error TS1109: Expression expected.',
-	`test-workspace/tsc/_failed_#6456/main.vue(1,1): error TS1360: Type '"[Vue] Failed to generate the virtual code: The template does not write the tag 'component' of the element at 1.7976931348623157e+308."' does not satisfy the expected type 'never'.`,
+	`test-workspace/tsc/_failed_#6456/main.vue(1,1): error TS1360: Type '0' does not satisfy the expected type '"[Vue] Failed to generate the virtual code: The template does not write the tag 'component' of the element at 1.7976931348623157e+308."'.`,
 	"test-workspace/tsc/_failed_cssModuleDuplicate/bare.vue(1,8): error TS2300: Duplicate identifier '$style'.",
 	"test-workspace/tsc/_failed_cssModuleDuplicate/bare.vue(5,8): error TS2300: Duplicate identifier '$style'.",
 	"test-workspace/tsc/_failed_cssModuleDuplicate/bare.vue(5,8): error TS2717: Subsequent property declarations must have the same type.  Property '$style' must be of type 'Record<string, string> & { a: string; }', but here has type 'Record<string, string> & { b: string; }'.",

@@ -4,6 +4,7 @@
 	"compilerOptions": {
 		"noEmit": false,
 		"emitDeclarationOnly": true,
-		"declaration": true
+		"declaration": true,
+		"outDir": "dist"
 	}
 }

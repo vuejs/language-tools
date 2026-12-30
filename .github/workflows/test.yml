@@ -27,7 +27,8 @@ jobs:
       - run: npm run test
 
   # vue-tsc runs in the `tsc` of the TypeScript the user installs, of which the bundle has less of the API than the
-  # TypeScript of this repository (no `ts.ScriptTarget`, for one); ubuntu only, as `tsc` is the same file everywhere
+  # TypeScript of this repository (no `ts.ScriptTarget`, for one); ubuntu only, as `tsc` is the same file everywhere.
+  # `typescript-5.0` is the oldest version that vue-tsc supports (`peerDependencies`).
   stock-typescript:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        typescript: [typescript-5, typescript-6]
+        typescript: [typescript-5.0, typescript-5, typescript-6]
 
     steps:
       - uses: actions/checkout@v6

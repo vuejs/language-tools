@@ -147,7 +147,8 @@ export function* generateElementProps(
 				'template',
 				prop.loc.start.offset,
 				prop.loc.end.offset,
-				codeFeatures.verification,
+				// TypeScript 5.0 reports an unknown prop on the whole property
+				{ verification: features.verification },
 			);
 			if (prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && !prop.arg.isStatic) {
 				yield* generateDynamicObjectProperty(options, ctx, prop.arg, features);
@@ -219,7 +220,8 @@ export function* generateElementProps(
 				'template',
 				prop.loc.start.offset,
 				prop.loc.end.offset,
-				codeFeatures.verification,
+				// TypeScript 5.0 reports an unknown prop on the whole property
+				{ verification: features.verification },
 			);
 			const prefix = options.template.content.slice(prop.loc.start.offset, prop.loc.start.offset + 1);
 			if (prefix === '.' || prefix === '#') {
@@ -418,7 +420,7 @@ function getPropsCodeFeatures(checkUnknownProps: boolean): VueCodeInformation {
 		...codeFeatures.withoutHighlightAndCompletion,
 		...checkUnknownProps
 			? codeFeatures.verification
-			: codeFeatures.doNotReportTs2353AndTs2561,
+			: codeFeatures.doNotReportExcessProperties,
 		__propsCompletion: true,
 	};
 }
