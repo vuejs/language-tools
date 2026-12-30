@@ -10,4 +10,14 @@ defineModel<number>('method', {
 		return props.foo;
 	},
 });
+defineModel<number>('quoted', {
+	'default'(props) {
+		return props.foo;
+	},
+});
+defineModel<number>('right', {
+	default(props) {
+		return props.foo.length;
+	},
+});
 </script>
