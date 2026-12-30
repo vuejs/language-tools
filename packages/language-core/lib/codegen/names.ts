@@ -22,6 +22,7 @@ const raw = {
 	slots: '',
 	src: '',
 	template: '',
+	typedModels: '',
 
 	ChildrenProp: '',
 	Elements: '',

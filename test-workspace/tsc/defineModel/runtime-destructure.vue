@@ -4,7 +4,7 @@ import Child from './runtime-destructure-child.vue';
 
 let item = { id: 1 };
 let title = '';
-let size = '';
+let size = '' as string | undefined;
 
 exactType({} as InstanceType<typeof Child>['modelValue'], {} as { id: number });
 exactType({} as InstanceType<typeof Child>['title'], {} as string);

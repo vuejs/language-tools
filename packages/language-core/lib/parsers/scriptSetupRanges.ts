@@ -21,6 +21,7 @@ export interface DefineModel {
 	modifierType?: TextRange;
 	/** The type argument of what the component writes, where its update event gives the parent just that. */
 	emitType?: TextRange;
+	/** The whole `type` option, with the JSDoc cast that its value may have. */
 	runtimeType?: TextRange;
 	defaultValue?: TextRange;
 	defaultMethod?: TextRange & { name: TextRange };
@@ -232,7 +233,7 @@ export function parseScriptSetupRanges(
 
 						switch (_getNodeText(property.name)) {
 							case 'type': {
-								runtimeType = _getStartEnd(initializer);
+								runtimeType = _getStartEnd(property);
 								break;
 							}
 							case 'default': {
