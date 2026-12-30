@@ -88,7 +88,7 @@ export function* generateBlockAnchor(ir: IR, block: ScriptBlock): Generator<TsCo
  * completes and writes: it takes the end of a piece for a place of the block only where another piece starts. No code of
  * the user may start right behind it, as TypeScript reads the first piece at a place for all that starts there.
  */
-function createPlace(block: ScriptBlock, offset: number): BlockPiece {
+export function createPlace(block: ScriptBlock, offset: number): BlockPiece {
 	return { source: block, start: offset, end: offset, data: { features: completionFeatures } };
 }
 

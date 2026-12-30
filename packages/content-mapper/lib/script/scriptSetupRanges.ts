@@ -152,7 +152,7 @@ export function parseScriptSetupRanges(
 
 	/**
 	 * Adds the text of `node`, an import, to `importsAfterSection`: with the line breaks before and behind it, where it has
-	 * its lines for itself, and in one range with the import on the lines before.
+	 * its lines for itself, and in one range with an import on the line before, which has the same line break.
 	 */
 	function addImportAfterSection(node: ts.Node) {
 		let { start, end } = getStartEnd(node, sourceFile);
@@ -163,7 +163,7 @@ export function parseScriptSetupRanges(
 		}
 		start -= /(?:(?:\r\n?|\n)[ \t]*)?$/.exec(text.slice(0, start))![0].length;
 		const last = importsAfterSection.at(-1);
-		if (last && start <= last.end) {
+		if (last && start < last.end) {
 			last.end = end;
 		}
 		else {

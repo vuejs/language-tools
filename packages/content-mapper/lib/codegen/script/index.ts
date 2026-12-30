@@ -325,6 +325,7 @@ function* generateWorker(
 				yield `)`;
 			}
 			yield endOfLine;
+			yield* copies.generateLaterImports();
 			return;
 		}
 		yield `const ${names.handle} = ${getHelperValue(names.setupScope, options.scriptLang)}(`;
@@ -349,6 +350,7 @@ function* generateWorker(
 		yield `}${endOfLine}`;
 		yield `})${endOfLine}`;
 		yield* generateParts();
+		yield* copies.generateLaterImports();
 	}
 
 	// <script src="">

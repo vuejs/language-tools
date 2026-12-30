@@ -5,7 +5,7 @@ import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '.
 import { hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
 import type { VueCodegenPiece } from '../plugin.js';
-import { type BlockRewrite, type BlockWriter, generateBlockAnchor } from '../rewrite/blockRewrite.js';
+import { type BlockRewrite, type BlockWriter, createPlace, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import {
 	asType,
@@ -65,6 +65,11 @@ export interface EmitsDeclaration {
 export interface ScriptSetupCopies {
 	generateImports(): Generator<TsCode>;
 	generateBody(): Generator<TsCode>;
+	/**
+	 * The imports that stand after other code, for module scope behind the body. TypeScript completes in the first copy of a
+	 * place, and at the start and the end of such an import that has to be the body, which has the variables around it.
+	 */
+	generateLaterImports(): Generator<TsCode>;
 }
 
 /**
@@ -102,18 +107,27 @@ export function createScriptSetupCopies(
 				yield* blockRewrite.render(0, length);
 			},
 			*generateBody() {},
+			*generateLaterImports() {},
 		};
 	}
 	addTransforms(options, blockRewrite, scriptSetup, scriptSetupRanges);
 	// The body is not at module scope, where every import has to be.
-	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(({ start, end }) =>
-		blockRewrite.cutRange(start, end, { data: { features: scriptBlockFeatures }, placeholder: newLine })
-	);
-	for (const end of [importSectionEnd, ...scriptSetupRanges.importsAfterSection.map(({ end }) => end)]) {
-		if (end < length) {
-			blockRewrite.replace(end, end, bodyIndent);
-		}
+	if (importSectionEnd < length) {
+		blockRewrite.replace(importSectionEnd, importSectionEnd, bodyIndent);
 	}
+	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(
+		({ start, end }, index, { [index + 1]: next }) => {
+			// the body has no code of its own on the empty line between two imports
+			const isEmptyLine = next?.start === end;
+			if (!isEmptyLine && end < length) {
+				blockRewrite.replace(end, end, bodyIndent);
+			}
+			return blockRewrite.cutRange(start, end, {
+				data: { features: scriptBlockFeatures },
+				placeholder: isEmptyLine ? [newLine, bodyIndent, createPlace(scriptSetup, end)] : newLine,
+			});
+		},
+	);
 	return {
 		*generateImports() {
 			if (!importSectionEnd) {
@@ -125,15 +139,16 @@ export function createScriptSetupCopies(
 			if (importSectionEnd > 0) {
 				yield* blockRewrite.render(0, importSectionEnd, false);
 			}
-			for (const slice of importsAfterSection) {
-				yield newLine;
-				yield* blockRewrite.renderSlice(slice);
-				yield newLine;
-			}
 		},
 		*generateBody() {
 			if (importSectionEnd < length || !length) {
 				yield* blockRewrite.render(importSectionEnd, length);
+			}
+		},
+		*generateLaterImports() {
+			for (const slice of importsAfterSection) {
+				yield* blockRewrite.renderSlice(slice);
+				yield newLine;
 			}
 		},
 	};

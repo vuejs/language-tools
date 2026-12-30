@@ -452,6 +452,55 @@ for (
 	});
 }
 
+// TypeScript asks only the first copy of a place in the generated code, and the copy of the import is not in the function.
+for (
+	const [name, start] of [
+		['a generic component', `<script setup lang="ts" generic="T">\n`],
+		[
+			'<script setup> beside a <script>',
+			`<script lang="ts">\nexport const b = 1;\n</script>\n<script setup lang="ts">\n`,
+		],
+	] as const
+) {
+	test(`the lines around an import after other code see the variables of ${name}`, async () => {
+		const [imported, other] = [`import {} from 'vue';`, `import {} from './comp';`];
+		for (
+			const lines of [
+				[`loc^`, imported],
+				[imported, `loc^`],
+				[imported, `^`],
+				[imported, `^`, other],
+				[imported, `loc^`, other],
+				[imported, ``, `^`, ``, other],
+				[`local.^`, imported],
+				[imported, `local.^`, other],
+				[`local.member(^`, imported],
+				[imported, `local.member(^`],
+			]
+		) {
+			const content = `${start}const local = { member(first: number) {} };\n${
+				lines.join('\n')
+			}\nconst c = 1;\n</script>`;
+			const line = lines.find(line => line.includes('^'))!;
+			if (line.includes('(')) {
+				const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('^', ''));
+				const help = await (await getLanguageServer()).typescript('textDocument/signatureHelp', {
+					textDocument: { uri: document.uri },
+					position: document.positionAt(content.indexOf('^')),
+				});
+				assert.strictEqual(help?.signatures[0].label, 'member(first: number): void', content);
+				continue;
+			}
+			const labels = (await requestCompletionListToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				content.replace('^', '|'),
+			)).map(item => item.label);
+			assert.ok(labels.includes(line.includes('.') ? 'member' : 'local'), content);
+		}
+	});
+}
+
 test('The TypeScript language server completes nothing after a self-closing script block', async () => {
 	assert.deepStrictEqual(
 		await requestCompletionListToTsServer(
