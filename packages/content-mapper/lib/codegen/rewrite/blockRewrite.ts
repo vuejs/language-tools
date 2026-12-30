@@ -45,7 +45,7 @@ export interface BlockRewrite extends BlockWriter {
 	 * The code of the text at `start`..`end`, with the edits in it, but for the text of the slices cut from it. `terminate`
 	 * adds the terminator of a truncated copy of the block (#3632). With `lineEnd`, the code that follows is generated: it
 	 * starts on a new line where the text ends its line of the block without a line break (#6346), and TypeScript can
-	 * write below the statements of the text (`addLineEnds`). A caller that ends the statement of the text itself passes
+	 * write below the statements of the text (`addEnds`). A caller that ends the statement of the text itself passes
 	 * `false`.
 	 */
 	render(start: number, end: number, terminate?: boolean, lineEnd?: boolean): TsCode[];
@@ -113,11 +113,11 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 				terminate,
 				sink => rewrite.render(start, end, sink, { data: { features: scriptBlockFeatures } }),
 			);
-			return lineEnd ? [...addLineEnds(block, codes), ...generateLineEnd(block, start, end)] : codes;
+			return lineEnd ? [...addEnds(block, codes, false), ...generateLineEnd(block, start, end)] : codes;
 		},
 		cutRange: (start, end, options) => rewrite.cut(start, end, options),
 		renderSlice: (slice, terminate = true) => [
-			...addLineEnds(block, collect(block, terminate, sink => slice.render(sink))),
+			...addEnds(block, collect(block, terminate, sink => slice.render(sink)), true),
 		],
 		unrendered: () => rewrite.unrendered(),
 	};
@@ -147,20 +147,27 @@ function collect(
 }
 
 const lineBreakRE = /[\r\n]/;
+const lineStartRE = /(?:^|[\r\n])[ \t]*$/;
 
 /**
- * `pieces`, with the end of each copy of `block` that ends with a line break and has generated code behind it as a place of
- * the block. TypeScript writes a statement, such as an import, at the start of the line below another one, and drops the
- * edit where that is no place of the block.
+ * `pieces`, with the end of each copy of `block` that has generated code behind it as a place of the block. Without it,
+ * TypeScript offers no auto import at the end of the copy, and drops an edit there, such as the import that it writes at the
+ * start of the line below another one.
+ *
+ * Without `isCut`, the block goes on behind the last piece, and may lack the separator there, which is reported at the end of
+ * that piece (#5071): it is a place only at the start of a line.
  */
-function* addLineEnds(block: ScriptBlock, pieces: readonly BlockPiece[]): Generator<BlockPiece> {
+function* addEnds(block: ScriptBlock, pieces: readonly BlockPiece[], isCut: boolean): Generator<BlockPiece> {
 	for (const [index, piece] of pieces.entries()) {
 		yield piece;
+		if (typeof piece === 'string' || piece.text !== undefined || piece.source !== block || piece.start === piece.end) {
+			continue;
+		}
 		const next = pieces[index + 1];
 		if (
-			(next === undefined || typeof next === 'string')
-			&& typeof piece !== 'string' && piece.text === undefined && piece.source === block && piece.start < piece.end
-			&& lineBreakRE.test(block.content[piece.end - 1]!)
+			next === undefined
+				? isCut || lineStartRE.test(block.content.slice(piece.start, piece.end))
+				: typeof next === 'string'
 		) {
 			yield createPlace(block, piece.end);
 		}

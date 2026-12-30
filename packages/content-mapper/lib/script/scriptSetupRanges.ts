@@ -62,6 +62,14 @@ export interface UseTemplateRef extends CallExpressionRange {
 	name?: string;
 }
 
+/** A range with one or more of the imports that stand after other code, and the blanks and comments around them. */
+export interface ImportsAfterSection {
+	start: number;
+	end: number;
+	/** The imports and comments in the range. A statement can start at each offset of the range that is not inside one. */
+	taken: { start: number; end: number }[];
+}
+
 export interface ScriptSetupRanges extends ReturnType<typeof parseScriptSetupRanges> {}
 
 export function parseScriptSetupRanges(
@@ -90,7 +98,7 @@ export function parseScriptSetupRanges(
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 	const jsDocImportOffsets: number[] = [];
-	const importsAfterSection: { start: number; end: number; places: number[] }[] = [];
+	const importsAfterSection: ImportsAfterSection[] = [];
 
 	sourceFile.forEachChild(node => {
 		if (foundNonImportExportNode) {
@@ -152,32 +160,32 @@ export function parseScriptSetupRanges(
 
 	/**
 	 * Adds the text of `node`, an import, to `importsAfterSection`: with the line breaks before and behind it, where it has
-	 * its lines for itself, and in one range with an import on the line before, which has the same line break. Its
-	 * `places` are those inside the range where a statement can start.
+	 * its lines for itself, and in one range with an import on the line before, which has the same line break.
 	 */
 	function addImportAfterSection(node: ts.Node) {
 		let { start, end } = getStartEnd(node, sourceFile);
 		const comments = ts.getTrailingCommentRanges(text, end) ?? [];
-		const lastComment = comments.at(-1);
-		const lineEnd = lastComment?.end ?? end;
+		const taken = [
+			// without its `;`, the import can go on at its end
+			{ start, end: text[end - 1] === ';' ? end : end + 1 },
+			...comments.map(({ pos, end, kind }) => ({
+				start: pos,
+				end: kind === ts.SyntaxKind.SingleLineCommentTrivia ? end + 1 : end,
+			})),
+		];
+		const lineEnd = comments.at(-1)?.end ?? end;
 		const lineBreak = /^[ \t]*(?:\r\n?|\n)/.exec(text.slice(lineEnd));
 		if (lineBreak) {
 			end = lineEnd + lineBreak[0].length;
 		}
-		const [before, indent] = /(?:(?:\r\n?|\n)([ \t]*))?$/.exec(text.slice(0, start))!;
-		const places = [
-			...indent ? [start - indent.length] : [],
-			...comments.slice(0, 1).map(comment => comment.pos),
-			...lastComment?.kind === ts.SyntaxKind.MultiLineCommentTrivia ? [lineEnd] : [],
-		];
-		start -= before.length;
+		start -= /(?:(?:\r\n?|\n)[ \t]*)?$/.exec(text.slice(0, start))![0].length;
 		const last = importsAfterSection.at(-1);
 		if (last && start < last.end) {
 			last.end = end;
-			last.places.push(...places);
+			last.taken.push(...taken);
 		}
 		else {
-			importsAfterSection.push({ start, end, places });
+			importsAfterSection.push({ start, end, taken });
 		}
 	}
 

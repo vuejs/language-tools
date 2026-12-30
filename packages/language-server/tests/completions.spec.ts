@@ -347,6 +347,21 @@ for (
 			`<script setup lang="ts">${computedImport}comput</script>`,
 		],
 		[
+			'a block whose macro has the name as its argument',
+			`<script setup lang="ts">\nimport { ref } from 'vue';\ndefineExpose(comput|);\n</script>`,
+			`<script setup lang="ts">\nimport { computed, ref } from 'vue';\ndefineExpose(comput);\n</script>`,
+		],
+		[
+			'a generic block, above an import after other code,',
+			`<script setup lang="ts" generic="T">\nconst a = 1;\ncomput|\nimport { ref } from 'vue';\n</script>`,
+			`<script setup lang="ts" generic="T">\nconst a = 1;\ncomput\nimport { computed, ref } from 'vue';\n</script>`,
+		],
+		[
+			'a block beside a <script>, above an import after other code,',
+			`<script lang="ts">\nexport {};\n</script>\n<script setup lang="ts">\nconst a = 1;\ncomput|\nimport { ref } from 'vue';\n</script>`,
+			`<script lang="ts">\nexport {};\n</script>\n<script setup lang="ts">\nconst a = 1;\ncomput\nimport { computed, ref } from 'vue';\n</script>`,
+		],
+		[
 			'a generic block that starts with code',
 			`<script setup lang="ts" generic="T">const a = 1;\ncomput|\n</script>`,
 			`<script setup lang="ts" generic="T">${computedImport}const a = 1;\ncomput\n</script>`,

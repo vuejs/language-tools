@@ -5,7 +5,13 @@ import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '.
 import { hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
 import type { VueCodegenPiece } from '../plugin.js';
-import { type BlockRewrite, type BlockWriter, createPlace, generateBlockAnchor } from '../rewrite/blockRewrite.js';
+import {
+	type BlockPiece,
+	type BlockRewrite,
+	type BlockWriter,
+	createPlace,
+	generateBlockAnchor,
+} from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import {
 	asType,
@@ -115,21 +121,25 @@ export function createScriptSetupCopies(
 	if (importSectionEnd < length) {
 		blockRewrite.replace(importSectionEnd, importSectionEnd, bodyIndent);
 	}
-	const importsAfterSection = scriptSetupRanges.importsAfterSection.map(
-		({ start, end, places }, index, { [index + 1]: next }) => {
-			if (end < (next?.start ?? length)) {
-				blockRewrite.replace(end, end, bodyIndent);
+	const importsAfterSection = scriptSetupRanges.importsAfterSection.map((range, index, ranges) => {
+		const { start, end, taken } = range;
+		const isTextBehind = end < (ranges[index + 1]?.start ?? length);
+		if (isTextBehind) {
+			blockRewrite.replace(end, end, bodyIndent);
+		}
+		// Each offset of the range where a statement can start has a place in the body, so that TypeScript finds the variables
+		// of the body from there, and can write from there. That of `start` is the end of the code before the range.
+		const places: BlockPiece[] = [];
+		for (let offset = start + 1; offset <= end - +isTextBehind; offset++) {
+			if (!taken.some(({ start, end }) => start < offset && offset < end)) {
+				places.push(newLine, bodyIndent, createPlace(scriptSetup, offset));
 			}
-			else {
-				// the body has no code of its own there
-				places = [...places, end];
-			}
-			return blockRewrite.cutRange(start, end, {
-				data: { features: scriptBlockFeatures },
-				placeholder: [...places.flatMap(place => [newLine, bodyIndent, createPlace(scriptSetup, place)]), newLine],
-			});
-		},
-	);
+		}
+		return blockRewrite.cutRange(start, end, {
+			data: { features: scriptBlockFeatures },
+			placeholder: [...places, newLine],
+		});
+	});
 	return {
 		*generateImports() {
 			if (!importSectionEnd) {
