@@ -199,7 +199,8 @@ declare global {
 		type __VLS_Constructable<T> = T extends new(...args: any) => any ? T : never;
 		type __VLS_SpreadMerge<A, B> = Omit<A, keyof B> & B;
 		// What a tag that is no binding of the file renders, as Vue's `resolveAsset` resolves it: a component registered
-		// in the file, one registered globally, and only then the component itself by the name of its file (`Self`).
+		// in the file, one registered globally, and only then the component itself by the name of its file (`Self`; `never`
+		// for a tag of another name).
 		type __VLS_WithComponent<
 			N0 extends string,
 			LocalComponents,
@@ -214,8 +215,8 @@ declare global {
 			: N1 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N1] }
 			: N2 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N2] }
 			: N3 extends keyof GlobalComponents ? { [K in N0]: GlobalComponents[N3] }
-			: Self extends object ? { [K in N0]: Self }
-			: {};
+			: [Self] extends [never] ? {}
+			: { [K in N0]: Self };
 		type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 			'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
 			T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any

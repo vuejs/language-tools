@@ -292,8 +292,8 @@ function* generateWorker(
 		? asType(getExportedType(parts.ref(`component`)!, parts.ref(`link`), parts.ref(`slots`)), scriptLang)
 		: `(${names.handle}.component)`;
 	let namedExportExpression = exportExpression;
-	function* generateScopeEnd(self: string): Generator<TsCode> {
-		yield* generateResult(options, self);
+	function* generateScopeEnd(): Generator<TsCode> {
+		yield* generateResult(options, `typeof ${names.export}`);
 		yield `})()${endOfLine}`;
 		yield* generateParts();
 	}
@@ -301,6 +301,15 @@ function* generateWorker(
 		if (viaParts) {
 			yield `const ${names.parts} = ${names.handle}.parts${endOfLine}`;
 		}
+	}
+	// The component of `<script setup>` that is not generic, after the template that its slots are of.
+	function* generateSetupComponent(selfType?: string): Generator<TsCode> {
+		yield* generateSetupDeclarations(
+			options,
+			scriptSetupRanges!,
+			generateTemplate(options, selfType),
+			generateComponentDeclareEqual(options.ir, scriptSetup!, names.export),
+		);
 	}
 	// The setup function of a component with `<script>` too: the code of the user is in it, and the scope of the
 	// generated code is the function that it returns, which takes the component of `<script>` as its parameters.
@@ -341,13 +350,8 @@ function* generateWorker(
 		if (parameters.length) {
 			yield `void [${parameters.join(`, `)}]${endOfLine}`;
 		}
-		yield* generateSetupDeclarations(
-			options,
-			scriptSetupRanges!,
-			generateTemplate(options, selfType),
-			generateComponentDeclareEqual(options.ir, scriptSetup!, names.base),
-		);
-		yield* generateResult(options, `typeof ${names.base}`);
+		yield* generateSetupComponent(selfType);
+		yield* generateResult(options, `typeof ${names.export}`);
 		yield `}${endOfLine}`;
 		yield `})${endOfLine}`;
 		yield* generateParts();
@@ -376,7 +380,7 @@ function* generateWorker(
 			script.src.offset + script.src.text.length,
 			{ features: 0 },
 		);
-		yield names.src;
+		yield names.export;
 		yield name.end();
 		yield ` from `;
 		const boundary = yield* Boundary.start(
@@ -389,8 +393,8 @@ function* generateWorker(
 		yield boundary.end();
 		yield endOfLine;
 		yield `const ${names.handle} = (() => {${newLine}`;
-		yield* generateTemplate(options, names.src);
-		yield* generateScopeEnd(`typeof ${names.src}`);
+		yield* generateTemplate(options, names.export);
+		yield* generateScopeEnd();
 		yield* generateSyntheticDefaultExport(options, exportExpression);
 	}
 	// <script> + <script setup>
@@ -444,13 +448,8 @@ function* generateWorker(
 		}
 		else {
 			yield `const ${names.handle} = (() => {${newLine}`;
-			yield* generateSetupDeclarations(
-				options,
-				scriptSetupRanges,
-				generateTemplate(options),
-				generateComponentDeclareEqual(options.ir, scriptSetup, names.export),
-			);
-			yield* generateScopeEnd(`typeof ${names.export}`);
+			yield* generateSetupComponent();
+			yield* generateScopeEnd();
 		}
 		yield* generateSyntheticDefaultExport(options, exportExpression);
 	}
@@ -465,8 +464,10 @@ function* generateWorker(
 			const imported = asType(getImportedMemberType(fileName, `default`), scriptLang);
 			namedExportExpression = viaParts ? exportExpression : imported;
 			// The component as the template reads it: the default export, or where that has other slots than the
-			// component, the component that it is made of.
-			const self = parts?.ref(`slots`) ? asType(parts.ref(`component`)!, scriptLang) : imported;
+			// component, the component that it is made of. With a type assertion, the default export has those of the type.
+			const self = parts?.ref(`slots`) && !exportDefault.options?.retyped
+				? asType(parts.ref(`component`)!, scriptLang)
+				: imported;
 			yield* generateScriptWithExport(
 				script,
 				rewrites.script!,
@@ -483,9 +484,8 @@ function* generateWorker(
 					// On a line of its own: the end of the code before it is a place of the user, which is not at a keyword then.
 					yield `${newLine}function ${names.handle}() {}${newLine}`;
 					yield `${handleScope} = ((${parameters.join(`, `)}) => {${newLine}`;
-					if (!internal) {
-						yield `const ${names.export} = ${self}${endOfLine}`;
-					}
+					yield `const ${names.export} = ${self}${endOfLine}`;
+					yield `void ${names.export}${endOfLine}`;
 					yield* generateTemplate(options, internal ? names.internal : names.export, assets, true);
 					yield* generateResult(options, undefined);
 					yield `})(`;
@@ -505,7 +505,7 @@ function* generateWorker(
 			yield* generateComponentDeclareEqual(options.ir, script, names.export);
 			yield `(${asType(`typeof import('${vueCompilerOptions.lib}')`, scriptLang)}).defineComponent({})${endOfLine}`;
 			yield* generateTemplate(options, names.export);
-			yield* generateScopeEnd(`typeof ${names.export}`);
+			yield* generateScopeEnd();
 			yield* generateSyntheticDefaultExport(options, exportExpression);
 		}
 	}

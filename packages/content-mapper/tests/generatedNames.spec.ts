@@ -56,7 +56,9 @@ test('no generated code names what is not declared, and no helper type has an er
 				// `./x.vue` of an import resolves to `x.vue.ts`
 				try {
 					const { lang, text } = generate(fileName, fs.readFileSync(fileName, 'utf8'), options);
-					fs.writeFileSync(`${target}.${lang}`, text);
+					// without the directives of the generated code (`@ts-ignore` over a copy) and of the fixture, which hide the
+					// error of a name too
+					fs.writeFileSync(`${target}.${lang}`, text.replace(/@ts-(?=expect-error|ignore|nocheck)/g, '@no-'));
 					components++;
 				}
 				catch (error) {

@@ -49,12 +49,19 @@ const selfRoots = [
 	'script-components-circular/generic.vue',
 	'script-components-circular/options.vue',
 ];
+/** Components whose export is `any`, or has the type that the user asserts: the link is written, and that type has none. */
+const typedByUser = [
+	'_failed_self_below_root/options-asserted.vue',
+	'self-any/asserted.vue',
+	'self-any/main.vue',
+	'slots-passed-to-self/options-asserted.vue',
+];
 
 let problems: Map<string, string[]> | undefined;
 
 test('the fallthrough link of every component', async () => {
 	problems = await collectProblems();
-	const listed = new Set<string>([...anyRoots, ...anyRootsBelow, ...selfRoots]);
+	const listed = new Set<string>([...anyRoots, ...anyRootsBelow, ...selfRoots, ...typedByUser]);
 	assert.deepStrictEqual(
 		Object.fromEntries([...problems].filter(([file, list]) => list.length && !listed.has(file))),
 		{},
@@ -65,7 +72,7 @@ test('the fallthrough link of every component', async () => {
 	for (const file of anyRootsBelow) {
 		assert.deepStrictEqual(problems.get(file), ['target 1 is any'], file);
 	}
-	for (const file of selfRoots) {
+	for (const file of [...selfRoots, ...typedByUser]) {
 		assert.deepStrictEqual(problems.get(file), ['the link is written and not found'], file);
 	}
 	// the components of the corpus, but for the few that are in no project

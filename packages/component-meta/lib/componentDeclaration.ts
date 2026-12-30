@@ -39,12 +39,12 @@ export async function resolveComponentDeclaration(
 
 /**
  * The expression that declares the component of the file that the `src` of the `<script>` of a Vue file names, where
- * `node` is the default export of such a file: the generated code imports its component as `__VLS_src`.
+ * `node` is the default export of such a file: the generated code imports its component as `__VLS_export`.
  */
 async function resolveSrcComponent(ts: TypeScript, checker: Checker, node: Node): Promise<Node | undefined> {
 	const name = node.getSourceFile().statements
 		.flatMap(statement => ts.isImportDeclaration(statement) ? [statement.importClause?.name] : [])
-		.find(name => name?.text === '__VLS_src');
+		.find(name => name?.text === '__VLS_export');
 	let symbol = name && await checker.getSymbolAtLocation(name);
 	if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
 		symbol = await checker.getAliasedSymbol(symbol);

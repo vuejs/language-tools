@@ -215,7 +215,7 @@ export function* generateComponent(
 			const isSelfName = originalNames.has(options.componentName);
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
 				const self = !isSelfName
-					? `void`
+					? `never`
 					: maybeSelf && options.importedSelfType || `typeof ${names.export}`;
 				yield `${names.WithComponent}<${
 					toStringLiteral(tag)

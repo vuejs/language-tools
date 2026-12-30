@@ -1,6 +1,5 @@
 const raw = {
 	export: '',
-	base: '',
 	components: '',
 	componentsOption: '',
 	ctx: '',
@@ -20,7 +19,6 @@ const raw = {
 	publicSlots: '',
 	scope: '',
 	self: '',
-	src: '',
 	template: '',
 	vForItem: '',
 

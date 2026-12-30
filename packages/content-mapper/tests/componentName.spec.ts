@@ -23,7 +23,7 @@ for (
 		assert.ok(
 			generated.includes(
 				`<'Page', typeof ${names.LocalComponents}, typeof ${names.GlobalComponents}, ${
-					isSelf ? 'typeof import("./page.md").default' : 'void'
+					isSelf ? 'typeof import("./page.md").default' : 'never'
 				}`,
 			),
 		);
