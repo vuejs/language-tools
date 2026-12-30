@@ -33,6 +33,11 @@ import { generatePropertyAccess } from './propertyAccess.js';
 import { generateTemplateChild } from './templateChild.js';
 import { generateVSlot } from './vSlot.js';
 
+// Vue 3.6 moved the `Namespaces` enum to `@vue/shared`, so `@vue/compiler-dom` no longer exports it.
+// Compare against the values that the parser writes to `ns`, which Vue 3.5 and 3.6 share.
+const SVG_NAMESPACE = 1;
+const MATH_ML_NAMESPACE = 2;
+
 /** The slots of the code of the elements of the template. */
 export interface ElementSlots {
 	/** Code after the props of a component or a native element, before its children. */
@@ -528,9 +533,9 @@ export function* generateElement(
 	yield `)${endOfLine}`;
 
 	if (domProps.length) {
-		const element = node.ns === CompilerDOM.Namespaces.SVG
+		const element = node.ns === SVG_NAMESPACE
 			? 'SVGElement'
-			: node.ns === CompilerDOM.Namespaces.MATH_ML
+			: node.ns === MATH_ML_NAMESPACE
 			? 'MathMLElement'
 			: 'HTMLElement';
 		const type = `${names.NativeElementProps}<'${node.tag}', ${element}TagNameMap, ${element}>`;
