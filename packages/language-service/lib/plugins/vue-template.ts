@@ -189,7 +189,7 @@ export function create(
 						// of a petite-vue page
 						voidElements.push('!doctype');
 					}
-					if (info?.root.ir.template?.startTagEnd === 0) {
+					if (info?.root.ir.template?.hasTags === false) {
 						options = { ...options, endWithNewline: options.endWithNewline ?? document.getText().endsWith('\n') };
 					}
 					return format(document, range, options, voidElements);

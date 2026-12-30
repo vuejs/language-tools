@@ -214,6 +214,8 @@ export interface IRBlock {
 	end: number;
 	startTagEnd: number;
 	endTagStart: number;
+	/** Not for the template of a page (VitePress, petite-vue), which is the page itself, with blanks for the other blocks. */
+	hasTags: boolean;
 	lang: string;
 	content: string;
 	attrs: Record<string, string | true>;

@@ -44,7 +44,7 @@ export function create(): LanguageServicePlugin {
 
 				// The markup of a petite-vue page has blanks for its scripts and styles: their tags would not move with it.
 				const { vueSfc, ir } = info.root;
-				if (isMarkup && ir.template?.startTagEnd === 0 && ir.template.content !== vueSfc?.descriptor.source) {
+				if (isMarkup && ir.template?.hasTags === false && ir.template.content !== vueSfc?.descriptor.source) {
 					return true;
 				}
 

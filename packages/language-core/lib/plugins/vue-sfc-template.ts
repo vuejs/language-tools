@@ -24,9 +24,8 @@ const plugin: VueLanguagePlugin = () => {
 					0,
 					codeFeatures.full,
 				]);
-				// The template of a page (VitePress, petite-vue) is the page itself, with blanks for the other blocks: their
-				// text is formatted in their own code.
-				if (ir.template.startTagEnd === 0) {
+				// the text of the other blocks of a page is formatted in their own code
+				if (!ir.template.hasTags) {
 					for (const block of [ir.script, ir.scriptSetup, ...ir.styles, ...ir.customBlocks]) {
 						if (block && block.startTagEnd < block.endTagStart) {
 							replaceSourceRange(

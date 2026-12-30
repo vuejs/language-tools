@@ -116,6 +116,7 @@ export function useIR(
 				end: 0,
 				startTagEnd: 0,
 				endTagStart: 0,
+				hasTags: false,
 				generic: undefined,
 				genericOffset: 0,
 				attrs: {},
@@ -262,6 +263,8 @@ export function useIR(
 		const getContent = computed(() => getBlock().content);
 		const getStartTagEnd = computed(() => getBlock().loc.start.offset);
 		const getEndTagStart = computed(() => getBlock().loc.end.offset);
+		// before the first character of the file is no place for one
+		const getHasTags = computed(() => getStartTagEnd() > 0);
 		// They read the text of the file, which can change while the block does not: `</style>` -> `</style >`
 		const getStart = computed(() => getFileContent().slice(0, getStartTagEnd()).lastIndexOf('<' + getBlock().type));
 		const getEnd = computed(() => getEndTagStart() + getFileContent().slice(getEndTagStart()).indexOf('>') + 1);
@@ -281,6 +284,9 @@ export function useIR(
 			},
 			get endTagStart() {
 				return getEndTagStart();
+			},
+			get hasTags() {
+				return getHasTags();
 			},
 			get start() {
 				return getStart();
