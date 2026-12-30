@@ -48,7 +48,7 @@ export function getComponentType(
 			}
 			if (componentType) {
 				return {
-					node: components.node,
+					node: componentSymbol && getComponentNode(ts, checker, componentSymbol) || components.node,
 					type: componentType,
 				};
 			}
@@ -64,6 +64,63 @@ export function getComponentType(
 	const selfName = getSelfComponentName(fileName);
 	if (testNames.has(selfName)) {
 		return getVariableType(ts, checker, sourceFile, names.export);
+	}
+}
+
+/**
+ * The node of the component that `symbol` names. A member of `__VLS_components` is a property of the `components`
+ * option or of an interface, which registers a component that is declared elsewhere.
+ */
+function getComponentNode(
+	ts: typeof import('typescript'),
+	checker: ts.TypeChecker,
+	symbol: ts.Symbol,
+): ts.Node | undefined {
+	if (symbol.flags & ts.SymbolFlags.Alias) {
+		symbol = checker.getAliasedSymbol(symbol);
+	}
+	const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
+	if (!declaration) {
+		return;
+	}
+	let registered: ts.Symbol | undefined;
+	if (ts.isShorthandPropertyAssignment(declaration)) {
+		registered = checker.getShorthandAssignmentValueSymbol(declaration);
+	}
+	else if (ts.isPropertyAssignment(declaration)) {
+		registered = checker.getSymbolAtLocation(declaration.initializer);
+	}
+	else if (ts.isPropertySignature(declaration) && declaration.type) {
+		registered = getSymbolOfTypeNode(ts, checker, declaration.type);
+	}
+	if (registered) {
+		return getComponentNode(ts, checker, registered);
+	}
+	if (ts.isExportAssignment(declaration)) {
+		return declaration.expression;
+	}
+	return (ts.isPropertyAssignment(declaration) || ts.isVariableDeclaration(declaration)) && declaration.initializer
+		|| declaration;
+}
+
+/** The symbol whose type is `typeof X`, `typeof import('./X.vue')['default']` or `typeof import('./X.vue').default`. */
+function getSymbolOfTypeNode(
+	ts: typeof import('typescript'),
+	checker: ts.TypeChecker,
+	node: ts.TypeNode,
+) {
+	if (ts.isTypeQueryNode(node)) {
+		return checker.getSymbolAtLocation(node.exprName);
+	}
+	if (ts.isImportTypeNode(node) && node.isTypeOf && node.qualifier) {
+		return checker.getSymbolAtLocation(node.qualifier);
+	}
+	if (
+		ts.isIndexedAccessTypeNode(node)
+		&& ts.isLiteralTypeNode(node.indexType)
+		&& ts.isStringLiteral(node.indexType.literal)
+	) {
+		return checker.getTypeFromTypeNode(node.objectType).getProperty(node.indexType.literal.text);
 	}
 }
 

@@ -108,12 +108,14 @@ export function getComponentMeta(
 			})
 			.filter((prop): prop is PropertyMeta => !!prop && !eventProps.has(prop.name));
 
-		const defaults = getDefaultsFromScriptSetup(
-			ts,
-			printer,
-			getSourceScript(componentFile.fileName),
-			new Set(result.filter(prop => isFunctionProp(ts, prop.getTypeObject())).map(prop => prop.name)),
-		);
+		const defaults = isVueFileComponent()
+			? getDefaultsFromScriptSetup(
+				ts,
+				printer,
+				getSourceScript(componentFile.fileName),
+				new Set(result.filter(prop => isFunctionProp(ts, prop.getTypeObject())).map(prop => prop.name)),
+			)
+			: undefined;
 
 		for (const prop of result) {
 			if (vnodeEventRE.test(prop.name)) {

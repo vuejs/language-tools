@@ -2202,7 +2202,7 @@ defineProps<{
 	});
 });
 
-describe('defaults of function props', () => {
+describe('defaults of props', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 	const checker = createCheckerByJson(
 		rootDir,
@@ -2214,9 +2214,9 @@ describe('defaults of function props', () => {
 	);
 	const componentPath = path.join(rootDir, 'empty-component/function-defaults.vue');
 
-	function getDefaults(source: string) {
+	function getDefaults(source: string, exportName?: string) {
 		checker.updateFile(componentPath, source);
-		const props = checker.getComponentMeta(componentPath).props.filter(prop => !prop.global);
+		const props = checker.getComponentMeta(componentPath, exportName).props.filter(prop => !prop.global);
 		return Object.fromEntries(props.map(prop => [prop.name, prop.default]));
 	}
 
@@ -2257,6 +2257,18 @@ defineModel<() => number>({ default: () => 1 });
 defineModel<string[]>('list', { default: () => [] });
 </script>`);
 		assert.deepStrictEqual({ modelValue, list }, { modelValue: '() => 1', list: '[]' });
+	});
+
+	test('another component of the file', () => {
+		const source = `<script lang="ts">
+import { defineComponent } from 'vue';
+export const Other = defineComponent({ props: { size: String } });
+</script>
+<script setup lang="ts">
+withDefaults(defineProps<{ size?: string }>(), { size: 'large' });
+</script>`;
+		assert.deepStrictEqual(getDefaults(source), { size: '"large"' });
+		assert.deepStrictEqual(getDefaults(source, 'Other'), { size: undefined });
 	});
 });
 

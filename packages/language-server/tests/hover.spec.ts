@@ -187,3 +187,121 @@ defineEmits<{
 		[{ name: 'save', description: 'Saves the item' }],
 	);
 });
+
+for (
+	const [title, script] of [
+		['a default import', `import Registered from './registered-child.vue';`],
+		['a named import', `import { Child as Registered } from './registered-child';`],
+		[
+			'a variable',
+			`import { Child } from './registered-child';
+const Registered = Child;`,
+		],
+		[
+			'the `components` option',
+			`import { Child } from './registered-child';
+export default { components: { Registered: Child } };`,
+		],
+		[
+			'a global component by an indexed access',
+			`declare module 'vue' {
+	interface GlobalComponents { Registered: typeof import('./registered-child.vue')['default'] }
+}
+export {};`,
+		],
+		[
+			'a global component by a qualified name',
+			`declare module 'vue' {
+	interface GlobalComponents { Registered: typeof import('./registered-child.vue').default }
+}
+export {};`,
+		],
+		[
+			'a global component by `typeof`',
+			`import { Child } from './registered-child';
+declare module 'vue' {
+	interface GlobalComponents { Registered: typeof Child }
+}`,
+		],
+		[
+			'a component of the same file',
+			`import { defineComponent } from 'vue';
+export default {
+	components: {
+		/** A child */
+		Registered: defineComponent({
+			name: 'RegisteredChild',
+			props: { size: String, color: { type: String, default: "red" } },
+			emits: {
+				/** Saves the item */
+				save: (_id: number) => true,
+			},
+		}),
+	},
+};`,
+		],
+	] as const
+) {
+	test(`component meta of ${title}`, async () => {
+		const server = await getLanguageServer();
+		const open = (name: string, languageId: string, content: string) =>
+			server.open(URI.file(`${testWorkspacePath}/tsconfigProject/${name}`).toString(), languageId, content);
+		const documents = [
+			await open(
+				'registered-child.vue',
+				'vue',
+				`<script lang="ts">
+/** A child */
+export default { name: 'RegisteredChild' };
+</script>
+<script setup lang="ts">
+withDefaults(defineProps<{ size?: string; color?: string }>(), { color: "red" });
+defineEmits<{
+	/** Saves the item */
+	save: [id: number];
+}>();
+</script>`,
+			),
+			await open('registered-child.ts', 'typescript', `export { default as Child } from './registered-child.vue';`),
+			// the child has no default for the prop that the parent has one for
+			await open(
+				'fixture.vue',
+				'vue',
+				`<script lang="ts">
+${script}
+</script>
+<script setup lang="ts">
+withDefaults(defineProps<{ size?: string }>(), { size: "of the parent" });
+</script>
+<template><Registered /></template>`,
+			),
+		];
+
+		const { body } = await server.tsserver.message({
+			seq: server.nextSeq(),
+			command: '_vue:getComponentMeta',
+			arguments: [URI.parse(documents.at(-1)!.uri).fsPath.replace(/\\/g, '/'), 'Registered'],
+		});
+
+		for (const { uri } of documents) {
+			await server.close(uri);
+		}
+
+		assert.deepStrictEqual(
+			{
+				name: body?.name,
+				description: body?.description,
+				defaults: Object.fromEntries(
+					body?.props.filter((prop: any) => !prop.global).map((prop: any) => [prop.name, prop.default]),
+				),
+				events: body?.events.map((event: any) => [event.name, event.description]),
+			},
+			{
+				name: 'RegisteredChild',
+				description: 'A child',
+				defaults: { size: undefined, color: '"red"' },
+				events: [['save', 'Saves the item']],
+			},
+		);
+	});
+}
