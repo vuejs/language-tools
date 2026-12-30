@@ -8,6 +8,7 @@ import type {
 	TextDocument,
 	TextEdit,
 } from '@volar/language-service';
+import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 /** The `js/ts.format.*` settings of TypeScript, and the indent of the whole text in columns. */
 export interface ScriptFormatSettings {
@@ -55,7 +56,10 @@ export function create(formatter: ScriptFormatter): LanguageServicePlugin {
 			return {
 				async provideDocumentFormattingEdits(document, range, options, codeOptions) {
 					const settings = await getSettings(context, document, options, codeOptions);
-					return settings && formatter.formatRange(document, range, options, settings);
+					const edits = settings && await formatter.formatRange(document, range, options, settings);
+					return resolveEmbeddedCode(context, document)?.root.vueCompilerOptions.format === 'petite-vue'
+						? edits?.filter(edit => !isBesideTag(document, edit))
+						: edits;
 				},
 				async provideOnTypeFormattingEdits(document, position, key, options, codeOptions) {
 					const settings = await getSettings(context, document, options, codeOptions);
@@ -64,6 +68,16 @@ export function create(formatter: ScriptFormatter): LanguageServicePlugin {
 			};
 		},
 	};
+}
+
+/**
+ * Whether an edit is on the line of a tag of the script, in front of the code or behind it. TypeScript indents a first line as the
+ * others, and leaves nothing of a blank last one, but in an HTML page that is the indentation of the closing tag.
+ */
+function isBesideTag(document: TextDocument, { range }: TextEdit) {
+	const text = document.getText();
+	return /^[ \t]*$/.test(text.slice(0, document.offsetAt(range.end)))
+		|| /^[ \t]*$/.test(text.slice(document.offsetAt(range.start)));
 }
 
 /** Undefined for a document that is not a script, or whose formatting the user turned off. */

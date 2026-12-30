@@ -72,13 +72,14 @@ export function create(): LanguageServicePlugin {
 
 				async resolveEmbeddedCodeFormattingOptions(sourceScript, virtualCode, options) {
 					if (sourceScript.generated?.root instanceof VueVirtualCode) {
+						const isPage = sourceScript.generated.root.vueCompilerOptions.format === 'petite-vue';
 						if (virtualCode.id === embeddedCodeIds.scriptRaw || virtualCode.id === embeddedCodeIds.scriptSetupRaw) {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.script.initialIndent') ?? false) {
+							if (isPage || await context.env.getConfiguration<boolean>?.('vue.format.script.initialIndent')) {
 								options.initialIndentLevel++;
 							}
 						}
 						else if (virtualCode.id.startsWith(embeddedCodeIds.stylePrefix)) {
-							if (await context.env.getConfiguration<boolean>?.('vue.format.style.initialIndent') ?? false) {
+							if (isPage || await context.env.getConfiguration<boolean>?.('vue.format.style.initialIndent')) {
 								options.initialIndentLevel++;
 							}
 						}
@@ -87,7 +88,7 @@ export function create(): LanguageServicePlugin {
 							options.level = 0;
 						}
 						else if (virtualCode.id === embeddedCodeIds.template) {
-							if (!sourceScript.generated.root.ir.template?.element) {
+							if (isPage) {
 								// the template of an HTML page is the page itself, not the content of a block
 								options.level = options.initialIndentLevel = 0;
 							}

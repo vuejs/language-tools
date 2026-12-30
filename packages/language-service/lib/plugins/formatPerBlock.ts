@@ -43,6 +43,11 @@ export function create(): LanguageServicePlugin {
 					return true;
 				}
 
+				// An HTML page is laid out by the formatter of its template, not as the blocks of a component.
+				if (embeddedCodeId === embeddedCodeIds.rootTags && info.root.vueCompilerOptions.format === 'petite-vue') {
+					return true;
+				}
+
 				if (embeddedCodeId === embeddedCodeIds.scriptRaw || embeddedCodeId === embeddedCodeIds.scriptSetupRaw) {
 					return await context.env.getConfiguration<boolean>?.('vue.format.script.enabled') === false;
 				}
