@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import { camelize, isBooleanAttr, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import type { Code, VueCodeInformation, VueCompilerOptions } from '../../types';
 import { hyphenateAttr, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
@@ -233,6 +233,10 @@ export function* generateElementProps(
 			}
 			else if (prop.value) {
 				yield* generateAttrValue(prop.value, codeFeatures.withoutNavigation);
+			}
+			else if (attrsType && node.tagType === CompilerDOM.ElementTypes.ELEMENT && !isBooleanAttr(prop.name)) {
+				// Vue sets an attribute without a value to `''`, as `alt` or `crossorigin`
+				yield asType(`${names.ValuelessAttribute}<${attrsType}, '${prop.name}'>`, options.scriptLang);
 			}
 			else {
 				yield `true`;

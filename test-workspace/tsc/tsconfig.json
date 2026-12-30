@@ -896,6 +896,9 @@
 			"path": "./vModelPropNameWithLegacy/tsconfig.json"
 		},
 		{
+			"path": "./valuelessAttribute/tsconfig.json"
+		},
+		{
 			"path": "./withDefaults/tsconfig.json"
 		},
 		{
