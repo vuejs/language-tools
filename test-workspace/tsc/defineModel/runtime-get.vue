@@ -11,6 +11,7 @@ exactType({} as InstanceType<typeof Child>['length'], {} as string);
 exactType({} as InstanceType<typeof Child>['item'], {} as { id: number });
 exactType({} as InstanceType<typeof Child>['size'], {} as string | undefined);
 exactType({} as InstanceType<typeof Child>['label'], {} as string | undefined);
+exactType({} as InstanceType<typeof Child>['day'], {} as Date | undefined);
 </script>
 
 <template>
