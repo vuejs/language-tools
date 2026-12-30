@@ -74,6 +74,7 @@ const raw = {
 	ModelWriteBack: '',
 	NativeElementProps: '',
 	NormalizeEmits: '',
+	OptionAssets: '',
 	OverloadUnion: '',
 	OverloadUnionInner: '',
 	PickNotAny: '',

@@ -223,6 +223,28 @@ export default {
 	assert.deepStrictEqual(await positions(content.replace('v-focus', '|v-focus')), ['4:23']);
 });
 
+test('Component of a components option that is not an object literal', async () => {
+	const positions = async (options: string) =>
+		(await requestDefinition(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script lang="ts">
+import { defineComponent } from 'vue';
+const components = { LocalChild: defineComponent({}) };
+const options = { components };
+export default defineComponent(${options});
+</script>
+
+<template>
+	<|LocalChild />
+</template>
+`,
+		)).map(({ start }: any) => `${start.line}:${start.offset}`);
+	assert.deepStrictEqual(await positions('{ components }'), ['3:22']);
+	assert.deepStrictEqual(await positions('{ ...options }'), ['3:22']);
+	assert.deepStrictEqual(await positions('options'), ['3:22']);
+});
+
 test('Directive of a setup binding', async () => {
 	const content = `<script setup lang="ts">
 const vMyDir = { mounted() {} };

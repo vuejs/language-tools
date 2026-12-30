@@ -18,11 +18,12 @@ export function parseScriptRanges(
 				isObjectLiteral: boolean;
 				expression: TextRange;
 				args: TextRange<ts.ObjectLiteralExpression>;
-				components: TextRange<ts.ObjectLiteralExpression> | undefined;
+				components: TextRange<ts.Expression> | undefined;
 				directives: TextRange | undefined;
 				name: TextRange<ts.StringLiteral> | undefined;
 				inheritAttrs: string | undefined;
 				expose: TextRange | undefined;
+				hasSpread: boolean;
 			};
 		}
 		| undefined;
@@ -69,7 +70,7 @@ export function parseOptionsFromExtression(
 	}
 
 	if (obj) {
-		let componentsOptionNode: ts.ObjectLiteralExpression | undefined;
+		let componentsOptionNode: ts.Expression | undefined;
 		let directivesOptionNode: ts.Expression | undefined;
 		let nameOptionNode: ts.StringLiteral | undefined;
 		let inheritAttrsOption: string | undefined;
@@ -77,7 +78,7 @@ export function parseOptionsFromExtression(
 		ts.forEachChild(obj, node => {
 			if (ts.isPropertyAssignment(node)) {
 				const name = getPropertyName(ts, node.name);
-				if (name === 'components' && ts.isObjectLiteralExpression(node.initializer)) {
+				if (name === 'components') {
 					componentsOptionNode = node.initializer;
 				}
 				else if (name === 'directives') {
@@ -93,8 +94,14 @@ export function parseOptionsFromExtression(
 					exposeOptionNode = node.initializer;
 				}
 			}
-			else if (ts.isShorthandPropertyAssignment(node) && ts.idText(node.name) === 'directives') {
-				directivesOptionNode = node.name;
+			else if (ts.isShorthandPropertyAssignment(node)) {
+				const name = ts.idText(node.name);
+				if (name === 'components') {
+					componentsOptionNode = node.name;
+				}
+				else if (name === 'directives') {
+					directivesOptionNode = node.name;
+				}
 			}
 		});
 		return {
@@ -109,6 +116,8 @@ export function parseOptionsFromExtression(
 			nameNode: nameOptionNode,
 			inheritAttrs: inheritAttrsOption,
 			expose: exposeOptionNode ? _getStartEnd(exposeOptionNode) : undefined,
+			// a spread may register components and directives that the syntax does not show
+			hasSpread: obj.properties.some(ts.isSpreadAssignment),
 		};
 	}
 

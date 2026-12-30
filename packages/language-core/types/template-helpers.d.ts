@@ -152,6 +152,12 @@ declare global {
 	};
 	type __VLS_FirstKey<T, Keys> = Keys extends [infer K, ...infer Rest] ? K extends keyof T ? K : __VLS_FirstKey<T, Rest>
 		: never;
+	// The entries that the `K` option of the component `T` registers by name, without the index signature by which Vue's
+	// option types allow any name.
+	type __VLS_OptionAssets<T, K extends string> = T extends { [P in K]?: infer A } ? {
+			[N in keyof NonNullable<A> as {} extends Record<N, unknown> ? never : N]: NonNullable<A>[N];
+		}
+		: {};
 	type __VLS_PrettifyGlobal<T> = (T extends any ? { [K in keyof T]: T[K] } : { [K in keyof T as K]: T[K] }) & {};
 
 	// hooks are called with their own arity; those taking fewer than (el, binding) are padded so the binding can be passed

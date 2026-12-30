@@ -1652,6 +1652,42 @@ function toRanges(locations: ts.server.protocol.SpanGroup[]) {
 
 const openedDocuments: TextDocument[] = [];
 
+test('Variable of a components or directives option in shorthand', async () => {
+	const server = await getLanguageServer();
+	const configure = (providePrefixAndSuffixTextForRename: true | null) =>
+		server.tsserver.message({
+			seq: server.nextSeq(),
+			command: 'configure',
+			arguments: { preferences: { providePrefixAndSuffixTextForRename } },
+		});
+	// as VS Code does
+	await configure(true);
+	try {
+		for (const name of ['components', 'directives']) {
+			const result = await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<script lang="ts">
+const |${name} = { foo: {} };
+export default { ${name} };
+</script>
+
+<template><foo v-foo /></template>
+`,
+			);
+			// the key stays: `{ components: renamed }`
+			assert.deepStrictEqual(
+				result.locs.flatMap(({ locs }: any) => locs).map(({ start, prefixText }: any) => [start.line, prefixText]),
+				[[2, undefined], [3, `${name}: `]],
+			);
+		}
+	}
+	finally {
+		// the other tests have no preference
+		await configure(null);
+	}
+});
+
 test('Setup binding access positions', async () => {
 	// interpolation read
 	assert.deepStrictEqual(

@@ -878,6 +878,9 @@
 			"path": "./unknownTag/tsconfig.json"
 		},
 		{
+			"path": "./unlistedOptions/tsconfig.json"
+		},
+		{
 			"path": "./unwrapBindingAccess/tsconfig.json"
 		},
 		{
