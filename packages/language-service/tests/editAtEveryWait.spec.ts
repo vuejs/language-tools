@@ -16,6 +16,7 @@ import { createVueLanguageServicePlugins } from '../index.js';
 
 // A feature that waits, for tsserver or for a setting, answers for the text that it was asked about, or for that of an edit that
 // came meanwhile, or refuses to answer. An answer that is made of both texts puts something at a place where it does not belong.
+// Of the hints, it can leave out those from the edit on: an editor would remove all of them if it refused.
 
 const uri = URI.file('/a.vue');
 const languagePlugin = createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions());
@@ -109,13 +110,12 @@ const features: Record<string, (service: LanguageService, text: string) => unkno
 
 const questions = new Set<string>();
 const answers = createTsserver(text);
-const late = new Set(['inlay hints of the script', 'inlay hints of the template', 'semantic tokens', 'highlights']);
 
 for (const feature in features) {
 	describe(`${feature}, with an edit at every wait`, () => {
 		const featureEdits = feature.includes('completi') ? typing : edits;
 		for (const edit in featureEdits) {
-			it(`an edit ${edit}`, { todo: late.has(feature) }, async () => {
+			it(`an edit ${edit}`, async () => {
 				const edited = featureEdits[edit]!(text);
 				const [before, waits] = await run(feature, text);
 				const [after] = await run(feature, edited);
@@ -127,7 +127,7 @@ for (const feature in features) {
 						if (result === undefined) {
 							assert.notStrictEqual(featureEdits, typing, `refused: ${when}`);
 						}
-						else if (result !== before) {
+						else if (result !== before && !(feature.startsWith('inlay hints') && startsWith(before, result))) {
 							assert.strictEqual(result, after, when);
 						}
 					}
@@ -140,6 +140,10 @@ for (const feature in features) {
 after(() => {
 	assert.deepStrictEqual([...questions].sort(), Object.keys(answers).sort());
 });
+
+function startsWith(hints: string, first: string) {
+	return hints.startsWith(first.slice(0, -']'.length));
+}
 
 interface Edit {
 	edited: string;

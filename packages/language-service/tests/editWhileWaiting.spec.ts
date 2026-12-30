@@ -1,5 +1,11 @@
 import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
-import { createLanguageService, createSourceScript, type SourceScript, TextDocument } from '@volar/language-service';
+import {
+	createLanguageService,
+	createSourceScript,
+	isContentModified,
+	type SourceScript,
+	TextDocument,
+} from '@volar/language-service';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import type { Requests } from '@vue/typescript-plugin/lib/requests/index.js';
 import assert from 'node:assert/strict';
@@ -7,6 +13,7 @@ import { test } from 'node:test';
 import * as ts from 'typescript';
 import { URI } from 'vscode-uri';
 import { create as createExtractFilePlugin } from '../lib/plugins/vue-extract-file.js';
+import { create as createMissingPropsHintsPlugin } from '../lib/plugins/vue-missing-props-hints.js';
 import { create as createTemplatePlugin } from '../lib/plugins/vue-template.js';
 
 // The answers of tsserver take time, and the user goes on typing.
@@ -27,8 +34,12 @@ function open(text: string, client: Partial<Requests>) {
 	const document = TextDocument.create(uri.toString(), 'vue', 0, text);
 	const service = createLanguageService(
 		() => script,
-		[createTemplatePlugin(ts, 'html', client as Requests), createExtractFilePlugin(ts, client as Requests)],
-		createServiceEnvironment(() => ({})),
+		[
+			createTemplatePlugin(ts, 'html', client as Requests),
+			createExtractFilePlugin(ts, client as Requests),
+			createMissingPropsHintsPlugin(client as Requests),
+		],
+		createServiceEnvironment(() => ({ 'vue.inlayHints.missingProps': true })),
 		{},
 	);
 	return { service, edit, document };
@@ -111,8 +122,39 @@ test('a part of a template is not extracted after an edit', async () => {
 			{ start: document.positionAt(start), end: document.positionAt(start + '<p>b</p>'.length) },
 			{ diagnostics: [], only: ['refactor'] },
 		) ?? [];
-		const { edit: result } = await service.resolveCodeAction(action!);
-		assert.strictEqual(!!result, after === text);
+		if (after === text) {
+			assert.ok((await service.resolveCodeAction(action!)).edit);
+		}
+		else {
+			await assert.rejects(service.resolveCodeAction(action!), isContentModified);
+		}
+	}
+});
+
+test('an edit that comes while hints are collected removes only those after it', async () => {
+	const text =
+		'<script setup lang="ts">\nconst a = 1;\n</script>\n<template>\n\t<A />\n\t<p>a</p>\n\t<B />\n\t<C />\n</template>\n';
+	for (
+		const [after, hints, questions] of [
+			[text.replace('const a', 'const other = 2, a'), 3, 3],
+			[text.replace('<C />', '<C />\n\t<p>b</p>'), 3, 3],
+			[text.replace('<p>a', '<p>a a'), 1, 2],
+		] as const
+	) {
+		let count = 0;
+		const { service, edit, document } = open(text, {
+			getComponentProps() {
+				if (!count++) {
+					edit(after);
+				}
+				return [{ name: 'foo' }];
+			},
+		});
+		const result = await service.getInlayHints(uri, {
+			start: document.positionAt(0),
+			end: document.positionAt(text.length),
+		});
+		assert.deepStrictEqual([result?.length, count], [hints, questions], after);
 	}
 });
 

@@ -3,7 +3,7 @@ import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
 import { type IR, type IRTemplate, tsCodegen } from '@vue/language-core';
 import type * as ts from 'typescript';
 import { URI } from 'vscode-uri';
-import { resolveEmbeddedCode } from '../utils';
+import { askTsserver, resolveEmbeddedCode } from '../utils';
 
 interface ActionData {
 	uri: string;
@@ -87,17 +87,12 @@ export function create(
 						return codeAction;
 					}
 
-					const toExtract = await collectExtractProps(info.root.fileName, templateCodeRange) ?? [];
-
 					const templateInitialIndent =
 						await context.env.getConfiguration!<boolean>('vue.format.template.initialIndent') ?? true;
 					const scriptInitialIndent = await context.env.getConfiguration!<boolean>('vue.format.script.initialIndent')
 						?? false;
-
-					// after an edit that came meanwhile, `range` is another part of the template
-					if (resolveEmbeddedCode(context, URI.parse(uri))?.root !== info.root) {
-						return codeAction;
-					}
+					const toExtract = await askTsserver(context, info, collectExtractProps(info.root.fileName, templateCodeRange))
+						?? [];
 
 					const { document, source: sfcDocument } = info;
 					const newUri = sfcDocument.uri.slice(0, sfcDocument.uri.lastIndexOf('/') + 1) + `${newName}.vue`;

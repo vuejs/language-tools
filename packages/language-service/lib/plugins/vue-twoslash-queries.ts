@@ -1,5 +1,5 @@
 import type { InlayHint, LanguageServicePlugin, Position } from '@volar/language-service';
-import { resolveEmbeddedCode } from '../utils';
+import { isEditedBefore, resolveEmbeddedCode } from '../utils';
 
 const twoslashTemplateRE = /<!--\s*\^\?\s*-->/g;
 const twoslashScriptRE = /(?<=^|\n)\s*\/\/\s*\^\?/g;
@@ -42,6 +42,11 @@ export function create(
 								info.root.fileName,
 								info.source.positionAt(sourceOffset),
 							);
+							// those that follow are at other places too
+							const lineEnd = info.root.text.indexOf('\n', sourceOffset);
+							if (isEditedBefore(context, info, lineEnd, root => root.text)) {
+								return inlayHints;
+							}
 							if (quickInfo) {
 								inlayHints.push({
 									position: { line: pointerPosition.line, character: pointerPosition.character + 2 },

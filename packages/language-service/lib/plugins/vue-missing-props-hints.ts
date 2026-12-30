@@ -2,7 +2,7 @@ import type { InlayHint, InlayHintKind, LanguageServicePlugin } from '@volar/lan
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, getElementTagOffsets, hyphenateAttr } from '@vue/language-core';
 import { AttrNameCasing, getAttrNameCasing } from '../nameCasing';
-import { resolveEmbeddedCode } from '../utils';
+import { isEditedBefore, resolveEmbeddedCode } from '../utils';
 
 export function create(
 	{ getComponentProps }: import('@vue/typescript-plugin/lib/requests').Requests,
@@ -64,6 +64,10 @@ export function create(
 						}
 
 						const props = await getComponentProps(info.root.fileName, node.loc.start.offset) ?? [];
+						// up to what ends the name of the tag; those that follow are at other places too
+						if (isEditedBefore(context, info, sourceOffset + 1, root => root.ir.template?.content)) {
+							break;
+						}
 						const missingProps = new Map(
 							props.filter(prop => !prop.optional).map(prop => [hyphenateAttr(prop.name), prop.name]),
 						);

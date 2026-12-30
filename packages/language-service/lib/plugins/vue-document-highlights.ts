@@ -1,6 +1,6 @@
 import type { DocumentHighlightKind, LanguageServicePlugin } from '@volar/language-service';
 import { forEachElementNode, getElementTagOffsets, isInTemplate } from '@vue/language-core';
-import { resolveEmbeddedCode } from '../utils';
+import { askTsserver, resolveEmbeddedCode } from '../utils';
 
 export function create(
 	{ getDocumentHighlights }: import('@vue/typescript-plugin/lib/requests').Requests,
@@ -35,7 +35,7 @@ export function create(
 						}
 					}
 
-					const result = await getDocumentHighlights(info.root.fileName, offset);
+					const result = await askTsserver(context, info, getDocumentHighlights(info.root.fileName, offset));
 
 					return result
 						?.filter(({ fileName }) => fileName === info.root.fileName)
