@@ -2947,6 +2947,22 @@ afterEach(async () => {
 	openedDocuments.length = 0;
 });
 
+test('the first completion in a file is that of the text it was asked for, when an edit comes behind it', async () => {
+	const text = '<template>\n\t<div v-sh></div>\n</template>\n';
+	const { uri } = await prepareDocument('fixture.vue', 'vue', text);
+	const { editDuring, vueserver } = await getLanguageServer();
+	const completions = await editDuring(
+		uri,
+		`<script setup lang="ts"></script>\n${text}`,
+		() => vueserver.sendCompletionRequest(uri, { line: 1, character: 10 }),
+	);
+	const item = completions?.items.find(({ label }) => label === 'v-show');
+	assert.deepStrictEqual(item?.textEdit && 'range' in item.textEdit && item.textEdit.range, {
+		start: { line: 1, character: 6 },
+		end: { line: 1, character: 10 },
+	});
+});
+
 async function requestCompletionItemToVueServer(
 	fileName: string,
 	languageId: string,
