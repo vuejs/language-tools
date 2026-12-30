@@ -66,6 +66,8 @@ function* generateWorker(
 		options.scriptLang,
 	);
 
+	// The start of this code is what the path of an import of the file leads to.
+	yield [``, 'main', 0, codeFeatures.navigationTarget];
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
 	// <script src="">
@@ -94,7 +96,7 @@ function* generateWorker(
 		]);
 		yield boundary.end();
 		yield endOfLine;
-		yield `export default ${names.src}${endOfLine}`;
+		yield* generateDefaultExport(names.src);
 
 		yield* generateTemplate(options, names.src);
 	}
@@ -119,7 +121,7 @@ function* generateWorker(
 		}
 		else {
 			yield* generateSfcBlockSectionEnd(script, 0, script.content.length, codeFeatures.all);
-			yield `export default ${exportExpression}${endOfLine}`;
+			yield* generateDefaultExport(exportExpression);
 		}
 
 		// <script setup>
@@ -189,7 +191,7 @@ function* generateWorker(
 				generateExportDeclareEqual(scriptSetup, names.export),
 			);
 		}
-		yield `export default ${exportExpression}${endOfLine}`;
+		yield* generateDefaultExport(exportExpression);
 	}
 	// only <script>
 	else if (script && scriptRanges) {
@@ -211,7 +213,7 @@ function* generateWorker(
 			yield* generateExportDeclareEqual(script, names.export);
 			yield `(await import('${vueCompilerOptions.lib}')).defineComponent({})${endOfLine}`;
 			yield* generateTemplate(options, names.export);
-			yield `export default ${exportExpression}${endOfLine}`;
+			yield* generateDefaultExport(exportExpression);
 		}
 	}
 
@@ -273,13 +275,14 @@ function* generateScriptWithExportDefault(
 		if (!componentOptions.isAsserted) {
 			start = exportDefault.expression.start;
 			yield* generateSfcBlockSection(script, 0, start, codeFeatures.all);
-			yield `${exportExpression}${endOfLine}`;
+			yield exportExpression;
+			yield* generateDefaultExportEnd(script, exportDefault);
 		}
 	}
 	yield* generateSfcBlockSection(script, start, expression.start, codeFeatures.all);
 	yield exported;
 	yield* generateSfcBlockSection(script, expression.end, exportDefault.end, codeFeatures.all);
-	yield endOfLine;
+	yield* generateDefaultExportEnd(script, exportDefault);
 	if (templateGenerator) {
 		yield* templateGenerator;
 	}
@@ -313,6 +316,27 @@ function* generateScriptWithExportDefault(
 		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
 	}
 	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
+}
+
+/** The default export of a component that writes none: an import of the component leads to the start of the file. */
+function* generateDefaultExport(expression: string): Generator<Code> {
+	const boundary = yield* Boundary.start('main', 0, 0, codeFeatures.navigationTarget);
+	yield `export default ${expression};`;
+	yield boundary.end();
+	yield newLine;
+}
+
+/**
+ * The end of the statement that is generated for the default export of the user. An import of the component leads to the
+ * statement, whose end with this `;` is the end of that of the user, who may write none.
+ */
+function* generateDefaultExportEnd(
+	script: IRScript,
+	{ end }: NonNullable<ScriptRanges['exportDefault']>,
+): Generator<Code> {
+	yield `;`;
+	yield [``, script.name, end, codeFeatures.navigationTarget];
+	yield newLine;
 }
 
 function* generateGlobalTypesReference(
