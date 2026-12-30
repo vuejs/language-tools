@@ -75,6 +75,7 @@ const helperTypes = {
 	RuntimeEmits: '',
 	ShortEmits: '',
 	SpreadMerge: '',
+	ValuelessAttribute: '',
 	WithComponent: '',
 	// #endregion
 };
@@ -104,9 +105,9 @@ const helpers = {
 	vFor: '',
 	vSlot: '',
 	withAttrs: '',
-	withTypeArguments: '',
 	withDataAttributes: '',
 	withDotValue: '',
+	withTypeArguments: '',
 	// #endregion
 };
 

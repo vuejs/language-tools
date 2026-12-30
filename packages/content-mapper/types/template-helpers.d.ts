@@ -281,6 +281,8 @@ declare global {
 		type __VLS_EventArgs<T, K extends PropertyKey> = K extends keyof T
 			? __VLS_IsAny<T[K]> extends true ? any[] : __VLS_HandlerArgs<__VLS_HandlerParameters<NonNullable<T[K]>>>
 			: any[];
+		// an attribute without a value, as `<img alt>`: the empty string, or `true` for a type that does not take it (`Booleanish`)
+		type __VLS_ValuelessAttribute<T, K extends PropertyKey> = K extends keyof T ? '' extends T[K] ? '' : true : true;
 		type __VLS_NormalizeEmits<T> = __VLS_PrettifyGlobal<
 			__VLS_UnionToIntersection<
 				& __VLS_ConstructorOverloads<T>

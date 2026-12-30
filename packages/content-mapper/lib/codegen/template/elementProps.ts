@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize } from '@vue/shared';
+import { camelize, isBooleanAttr } from '@vue/shared';
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { hyphenateAttr } from '../../names.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
@@ -306,6 +306,13 @@ export function* generateElementProps(
 			}
 			else if (prop.value) {
 				yield* generateAttrValue(options.template, prop.value, { features: scriptFeatures & ~navigationFeatures });
+			}
+			else if (attrsType && node.tagType === CompilerDOM.ElementTypes.ELEMENT && !isBooleanAttr(prop.name)) {
+				// Vue sets an attribute without a value to `''`, as `alt` or `crossorigin`
+				yield asType(
+					`${names.ValuelessAttribute}<${attrsType}, ${JSON.stringify(prop.name)}>`,
+					options.scriptLang,
+				);
 			}
 			else {
 				yield `true`;
