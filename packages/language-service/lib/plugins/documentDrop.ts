@@ -73,7 +73,7 @@ export function create(
 						}
 					}
 
-					const tagNameCasing = await getTagNameCasing(context, info.script.id);
+					const tagNameCasing = await getTagNameCasing(context, info.script.id, info.root);
 
 					return {
 						insertText: `<${tagNameCasing === TagNameCasing.Kebab ? hyphenate(name) : name}$0 />`,

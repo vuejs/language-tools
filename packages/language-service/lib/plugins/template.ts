@@ -565,8 +565,8 @@ export function create(
 				continued: TagNames | undefined,
 			) {
 				const [tagNameCasing, attrNameCasing] = await Promise.all([
-					getTagNameCasing(context, sourceDocumentUri),
-					getAttrNameCasing(context, sourceDocumentUri),
+					getTagNameCasing(context, sourceDocumentUri, root),
+					getAttrNameCasing(context, sourceDocumentUri, root),
 				]);
 
 				customData ??= await getCustomData();
