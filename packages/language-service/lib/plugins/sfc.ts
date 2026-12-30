@@ -82,6 +82,10 @@ export function create(): LanguageServicePlugin {
 								options.initialIndentLevel++;
 							}
 						}
+						else if (virtualCode.id === embeddedCodeIds.rootTags) {
+							// the file itself, not the content of an element
+							options.level = 0;
+						}
 						else if (virtualCode.id === embeddedCodeIds.template) {
 							if (!sourceScript.generated.root.ir.template?.element) {
 								// the template of an HTML page is the page itself, not the content of a block
