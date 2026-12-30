@@ -98,8 +98,8 @@ export function createTypeTable(ts: TypeScript, project: Project) {
 		if (type.isIntrinsicType()) {
 			return { text, kind: 'primitive' };
 		}
-		if (type.isIntersectionType() && (await type.getTypes()).some(t => t.isIntrinsicType() || t.isLiteralType())) {
-			// branded primitives such as `string & {}`
+		if (type.isIntersectionType() && (await type.getTypes()).some(t => t.flags & ts.TypeFlags.Primitive)) {
+			// branded primitives such as `string & {}`; `object & { a: 1 }` is an object, and has members to list
 			return { text, kind: 'primitive' };
 		}
 		// `Array` is declared in the default library, so arrays and tuples are checked before the boundary

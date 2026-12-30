@@ -326,6 +326,23 @@ describe('vue-component-meta', async () => {
 		);
 	});
 
+	test('an intersection with a primitive is a primitive, and one with `object` is an object', async () => {
+		const meta = await getMeta('reference-type-props/component-intersections.vue');
+		assert.deepStrictEqual(
+			Object.fromEntries(declaredProps(meta).map(prop => [prop.name, print(meta, prop.type)])),
+			{
+				size: { union: ['"lg"', '"sm"', 'string & {}'] },
+				id: 'string & { __brand: "id"; }',
+				count: 'number & {}',
+				path: '`/${string}` & { __brand: "path"; }',
+				code: 'Uppercase<string> & { __brand: "code"; }',
+				symbol: 'typeof key & { __brand: "symbol"; }',
+				item: { a: 'string', b: 'number' },
+				target: { b: 'number' },
+			},
+		);
+	});
+
 	test('reference-type-props-destructured', async () => {
 		const componentPath = path.join(workspace, 'reference-type-props/component-destructure.vue');
 		const meta = await checker.getComponentMeta(componentPath);
