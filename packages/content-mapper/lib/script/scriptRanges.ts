@@ -1,6 +1,6 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TextRange, TypeScript, VueCompilerOptions } from '../types.js';
-import { getNodeText, getStartEnd, isFunctionLike, isStringLiteralLike } from '../typescript/nodes.js';
+import { getNodeText, getPropertyKey, getStartEnd, isFunctionLike, isStringLiteralLike } from '../typescript/nodes.js';
 import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './scriptBindings.js';
 
 export interface ScriptRanges extends ReturnType<typeof parseScriptRanges> {}
@@ -135,7 +135,7 @@ export function parseOptionsFromExtression(
 		obj.forEachChild(node => {
 			const name = ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
 					|| ts.isMethodDeclaration(node)
-				? ts.isIdentifier(node.name) || isStringLiteralLike(ts, node.name) ? node.name.text : undefined
+				? getPropertyKey(ts, node.name)
 				: undefined;
 			props ||= name === 'props' || name === 'mixins' || name === 'extends';
 			if (name === 'slots') {

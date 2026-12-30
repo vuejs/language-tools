@@ -1,7 +1,7 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '../types.js';
-import { getNodeText, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
+import { getNodeText, getPropertyKey, getStartEnd, isStringLiteralLike } from '../typescript/nodes.js';
 import { collectBindingIdentifiers } from './bindingPatterns.js';
 import { getClosestMultiLineCommentRange, parseBindings } from './scriptBindings.js';
 
@@ -238,21 +238,22 @@ export function parseScriptSetupRanges(
 
 				if (options && ts.isObjectLiteralExpression(options)) {
 					for (const property of options.properties) {
-						if (ts.isSpreadAssignment(property) || !ts.isIdentifier(property.name)) {
+						if (ts.isSpreadAssignment(property)) {
 							continue;
 						}
+						const key = getPropertyKey(ts, property.name);
 						let initializer: ts.Node;
 						if (ts.isPropertyAssignment(property)) {
 							initializer = property.initializer;
 						}
-						else if (ts.isMethodDeclaration(property) && property.name.text === 'default') {
+						else if (ts.isMethodDeclaration(property) && key === 'default') {
 							initializer = property;
 						}
 						else {
 							continue;
 						}
 
-						switch (property.name.text) {
+						switch (key) {
 							case 'type': {
 								runtimeType = _getStartEnd(initializer);
 								break;
@@ -415,11 +416,11 @@ export function parseScriptSetupRanges(
 		});
 	}
 
-	/** A variable, a spread and a name that is not an identifier may be the `get` or `set` option of a model, too. */
+	/** A variable, a spread and a name that only its value tells may be the `get` or `set` option of a model, too. */
 	function mayHaveOption(options: ts.Expression, option: 'get' | 'set') {
 		return !ts.isObjectLiteralExpression(options)
 			|| options.properties.some(property =>
-				ts.isSpreadAssignment(property) || !ts.isIdentifier(property.name) || property.name.text === option
+				ts.isSpreadAssignment(property) || (getPropertyKey(ts, property.name) ?? option) === option
 			);
 	}
 

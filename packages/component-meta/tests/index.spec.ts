@@ -611,6 +611,25 @@ describe('vue-component-meta', async () => {
 		assert.partialDeepStrictEqual(destructured['foo-bar'], { default: '[2]' });
 	});
 
+	test('options of props and models whose key is quoted', async () => {
+		assert.deepStrictEqual(defaults(await getMeta('reference-type-model/component-quoted-options.vue')), {
+			single: [false, `'a'`],
+			double: [false, `'b'`],
+			computed: [false, `'c'`],
+			method: [false, `['d']`],
+			required: [true, undefined],
+		});
+		assert.deepStrictEqual(defaults(await getMeta('reference-type-props/component-quoted-options.vue')), {
+			single: [false, `'a'`],
+			computed: [false, `'b'`],
+			method: [false, `['c']`],
+			required: [true, undefined],
+		});
+		assert.deepStrictEqual(defaults(await getMeta('options-api/component-quoted-default.ts')), {
+			label: [false, `'a'`],
+		});
+	});
+
 	test('defaults written as shorthands', async () => {
 		assert.deepStrictEqual(defaults(await getMeta('reference-type-props/component-shorthand-default.vue')), {
 			label: [false, 'label'],

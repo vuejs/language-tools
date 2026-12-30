@@ -63,6 +63,15 @@ export function isStringLiteralLike(
 	return node.kind === ts.SyntaxKind.StringLiteral || node.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral;
 }
 
+/** The key that `name` gives a property, also in quotes (`'key'`, `['key']`); `undefined` where only its value tells. */
+export function getPropertyKey(ts: TypeScript, name: ts.PropertyName): string | undefined {
+	if (ts.isIdentifier(name)) {
+		return name.text;
+	}
+	const literal = ts.isComputedPropertyName(name) ? name.expression : name;
+	return isStringLiteralLike(ts, literal) ? literal.text : undefined;
+}
+
 /** A function declaration or expression, a signature or a function type. */
 export function isFunctionLike(ts: TypeScript, node: ts.Node): node is ts.SignatureDeclaration {
 	switch (node.kind) {

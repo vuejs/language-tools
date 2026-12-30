@@ -15,7 +15,12 @@ import {
 	inferComponentSlots,
 } from './inferComponentTypes.js';
 import { getDeclarationDocs } from './jsDoc.js';
-import { findDestructuredDefaults, findPropDefaults, resolveDefaultOptionExpression } from './scriptSetup.js';
+import {
+	findDestructuredDefaults,
+	findPropDefaults,
+	getPropertyKey,
+	resolveDefaultOptionExpression,
+} from './scriptSetup.js';
 import type { ComponentMeta, EventMeta, ExposeMeta, PropMeta, SlotMeta, Tag, TypeScript } from './types.js';
 import { createTypeTable, toDeclarations } from './typeTable.js';
 
@@ -195,7 +200,7 @@ export async function getComponentMetaOfType(
 			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
 				for (const option of decl.initializer.properties) {
 					const key = ts.isPropertyAssignment(option) || ts.isMethodDeclaration(option)
-						? option.name.getText()
+						? getPropertyKey(ts, option.name)
 						: undefined;
 					if (key === 'default') {
 						defaults.push(option);

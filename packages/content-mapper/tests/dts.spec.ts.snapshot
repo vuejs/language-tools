@@ -32,6 +32,7 @@ exports[`content mapper declaration emit: component-meta 1`] = `
   "leading-underscores/destructure.d.vue.ts",
   "leading-underscores/model.d.vue.ts",
   "non-component/component.d.ts",
+  "options-api/component-quoted-default.d.ts",
   "options-api/component.d.ts",
   "re-export/index.d.ts",
   "reference-type-events/component-docs-format.d.vue.ts",
@@ -51,6 +52,7 @@ exports[`content mapper declaration emit: component-meta 1`] = `
   "reference-type-exposed/component-options-api.d.vue.ts",
   "reference-type-exposed/component.d.vue.ts",
   "reference-type-exposed/my-exposed.d.ts",
+  "reference-type-model/component-quoted-options.d.vue.ts",
   "reference-type-model/component.d.vue.ts",
   "reference-type-props/component-block-default.d.vue.ts",
   "reference-type-props/component-default-script.d.vue.ts",
@@ -60,6 +62,7 @@ exports[`content mapper declaration emit: component-meta 1`] = `
   "reference-type-props/component-js.d.vue.ts",
   "reference-type-props/component-non-ascii.d.vue.ts",
   "reference-type-props/component-quoted-default.d.vue.ts",
+  "reference-type-props/component-quoted-options.d.vue.ts",
   "reference-type-props/component-shorthand-default-wrapped.d.vue.ts",
   "reference-type-props/component-shorthand-default.d.vue.ts",
   "reference-type-props/component.d.vue.ts",
@@ -1054,6 +1057,24 @@ export default _default;
 `;
 
 exports[`content mapper declaration emit: component-meta 34`] = `
+declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+        default: string;
+    };
+}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    label: {
+        type: StringConstructor;
+        default: string;
+    };
+}>> & Readonly<{}>, {
+    label: string;
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 35`] = `
 interface SubmitPayload {
     /**
      * email of user
@@ -1159,7 +1180,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 35`] = `
+exports[`content mapper declaration emit: component-meta 36`] = `
 import type { DefineComponent } from 'vue';
 import Model from '../reference-type-model/component.vue';
 export { default as ReExported } from '../reference-type-model/component.vue';
@@ -1174,7 +1195,7 @@ export declare function Functional(_props: {
 
 `;
 
-exports[`content mapper declaration emit: component-meta 36`] = `
+exports[`content mapper declaration emit: component-meta 37`] = `
 type __VLS_Props = {
     /**
      * See {@link Array}, {@link https://vuejs.org the guide} and {@linkcode save}.
@@ -1206,7 +1227,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 37`] = `
+exports[`content mapper declaration emit: component-meta 38`] = `
 import type { SignatureEvents } from './documented-events';
 declare const __VLS_handle: <T>() => Promise<{
     props: import('vue').PublicProps & __VLS_PrettifyGlobal<({
@@ -1247,21 +1268,9 @@ declare namespace __VLS_PrettifyGlobal {
 
 `;
 
-exports[`content mapper declaration emit: component-meta 38`] = `
+exports[`content mapper declaration emit: component-meta 39`] = `
 import component from './library';
 export default component;
-
-`;
-
-exports[`content mapper declaration emit: component-meta 39`] = `
-declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
-    length: (...args: any[]) => void;
-    save: (...args: any[]) => void;
-}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
-    onLength?: ((...args: any[]) => any) | undefined;
-    onSave?: ((...args: any[]) => any) | undefined;
-}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-export default _default;
 
 `;
 
@@ -1277,6 +1286,18 @@ export default _default;
 
 exports[`content mapper declaration emit: component-meta 40`] = `
 declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    length: (...args: any[]) => void;
+    save: (...args: any[]) => void;
+}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
+    onLength?: ((...args: any[]) => any) | undefined;
+    onSave?: ((...args: any[]) => any) | undefined;
+}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 41`] = `
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     /** Fired on save. */
     save: (id: number) => boolean;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
@@ -1286,7 +1307,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 41`] = `
+exports[`content mapper declaration emit: component-meta 42`] = `
 declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     save: (id: number) => any;
     close: () => any;
@@ -1298,7 +1319,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 42`] = `
+exports[`content mapper declaration emit: component-meta 43`] = `
 declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     close: (...args: any[]) => void;
     save: (id: any) => void;
@@ -1310,7 +1331,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 43`] = `
+exports[`content mapper declaration emit: component-meta 44`] = `
 import type { SignatureEvents } from './documented-events';
 declare const _default: import("vue").DefineComponent<{
     /** The value. */
@@ -1332,7 +1353,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 44`] = `
+exports[`content mapper declaration emit: component-meta 45`] = `
 type __VLS_Emit = {
     /** Fired on save. */
     (e: 'save'): void;
@@ -1348,7 +1369,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 45`] = `
+exports[`content mapper declaration emit: component-meta 46`] = `
 type __VLS_Emit = {
     /**
      * Fired on save.
@@ -1363,7 +1384,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 46`] = `
+exports[`content mapper declaration emit: component-meta 47`] = `
 import type { MyEvents } from './my-events';
 declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, import("vue").TypeEmitsToOptions<MyEvents>, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
     onBar?: ((value: {
@@ -1379,7 +1400,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 47`] = `
+exports[`content mapper declaration emit: component-meta 48`] = `
 interface BaseEvents {
     /** Fired by every field. */
     (e: 'blur'): void;
@@ -1406,7 +1427,7 @@ export {};
 
 `;
 
-exports[`content mapper declaration emit: component-meta 48`] = `
+exports[`content mapper declaration emit: component-meta 49`] = `
 /**
  * Emitted when the foo property is changed.
  */
@@ -1425,7 +1446,15 @@ export {};
 
 `;
 
-exports[`content mapper declaration emit: component-meta 49`] = `
+exports[`content mapper declaration emit: component-meta 5`] = `
+export declare const Named: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export declare const Unnamed: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 50`] = `
 declare module 'vue' {
     interface ComponentCustomProperties {
         $translate: (key: string) => string;
@@ -1443,15 +1472,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 5`] = `
-export declare const Named: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-export declare const Unnamed: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-export default _default;
-
-`;
-
-exports[`content mapper declaration emit: component-meta 50`] = `
+exports[`content mapper declaration emit: component-meta 51`] = `
 declare const _default: import("vue").DefineComponent<{}, {}, {
     counter: number;
 }, {}, {
@@ -1464,7 +1485,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 51`] = `
+exports[`content mapper declaration emit: component-meta 52`] = `
 import { type VNode } from 'vue';
 import type { MyExposed } from './my-exposed';
 type __VLS_Props = {
@@ -1485,7 +1506,7 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 52`] = `
+exports[`content mapper declaration emit: component-meta 53`] = `
 import type { Ref } from 'vue';
 export interface MyExposed {
     /**
@@ -1501,7 +1522,42 @@ export interface MyExposed {
 
 `;
 
-exports[`content mapper declaration emit: component-meta 53`] = `
+exports[`content mapper declaration emit: component-meta 54`] = `
+declare const _default: import("vue").DefineComponent<{
+    single?: string;
+    double?: string;
+    computed?: string;
+    method?: string[];
+    required: string;
+}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+    'update:single': (value: string) => any;
+    'update:double': (value: string) => any;
+    'update:computed': (value: string) => any;
+    'update:method': (value: string[]) => any;
+    'update:required': (value: string) => any;
+}, string, import("vue").PublicProps, Readonly<{
+    single?: string;
+    double?: string;
+    computed?: string;
+    method?: string[];
+    required: string;
+}> & Readonly<{
+    "onUpdate:computed"?: ((value: string) => any) | undefined;
+    "onUpdate:double"?: ((value: string) => any) | undefined;
+    "onUpdate:method"?: ((value: string[]) => any) | undefined;
+    "onUpdate:required"?: ((value: string) => any) | undefined;
+    "onUpdate:single"?: ((value: string) => any) | undefined;
+}>, {
+    single: string;
+    double: string;
+    computed: string;
+    method: string[];
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 55`] = `
 declare const _default: import("vue").DefineComponent<{
     /**
      * required number modelValue
@@ -1545,7 +1601,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 54`] = `
+exports[`content mapper declaration emit: component-meta 56`] = `
 type __VLS_Props = {
     expression?: number[];
     returned?: number[];
@@ -1573,7 +1629,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 55`] = `
+exports[`content mapper declaration emit: component-meta 57`] = `
 export declare const name = "x";
 declare const _default: import("vue").DefineComponent<{
     foo?: number;
@@ -1597,7 +1653,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 56`] = `
+exports[`content mapper declaration emit: component-meta 58`] = `
 type __VLS_Props = {
     foo?: number;
     bar?: string;
@@ -1615,7 +1671,7 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 57`] = `
+exports[`content mapper declaration emit: component-meta 59`] = `
 type __VLS_Props = {
     text: string;
 };
@@ -1630,7 +1686,13 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 58`] = `
+exports[`content mapper declaration emit: component-meta 6`] = `
+declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 60`] = `
 declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
@@ -1722,7 +1784,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 59`] = `
+exports[`content mapper declaration emit: component-meta 61`] = `
 declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
@@ -1777,13 +1839,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 6`] = `
-declare const _default: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-export default _default;
-
-`;
-
-exports[`content mapper declaration emit: component-meta 60`] = `
+exports[`content mapper declaration emit: component-meta 62`] = `
 type __VLS_Props = {
     label?: string;
 };
@@ -1794,7 +1850,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 61`] = `
+exports[`content mapper declaration emit: component-meta 63`] = `
 type __VLS_Props = {
     'foo-bar'?: number;
 };
@@ -1805,7 +1861,51 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 62`] = `
+exports[`content mapper declaration emit: component-meta 64`] = `
+declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    single: {
+        type: StringConstructor;
+        default: string;
+    };
+    computed: {
+        type: StringConstructor;
+        default: string;
+    };
+    method: {
+        type: ArrayConstructor;
+        default(): string[];
+    };
+    required: {
+        type: StringConstructor;
+        required: true;
+    };
+}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    single: {
+        type: StringConstructor;
+        default: string;
+    };
+    computed: {
+        type: StringConstructor;
+        default: string;
+    };
+    method: {
+        type: ArrayConstructor;
+        default(): string[];
+    };
+    required: {
+        type: StringConstructor;
+        required: true;
+    };
+}>> & Readonly<{}>, {
+    single: string;
+    computed: string;
+    method: unknown[];
+}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 65`] = `
 type __VLS_Props = {
     label?: string;
     explicit?: string;
@@ -1824,7 +1924,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 63`] = `
+exports[`content mapper declaration emit: component-meta 66`] = `
 declare const _default: import("vue").DefineComponent<{
     label?: string;
     count?: number;
@@ -1848,7 +1948,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 64`] = `
+exports[`content mapper declaration emit: component-meta 67`] = `
 import { MyProps } from './my-props';
 declare const _default: import("vue").DefineComponent<MyProps, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<MyProps> & Readonly<{}>, {
     bar: number;
@@ -1858,7 +1958,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 65`] = `
+exports[`content mapper declaration emit: component-meta 68`] = `
 export interface MyNestedProps {
     /**
      * nested prop documentation
@@ -1978,7 +2078,7 @@ export {};
 
 `;
 
-exports[`content mapper declaration emit: component-meta 66`] = `
+exports[`content mapper declaration emit: component-meta 69`] = `
 import type { MySlots } from './my-slots';
 declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<Partial<MySlots>>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
     new (...args: any[]): {
@@ -1992,7 +2092,22 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 67`] = `
+exports[`content mapper declaration emit: component-meta 7`] = `
+/**
+ * JavaScript component with description
+ *
+ * @since 1.2.0
+ */
+declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
+    value: StringConstructor;
+}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
+    value: StringConstructor;
+}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
+export default _default;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 70`] = `
 declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
     'no-bind'?: (props: {}) => any;
 } & {
@@ -2017,7 +2132,7 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 68`] = `
+exports[`content mapper declaration emit: component-meta 71`] = `
 declare const __VLS_parts: [import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
@@ -2062,7 +2177,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 69`] = `
+exports[`content mapper declaration emit: component-meta 72`] = `
 declare const __VLS_parts: [import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
@@ -2105,22 +2220,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 7`] = `
-/**
- * JavaScript component with description
- *
- * @since 1.2.0
- */
-declare const _default: import("vue").DefineComponent<import("vue").ExtractPropTypes<{
-    value: StringConstructor;
-}>, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{
-    value: StringConstructor;
-}>> & Readonly<{}>, {}, {}, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>;
-export default _default;
-
-`;
-
-exports[`content mapper declaration emit: component-meta 70`] = `
+exports[`content mapper declaration emit: component-meta 73`] = `
 declare const __VLS_parts: [import("vue").DefineComponent<import("vue").ExtractPropTypes<{
     foo: {
         type: StringConstructor;
@@ -2163,7 +2263,7 @@ export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 71`] = `
+exports[`content mapper declaration emit: component-meta 74`] = `
 declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
     'no-bind'?: (props: {}) => any;
 } & {
@@ -2188,7 +2288,7 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 72`] = `
+exports[`content mapper declaration emit: component-meta 75`] = `
 import type { VNode } from 'vue';
 export interface MySlots {
     /**
@@ -2213,7 +2313,7 @@ export interface MySlots {
 
 `;
 
-exports[`content mapper declaration emit: component-meta 73`] = `
+exports[`content mapper declaration emit: component-meta 76`] = `
 declare const _default: __VLS_helpers<import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<{}> & Readonly<{}>, {}, import("vue").SlotsType<{
     default?: (props: {}) => any;
 }>, {}, {}, string, import("vue").ComponentProvideOptions, true, {}, any>, {
@@ -2225,7 +2325,7 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 74`] = `
+exports[`content mapper declaration emit: component-meta 77`] = `
 export interface MyProps {
     /**
      * string foo
@@ -2239,14 +2339,14 @@ export interface MyProps {
 
 `;
 
-exports[`content mapper declaration emit: component-meta 75`] = `
+exports[`content mapper declaration emit: component-meta 78`] = `
 import { type MyProps } from './PropDefinitions';
 declare const _default: import("vue").DefineSetupFnComponent<MyProps, {}, {}, MyProps & {}, import("vue").PublicProps>;
 export default _default;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 76`] = `
+exports[`content mapper declaration emit: component-meta 79`] = `
 export declare const Foo: import("vue").DefineSetupFnComponent<{
     foo: string;
 }, {}, {}, {
@@ -2260,7 +2360,26 @@ export declare const Bar: import("vue").DefineSetupFnComponent<{
 
 `;
 
-exports[`content mapper declaration emit: component-meta 77`] = `
+exports[`content mapper declaration emit: component-meta 8`] = `
+/**
+ * Component without explicit name
+ */
+type __VLS_Props = {
+    /**
+     * The value prop
+     */
+    value: string;
+};
+declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
+    readonly __fallthroughAttributes?: true;
+    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
+}>;
+export default _default;
+type __VLS_helpers<C, F> = C & F;
+
+`;
+
+exports[`content mapper declaration emit: component-meta 80`] = `
 type __VLS_Props = {
     msg: string;
     count?: number;
@@ -2303,7 +2422,7 @@ type __VLS_helpers<C, F> = C & F;
 
 `;
 
-exports[`content mapper declaration emit: component-meta 78`] = `
+exports[`content mapper declaration emit: component-meta 81`] = `
 type __VLS_Props = {
     msg: string;
     count?: number;
@@ -2331,25 +2450,6 @@ declare const _default: import("vue").DefineVaporComponent<import("vue").Compone
     "onUpdate:val"?: ((value: string | undefined) => any) | undefined;
 }, {}>;
 export default _default;
-
-`;
-
-exports[`content mapper declaration emit: component-meta 8`] = `
-/**
- * Component without explicit name
- */
-type __VLS_Props = {
-    /**
-     * The value prop
-     */
-    value: string;
-};
-declare const _default: __VLS_helpers<import("vue").DefineComponent<__VLS_Props, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {}, string, import("vue").PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {}, import("vue").SlotsType<{}>, {}, {}, string, import("vue").ComponentProvideOptions, false, {}, any>, {
-    readonly __fallthroughAttributes?: true;
-    __VLS_ft: ([(props: import("vue").HTMLAttributes & import("vue").ReservedProps) => void])[0];
-}>;
-export default _default;
-type __VLS_helpers<C, F> = C & F;
 
 `;
 

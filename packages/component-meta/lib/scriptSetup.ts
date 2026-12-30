@@ -24,12 +24,19 @@ export function findDestructuredDefaults(ts: TypeScript, sourceFile: SourceFile)
 	)?.name;
 	const result = new Map<string, Node>();
 	for (const element of pattern && ts.isObjectBindingPattern(pattern) ? pattern.elements : []) {
-		const key = element.propertyName ?? element.name;
-		if (element.initializer && key && (ts.isIdentifier(key) || ts.isStringLiteral(key))) {
-			result.set(key.text, element);
+		const name = element.propertyName ?? element.name;
+		const key = name && getPropertyKey(ts, name);
+		if (element.initializer && key !== undefined) {
+			result.set(key, element);
 		}
 	}
 	return result;
+}
+
+/** The key that `name` gives a property, also in quotes (`'key'`, `['key']`); `undefined` where only its value tells. */
+export function getPropertyKey(ts: TypeScript, name: Node): string | undefined {
+	const literal = ts.isComputedPropertyName(name) ? name.expression : name;
+	return ts.isIdentifier(name) ? name.text : ts.isStringLiteralLikeNode(literal) ? literal.text : undefined;
 }
 
 /** What declares the events in the `defineEmits` of a Vue file: its type argument, otherwise its options. */
