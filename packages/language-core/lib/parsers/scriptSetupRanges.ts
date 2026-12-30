@@ -21,6 +21,7 @@ export interface DefineModel {
 	modifierType?: TextRange;
 	/** The type argument of what the component writes, where its update event gives the parent just that. */
 	emitType?: TextRange;
+	/** The whole `type` option, with the JSDoc cast that its value may have. */
 	runtimeType?: TextRange;
 	defaultValue?: TextRange;
 	defaultMethod?: TextRange & { name: TextRange };
@@ -174,10 +175,6 @@ export function parseScriptSetupRanges(
 				let defaultMethod: DefineModel['defaultMethod'];
 				let required = false;
 
-				if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
-					localName = _getStartEnd(parent.name);
-				}
-
 				if (node.typeArguments) {
 					if (node.typeArguments.length >= 1) {
 						type = _getStartEnd(node.typeArguments[0]!);
@@ -200,15 +197,16 @@ export function parseScriptSetupRanges(
 					}
 				}
 
-				// `const [model, modifiers] = defineModel()`; with a `get` option, the ref does not have the type of the prop
-				if (
-					ts.isVariableDeclaration(parent)
-					&& ts.isArrayBindingPattern(parent.name)
-					&& !(options && mayHaveOption(options, 'get'))
-				) {
-					const [model] = parent.name.elements;
-					if (model && ts.isBindingElement(model) && !model.dotDotDotToken && ts.isIdentifier(model.name)) {
-						localName = _getStartEnd(model.name);
+				// With a `get` option, the ref has the type that `get` returns rather than the type of the prop.
+				if (ts.isVariableDeclaration(parent) && !(options && mayHaveOption(options, 'get'))) {
+					if (ts.isIdentifier(parent.name)) {
+						localName = _getStartEnd(parent.name);
+					}
+					else if (ts.isArrayBindingPattern(parent.name)) {
+						const [model] = parent.name.elements;
+						if (model && ts.isBindingElement(model) && !model.dotDotDotToken && ts.isIdentifier(model.name)) {
+							localName = _getStartEnd(model.name);
+						}
 					}
 				}
 
@@ -235,7 +233,7 @@ export function parseScriptSetupRanges(
 
 						switch (_getNodeText(property.name)) {
 							case 'type': {
-								runtimeType = _getStartEnd(initializer);
+								runtimeType = _getStartEnd(property);
 								break;
 							}
 							case 'default': {
@@ -394,10 +392,15 @@ export function parseScriptSetupRanges(
 		});
 	}
 
-	/** A variable, a spread and a name that is not an identifier may be the `get` or `set` option of a model, too. */
+	/** A variable, a spread or a computed name may provide the `get` or `set` option of a model, too. */
 	function mayHaveOption(options: ts.Expression, option: 'get' | 'set') {
 		return !ts.isObjectLiteralExpression(options)
-			|| options.properties.some(({ name }) => !name || !ts.isIdentifier(name) || _getNodeText(name) === option);
+			|| options.properties.some(({ name }) => {
+				if (name && ts.isStringLiteral(name)) {
+					return name.text === option;
+				}
+				return !name || !ts.isIdentifier(name) || _getNodeText(name) === option;
+			});
 	}
 
 	function parseCallExpression(node: ts.CallExpression) {

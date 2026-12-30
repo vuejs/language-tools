@@ -617,6 +617,7 @@ function* generateModels(
 	}
 
 	const defaultCodes: string[] = [];
+	const typedCodes: string[] = [];
 	const propCodes: Generator<Code>[] = [];
 	const emitCodes: Generator<Code>[] = [];
 
@@ -633,6 +634,12 @@ function* generateModels(
 		else if (defineModel.runtimeType && defineModel.localName) {
 			// Infer from actual prop declaration code
 			modelType = `typeof ${getRangeText(scriptSetup, defineModel.localName)}['value']`;
+		}
+		else if (defineModel.runtimeType) {
+			// Infer from a model that has only the `type` option: no `get` that returns another type
+			const typeOption = getRangeText(scriptSetup, defineModel.runtimeType);
+			typedCodes.push(`'${propName}': defineModel({ ${typeOption}, required: true }),${newLine}`);
+			modelType = `typeof ${names.typedModels}['${propName}']['value']`;
 		}
 		else if (defineModel.defaultValue && propName) {
 			// Infer from defineModel({ default: T })
@@ -670,6 +677,11 @@ function* generateModels(
 		yield* defaultCodes;
 		yield `}${endOfLine}`;
 		yield `void ${names.defaultModels}${endOfLine}`;
+	}
+	if (typedCodes.length) {
+		yield `const ${names.typedModels} = {${newLine}`;
+		yield* typedCodes;
+		yield `}${endOfLine}`;
 	}
 
 	yield* generateTypeAlias(names.ModelProps, options.scriptLang, function*() {
