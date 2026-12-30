@@ -18,10 +18,10 @@ import {
 	isComponentTag,
 } from '@vue/content-mapper';
 import { camelize, capitalize } from '@vue/shared';
-import { create as createHtmlService } from 'volar-service-html';
+import { create as createHtmlService, readCustomData } from 'volar-service-html';
 import { create as createPugService } from 'volar-service-pug';
 import * as html from 'vscode-html-languageservice';
-import { URI, Utils } from 'vscode-uri';
+import { URI } from 'vscode-uri';
 import { loadModelModifiersData, loadTemplateData } from '../htmlData.js';
 import { format } from '../htmlFormatter.js';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing.js';
@@ -560,7 +560,7 @@ export function create(
 					getAttrNameCasing(context, sourceDocumentUri, root),
 				]);
 
-				customData ??= await getCustomData();
+				customData ??= await readCustomData(context);
 
 				const tasks: Promise<void>[] = [];
 				let version = 0;
@@ -814,27 +814,6 @@ export function create(
 						return [];
 					};
 				}
-			}
-
-			async function getCustomData() {
-				// some LSP clients represent unset configuration as `[null]`
-				const raw = await context.env.getConfiguration?.('html.customData');
-				const paths: string[] = Array.isArray(raw) ? raw.filter(Boolean) : [];
-				const customData: html.IHTMLDataProvider[] = [];
-				for (const path of paths) {
-					for (const workspaceFolder of context.env.workspaceFolders) {
-						const uri = Utils.resolvePath(workspaceFolder, path);
-						const text = await context.env.fs?.readFile(uri) ?? '';
-						try {
-							const data = JSON.parse(text);
-							customData.push(html.newHTMLDataProvider(path, data));
-						}
-						catch (error) {
-							console.error(error);
-						}
-					}
-				}
-				return customData;
 			}
 
 			function addDirectiveModifiers(

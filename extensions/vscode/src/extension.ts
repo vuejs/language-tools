@@ -242,18 +242,20 @@ function launch(serverPath: string) {
 			middleware: {
 				...middleware,
 				workspace: {
-					async configuration(params, token, next) {
-						const values = await next(params, token);
-						return Array.isArray(values)
-							? params.items.map(({ section, scopeUri }, i) =>
-								section === 'js/ts.format'
-									? getUserFormatSettings(
-										vscode.workspace.getConfiguration(undefined, scopeUri ? vscode.Uri.parse(scopeUri) : undefined),
-									)
-									: values[i]
-							)
-							: values;
-					},
+					// `middleware` adds the custom data of extensions to the settings `html.customData` and `css.customData`
+					configuration: (params, token, next) =>
+						middleware.workspace!.configuration!(params, token, async (params, token) => {
+							const values = await next(params, token);
+							return Array.isArray(values)
+								? params.items.map(({ section, scopeUri }, i) =>
+									section === 'js/ts.format'
+										? getUserFormatSettings(
+											vscode.workspace.getConfiguration(undefined, scopeUri ? vscode.Uri.parse(scopeUri) : undefined),
+										)
+										: values[i]
+								)
+								: values;
+						}),
 				},
 				async resolveCodeAction(item, token, next) {
 					if (item.kind?.value === 'refactor.move.newFile.dumb' && config.codeActions.askNewComponentName) {
