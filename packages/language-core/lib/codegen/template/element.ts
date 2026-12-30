@@ -71,6 +71,8 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
+	// for a tag that names this component itself: the type of the names by which it is another one, `never` if it is none
+	let registeredNames: string | undefined;
 
 	if (staticIs !== undefined) {
 		yield `const ${componentVar} = ${JSON.stringify(staticIs)}${endOfLine}`;
@@ -135,12 +137,22 @@ export function* generateComponent(
 			yield endOfLine;
 		}
 		else {
+			// As Vue resolves it, a tag is the component itself by its `name`, whatever is registered by that name, and by
+			// the name of its file where nothing is.
+			let localComponents = typeAliasRef(names.LocalComponents, options.scriptLang);
+			let globalComponents = typeAliasRef(names.GlobalComponents, options.scriptLang);
+			if (options.componentName !== undefined && originalNames.has(options.componentName)) {
+				localComponents = globalComponents = `{}`;
+				registeredNames = `never`;
+			}
+			else if (originalNames.has(options.fileComponentName)) {
+				registeredNames = `(${[...originalNames].map(toStringLiteral).join(` | `)})`
+					+ ` & (keyof ${localComponents} | keyof ${globalComponents})`;
+			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
-				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${
-					typeAliasRef(names.LocalComponents, options.scriptLang)
-				}, ${typeAliasRef(names.GlobalComponents, options.scriptLang)}`;
-				yield originalNames.has(options.componentName)
-					? `, typeof ${names.export}`
+				yield `${names.WithComponent}<${toStringLiteral(tag)}, ${localComponents}, ${globalComponents}`;
+				yield registeredNames
+					? `, { type: typeof ${names.export} }`
 					: `, void`;
 				yield `, ${options.vueCompilerOptions.checkUnknownComponents}`;
 				for (const name of originalNames) {
@@ -313,6 +325,7 @@ export function* generateComponent(
 	}
 
 	if (shouldInheritAttrs) {
+		let inheritedVar: string;
 		if (options.vueCompilerOptions.checkRequiredFallthroughAttributes) {
 			const restsVar = ctx.getInternalVariable();
 			// only the keys of the copy are read; like the copy above, it is not mapped to the template and its
@@ -320,11 +333,21 @@ export function* generateComponent(
 			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {${newLine}`;
 			yield ignoreEachLine(options.typescript, options.template, propsStr);
 			yield `})${endOfLine}`;
-			ctx.inheritedAttrVars.add(restsVar);
+			inheritedVar = restsVar;
 		}
 		else {
-			ctx.inheritedAttrVars.add(getPropsVar());
+			inheritedVar = getPropsVar();
 		}
+		if (registeredNames) {
+			// what falls through to this component itself arrives at its other roots
+			const otherVar = ctx.getInternalVariable();
+			const type = `[${registeredNames}] extends [never] ? {} : typeof ${inheritedVar}`;
+			yield* generateTypedVar('var', otherVar, options.scriptLang, function*() {
+				yield type;
+			});
+			inheritedVar = otherVar;
+		}
+		ctx.inheritedAttrVars.add(inheritedVar);
 	}
 
 	yield* generateStyleScopedClassReferences(options, ctx, node);

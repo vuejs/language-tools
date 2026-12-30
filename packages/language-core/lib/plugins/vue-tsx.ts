@@ -166,23 +166,19 @@ function useCodegen(
 		return value !== 'false';
 	});
 
+	/** The `name` option of the component. */
 	const getComponentName = computed(() => {
-		let name: string;
-		const { defineOptions } = getScriptSetupRanges() ?? {};
-		const componentOptions = getScriptRanges()?.exportDefault?.options;
 		// Vue spreads the options of `defineOptions` after those of `<script>`
-		if (ir.scriptSetup && defineOptions?.name) {
-			name = defineOptions.name;
-		}
-		else if (ir.script && componentOptions?.name) {
-			name = componentOptions.name.node.text;
-		}
-		else {
-			const baseName = path.basename(fileName);
-			name = baseName.slice(0, baseName.lastIndexOf('.'));
-		}
-		return capitalize(camelize(name));
+		return ir.scriptSetup && getScriptSetupRanges()?.defineOptions?.name
+			|| ir.script && getScriptRanges()?.exportDefault?.options?.name?.node.text
+			|| undefined;
 	});
+
+	/** The name that Vue gives the component by its file. */
+	const getFileComponentName = () => {
+		const baseName = path.basename(fileName);
+		return capitalize(camelize(baseName.slice(0, baseName.lastIndexOf('.'))));
+	};
 
 	// The keys that the syntax of the `directives` option lists, and whether they are all of its keys: not when it
 	// has a spread or a computed key, or is not an object literal.
@@ -221,6 +217,7 @@ function useCodegen(
 			isVapor: getIsVapor(),
 			scriptLang: computeLang(ir),
 			componentName: getComponentName(),
+			fileComponentName: getFileComponentName(),
 			importedComponents: getImportedComponents(),
 			setupRefs: getSetupRefs(),
 			setupConsts: getSetupConsts(),
