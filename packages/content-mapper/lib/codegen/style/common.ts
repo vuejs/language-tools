@@ -2,12 +2,16 @@ import { navigationFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
 import type { CodeSource, IR, IRAttr } from '../../types.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
-import { identifierRE, newLine } from '../writers/index.js';
+import { endOfLine, identifierRE } from '../writers/index.js';
 import { generateStringLiteral } from '../writers/stringLiteral.js';
 
 /** The features whose results span a quoted name without its quotes. */
 const quotedNameFeatures = SpanMapFeature.References | SpanMapFeature.DocumentHighlights | SpanMapFeature.Rename;
 
+/**
+ * A member of the type of the classes. Members of one name in one type are declarations of one property, so that TypeScript finds
+ * and renames them together.
+ */
 export function* generateClassProperty(
 	source: CodeSource,
 	classNameWithDot: string,
@@ -50,12 +54,10 @@ function* generateQuotedDefinition(source: CodeSource, className: string, start:
 }
 
 function* generateMember(source: CodeSource, name: Iterable<TsCode>, propertyType: string): Generator<TsCode> {
-	yield `${newLine} & { `;
 	const ignore = yield* Boundary.start(source, 0, 0, synthesizedIgnore);
 	yield* name;
 	yield ignore.end();
-	yield `: ${propertyType}`;
-	yield ` }`;
+	yield `: ${propertyType}${endOfLine}`;
 }
 
 export function* generateStyleSrc(ir: IR, src: Exclude<IRAttr, true>): Generator<TsCode> {

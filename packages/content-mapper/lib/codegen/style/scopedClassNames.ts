@@ -1,7 +1,7 @@
 import { getScopedClassStyles } from '../../style/scopedClassReferences.js';
 import { names } from '../names.js';
 import type { TsCode } from '../tsCode.js';
-import { endOfLine, generateTypedVar } from '../writers/index.js';
+import { endOfLine, generateTypedVar, newLine } from '../writers/index.js';
 import { generateClassProperty } from './common.js';
 import type { StyleCodegenOptions } from './index.js';
 import { generateStyleScopedClassReference } from './scopedClassReferences.js';
@@ -17,7 +17,7 @@ export function* generateStyleScopedClasses(
 	const visited = new Set<string>();
 	const deferredGenerates: Generator<TsCode>[] = [];
 	yield* generateTypedVar('let', names.StyleScopedClasses, scriptLang, function*() {
-		yield `{}`;
+		yield `{${newLine}`;
 		for (const style of scopedStyles) {
 			for (const className of style.classNames) {
 				if (!visited.has(className.text)) {
@@ -31,6 +31,7 @@ export function* generateStyleScopedClasses(
 				}
 			}
 		}
+		yield `}`;
 	});
 	// JSDoc refs don't count as usage (TS6133)
 	yield `void ${names.StyleScopedClasses}${endOfLine}`;

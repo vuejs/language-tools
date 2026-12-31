@@ -61,11 +61,12 @@ export function* generateStyleModulesType(
 		if (!vueCompilerOptions.strictCssModules) {
 			yield `Record<string, string> & `;
 		}
-		yield `${names.PrettifyGlobal}<{}`;
+		yield `${names.PrettifyGlobal}<`;
 		const moduleImport = imports.find(moduleImport => moduleImport.style === style);
 		if (moduleImport) {
-			yield `${newLine} & typeof ${moduleImport.name}`;
+			yield `typeof ${moduleImport.name} & `;
 		}
+		yield `{${newLine}`;
 		for (const className of style.classNames) {
 			yield* generateClassProperty(
 				style,
@@ -74,7 +75,7 @@ export function* generateStyleModulesType(
 				'string',
 			);
 		}
-		yield `>${endOfLine}`;
+		yield `}>${endOfLine}`;
 	}
 	yield `}`;
 }

@@ -443,6 +443,15 @@ const forms: Form[] = [
 		'<style scoped>\n.|foo { }\n</style>\n',
 		'<style scoped>\n.NEW { }\n</style>\n',
 	),
+	form(
+		'CLASS of a CSS module that the style names twice',
+		'',
+		'<p :class="$style.|foo" />',
+		'',
+		'<p :class="$style.NEW" />',
+		'<style module>\n.|foo { }\n.|foo:hover { }\n</style>\n',
+		'<style module>\n.NEW { }\n.NEW:hover { }\n</style>\n',
+	),
 	{
 		name: 'OPTIONS setup() { return { count } }, :count',
 		files: {
