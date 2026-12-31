@@ -627,14 +627,16 @@ type __VLS_FtExtraOf<T, P, W, F> = [keyof F & keyof P] extends [never] ? __VLS_F
 type __VLS_FtExtraRest<T, U, F> = [U] extends [never] ? {}
 	: string extends U ? {}
 	: __VLS_FtKnown<__VLS_FtRest<T, U, F, never>, U>;
-// The type of the prop `K` of the component `C`, which declares the props `P`: as it declares it, else as what its
-// attributes fall through to does. That is looked up only for a name that the component does not declare.
-type __VLS_PropOf<P, C, K extends string, F> = P extends unknown ? K extends keyof P ? P[K]
-	: __VLS_MemberOf<
-		C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtExtraIn<S, K, F> : __VLS_FtExtraOf<C, P, K, F>,
-		K
-	>
-	: never;
+// The type of the prop `K` of the component `C`, which declares the props `P`: as it declares it, in this form of the
+// name or in one of `F`, else as what its attributes fall through to does. That is looked up only for a name that the
+// component does not declare: a prop that some members of a union have is declared, and Vue passes it on to nothing.
+type __VLS_PropOf<P, C, K extends string, F> = K extends __VLS_KeyOf<P> ? __VLS_MemberOf<P, K>
+	: [keyof F & __VLS_KeyOf<P>] extends [never] ? __VLS_MemberOf<
+			C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtExtraIn<S, K, F> : __VLS_FtExtraOf<C, P, K, F>,
+			K
+		>
+	: __VLS_MemberOf<P, keyof F>;
+type __VLS_KeyOf<T> = T extends unknown ? keyof T : never;
 type __VLS_MemberOf<T, K> = T extends unknown ? K extends keyof T ? T[K] : never : never;
 type __VLS_FtKnown<R, U> = 0 extends 1 & R ? { [K in U & string]?: unknown } : R;
 type __VLS_FtInstanceProps<K> = K extends { $props: infer P } ? P : {};

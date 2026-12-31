@@ -1323,6 +1323,7 @@ for (
 		// what tells the members apart and is not written yet leaves out none
 		['<Nested :kind="1" | />', 'label', 'multiple', 'value', 'values'],
 		['<Nested :kind="1" :multiple="true" | />', 'label', 'values'],
+		['<Nested :kind="1" multiple | />', 'label', 'multiple', 'values'],
 		['<Apart | />', 'a', 'b', 'c-d', 'label'],
 		['<One type="text" | />', 'href', 'label', 'type'],
 	] as const
