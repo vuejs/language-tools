@@ -250,6 +250,7 @@ export interface IRStyle extends IRBlock {
 		offset: number;
 	}[];
 	classNames: {
+		/** the name as the style writes it, with the dot before it and its escapes */
 		text: string;
 		offset: number;
 	}[];
