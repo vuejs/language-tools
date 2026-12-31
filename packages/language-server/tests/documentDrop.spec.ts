@@ -250,6 +250,45 @@ test('Leave a components option that is not an object literal as it is', async (
 	);
 });
 
+test('Drop a component that the file imports already', async () => {
+	const template = '<template><div>|</div></template>';
+	for (
+		const [script, tag, edits] of [
+			[`<script setup lang="ts">\nimport Empty from './empty.vue';\n</script>`, 'Empty', []],
+			// by the name and the path that the file has for it
+			[`<script setup lang="ts">\nimport Other from '../tsconfigProject/empty.vue';\n</script>`, 'Other', []],
+			[
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { components: { Empty } };\n</script>`,
+				'Empty',
+				[],
+			],
+			[
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { components: {} };\n</script>`,
+				'Empty',
+				[' Empty '],
+			],
+			// a type is no value for the template
+			[
+				`<script setup lang="ts">\nimport type Type from './empty.vue';\n</script>`,
+				'Empty',
+				[`\nimport Empty from './empty.vue'`],
+			],
+		] as const
+	) {
+		const edit = await requestDocumentDrop(
+			'tsconfigProject/fixture.vue',
+			`${script}\n${template}`,
+			'tsconfigProject/empty.vue',
+		);
+		assert.strictEqual(edit?.insertText, `<${tag}$0 />`, script);
+		assert.deepStrictEqual(
+			Object.values(edit.additionalEdit?.changes ?? {}).flat().map(({ newText }) => newText),
+			edits,
+			script,
+		);
+	}
+});
+
 test('Skip dropped component in SFC without script', async () => {
 	const content = `<template>\n\t<div></div>\n</template>\n`;
 	const server = await getLanguageServer();
@@ -292,9 +331,7 @@ async function requestDocumentDrop(fileName: string, content: string, droppedFil
 			value: URI.file(`${testWorkspacePath}/${droppedFileName}`).toString(),
 		}],
 	});
-	assert.notStrictEqual(edit?.additionalEdit?.changes, undefined);
-
-	for (const [uri, edits] of Object.entries(edit!.additionalEdit!.changes!)) {
+	for (const [uri, edits] of Object.entries(edit?.additionalEdit?.changes ?? {})) {
 		delete edit!.additionalEdit!.changes![uri];
 		edit!.additionalEdit!
 			.changes!['file://${testWorkspacePath}' + uri.slice(URI.file(testWorkspacePath).toString().length)] = edits;

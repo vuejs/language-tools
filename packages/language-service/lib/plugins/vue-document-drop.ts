@@ -47,7 +47,6 @@ export function create(
 
 					const tagNameCasing = await getTagNameCasing(context, info.script.id, info.root);
 					const baseName = path.basename(importUri);
-					const newName = capitalize(camelize(baseName.slice(0, baseName.lastIndexOf('.'))));
 
 					const additionalEdit: WorkspaceEdit = {};
 					const code = [...forEachEmbeddedCode(info.root)].find(code =>
@@ -68,23 +67,19 @@ export function create(
 						}
 					}
 
-					const embeddedDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, code.id).toString();
+					const importedName = getDefaultImportName(ts, [ir.scriptSetup, ir.script], importPath);
+					const newName = importedName ?? capitalize(camelize(baseName.slice(0, baseName.lastIndexOf('.'))));
 
 					additionalEdit.changes ??= {};
-					additionalEdit.changes[embeddedDocumentUriStr] = [];
-					additionalEdit.changes[embeddedDocumentUriStr].push({
-						range: lastImportNode
-							? {
-								start: script.ast.getLineAndCharacterOfPosition(lastImportNode.end),
-								end: script.ast.getLineAndCharacterOfPosition(lastImportNode.end),
-							}
-							: {
-								start: script.ast.getLineAndCharacterOfPosition(0),
-								end: script.ast.getLineAndCharacterOfPosition(0),
-							},
-						newText: `\nimport ${newName} from '${importPath}'`
-							+ (lastImportNode ? '' : '\n'),
-					});
+					if (!importedName) {
+						const embeddedDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, code.id).toString();
+						const position = script.ast.getLineAndCharacterOfPosition(lastImportNode?.end ?? 0);
+						additionalEdit.changes[embeddedDocumentUriStr] = [{
+							range: { start: position, end: position },
+							newText: `\nimport ${newName} from '${importPath}'`
+								+ (lastImportNode ? '' : '\n'),
+						}];
+					}
 
 					if (ir.script) {
 						const edit = createAddComponentToOptionEdit(ts, ir, ir.script.ast, newName);
@@ -110,6 +105,25 @@ export function create(
 			};
 		},
 	};
+}
+
+/** The name by which `scripts` import the default export of the module `specifier`. */
+function getDefaultImportName(
+	ts: typeof import('typescript'),
+	scripts: ({ ast: import('typescript').SourceFile } | undefined)[],
+	specifier: string,
+) {
+	for (const statement of scripts.flatMap(script => script?.ast.statements ?? [])) {
+		if (
+			ts.isImportDeclaration(statement)
+			&& ts.isStringLiteral(statement.moduleSpecifier)
+			&& statement.moduleSpecifier.text === specifier
+			&& statement.importClause?.name
+			&& !statement.importClause.isTypeOnly
+		) {
+			return statement.importClause.name.text;
+		}
+	}
 }
 
 function toPath(uri: URI) {

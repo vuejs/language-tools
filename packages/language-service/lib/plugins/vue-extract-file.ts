@@ -303,9 +303,11 @@ export function createAddComponentToOptionEdit(
 		return;
 	}
 	if (componentOptions.components) {
+		const { node } = componentOptions.components;
 		// an option that is not an object literal, such as a variable, is left as it is
-		return ts.isObjectLiteralExpression(componentOptions.components.node)
-			? addObjectProperty(ast, componentOptions.components.node, componentName)
+		return ts.isObjectLiteralExpression(node)
+				&& !node.properties.some(({ name }) => name?.getText(ast) === componentName)
+			? addObjectProperty(ast, node, componentName)
 			: undefined;
 	}
 	return addObjectProperty(ast, componentOptions.args.node, `components: { ${componentName} }`);
