@@ -13,13 +13,14 @@ import type { Declaration, ParameterNode, TypeId, TypeNode, TypeScript } from '.
  */
 export function createTypeTable(ts: TypeScript, project: Project) {
 	const { checker, program } = project;
+	const { strict = true, strictNullChecks = strict } = project.parsedCommandLine.options;
 	const types: TypeNode[] = [];
 	const ids = new Map<number, TypeId>();
 	const externalPaths = new Map<string, Promise<boolean>>();
 	const files = new Map<string, Promise<unknown>>();
 	let pending: [Type, TypeId][] = [];
 
-	return { ref, refSignature, flush, finish, resolveNode, resolveNodes };
+	return { ref, refOptional, refSignature, flush, finish, resolveNode, resolveNodes };
 
 	/** Resolves `handle`, fetching each file once even when its nodes are resolved together. */
 	async function resolveNode(handle: NodeHandle): Promise<Node | undefined> {
@@ -45,6 +46,35 @@ export function createTypeTable(ts: TypeScript, project: Project) {
 			ids.set(type.id, id);
 			pending.push([type, id]);
 		}
+		return id;
+	}
+
+	/** The type of a property that has one of the types `alternatives` or is left out. */
+	async function refOptional(alternatives: readonly Type[]): Promise<TypeId> {
+		const anyType = alternatives.find(type => type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown));
+		if (anyType) {
+			return ref(anyType);
+		}
+		const distinct = [...new Map(alternatives.map(type => [type.id, type])).values()];
+		const optional = await Promise.all(
+			distinct.map(type => checker.getNullableType(type, ts.TypeFlags.Undefined)),
+		);
+		const used = strictNullChecks ? optional : distinct;
+		if (used.length === 1) {
+			return ref(used[0]!);
+		}
+		// TypeScript's API makes no union of given types
+		const id = types.push(undefined!) - 1;
+		const [members, texts] = await Promise.all([
+			Promise.all(used.map(async type => type.isUnionType() ? await type.getTypes() : [type])),
+			// as part of a union: `((value: number) => void) | undefined`
+			Promise.all(optional.map(async type => (await typeToString(type)).replace(/ \| undefined$/, ''))),
+		]);
+		types[id] = {
+			text: [...new Set(texts), ...strictNullChecks ? ['undefined'] : []].join(' | '),
+			kind: 'union',
+			types: [...new Set(members.flat().map(ref))],
+		};
 		return id;
 	}
 

@@ -10,6 +10,7 @@ import {
 } from './componentDeclaration.js';
 import { getDeclaredEvents, getEventNames } from './declaredEvents.js';
 import {
+	getPropsProperties,
 	inferComponentEmit,
 	inferComponentExposed,
 	inferComponentProps,
@@ -127,18 +128,32 @@ export async function getComponentMetaOfType(
 		const eventProps = new Set(
 			events.map(event => `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`),
 		);
-		const properties = (await propsType.getProperties()).filter(prop => !eventProps.has(prop.name));
-		const [types, defaults] = await Promise.all([
-			properties.length ? checker.getTypeOfSymbol(properties) : [],
+		const properties = (await getPropsProperties(checker, propsType)).filter(prop => !eventProps.has(prop.name));
+		const symbols = properties.flatMap(prop => prop.symbols);
+		const [symbolTypes, defaults] = await Promise.all([
+			symbols.length ? checker.getTypeOfSymbol(symbols) : [],
 			getScriptSetupDefaults(),
 		]);
+		const typeOfSymbol = new Map(symbols.map((symbol, i) => [symbol, symbolTypes[i]!]));
 
-		return await Promise.all(properties.map(async (prop, i): Promise<PropMeta> => {
-			let name = prop.name;
-			const [nodes, docs] = await Promise.all([table.resolveNodes(prop.declarations), getDocs(prop)]);
-			const options = getPropOptions(prop, nodes);
+		return await Promise.all(properties.map(async ({ symbols, optional, ...prop }): Promise<PropMeta> => {
+			let { name } = prop;
+			const types = symbols.map(symbol => typeOfSymbol.get(symbol)!);
+			const [type, sources] = await Promise.all([
+				optional ? table.refOptional(types) : table.ref(types[0]!),
+				Promise.all(symbols.map(async symbol => {
+					const [nodes, docs] = await Promise.all([table.resolveNodes(symbol.declarations), getDocs(symbol)]);
+					return { nodes, docs };
+				})),
+			]);
+			const nodes = [...new Set(sources.flatMap(source => source.nodes))];
+			// members of a union can have a property of the same declaration
+			const docs = sources
+				.filter(({ nodes: [node] }, i) => !node || sources.findIndex(source => source.nodes[0] === node) === i)
+				.map(source => source.docs);
+			const options = getPropOptions(symbols[0]!, nodes);
 			const members = [...options.defaults, ...defaults.get(name) ?? []];
-			const takesFunction = members.length > 0 && await isFunctionProp(types[i]!);
+			const takesFunction = members.length > 0 && (await Promise.all(types.map(isFunctionProp))).every(Boolean);
 			const _default = members
 				.map(member => resolveDefaultOptionExpression(ts, member, takesFunction)?.getText())
 				.find(text => text !== undefined);
@@ -147,12 +162,13 @@ export async function getComponentMetaOfType(
 			}
 			return {
 				name,
-				required: options.required,
+				required: options.required && !optional,
 				default: _default,
-				...docs,
+				description: [...new Set(docs.map(({ description }) => description))].filter(text => !!text).join('\n'),
+				tags: docs.flatMap(({ tags }) => tags),
 				global: options.global,
 				declarations: toDeclarations(ts, nodes),
-				type: table.ref(types[i]!),
+				type,
 			};
 		}));
 	}

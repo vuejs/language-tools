@@ -1,5 +1,5 @@
 import type { Node, TypeNode } from 'typescript/ast' with { 'resolution-mode': 'import' };
-import type { Checker, Type, TypeReference } from 'typescript/async' with { 'resolution-mode': 'import' };
+import type { Checker, Symbol, Type, TypeReference } from 'typescript/async' with { 'resolution-mode': 'import' };
 import type { TypeScript } from './types.js';
 
 export async function inferComponentType(componentType: Type) {
@@ -28,6 +28,39 @@ export async function inferComponentProps(
 			return await checker.getTypeOfSymbol(props);
 		}
 	}
+}
+
+/**
+ * The properties of `propsType`, the type of the props of a component. TypeScript gives a union,
+ * `{ kind: 'link'; href: string } | { kind: 'button' }`, only those that all its members have. The component has the other
+ * ones, too, and a tag can leave them out: these are `optional`, with a symbol of each member that has them.
+ */
+export async function getPropsProperties(
+	checker: Checker,
+	propsType: Type,
+): Promise<{ name: string; symbols: Symbol[]; optional: boolean }[]> {
+	const properties = await checker.getPropertiesOfType(propsType);
+	if (!propsType.isUnionType()) {
+		return properties.map(symbol => ({ name: symbol.name, symbols: [symbol], optional: false }));
+	}
+	const members = await Promise.all((await propsType.getTypes()).map(type => checker.getPropertiesOfType(type)));
+	const symbols = new Map<string, Symbol[]>();
+	for (const symbol of members.flat()) {
+		const ofName = symbols.get(symbol.name);
+		if (ofName) {
+			ofName.push(symbol);
+		}
+		else {
+			symbols.set(symbol.name, [symbol]);
+		}
+	}
+	const ofAll = new Map(properties.map(symbol => [symbol.name, symbol]));
+	return [...symbols].map(([name, symbols]) => {
+		// an index signature of another member gives the union a property of any name
+		const optional = symbols.length < members.length;
+		const symbol = optional ? undefined : ofAll.get(name);
+		return { name, symbols: symbol ? [symbol] : symbols, optional };
+	});
 }
 
 /** Where following the links of a component stops: more targets than a chain of components has. */

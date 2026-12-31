@@ -1379,6 +1379,118 @@ describe('project scope', async () => {
 	});
 });
 
+describe('props of a union', async () => {
+	const checker = await createChecker(path.join(workspace, 'tsconfig.scope.json'));
+	after(() => checker.close());
+	const componentPath = path.join(workspace, 'empty-component/union-props.vue');
+
+	async function getProps(source: string) {
+		try {
+			fs.writeFileSync(componentPath, source);
+			const meta = await checker.getComponentMeta(componentPath);
+			assert.deepStrictEqual(meta.exposed, []);
+			return declaredProps(meta).map(({ name, type, required, description, tags, default: _default }) => ({
+				name,
+				type: meta.types[type]!.text,
+				required,
+				...description && { description },
+				...tags.length && { tags: tags.map(tag => tag.name) },
+				..._default && { default: _default },
+			}));
+		}
+		finally {
+			fs.rmSync(componentPath, { force: true });
+		}
+	}
+
+	// a prop that only some of the members have can be left out
+	const props = `{ label?: string } & (
+	| {
+		kind: 'link';
+		/** Where the link goes */
+		href: string;
+		/**
+		 * In pixels
+		 * @deprecated
+		 */
+		size: number;
+	}
+	| {
+		kind: 'button';
+		/** As a name */
+		size: string;
+		submit?: boolean;
+		run: (value: number) => void;
+	}
+	| { kind: 'text' }
+)`;
+	const expected = [
+		{ name: 'label', type: 'string | undefined', required: false },
+		{ name: 'kind', type: '"button" | "link" | "text"', required: true },
+		{ name: 'href', type: 'string | undefined', required: false, description: 'Where the link goes' },
+		{
+			name: 'size',
+			type: 'number | string | undefined',
+			required: false,
+			description: 'In pixels\nAs a name',
+			tags: ['deprecated'],
+		},
+		{ name: 'submit', type: 'boolean | undefined', required: false },
+		{ name: 'run', type: '((value: number) => void) | undefined', required: false },
+	];
+
+	test('defineProps', async () => {
+		assert.deepStrictEqual(await getProps(`<script setup lang="ts">defineProps<${props}>();</script>`), expected);
+	});
+
+	test('generic component', async () => {
+		assert.deepStrictEqual(
+			await getProps(`<script setup lang="ts" generic="T">defineProps<{ value: T } & ${props}>();</script>`),
+			[{ name: 'value', type: 'T', required: true }, ...expected],
+		);
+	});
+
+	test('functional component', async () => {
+		assert.deepStrictEqual(
+			await getProps(`<script lang="ts">export default (props: ${props}) => props.kind;</script>`),
+			expected,
+		);
+	});
+
+	test('several members with the same declaration', async () => {
+		assert.deepStrictEqual(
+			await getProps(`<script setup lang="ts">
+interface Base {
+	/** Of both */
+	base: string;
+}
+defineProps<(Base & { kind: 1 }) | (Base & { kind: 2 }) | { kind: 3 }>();
+</script>`),
+			[
+				{ name: 'kind', type: '1 | 2 | 3', required: true },
+				{ name: 'base', type: 'string | undefined', required: false, description: 'Of both' },
+			],
+		);
+	});
+
+	test('defaults', async () => {
+		const source = `defineProps<{ kind: 'link'; href?: string } | { kind: 'button'; submit?: boolean }>()`;
+		const expected = [
+			{ name: 'kind', type: '"button" | "link"', required: true },
+			{ name: 'href', type: 'string | undefined', required: false, default: `'/'` },
+			{ name: 'submit', type: 'boolean | undefined', required: false },
+		];
+		assert.deepStrictEqual(
+			await getProps(`<script setup lang="ts">withDefaults(${source}, { href: '/' });</script>`),
+			expected,
+		);
+		assert.deepStrictEqual(
+			await getProps(`<script setup lang="ts">const { href = '/' } = ${source};</script>`),
+			expected,
+		);
+	});
+});
+
 describe('checker', () => {
 	const tsconfig = path.join(workspace, 'tsconfig.json');
 	const propsPath = path.join(workspace, 'reference-type-props/component.vue');
