@@ -56,6 +56,7 @@ import {
 	toCheckedPositions,
 } from './checkerQueries.js';
 import { findContentMapperEntries } from './contentMapperEntries.js';
+import { type FileReference, getFileReferences } from './fileReferences.js';
 import {
 	completeRenameChanges,
 	getTemplateRenameStart,
@@ -299,6 +300,8 @@ export interface TypeScriptProjectResolver {
 		position: Position,
 		getVueCode: (project: TypeScriptProject, fileName: string, text: string) => VueVirtualCode | undefined,
 	): Promise<TemplateRenameStart | { refused: string } | undefined>;
+	/** The imports of the Vue file `fileName`; undefined when TypeScript has no project for it. */
+	getFileReferences(fileName: string, isCancelled: () => boolean): Promise<FileReference[] | undefined>;
 	/** Releases the file opened by `getProject`. */
 	closeFile(fileName: string): void;
 	/** Forgets the cached auto imports that a change to `fileName` may affect. */
@@ -985,6 +988,12 @@ export async function connectTypeScriptProjectResolver(
 			finally {
 				await snapshot.dispose();
 			}
+		},
+		getFileReferences(fileName, isCancelled) {
+			return withProject(
+				fileName,
+				(_project, snapshot) => getFileReferences(ts, api, snapshot, fileName, isCancelled),
+			);
 		},
 		closeFile(fileName) {
 			if (projects.delete(fileName)) {

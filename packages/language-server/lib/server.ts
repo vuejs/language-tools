@@ -1,4 +1,4 @@
-import type { LanguageServer, MessageActionItem } from '@volar/language-server';
+import type { LanguageServer, Location, MessageActionItem } from '@volar/language-server';
 import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject.js';
 import { createConnection, createServer, LSPErrorCodes, ResponseError } from '@volar/language-server/node.js';
 import {
@@ -644,6 +644,24 @@ export function startServer() {
 						)
 					),
 				};
+			},
+		);
+
+		connection.onRequest(
+			'vue/fileReferences',
+			async ({ textDocument }: { textDocument: { uri: string } }, token): Promise<Location[]> => {
+				const fileName = URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/');
+				const references = await askTypeScript(resolver =>
+					resolver.getFileReferences(fileName, () => token.isCancellationRequested)
+				);
+				if (token.isCancellationRequested) {
+					// a part of the list must not look like all of it
+					throw new ResponseError(LSPErrorCodes.RequestCancelled, 'Cancelled.');
+				}
+				if (!references) {
+					throw new ResponseError(LSPErrorCodes.RequestFailed, `TypeScript has no project for ${fileName}.`);
+				}
+				return references.map(({ fileName, range }) => ({ uri: URI.file(fileName).toString(), range }));
 			},
 		);
 

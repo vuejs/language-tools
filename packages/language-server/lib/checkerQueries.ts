@@ -447,7 +447,7 @@ function toDefinitionLocation(node: Node) {
 	};
 }
 
-function toLineAndCharacter(text: string, offset: number) {
+export function toLineAndCharacter(text: string, offset: number) {
 	const lines = text.slice(0, offset).split('\n');
 	return { line: lines.length - 1, character: lines.at(-1)!.length };
 }

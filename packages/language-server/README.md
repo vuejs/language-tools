@@ -93,7 +93,8 @@ Besides LSP, the client that starts this server must connect it to the editor's 
 2. Answer [`vue/typescriptApiConnection`](#vuetypescriptapiconnection-required).
    The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [Vue compiler options](../content-mapper#vue-compiler-options); so the client should sync only Vue documents (e.g. the `vue` language id).
 3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands and the hyphenated props of templates with the old name. Ask [`vue/renameStart`](#vuerenamestart) first, or a rename cannot start on them.
-4. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig. These entries need `extensions`.
+4. Optionally, offer [`vue/fileReferences`](#vuefilereferences) as a command, to show where a Vue file is imported.
+5. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig. These entries need `extensions`.
 
 ### `vue/typescriptApiConnection` (required)
 
@@ -175,6 +176,32 @@ local function rename(new_name)
       end
       vim.lsp.util.apply_workspace_edit(completed or edit, typescript.offset_encoding)
     end)
+  end)
+end
+```
+
+### `vue/fileReferences`
+
+Where a Vue file is imported: `Card.vue` gives the `'./Card.vue'` of each `import Card from './Card.vue'`, `export … from`, `import()` and `typeof import()`. TypeScript 7 has no request for it yet ([microsoft/TypeScript#63806](https://github.com/microsoft/TypeScript/issues/63806)); this one goes away when it has.
+
+- When: the user asks for it, for a Vue file that the client has open.
+- Request (client → server): `vue/fileReferences`, with a `textDocument`.
+- Response: `Location[]`, empty when no file imports it. The request fails when TypeScript has no project for the file.
+- It searches the projects that TypeScript searches for "Find All References": those that are loaded, and those that a tsconfig above the file connects with it by `references`. Another project is searched once a file of it was opened.
+
+Neovim sketch, for the `vue_ls` client of the sketch above:
+
+```lua
+local function file_references()
+  local vue = vim.lsp.get_clients({ name = 'vue_ls' })[1]
+  local params = { textDocument = vim.lsp.util.make_text_document_params() }
+  vue:request('vue/fileReferences', params, function(err, locations)
+    if err then
+      vim.notify(err.message, vim.log.levels.WARN)
+      return
+    end
+    vim.fn.setqflist({}, ' ', { title = 'File references', items = vim.lsp.util.locations_to_items(locations, vue.offset_encoding) })
+    vim.cmd.copen()
   end)
 end
 ```

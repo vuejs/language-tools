@@ -1,0 +1,13 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		"paths": {
+			"@ui/*": ["../ui/*"],
+			"the-card": ["../ui/Card.vue"]
+		}
+	},
+	"include": ["**/*"],
+	"references": [
+		{ "path": "../ui/tsconfig.json" }
+	]
+}
