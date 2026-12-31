@@ -1,10 +1,16 @@
 import type { Code, VueCodeInformation } from '../../types';
 import { Boundary } from './boundary';
 
-export function* generateUnicode(code: string, offset: number, features: VueCodeInformation): Generator<Code> {
-	if (needToUnicode(code)) {
+/** The text of a string literal; `text` is what the source text `code` stands for. */
+export function* generateUnicode(
+	code: string,
+	offset: number,
+	features: VueCodeInformation,
+	text = code,
+): Generator<Code> {
+	if (text !== code || needToUnicode(code)) {
 		const boundary = yield* Boundary.start('template', offset, offset + code.length, features);
-		yield toUnicode(code);
+		yield toUnicode(text);
 		yield boundary.end();
 	}
 	else {

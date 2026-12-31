@@ -1,5 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, isBooleanAttr, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import { decodeHTMLAttribute } from 'entities/decode';
 import type { Code, VueCodeInformation, VueCompilerOptions } from '../../types';
 import { hyphenateAttr, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
@@ -243,7 +244,7 @@ export function* generateElementProps(
 				yield `{}`;
 			}
 			else if (prop.value) {
-				yield* generateAttrValue(prop.value, codeFeatures.withoutNavigation);
+				yield* generateAttrValue(prop.value, options.template.lang, codeFeatures.withoutNavigation);
 			}
 			else if (attrsType && node.tagType === CompilerDOM.ElementTypes.ELEMENT && !isBooleanAttr(prop.name)) {
 				// Vue sets an attribute without a value to `''`, as `alt` or `crossorigin`
@@ -386,12 +387,14 @@ export function* generatePropExp(
 
 function* generateAttrValue(
 	node: CompilerDOM.TextNode,
+	lang: string,
 	features: VueCodeInformation,
 ): Generator<Code> {
 	const quote = node.loc.source.startsWith("'") ? "'" : '"';
 	const [content, offset] = normalizeAttributeValue(node);
 	yield quote;
-	yield* generateUnicode(content, offset, features);
+	// Pug escapes the `&` of a character reference, so there the component gets the reference itself
+	yield* generateUnicode(content, offset, features, lang === 'pug' ? content : decodeHTMLAttribute(content));
 	yield quote;
 }
 
