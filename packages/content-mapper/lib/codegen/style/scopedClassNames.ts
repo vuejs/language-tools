@@ -1,3 +1,4 @@
+import { getScopedClassStyles } from '../../style/scopedClassReferences.js';
 import { names } from '../names.js';
 import type { TsCode } from '../tsCode.js';
 import { endOfLine, generateTypedVar } from '../writers/index.js';
@@ -8,11 +9,7 @@ import { generateStyleScopedClassReference } from './scopedClassReferences.js';
 export function* generateStyleScopedClasses(
 	{ vueCompilerOptions, styles, scriptLang }: StyleCodegenOptions,
 ): Generator<TsCode> {
-	const { resolveStyleClassNames } = vueCompilerOptions;
-	if (!resolveStyleClassNames) {
-		return;
-	}
-	const scopedStyles = styles.filter(style => resolveStyleClassNames === true || style.scoped);
+	const scopedStyles = getScopedClassStyles(styles, vueCompilerOptions);
 	if (!scopedStyles.length) {
 		return;
 	}

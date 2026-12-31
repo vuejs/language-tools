@@ -4,7 +4,7 @@ import { SpanMapKind } from '../protocol.js';
 import { DecodedOffsets } from '../template/characterReferences.js';
 import { normalizeAttributeValue } from '../template/elements.js';
 import type { TemplateScope } from '../template/templateScope.js';
-import type { TypeScript } from '../types.js';
+import type { IRStyle, TypeScript, VueCompilerOptions } from '../types.js';
 import { getNodeText, isStringLiteralLike } from '../typescript/nodes.js';
 import { forEachNode } from '../typescript/typescriptAST.js';
 
@@ -14,6 +14,14 @@ export type StyleScopedClassReference = [
 	fullStart: number,
 	kind: SpanMapKind | undefined,
 ];
+
+/** The styles whose class names the template refers to. */
+export function getScopedClassStyles(
+	styles: readonly IRStyle[],
+	{ resolveStyleClassNames }: Pick<VueCompilerOptions, 'resolveStyleClassNames'>,
+) {
+	return resolveStyleClassNames ? styles.filter(style => resolveStyleClassNames === true || style.scoped) : [];
+}
 
 /**
  * The class names an element refers to through its static `class` attribute

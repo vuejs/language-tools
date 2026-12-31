@@ -1,5 +1,5 @@
 import type { LanguageServicePlugin } from '@volar/language-service';
-import { forEachElementNode, forEachStyleScopedClassReference } from '@vue/content-mapper';
+import { forEachElementNode, forEachStyleScopedClassReference, getScopedClassStyles } from '@vue/content-mapper';
 import { embeddedCodeIds } from '../virtualCode/index.js';
 import { createSourceLink, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
@@ -21,8 +21,8 @@ export function create(): LanguageServicePlugin {
 					if (!template?.ast) {
 						return;
 					}
-					const { resolveStyleClassNames } = info.root.vueCompilerOptions;
-					if (!resolveStyleClassNames) {
+					const styles = getScopedClassStyles(ir.styles, info.root.scriptAnalysis.getResolvedOptions());
+					if (!styles.length) {
 						return;
 					}
 					const templateScope = info.root.scriptAnalysis.getTemplateScope();
@@ -40,11 +40,7 @@ export function create(): LanguageServicePlugin {
 					}
 					const styleClasses = new Map<string, string[]>();
 
-					for (const style of ir.styles) {
-						if (!(resolveStyleClassNames === true || style.scoped)) {
-							continue;
-						}
-
+					for (const style of styles) {
 						for (const { text, offset } of style.classNames) {
 							const target = createSourceLink(info.script, style.offset + offset, text.length);
 							if (!styleClasses.has(text)) {
