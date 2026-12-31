@@ -16,7 +16,7 @@ import {
 	type TypeScript,
 } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
-import type { AutoImportExport } from '../requests.js';
+import type { AutoImport } from '../requests.js';
 import type { VueVirtualCode } from '../virtualCode/index.js';
 import {
 	forEachScopeExpression,
@@ -24,7 +24,6 @@ import {
 	getStyleBindingAt,
 	resolveEmbeddedCode,
 } from '../virtualCodeQueries.js';
-import { getWordsStartingWith } from '../wordMatch.js';
 
 const identifierRE = /^[A-Za-z_$][\w$]*$/;
 
@@ -73,7 +72,7 @@ interface AutoImportData {
 	__vue__autoImportValue: {
 		uri: string;
 		fileName: string;
-		entry: AutoImportExport;
+		entry: AutoImport;
 	};
 }
 
@@ -89,13 +88,13 @@ interface VariableData {
 
 /**
  * Completes, at the start of an identifier in the expressions of the template and of `v-bind()` in the styles, the
- * JavaScript keywords, the setup bindings and template locals in scope, and the not yet imported value exports of the
- * project. The TypeScript completion of these expressions lists only the template scope, which names a binding or local
- * once one of them uses it, and where a shorthand property is being typed, only the template scope: there the keys of
- * the object come from here.
+ * JavaScript keywords, the setup bindings and template locals in scope, and what TypeScript can import by the name. The
+ * TypeScript completion of these expressions lists only the template scope, which names a binding or local once one of
+ * them uses it, and where a shorthand property is being typed, only the template scope: there the keys of the object
+ * come from here.
  */
 export function create(
-	{ getAutoImportValues, getComponentImportEdits, getExpectedValues, getObjectLiteralKeys, getVariableInfo }:
+	{ getAutoImports, getExpectedValues, getImportEdits, getObjectLiteralKeys, getVariableInfo }:
 		import('../requests.js').Requests,
 ): LanguageServicePlugin {
 	return {
@@ -172,6 +171,7 @@ export function create(
 							items.push({
 								label: keyword,
 								kind: 14 satisfies typeof CompletionItemKind.Keyword,
+								sortText: '15',
 								textEdit: getTextEdit(keyword),
 							});
 						}
@@ -215,6 +215,8 @@ export function create(
 							items.push({
 								label: name,
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
+								// like the template scope, before the keywords and what can be imported
+								sortText: '11',
 								textEdit: getTextEdit(name),
 								...enums.has(name) && { preselect: true },
 								data: {
@@ -228,29 +230,27 @@ export function create(
 							});
 						}
 					}
-					// Like TypeScript's auto imports, exports are listed once a name is being typed, and only those that it can find:
-					// a large project has thousands.
-					if (word) {
-						for (const entry of await getAutoImportValues(fileName) ?? []) {
-							if (bindings.has(entry.name) || !getWordsStartingWith(entry.name, word[0]!).length) {
-								continue;
-							}
-							items.push({
-								label: entry.name,
-								kind: entry.kind === 'class'
-									? 7 satisfies typeof CompletionItemKind.Class
-									: entry.kind === 'function'
-									? 3 satisfies typeof CompletionItemKind.Function
-									: 6 satisfies typeof CompletionItemKind.Variable,
-								labelDetails: { description: entry.description },
-								textEdit: getTextEdit(entry.name),
-								data: {
-									__vue__autoImportValue: { uri: document.uri, fileName, entry },
-								} satisfies AutoImportData,
-							});
+					// Like in a script, what can be imported is listed once a name is being typed. A file whose script is another file
+					// has no place for an import.
+					const autoImports = word && typeof info.root.ir.script?.src !== 'object'
+						? await getAutoImports(fileName, word[0]!.toLowerCase(), info.root)
+						: undefined;
+					for (const entry of autoImports?.imports ?? []) {
+						if (allLocals.has(entry.name) || bindings.has(entry.name) || listed.has(entry.name)) {
+							continue;
 						}
+						items.push({
+							label: entry.name,
+							kind: entry.kind,
+							sortText: entry.sortText,
+							labelDetails: { description: entry.specifier },
+							textEdit: getTextEdit(entry.name),
+							data: {
+								__vue__autoImportValue: { uri: document.uri, fileName, entry },
+							} satisfies AutoImportData,
+						});
 					}
-					return { isIncomplete: !word, items };
+					return { isIncomplete: !word || !!autoImports?.isIncomplete, items };
 				},
 
 				async resolveCompletionItem(item) {
@@ -273,7 +273,12 @@ export function create(
 						return item;
 					}
 					const info = resolveEmbeddedCode(context, URI.parse(data.uri));
-					const edits = info && await getComponentImportEdits(data.fileName, data.entry, info.root);
+					const { name } = data.entry;
+					// not what was imported by hand after it was listed
+					const edits = info && !info.root.scriptAnalysis.getSetupBindings().has(name)
+							&& !info.root.scriptAnalysis.getScriptRanges()?.bindings.has(name)
+						? await getImportEdits(data.fileName, data.entry, info.root)
+						: undefined;
 					if (!info || !edits) {
 						return item;
 					}

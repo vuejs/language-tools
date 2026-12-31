@@ -2694,7 +2694,7 @@ test('#5847', async () => {
 `;
 	assert.partialDeepStrictEqual(
 		await requestCompletionItemToVueServer('tsconfigProject/fixture.vue', 'vue', content, 'testFn'),
-		{ kind: 3, labelDetails: { description: 'functions.ts' } },
+		{ kind: 3, labelDetails: { description: './functions' } },
 	);
 	assert.strictEqual(
 		await applyCompletionItem('tsconfigProject/fixture.vue', content, 'testFn'),

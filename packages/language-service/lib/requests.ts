@@ -1,3 +1,4 @@
+import type { CompletionItemKind } from '@volar/language-service';
 import type { VueVirtualCode } from './virtualCode/index.js';
 
 type Response<T> = T | null | undefined | Promise<T | null | undefined>;
@@ -9,19 +10,31 @@ export interface TextEdit {
 	newText: string;
 }
 
-/** A value a module of the project exports. */
-export interface AutoImportExport {
-	/** The name the value is imported and used as. */
+/** A component a module of the project exports. */
+export interface AutoImportComponent {
+	/** The name the component is imported and used as. */
 	name: string;
 	fileName: string;
 	exportName: string;
 	/** `fileName` relative to the project's current directory. */
 	description: string;
-	kind: 'class' | 'function' | 'variable';
 }
 
-/** A component a module of the project exports. */
-export type AutoImportComponent = AutoImportExport;
+/** A value that TypeScript can import, from a file of the project or from a package. */
+export interface AutoImport {
+	name: string;
+	specifier: string;
+	/** As TypeScript shows and sorts it in a script. */
+	kind?: CompletionItemKind;
+	sortText?: string;
+}
+
+/** The values known when a list is asked for that a user waits for. */
+export interface KnownAutoImports {
+	imports: AutoImport[];
+	/** Whether TypeScript still lists them, or the text that it has of the file is another one. */
+	isIncomplete: boolean;
+}
 
 /** The components known when a list is asked for that a user waits for. */
 export interface KnownAutoImportComponents {
@@ -198,20 +211,31 @@ export interface Requests {
 	getKnownAutoImportComponents(
 		fileName: string,
 	): Response<KnownAutoImportComponents>;
-	/** The named value exports of the modules of `fileName`'s project, other than external libraries. */
-	getAutoImportValues(
+	/**
+	 * What TypeScript can import into the Vue file `fileName` by a name with a word that begins with `letter`, other than the names
+	 * of the template scope.
+	 */
+	getAutoImports(
 		fileName: string,
-	): Response<AutoImportExport[]>;
-	/** Edits that import `component`, or any other value export, into the Vue file `fileName` under its `name`. */
+		letter: string,
+		code: VueVirtualCode,
+	): Response<KnownAutoImports>;
+	/** Edits that import `component` into the Vue file `fileName` under its `name`. */
 	getComponentImportEdits(
 		fileName: string,
 		component: AutoImportComponent,
 		code: VueVirtualCode,
 	): Response<readonly TextEdit[]>;
+	/** Edits that import `entry` into the Vue file `fileName`. */
+	getImportEdits(
+		fileName: string,
+		entry: AutoImport,
+		code: VueVirtualCode,
+	): Response<readonly TextEdit[]>;
 	/**
 	 * Quick fixes that import, into the Vue file `fileName`, the components named like the tag of the component element
-	 * starting at `elementPosition` of the template when that tag resolves to nothing, otherwise the named exports of
-	 * the unresolved name at `position` of the file's source text.
+	 * starting at `elementPosition` of the template when that tag resolves to nothing, otherwise what TypeScript can
+	 * import by the unresolved name at `position` of the file's source text.
 	 */
 	getImportFixes(
 		fileName: string,

@@ -16,7 +16,6 @@ import {
 	type LanguageService,
 	VueVirtualCode,
 } from '@vue/language-service';
-import type { TextEdit } from '@vue/language-service/lib/requests';
 import { placeScriptImportEdits } from '@vue/language-service/lib/virtualCodeQueries';
 import { camelize, capitalize } from '@vue/shared';
 import * as path from 'node:path';
@@ -32,6 +31,7 @@ import {
 	type ContentMappers,
 	getComponentModuleExtensions,
 	isVueContentMapper,
+	type NamedImportFix,
 	type TypeScriptProject,
 	type TypeScriptProjectResolver,
 } from './typescriptProject.js';
@@ -419,9 +419,18 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getAutoImportValues(fileName) {
+				async getAutoImports(fileName, letter, code) {
 					try {
-						return await (await connectTypeScriptApi()).getAutoImportValues(fileName);
+						return await (await connectTypeScriptApi()).getAutoImports(fileName, code, letter);
+					}
+					catch {}
+				},
+				async getImportEdits(fileName, entry, code) {
+					try {
+						return placeScriptImportEdits(
+							code,
+							await (await connectTypeScriptApi()).getImportEdits(fileName, code.ir.content, entry),
+						);
 					}
 					catch {}
 				},
@@ -454,7 +463,7 @@ export function startServer() {
 						if (!name) {
 							return;
 						}
-						let candidates: { fileName: string; edits: readonly TextEdit[] | undefined }[];
+						let candidates: NamedImportFix[];
 						if (element) {
 							const components = (await api.getAutoImportComponents(fileName) ?? [])
 								.filter(component => component.name === name || component.name === capitalize(name));
@@ -464,15 +473,16 @@ export function startServer() {
 							})));
 						}
 						else {
-							candidates = await api.getNamedImportFixes(fileName, content, name) ?? [];
+							candidates = await api.getNamedImportFixes(fileName, code, name) ?? [];
 						}
-						return candidates.flatMap(({ fileName: moduleFileName, edits }) => {
+						return candidates.flatMap(({ specifier: listed, fileName: moduleFileName, edits }) => {
 							const wrapped = placeScriptImportEdits(code, edits);
 							if (!wrapped?.length) {
 								return [];
 							}
-							const specifier = wrapped.map(edit => moduleSpecifierRE.exec(edit.newText)?.[2]).find(Boolean)
-								?? path.posix.relative(path.posix.dirname(fileName), moduleFileName);
+							const specifier = listed
+								?? wrapped.map(edit => moduleSpecifierRE.exec(edit.newText)?.[2]).find(Boolean)
+								?? path.posix.relative(path.posix.dirname(fileName), moduleFileName!);
 							return [{ title: `Add import from "${specifier}"`, edits: wrapped }];
 						});
 					}

@@ -2,7 +2,7 @@
  * Where the words of `name` start that start with `letter`, which an editor requires of the first letter that is typed.
  * A word starts at an uppercase letter, and at and after a character that is no letter or digit.
  */
-export function getWordsStartingWith(name: string, letter: string) {
+function getWordsStartingWith(name: string, letter: string) {
 	const lowerCaseName = name.toLowerCase();
 	const lowerCaseLetter = letter.toLowerCase();
 	const starts: number[] = [];

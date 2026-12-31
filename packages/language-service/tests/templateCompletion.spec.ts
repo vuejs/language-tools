@@ -86,22 +86,40 @@ test('An end tag closes the element that is open', async () => {
 	}
 });
 
-test('Auto imports of values are those that the typed word can still find', async () => {
-	const names = ['bar', 'Bar', 'fooBar', 'foo_bar', 'foo$bar', 'HTMLBar', 'BAR', 'foobar', 'rab', 'foo'];
+test('What can be imported is asked for by the first letter of a name that is typed', async () => {
+	const letters: string[] = [];
+	let isIncomplete = false;
 	const { complete } = createCompleter({
-		getAutoImportValues: () =>
-			names.map(name => ({ name, fileName: '/values.ts', exportName: name, description: 'values', kind: 'variable' })),
+		getAutoImports(_fileName, letter) {
+			letters.push(letter);
+			return { imports: ['bar', 'item', 'fooBar'].map(name => ({ name, specifier: 'values' })), isIncomplete };
+		},
 	});
-	const completeNames = async (template: string) =>
-		(await complete(template)).labels.filter(label => names.includes(label));
+	const completeNames = async (template: string) => {
+		letters.length = 0;
+		const { list } = await complete(template);
+		return {
+			letters: [...letters],
+			names: list.items.filter(item => item.labelDetails?.description === 'values').map(item => item.label),
+			isIncomplete: list.isIncomplete,
+		};
+	};
 
-	// a word of the name starts with the first typed letter, which is where an editor starts to compare
-	const found = ['bar', 'Bar', 'fooBar', 'foo_bar', 'foo$bar', 'HTMLBar', 'BAR'];
-	assert.deepStrictEqual(await completeNames('<p>{{ b¦ }}</p>'), found);
-	assert.deepStrictEqual(await completeNames('<p :title="B¦" />'), found);
-	// the letters after it stay the editor's: it also finds a name whose letters were typed in another order
-	assert.deepStrictEqual(await completeNames('<p>{{ bra¦ }}</p>'), found);
-	assert.deepStrictEqual(await completeNames('<p>{{ $¦ }}</p>'), ['foo$bar']);
+	const names = ['bar', 'item', 'fooBar'];
+	assert.deepStrictEqual(await completeNames('<p>{{ b¦ }}</p>'), { letters: ['b'], names, isIncomplete: false });
+	assert.deepStrictEqual(await completeNames('<p :title="Ba¦" />'), { letters: ['b'], names, isIncomplete: false });
+	// nothing is typed, or no name
+	assert.deepStrictEqual(await completeNames('<p>{{ ¦ }}</p>'), { letters: [], names: [], isIncomplete: true });
+	assert.deepStrictEqual((await completeNames('<p>{{ a.b¦ }}</p>')).letters, []);
+	assert.deepStrictEqual((await completeNames('<p>b¦</p>')).letters, []);
+	// a variable of the template
+	assert.deepStrictEqual(await completeNames('<p v-for="item of 3">{{ b¦ }}</p>'), {
+		letters: ['b'],
+		names: ['bar', 'fooBar'],
+		isIncomplete: false,
+	});
+	isIncomplete = true;
+	assert.strictEqual((await completeNames('<p>{{ b¦ }}</p>')).isIncomplete, true);
 });
 
 test('A list of tags is incomplete while the components of the project are, unless none of those known can match', async () => {

@@ -70,6 +70,8 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 	rename: (uri: string, position: Position, newName: string) => Promise<Record<string, TextEdit[]>>;
 	/** What an editor's file watcher reports to its TypeScript language server after files change on disk. */
 	changeWatchedFiles: (changes: FileEvent[]) => Promise<void>;
+	/** Gives the TypeScript language server the settings of the editor. */
+	changeConfiguration: (settings: object) => Promise<void>;
 }> {
 	let vueServer = vueServers.get(serverModule);
 	if (!vueServer) {
@@ -129,6 +131,12 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 			server.notify('workspace/didChangeWatchedFiles', { changes });
 			// a round trip on the same connection guarantees the notification was read before the next request
 			await server.request('vue/sync', {}).catch(() => {});
+		},
+		changeConfiguration: async settings => {
+			const server = await (typescriptServer ??= startLspServer(testWorkspacePath));
+			server.notify('workspace/didChangeConfiguration', { settings });
+			// the API has the settings once the language server took a snapshot with them, as any request of an editor makes it
+			await server.request('workspace/symbol', { query: 'changeConfiguration' });
 		},
 	};
 }

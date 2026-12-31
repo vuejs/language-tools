@@ -1,7 +1,6 @@
 import { getDefaultCompilerOptions } from '@vue/content-mapper';
 import { resolveTypeScriptModule } from '@vue/content-mapper/typescript.js';
 import { createVueLanguagePlugin, type VueVirtualCode } from '@vue/language-service';
-import type { AutoImportExport } from '@vue/language-service/lib/requests';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -176,7 +175,7 @@ test('a change to a file that cannot export components keeps the auto-import com
 	}
 });
 
-test('the auto-import exports enumerated for a file are answered to it without a snapshot of TypeScript', async () => {
+test('the auto-import components enumerated for a file are answered to it without a snapshot of TypeScript', async () => {
 	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
 	// TypeScript drops the index of its own auto imports, which it builds after an edit, when the session moves on to a snapshot
 	const { API } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
@@ -185,19 +184,73 @@ test('the auto-import exports enumerated for a file are answered to it without a
 		const file = path.join(dir, 'a.ts').replace(/\\/g, '/');
 		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
 		fs.writeFileSync(file, `import { defineComponent } from 'vue';\nexport const Foo = defineComponent({});\n`);
-		const values = await resolver.getAutoImportValues(file);
 		const components = await resolver.getAutoImportComponents(file);
-		assert.deepStrictEqual(values?.map(value => value.name), ['Foo']);
 		assert.deepStrictEqual(components?.map(component => component.name), ['Foo']);
 
 		snapshots.mock.resetCalls();
 		resolver.fileChanged(file);
-		assert.strictEqual(await resolver.getAutoImportValues(file), values);
 		assert.strictEqual(await resolver.getAutoImportComponents(file), components);
 		assert.strictEqual(snapshots.mock.callCount(), 0);
 	}
 	finally {
 		snapshots.mock.restore();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('what can be imported is asked once for each letter, until the scripts or another file change', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const { LanguageService } = await import(
+		pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href
+	);
+	const lists = mock.method(LanguageService.prototype, 'getCompletionsAtPosition');
+	// however slow the machine is, a list is waited for
+	mock.timers.enable({ apis: ['setTimeout'] });
+	const file = toFileName('App.vue');
+	const script = '<script setup lang="ts">\nconst a = 1;\n</script>\n';
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'values.ts': 'export const first = 1, second = 1;\n',
+			'App.vue': `${script}<template>{{ [f, s] }}</template>\n`,
+		});
+		const ask = async (letters: string, text = fs.readFileSync(file, 'utf8')) => {
+			lists.mock.resetCalls();
+			const answers = await Promise.all([...letters].map(async letter => {
+				const { imports, isIncomplete } = await resolver.getAutoImports(file, createCode(file, text), letter);
+				const names = imports.map(({ name }) => name).filter(name => ['first', 'second', 'third'].includes(name));
+				return isIncomplete ? undefined : names;
+			}));
+			return { answers, questions: lists.mock.callCount() };
+		};
+		assert.deepStrictEqual(await ask('f'), { answers: [['first']], questions: 1 });
+		assert.deepStrictEqual(await ask('f'), { answers: [['first']], questions: 0 });
+		// an edit of the template
+		assert.deepStrictEqual(await ask('f', `${script}<template>{{ fi }}</template>\n`), {
+			answers: [['first']],
+			questions: 0,
+		});
+		assert.deepStrictEqual(await ask('s'), { answers: [['second']], questions: 1 });
+		// a letter that the template does not have in the text of TypeScript is no answer to keep
+		assert.deepStrictEqual(await ask('t'), { answers: [undefined], questions: 0 });
+
+		await write({ 'values.ts': 'export const first = 1, second = 1, third = 1;\n' });
+		// of the letters that wait for a list, only the last is asked for
+		assert.deepStrictEqual(await ask('ftfs'), {
+			answers: [undefined, undefined, undefined, ['second']],
+			questions: 1,
+		});
+		assert.deepStrictEqual(await ask('f', `${script.replace('a = 1', 'b = 1')}<template>{{ f }}</template>\n`), {
+			answers: [['first']],
+			questions: 1,
+		});
+	}
+	finally {
+		mock.timers.reset();
+		lists.mock.restore();
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
@@ -237,29 +290,6 @@ test('the reactivity analysis takes a snapshot of TypeScript only where the synt
 	}
 	finally {
 		snapshots.mock.restore();
-		fs.rmSync(dir, { recursive: true, force: true });
-	}
-});
-
-test('the auto-import values are listed without the types that tell components', async () => {
-	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
-	// the types of all exports take more than half of the time of the first list
-	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
-	const types = mock.method(Checker.prototype, 'getTypeOfSymbol');
-	try {
-		const file = path.join(dir, 'a.ts').replace(/\\/g, '/');
-		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
-		fs.writeFileSync(
-			file,
-			`import { defineComponent } from 'vue';\nexport const Foo = defineComponent({});\nexport const bar = 1;\n`,
-		);
-		assert.deepStrictEqual((await resolver.getAutoImportValues(file))?.map(value => value.name), ['Foo', 'bar']);
-		assert.strictEqual(types.mock.callCount(), 0);
-		assert.deepStrictEqual((await resolver.getAutoImportComponents(file))?.map(value => value.name), ['Foo']);
-		assert.notStrictEqual(types.mock.callCount(), 0);
-	}
-	finally {
-		types.mock.restore();
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
@@ -519,271 +549,6 @@ function createProjectFolder() {
 	};
 }
 
-/**
- * A project folder with `files` and an `a.ts`, and its auto-import values: as `resolver` brings them up to date,
- * asserted to equal those that a resolver of its own enumerates anew.
- */
-async function createComparedProjectFolder(files: Record<string, string>) {
-	const folder = createProjectFolder();
-	const { pipe } = await server.request<{ pipe: string }>('custom/initializeAPISession', {});
-	const enumerator = await connectTypeScriptProjectResolver(pipe, typescriptPackageJsonPath);
-	// sorted: TypeScript lists the exports of a module by the place of their files in the program, which is not the same
-	// in every program of the same files
-	const toEntries = (values: AutoImportExport[] | undefined) =>
-		values?.map(({ name, fileName, exportName, kind }) => `${name} ${path.basename(fileName)} ${exportName} ${kind}`)
-			.sort();
-	await folder.write({ 'a.ts': 'export {};\n', ...files });
-	return {
-		...folder,
-		async getValues(step: string, requester = 'a.ts') {
-			const file = folder.toFileName(requester);
-			const values = toEntries(await resolver.getAutoImportValues(file));
-			enumerator.invalidate();
-			assert.deepStrictEqual(values, toEntries(await enumerator.getAutoImportValues(file)), step);
-			return values;
-		},
-		dispose() {
-			enumerator.dispose();
-			fs.rmSync(folder.dir, { recursive: true, force: true });
-		},
-	};
-}
-
-test('after another file changed, the auto-import values are read again only from the modules that changed', async () => {
-	const { dir, toFileName, write } = createProjectFolder();
-	// to read each module again takes seconds in a project of thousands of modules
-	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
-	const exportsOfModule = mock.method(Checker.prototype, 'getExportsOfModule');
-	try {
-		await write({
-			'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
-			'a.ts': 'export const a = 1;\n',
-			'b.ts': 'export const b = 1;\n',
-			'c.ts': 'export const c = 1;\n',
-		});
-		const getNames = async () => (await resolver.getAutoImportValues(toFileName('a.ts')))?.map(value => value.name);
-		assert.deepStrictEqual(await getNames(), ['a', 'b', 'c']);
-
-		exportsOfModule.mock.resetCalls();
-		await write({ 'b.ts': 'export const b = 2;\n' });
-		assert.deepStrictEqual(await getNames(), ['a', 'b', 'c']);
-		assert.strictEqual(exportsOfModule.mock.callCount(), 1);
-	}
-	finally {
-		exportsOfModule.mock.restore();
-		fs.rmSync(dir, { recursive: true, force: true });
-	}
-});
-
-test('the auto-import values brought up to date are those of an enumeration of all modules', async () => {
-	const folder = await createComparedProjectFolder({
-		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
-		'a.ts': 'export const a = 1;\n',
-		'b.ts': 'export const b = 1;\n',
-		'barrel.ts': `export * from './middle';\nexport * from './empty';\n`,
-		'middle.ts': `export { x } from './one';\n`,
-		'one.ts': 'export class x {}\n',
-		'two.ts': 'export function x() {}\n',
-		'empty.ts': 'export {};\n',
-		'augment.ts': 'export {};\n',
-	});
-	const { write, getValues } = folder;
-	try {
-		assert.deepStrictEqual(await getValues('start'), [
-			'a a.ts a variable',
-			'b b.ts b variable',
-			'x barrel.ts x class',
-			'x middle.ts x class',
-			'x one.ts x class',
-			'x two.ts x function',
-		]);
-		await write({ 'b.ts': 'export const b = 1;\nexport function added() {}\n' });
-		await getValues('an export added to a module');
-		await write({ 'b.ts': 'export const b = 1;\n' });
-		await getValues('an export removed from a module');
-		await write({ 'b.ts': 'export const b = 2;\n' });
-		await getValues('a module changed without a change of its exports');
-		await write({ 'new.ts': 'export const created = 1;\n' });
-		await getValues('a module added');
-		await write({ 'new.ts': undefined });
-		await getValues('a module removed');
-		await write({ 'augment.ts': `export {};\ndeclare module './b' {\n\texport const augmented: number;\n}\n` });
-		await getValues('a module augmented by another');
-		await write({ 'augment.ts': 'export {};\n' });
-		await getValues('a module augmentation removed');
-		await write({ 'middle.ts': `export { x } from './two';\n` });
-		await getValues('the target of a re-export changed');
-		await write({ 'empty.ts': 'export const fromEmpty = 1;\n' });
-		await getValues('an export added to a module that a module re-exported without showing it');
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
-test('a type that wins a name of two `export *` over a value takes the value from the auto-import values', async () => {
-	const folder = await createComparedProjectFolder({
-		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
-		'barrel.ts': `export * from './types';\nexport * from './values';\n`,
-		'types.ts': 'export {};\n',
-		'values.ts': 'export const y = 1;\n',
-	});
-	try {
-		assert.deepStrictEqual(await folder.getValues('start'), ['y barrel.ts y variable', 'y values.ts y variable']);
-		// the first `export *` wins the name, and the value exports of `types.ts` stay none
-		await folder.write({ 'types.ts': 'export type y = number;\n' });
-		assert.deepStrictEqual(await folder.getValues('a type export added'), ['y values.ts y variable']);
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
-test('an export that leads to nothing is not in the auto-import values', async () => {
-	const folder = await createComparedProjectFolder({
-		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
-		'existing.ts': 'export const existing = 1;\n',
-		'exports.ts': [
-			`export { fromMissing } from 'does-not-exist';`,
-			`export * from 'does-not-exist';`,
-			`import imported from 'does-not-exist';`,
-			'export { imported };',
-			`export { existing as renamed, notThere } from './existing';`,
-		].join('\n'),
-		'chain.ts': `export { fromMissing, renamed } from './exports';\n`,
-	});
-	try {
-		assert.deepStrictEqual(await folder.getValues('start'), [
-			'existing existing.ts existing variable',
-			'renamed chain.ts renamed variable',
-			'renamed exports.ts renamed variable',
-		]);
-		assert.deepStrictEqual(
-			await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'export {};\n', 'fromMissing'),
-			[],
-		);
-		assert.strictEqual(
-			(await resolver.getNamedImportFixes(folder.toFileName('a.ts'), 'export {};\n', 'renamed'))?.length,
-			2,
-		);
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
-test('an export of a JavaScript package without types is in the auto-import values', async () => {
-	const folder = await createComparedProjectFolder({ 'tsconfig.json': JSON.stringify({ include: ['*.ts'] }) });
-	try {
-		fs.mkdirSync(path.join(folder.dir, 'node_modules/untyped'), { recursive: true });
-		await folder.write({
-			'node_modules/untyped/package.json': JSON.stringify({ name: 'untyped', main: 'index.js' }),
-			'node_modules/untyped/index.js': 'exports.v = 1;\n',
-			'exports.ts': `export { v } from 'untyped';\n`,
-			'chain.ts': `export { v } from './exports';\n`,
-		});
-		assert.deepStrictEqual(await folder.getValues('start'), ['v chain.ts v variable', 'v exports.ts v variable']);
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
-test('a re-export resolved by a new file that is not a module shows in the auto-import values', async () => {
-	const folder = await createComparedProjectFolder({
-		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
-		'chain.ts': `export { v } from 'virtual-pkg';\n`,
-	});
-	try {
-		assert.deepStrictEqual(await folder.getValues('start'), []);
-		// as when packages are installed, which only TypeScript watches
-		await folder.write({ 'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport function v(): void;\n}\n` }, {
-			toResolver: false,
-		});
-		assert.deepStrictEqual(await folder.getValues('the re-export resolved', 'chain.ts'), ['v chain.ts v function']);
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
-test('a re-export through a changed file that is not a module shows in the auto-import values', async () => {
-	const folder = await createComparedProjectFolder({
-		'tsconfig.json': JSON.stringify({
-			include: ['*.ts'],
-			compilerOptions: { paths: { 'proj-one': ['./one.ts'], 'proj-two': ['./two.ts'] } },
-		}),
-		'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-one';\n}\n`,
-		'chain.ts': `export { v } from 'virtual-pkg';\n`,
-		'one.ts': 'export class x {}\n',
-		'two.ts': 'export function x() {}\n',
-	});
-	try {
-		assert.deepStrictEqual(await folder.getValues('start'), [
-			'v chain.ts v class',
-			'x one.ts x class',
-			'x two.ts x function',
-		]);
-		await folder.write({ 'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-two';\n}\n` });
-		assert.deepStrictEqual(await folder.getValues('the re-export goes elsewhere'), [
-			'v chain.ts v function',
-			'x one.ts x class',
-			'x two.ts x function',
-		]);
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
-test('a change of the requesting file that is not a module shows in the auto-import values of another file', async () => {
-	const folder = await createComparedProjectFolder({
-		'tsconfig.json': JSON.stringify({
-			include: ['*.ts'],
-			compilerOptions: { paths: { 'proj-one': ['./one.ts'], 'proj-two': ['./two.ts'] } },
-		}),
-		'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-one';\n}\n`,
-		'chain.ts': `export { v } from 'virtual-pkg';\n`,
-		'one.ts': 'export class x {}\n',
-		'two.ts': 'export function x() {}\n',
-	});
-	try {
-		await folder.getValues('start', 'ambient.d.ts');
-		await folder.write({ 'ambient.d.ts': `declare module 'virtual-pkg' {\n\texport { x as v } from 'proj-two';\n}\n` });
-		assert.deepStrictEqual(await folder.getValues('the requester changed the re-export', 'chain.ts'), [
-			'v chain.ts v function',
-			'x one.ts x class',
-			'x two.ts x function',
-		]);
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
-test('an alias of a namespace member that changed shows in the auto-import values', async () => {
-	const folder = await createComparedProjectFolder({
-		'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
-		'member.ts': `import { ns } from './space';\nexport import inner = ns.inner;\n`,
-		'space.ts': 'export namespace ns {\n\texport const inner = 1;\n}\n',
-	});
-	try {
-		assert.deepStrictEqual(await folder.getValues('start'), [
-			'inner member.ts inner variable',
-			'ns space.ts ns variable',
-		]);
-		// the exports of `space.ts` stay the same
-		await folder.write({ 'space.ts': 'export namespace ns {\n\texport function inner() {}\n}\n' });
-		assert.deepStrictEqual(await folder.getValues('the member changed'), [
-			'inner member.ts inner function',
-			'ns space.ts ns variable',
-		]);
-	}
-	finally {
-		folder.dispose();
-	}
-});
-
 test('a .vue file no content mapper covers has no project', async () => {
 	assert.strictEqual(await resolver.getProject(fileName('fixture.vue')), undefined);
 });
@@ -908,7 +673,6 @@ count;
 		fileName: toFileName('other.vue'),
 		exportName: 'default',
 		description: '',
-		kind: 'variable' as const,
 	};
 	const questions: { [Name in keyof TypeScriptProjectResolver]?: (text: string) => Promise<unknown> } = {
 		collectExtractProps: text =>
@@ -925,7 +689,6 @@ count;
 		getEventDescription: text =>
 			resolver.getEventDescription(file, text, at(text, '<Child'), at(text, '@done'), 'done'),
 		getExpectedValues: text => resolver.getExpectedValues(file, text, text.indexOf('set()') + 'set('.length),
-		getNamedImportFixes: text => resolver.getNamedImportFixes(file, text, 'shared').then(fixes => fixes?.[0]?.edits),
 		getObjectLiteralKeys: text => resolver.getObjectLiteralKeys(file, text, at(text, '{ a }')),
 		getReadValue: text => resolver.getReadValue(file, text, at(text, '{{ count')),
 		getUnresolvedName: text => resolver.getUnresolvedName(file, text, at(text, 'unknown')),
@@ -952,7 +715,6 @@ defineEmits<{
 `,
 			'fn.ts': `import { defineComponent } from 'vue';\nexport const Fn = defineComponent({});\n`,
 			'other.vue': '<template></template>\n',
-			'shared.ts': 'export const shared = 1;\n',
 		});
 		for (const [name, ask] of Object.entries(questions)) {
 			const answer = await ask(text);

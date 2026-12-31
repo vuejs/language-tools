@@ -283,7 +283,6 @@ function createTypeScript(text: string): Requests {
 		fileName: './SharedCard.vue',
 		exportName: 'default',
 		description: '',
-		kind: 'variable' as const,
 	};
 	return {
 		getComponentNames: () => [...text.matchAll(/import (\w+)/g)].map(([, name]) => name!),
@@ -305,6 +304,7 @@ function createTypeScript(text: string): Requests {
 		},
 		getDefaultImportEdits: (_fileName, _incomingFileName, code) => importOf(code, 'Empty', './empty.vue'),
 		getComponentImportEdits: (_fileName, { name, fileName }, code) => importOf(code, name, fileName),
+		getImportEdits: (_fileName, { name, specifier }, code) => importOf(code, name, specifier),
 		getImportFixes(_fileName, _position, elementPosition, code) {
 			const tag = tagAt(code, elementPosition!);
 			const edits = tag && importOf(code, tag, './third.vue');
@@ -330,7 +330,7 @@ function createTypeScript(text: string): Requests {
 		isRenamedByTypeScript: (_fileName, position, code) => wordAt(code, position) === 'first',
 		getAutoImportComponents: () => [component],
 		getKnownAutoImportComponents: () => ({ components: [], isIncomplete: true }),
-		getAutoImportValues: () => [{ ...component, name: 'findShared', kind: 'function' }],
+		getAutoImports: () => ({ imports: [{ name: 'findShared', specifier: './shared' }], isIncomplete: false }),
 		getComponentDefinition(_fileName, position, code) {
 			const tag = tagAt(code, position);
 			return tag ? toLocation(tag) : undefined;
