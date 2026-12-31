@@ -17,6 +17,7 @@ export type {
 export * from './lib/protocol.js';
 
 export * from './lib/formats/parseSfc.js';
+export { getImportPlace } from './lib/importPlaces.js';
 export * from './lib/ir/irPipeline.js';
 export * from './lib/ir/vueSource.js';
 export {

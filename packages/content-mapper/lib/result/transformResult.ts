@@ -1,5 +1,7 @@
 import type { ServiceScript } from '../codegen/index.js';
+import { names } from '../codegen/names.js';
 import { PlacedCode, type TsPiece } from '../codegen/tsCode.js';
+import { addImportPlaces } from '../importPlaces.js';
 import { resolveCodeOffsets } from '../mappings/resolveCodeOffsets.js';
 import type { SpanMapping, TransformResult } from '../protocol.js';
 import type { IR } from '../types.js';
@@ -18,7 +20,8 @@ export function toTransformResult(
 	const codes = script.codes.map((code, i) =>
 		code instanceof PlacedCode ? new PlacedCode(code.source, code.code, code.shift + code.source.offset) : pieces[i]!
 	);
-	const { text, mappings, directives } = placeCode(renderCode(codes, content, languageFeatures));
+	const { directives, ...placed } = placeCode(renderCode(codes, content, languageFeatures));
+	const { text, mappings } = languageFeatures ? addImportPlaces(placed.text, placed.mappings, names.ctx) : placed;
 	return {
 		text,
 		extension: `.${script.lang}`,
