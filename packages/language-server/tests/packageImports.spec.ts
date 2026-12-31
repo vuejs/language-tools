@@ -6,6 +6,7 @@ import type {
 	TextDocument,
 	TextEdit,
 } from '@volar/language-server';
+import { DocumentDropRequest } from '@volar/language-server/protocol.js';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -75,6 +76,59 @@ const names = [
 	['Panel', './Panel.vue'],
 	['nextTick', 'vue'],
 ] as const;
+
+/** Each kind of thing that a package can export under a name that a tag can have. */
+const componentPackages = {
+	'node_modules/pk-ui/package.json': JSON.stringify({ name: 'pk-ui', version: '1.0.0', types: './index.d.ts' }),
+	'node_modules/pk-ui/index.d.ts': [
+		`import type { Component, DefineComponent, FunctionalComponent, VNode } from 'vue';`,
+		'export declare const PkButton: DefineComponent<{ kind?: string }>;',
+		'export declare const PkIcon: FunctionalComponent<{ name: string }>;',
+		'export declare const PkTable: <T>(props: { rows: T[] }) => VNode & { __ctx?: { props: { rows: T[] } } };',
+		'export declare function PkFunction(props: { a: number }): VNode;',
+		'export declare const PkOptions: { setup(): void };',
+		'export declare const PkComponent: Component;',
+		'export declare const PkUntyped: any;',
+		'export declare class PkStore { x: number }',
+		'export declare const PkVersion: string;',
+		'export declare const PK_KEY: unique symbol;',
+		'export declare enum PkSize { Small }',
+		'export declare const PkTheme: { color: string };',
+		'export declare const PkStory: { render?: () => void; args: object };',
+		'export declare const PkAction: () => void;',
+		'export declare function PkRegister(app: object): void;',
+		'export declare const pkLowercase: DefineComponent;',
+		'export declare function pkUse(): void;',
+	].join('\n'),
+	// as `vuedraggable`, whose component is its default export, with a name that no tag can have
+	'node_modules/pk-drag/package.json': JSON.stringify({ name: 'pk-drag', version: '1.0.0', types: './index.d.ts' }),
+	'node_modules/pk-drag/index.d.ts': [
+		`import type { DefineComponent } from 'vue';`,
+		'declare const pkDraggable: DefineComponent<{ list: unknown[] }>;',
+		'export declare function pkSort(): void;',
+		'export default pkDraggable;',
+	].join('\n'),
+	// as `vue-multiselect`: Vue 3 has no such class, and the component is exported twice
+	'node_modules/pk-select/package.json': JSON.stringify({ name: 'pk-select', version: '1.0.0', types: './index.d.ts' }),
+	'node_modules/pk-select/index.d.ts': [
+		`import Vue from 'vue';`,
+		'declare class PkSelect extends Vue {}',
+		'export default PkSelect;',
+		'export { PkSelect };',
+	].join('\n'),
+	'package.json': JSON.stringify({ dependencies: { 'pk-ui': '*', 'pk-drag': '*', 'pk-select': '*' } }),
+};
+
+const componentFiles = {
+	'src/PkCard.vue': '<template><p /></template>\n',
+	'src/pk-kebab.vue': '<template><p /></template>\n',
+	'src/PkFolder/index.vue': '<template><p /></template>\n',
+	'src/PkGeneric.vue': '<script setup lang="ts" generic="T">\ndefineProps<{ item: T }>();\n</script>\n',
+	'src/barrel.ts': `export { default as PkAlias } from './PkCard.vue';\n`,
+	// a component that is listed once, from the shorter path
+	'src/parts/index.ts': `export { default as PkPart } from './PkPart.vue';\n`,
+	'src/parts/PkPart.vue': '<template><p /></template>\n',
+};
 
 const setup = (imports: string, name: string, attributes = ' lang="ts"') =>
 	`<script setup${attributes}>\n${imports}const a = 1;\n¦${name}¦;\n</script>\n\n<template>{{ ¦${name}¦ }}</template>\n`;
@@ -405,6 +459,209 @@ suite('imports into a template', () => {
 			await project.open('src/App.vue', imported);
 			assert.strictEqual((await vueserver.sendCompletionResolveRequest(item)).additionalTextEdits, undefined);
 		}
+	});
+
+	suite('at a tag', () => {
+		const script = '<script setup lang="ts">\nconst a = 1;\n</script>\n\n';
+		const tag = (name: string, start = script) => getMarked(`${start}<template><${name}¦ /></template>\n`);
+		const getKebab = (name: string) => name.replace(/\B[A-Z]/g, '-$&').toLowerCase();
+		/** The name, where it comes from as the list shows it and as the quick fix names it, and the import. */
+		const components = [
+			['PkCard', 'src/PkCard.vue', './PkCard.vue', `import PkCard from './PkCard.vue';`],
+			['PkKebab', 'src/pk-kebab.vue', './pk-kebab.vue', `import PkKebab from './pk-kebab.vue';`],
+			['PkFolder', 'src/PkFolder/index.vue', './PkFolder/index.vue', `import PkFolder from './PkFolder/index.vue';`],
+			['PkGeneric', 'src/PkGeneric.vue', './PkGeneric.vue', `import PkGeneric from './PkGeneric.vue';`],
+			['PkPart', 'src/parts/PkPart.vue', './parts', `import { PkPart } from './parts';`],
+			['PkAlias', './barrel', './barrel', `import { PkAlias } from './barrel';`],
+			['PkButton', 'pk-ui', 'pk-ui', `import { PkButton } from 'pk-ui';`],
+			['PkDraggable', 'pk-drag', 'pk-drag', `import PkDraggable from 'pk-drag';`],
+			['PkSelect', 'pk-select', 'pk-select', `import { PkSelect } from 'pk-select';`],
+		] as const;
+
+		for (const isLoaded of [false, true]) {
+			test(`a component is imported by its name${isLoaded ? ', from packages that the project has loaded' : ''}`, async () => {
+				const project = createProject({
+					...componentPackages,
+					...componentFiles,
+					...isLoaded && { 'src/uses.ts': `import 'pk-ui';\nimport 'pk-drag';\nimport 'pk-select';\n` },
+				});
+				for (const [name, source, specifier, statement] of components) {
+					for (const written of [name, getKebab(name)]) {
+						const { text, places: [end] } = tag(written);
+						const expected = text.replace('const a', `${statement}\n\nconst a`);
+						const document = await project.open('src/App.vue', text);
+						assert.strictEqual(await acceptInTemplate(document, end!, name, source), expected);
+						assert.deepStrictEqual(
+							await fixInTemplate(document, end!),
+							{ [`Add import from "${specifier}"`]: expected },
+							written,
+						);
+					}
+				}
+			});
+		}
+
+		test('a component is imported, also by a drop, whose file was made after the list', async () => {
+			const project = createProject({ ...componentPackages, ...componentFiles });
+			const { text, places } = tag('PkMade');
+			let document = await project.open('src/App.vue', text);
+			assert.ok(!(await completeInTemplate(document, places[0]!)).some(({ label }) => label === 'PkMade'));
+			// as in an editor: the file is there, is opened, and gets an import and what it exports
+			await project.write('src/PkMade.vue', '');
+			await project.open('src/PkMade.vue', '');
+			await project.open(
+				'src/PkMade.vue',
+				`<script setup lang="ts">\nimport { ref } from 'vue';\nconst a = ref(1);\n</script>\n<template>{{ a }}</template>\n`,
+			);
+			document = await project.open('src/App.vue', text);
+			const expected = text.replace('const a', `import PkMade from './PkMade.vue';\n\nconst a`);
+			assert.strictEqual(await acceptInTemplate(document, places[0]!, 'PkMade', 'src/PkMade.vue'), expected);
+			assert.deepStrictEqual(await fixInTemplate(document, places[0]!), { 'Add import from "./PkMade.vue"': expected });
+			const { vueserver } = await getLanguageServer();
+			const { text: other, places: [place] } = tag('div');
+			document = await project.open('src/App.vue', other);
+			const drop = await vueserver.connection.sendRequest(DocumentDropRequest.type, {
+				textDocument: { uri: document.uri },
+				position: document.positionAt(place!),
+				dataTransfer: [{ mimeType: 'text/uri-list', value: document.uri.replace('App.vue', 'PkMade.vue') }],
+			});
+			assert.strictEqual(
+				applyEdits(document, drop?.additionalEdit?.changes?.[document.uri] ?? []),
+				other.replace('const a', `import PkMade from './PkMade.vue';\n\nconst a`),
+			);
+		});
+
+		test('the import goes into the script that the file has', async () => {
+			const project = createProject({ ...componentPackages, ...componentFiles });
+			for (
+				const [start, expected] of [
+					['', `<script setup lang="ts">\nimport { PkButton } from 'pk-ui';\n</script>\n\n`],
+					[
+						'<script setup>\nconst a = 1;\n</script>\n',
+						`<script setup>\nimport { PkButton } from 'pk-ui';\n\nconst a = 1;\n</script>\n`,
+					],
+					[
+						`<script setup lang="ts">\nimport { PkIcon } from 'pk-ui';\n</script>\n`,
+						`<script setup lang="ts">\nimport { PkButton, PkIcon } from 'pk-ui';\n</script>\n`,
+					],
+				] as const
+			) {
+				const { text, places } = tag('PkButton', start);
+				const document = await project.open('src/App.vue', text);
+				const result = expected + text.slice(start.length);
+				assert.strictEqual(await acceptInTemplate(document, places[0]!, 'PkButton', 'pk-ui'), result);
+				assert.deepStrictEqual(await fixInTemplate(document, places[0]!), { 'Add import from "pk-ui"': result });
+			}
+			const { text, places } = tag('PkButton', '<script lang="ts" src="./script.ts"></script>\n');
+			const document = await project.open('src/App.vue', text);
+			assert.strictEqual(await acceptInTemplate(document, places[0]!, 'PkButton', 'pk-ui'), undefined);
+			assert.deepStrictEqual(await fixInTemplate(document, places[0]!), {});
+		});
+
+		test('what TypeScript knows to be no component is not listed', async () => {
+			const project = createProject({
+				...componentPackages,
+				...componentFiles,
+				'src/uses.ts': `import 'pk-ui';\nimport 'pk-drag';\nimport 'pk-select';\n`,
+				'src/own.ts': [
+					`import { defineComponent, h } from 'vue';`,
+					`export const PkDefined = defineComponent({});`,
+					`export const PkPlain = () => h('p');`,
+					`export class PkError extends Error {}`,
+					`export const PK_LIMIT = 1;`,
+				].join('\n'),
+			});
+			const { text, places } = tag('Pk');
+			const items = await completeInTemplate(await project.open('src/App.vue', text), places[0]!);
+			assert.deepStrictEqual(
+				items.map(item => item.label).filter(label => /^pk/i.test(label)).sort(),
+				[
+					...components.map(([name]) => name),
+					'PkComponent',
+					'PkDefined',
+					'PkFunction',
+					'PkIcon',
+					'PkOptions',
+					'PkPlain',
+					'PkTable',
+					'PkUntyped',
+				].sort(),
+			);
+		});
+
+		test('a component with a lowercase name is imported for the tag that is written', async () => {
+			const project = createProject({
+				'src/own.ts':
+					`import { defineComponent } from 'vue';\nexport const pkList = defineComponent({});\nexport const pkOther = 1;\n`,
+			});
+			for (
+				const [name, expected] of [
+					['pk-list', { 'Add import from "./own"': `import { pkList } from './own';` }],
+					['PkList', {}],
+					['pk-other', {}],
+				] as const
+			) {
+				const { text, places } = tag(name);
+				const fixes = await fixInTemplate(await project.open('src/App.vue', text), places[0]!);
+				assert.deepStrictEqual(
+					fixes,
+					Object.fromEntries(
+						Object.entries(expected).map((
+							[title, statement],
+						) => [title, text.replace('const a', `${statement}\n\nconst a`)]),
+					),
+				);
+			}
+		});
+
+		test('a component of Vue is listed once', async () => {
+			const project = createProject(componentPackages);
+			const { text, places } = tag('Tele');
+			const items = await completeInTemplate(await project.open('src/App.vue', text), places[0]!);
+			assert.strictEqual(items.filter(item => item.label === 'Teleport').length, 1);
+		});
+
+		test('before the first letter the Vue files are listed, and are imported as from the list with all', async () => {
+			const project = createProject({ ...componentPackages, ...componentFiles });
+			const { vueserver } = await getLanguageServer();
+			const files = ['PkCard', 'PkFolder', 'PkGeneric', 'PkKebab', 'PkPart'];
+			const { text, places } = tag('');
+			const document = await project.open('src/App.vue', text);
+			const position = document.positionAt(places[0]!);
+			for (const context of [{ triggerKind: 2, triggerCharacter: '<' }, { triggerKind: 1 }] as const) {
+				const list: CompletionList | null = await vueserver.connection.sendRequest('textDocument/completion', {
+					textDocument: { uri: document.uri },
+					position,
+					context,
+				});
+				assert.strictEqual(list?.isIncomplete, true);
+				const items = list.items.filter(item => /^pk/i.test(item.label));
+				assert.deepStrictEqual(items.map(item => item.label).sort(), files);
+				for (const item of items) {
+					const [, , , statement] = components.find(([name]) => name === item.label)!;
+					assert.strictEqual(
+						applyImport(document, await vueserver.sendCompletionResolveRequest(item)),
+						text.replace('const a', `${statement}\n\nconst a`),
+					);
+				}
+			}
+			// an editor asks again at the next key
+			const next = tag('P');
+			const items = await completeInTemplate(await project.open('src/App.vue', next.text), next.places[0]!);
+			for (const [name, source] of components) {
+				assert.deepStrictEqual(
+					items.filter(item => item.label === name).map(item => item.labelDetails?.description),
+					[source],
+				);
+			}
+		});
+
+		test('a letter that is the name of an element has the list of that letter', async () => {
+			const project = createProject({ ...componentPackages, ...componentFiles });
+			const { text, places } = tag('p');
+			const document = await project.open('src/App.vue', text);
+			assert.ok(findItem(await completeInTemplate(document, places[0]!), 'PkButton', 'pk-ui'));
+		});
 	});
 
 	test('what can be imported follows the other files and package.json', async () => {

@@ -21,7 +21,14 @@ export function toTransformResult(
 		code instanceof PlacedCode ? new PlacedCode(code.source, code.code, code.shift + code.source.offset) : pieces[i]!
 	);
 	const { directives, ...placed } = placeCode(renderCode(codes, content, languageFeatures));
-	const { text, mappings } = languageFeatures ? addImportPlaces(placed.text, placed.mappings, names.ctx) : placed;
+	const { text, mappings } = languageFeatures
+		? addImportPlaces(
+			placed.text,
+			placed.mappings,
+			[names.ctx, names.components, names.intrinsics],
+			ir.template?.content,
+		)
+		: placed;
 	return {
 		text,
 		extension: `.${script.lang}`,

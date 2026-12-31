@@ -25,7 +25,7 @@ import { URI } from 'vscode-uri';
 import { loadModelModifiersData, loadTemplateData } from '../htmlData.js';
 import { format } from '../htmlFormatter.js';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing.js';
-import type { KnownAutoImportComponents } from '../requests.js';
+import type { KnownTagImports, TagImport } from '../requests.js';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 import { canMatchWord } from '../wordMatch.js';
@@ -58,7 +58,7 @@ interface TagNames {
 interface AutoImportData {
 	__vue__autoImport: {
 		fileName: string;
-		component: import('../requests.js').AutoImportComponent;
+		tagImport: TagImport;
 		embeddedDocumentUri: string;
 	};
 }
@@ -310,26 +310,27 @@ export function create(
 						}
 						const placeholder = htmlCompletion.items[placeholderIndex]!;
 						const { fileName } = info.root;
-						const { components, isIncomplete } = await getAutoImportComponents(
-							fileName,
+						const { imports, isIncomplete } = await getTagImports(
+							info.root,
 							/(?<![\w-])[\w-]*$/.exec(prevText)![0],
+							htmlCompletion.items.filter(item => item !== placeholder).map(item => item.label),
 						);
 						htmlCompletion.isIncomplete ||= isIncomplete;
-						const items = components
-							.filter(component => !componentSet.has(component.name))
-							.map((component): html.CompletionItem => ({
-								label: component.name,
+						const items = imports
+							.filter(({ name }) => !componentSet.has(name))
+							.map((tagImport): html.CompletionItem => ({
+								label: tagImport.name,
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
-								labelDetails: { description: component.description },
+								labelDetails: { description: tagImport.description },
 								textEdit: placeholder.textEdit && {
 									...placeholder.textEdit,
 									newText: tagNameCasing === TagNameCasing.Kebab
-										? hyphenateTag(component.name)
-										: component.name,
+										? hyphenateTag(tagImport.name)
+										: tagImport.name,
 								},
 								data: {
 									// Resolve can arrive after completions for another file and an LSP round-trip.
-									__vue__autoImport: { fileName, component, embeddedDocumentUri: document.uri },
+									__vue__autoImport: { fileName, tagImport, embeddedDocumentUri: document.uri },
 								} satisfies AutoImportData,
 							}));
 						// not `splice(i, 1, ...items)`: an argument per item overflows the call stack with many components (#6515)
@@ -389,8 +390,8 @@ export function create(
 							return item;
 						}
 						const { embedded, root } = info;
-						const { fileName, component } = data.__vue__autoImport;
-						const edits = await tsserver.getComponentImportEdits(fileName, component, root);
+						const { fileName, tagImport } = data.__vue__autoImport;
+						const edits = await tsserver.getTagImportEdits(fileName, tagImport, root);
 						if (edits) {
 							item = transformCompletionItem(
 								item,
@@ -481,15 +482,22 @@ export function create(
 			};
 
 			/**
-			 * The components that can be imported for the tag `word`. Those known early will do only when one of them can match:
-			 * an editor ends the session at a list in which nothing matches, and would not ask for the others.
+			 * What can be imported for the tag `word`. What is known early will do only when that or one of `labels`, the other
+			 * items, can match: an editor ends the session at a list in which nothing matches, and would not ask for the rest.
 			 */
-			async function getAutoImportComponents(fileName: string, word: string): Promise<KnownAutoImportComponents> {
-				const known = await tsserver.getKnownAutoImportComponents(fileName);
-				if (known && (!known.isIncomplete || known.components.some(({ name }) => canMatchWord(name, word)))) {
-					return known;
+			async function getTagImports(root: VueVirtualCode, word: string, labels: string[]): Promise<KnownTagImports> {
+				// a file whose script is another file has no place for an import
+				if (typeof root.ir.script?.src === 'object') {
+					return { imports: [], isIncomplete: false };
 				}
-				return { components: await tsserver.getAutoImportComponents(fileName) ?? [], isIncomplete: false };
+				const ask = async (isWaiting: boolean) =>
+					await tsserver.getTagImports(root.fileName, word[0]?.toLowerCase(), isWaiting, root)
+						?? { imports: [], isIncomplete: false };
+				const known = await ask(false);
+				return known.isIncomplete
+						&& ![...labels, ...known.imports.map(({ name }) => name)].some(name => canMatchWord(name, word))
+					? await ask(true)
+					: known;
 			}
 
 			async function runWithVueDataProvider<T>(

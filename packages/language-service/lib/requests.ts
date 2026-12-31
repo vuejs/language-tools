@@ -10,16 +10,6 @@ export interface TextEdit {
 	newText: string;
 }
 
-/** A component a module of the project exports. */
-export interface AutoImportComponent {
-	/** The name the component is imported and used as. */
-	name: string;
-	fileName: string;
-	exportName: string;
-	/** `fileName` relative to the project's current directory. */
-	description: string;
-}
-
 /** A value that TypeScript can import, from a file of the project or from a package. */
 export interface AutoImport {
 	name: string;
@@ -36,10 +26,19 @@ export interface KnownAutoImports {
 	isIncomplete: boolean;
 }
 
-/** The components known when a list is asked for that a user waits for. */
-export interface KnownAutoImportComponents {
-	components: AutoImportComponent[];
-	/** Whether the project has more components, or may have. */
+/** What can be imported for a tag. */
+export interface TagImport {
+	/** The name that the tag has, by which it is imported. */
+	name: string;
+	/** Where it comes from, as the list shows it. */
+	description: string;
+	/** What TypeScript imports, or the path of a Vue file of the project. */
+	source: AutoImport | string;
+}
+
+/** `KnownAutoImports` for a tag. */
+export interface KnownTagImports {
+	imports: TagImport[];
 	isIncomplete: boolean;
 }
 
@@ -216,17 +215,6 @@ export interface Requests {
 		fileName: string,
 		code: VueVirtualCode,
 	): Response<string[]>;
-	/** The components that the modules of `fileName`'s project, other than external libraries, export. */
-	getAutoImportComponents(
-		fileName: string,
-	): Response<AutoImportComponent[]>;
-	/**
-	 * What `getAutoImportComponents` gives or, when that takes long in a large project, the components of the project's Vue
-	 * files, which are known early.
-	 */
-	getKnownAutoImportComponents(
-		fileName: string,
-	): Response<KnownAutoImportComponents>;
 	/**
 	 * What TypeScript can import into the Vue file `fileName` by a name with a word that begins with `letter`, other than the names
 	 * of the template scope.
@@ -236,10 +224,20 @@ export interface Requests {
 		letter: string,
 		code: VueVirtualCode,
 	): Response<KnownAutoImports>;
-	/** Edits that import `component` into the Vue file `fileName` under its `name`. */
-	getComponentImportEdits(
+	/**
+	 * What can be imported for a tag of the Vue file `fileName` by a name with a word that begins with `letter`. While that takes
+	 * long and not `isWaiting`, or without a letter, the Vue files of the project, which are known early.
+	 */
+	getTagImports(
 		fileName: string,
-		component: AutoImportComponent,
+		letter: string | undefined,
+		isWaiting: boolean,
+		code: VueVirtualCode,
+	): Response<KnownTagImports>;
+	/** Edits that import `tagImport` into the Vue file `fileName`. */
+	getTagImportEdits(
+		fileName: string,
+		tagImport: TagImport,
 		code: VueVirtualCode,
 	): Response<readonly TextEdit[]>;
 	/** Edits that import `entry` into the Vue file `fileName`. */

@@ -17,7 +17,7 @@ import {
 	VueVirtualCode,
 } from '@vue/language-service';
 import { placeScriptImportEdits } from '@vue/language-service/lib/virtualCodeQueries';
-import { camelize, capitalize } from '@vue/shared';
+import { camelize } from '@vue/shared';
 import * as path from 'node:path';
 import { URI } from 'vscode-uri';
 import packageJson from '../package.json' with { type: 'json' };
@@ -31,7 +31,6 @@ import {
 	type ContentMappers,
 	getComponentModuleExtensions,
 	isVueContentMapper,
-	type NamedImportFix,
 	type TypeScriptProject,
 	type TypeScriptProjectResolver,
 } from './typescriptProject.js';
@@ -407,18 +406,6 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getAutoImportComponents(fileName) {
-					try {
-						return await (await connectTypeScriptApi()).getAutoImportComponents(fileName);
-					}
-					catch {}
-				},
-				async getKnownAutoImportComponents(fileName) {
-					try {
-						return await (await connectTypeScriptApi()).getKnownAutoImportComponents(fileName);
-					}
-					catch {}
-				},
 				async getAutoImports(fileName, letter, code) {
 					try {
 						return await (await connectTypeScriptApi()).getAutoImports(fileName, code, letter);
@@ -434,11 +421,17 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getComponentImportEdits(fileName, component, code) {
+				async getTagImports(fileName, letter, isWaiting, code) {
+					try {
+						return await (await connectTypeScriptApi()).getTagImports(fileName, code, letter, isWaiting);
+					}
+					catch {}
+				},
+				async getTagImportEdits(fileName, tagImport, code) {
 					try {
 						return placeScriptImportEdits(
 							code,
-							await (await connectTypeScriptApi()).getComponentImportEdits(fileName, code.ir.content, component),
+							await (await connectTypeScriptApi()).getTagImportEdits(fileName, code, tagImport),
 						);
 					}
 					catch {}
@@ -463,18 +456,7 @@ export function startServer() {
 						if (!name) {
 							return;
 						}
-						let candidates: NamedImportFix[];
-						if (element) {
-							const components = (await api.getAutoImportComponents(fileName) ?? [])
-								.filter(component => component.name === name || component.name === capitalize(name));
-							candidates = await Promise.all(components.map(async component => ({
-								fileName: component.fileName,
-								edits: await api.getComponentImportEdits(fileName, content, component),
-							})));
-						}
-						else {
-							candidates = await api.getNamedImportFixes(fileName, code, name) ?? [];
-						}
+						const candidates = await api.getNamedImportFixes(fileName, code, name, !!element) ?? [];
 						return candidates.flatMap(({ specifier: listed, fileName: moduleFileName, edits }) => {
 							const wrapped = placeScriptImportEdits(code, edits);
 							if (!wrapped?.length) {

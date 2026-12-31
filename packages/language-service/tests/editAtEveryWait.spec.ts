@@ -284,12 +284,7 @@ function createTypeScript(text: string): Requests {
 		const name = wordAt(code, offsetOf(code, position));
 		return name && `${tagAt(code, elementPosition)}-${name}`;
 	};
-	const component = {
-		name: 'SharedCard',
-		fileName: './SharedCard.vue',
-		exportName: 'default',
-		description: '',
-	};
+	const component = { name: 'SharedCard', description: './SharedCard.vue', source: '/SharedCard.vue' };
 	return {
 		getComponentNames: () => [...text.matchAll(/import (\w+)/g)].map(([, name]) => name!),
 		getElementNames: () => ['p', 'a', 'b', 'div'],
@@ -309,7 +304,7 @@ function createTypeScript(text: string): Requests {
 			return tag ? { props, events: [], slots: [], exposed: [], types: [{ text: 'string' }] } as never : undefined;
 		},
 		getDefaultImportEdits: (_fileName, _incomingFileName, code) => importOf(code, 'Empty', './empty.vue'),
-		getComponentImportEdits: (_fileName, { name, fileName }, code) => importOf(code, name, fileName),
+		getTagImportEdits: (_fileName, { name, description }, code) => importOf(code, name, description),
 		getImportEdits: (_fileName, { name, specifier }, code) => importOf(code, name, specifier),
 		getImportFixes(_fileName, _position, elementPosition, code) {
 			const tag = tagAt(code, elementPosition!);
@@ -334,8 +329,7 @@ function createTypeScript(text: string): Requests {
 				? [{ kind: 'string', text: `argumentOf${text.slice(0, position).match(/\w+(?=\($)/)}` }]
 				: undefined,
 		isRenamedByTypeScript: (_fileName, position, code) => wordAt(code, position) === 'first',
-		getAutoImportComponents: () => [component],
-		getKnownAutoImportComponents: () => ({ components: [], isIncomplete: true }),
+		getTagImports: () => ({ imports: [component], isIncomplete: false }),
 		getAutoImports: () => ({ imports: [{ name: 'findShared', specifier: './shared' }], isIncomplete: false }),
 		getComponentDefinition(_fileName, position, code) {
 			const tag = tagAt(code, position);

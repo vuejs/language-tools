@@ -3,25 +3,36 @@ import { loadTypeScript, resolveTypeScriptModule } from '@vue/content-mapper/typ
 import type { VueVirtualCode } from '@vue/language-service';
 import type {
 	AutoImport,
-	AutoImportComponent,
 	ComponentPropInfo,
 	DefinitionLocation,
 	ExpectedValue,
 	ExtractPropsInfo,
-	KnownAutoImportComponents,
 	KnownAutoImports,
+	KnownTagImports,
 	NameKind,
 	ObjectKeys,
 	ReadValue,
+	TagImport,
 	TextEdit,
 	VariableInfo,
 } from '@vue/language-service/lib/requests';
 import { isSameUpTo } from '@vue/language-service/lib/virtualCodeQueries';
+import { capitalize } from '@vue/shared';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ComponentMeta, TypeScript } from 'vue-component-meta';
 import { getComponentMetaOfType } from 'vue-component-meta/lib/componentMeta';
-import { getAutoImports, getDeclaringModule, getImportEdits } from './autoImports.js';
+import {
+	findVueFileImport,
+	getAutoImports,
+	getDeclaringModule,
+	getImportEdits,
+	getTagImports,
+	getVueFileImports,
+	type ImportContext,
+	toTagName,
+	type VueFileImport,
+} from './autoImports.js';
 import {
 	collectExtractProps,
 	getComponentDefinition,
@@ -35,13 +46,11 @@ import {
 	getEventDescription,
 	getExpectedValues,
 	getObjectKeys,
-	getProjectComponents,
 	getReadValue,
 	getSymbolIds,
 	getTagType,
 	getUnresolvedName,
 	getVariableInfo,
-	getVueFileComponents,
 	isRefAtOffset,
 	isUnresolvedTag,
 	toCheckedPositions,
@@ -60,7 +69,6 @@ type Project = import('typescript/async', { with: { 'resolution-mode': 'import' 
 type Snapshot = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Snapshot;
 type Symbol = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Symbol;
 
-const defaultImportRE = /\bimport\s+[\w$]+(?=\s*(?:,|from\b))/;
 /** What is left of a name, also of an element or a component. */
 const nameRE = /[\p{ID_Continue}$.-]*/uy;
 const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs'];
@@ -68,8 +76,8 @@ const scriptExtensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', 
 /** How long the snapshot of a request waits for the next one, in milliseconds. */
 const snapshotLifetime = 10_000;
 
-/** How long the components of a project are enumerated before those known so far are answered, in milliseconds. */
-const enumerationPatience = 500;
+/** How long a list of auto imports is waited for before the answer is that there is none yet, in milliseconds. */
+const listPatience = 500;
 
 /** An entry of the TS 7.1 tsconfig option `contentMappers`, whose API leaves the raw config untyped. */
 export interface ContentMapperEntry {
@@ -136,38 +144,42 @@ export interface TypeScriptProjectResolver {
 		incomingFileName: string,
 	): Promise<readonly TextEdit[] | undefined>;
 	/**
-	 * The components that the modules of `fileName`'s project, other than external libraries, export. Cached per
-	 * project for `fileName` until another file changes, so edits to `fileName` itself reuse the answer.
-	 */
-	getAutoImportComponents(fileName: string): Promise<AutoImportComponent[] | undefined>;
-	/**
-	 * What `getAutoImportComponents` gives or, while that is still enumerated after `enumerationPatience`, the components
-	 * of the project's Vue files, which are known early.
-	 */
-	getKnownAutoImportComponents(fileName: string): Promise<KnownAutoImportComponents | undefined>;
-	/**
 	 * What TypeScript can import into the Vue file `fileName` by a name with a word that begins with `letter`, other than the names
-	 * of the template scope, or nothing yet if it takes longer than `enumerationPatience`. Kept for the last file until its
+	 * of the template scope, or nothing yet if it takes longer than `listPatience`. Kept for the last file until its
 	 * scripts or another file change.
 	 */
 	getAutoImports(fileName: string, virtualCode: VueVirtualCode, letter: string): Promise<KnownAutoImports>;
 	/** The TypeScript language server's edits that import `entry` into `fileName`. */
 	getImportEdits(fileName: string, text: string, entry: AutoImport): Promise<readonly TextEdit[] | undefined>;
-	/** The TypeScript language server's edits that import `component` into `fileName` under `component.name`. */
-	getComponentImportEdits(
+	/**
+	 * Those of `getAutoImports` that a tag can stand for, by the name of the tag. While TypeScript lists them, and without a letter,
+	 * the Vue files of the project, unless it `isWaiting`.
+	 */
+	getTagImports(
 		fileName: string,
-		text: string,
-		component: AutoImportComponent,
+		virtualCode: VueVirtualCode,
+		letter: string | undefined,
+		isWaiting: boolean,
+	): Promise<KnownTagImports>;
+	/** The TypeScript language server's edits that import `tagImport` into the Vue file `fileName`. */
+	getTagImportEdits(
+		fileName: string,
+		virtualCode: VueVirtualCode,
+		tagImport: TagImport,
 	): Promise<readonly TextEdit[] | undefined>;
 	/** The name of the identifier at `offset` in the source text of the Vue file `fileName`, when it resolves to nothing. */
 	getUnresolvedName(fileName: string, text: string, offset: number): Promise<string | undefined>;
 	/** Whether the tag name starting at `offset` in the source text of the Vue file `fileName` resolves to nothing. */
 	isUnresolvedTag(fileName: string, text: string, offset: number): Promise<boolean | undefined>;
-	/** The TypeScript language server's edits that import `name` into the Vue file `fileName` from each module that a script can import it from. */
+	/**
+	 * The TypeScript language server's edits that import `name` into the Vue file `fileName` from each module that a script can import
+	 * it from. If it `isTag`, the components that the tag can stand for.
+	 */
 	getNamedImportFixes(
 		fileName: string,
 		virtualCode: VueVirtualCode,
 		name: string,
+		isTag: boolean,
 	): Promise<NamedImportFix[] | undefined>;
 	/**
 	 * The declaration, in another file, of the component whose tag name starts at `offset` in the source text of the
@@ -303,17 +315,6 @@ export interface NamedImportFix {
 	edits: readonly TextEdit[] | undefined;
 }
 
-/** The components of a project. */
-interface ProjectComponents {
-	/** The file they were enumerated for. */
-	fileName: string;
-	/** The extensions of the files they come from. */
-	extensions: string[];
-	all: Promise<AutoImportComponent[]>;
-	/** What is known of them now. */
-	known: Promise<KnownAutoImportComponents>;
-}
-
 /** What TypeScript can import into a Vue file. */
 interface AutoImportLists {
 	fileName: string;
@@ -321,6 +322,16 @@ interface AutoImportLists {
 	scripts: string;
 	/** By the letter that a word of the names begins with. */
 	lists: Map<string, Promise<AutoImport[] | undefined>>;
+	/** Those that a tag can stand for. */
+	tagLists: Map<string, Promise<TagImport[] | undefined>>;
+}
+
+/** What is known of the other files for the tags of a Vue file. */
+interface TagSources {
+	fileName: string;
+	vueFiles?: Promise<VueFileImport[] | undefined>;
+	/** By name and specifier. */
+	tagNames: Map<string, string | undefined>;
 }
 
 interface OpenProject {
@@ -351,10 +362,9 @@ export async function connectTypeScriptProjectResolver(
 	const projects = new Map<string, Promise<TypeScriptProject | undefined>>();
 	/** Per config file, what is known of the `contentMappers` written in it. */
 	const configContentMappers = new Map<string, ConfigContentMappers>();
-	/** Per project id. */
-	const projectComponents = new Map<string, ProjectComponents>();
 	/** Those of the file that they were last asked for. */
 	let autoImportLists: AutoImportLists | undefined;
+	let tagSources: TagSources | undefined;
 	/** Settled when no list of auto imports is asked for. */
 	let askingForLists: Promise<unknown> = Promise.resolve();
 	/** The number of the last question for one. */
@@ -419,33 +429,29 @@ export async function connectTypeScriptProjectResolver(
 		return opened;
 	}
 
-	async function closeProject(opened: OpenProject) {
-		if (!--opened.questions) {
-			await keepSnapshot(await opened.snapshot);
-		}
-	}
-
-	/** What `fn` gives to `keepOpen` still asks the project after the result of `fn`. */
 	async function withProject<T>(
 		fileName: string,
-		fn: (
-			project: Project,
-			keepOpen: (asking: Promise<unknown>) => void,
-			snapshot: Snapshot,
-		) => Promise<T | undefined>,
+		fn: (project: Project, snapshot: Snapshot) => Promise<T | undefined>,
 	) {
 		const opened = openProject(fileName);
 		try {
 			const project = await opened.project;
-			return project && await fn(project, asking => {
-				opened.questions++;
-				const close = () => closeProject(opened);
-				asking.then(close, close).catch(() => {});
-			}, await opened.snapshot);
+			return project && await fn(project, await opened.snapshot);
 		}
 		finally {
-			await closeProject(opened);
+			if (!--opened.questions) {
+				await keepSnapshot(await opened.snapshot);
+			}
 		}
+	}
+
+	function withImports<T>(fileName: string, fn: (context: ImportContext) => Promise<T | undefined>) {
+		return withProject(fileName, async (project, snapshot) => {
+			await findExtensions(project, () => project.program.getSourceFileNames());
+			const isVueFile = await findVueFiles(project);
+			const contentMapper = getContentMappers(project)?.getEntry(fileName);
+			return await fn({ ts, api, snapshot, project, fileName, contentMapper, isVueFile });
+		});
 	}
 
 	function toTypeScriptProject(project: Project): TypeScriptProject {
@@ -494,8 +500,6 @@ export async function connectTypeScriptProjectResolver(
 			if ((await project.program.getSourceFile(fileName))?.contentMapper) {
 				contentMappers.extensions.add(extension);
 				onExtensionFound?.(extension);
-				// enumerated when changes to the files of this extension were not known to affect them
-				projectComponents.delete(project.id);
 			}
 		}));
 	}
@@ -557,50 +561,6 @@ export async function connectTypeScriptProjectResolver(
 	}
 
 	/**
-	 * The components of the project of `fileName`. Those enumerated for it are answered without asking TypeScript: a snapshot
-	 * for each key in a template would make TypeScript drop the index of its own auto imports, which it builds after the edit,
-	 * and build it anew.
-	 */
-	async function getProjectComponentsOf(fileName: string): Promise<ProjectComponents | undefined> {
-		for (const cached of projectComponents.values()) {
-			if (cached.fileName === fileName) {
-				return cached;
-			}
-		}
-		return await withProject(fileName, async (project, keepOpen) => {
-			await findExtensions(project, () => project.program.getSourceFileNames());
-			let cached = projectComponents.get(project.id);
-			// The requesting file's own exports may have changed since another file's enumeration.
-			if (cached?.fileName !== fileName) {
-				const { program, checker } = project;
-				const vueFiles = findVueFiles(project);
-				const vueFileComponents = vueFiles.then(isVueFile => getVueFileComponents(program, checker, isVueFile));
-				// asked next to all modules, the Vue files would be answered with the last of them
-				const all = Promise.all([vueFiles, vueFileComponents])
-					.then(([isVueFile]) => getProjectComponents(ts, program, checker, isVueFile));
-				const complete = all.then(components => ({ components, isIncomplete: false }));
-				const patience = new Promise(resolve => setTimeout(resolve, enumerationPatience));
-				const entry: ProjectComponents = cached = {
-					fileName,
-					extensions: [...scriptExtensions, ...getContentMapperExtensions(project)],
-					all,
-					// one enumeration, however often it is asked for: an editor asks at each key while the list is incomplete
-					known: Promise.race([
-						complete,
-						Promise.all([vueFileComponents, patience]).then(([components]) => ({ components, isIncomplete: true })),
-					]),
-				};
-				projectComponents.set(project.id, entry);
-				complete.then(() => entry.known = complete, () => projectComponents.delete(project.id));
-				entry.known.catch(() => {});
-				// the checker of the snapshot is asked until the components are known
-				keepOpen(all);
-			}
-			return cached;
-		});
-	}
-
-	/**
 	 * What TypeScript can import into the Vue file `fileName` by a name with a word that begins with `letter`; undefined if another
 	 * letter was asked for before TypeScript was, or if TypeScript has another text of the file. TypeScript works on one list at a
 	 * time, and the letter that was typed last is the next one.
@@ -608,7 +568,7 @@ export async function connectTypeScriptProjectResolver(
 	function getAutoImportList(fileName: string, { ir }: VueVirtualCode, letter: string) {
 		const scripts = JSON.stringify([ir.script?.content, ir.scriptSetup?.content]);
 		if (autoImportLists?.fileName !== fileName || autoImportLists.scripts !== scripts) {
-			autoImportLists = { fileName, scripts, lists: new Map() };
+			autoImportLists = { fileName, scripts, lists: new Map(), tagLists: new Map() };
 		}
 		const { lists } = autoImportLists;
 		let list = lists.get(letter);
@@ -624,6 +584,49 @@ export async function connectTypeScriptProjectResolver(
 			list.then(imports => imports || lists.delete(letter), () => lists.delete(letter));
 		}
 		return list;
+	}
+
+	function getTagSources(fileName: string): TagSources {
+		if (tagSources?.fileName !== fileName) {
+			tagSources = { fileName, tagNames: new Map() };
+		}
+		return tagSources;
+	}
+
+	/**
+	 * The Vue files of the project of `fileName`. They are answered again without asking TypeScript: a snapshot for each key in a
+	 * template would make it drop the index of its auto imports, which it builds after the edit, and build it anew.
+	 */
+	function getVueFiles(fileName: string) {
+		const sources = getTagSources(fileName);
+		let { vueFiles } = sources;
+		if (!vueFiles) {
+			vueFiles = sources.vueFiles = withImports(fileName, getVueFileImports);
+			const forget = () => sources.vueFiles = undefined;
+			vueFiles.then(imports => imports || forget(), forget);
+		}
+		return vueFiles;
+	}
+
+	/** What else than the Vue files of the project can be imported for a tag. */
+	function getTagList(
+		fileName: string,
+		virtualCode: VueVirtualCode,
+		vueFiles: readonly VueFileImport[],
+		letter: string,
+	) {
+		const list = getAutoImportList(fileName, virtualCode, letter);
+		const { tagLists } = autoImportLists!;
+		let tagList = tagLists.get(letter);
+		if (!tagList) {
+			const { tagNames } = getTagSources(fileName);
+			tagList = list.then(imports =>
+				imports && withImports(fileName, context => getTagImports(context, imports, vueFiles, tagNames, false))
+			);
+			tagLists.set(letter, tagList);
+			tagList.then(imports => imports || tagLists.delete(letter), () => tagLists.delete(letter));
+		}
+		return tagList;
 	}
 
 	function withSourceFile<T>(
@@ -657,11 +660,6 @@ export async function connectTypeScriptProjectResolver(
 		fn: (project: Project, sourceFile: SourceFile) => T | undefined | Promise<T | undefined>,
 	) {
 		return withPlace(fileName, text, getNameEnd(text, offset), fn);
-	}
-
-	function getEntryEdits(snapshot: Snapshot, project: Project, fileName: string, text: string, entry: AutoImport) {
-		const contentMapper = getContentMappers(project)?.getEntry(fileName);
-		return getImportEdits(ts, api, snapshot, project, fileName, text, entry, contentMapper);
 	}
 
 	/** The edits that import `symbol` into `fileName` from the module that declares it. */
@@ -708,47 +706,50 @@ export async function connectTypeScriptProjectResolver(
 			return result;
 		},
 		getDefaultImportEdits(fileName, text, incomingFileName) {
-			return withProject(fileName, async project => {
-				const moduleSymbol = await project.checker.getSymbolOfSourceFile(incomingFileName);
-				const defaultExport = moduleSymbol && await project.checker.getMemberInModuleExports(moduleSymbol, 'default');
-				return defaultExport && toEditsOf(
-					project,
-					fileName,
-					text,
-					await project.languageService.getImportEditsForSymbols(fileName, [defaultExport]),
+			return withImports(fileName, async context => {
+				const { checker, languageService, program } = context.project;
+				const moduleSymbol = await checker.getSymbolOfSourceFile(incomingFileName);
+				const defaultExport = moduleSymbol && await checker.getMemberInModuleExports(moduleSymbol, 'default');
+				if (!defaultExport) {
+					return;
+				}
+				const edits = await languageService.getImportEditsForSymbols(fileName, [defaultExport]);
+				if (edits.length) {
+					return await toEditsOf(context.project, fileName, text, edits);
+				}
+				// a Vue file that was made after the first list of TypeScript
+				const incoming = program.getCanonicalFileName(incomingFileName);
+				const vueFile = (await getVueFileImports(context)).find(({ source }) =>
+					program.getCanonicalFileName(source) === incoming
 				);
+				return vueFile
+					&& await getImportEdits(context, text, await findVueFileImport(context, [], vueFile.name, vueFile.source));
 			});
-		},
-		getAutoImportComponents(fileName) {
-			return getProjectComponentsOf(fileName).then(components => components?.all);
-		},
-		getKnownAutoImportComponents(fileName) {
-			return getProjectComponentsOf(fileName).then(components => components?.known);
 		},
 		async getAutoImports(fileName, virtualCode, letter) {
 			const imports = await Promise.race([
 				getAutoImportList(fileName, virtualCode, letter),
-				new Promise<undefined>(resolve => setTimeout(resolve, enumerationPatience, undefined)),
+				new Promise<undefined>(resolve => setTimeout(resolve, listPatience, undefined)),
 			]);
 			return { imports: imports ?? [], isIncomplete: !imports };
 		},
 		getImportEdits(fileName, text, entry) {
-			return withProject(
-				fileName,
-				(project, _keepOpen, snapshot) => getEntryEdits(snapshot, project, fileName, text, entry),
-			);
+			return withImports(fileName, context => getImportEdits(context, text, entry));
 		},
-		getComponentImportEdits(fileName, text, { name, fileName: moduleFileName, exportName }) {
-			return withProject(fileName, async project => {
-				const moduleSymbol = await project.checker.getSymbolOfSourceFile(moduleFileName);
-				const symbol = moduleSymbol && await project.checker.getMemberInModuleExports(moduleSymbol, exportName);
-				if (!symbol) {
-					return;
-				}
-				const edits = await getSymbolEdits(project, fileName, text, symbol);
-				return exportName === 'default'
-					? edits?.map(edit => ({ ...edit, newText: edit.newText.replace(defaultImportRE, `import ${name}`) }))
-					: edits;
+		async getTagImports(fileName, virtualCode, letter, isWaiting) {
+			const vueFiles = await getVueFiles(fileName) ?? [];
+			// asked next to the list, the names in scope and the Vue files would be answered with it
+			const list = letter ? getTagList(fileName, virtualCode, vueFiles, letter) : undefined;
+			const others = await (isWaiting
+				? list
+				: Promise.race([list, new Promise<undefined>(resolve => setImmediate(resolve, undefined))]));
+			return { imports: [...vueFiles, ...others ?? []], isIncomplete: !others };
+		},
+		async getTagImportEdits(fileName, virtualCode, { name, source }) {
+			const list = typeof source === 'string' && await getAutoImportList(fileName, virtualCode, name[0]!.toLowerCase());
+			return await withImports(fileName, async context => {
+				const entry = typeof source === 'string' ? await findVueFileImport(context, list || [], name, source) : source;
+				return await getImportEdits(context, virtualCode.ir.content, entry, name);
 			});
 		},
 		getUnresolvedName(fileName, text, offset) {
@@ -769,29 +770,36 @@ export async function connectTypeScriptProjectResolver(
 				(project, sourceFile) => isUnresolvedTag(ts, project.checker, sourceFile, offset),
 			);
 		},
-		async getNamedImportFixes(fileName, virtualCode, name) {
-			const list = await getAutoImportList(fileName, virtualCode, name[0]!.toLowerCase());
+		async getNamedImportFixes(fileName, virtualCode, name, isTag) {
+			const [list = [], vueFiles = []] = await Promise.all([
+				getAutoImportList(fileName, virtualCode, name[0]!.toLowerCase()),
+				isTag ? getVueFiles(fileName) : undefined,
+			]);
+			const tagName = isTag ? capitalize(name) : name;
 			// in one order, which the list does not have: first the module with the shortest path
-			const imports =
-				list?.filter(entry => entry.name === name).sort((a, b) =>
-					a.specifier.split('/').length - b.specifier.split('/').length || (a.specifier < b.specifier ? -1 : 1)
-				) ?? [];
-			if (!imports.length) {
-				return;
-			}
+			const entries = list.filter(entry =>
+				entry.name === name || entry.name === tagName || isTag && toTagName(entry.name) === tagName
+			).sort((a, b) =>
+				a.specifier.split('/').length - b.specifier.split('/').length || (a.specifier < b.specifier ? -1 : 1)
+			);
 			const text = virtualCode.ir.content;
-			return await withProject(fileName, async (project, _keepOpen, snapshot) => {
-				const fixes = await Promise.all(imports.map(async entry => {
+			return await withImports(fileName, async context => {
+				const imports: Omit<TagImport, 'description'>[] = isTag
+					? [...vueFiles, ...await getTagImports(context, entries, vueFiles, new Map(), true)]
+					: entries.map(source => ({ name, source }));
+				const named = imports.filter(entry => entry.name === name || entry.name === tagName);
+				const fixes = await Promise.all(named.map(async ({ name, source }) => {
+					const entry = typeof source === 'string' ? await findVueFileImport(context, entries, name, source) : source;
 					const [edits, declaring] = await Promise.all([
-						getEntryEdits(snapshot, project, fileName, text, entry),
-						getDeclaringModule(ts, api, snapshot, project, fileName, entry),
+						getImportEdits(context, text, entry, name),
+						getDeclaringModule(context, entry),
 					]);
 					return [
 						{ specifier: entry.specifier, edits },
 						...declaring
 							? [{
 								fileName: declaring.fileName,
-								edits: await getSymbolEdits(project, fileName, text, declaring.symbol),
+								edits: await getSymbolEdits(context.project, fileName, text, declaring.symbol),
 							}]
 							: [],
 					];
@@ -985,24 +993,22 @@ export async function connectTypeScriptProjectResolver(
 			if (autoImportLists?.fileName !== fileName) {
 				autoImportLists = undefined;
 			}
-			for (const [id, { fileName: requester, extensions }] of projectComponents) {
-				if (requester !== fileName && extensions.some(extension => fileName.endsWith(extension))) {
-					projectComponents.delete(id);
-				}
+			if (tagSources?.fileName !== fileName) {
+				tagSources = undefined;
 			}
 		},
 		invalidate() {
 			projects.clear();
 			configContentMappers.clear();
-			projectComponents.clear();
 			autoImportLists = undefined;
+			tagSources = undefined;
 		},
 		dispose() {
 			takeLastSnapshot();
 			projects.clear();
 			configContentMappers.clear();
-			projectComponents.clear();
 			autoImportLists = undefined;
+			tagSources = undefined;
 			api.close().catch(() => {});
 		},
 	};

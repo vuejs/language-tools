@@ -2,19 +2,33 @@ import { SpanMapKind, type SpanMapping } from './protocol.js';
 
 const placesRE = / ;\(\{((?:[a-z_$]:0,)+)\}\);\n?$/;
 
+/** Where a tag is being written whose name has no letter yet. That a comparison is one as well does no harm. */
+const unnamedTagRE = /<(?=[\s<>]|\/>|$)/;
+
 /**
- * Adds a place for each letter that a name without a setup binding begins with in the template, where the language server
- * asks TypeScript for the names to import: TypeScript lists none for a member, and `text` reads such a name as a member of
- * `scope`. The key of an object literal without a type has no error and no hint and refers to nothing, and TypeScript lists
- * there what it lists at an expression.
+ * Adds a place for each letter that a tag or a name without a setup binding begins with in the template, whose source text is
+ * `template`. There the language server asks TypeScript for the names to import: it lists none for a member, and `text` reads
+ * those names as members of `scopes`. A tag that has no name yet can get any, and has a place for each letter. The key of an
+ * object literal without a type has no error and no hint and refers to nothing, and TypeScript lists there what it lists at an
+ * expression.
  *
  * The places stand for the end of the code in the file, as TypeScript imports no name that stands for nothing there. A place
  * takes a kilobyte of memory in TypeScript, so there is none for the other letters. They are in the last line, as TypeScript
  * reports a brace that is missing at the end of the code: what `tsc` prints has the same line with and without them.
  */
-export function addImportPlaces(text: string, mappings: readonly SpanMapping[], scope: string) {
-	const memberRE = new RegExp(String.raw`\b${scope}\.([a-z_$])`, 'gi');
-	const letters = [...new Set(Array.from(text.matchAll(memberRE), match => match[1]!.toLowerCase()))];
+export function addImportPlaces(
+	text: string,
+	mappings: readonly SpanMapping[],
+	scopes: readonly string[],
+	template: string | undefined,
+) {
+	const memberRE = new RegExp(String.raw`\b(?:${scopes.join('|')})\.([a-z_$])`, 'gi');
+	const letters = [
+		...new Set([
+			...Array.from(text.matchAll(memberRE), match => match[1]!.toLowerCase()),
+			...template !== undefined && unnamedTagRE.test(template) ? 'abcdefghijklmnopqrstuvwxyz' : '',
+		]),
+	];
 	if (!letters.length) {
 		return { text, mappings: [...mappings] };
 	}

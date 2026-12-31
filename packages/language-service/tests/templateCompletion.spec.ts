@@ -122,51 +122,59 @@ test('What can be imported is asked for by the first letter of a name that is ty
 	assert.strictEqual((await completeNames('<p>{{ b¦ }}</p>')).isIncomplete, true);
 });
 
-test('A list of tags is incomplete while the components of the project are, unless none of those known can match', async () => {
-	const toComponents = (names: string[]) =>
-		names.map(name => ({
-			name,
-			fileName: `/${name}.vue`,
-			exportName: 'default',
-			description: `${name}.vue`,
-			kind: 'variable' as const,
-		}));
-	let known = { components: toComponents(['FooBar']), isIncomplete: true };
-	const all = toComponents(['FooBar', 'Zoo']);
+test('A list of tags is incomplete while TypeScript lists what can be imported, unless nothing known can match', async () => {
+	const toImports = (names: string[]) =>
+		names.map(name => ({ name, description: `${name}.vue`, source: `/${name}.vue` }));
+	const questions: { letter: string | undefined; isWaiting: boolean }[] = [];
 	const { complete } = createCompleter({
 		getComponentNames: () => ['Local'],
 		getElementNames: () => ['div'],
-		getKnownAutoImportComponents: () => known,
-		getAutoImportComponents: () => all,
+		getTagImports(_fileName, letter, isWaiting) {
+			questions.push({ letter, isWaiting });
+			return { imports: toImports(isWaiting ? ['FooBar', 'Zoo'] : ['FooBar']), isIncomplete: !isWaiting };
+		},
 	});
 	const names = ['Local', 'FooBar', 'Zoo'];
 	const list = async (template: string, triggerKind?: CompletionTriggerKind) => {
+		questions.length = 0;
 		const { list, labels, asked } = await complete(template, undefined, triggerKind);
-		return { isIncomplete: list.isIncomplete, labels: labels.filter(label => names.includes(label)), asked };
+		return {
+			isIncomplete: list.isIncomplete,
+			labels: labels.filter(label => names.includes(label)),
+			questions: [...questions],
+			others: asked.filter(name => name !== 'getTagImports'),
+		};
 	};
 
-	const first = await list('<¦', 2);
-	assert.deepStrictEqual(first.labels, ['Local', 'FooBar']);
-	assert.strictEqual(first.isIncomplete, true);
+	// by the trigger character and by hand
+	for (const triggerKind of [2, 1] as const) {
+		const { others, ...first } = await list('<¦', triggerKind);
+		assert.deepStrictEqual(first, {
+			isIncomplete: true,
+			labels: ['Local', 'FooBar'],
+			questions: [{ letter: undefined, isWaiting: false }],
+		});
+		assert.ok(others.includes('getComponentNames'));
+	}
 
 	// The editor asks again at each key while the list is incomplete. The names in scope are those of the list it continues:
-	// to ask them takes a snapshot of TypeScript that the enumeration has to share the processor with.
-	const next = await list('<b¦', 3);
-	assert.deepStrictEqual(next.labels, ['Local', 'FooBar']);
-	assert.strictEqual(next.isIncomplete, true);
-	assert.deepStrictEqual(next.asked, ['getKnownAutoImportComponents']);
+	// to ask them takes a snapshot of TypeScript that the list of what can be imported has to share the processor with.
+	assert.deepStrictEqual(await list('<Fo¦', 3), {
+		isIncomplete: true,
+		labels: ['Local', 'FooBar'],
+		questions: [{ letter: 'f', isWaiting: false }],
+		others: [],
+	});
+	// an element can match
+	assert.deepStrictEqual((await list('<d¦', 3)).questions, [{ letter: 'd', isWaiting: false }]);
 
 	// an editor ends the session at a list in which nothing matches
-	const unmatched = await list('<Z¦', 3);
-	assert.deepStrictEqual(unmatched.labels, ['Local', 'FooBar', 'Zoo']);
-	assert.strictEqual(unmatched.isIncomplete, false);
-
-	// a library whose components are in no Vue file
-	known = { components: [], isIncomplete: true };
-	const empty = await list('<¦', 2);
-	assert.deepStrictEqual(empty.labels, ['Local', 'FooBar', 'Zoo']);
-	assert.strictEqual(empty.isIncomplete, false);
-	assert.ok(empty.asked.includes('getComponentNames'));
+	assert.deepStrictEqual(await list('<Z¦', 3), {
+		isIncomplete: false,
+		labels: ['Local', 'FooBar', 'Zoo'],
+		questions: [{ letter: 'z', isWaiting: false }, { letter: 'z', isWaiting: true }],
+		others: [],
+	});
 });
 
 test('The first character of the word at the cursor tells which forms of an attribute are listed', async () => {
@@ -197,7 +205,7 @@ test('A completion after an inlined image does not take the longer the longer th
 	const { complete } = createCompleter({
 		getComponentNames: () => ['Foo'],
 		getComponentProps: () => [{ name: 'label' }],
-		getKnownAutoImportComponents: () => ({ components: [], isIncomplete: false }),
+		getTagImports: () => ({ imports: [], isIncomplete: false }),
 	});
 	const image = `data:image/png;base64,${'A'.repeat(150_000)}`;
 	for (

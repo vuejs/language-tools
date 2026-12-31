@@ -12,7 +12,6 @@ import {
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
 import type { VueVirtualCode } from '@vue/language-service';
 import type {
-	AutoImportComponent,
 	ComponentPropInfo,
 	ExpectedValue,
 	ExtractPropsInfo,
@@ -23,7 +22,6 @@ import type {
 } from '@vue/language-service/lib/requests';
 import { isSameUpTo } from '@vue/language-service/lib/virtualCodeQueries';
 import { camelize, hyphenate } from '@vue/shared';
-import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
 import { resolveComponentDeclaration } from 'vue-component-meta/lib/componentDeclaration';
 import { getDeclaredEvents } from 'vue-component-meta/lib/declaredEvents';
@@ -278,153 +276,6 @@ function getSetupScopeNode(ts: TypeScript, sourceFile: SourceFile, { ir }: VueVi
 			}
 		}
 	}
-}
-
-/**
- * The components that the modules of a program, other than external libraries, export. A default export is named after its
- * file in PascalCase, as a Vue file refers to itself.
- */
-export async function getProjectComponents(
-	ts: TypeScript,
-	program: Program,
-	checker: Checker,
-	isVueFile: (fileName: string) => boolean,
-): Promise<AutoImportComponent[]> {
-	// The program's order depends on which files are open.
-	const modules = await getModules(program, checker, [...await program.getSourceFileNames()].sort());
-	return (await Promise.all(modules.map(module => getModuleComponents(ts, program, checker, module, isVueFile))))
-		.flat();
-}
-
-/** The components that the Vue files of a program, other than external libraries, export by default. No type is read for them. */
-export async function getVueFileComponents(
-	program: Program,
-	checker: Checker,
-	isVueFile: (fileName: string) => boolean,
-): Promise<AutoImportComponent[]> {
-	const modules = await getModules(program, checker, [...await program.getSourceFileNames()].filter(isVueFile).sort());
-	const components = await Promise.all(
-		modules.map(async ({ fileName, moduleSymbol }) =>
-			await checker.getMemberInModuleExports(moduleSymbol, 'default')
-				? toAutoImportComponent(program, fileName, 'default')
-				: undefined
-		),
-	);
-	return components.filter(component => !!component);
-}
-
-function toAutoImportComponent(program: Program, fileName: string, exportName: string): AutoImportComponent {
-	return {
-		name: exportName === 'default' ? getSelfComponentName(fileName) : exportName,
-		fileName,
-		exportName,
-		description: path.posix.relative(program.getCurrentDirectory(), fileName),
-	};
-}
-
-async function getModuleComponents(
-	ts: TypeScript,
-	program: Program,
-	checker: Checker,
-	{ fileName, moduleSymbol }: Awaited<ReturnType<typeof getModules>>[number],
-	isVueFile: (fileName: string) => boolean,
-) {
-	const exports = await checker.getExportsOfModule(moduleSymbol);
-	const targets = await Promise.all(exports.map(symbol => getExportTarget(ts, program, checker, symbol)));
-	const isComponent = await areComponents(
-		ts,
-		checker,
-		targets,
-		targets.map((target, i) =>
-			exports[i]!.name === 'default' && isVueFile(fileName)
-			|| target?.name === 'default' && target.declarations.some(declaration => isVueFile(declaration.path))
-		),
-	);
-	return exports
-		.filter((_, i) => isComponent[i] && targets[i] && targets[i].flags & ts.SymbolFlags.Value)
-		.map(({ name }) => toAutoImportComponent(program, fileName, name));
-}
-
-/**
- * What the export `symbol` of a module is, past the modules that it is exported again from; undefined where there is no
- * such thing: its module is not found, or does not export it. A module without types, of which TypeScript does not know
- * the exports, may have it.
- */
-async function getExportTarget(ts: TypeScript, program: Program, checker: Checker, symbol: Symbol) {
-	if (!(symbol.flags & ts.SymbolFlags.Alias)) {
-		return symbol;
-	}
-	const target = await checker.getAliasedSymbol(symbol);
-	return !await checker.isUnknownSymbol(target) || await isOfUntypedModule(ts, program, checker, symbol)
-		? target
-		: undefined;
-}
-
-/** Whether `alias`, which TypeScript does not resolve, comes from a file that it finds and does not read, as JavaScript. */
-async function isOfUntypedModule(ts: TypeScript, program: Program, checker: Checker, alias: Symbol) {
-	const seen = new Set<Symbol>();
-	for (
-		let next: Symbol | undefined = alias;
-		next && next.flags & ts.SymbolFlags.Alias && !seen.has(next);
-		next = await checker.getImmediateAliasedSymbol(next)
-	) {
-		alias = next;
-		seen.add(next);
-	}
-	let node = await alias.declarations[0]?.resolve() as Node | undefined;
-	while (node && !ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) {
-		node = node.parent;
-	}
-	if (!node?.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) {
-		return false;
-	}
-	const resolved = await resolveModule(ts, program, node.getSourceFile().fileName, node.moduleSpecifier.text);
-	return !!resolved && !await program.getSourceFile(resolved.resolvedFileName);
-}
-
-/**
- * Whether each of `symbols`, exports that are no aliases, is a component. The default export of a Vue file is one
- * whatever its type, which for a generic component is a function. The type is asked only where neither that nor the
- * kind of the symbol tells.
- */
-async function areComponents(
-	ts: TypeScript,
-	checker: Checker,
-	symbols: readonly (Symbol | undefined)[],
-	areOfVueFiles: readonly boolean[],
-) {
-	const result = [...areOfVueFiles];
-	const typed: number[] = [];
-	await Promise.all(symbols.map(async (symbol, i) => {
-		if (result[i] || !symbol || !(symbol.flags & ts.SymbolFlags.Value)) {
-			return;
-		}
-		if ((symbol.flags & (ts.SymbolFlags.Value | ts.SymbolFlags.Namespace)) !== ts.SymbolFlags.Function) {
-			typed.push(i);
-			return;
-		}
-		// The type of a function has no construct signature, and no other properties than those assigned to the function.
-		const properties = await symbol.getExports();
-		result[i] = componentOptionNames.some(name => properties.has(name));
-	}));
-	const types = await checker.getTypeOfSymbol(typed.map(i => symbols[i]!));
-	await Promise.all(types.map(async (type, j) => {
-		result[typed[j]!] = await isComponentType(type);
-	}));
-	return result;
-}
-
-/** The modules other than external libraries among `fileNames`, files of a program. */
-async function getModules(program: Program, checker: Checker, fileNames: readonly string[]) {
-	const metadata = await Promise.all(fileNames.map(fileName => program.getSourceFileMetadata(fileName)));
-	const ownFileNames = fileNames.filter((_, i) =>
-		metadata[i] && !metadata[i].isFromExternalLibrary && !metadata[i].isDefaultLibrary
-	);
-	const moduleSymbols = await checker.getSymbolOfSourceFile(ownFileNames);
-	return ownFileNames.flatMap((fileName, i) => {
-		const moduleSymbol = moduleSymbols[i];
-		return moduleSymbol ? [{ fileName, moduleSymbol }] : [];
-	});
 }
 
 /** The names of the template scope of a Vue file, other than those that its `v-for`s and slots declare. */

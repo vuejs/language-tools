@@ -116,81 +116,34 @@ test('after invalidate, a config change the TypeScript language server was told 
 	}
 });
 
-test('auto-import components are reused across edits to the requesting file until another file changes', async () => {
-	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
-	try {
-		const write = (file: string, text: string) => {
-			const filePath = path.join(dir, file);
-			// FileChangeType: 1 created, 2 changed
-			const type = fs.existsSync(filePath) ? 2 : 1;
-			fs.writeFileSync(filePath, text);
-			server.notify('workspace/didChangeWatchedFiles', { changes: [{ uri: pathToFileURL(filePath).href, type }] });
-		};
-		const writeComponent = (file: string, name: string) =>
-			write(file, `import { defineComponent } from 'vue';\nexport const ${name} = defineComponent({});\n`);
-		const toFileName = (file: string) => path.join(dir, file).replace(/\\/g, '/');
-		const getNames = async () =>
-			(await resolver.getAutoImportComponents(toFileName('a.ts')))?.map(component => component.name);
-		write('tsconfig.json', JSON.stringify({ include: ['*.ts'] }));
-		write('a.ts', 'export {};\n');
-		writeComponent('foo.ts', 'Foo');
-		const components = await resolver.getAutoImportComponents(toFileName('a.ts'));
-		assert.deepStrictEqual(components?.map(component => component.name), ['Foo']);
-
-		writeComponent('bar.ts', 'Bar');
-		// a round trip on the same connection guarantees the notifications were read before the API is asked
-		await server.request('vue/sync', {}).catch(() => {});
-		resolver.fileChanged(toFileName('a.ts'));
-		assert.strictEqual(await resolver.getAutoImportComponents(toFileName('a.ts')), components);
-		resolver.fileChanged(toFileName('bar.ts'));
-		assert.deepStrictEqual(await getNames(), ['Bar', 'Foo']);
-
-		writeComponent('foo.ts', 'Baz');
-		await server.request('vue/sync', {}).catch(() => {});
-		assert.deepStrictEqual(await getNames(), ['Bar', 'Foo']);
-		resolver.invalidate();
-		assert.deepStrictEqual(await getNames(), ['Bar', 'Baz']);
-	}
-	finally {
-		fs.rmSync(dir, { recursive: true, force: true });
-	}
-});
-
-test('a change to a file that cannot export components keeps the auto-import components', async () => {
-	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
-	try {
-		const toFileName = (file: string) => path.join(dir, file).replace(/\\/g, '/');
-		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
-		fs.writeFileSync(path.join(dir, 'a.ts'), 'export {};\n');
-		const components = await resolver.getAutoImportComponents(toFileName('a.ts'));
-		assert.notStrictEqual(components, undefined);
-
-		resolver.fileChanged(toFileName('notes.md'));
-		assert.strictEqual(await resolver.getAutoImportComponents(toFileName('a.ts')), components);
-		resolver.fileChanged(toFileName('b.ts'));
-		assert.notStrictEqual(await resolver.getAutoImportComponents(toFileName('a.ts')), components);
-	}
-	finally {
-		fs.rmSync(dir, { recursive: true, force: true });
-	}
-});
-
-test('the auto-import components enumerated for a file are answered to it without a snapshot of TypeScript', async () => {
-	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
+test('the Vue files of a project are read once, until another file changes', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
 	// TypeScript drops the index of its own auto imports, which it builds after an edit, when the session moves on to a snapshot
 	const { API } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
 	const snapshots = mock.method(API.prototype, 'getCurrentLanguageServerSnapshot');
 	try {
-		const file = path.join(dir, 'a.ts').replace(/\\/g, '/');
-		fs.writeFileSync(path.join(dir, 'tsconfig.json'), JSON.stringify({ include: ['*.ts'] }));
-		fs.writeFileSync(file, `import { defineComponent } from 'vue';\nexport const Foo = defineComponent({});\n`);
-		const components = await resolver.getAutoImportComponents(file);
-		assert.deepStrictEqual(components?.map(component => component.name), ['Foo']);
-
-		snapshots.mock.resetCalls();
-		resolver.fileChanged(file);
-		assert.strictEqual(await resolver.getAutoImportComponents(file), components);
-		assert.strictEqual(snapshots.mock.callCount(), 0);
+		const file = toFileName('App.vue');
+		const component = '<template><p /></template>\n';
+		await write({
+			'tsconfig.json': JSON.stringify({ include: ['*'], contentMappers: [vueContentMapper] }),
+			'App.vue': component,
+			'Foo.vue': component,
+		});
+		const ask = async () => {
+			snapshots.mock.resetCalls();
+			const names = await getVueFileNames(resolver, file);
+			return { names, isAsked: snapshots.mock.callCount() > 0 };
+		};
+		assert.deepStrictEqual(await ask(), { names: ['Foo'], isAsked: true });
+		assert.deepStrictEqual(await ask(), { names: ['Foo'], isAsked: false });
+		await write({ 'App.vue': `${component}\n` });
+		assert.deepStrictEqual(await ask(), { names: ['Foo'], isAsked: false });
+		await write({ 'Bar.vue': component });
+		assert.deepStrictEqual(await ask(), { names: ['Bar', 'Foo'], isAsked: true });
+		await write({ 'Foo.vue': undefined }, { toResolver: false });
+		assert.deepStrictEqual(await ask(), { names: ['Bar', 'Foo'], isAsked: false });
+		resolver.invalidate();
+		assert.deepStrictEqual(await ask(), { names: ['Bar'], isAsked: true });
 	}
 	finally {
 		snapshots.mock.restore();
@@ -294,46 +247,7 @@ test('the reactivity analysis takes a snapshot of TypeScript only where the synt
 	}
 });
 
-test('the auto-import components are the default exports of Vue files, generic ones too, and no other functions', async () => {
-	const { dir, toFileName, write } = createProjectFolder();
-	try {
-		await write({
-			'tsconfig.json': JSON.stringify({
-				include: ['*'],
-				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
-			}),
-			'a.ts': 'export {};\n',
-			'Generic.vue':
-				`<script lang="ts">export function inVueFile() {}</script>\n<script setup lang="ts" generic="T">defineProps<{ item: T }>();</script>\n`,
-			'Plain.vue': '<template><p /></template>\n',
-			'index.ts': `export { default as Renamed } from './Generic.vue';\n`,
-			'others.ts': [
-				`import { defineComponent } from 'vue';`,
-				'export interface Type { setup(): void }',
-				'export default function () {}',
-				'export function plain() {}',
-				'export function assigned() {}',
-				'assigned.render = () => {};',
-				'export function merged() {}',
-				'export namespace merged { export const template = 1; }',
-				'export function typed() {}',
-				'export namespace typed { export interface setup {} }',
-				'export const arrow = () => {};',
-				'export const Defined = defineComponent({});',
-				'export class Class {}',
-			].join('\n'),
-		});
-		assert.deepStrictEqual(
-			(await resolver.getAutoImportComponents(toFileName('a.ts')))?.map(component => component.name).sort(),
-			['Class', 'Defined', 'Generic', 'Plain', 'Renamed', 'assigned', 'merged'],
-		);
-	}
-	finally {
-		fs.rmSync(dir, { recursive: true, force: true });
-	}
-});
-
-test('generic components are auto-import components beside another content mapper', async () => {
+test('the Vue files of a project are known beside another content mapper', async () => {
 	const { dir, toFileName, write } = createProjectFolder();
 	mapperDirectories.push(dir);
 	try {
@@ -352,22 +266,19 @@ test('generic components are auto-import components beside another content mappe
 				include: ['*'],
 				contentMappers: [{ package: '@vue/content-mapper' }, { package: 'other-mapper' }],
 			}),
-			'a.ts': 'export {};\n',
+			'a.vue': '<template><p /></template>\n',
 			'b.foo': '',
 			'Generic.vue': '<script setup lang="ts" generic="T">defineProps<{ item: T }>();</script>\n',
 			'Plain.vue': '<template><p /></template>\n',
 		});
-		assert.deepStrictEqual(
-			(await resolver.getAutoImportComponents(toFileName('a.ts')))?.map(component => component.name).sort(),
-			['Generic', 'Plain'],
-		);
+		assert.deepStrictEqual(await getVueFileNames(resolver, toFileName('a.vue')), ['Generic', 'Plain']);
 	}
 	finally {
 		resolver.invalidate();
 	}
 });
 
-test('generic components are auto-import components in a folder without a config', async () => {
+test('the Vue files of a folder without a config are known', async () => {
 	const workspace = fs.mkdtempSync(path.join(testWorkspacePath, 'no-config-'));
 	const entry = { package: '@vue/content-mapper', extensions: ['.vue'] };
 	// a server of its own: the content mappers that it is told of are for all of its folders
@@ -412,10 +323,7 @@ test('generic components are auto-import components in a folder without a config
 			configFileName: undefined,
 			contentMappers: undefined,
 		});
-		assert.deepStrictEqual(
-			(await resolver.getAutoImportComponents(fileName))?.map(component => component.name).sort(),
-			['App', 'Generic'],
-		);
+		assert.deepStrictEqual(await getVueFileNames(resolver, fileName), ['Generic']);
 		resolver.dispose();
 	}
 	finally {
@@ -424,28 +332,30 @@ test('generic components are auto-import components in a folder without a config
 	}
 });
 
-test('the types of the exports whose kind or file tells whether they are components are not asked', async () => {
+test('the type of a Vue file or a lowercase name is not asked for a tag', async () => {
 	const { dir, toFileName, write } = createProjectFolder();
-	// the types of all exports take half of the time of the first list
+	// the types of all of them take longer than the list
 	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
 	const types = mock.method(Checker.prototype, 'getTypeOfSymbol');
 	try {
+		const file = toFileName('App.vue');
+		const text = '<template><Pk /></template>\n';
 		await write({
-			'tsconfig.json': JSON.stringify({
-				include: ['*'],
-				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
-			}),
-			'a.ts': 'export {};\n',
-			'Foo.vue': '<template><p /></template>\n',
-			'index.ts': `export { default as Renamed } from './Foo.vue';\n`,
-			'others.ts': 'export interface Type {}\nexport function plain() {}\nexport const variable = 1;\n',
+			'tsconfig.json': JSON.stringify({ include: ['*'], contentMappers: [vueContentMapper] }),
+			'App.vue': text,
+			'PkFoo.vue': '<script setup lang="ts" generic="T"></script>\n',
+			'index.ts': `export { default as PkRenamed } from './PkFoo.vue';\n`,
+			'others.ts':
+				'export function PkFunction() { return 1; }\nexport function pkUse() {}\nexport const PkVariable = 1, pkValue = 1;\n',
 		});
+		const { imports } = await resolver.getTagImports(file, createCode(file, text), 'p', true);
 		assert.deepStrictEqual(
-			(await resolver.getAutoImportComponents(toFileName('a.ts')))?.map(component => component.name).sort(),
-			['Foo', 'Renamed'],
+			imports.map(({ name }) => name).filter(name => /^pk/i.test(name)).sort(),
+			['PkFoo', 'PkFunction', 'PkRenamed'],
 		);
 		const calls = types.mock.calls as { arguments: [symbols: { name: string }[]] }[];
-		assert.deepStrictEqual(calls.flatMap(call => call.arguments[0].map(symbol => symbol.name)), ['variable']);
+		const names = calls.flatMap(call => call.arguments[0].map(symbol => symbol.name));
+		assert.deepStrictEqual(names.filter(name => /^pk|^default$/i.test(name)).sort(), ['PkFunction', 'PkVariable']);
 	}
 	finally {
 		types.mock.restore();
@@ -453,73 +363,66 @@ test('the types of the exports whose kind or file tells whether they are compone
 	}
 });
 
-test('the components of the Vue files are known while those of the other modules are enumerated, once', async () => {
+test('the Vue files are known for a tag while TypeScript lists what can be imported', async () => {
 	const { dir, toFileName, write } = createProjectFolder();
-	const { Checker } = await import(pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href);
-	const { getExportsOfModule } = Checker.prototype;
-	let read!: () => void;
-	const reading = new Promise<void>(resolve => read = resolve);
-	const exportsOfModule = mock.method(
-		Checker.prototype,
-		'getExportsOfModule',
+	const { LanguageService } = await import(
+		pathToFileURL(resolveTypeScriptModule(typescriptPackageJsonPath, 'async')).href
+	);
+	const { getCompletionsAtPosition } = LanguageService.prototype;
+	let list!: () => void;
+	const listing = new Promise<void>(resolve => list = resolve);
+	const lists = mock.method(
+		LanguageService.prototype,
+		'getCompletionsAtPosition',
 		async function(this: unknown, ...args: unknown[]) {
-			await reading;
-			return await getExportsOfModule.apply(this, args);
+			await listing;
+			return await getCompletionsAtPosition.apply(this, args);
 		},
 	);
 	try {
+		const file = toFileName('App.vue');
+		const text = '<template><Pk /></template>\n';
 		await write({
-			'tsconfig.json': JSON.stringify({
-				include: ['*'],
-				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
-			}),
-			'a.ts': 'export {};\n',
-			'Foo.vue': '<script setup lang="ts" generic="T"></script>\n',
-			'bar.ts': `import { defineComponent } from 'vue';\nexport const Bar = defineComponent({});\n`,
+			'tsconfig.json': JSON.stringify({ include: ['**/*'], contentMappers: [vueContentMapper] }),
+			'App.vue': text,
+			'PkFoo.vue': '<template><p /></template>\n',
+			'pk-bar.vue': '<template><p /></template>\n',
+			'PkFolder/index.vue': '<template><p /></template>\n',
+			'values.ts': `export { default as PkRenamed } from './PkFoo.vue';\n`,
 		});
-		const getKnown = async () => {
-			const { components, isIncomplete } = (await resolver.getKnownAutoImportComponents(toFileName('a.ts')))!;
-			return { names: components.map(component => component.name), isIncomplete };
+		const ask = async (letter: string | undefined, isWaiting = false) => {
+			const { imports, isIncomplete } = await resolver.getTagImports(file, createCode(file, text), letter, isWaiting);
+			return { names: imports.map(({ name }) => name).filter(name => /^pk/i.test(name)).sort(), isIncomplete };
 		};
-		assert.deepStrictEqual(await getKnown(), { names: ['Foo'], isIncomplete: true });
-		// a question between, which takes a newer snapshot of TypeScript, takes nothing from the enumeration
-		await write({ 'a.ts': 'export const a = 1;\n' });
-		await resolver.getUnresolvedName(toFileName('a.ts'), 'export const a = 1;\n', 0);
-		assert.deepStrictEqual(await getKnown(), { names: ['Foo'], isIncomplete: true });
+		const early = { names: ['PkBar', 'PkFolder', 'PkFoo'], isIncomplete: true };
+		assert.deepStrictEqual(await ask(undefined), early);
+		assert.deepStrictEqual(await ask('p'), early);
+		assert.deepStrictEqual(await ask('p'), early);
 
-		read();
-		const components = await resolver.getAutoImportComponents(toFileName('a.ts'));
-		assert.deepStrictEqual(components?.map(component => component.name), ['Foo', 'Bar']);
-		assert.deepStrictEqual(await getKnown(), { names: ['Foo', 'Bar'], isIncomplete: false });
-		const modules = (exportsOfModule.mock.calls as { arguments: { name: string }[] }[]).map(call =>
-			call.arguments[0]!.name
-		);
-		assert.deepStrictEqual(modules, [...new Set(modules)]);
+		const waiting = ask('p', true);
+		list();
+		const complete = { names: ['PkBar', 'PkFolder', 'PkFoo', 'PkRenamed'], isIncomplete: false };
+		assert.deepStrictEqual(await waiting, complete);
+		assert.deepStrictEqual(await ask('p'), complete);
+		assert.strictEqual(lists.mock.callCount(), 1);
+		// the text of TypeScript has no name with that letter
+		assert.deepStrictEqual(await ask('z', true), early);
 	}
 	finally {
-		read();
-		exportsOfModule.mock.restore();
+		list();
+		lists.mock.restore();
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
 
-test('the components of a project that are enumerated at once are all known at the first question', async () => {
-	const { dir, toFileName, write } = createProjectFolder();
-	try {
-		await write({
-			'tsconfig.json': JSON.stringify({ include: ['*.ts'] }),
-			'a.ts': `import { defineComponent } from 'vue';\nexport const Foo = defineComponent({});\n`,
-		});
-		const known = await resolver.getKnownAutoImportComponents(toFileName('a.ts'));
-		assert.deepStrictEqual(known?.components.map(component => component.name), ['Foo']);
-		assert.strictEqual(known?.isIncomplete, false);
-	}
-	finally {
-		fs.rmSync(dir, { recursive: true, force: true });
-	}
-});
+const vueContentMapper = { package: '@vue/content-mapper', extensions: ['.vue'] };
 
-/** A folder of the test workspace with a project of its own, whose changes the TypeScript language server is told about. */
+/** The names of the Vue files that `file` can import, which are answered without a letter. */
+async function getVueFileNames(resolver: TypeScriptProjectResolver, file: string) {
+	const { imports } = await resolver.getTagImports(file, createCode(file, ''), undefined, false);
+	return imports.map(({ name }) => name).sort();
+}
+
 function createProjectFolder() {
 	const dir = fs.mkdtempSync(path.join(testWorkspacePath, 'auto-import-cache-'));
 	const toFileName = (file: string) => path.join(dir, file).replace(/\\/g, '/');
@@ -529,6 +432,7 @@ function createProjectFolder() {
 		async write(files: Record<string, string | undefined>, { toResolver = true } = {}) {
 			const changes = Object.entries(files).map(([file, text]) => {
 				const filePath = path.join(dir, file);
+				fs.mkdirSync(path.dirname(filePath), { recursive: true });
 				// FileChangeType: 1 created, 2 changed, 3 deleted
 				const type = text === undefined ? 3 : fs.existsSync(filePath) ? 2 : 1;
 				if (text === undefined) {
@@ -668,20 +572,13 @@ count;
 </template>
 `;
 	const at = (text: string, name: string) => text.indexOf(name) + name.search(/\w/);
-	const component = {
-		name: 'Other',
-		fileName: toFileName('other.vue'),
-		exportName: 'default',
-		description: '',
-	};
 	const questions: { [Name in keyof TypeScriptProjectResolver]?: (text: string) => Promise<unknown> } = {
 		collectExtractProps: text =>
 			resolver.collectExtractProps(file, createCode(file, text), text.indexOf('<p '), text.indexOf('</p>')),
 		getComponentDefinition: text => resolver.getComponentDefinition(file, text, at(text, '<Fn')),
-		getComponentImportEdits: text => resolver.getComponentImportEdits(file, text, component),
 		getComponentMeta: text => resolver.getComponentMeta(file, text, at(text, '<Child')),
 		getComponentProps: text => resolver.getComponentProps(file, text, at(text, '<Child')),
-		getDefaultImportEdits: text => resolver.getDefaultImportEdits(file, text, component.fileName),
+		getDefaultImportEdits: text => resolver.getDefaultImportEdits(file, text, toFileName('other.vue')),
 		getElementAttrs: text =>
 			resolver.getElementAttrs(file, createCode(file, text), at(text, '<p '), 'p').then(attrs => attrs?.length),
 		getEventDefinitions: text =>
@@ -949,7 +846,7 @@ test('the extensions of entries without them are found on the files of the proje
 		assert.deepStrictEqual(contentMappers.getEntry(file), entries[1]);
 		assert.deepStrictEqual([...contentMappers.extensions], ['.foo']);
 		assert.deepStrictEqual(found, ['.foo']);
-		await resolver.getAutoImportComponents(file);
+		await getVueFileNames(resolver, file);
 		assert.deepStrictEqual(found, ['.foo', '.bar']);
 	}
 	finally {

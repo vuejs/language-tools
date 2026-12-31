@@ -254,7 +254,6 @@ test('HTML tags and built-in components', async () => {
 			'view',
 			'component',
 			'slot',
-			'Comp',
 			'Fixture',
 		],
 	);
@@ -285,7 +284,7 @@ test('Auto import components into a JS script setup', async () => {
 
 test('Auto import picks up the components another file changes', async () => {
 	const getLabels = async () =>
-		(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', `<template><| /></template>`))
+		(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', `<template><A| /></template>`))
 			.items.map(item => item.label);
 	const comp = fs.readFileSync(path.join(testWorkspacePath, 'tsconfigProject/comp.ts'), 'utf8');
 	assert.ok(!(await getLabels()).includes('Added'));
@@ -577,7 +576,7 @@ test('Auto import into a script setup whose code a codegen plugin removes', asyn
 			`<script setup lang="ts">\nconst a = 1;\n</script>\n\n<template><| /></template>`,
 			'Comp',
 		),
-		`<script setup lang="ts">\nimport { Comp } from './comp';\n\n\nconst a = 1;\n</script>\n\n<template><Comp /></template>`,
+		`<script setup lang="ts">\nimport { Comp } from './comp';\n\nconst a = 1;\n</script>\n\n<template><Comp /></template>`,
 	);
 });
 
@@ -3445,7 +3444,7 @@ async function requestCompletionItemToVueServer(
 	content: string,
 	itemLabel: string,
 ) {
-	const completions = await requestCompletionListToVueServer(fileName, languageId, content);
+	const completions = await requestCompletionListToVueServer(fileName, languageId, content, itemLabel);
 	let completion = completions.items.find(item => item.label === itemLabel);
 	assert.notStrictEqual(completion, undefined);
 	if (completion!.data) {
@@ -3458,6 +3457,13 @@ async function requestCompletionItemToVueServer(
 
 /** The Vue file's text after applying the resolved completion item `itemLabel`. */
 async function applyCompletionItem(fileName: string, content: string, itemLabel: string) {
+	if (/<\|/.test(content)) {
+		const { items, isIncomplete } = await requestCompletionListToVueServer(fileName, 'vue', content);
+		if (isIncomplete && !items.some(item => item.label === itemLabel)) {
+			// an editor asks again at the next key
+			content = content.replace('|', `${itemLabel[0]}|`);
+		}
+	}
 	const item = await requestCompletionItemToVueServer(fileName, 'vue', content, itemLabel);
 	const document = await prepareDocument(fileName, 'vue', content.replace('|', ''));
 	const edits = [item.textEdit!, ...item.additionalTextEdits ?? []]
@@ -3477,7 +3483,13 @@ function applyEdits(document: TextDocument, edits: readonly TextEdit[]) {
 	return text;
 }
 
-async function requestCompletionListToVueServer(fileName: string, languageId: string, content: string) {
+/** The list with `itemLabel`, or else all that there is for the tag that has begun. */
+async function requestCompletionListToVueServer(
+	fileName: string,
+	languageId: string,
+	content: string,
+	itemLabel?: string,
+) {
 	const offset = content.indexOf('|');
 	assert.ok(offset >= 0);
 	content = content.slice(0, offset) + content.slice(offset + 1);
@@ -3487,8 +3499,13 @@ async function requestCompletionListToVueServer(fileName: string, languageId: st
 
 	const position = document.positionAt(offset);
 	let completions = await server.vueserver.sendCompletionRequest(document.uri, position);
-	// on a slow machine, the components that are in no Vue file may still be enumerated
-	while (completions?.isIncomplete && /<[\w-]*$/.test(content.slice(0, offset))) {
+	// the Vue files of the project come first, and what else can be imported for a tag when TypeScript has listed it
+	const isMissing = () => !completions?.items.some(item => item.label === itemLabel);
+	for (
+		let i = 0;
+		i < 100 && completions?.isIncomplete && isMissing() && /<[\w-]+$/.test(content.slice(0, offset));
+		i++
+	) {
 		await new Promise(resolve => setTimeout(resolve, 100));
 		completions = await server.vueserver.sendCompletionRequest(document.uri, position);
 	}
