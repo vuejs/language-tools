@@ -1182,6 +1182,22 @@ test('Slot name (v-slot:)', async () => {
 	);
 });
 
+test('Slot name with a character that no identifier has', async () => {
+	for (const name of ['#my|', '#my-|', '#my-sl|', '#my-sl|ot="{ a }"', 'v-slot:my-sl|', `#it's|`]) {
+		const content = `<template><Foo><template ${name}></template></Foo></template>
+			<script lang="ts" setup>
+			declare const Foo: new () => { $slots: { foo(): any; 'my-slot'(props: { a: 1 }): any; "it's"(): any } };
+			</script>`;
+		const entries = await requestCompletionListToTsServer('fixture.vue', 'vue', content);
+		assert.deepStrictEqual(entries.map(({ name }) => name), ['foo', `it's`, 'my-slot'], name);
+		// what is written before the cursor and after it
+		const { start, end } = entries[2]!.replacementSpan as any;
+		const [, written] = /^(?:#|v-slot:)([^=]*)/.exec(name)!;
+		assert.strictEqual(end.offset - start.offset, written!.replace('|', '').length, name);
+		assert.strictEqual(entries[2]!.insertText, undefined, name);
+	}
+});
+
 test('Slot name (bare v-slot)', async () => {
 	const content = `
 	<template>

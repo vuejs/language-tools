@@ -6,6 +6,7 @@ import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { asType, endOfLine, getTypeScriptAST, isTsLang, newLine } from '../utils';
 import { Boundary } from '../utils/boundary';
+import { generateEscaped } from '../utils/escaped';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
 import { generateInterpolation } from './interpolation';
@@ -26,7 +27,11 @@ export function* generateVSlot(
 		yield `const { `;
 		if (slotDir.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && slotDir.arg.content) {
 			if (slotDir.arg.isStatic) {
-				yield* generateObjectProperty(slotDir.arg.content, slotDir.arg.loc.start.offset, codeFeatures.withoutHighlight);
+				yield* generateObjectProperty(
+					slotDir.arg.content,
+					slotDir.arg.loc.start.offset,
+					codeFeatures.withoutHighlightAndCompletion,
+				);
 			}
 			else {
 				yield* generateDynamicObjectProperty(options, ctx, slotDir.arg, codeFeatures.all, true);
@@ -75,26 +80,22 @@ export function* generateVSlot(
 	yield* scope.end();
 
 	if (slotDir) {
-		let isStatic = true;
-		if (slotDir.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-			isStatic = slotDir.arg.isStatic;
-		}
 		yield `}${newLine}`;
-		if (isStatic && !slotDir.arg) {
-			if (slotDir.loc.source.startsWith('#') || slotDir.loc.source.startsWith('v-slot:')) {
-				yield `/** @type {NonNullable<typeof ${ctxVar}['slots']>['`;
-				yield [
-					'',
-					'template',
-					slotDir.loc.start.offset + (
-						slotDir.loc.source.startsWith('#')
-							? '#'.length
-							: 'v-slot:'.length
-					),
-					codeFeatures.completion,
-				];
-				yield `']} */${endOfLine}`;
-			}
+		// The names are completed in a string, where TypeScript writes them as they are, whatever characters they have.
+		const prefix = /^(?:#|v-slot:)/.exec(slotDir.loc.source)?.[0];
+		const { arg } = slotDir;
+		const name = arg?.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION ? '' : arg.isStatic ? arg.content : undefined;
+		if (prefix && name !== undefined) {
+			yield `/** @type {NonNullable<typeof ${ctxVar}['slots']>['`;
+			// also the `/`, which would end the comment behind a `*`
+			yield* generateEscaped(
+				name,
+				'template',
+				slotDir.loc.start.offset + prefix.length,
+				codeFeatures.completion,
+				/(['\\/])/,
+			);
+			yield `']} */${endOfLine}`;
 		}
 	}
 }
