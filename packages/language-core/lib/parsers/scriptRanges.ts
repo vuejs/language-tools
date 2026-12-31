@@ -25,7 +25,7 @@ export function parseScriptRanges(
 				args: TextRange<ts.ObjectLiteralExpression>;
 				components: TextRange<ts.ObjectLiteralExpression> | undefined;
 				directives: TextRange | undefined;
-				name: TextRange<ts.StringLiteral> | undefined;
+				name: TextRange<ts.StringLiteralLike> | undefined;
 				inheritAttrs: string | undefined;
 				expose: TextRange | undefined;
 			};
@@ -87,7 +87,7 @@ export function parseOptionsFromExtression(
 	if (obj) {
 		let componentsOptionNode: ts.ObjectLiteralExpression | undefined;
 		let directivesOptionNode: ts.Expression | undefined;
-		let nameOptionNode: ts.StringLiteral | undefined;
+		let nameOptionNode: ts.StringLiteralLike | undefined;
 		let inheritAttrsOption: string | undefined;
 		let exposeOptionNode: ts.Expression | undefined;
 		ts.forEachChild(obj, node => {
@@ -99,11 +99,14 @@ export function parseOptionsFromExtression(
 				else if (name === 'directives') {
 					directivesOptionNode = node.initializer;
 				}
-				else if (name === 'name' && ts.isStringLiteral(node.initializer)) {
-					nameOptionNode = node.initializer;
+				else if (name === 'name') {
+					const value = getUnwrappedExpression(ts, node.initializer);
+					if (ts.isStringLiteralLike(value)) {
+						nameOptionNode = value;
+					}
 				}
 				else if (name === 'inheritAttrs') {
-					inheritAttrsOption = getNodeText(ts, node.initializer, sourceFile);
+					inheritAttrsOption = getNodeText(ts, getUnwrappedExpression(ts, node.initializer), sourceFile);
 				}
 				else if (name === 'expose') {
 					exposeOptionNode = node.initializer;
