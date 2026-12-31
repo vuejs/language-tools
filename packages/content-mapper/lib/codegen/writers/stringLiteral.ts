@@ -2,7 +2,8 @@ import type { PieceSource, VueCodeMarker } from '../../types.js';
 import { Boundary, mapped, type MappedPiece, type TsCode } from '../tsCode.js';
 import { identifierRE } from './index.js';
 
-const escapeRE = /(['\\])/;
+// the `/` of a `*/` too: a literal in a comment, which JSDoc has the types of JavaScript in, would end it
+const escapeRE = /(['\\]|(?<=\*)\/)/;
 
 /** `text` as a string literal, whatever it holds: the name of an attribute, an event or a slot can have a `'` or a `\`. */
 export function toStringLiteral(text: string): string {
