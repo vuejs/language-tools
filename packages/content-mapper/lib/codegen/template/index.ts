@@ -87,8 +87,7 @@ export interface TemplateRendering {
 export { generate as generateTemplate };
 
 /**
- * The code of the template, in the scope of the template, and the code that ends the scope: the code at the end of
- * the template goes between them. Without `rendering`, the code is its pieces.
+ * The code of the template, in the scope of the template. Without `rendering`, the code is its pieces.
  */
 function generate(untracked: TemplateOptions, rendering: TemplateRendering | undefined) {
 	const { template } = untracked;
@@ -105,12 +104,11 @@ function generate(untracked: TemplateOptions, rendering: TemplateRendering | und
 		rendering: rendering && { render: rendering.render, sourceText: getMappableText(template), elements },
 	});
 	const templateCodes = ctx.collectCodes(generateWorker(options, ctx, template));
-	const { ends, starts } = ctx.exitBlockScope();
+	const members = ctx.exitBlockScope();
 	const vars: TemplateDeclarations = ctx;
 	elements?.end();
 	return {
-		codes: flattenCodes([ends, templateCodes]),
-		scopeEnd: starts,
+		codes: flattenCodes([members, templateCodes]),
 		bindingReferences: ctx.bindingReferences,
 		readsSelfMark: ctx.readsSelfMark(),
 		vars,

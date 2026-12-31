@@ -70,8 +70,6 @@ export interface ScriptCodegenOptions {
 	templateCodes: readonly TsCode[];
 	/** Type queries that link template reads of shadowed bindings back to the setup bindings. */
 	templateBindingReferences: readonly TsCode[];
-	/** The code that ends the scope of the template. */
-	templateScopeEnd: readonly TsCode[];
 	/** The `$` names that the template reads and types at its end, which `useAttrs()` and `useSlots()` take. */
 	dollarVars: ReadonlySet<string>;
 	/** What the codegen plugins write into the slots of the module, the template function and the component. */

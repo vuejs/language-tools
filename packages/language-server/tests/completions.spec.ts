@@ -1787,15 +1787,20 @@ defineProps<{ msg: string }>();
 	assert.deepStrictEqual(labels.filter(label => label.startsWith('__VLS_') || label === 'window'), []);
 });
 
-// TypeScript completes there from the code before the name, not from the template scope.
-test('Template expression completion at the start of the key of a shorthand property is the keys of the object', async () => {
-	const labels = (await requestCompletionListToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`<script setup lang="ts">\ndefineProps<{ color: string }>();\n</script>\n<template><i :style="{ |color }"></i></template>`,
-	)).map(item => item.label);
-	assert.ok(labels.includes('backgroundColor?'));
-	assert.ok(!labels.includes('Math'));
+test('Template expression completion at the start of the key of a shorthand property has each key of the object once', async () => {
+	for (const place of ['{ |color }', '{|color }', '{ c|olor }']) {
+		const content =
+			`<script setup lang="ts">\ndefineProps<{ color: string }>();\n</script>\n<template><i :style="${place}"></i></template>`;
+		const labels = [
+			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+		].map(item => item.label);
+		assert.deepStrictEqual(
+			labels.filter(label => ['$props', 'backgroundColor?', 'color', 'color?', 'window'].includes(label)).sort(),
+			['$props', 'backgroundColor?', 'color', 'color?'],
+			place,
+		);
+	}
 });
 
 test('A name that a template expression declares is no name of the template', async () => {

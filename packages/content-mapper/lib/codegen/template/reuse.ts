@@ -29,10 +29,7 @@ interface ElementRecord {
 interface RenderedElement {
 	codes: RenderedCode | undefined;
 	variables: number;
-	members: [
-		key: string,
-		{ expressionLocals: string[]; typed?: RenderedCode; ends?: RenderedCode; starts?: RenderedCode },
-	][];
+	members: [key: string, { expressionLocals: string[]; typed?: RenderedCode; places?: RenderedCode }][];
 	bindingReferences: RenderedCode | undefined;
 	syntaxReports: RenderedCode | undefined;
 	readsSelfMark: boolean;
@@ -256,11 +253,10 @@ function toRendered(
 	return {
 		codes: getRendered(codes),
 		variables,
-		members: [...members].map(([key, { expressionLocals, typed, ends, starts }]) => [ownText(key), {
+		members: [...members].map(([key, { expressionLocals, typed, places }]) => [ownText(key), {
 			expressionLocals: expressionLocals.map(ownText),
 			typed: getRendered(typed),
-			ends: getRendered(ends),
-			starts: getRendered(starts),
+			places: getRendered(places),
 		}]),
 		bindingReferences: getRendered(bindingReferences),
 		syntaxReports: getRendered(syntaxReports),
@@ -276,8 +272,8 @@ function toRendered(
 	};
 }
 
-function getLists({ typed, ends, starts }: MemberList) {
-	return [typed, ends, starts];
+function getLists({ typed, places }: MemberList) {
+	return [typed, places];
 }
 
 function isRenderedHere(code: TsCode) {
@@ -295,11 +291,10 @@ function placeElement(
 		codes: place(code.codes),
 		variables: code.variables,
 		members: new Map(
-			code.members.map(([key, { expressionLocals, typed, ends, starts }]) => [key, {
+			code.members.map(([key, { expressionLocals, typed, places }]) => [key, {
 				expressionLocals,
 				typed: place(typed),
-				ends: place(ends),
-				starts: place(starts),
+				places: place(places),
 			}]),
 		),
 		bindingReferences: place(code.bindingReferences),

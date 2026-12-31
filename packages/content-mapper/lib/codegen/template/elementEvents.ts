@@ -323,7 +323,7 @@ export function* generateEventExpression(
 			yield `void $event${endOfLine}`;
 
 			yield* ctx.generateConditionGuards();
-			yield* ctx.exitBlockScope(false).ends;
+			yield* ctx.exitBlockScope();
 			yield* codes;
 			yield `}`;
 		}

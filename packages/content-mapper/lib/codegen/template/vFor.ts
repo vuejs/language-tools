@@ -37,7 +37,7 @@ export function* generateVFor(
 
 	ctx.enterBlockScope(node);
 
-	// The aliases are declared in the block: their defaults reference members of the block scope, whose ends go
+	// The aliases are declared in the block: their defaults reference members of the block scope, which go
 	// before them.
 	yield `for (const ${names.vForItem} of `;
 	if (sourceAlias !== undefined) {
@@ -49,8 +49,8 @@ export function* generateVFor(
 		yield asType('any', options.scriptLang);
 	}
 	yield `) {${newLine}`;
-	const memberEnds: TemplateCode[] = [];
-	yield memberEnds;
+	const members: TemplateCode[] = [];
+	yield members;
 
 	yield `const [`;
 	if (aliases) {
@@ -80,8 +80,6 @@ export function* generateVFor(
 		yield generateTemplateChild(options, ctx, child, false, true);
 	}
 
-	const { ends, starts } = ctx.exitBlockScope();
-	memberEnds.push(...ends);
-	yield* starts;
+	members.push(...ctx.exitBlockScope());
 	yield `}${newLine}`;
 }

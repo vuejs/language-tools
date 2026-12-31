@@ -120,10 +120,8 @@ export interface MemberList {
 	expressionLocals: readonly string[];
 	/** The members by their names, as elements of a tuple type. */
 	typed: TsCode[];
-	/** The places of one member that go before the code of the block. */
-	ends: TsCode[];
-	/** The places of one member that go after the code of the block. */
-	starts: TsCode[];
+	/** The places of one member. */
+	places: TsCode[];
 }
 
 function isCodes(code: TemplateCode): code is readonly TemplateCode[] {
@@ -407,11 +405,10 @@ export function createTemplateCodegenContext(
 			variables,
 			members: new Map(
 				[...elementPart ? getMemberLists(template!, elementPart, elementStart) : []]
-					.map(([key, { expressionLocals, typed, ends, starts }]) => [key, {
+					.map(([key, { expressionLocals, typed, places }]) => [key, {
 						expressionLocals,
 						typed: renderCodes(typed),
-						ends: renderCodes(ends),
-						starts: renderCodes(starts),
+						places: renderCodes(places),
 					}]),
 			),
 			bindingReferences: renderCodes(bindingReferences),
@@ -498,27 +495,19 @@ export function createTemplateCodegenContext(
 	 * A block scope gathers the template identifiers within it, and the places where one may be typed, as members of
 	 * `__VLS_scope`; the completion of names is mapped only on those members, from the blanks before each identifier to
 	 * its end. The code of the block maps those offsets too, where TypeScript would complete the scope of the generated
-	 * code. The host asks the first code that maps an offset: `ends`, the code of the members, goes before the code of the
-	 * block, so that the completion of a name is the one of the scope. Only the start of the name of a shorthand property
-	 * is in `starts`, after the code of the block: the code before the name completes the keys of the object there. A
-	 * block whose code does not reach its end (`reachesEnd`), like an inline handler that returns, has both in `ends`.
+	 * code. The host asks the first code that maps an offset: the code of the members, which this returns, goes before the
+	 * code of the block, so that the completion of a name is the one of the scope.
 	 */
-	function exitBlockScope(reachesEnd = true): { ends: TsCode[]; starts: TsCode[] } {
+	function exitBlockScope(): TsCode[] {
 		const { scope, owner } = blockScopes.at(-1)!;
-		const ends: TsCode[] = [];
-		const starts: TsCode[] = [];
 		for (const style of 'content' in owner || 'loc' in owner ? [] : owner) {
 			// it has no code of its own around that of its expressions
 			const part = templateScope.scopeParts.get(style)!;
 			elementMembers.set(part, getMemberLists(style, part, 0));
 		}
-		for (const members of getMemberLists(template, scope, elementStart).values()) {
-			const list = generateMemberList(members, reachesEnd);
-			ends.push(...list.ends);
-			starts.push(...list.starts);
-		}
+		const codes = [...getMemberLists(template, scope, elementStart).values()].flatMap(generateMemberList);
 		blockScopes.pop();
-		return { ends, starts };
+		return codes;
 	}
 
 	/** The codes of the members of `part`, which starts at `start` of `block`, with those of the elements in it. */
@@ -527,7 +516,7 @@ export function createTemplateCodegenContext(
 		const getList = (key: string, expressionLocals: readonly string[]) => {
 			let list = lists.get(key);
 			if (!list) {
-				lists.set(key, list = { expressionLocals, typed: [], ends: [], starts: [] });
+				lists.set(key, list = { expressionLocals, typed: [], places: [] });
 			}
 			return list;
 		};
@@ -542,9 +531,8 @@ export function createTemplateCodegenContext(
 			}
 			for (const [key, { expressionLocals, ...codes }] of elementMembers.get(member) ?? []) {
 				const list = getList(key, expressionLocals);
-				for (const name of ['typed', 'ends', 'starts'] as const) {
-					list[name].push(...codes[name]);
-				}
+				list.typed.push(...codes.typed);
+				list.places.push(...codes.places);
 			}
 		}
 		return lists;
@@ -559,8 +547,8 @@ export function createTemplateCodegenContext(
 	 * being listed. An identifier that is written otherwise than its name, like `v-my-dir`, has only its edges.
 	 */
 	function addMember(
-		{ typed, ends, starts }: MemberList,
-		{ name, offset, sourceName, places, isShorthand }: TemplateScopeMember,
+		list: MemberList,
+		{ name, offset, sourceName, places }: TemplateScopeMember,
 		block: IRBlock,
 		start: number,
 		features: VueCodeMarker,
@@ -569,28 +557,23 @@ export function createTemplateCodegenContext(
 		const { content } = block === template ? ctx.text : block;
 		if (name && name === sourceName) {
 			const first = String.fromCodePoint(name.codePointAt(0)!);
-			typed.push(
+			list.typed.push(
 				`typeof ${names.scope}.${first}`,
 				mapped(name.slice(first.length), block, nameStart + first.length, features),
 				`,`,
 			);
 		}
 		else if (name) {
-			ends.push(mapped(``, block, nameStart + sourceName.length, features));
+			list.places.push(mapped(``, block, nameStart + sourceName.length, features));
 		}
 		for (const [placeStart, placeEnd] of places) {
 			const from = start + placeStart;
-			(isShorthand ? starts : ends).push(
-				mapped(content.slice(from, start + placeEnd), block, from, features),
-			);
+			list.places.push(mapped(content.slice(from, start + placeEnd), block, from, features));
 		}
 	}
 
-	/** The code of members of the innermost block scope, at its ends. */
-	function generateMemberList(
-		{ expressionLocals, typed, ends, starts }: MemberList,
-		reachesEnd: boolean,
-	) {
+	/** The code of members of the innermost block scope. */
+	function generateMemberList({ expressionLocals, typed, places }: MemberList): TsCode[] {
 		const scopeNames = getScopeNames();
 		const scope = scopeNames.at(-1)!;
 		const nearer = new Set([
@@ -604,20 +587,16 @@ export function createTemplateCodegenContext(
 			? `{ ${listed.map(name => `${name}: typeof ${name}`).join(`; `)} }`
 			: undefined;
 		// each block reads the scope it declares, so one with no member declares none
-		const withScope = (typed: TsCode[], list: TsCode[]): TsCode[] =>
-			typed.length || list.length
-				? [
-					`{${newLine}`,
-					generateScopeVar(names.scope, `typeof ${names.Scope}`, nearer, own, scriptLang),
-					...typed.length ? [`/** @type {[`, ...typed, `]} */${newLine}`] : [],
-					...list.length ? [`${names.scope}.`, ...list, `constructor`] : [names.scope],
-					endOfLine,
-					`}${newLine}`,
-				]
-				: [];
-		return reachesEnd
-			? { ends: withScope(typed, ends), starts: withScope([], starts) }
-			: { ends: withScope(typed, [...ends, ...starts]), starts: [] };
+		return typed.length || places.length
+			? [
+				`{${newLine}`,
+				generateScopeVar(names.scope, `typeof ${names.Scope}`, nearer, own, scriptLang),
+				...typed.length ? [`/** @type {[`, ...typed, `]} */${newLine}`] : [],
+				...places.length ? [`${names.scope}.`, ...places, `constructor`] : [names.scope],
+				endOfLine,
+				`}${newLine}`,
+			]
+			: [];
 	}
 
 	// context accesses -----------------------------------------------------------

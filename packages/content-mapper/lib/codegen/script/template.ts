@@ -114,7 +114,6 @@ export function* generateTemplate(
 
 	yield* options.slots.templateBody;
 	yield* options.templateCodes;
-	yield* options.templateScopeEnd;
 
 	// What the template passes out, in a scope of its own that is the last of the template: an expression of the
 	// template is in none of the scopes that declare these types, so that TypeScript lists none of them in a completion

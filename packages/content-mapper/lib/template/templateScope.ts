@@ -159,8 +159,6 @@ export interface TemplateScopeMember {
 	 * which may be a directive of TypeScript, or a blank that the block writes as a character reference is between two.
 	 */
 	places: (readonly [start: number, end: number])[];
-	/** The name of a shorthand property, at whose start the code before it completes the keys of the object. */
-	isShorthand?: boolean;
 	/** The names that the expression declares around it, which hide those of the block scope. */
 	expressionLocals?: readonly string[];
 }

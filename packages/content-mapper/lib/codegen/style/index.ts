@@ -121,9 +121,8 @@ function generateStyle(options: StyleCodegenOptions) {
 		...generateCssVars(options, ctx),
 		...ctx.syntaxReports,
 	];
-	const { ends, starts } = ctx.exitBlockScope();
 	return {
-		codes: [...ends, ...blockCodes, ...starts],
+		codes: [...ctx.exitBlockScope(), ...blockCodes],
 		bindingReferences: ctx.bindingReferences,
 	};
 }

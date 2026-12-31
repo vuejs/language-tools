@@ -392,7 +392,6 @@ export class ElementScopeReader {
 		offset: number,
 		sourceName = name,
 		places: TemplateScopeMember['places'] = [[offset, offset]],
-		isShorthand = false,
 		expressionLocals?: readonly string[],
 		spelling = name,
 	) {
@@ -426,7 +425,6 @@ export class ElementScopeReader {
 				offset,
 				sourceName: ownText(sourceName),
 				places,
-				...isShorthand && { isShorthand },
 				...expressionLocals.length && { expressionLocals },
 			});
 		}
@@ -552,7 +550,7 @@ export class ElementScopeReader {
 			return trim(places);
 		};
 		const recordMissing = (offset: number, blanks: number[], expressionLocals?: readonly string[]) =>
-			this.record('', toSource(offset), '', toPlaces(blanks), false, expressionLocals);
+			this.record('', toSource(offset), '', toPlaces(blanks), expressionLocals);
 		/**
 		 * The offsets before the name at `offset` of the code that are its place too, after the token that ends at `pos` of
 		 * the text of the syntax tree, but for the one right after a word, which a name there would go on with.
@@ -638,7 +636,6 @@ export class ElementScopeReader {
 					toSource(offset),
 					sourceText(offset, end),
 					toPlaces([...blanks, offset]),
-					isShorthand,
 					undefined,
 					name.length === end - offset ? name : code.slice(offset, end),
 				)

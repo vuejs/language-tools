@@ -384,7 +384,6 @@ function useCodegen(
 			hasSelfMark: getGeneratedTemplate()?.readsSelfMark ?? false,
 			templateCodes: getGeneratedTemplate()?.codes ?? [],
 			templateBindingReferences: getGeneratedTemplate()?.bindingReferences ?? [],
-			templateScopeEnd: getGeneratedTemplate()?.scopeEnd ?? [],
 			dollarVars: getGeneratedTemplate() ? getTemplateScope().dollarVars : new Set(),
 			slots: {
 				declarations: slots.declarations(),

@@ -63,8 +63,8 @@ export function* generateVSlot(
 
 	ctx.enterBlockScope(node);
 	// before the parameters, whose defaults reference members of the block scope
-	const memberEnds: TemplateCode[] = [];
-	yield memberEnds;
+	const members: TemplateCode[] = [];
+	yield members;
 	if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		yield* generateSlotParameters(options, ctx, slotDir, slotDir.exp, slotVar);
 	}
@@ -72,9 +72,7 @@ export function* generateVSlot(
 	for (const child of node.children) {
 		yield generateTemplateChild(options, ctx, child);
 	}
-	const { ends, starts } = ctx.exitBlockScope();
-	memberEnds.push(...ends);
-	yield* starts;
+	members.push(...ctx.exitBlockScope());
 
 	if (slotDir) {
 		let isStatic = true;
