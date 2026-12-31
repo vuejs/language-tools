@@ -15,6 +15,7 @@ import {
 	type ts,
 	type TypeScript,
 } from '@vue/content-mapper';
+import { identifierRE } from '@vue/content-mapper/lib/names.js';
 import { URI } from 'vscode-uri';
 import type { AutoImport, NameKind, Requests } from '../requests.js';
 import type { VueVirtualCode } from '../virtualCode/index.js';
@@ -24,6 +25,7 @@ import {
 	getStyleBindingAt,
 	resolveEmbeddedCode,
 } from '../virtualCodeQueries.js';
+import { getClassNamesAt } from './scopedClassCompletion.js';
 
 // Keywords that may appear in a single JavaScript expression
 const keywords = [
@@ -180,6 +182,27 @@ export function create(
 									__vue__variable: { ...data, kind: keys!.isTyped ? 'objectKey' : 'scopeMember' },
 								} satisfies VariableData,
 							});
+						}
+						const { classNames = [] } = block === info.root.ir.template ? getClassNamesAt(info.root, offset) ?? {} : {};
+						const names = new Set([
+							...items.map(({ filterText }) => filterText),
+							// not listed beside the keys of a type
+							...objectKey && keys?.isTyped
+								? []
+								: [...keys?.entries.map(({ name }) => name) ?? [], ...allLocals, ...bindings, ...scopeNames],
+						]);
+						for (const name of classNames) {
+							if (!names.has(name)) {
+								items.push({
+									label: name,
+									kind: 12 satisfies typeof CompletionItemKind.Value,
+									// before the names
+									sortText: '10',
+									textEdit: getTextEdit(
+										identifierRE.test(name) ? name : toStringLiteral(name, quote, attributeQuote),
+									),
+								});
+							}
 						}
 						if (objectKey) {
 							if (!keys || keys.isTyped) {

@@ -1420,6 +1420,15 @@ for (
 		[`<p :class="{ zoo, ['z|']: open }" />`, 'zebra', 'zebra-crossing'],
 		[`<component :is="'p'" class="|" />`, 'zebra', 'zebra-crossing', 'zoo'],
 		['<div v-for="i in 2"><b v-if="i"><i class="|" /></b></div>', 'zebra', 'zebra-crossing', 'zoo'],
+		// a key without quotes
+		['<p :class="{ | }" />', 'zebra', 'zebra-crossing', 'zoo'],
+		['<p :class="{ z| }" />', 'zebra', 'zebra-crossing', 'zoo'],
+		['<p :class="{ z|: open }" />', 'zebra', 'zebra-crossing', 'zoo'],
+		['<p :class="{ |zebra: open }" />', 'zebra', 'zebra-crossing', 'zoo'],
+		['<p :class="{ | zebra: open }" />', 'zebra-crossing', 'zoo'],
+		['<p :class="{ zebra: open, | }" />', 'zebra-crossing', 'zoo'],
+		['<p :class="{ zoo, z| }" />', 'zebra', 'zebra-crossing'],
+		[`<p :class="['zoo', { 'zebra zoo': open, | }]" />`, 'zebra-crossing'],
 		// no word of a class
 		['<p id="|" />'],
 		[`<p :id="'|'" />`],
@@ -1427,8 +1436,8 @@ for (
 		['<p :class="[|]" />'],
 		['<p :class="|" />'],
 		['<p :class="{ zebra: | }" />'],
-		['<p :class="{ z| }" />'],
-		['<p :class="{ z|: open }" />'],
+		['<p :class="{ zebra: { | } }" />'],
+		['<p :id="{ | }" />'],
 	] as const
 ) {
 	for (const [kind, script] of Object.entries(classScripts)) {
@@ -1445,6 +1454,44 @@ for (
 		});
 	}
 }
+
+test('class names at the key of an object come first, with quotes where they need them, but for the names of variables', async () => {
+	const script = `<script setup lang="ts">
+defineProps<{ zebra?: boolean }>();
+const zoo = 1;
+declare const Child: new () => { $props: { class?: { small?: boolean; mod?: boolean; zebra?: boolean } } };
+</script>`;
+	const getContent = (place: string) => `${script}\n<template>${place}</template>\n${classStyles}`;
+	for (
+		const [place, ...expected] of [
+			['<p :class="{ | }" />', 'zebra-crossing', 'zebra', 'zoo'],
+			['<p :class="{ z| }" />', 'zebra-crossing', 'zebra', 'zoo'],
+			['<p :class="{ z|: 1 }" />', 'zebra-crossing', 'zebra', 'zoo'],
+			['<p v-for="zebra in 2" :class="{ z| }" />', 'zebra-crossing', 'zebra', 'zoo'],
+			['<Child :class="{ | }" />', 'zebra-crossing', 'zoo', 'mod?', 'small?', 'zebra?'],
+		] as const
+	) {
+		const names = [
+			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', getContent(place)),
+			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', getContent(place))).items,
+		]
+			.sort((a, b) => a.sortText! < b.sortText! ? -1 : a.sortText! > b.sortText! ? 1 : a.label < b.label ? -1 : 1)
+			.map(item => item.label);
+		assert.deepStrictEqual(names.filter(name => classNames.includes(name) || name.endsWith('?')), expected, place);
+	}
+	for (
+		const [place, result] of [
+			['<p :class="{ | }" />', `<p :class="{ 'zebra-crossing' }" />`],
+			['<p :class="{ z|: 1 }" />', `<p :class="{ 'zebra-crossing': 1 }" />`],
+			[`<p :class='{ a: 1, z| }' />`, `<p :class='{ a: 1, "zebra-crossing" }' />`],
+		] as const
+	) {
+		assert.strictEqual(
+			await applyCompletionItem('tsconfigProject/fixture.vue', getContent(place), 'zebra-crossing'),
+			getContent(result),
+		);
+	}
+});
 
 test('class names stand beside the values that a component has for its `class`', async () => {
 	const content = `<script setup lang="ts">
@@ -1478,14 +1525,19 @@ for (
 	});
 }
 
-for (const place of ['p(class="|")', `p(:class="'|'")`, `p(:class="['zebra', { 'z|': true }]")`]) {
+for (
+	const place of ['p(class="|")', `p(:class="'|'")`, 'p(:class="{ z| }")', `p(:class="['zebra', { 'z|': true }]")`]
+) {
 	test(`class names in the Pug template ${place}`, async () => {
 		const { items } = await requestCompletionListToVueServer(
 			'tsconfigPug/fixture.vue',
 			'vue',
 			`<template lang="pug">\n${place}\n</template>\n${classStyles}`,
 		);
-		assert.deepStrictEqual(items.map(item => item.label).sort(), ['zebra', 'zebra-crossing', 'zoo']);
+		assert.deepStrictEqual(
+			items.map(item => item.label).filter(name => classNames.includes(name)).sort(),
+			['zebra', 'zebra-crossing', 'zoo'],
+		);
 	});
 }
 

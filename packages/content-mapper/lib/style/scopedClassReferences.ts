@@ -47,13 +47,13 @@ export function* forEachPropStyleScopedClassReference(
 	prop: CompilerDOM.ElementNode['props'][number],
 ): Generator<StyleScopedClassReference> {
 	for (const list of forEachPropStyleScopedClassList(ts, facts, prop)) {
-		yield* list;
+		yield* list.filter(([className, , , , isIdentifier]) => className || !isIdentifier);
 	}
 }
 
 /**
  * The class names of `forEachPropStyleScopedClassReference` that an element gets together: those of one string, or of the
- * keys of one object.
+ * keys of one object. The blanks of an object where a key can stand are empty identifiers from `fullStart` to `offset`.
  */
 export function* forEachPropStyleScopedClassList(
 	ts: TypeScript,
@@ -91,7 +91,8 @@ export function* forEachPropStyleScopedClassList(
 					yield readString(value);
 				}
 				else if (ts.isObjectLiteralExpression(value)) {
-					yield value.properties.flatMap(readKey);
+					const starts = [...value.properties.map(({ pos }) => pos), value.properties.end];
+					yield [...value.properties.flatMap(readKey), ...starts.map(readBlanks)];
 				}
 			}
 		}
@@ -118,6 +119,10 @@ export function* forEachPropStyleScopedClassList(
 				}
 			}
 			return [];
+		}
+
+		function readBlanks(start: number): StyleScopedClassReference {
+			return ['', toSource(ts.skipTrivia(ast.text, start)), toSource(start), undefined, true];
 		}
 
 		function readName(name: ts.Identifier, kind?: SpanMapKind): StyleScopedClassReference {

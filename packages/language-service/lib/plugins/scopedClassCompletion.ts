@@ -27,30 +27,15 @@ export function create(): LanguageServicePlugin {
 					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
-					const { ir, scriptAnalysis } = info.root;
-					const styles = getScopedClassStyles(ir.styles, scriptAnalysis.getResolvedOptions());
-					const classNames = new Set(styles.flatMap(style => style.classNames.map(({ text }) => text.slice(1))));
-					if (!classNames.size) {
-						return;
-					}
 					const offset = document.offsetAt(position);
-					const isAtCursor = ([className, start]: StyleScopedClassReference) =>
-						start <= offset && offset <= start + className.length;
-					const list = getClassLists(info.root, offset).find(list => list.some(isAtCursor));
-					const word = list?.find(isAtCursor);
-					if (!list || !word) {
+					const found = getClassNamesAt(info.root, offset);
+					if (!found) {
 						return;
 					}
-					const [{ length }, start, , , isIdentifier] = word;
+					const { word: [{ length }, start, , , isIdentifier], classNames } = found;
 					if (isIdentifier) {
-						// a key without quotes can also be the name of a variable
+						// a key without quotes can also be the name of a variable: `vue-template-expressions` lists both
 						return;
-					}
-					// an element has a class once
-					for (const other of list) {
-						if (other !== word) {
-							classNames.delete(other[0]);
-						}
 					}
 					const insert = { start: document.positionAt(start), end: position };
 					const replace = { start: insert.start, end: document.positionAt(start + length) };
@@ -68,6 +53,31 @@ export function create(): LanguageServicePlugin {
 			};
 		},
 	};
+}
+
+/**
+ * The word at `offset` of the template, which can be empty, if it is the place of a class name, and the class names of the scoped
+ * styles that can stand there: an element has a class once.
+ */
+export function getClassNamesAt(root: VueVirtualCode, offset: number) {
+	const styles = getScopedClassStyles(root.ir.styles, root.scriptAnalysis.getResolvedOptions());
+	const classNames = new Set(styles.flatMap(style => style.classNames.map(({ text }) => text.slice(1))));
+	if (!classNames.size) {
+		return;
+	}
+	const isAtCursor = ([className, start, fullStart]: StyleScopedClassReference) =>
+		fullStart <= offset && offset <= start + className.length;
+	for (const list of getClassLists(root, offset)) {
+		const word = list.find(isAtCursor);
+		if (word) {
+			for (const other of list) {
+				if (other !== word) {
+					classNames.delete(other[0]);
+				}
+			}
+			return { word, classNames };
+		}
+	}
 }
 
 /** The class names in the attribute at `offset` of the template, by the strings and objects that they are in. */
