@@ -112,8 +112,15 @@ declare global {
 		: true
 		: never;
 	type __VLS_PropOf<C, K extends PropertyKey> = C extends new(...args: any) => { $props: infer P }
-		? P extends unknown ? K extends keyof P ? P[K] : never : never
-		: C extends (props: infer P, ...args: any) => any ? P extends unknown ? K extends keyof P ? P[K] : never : never
+		? __VLS_DeclaredProp<P, K>
+		: C extends (props: infer P, ...args: any) => any ? __VLS_DeclaredProp<P, K>
+		: never;
+	// Of each member of a union. One that takes any name as `unknown`, as the props of a generic component do without
+	// `strictTemplates`, does not say what a prop of the others is.
+	type __VLS_DeclaredProp<P, K extends PropertyKey> = P extends unknown
+		? K extends keyof P ? unknown extends P[K] ? K extends __VLS_NamedKeys<P> ? P[K] : never
+			: P[K]
+		: never
 		: never;
 	// fix https://github.com/vuejs/language-tools/issues/926
 	type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends
