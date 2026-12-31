@@ -21,6 +21,7 @@ import { names } from '../names.js';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, PlacedCode, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
+import { getEventRanges } from '../writers/eventNames.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
 import { generateCodeAfter, generateCopy, isCutOff } from '../writers/scriptCode.js';
 import { generateStringLiteral } from '../writers/stringLiteral.js';
@@ -224,7 +225,7 @@ function* generateDefaultExport(
 function generate(options: ScriptCodegenOptions) {
 	const rewrites: ScriptRewrites = {
 		script: options.script && createBlockRewrite(options.script),
-		scriptSetup: options.scriptSetup && createBlockRewrite(options.scriptSetup),
+		scriptSetup: createSetupRewrite(options),
 	};
 	const slices = options.rewriteScripts(rewrites);
 	const codes = renderPluginSlices([...generateWorker(options, rewrites)], slices);
@@ -233,6 +234,10 @@ function generate(options: ScriptCodegenOptions) {
 	}
 	checkRendered(rewrites, slices);
 	return { codes };
+}
+
+function createSetupRewrite({ scriptSetup, scriptSetupRanges }: ScriptCodegenOptions) {
+	return scriptSetup && createBlockRewrite(scriptSetup, getEventRanges(scriptSetupRanges?.defineEmits));
 }
 
 /**
@@ -1134,7 +1139,7 @@ function* generateInternalOptions(
 	}
 	const copy: ScriptRewrites = {
 		script: createBlockRewrite(script),
-		scriptSetup: options.scriptSetup && createBlockRewrite(options.scriptSetup),
+		scriptSetup: createSetupRewrite(options),
 	};
 	options.rewriteScripts(copy);
 	if (expose) {

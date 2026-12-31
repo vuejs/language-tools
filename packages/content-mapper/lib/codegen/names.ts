@@ -7,6 +7,7 @@ const raw = {
 	directivesOption: '',
 	dotValueBindings: '',
 	dollars: '',
+	events: '',
 	exposed: '',
 	handle: '',
 	helpers: '',

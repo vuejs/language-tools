@@ -1,5 +1,6 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { ownText } from '../names.js';
+import { getStringEventNames } from '../script/eventNames.js';
 import { getUnwrappedExpression } from '../script/scriptBindings.js';
 import type { IRBlock, TypeScript } from '../types.js';
 import { getNodeText, getStartEnd, hasSyntaxError, isStringLiteralLike } from '../typescript/nodes.js';
@@ -672,6 +673,16 @@ export class ElementScopeReader {
 				...member && reach && { leading: reach },
 			});
 			this.addExpressionLocals(references.at(-1)!, depth);
+			if (ts.isCallExpression(id.parent) && id.parent.expression === id) {
+				const eventNames = [...getStringEventNames(ts, id.parent.arguments[0], ast)].map(name => ({
+					...name,
+					start: name.start - prefix.length,
+					end: name.end - prefix.length,
+				}));
+				if (eventNames.length) {
+					references.at(-1)!.eventNames = eventNames;
+				}
+			}
 			const statementStart = getStatementStart(ts, id, isHandler);
 			if (statementStart) {
 				references.at(-1)!.statementStart = statementStart;

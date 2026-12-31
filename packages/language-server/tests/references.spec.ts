@@ -222,6 +222,37 @@ test('Class name that the style writes with escapes', async () => {
 	}
 });
 
+for (
+	const [form, declaration] of [
+		['array', `defineEmits(['my-event', 'close'])`],
+		['object', `defineEmits({ 'my-event': null, close: null })`],
+		['type', `defineEmits<{ 'my-event': []; close: [] }>()`],
+		['signature', `defineEmits<{ (e: 'my-event'): void; (e: 'close'): void }>()`],
+	] as const
+) {
+	test(`Event of defineEmits, without those of other components: ${form}`, async () => {
+		const other =
+			`<script setup lang="ts">\nconst emit = defineEmits(['my-event', 'close']);\nemit('my-event');\n</script>`;
+		await prepareDocument('tsconfigProject/foo.vue', 'vue', other);
+		const content = `<script setup lang="ts">
+const emit = ${declaration};
+emit('my-event');
+</script>
+<template><p @click="$emit('my-event')" /></template>`;
+		const column = `const emit = ${declaration}`.indexOf('my-event');
+		for (const { index } of content.matchAll(/my-event/g)) {
+			assert.deepStrictEqual(
+				await requestReferences(
+					'tsconfigProject/fixture.vue',
+					'vue',
+					`${content.slice(0, index)}|${content.slice(index)}`,
+				),
+				[`1:${column}-1:${column + 8}`, '2:6-2:14', '4:28-4:36'].map(range => `tsconfigProject/fixture.vue:${range}`),
+			);
+		}
+	});
+}
+
 async function requestReferences(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	assert.ok(offset >= 0);

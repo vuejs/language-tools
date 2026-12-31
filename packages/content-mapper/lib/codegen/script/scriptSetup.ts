@@ -702,13 +702,14 @@ export function isRepeated(ts: TypeScript, { statement, callExp, arg, name }: Ma
 
 /**
  * The call `call` again, where it is repeated (`isRepeated`), as a variable of the scope of the generated code. It has no
- * errors: those of the user's code are on the call itself.
+ * errors: those of the user's code are on the call itself. `features` are those of its runtime argument.
  */
 export function* generateMacroCall(
 	ts: TypeScript,
 	block: IRScriptSetup,
 	call: MacroCall,
 	macroNames: MacroNames,
+	features = navigationFeatures,
 ): Generator<TsCode> {
 	if (!isRepeated(ts, call)) {
 		return;
@@ -728,7 +729,7 @@ export function* generateMacroCall(
 		source: block,
 		start: typeArg?.end ?? callExp.start,
 		end: callExp.end,
-		data: { features: navigationFeatures },
+		data: { features },
 	};
 	yield ignore.end();
 	yield newLine + endOfLine;

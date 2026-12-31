@@ -15,6 +15,7 @@ import type { TemplateSource, VueCodeMarker } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { generateCamelized } from '../writers/camelized.js';
+import type { FeatureRange } from '../writers/eventNames.js';
 import { asType, endOfLine, generateSatisfies, identifierRE, isTsLang, newLine } from '../writers/index.js';
 import { generateStringLiteralKey, toStringLiteral } from '../writers/stringLiteral.js';
 import { generateUnicode } from '../writers/unicode.js';
@@ -654,13 +655,16 @@ function getPropsCodeFeatures(): VueCodeMarker {
 function getClassNameRanges(
 	options: TemplateCodegenOptions,
 	prop: CompilerDOM.DirectiveNode,
-): (readonly [number, number])[] {
+): FeatureRange[] {
 	const runs = options.facts.classBindings.get(prop)?.runs;
 	if (!runs) {
 		return [];
 	}
 	const offsets = new DecodedOffsets(runs, prop.exp!.loc.start.offset);
 	return [...forEachPropStyleScopedClassReference(options.typescript, options.facts, prop)]
-		.map(([className, offset]) => [offsets.toCode(offset) - 1, offsets.toCode(offset + className.length) + 1] as const)
-		.sort((a, b) => a[0] - b[0]);
+		.map(([className, offset]) => ({
+			start: offsets.toCode(offset) - 1,
+			end: offsets.toCode(offset + className.length) + 1,
+			removed: SpanMapFeature.Rename,
+		}));
 }

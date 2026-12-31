@@ -3,6 +3,7 @@ import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { TextRange, TypeScript, VueCompilerOptions } from '../types.js';
 import { getNodeText, getPropertyKey, getStartEnd, hasSyntaxError, isStringLiteralLike } from '../typescript/nodes.js';
 import { collectBindingIdentifiers } from './bindingPatterns.js';
+import { type EventName, getDeclaredEventNames, getEmittedEventNames } from './eventNames.js';
 import { getClosestMultiLineCommentRange, getUnwrappedExpression, parseBindings } from './scriptBindings.js';
 import { parseOptionsFromExtression } from './scriptRanges.js';
 
@@ -48,6 +49,10 @@ export interface DefineProps extends CallExpressionRange {
 export interface DefineEmits extends CallExpressionRange {
 	name?: string;
 	hasUnionTypeArg?: boolean;
+	/** The names of the events that the call declares in place. */
+	declaredNames: EventName[];
+	/** The names of the events in the calls of what it returns. */
+	emittedNames: EventName[];
 	statement: TextRange;
 }
 
@@ -197,6 +202,9 @@ export function parseScriptSetupRanges(
 		}
 	}
 	sourceFile.forEachChild(node => visitNode(node, [sourceFile]));
+	if (defineEmits?.name) {
+		defineEmits.emittedNames.push(...getEmittedEventNames(ts, sourceFile, defineEmits.name, sourceFile));
+	}
 
 	/**
 	 * Adds the text of `node` from `start` to `moduleStatements`: with the line breaks before and behind it, where it has
@@ -433,9 +441,12 @@ export function parseScriptSetupRanges(
 				};
 			}
 			else if (vueCompilerOptions.macros.defineEmits.includes(callText)) {
+				const declaration = node.typeArguments?.[0] ?? node.arguments[0];
 				defineEmits = {
 					...parseCallExpressionAssignment(node, parent),
 					statement: getStatementRange(ts, parents, node, sourceFile),
+					declaredNames: declaration ? [...getDeclaredEventNames(ts, declaration, sourceFile)] : [],
+					emittedNames: [],
 				};
 				if (node.typeArguments?.length && ts.isTypeLiteralNode(node.typeArguments[0]!)) {
 					for (const member of node.typeArguments[0].members) {

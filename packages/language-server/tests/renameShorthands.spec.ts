@@ -717,6 +717,20 @@ test('the rename of a class that a style writes with escapes offers its name', a
 	assert.strictEqual(vue.placeholder, 'md:flex');
 });
 
+test('the rename of an event offers its name as it is written', async () => {
+	const text = sfc(`const emit = defineEmits(['my-event']); emit('my-event');`, `<p @click="$emit('my-event')" />`);
+	const { uri } = await open('tsconfigProject/fixture.vue', text);
+	for (const { index } of text.matchAll(/my-event/g)) {
+		const { typescript, vue } = await prepareRename('tsconfigProject/fixture.vue', index);
+		assert.ok(typescript.refused);
+		assert.ok(vue.range);
+		const document = openedDocuments.find(document => document.uri === uri)!;
+		assert.strictEqual(document.offsetAt(vue.range.start), index);
+		assert.strictEqual(document.getText(vue.range), 'my-event');
+		assert.strictEqual(vue.placeholder, 'my-event');
+	}
+});
+
 // `'it\'s'` and `"it's"` are the same class, and TypeScript finds only one of them
 for (
 	const [name, attribute, text] of [

@@ -1,4 +1,5 @@
 import { escapeCssName, forEachElementNode, hasManyStringForms, type IRTemplate } from '@vue/content-mapper';
+import { canRenameEvent, getEmitVariables, getEventKey } from '@vue/content-mapper/lib/script/eventNames.js';
 import type { VueVirtualCode } from '@vue/language-service';
 import { forEachScopeExpression } from '@vue/language-service/lib/virtualCodeQueries';
 import { camelize, hyphenate } from '@vue/shared';
@@ -60,8 +61,9 @@ export type VueCodeProvider = (
 
 /**
  * Adds to `changes`, the edits by which the TypeScript language server renames the name at `position` of `fileName`, the
- * edits of the template names and of the class names in styles that it leaves out, as none of its edits can be written to
- * them. In its edits of a style, the new name gets the escapes that it needs in CSS.
+ * edits of the template names, of the names of events and of the class names in styles that it leaves out, as none of its
+ * edits can be written to them. In its edits of a style, the new name gets the escapes that it needs in CSS. Its edits of
+ * the events of a component are left out where it only takes them for an equal string of other code.
  *
  * TypeScript decides what is renamed: its references give the places, and a side of a shorthand takes the new name when
  * the edits give it to a declaration of that side, like the only side of another name. Every offset is one of the text in `snapshot`.
@@ -83,6 +85,7 @@ export async function completeRenameChanges(
 	const newClassText = escapeCssName(newName);
 	/** By file name, the edits by the offsets of what they replace, which can be an edit of TypeScript. */
 	const added = new Map<string, Map<number, RenameTextEdit>>();
+	const dropped = new Set<RenameTextEdit>();
 
 	const projects = snapshot.getProjects().filter(project => getContentMapperExtensions(project).length);
 	const defaultProject = projects.length ? await snapshot.getDefaultProjectForFile(fileName) : undefined;
@@ -122,10 +125,14 @@ export async function completeRenameChanges(
 		);
 	}
 
-	if (!added.size) {
+	if (!added.size && !dropped.size) {
 		return changes;
 	}
-	const completed = { ...changes };
+	const completed: RenameChanges = Object.fromEntries(
+		Object.entries(changes)
+			.map(([uri, edits]) => [uri, edits.filter(edit => !dropped.has(edit))] as const)
+			.filter(([, edits]) => edits.length),
+	);
 	for (const [fileName, edits] of added) {
 		const uri = uris.get(toFileName(URI.file(fileName))) ?? URI.file(fileName).toString();
 		const fileEdits = [...edits.values()];
@@ -135,18 +142,27 @@ export async function completeRenameChanges(
 	}
 	return completed;
 
-	/** The range of what is renamed: that of an edit of TypeScript, or of a class name if TypeScript can write none of its places. */
+	/**
+	 * The range of what is renamed: that of an edit of TypeScript, or of a class name or the name of an event if TypeScript
+	 * can write none of its places.
+	 */
 	async function getStart(project: Project, sourceFile: SourceFile) {
 		const file = getFile(sourceFile);
-		const edit = getChanges(sourceFile).find(({ range }) =>
-			comparePositions(range.start, position) <= 0 && comparePositions(position, range.end) <= 0
-		);
-		if (edit) {
-			return { start: toOffset(file, edit.range.start), end: toOffset(file, edit.range.end) };
+		const offset = toOffset(file, position);
+		const names = getChanges(sourceFile).map(({ range }) => ({
+			start: toOffset(file, range.start),
+			end: toOffset(file, range.end),
+		}));
+		// TypeScript renames a string at its quotes, too
+		const name = findNameAt(names, offset) ?? findNameAt(names, offset + 1) ?? findNameAt(names, offset - 1);
+		if (name) {
+			return name;
 		}
 		const vueCode = sourceFile.spanMap && !Object.keys(changes).length
 			&& await getVueCode(project, sourceFile.fileName, file.text);
-		return vueCode ? findNameAt(getClassNames(vueCode), toOffset(file, position)) : undefined;
+		return vueCode
+			? findNameAt(getClassNames(vueCode), offset) ?? findRenamedEvent(vueCode, offset)
+			: undefined;
 	}
 
 	/** The references to what is renamed, from the first of `starts` that the project has. */
@@ -190,17 +206,26 @@ export async function completeRenameChanges(
 			}
 			const file = getFile(sourceFile);
 			const unwritten = new Set<number>();
+			/** The places that TypeScript found by a property, and not by the type of a string. */
+			const properties = new Set<number>();
+			let hasStrings = false;
 			for (const node of await Promise.all(handles.map(handle => handle.resolve()))) {
 				const range = node && toSourceRange(sourceFile, node);
 				if (range) {
 					unwritten.add(range.start);
+					if (ts.isIdentifier(node)) {
+						properties.add(range.start);
+					}
+					else {
+						hasStrings = true;
+					}
 				}
 			}
 			const written = new Set(getChanges(sourceFile).map(({ range }) => toOffset(file, range.start)));
 			for (const start of written) {
 				unwritten.delete(start);
 			}
-			const vueCode = unwritten.size || newClassText !== newName
+			const vueCode = unwritten.size || hasStrings || newClassText !== newName
 				? await getVueCode(project, sourceFile.fileName, file.text)
 				: undefined;
 			const fileEdits = added.get(sourceFile.fileName) ?? new Map<number, RenameTextEdit>();
@@ -210,6 +235,23 @@ export async function completeRenameChanges(
 						range: { start: toPosition(file, start), end: toPosition(file, end) },
 						newText: newClassText,
 					});
+				}
+			}
+			for (const { start, end, isDeclared } of vueCode ? getEventNames(vueCode) : []) {
+				if (properties.has(start)) {
+					if (unwritten.delete(start)) {
+						fileEdits.set(start, {
+							range: { start: toPosition(file, start), end: toPosition(file, end) },
+							newText: newName,
+						});
+					}
+				}
+				else if (isDeclared) {
+					for (const edit of getChanges(sourceFile)) {
+						if (toOffset(file, edit.range.start) === start) {
+							dropped.add(edit);
+						}
+					}
 				}
 			}
 			if (fileEdits.size) {
@@ -302,22 +344,22 @@ async function getContextualProperties(ts: TypeScript, checker: Project['checker
 }
 
 /**
- * A template name, or a class name that a style writes with escapes, that a rename starts on, and the place where
- * TypeScript starts the same rename.
+ * A template name, a class name that a style writes with escapes, or the name of an event that is no identifier, that a
+ * rename starts on, and the place where TypeScript starts the same rename.
  */
 export interface TemplateRenameStart {
 	/** The range of the name, which holds the position that was asked for. */
 	range: { start: Position; end: Position };
-	/** The name that is renamed: `fooBar` for `:foo-bar`, `md:flex` for `.md\:flex`. */
+	/** The name that is renamed: `fooBar` for `:foo-bar`, `md:flex` for `.md\:flex`, `foo-bar` for `emit('foo-bar')`. */
 	placeholder: string;
-	/** Undefined where TypeScript writes none of the places of the name: a class that only styles have. */
+	/** Undefined where TypeScript writes none of the places of the name, as for a class that only styles have. */
 	start: { fileName: string; position: Position } | undefined;
 }
 
 /**
  * Where to start the rename of what the name at `position` of the Vue file `sourceFile` refers to, as TypeScript refuses
- * to start on the name itself: the variable that a shorthand reads, the prop that `foo-bar="x"` passes, or the class that
- * a style writes with escapes. Undefined where no such name is, where TypeScript starts by itself (it reads `{ foo }` as it
+ * to start on the name itself: the variable that a shorthand reads, the prop that `foo-bar="x"` passes, the class that a
+ * style writes with escapes, or the event `foo-bar`. Undefined where no such name is, where TypeScript starts by itself (it reads `{ foo }` as it
  * is written when `foo` is a constant of the script), and for a name that is not declared. `refused` says what keeps a
  * declared one from being renamed.
  */
@@ -336,17 +378,29 @@ export async function getTemplateRenameStart(
 	const offset = toOffset(file, position);
 	const vueCode = sourceFile.spanMap && await getVueCode(project, sourceFile.fileName, file.text);
 	const className = vueCode && findNameAt(getClassNames(vueCode), offset);
-	const templateName = className ?? (vueCode && findNameAt(getTemplateNames(vueCode), offset));
-	if (!templateName || getRenamedNames(sourceFile, templateName.start).length) {
+	const eventName = vueCode && findRenamedEvent(vueCode, offset);
+	const foundName = className ?? eventName ?? (vueCode && findNameAt(getTemplateNames(vueCode), offset));
+	if (!foundName) {
 		return;
 	}
-	const { start, end, valueName }: Pick<TemplateName, 'start' | 'end' | 'valueName'> = templateName;
+	const { start, end, valueName }: Pick<TemplateName, 'start' | 'end' | 'valueName'> = foundName;
+	const renamedNames = getRenamedNames(sourceFile, start);
+	if (eventName ? renamedNames.some(ts.isIdentifier) : renamedNames.length) {
+		// at the quotes, TypeScript would rename the equal strings and not the event
+		return eventName && (offset < start || end < offset)
+			? {
+				range: { start: toPosition(file, start), end: toPosition(file, end) },
+				placeholder: eventName.text,
+				start: { fileName: sourceFile.fileName, position: toPosition(file, start) },
+			}
+			: undefined;
+	}
 	const names = getNamesAt(sourceFile, start, ts.SpanMapFeature.References)
 		.filter(name => toSourceRange(sourceFile, name)?.end === end);
 	let name: Node | undefined;
 	let symbol: Symbol | undefined;
-	if (className) {
-		[name] = names;
+	if (className || eventName) {
+		name = className ? names[0] : names.find(ts.isIdentifier);
 		symbol = name && await checker.getSymbolAtLocation(name);
 	}
 	else if (valueName === undefined) {
@@ -378,7 +432,7 @@ export async function getTemplateRenameStart(
 		}
 	}
 
-	const placeholder = valueName ?? symbolName;
+	const placeholder = eventName?.text ?? valueName ?? symbolName;
 	if (className && hasManyStringForms(placeholder)) {
 		return {
 			refused:
@@ -386,7 +440,7 @@ export async function getTemplateRenameStart(
 		};
 	}
 	const declared = await findStart(declarations) ?? await findStart(await getReferences(name));
-	if (!declared && !className) {
+	if (!declared && !className && !eventName) {
 		return {
 			refused: `"${placeholder}" cannot be renamed from here: TypeScript finds no name to start at. `
 				+ `If a script declares it with the shorthand "{ ${placeholder} }", write its value out there first.`,
@@ -515,6 +569,53 @@ function* getClassNames({ ir }: VueVirtualCode) {
 		for (const { text, offset } of style.classNames) {
 			const start = style.offset + offset;
 			yield { start: start + 1, end: start + text.length };
+		}
+	}
+}
+
+/** The name of an event at `offset` or in the quotes there, if the event can have another name. */
+function findRenamedEvent(vueCode: VueVirtualCode, offset: number) {
+	for (const name of getEventNames(vueCode)) {
+		const around = name.isQuoted ? 1 : 0;
+		if (name.start - around <= offset && offset <= name.end + around) {
+			return canRenameEvent(name.text) ? name : undefined;
+		}
+	}
+}
+
+/**
+ * The names of the events of `defineEmits`, there and where the component emits them, without the quotes, at their offsets
+ * in the source text of the file. `isDeclared`: whether `defineEmits` has the name, and not a type of another place.
+ */
+function* getEventNames(vueCode: VueVirtualCode) {
+	const { ir: { scriptSetup }, scriptAnalysis } = vueCode;
+	const defineEmits = scriptAnalysis.getScriptSetupRanges()?.defineEmits;
+	if (!scriptSetup || !defineEmits) {
+		return;
+	}
+	const toKey = (text: string) => getEventKey(text) ?? text;
+	const declaredKeys = new Set(defineEmits.declaredNames.map(({ text }) => toKey(text)));
+	for (const name of [...defineEmits.declaredNames, ...defineEmits.emittedNames]) {
+		const { start, end, text } = name;
+		yield {
+			...name,
+			start: scriptSetup.offset + start,
+			end: scriptSetup.offset + end,
+			isDeclared: declaredKeys.has(toKey(text)),
+		};
+	}
+	const variables = getEmitVariables(defineEmits);
+	for (const { block, expression, offsets } of forEachScopeExpression(vueCode)) {
+		for (const { name, local, eventNames } of expression.references) {
+			for (const eventName of eventNames && !local && variables.has(name) ? eventNames : []) {
+				const { start, end, text } = eventName;
+				yield {
+					...eventName,
+					start: block.offset + offsets.toSource(start),
+					end: block.offset + offsets.toSource(end),
+					isDeclared: declaredKeys.has(toKey(text)),
+				};
+			}
 		}
 	}
 }

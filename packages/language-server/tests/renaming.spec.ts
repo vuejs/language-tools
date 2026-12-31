@@ -288,6 +288,188 @@ import Comp from './fixture.vue';
 	}
 });
 
+const eventDeclarations: Record<string, (name: string) => string> = {
+	array: name => `defineEmits(['${name}', 'close'])`,
+	object: name => `defineEmits({ ${quote(name)}: null, close: null })`,
+	type: name => `defineEmits<{ ${quote(name)}: []; close: [] }>()`,
+	signature: name => `defineEmits<{ (e: '${name}'): void; (e: 'close'): void }>()`,
+	'signature of many': name => `defineEmits<{ (e: '${name}' | 'close'): void }>()`,
+};
+/** A name with the marks of `assertRenamesAll` as the key of an object. */
+function quote(name: string) {
+	return name.includes('-') ? `'${name}'` : name;
+}
+
+for (const [form, declare] of Object.entries(eventDeclarations)) {
+	for (const name of ['myEvent', 'my-event']) {
+		test(`the event ${name} is renamed in its component only: ${form}`, async () => {
+			const others = Object.fromEntries(
+				// TypeScript takes the equal strings of equal types for one
+				[...new Set([declare, eventDeclarations.array!, eventDeclarations.type!])].map((declare, i) => [
+					`tsconfigProject/other${i}.vue`,
+					`<script lang="ts" setup>\nconst emit = ${declare(name)};\nemit('${name}');\n</script>`,
+				]),
+			);
+			await assertRenamesAll({
+				'tsconfigProject/fixture.vue': `<script lang="ts" setup>
+const emit = ${declare(`«${name}»`)};
+emit('«${name}»');
+defineExpose({ go: (ok: boolean) => emit(ok ? '«${name}»' : 'close') });
+function other(emit: (e: '${name}' | 'close') => void) {
+	emit('${name}');
+}
+</script>
+<template><a @click="$emit('«${name}»')" @blur="emit('«${name}»')" /></template>`,
+				...others,
+			}, 'newEvent');
+		});
+	}
+}
+
+for (
+	const [name, content] of [
+		[
+			'by another variable, in the scopes of the template',
+			`<script lang="ts" setup>
+const fire = defineEmits(['«myEvent»']);
+</script>
+<template>
+	<a @click="fire('«myEvent»'); $emit('«myEvent»')" />
+	<p v-for="item in 3" @click="() => { if (item) $emit('«myEvent»'); }">
+		<a v-for="fire in [(e: 'myEvent') => e]" @click="fire('myEvent')">{{ $emit('«myEvent»') }}</a>
+	</p>
+</template>`,
+		],
+		[
+			'without a variable',
+			`<script lang="ts" setup>
+defineEmits(['«myEvent»', 'close']);
+</script>
+<template><a @click="$emit('«myEvent»')" /></template>`,
+		],
+		[
+			'without a variable, in an object',
+			`<script lang="ts" setup>
+defineEmits({ «myEvent»: (value: string) => !!value });
+</script>
+<template><a @click="$emit('«myEvent»', '')" /></template>`,
+		],
+		[
+			'in JavaScript',
+			`<script setup>
+const emit = defineEmits(['«myEvent»', 'close']);
+emit('«myEvent»');
+</script>
+<template><a @click="$emit('«myEvent»')" /></template>`,
+		],
+		[
+			'of a generic component',
+			`<script lang="ts" setup generic="T">
+const emit = defineEmits<{ «myEvent»: [value: T] }>();
+defineExpose({ go: (value: T) => emit('«myEvent»', value) });
+</script>
+<template><a @click="$emit('«myEvent»', null!)" /></template>`,
+		],
+		[
+			'that a prop has the name of',
+			`<script lang="ts" setup>
+const props = defineProps<{ myEvent?: string }>();
+const emit = defineEmits(['«myEvent»']);
+emit('«myEvent»', props.myEvent);
+</script>
+<template><a :title="myEvent" @click="$emit('«myEvent»')" /></template>`,
+		],
+		[
+			'with overloads',
+			`<script lang="ts" setup>
+const emit = defineEmits<{ (e: '«myEvent»', id: number): void; (e: '«myEvent»', id: string): void }>();
+emit('«myEvent»', 1);
+</script>
+<template><a @click="$emit('«myEvent»', '')" /></template>`,
+		],
+		[
+			'that is written with an escape and a character reference',
+			String.raw`<script lang="ts" setup>
+const emit = defineEmits(['«myEvent»', 'close']);
+emit('«my\u0045vent»');
+</script>
+<template><a @click="$emit('«my&#69;vent»')" @blur="emit(&quot;«myEvent»&quot;)" /></template>`,
+		],
+	] as const
+) {
+	test(`an event is renamed at each place in its component: ${name}`, async () => {
+		await assertRenamesAll({ 'tsconfigProject/fixture.vue': content }, 'new-event');
+	});
+}
+
+test('an event of the type form is renamed with the listeners of its parents', async () => {
+	await assertRenamesAll({
+		'tsconfigProject/fixture.vue': `<script lang="ts" setup>
+const emit = defineEmits<{ «myEvent»: [] }>();
+emit('«myEvent»');
+</script>`,
+		'tsconfigProject/foo.vue': `<script lang="ts" setup>
+import Child from './fixture.vue';
+</script>
+<template><Child @«myEvent»="() => {}" /></template>`,
+	}, 'newEvent');
+});
+
+test('a rename of an equal string in a script leaves the events of the components', async () => {
+	const component = (declaration: string) =>
+		`<script lang="ts" setup>
+const emit = ${declaration};
+emit('myEvent');
+</script>
+<template><a @click="$emit('myEvent')" /></template>`;
+	await assertRenamesAll({
+		'tsconfigProject/kinds.ts': `export function open(kind: '«myEvent»' | 'close') {}\nopen('«myEvent»');`,
+		'tsconfigProject/fixture.vue': component(`defineEmits(['myEvent', 'close'])`),
+		'tsconfigProject/foo.vue': component(`defineEmits<{ myEvent: []; close: [] }>()`),
+	}, 'newKind');
+});
+
+test('an event that an imported type declares is renamed in that type', async () => {
+	await assertRenamesAll({
+		'tsconfigProject/fixture.vue': `<script lang="ts" setup>
+import type { Emits } from './events.ts';
+const emit = defineEmits<Emits>();
+emit('«myEvent»');
+</script>
+<template><a @click="$emit('«myEvent»')" /></template>`,
+		'tsconfigProject/events.ts': `export interface Emits { «myEvent»: []; close: [] }`,
+	}, 'newEvent');
+});
+
+for (
+	const [name, content] of [
+		["a name that is written in more than one way (it's)", `const emit = defineEmits(["^it's"]);\nemit('^it\\'s');`],
+		[
+			"a key that is written in more than one way (it's)",
+			`const emit = defineEmits({ "^it's": null });\nemit("^it's");`,
+		],
+		[
+			"a name in a signature that is written in more than one way (it's)",
+			`const emit = defineEmits<{ (e: "^it's"): void }>();\nemit('^it\\'s');`,
+		],
+		// the prop keeps its name
+		['the event of a model', `const emit = defineEmits(['^update:foo']);\nemit('^update:foo');`],
+		['the event of a model in a type', `const emit = defineEmits<{ '^update:foo': [] }>();\nemit('^update:foo');`],
+		[
+			'the event of a model in a signature',
+			`const emit = defineEmits<{ (e: '^update:foo'): void }>();\nemit('^update:foo');`,
+		],
+	] as const
+) {
+	test(`an event is not renamed at one place only: ${name}`, async () => {
+		const marked = `<script lang="ts" setup>\n${content}\n</script>`;
+		for (const { index } of marked.matchAll(/\^/g)) {
+			const at = `${marked.slice(0, index)}|${marked.slice(index + 1)}`.replaceAll('^', '');
+			assert.deepStrictEqual(await requestCompletedRename('tsconfigProject/fixture.vue', 'vue', at), [], at);
+		}
+	});
+}
+
 test('Component dynamic props', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
@@ -1039,6 +1221,38 @@ test('the variable of the `components` and of the `directives` option in shortha
 		}
 	}
 });
+
+/**
+ * Renames from each place between `«` and `»`, and expects each of these renames to write `newName` at all of the places, and
+ * nothing else.
+ */
+async function assertRenamesAll(files: Record<string, string>, newName: string) {
+	const starts: { document: TextDocument; offset: number; isQuoted: boolean }[] = [];
+	const expected: string[] = [];
+	for (const [fileName, marked] of Object.entries(files)) {
+		const content = marked.replace(/[«»]/g, '');
+		const document = await prepareDocument(fileName, fileName.endsWith('.ts') ? 'typescript' : 'vue', content);
+		for (const [i, { index, 0: { length } }] of [...marked.matchAll(/«[^»]*»/g)].entries()) {
+			const offset = index - i * 2;
+			starts.push({ document, offset, isQuoted: /['"]/.test(content[offset - 1]!) });
+			const range = { start: document.positionAt(offset), end: document.positionAt(offset + length - 2) };
+			expected.push(`${formatLocations({ uri: document.uri, range })[0]} -> ${newName}`);
+		}
+	}
+	expected.sort();
+	const { rename } = await getLanguageServer();
+	for (const { document, offset, isQuoted } of starts) {
+		// also at the quote of a string
+		for (const at of [...isQuoted ? [offset - 1] : [], offset, offset + 1]) {
+			const position = document.positionAt(at);
+			assert.deepStrictEqual(
+				formatChanges(await rename(document.uri, position, newName)),
+				expected,
+				`from ${formatLocations({ uri: document.uri, range: { start: position, end: position } })[0]}`,
+			);
+		}
+	}
+}
 
 async function requestRenameToVueServer(fileName: string, languageId: string, _content: string, newName: string) {
 	const offset = _content.indexOf('|');

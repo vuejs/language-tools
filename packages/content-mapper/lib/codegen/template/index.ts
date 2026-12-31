@@ -44,6 +44,10 @@ export interface TemplateCodegenOptions {
 	// Bindings narrowed at least once anywhere in the template/styles; every
 	// access of these is emitted with `.value`.
 	dotValueBindings: ReadonlySet<string>;
+	/** The variables that emit the events of `defineEmits`. */
+	emitVariables: ReadonlySet<string>;
+	/** The keys of the events that `defineEmits` declares in place (`getEventKey`). */
+	declaredEventKeys: ReadonlySet<string>;
 	/** The `$` names that the template reads from the variable of the code generation rather than the context. */
 	dollarVars: ReadonlySet<string>;
 	inheritAttrs: boolean;

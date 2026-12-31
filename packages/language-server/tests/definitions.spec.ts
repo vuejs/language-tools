@@ -325,6 +325,47 @@ div { color: v-bind(maybe); }
 	}
 });
 
+for (
+	const [form, declaration] of [
+		['array', `defineEmits(['foo', 'close'])`],
+		['object', `defineEmits({ foo: null, close: null })`],
+		['type', `defineEmits<{ foo: []; close: [] }>()`],
+		['signature', `defineEmits<{ (e: 'foo'): void; (e: 'close'): void }>()`],
+	] as const
+) {
+	test(`Event of defineEmits: ${form}`, async () => {
+		const content = `<script setup lang="ts">
+const emit = ${declaration};
+emit('foo');
+</script>
+<template><p @click="$emit('foo')" /></template>`;
+		const column = `const emit = ${declaration}`.indexOf('foo');
+		for (const search of [`\nemit('`, `$emit('`]) {
+			const offset = content.indexOf(search) + search.length;
+			assert.deepStrictEqual(
+				await requestDefinition(
+					'tsconfigProject/fixture.vue',
+					'vue',
+					`${content.slice(0, offset)}|${content.slice(offset)}`,
+				),
+				[`tsconfigProject/fixture.vue:1:${column}-1:${column + 3}`],
+			);
+		}
+	});
+}
+
+test('A listener leads to the event of a type that is no identifier', async () => {
+	const child = `<script setup lang="ts">\ndefineEmits<{ 'update:foo': []; close: [] }>();\n</script>`;
+	await prepareDocument('tsconfigProject/foo.vue', 'vue', child);
+	const content = `<script setup lang="ts">
+import Child from './foo.vue';
+</script>
+<template><Child @up|date:foo="() => {}" /></template>`;
+	assert.deepStrictEqual(await requestDefinition('tsconfigProject/fixture.vue', 'vue', content), [
+		'tsconfigProject/foo.vue:1:14-1:26',
+	]);
+});
+
 async function requestDefinition(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	assert.ok(offset >= 0);
