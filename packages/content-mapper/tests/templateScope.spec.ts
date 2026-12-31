@@ -10,11 +10,11 @@ import { createVueSource, type VueSource } from '../lib/ir/vueSource.js';
 import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
 import { getDefaultCompilerOptions } from '../lib/options/compilerOptions.js';
 import { readFileIfExists } from '../lib/options/readFileIfExists.js';
-import {
-	type PlacedScopePart,
-	type TemplateBlockScope,
-	type TemplateExpression,
-	type TemplateScope,
+import type {
+	PlacedScopePart,
+	TemplateBlockScope,
+	TemplateExpression,
+	TemplateScope,
 } from '../lib/template/templateScope.js';
 import type { TypeScript } from '../lib/types.js';
 import { loadTypeScript } from '../typescript.js';
