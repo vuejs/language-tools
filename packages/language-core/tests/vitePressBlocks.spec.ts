@@ -23,6 +23,13 @@ for (
 		['a fence in a longer fence', ['````md', '```', '{{ code }}', '```', '{{ code }}', '````', '{{ text }}'], ['text']],
 		['a fence that holds the other kind', ['```', '~~~', '```', '{{ text }}', '~~~', '{{ code }}'], ['text']],
 		['a line that starts with a code span', ['```{{ code }}``` a', '{{ text }}'], ['text']],
+		['code spans around the start and the end of a tag', ['`<a b="` {{ text }} `{{ code }}` `">`'], ['text']],
+		['a code span that is only a `}}`', ['<b v-pre>{{</b> `}}` {{ text }} `{{ code }}`'], ['text']],
+		['a `{{` on its own before a code span', ['<b v-pre>{{</b> `a {{ code }} b` {{ text }}'], ['text']],
+		['an interpolation right before a code span', ['{{ a ? `b` : `c` }}`{{ code }}`'], ['a ? `b` : `c`']],
+		['a code span between two backticks, with one in it', ['``a ` b`` {{ `c` }}'], ['`c`']],
+		['a code span between three backticks, with one in it', ['a ``` ` {{ code }} ``` {{ text }}'], ['text']],
+		['a backtick after a backslash', ['\\` {{ `a` }} `{{ code }}`'], ['`a`']],
 		['a fence that is still open', ['{{ text }}', '```', '{{ code }}'], ['text']],
 		['a fence in an item', ['10. a', '', '    ```', '    {{ code }}', '    ```', '    {{ text }}'], ['text']],
 		['an open fence in an item', ['- a', '  ```', '  {{ code }}', '- {{ text }}'], ['text']],
@@ -67,13 +74,21 @@ test('the template of a VitePress page: autolinks, and text with a colon', () =>
 	assert.deepStrictEqual(ir.template.content.split(/ +/), ['<p>', '</p>', '<b>{{h}}:{{m}}</b>']);
 });
 
-test('the template of a VitePress page: a comment is not an autolink', () => {
-	const page = '<!--@vue-ignore--><b :a="1" />';
-	const { ir } = plugin.createVirtualCode!(
-		'/page.md',
-		'markdown',
-		ts.ScriptSnapshot.fromString(page),
-		{} as never,
-	) as any;
-	assert.strictEqual(ir.template.content, page);
-});
+for (
+	const [name, page] of [
+		['a comment is not an autolink', '<!--@vue-ignore--><b :a="1" />'],
+		['a tag goes on after a `>` in an attribute', '<b :a="v => `${v}`" :b=\'1 > 0 ? `a` : `b`\'\n:c="() => `c`" />'],
+		['a template string as a dynamic argument', '<b #[`a`]="c" :[`d`]="e" />'],
+		['a tag that has no end yet', '<b :a="`${c}`"\n<i>d</i>'],
+	] as [string, string][]
+) {
+	test(`the template of a VitePress page: ${name}`, () => {
+		const { ir } = plugin.createVirtualCode!(
+			'/page.md',
+			'markdown',
+			ts.ScriptSnapshot.fromString(page),
+			{} as never,
+		) as any;
+		assert.strictEqual(ir.template.content, page);
+	});
+}

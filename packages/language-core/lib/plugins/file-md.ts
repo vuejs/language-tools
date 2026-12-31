@@ -9,11 +9,19 @@ import { parse } from '../utils/parseSfc';
 const frontmatterRE = /^---[\s\S]*?\n---(?:\r?\n|$)/;
 const codeSnippetImportRE = /^\s*<<<\s*.+/gm;
 const sfcBlockRE = /^<(script|style)\b[^>]*>[\s\S]*?<\/\1>/;
-const htmlTagRE = /(?<=<\/?)([a-z][a-z0-9-]*)\b[^>]*(?=>)/gi;
-const interpolationRE = /(?<=\{\{)[\s\S]*?(?=\}\})/g;
-const inlineCodeRE = /(`{1,2})[^`\n]+\1/g;
+// as many backticks end it as start it, and one after a backslash starts none
+const inlineCodeRE = /(?<!\\|(?<!\\)`)(?<ticks>`+)(?!`)[^\n]*?[^`\n]\k<ticks>(?!`)/;
 // an autolink, of a URL or an email address, but not a comment such as `<!--@vue-ignore-->`
-const angleBracketRE = /<(?!!--)[^\s<>:@]+[:@][^\s<>]*>/g;
+const angleBracketRE = /<(?!!--)[^\s<>:@]+[:@][^\s<>]*>/;
+// a quoted value can have a `>`, a dynamic argument a template string, and the end is missing while typing
+const htmlTagRE = /<\/?[a-z](?:[:@#]\[`[^`]*`\]|[^<>=`]|=(?!\s*["'])|=\s*(?:"[^"]*"|'[^']*'))*>?/;
+// the first `}}` ends it, but not that of a code span
+const interpolationRE = /\{\{(?:(?!\}\})[^`]|`(?:(?!\}\})[^`])*`)*\}\}/;
+// what starts first has the text up to its end: a code span its `<`, and a tag or an interpolation its backticks
+const inlineRE = new RegExp(
+	`(?<markdown>${inlineCodeRE.source}|${angleBracketRE.source})|${htmlTagRE.source}|${interpolationRE.source}`,
+	'gi',
+);
 
 const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 	return {
@@ -54,27 +62,7 @@ const plugin: VueLanguagePlugin = ({ vueCompilerOptions }) => {
 				}
 			}
 			content = content.replace(codeSnippetImportRE, match => ' '.repeat(match.length));
-
-			const ambiguousRanges: [number, number][] = [];
-			for (const pattern of [inlineCodeRE, angleBracketRE]) {
-				for (const { 0: text, index } of content.matchAll(pattern)) {
-					ambiguousRanges.push([index, index + text.length]);
-				}
-			}
-
-			const semanticRanges: [number, number][] = [];
-			for (const pattern of [htmlTagRE, interpolationRE]) {
-				for (const { 0: text, index } of content.matchAll(pattern)) {
-					semanticRanges.push([index, index + text.length]);
-				}
-			}
-
-			for (const [start, end] of ambiguousRanges) {
-				if (semanticRanges.some(range => start >= range[0] && end <= range[1])) {
-					continue;
-				}
-				blank(start, end);
-			}
+			content = content.replace(inlineRE, (match, markdown) => markdown ? ' '.repeat(match.length) : match);
 
 			codes.push('<template>\n');
 			codes.push([content, undefined, 0]);
