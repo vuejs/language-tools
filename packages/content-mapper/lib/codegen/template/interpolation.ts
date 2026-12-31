@@ -263,14 +263,23 @@ export function* generateIdentifier<Code extends TsCode>(
 			// The template reads a wrapper that shadows the binding. A type query outside
 			// the template function links the source to the binding without reading it;
 			// the tuple keeps a `const` enum from being the type of an expression (TS2475).
+			const isTs = isTsLang(options.scriptLang);
+			// TypeScript gives no semantic token in a JSDoc: in JavaScript, the name of the read has it
+			const { rest: linkCodes, taken: token } = takeFeatures(nameCodes, isTs ? 0 : SpanMapFeature.SemanticTokens);
 			ctx.bindingReferences.push(
-				...isTsLang(options.scriptLang)
-					? [`void ({} as unknown as [typeof `, ...nameCodes, `]);\n`]
-					: [`void /** @type {[typeof `, ...nameCodes, `]} */ (/** @type {unknown} */ ({}));\n`],
+				...isTs
+					? [`void ({} as unknown as [typeof `, ...linkCodes, `]);\n`]
+					: [`void /** @type {[typeof `, ...linkCodes, `]} */ (/** @type {unknown} */ ({}));\n`],
 			);
 			yield accessEdge;
 			const boundary = yield* Boundary.start(source, start, end, { features: 0 });
-			yield atPlace(`${name}.value`);
+			if (token) {
+				yield mappedRange(name, source, start, end, { features: token.features | (placeData?.features ?? 0) });
+				yield `.value`;
+			}
+			else {
+				yield atPlace(`${name}.value`);
+			}
 			yield boundary.end();
 			yield accessEdge;
 		}

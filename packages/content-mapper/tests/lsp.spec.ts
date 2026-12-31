@@ -22,6 +22,7 @@ const semanticTokens = new LspDocument(path.join(workspace, 'SemanticTokens.vue'
 const inlayHintsMacros = new LspDocument(path.join(workspace, 'InlayHintsMacros.vue'));
 const inlayHintsOptions = new LspDocument(path.join(workspace, 'InlayHintsOptions.vue'));
 const semanticTokensModel = new LspDocument(path.join(workspace, 'SemanticTokensModel.vue'));
+const semanticTokensJs = new LspDocument(path.join(workspace, 'SemanticTokensJs.vue'));
 const inlayHints = new LspDocument(path.join(workspace, 'InlayHints.vue'));
 const signatureHelp = new LspDocument(path.join(workspace, 'SignatureHelp.vue'));
 const eventProps = new LspDocument(path.join(workspace, 'EventProps.vue'));
@@ -88,6 +89,7 @@ const documents = [
 	inlayHintsMacros,
 	inlayHintsOptions,
 	semanticTokensModel,
+	semanticTokensJs,
 	inlayHints,
 	signatureHelp,
 	eventProps,
@@ -411,6 +413,20 @@ test('semantic tokens come from script and interpolation identifiers only, not t
 
 test('semantic tokens name the default method of a model', async () => {
 	assert.ok((await tokens(semanticTokensModel)).includes('3:1 default method.declaration'));
+});
+
+// `count` is written in the template, which reads it from a variable of its own.
+test('semantic tokens of a template beside a script in JavaScript are those of the variables that it reads', async () => {
+	assert.deepStrictEqual((await tokens(semanticTokensJs)).filter(token => token.startsWith('7:')), [
+		'7:12 box variable.readonly',
+		'7:16 size property',
+		'7:30 count variable.readonly',
+		'7:42 rows variable.readonly',
+		'7:47 map method.defaultLibrary',
+		'7:51 row parameter.declaration',
+		'7:58 row parameter',
+		'7:69 rows variable.readonly',
+	]);
 });
 
 test('inlay hints name the parameters of the calls that the user writes, not those of the generated code', async () => {
