@@ -8,6 +8,7 @@
 	},
 	"exports": {
 		".": "./index.js",
+		"./lib/nameCasing": "./lib/nameCasing.js",
 		"./lib/requests": "./lib/requests.js",
 		"./lib/virtualCodeQueries": "./lib/virtualCodeQueries.js",
 		"./package.json": "./package.json"

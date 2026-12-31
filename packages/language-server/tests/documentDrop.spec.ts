@@ -27,15 +27,38 @@ const count = 1;
 	);
 });
 
-test('registers a dropped component in the Options API with the name the TypeScript language server binds', async () => {
+test('names the import and the tag of a dropped component as tags are named', async () => {
+	for (
+		const [dropped, name] of [
+			// a tag in lowercase would be the element
+			['components/button.vue', 'Button'],
+			['components/deep/drop-item.vue', 'DropItem'],
+			['components/parts/index.vue', 'Parts'],
+		] as const
+	) {
+		const { document, edit } = await drop('pages/deep/SetupTarget.vue', dropped);
+		assert.strictEqual(edit?.insertText, `<${name}$0 />`);
+		const text = applyEdits(document, edit.additionalEdit?.changes?.[document.uri]);
+		assert.ok(text.includes(`import ${name} from '@/${dropped}';`), text);
+	}
+});
+
+test('imports a dropped component that the file imports a type from', async () => {
+	const { document, edit } = await drop('pages/deep/SetupTypeImportedTarget.vue', 'components/button.vue');
+	assert.strictEqual(edit?.insertText, '<Button$0 />');
+	const text = applyEdits(document, edit.additionalEdit?.changes?.[document.uri]);
+	assert.ok(text.includes(`import Button, { type Size } from '@/components/button.vue';`), text);
+});
+
+test('registers a dropped component in the Options API with the name of its import', async () => {
 	const { document, edit } = await drop('pages/deep/OptionsTarget.vue', 'components/deep/drop-item.vue');
 	assert.strictEqual(edit?.insertText, '<drop-item$0 />');
 	assert.ok(
 		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes(
-			`import dropItem from '@/components/deep/drop-item.vue';`,
+			`import DropItem from '@/components/deep/drop-item.vue';`,
 		),
 	);
-	assert.ok(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes('components: { dropItem }'));
+	assert.ok(applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes('components: { DropItem }'));
 });
 
 test('adds a dropped component to the Options API components without reprinting them', async () => {
@@ -44,7 +67,7 @@ test('adds a dropped component to the Options API components without reprinting 
 		applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]).includes(`	components: {
 		// shown on every page
 		DropComponent,
-		dropItem,
+		DropItem,
 	},`),
 	);
 });
@@ -55,7 +78,7 @@ test('leaves Options API components that are not an object literal to the code t
 		'components/deep/drop-item.vue',
 	);
 	const text = applyEdits(document, edit?.additionalEdit?.changes?.[document.uri]);
-	assert.ok(text.includes(`import dropItem from '@/components/deep/drop-item.vue';`));
+	assert.ok(text.includes(`import DropItem from '@/components/deep/drop-item.vue';`));
 	assert.ok(text.includes(`export default defineComponent({
 	components,
 });`));

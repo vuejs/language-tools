@@ -2,7 +2,8 @@ import type { InsertTextFormat, LanguageServicePlugin, TextEdit } from '@volar/l
 import type { ts, TypeScript } from '@vue/content-mapper';
 import { hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
-import { getTagNameCasing, TagNameCasing } from '../nameCasing.js';
+import { getTagNameCasing, TagNameCasing, toTagName } from '../nameCasing.js';
+import type { Requests, TextEdit as ImportEdit } from '../requests.js';
 import { embeddedCodeIds } from '../virtualCode/index.js';
 import {
 	getRegistrationEdits,
@@ -12,7 +13,7 @@ import {
 } from '../virtualCodeQueries.js';
 
 export function create(
-	{ getDefaultImportEdits }: import('../requests.js').Requests,
+	{ getDefaultImportEdits }: Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-document-drop',
@@ -49,25 +50,22 @@ export function create(
 						info.root,
 						await getDefaultImportEdits(info.root.fileName, incomingFileName, info.root),
 					);
-					const { ts, ir } = info.root;
-					const added = importEdits && findDefaultImport(
-						ts,
-						importEdits.map(({ newText }) => ts.createSourceFile('drop.ts', newText, ts.ScriptTarget.Latest)),
-					);
+					const added = importEdits && nameImport(importEdits);
 					if (!added) {
 						return;
 					}
+					const { ts, ir } = info.root;
 					// TypeScript adds the import with the path that the file has for it, also if the file has it by default already
-					const imported = findDefaultImport(
+					const imported = added.path && findDefaultImport(
 						ts,
 						[ir.scriptSetup, ir.script].flatMap(script => script?.ast ?? []),
 						added.path,
 					);
-					const { name } = imported ?? added;
+					const name = imported || added.name;
 
 					const sfcDocument = info.script.document;
 					const sfcEdits = [
-						...imported ? [] : importEdits,
+						...imported ? [] : added.edits,
 						...getRegistrationEdits(info.root, name),
 					].map((edit): TextEdit => ({
 						range: {
@@ -90,17 +88,33 @@ export function create(
 	};
 }
 
-/** The first default import in `sourceFiles`, of the module `path` if that is given. */
-function findDefaultImport(ts: TypeScript, sourceFiles: readonly ts.SourceFile[], path?: string) {
+/** An import by default as TypeScript writes it: a statement, or a name in front of the others that the file imports from `path`. */
+const defaultImportRE = /^(\s*(?:import\s+)?)([\p{ID_Start}$_][\p{ID_Continue}$]*)(?:,|\s+from\s+(["'])(.+?)\3)/u;
+
+/** `edits`, which import a component by default, with the name that a tag of it has. */
+function nameImport(edits: readonly ImportEdit[]) {
+	for (const edit of edits) {
+		const [, before, importedName, , path] = defaultImportRE.exec(edit.newText) ?? [];
+		if (importedName !== undefined) {
+			const tagName = toTagName(importedName);
+			const name = /^\p{Lu}/u.test(tagName) ? tagName : importedName;
+			const newText = before + name + edit.newText.slice(before!.length + importedName.length);
+			return { name, path, edits: edits.map(other => other === edit ? { ...edit, newText } : other) };
+		}
+	}
+}
+
+/** The name that `sourceFiles` import from the module `path` by default. */
+function findDefaultImport(ts: TypeScript, sourceFiles: readonly ts.SourceFile[], path: string) {
 	for (const statement of sourceFiles.flatMap(({ statements }) => [...statements])) {
 		if (
 			ts.isImportDeclaration(statement)
 			&& ts.isStringLiteral(statement.moduleSpecifier)
-			&& (path === undefined || statement.moduleSpecifier.text === path)
+			&& statement.moduleSpecifier.text === path
 			&& statement.importClause?.name
 			&& statement.importClause.phaseModifier !== ts.SyntaxKind.TypeKeyword
 		) {
-			return { name: statement.importClause.name.text, path: statement.moduleSpecifier.text };
+			return statement.importClause.name.text;
 		}
 	}
 }

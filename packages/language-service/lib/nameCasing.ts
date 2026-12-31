@@ -2,6 +2,7 @@ import type { LanguageServiceContext } from '@volar/language-service';
 import type { NodeTypes } from '@vue/compiler-dom';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, hyphenateTag } from '@vue/content-mapper';
+import { camelize, capitalize } from '@vue/shared';
 import type { URI } from 'vscode-uri';
 import type { VueVirtualCode } from './virtualCode/index.js';
 
@@ -17,6 +18,14 @@ export const enum TagNameCasing {
 export const enum AttrNameCasing {
 	Kebab,
 	Camel,
+}
+
+/**
+ * The name that a tag gets from `name`, the one that TypeScript gives to a default export after its declaration or its file. A tag
+ * begins with a letter, and one that begins with a lowercase letter is that of an element.
+ */
+export function toTagName(name: string) {
+	return capitalize(camelize(name.replace(/^[_$]+/, '')));
 }
 
 export async function getTagNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {

@@ -1,6 +1,7 @@
 import type { TypeScript as CoreTypeScript } from '@vue/content-mapper';
 import { loadTypeScript, resolveTypeScriptModule } from '@vue/content-mapper/typescript.js';
 import type { VueVirtualCode } from '@vue/language-service';
+import { toTagName } from '@vue/language-service/lib/nameCasing';
 import type {
 	AutoImport,
 	ComponentPropInfo,
@@ -30,7 +31,6 @@ import {
 	getTagImports,
 	getVueFileImports,
 	type ImportContext,
-	toTagName,
 	type VueFileImport,
 } from './autoImports.js';
 import {

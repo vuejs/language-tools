@@ -1,6 +1,6 @@
 import { getImportPlace } from '@vue/content-mapper';
+import { toTagName } from '@vue/language-service/lib/nameCasing';
 import type { AutoImport, TagImport, TextEdit } from '@vue/language-service/lib/requests';
-import { camelize, capitalize } from '@vue/shared';
 import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
 import { getTemplateScopeNames, isDeclaredFunctionType } from './checkerQueries.js';
@@ -76,14 +76,6 @@ export async function getAutoImports(
 		}
 	}
 	return completions && [...imports.values()];
-}
-
-/**
- * The name that a tag gets from `name`, the one that TypeScript gives to a default export after its declaration or its file. A tag
- * begins with a letter, and one that begins with a lowercase letter is that of an element.
- */
-export function toTagName(name: string) {
-	return capitalize(camelize(name.replace(/^[_$]+/, '')));
 }
 
 /**
