@@ -343,8 +343,8 @@ export function parseScriptSetupRanges(
 					&& vueCompilerOptions.macros.withDefaults.includes(_getNameOrText(parent.expression))
 				) {
 					const grand = parents.at(-2);
-					if (grand && ts.isVariableDeclaration(grand)) {
-						defineProps.name = _getNameOrText(grand.name);
+					if (grand && ts.isVariableDeclaration(grand) && ts.isIdentifier(grand.name)) {
+						defineProps.name = ts.idText(grand.name);
 					}
 				}
 			}
@@ -482,7 +482,7 @@ export function parseScriptSetupRanges(
 		return getNodeText(ts, node, sourceFile);
 	}
 
-	/** The name of an identifier, and the source text of any other node, as a destructure. */
+	/** The name of an identifier, and the source text of any other node. */
 	function _getNameOrText(node: ts.Node) {
 		return ts.isIdentifier(node) ? ts.idText(node) : _getNodeText(node);
 	}
