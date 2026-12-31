@@ -3,7 +3,14 @@ import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
 import { isJSDocImportTag } from '../utils/typeGuards';
-import { getClosestMultiLineCommentRange, getPropertyName, getSyntaxError, parseBindings } from './utils';
+import { parseOptionsFromExtression } from './scriptRanges';
+import {
+	getClosestMultiLineCommentRange,
+	getPropertyName,
+	getSyntaxError,
+	getUnwrappedExpression,
+	parseBindings,
+} from './utils';
 
 const tsCheckRE = /^\/\/(?:\s*@ts-(?:no)?check(?:$|\s)|\/\s*<reference\s)/;
 
@@ -51,13 +58,19 @@ export interface DefineSlots extends CallExpressionRange {
 	statement: TextRange;
 }
 
-export interface DefineOptions {
+export interface DefineOptions extends CallExpressionRange {
 	name?: string;
 	inheritAttrs?: string;
 }
 
 export interface UseTemplateRef extends CallExpressionRange {
 	name?: string;
+}
+
+/** A statement with `declare`, which TypeScript accepts at module scope only. Its range starts with its comments. */
+export interface AmbientStatement extends TextRange {
+	/** `declare`, or `export declare`. */
+	modifiers: Omit<TextRange, 'node'>;
 }
 
 export interface ScriptSetupRanges extends ReturnType<typeof parseScriptSetupRanges> {}
@@ -88,6 +101,7 @@ export function parseScriptSetupRanges(
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 	const importsAfterSection: TextRange[] = [];
+	const ambientStatements: AmbientStatement[] = [];
 
 	ts.forEachChild(sourceFile, node => {
 		if (foundNonImportExportNode) {
@@ -138,6 +152,24 @@ export function parseScriptSetupRanges(
 			?? getStartEnd(ts, node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
+	for (const node of sourceFile.statements) {
+		const { start, end } = getStartEnd(ts, node, sourceFile);
+		// what is in the import section is at module scope already
+		if (start < importSectionEndOffset || ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+			continue;
+		}
+		const declareKeyword = ts.canHaveModifiers(node)
+			&& ts.getModifiers(node)?.find(mod => mod.kind === ts.SyntaxKind.DeclareKeyword);
+		if (declareKeyword) {
+			const comment = ts.getLeadingCommentRanges(text, node.pos)?.find(({ pos }) => pos >= leadingCommentEndOffset);
+			ambientStatements.push({
+				node,
+				start: comment?.pos ?? start,
+				end,
+				modifiers: { start, end: declareKeyword.end },
+			});
+		}
+	}
 	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));
 
 	return {
@@ -145,6 +177,7 @@ export function parseScriptSetupRanges(
 		leadingCommentEndOffset,
 		importSectionEndOffset,
 		importsAfterSection,
+		ambientStatements,
 		defineModel,
 		defineProps,
 		withDefaults,
@@ -346,24 +379,16 @@ export function parseScriptSetupRanges(
 			else if (vueCompilerOptions.macros.defineExpose.includes(callText)) {
 				defineExpose = parseCallExpression(node);
 			}
-			else if (
-				vueCompilerOptions.macros.defineOptions.includes(callText)
-				&& node.arguments.length
-				&& ts.isObjectLiteralExpression(node.arguments[0]!)
-			) {
-				defineOptions = {};
-				const obj = node.arguments[0];
-				for (const prop of obj.properties) {
-					if (ts.isPropertyAssignment(prop)) {
-						const name = getPropertyName(ts, prop.name);
-						if (name === 'inheritAttrs') {
-							defineOptions.inheritAttrs = _getNodeText(prop.initializer);
-						}
-						else if (name === 'name' && ts.isStringLiteral(prop.initializer)) {
-							defineOptions.name = prop.initializer.text;
-						}
-					}
-				}
+			else if (vueCompilerOptions.macros.defineOptions.includes(callText)) {
+				const [arg] = node.arguments;
+				const options = arg && ts.isObjectLiteralExpression(getUnwrappedExpression(ts, arg))
+					? parseOptionsFromExtression(ts, arg, sourceFile)
+					: undefined;
+				defineOptions = {
+					...parseCallExpression(node),
+					name: options?.name?.node.text,
+					inheritAttrs: options?.inheritAttrs,
+				};
 			}
 			else if (vueCompilerOptions.composables.useAttrs.includes(callText)) {
 				useAttrs.push(parseCallExpression(node));

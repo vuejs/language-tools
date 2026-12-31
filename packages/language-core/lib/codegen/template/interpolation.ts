@@ -162,6 +162,7 @@ export function* generateIdentifier(
 	sourceName = name,
 ): Generator<Code> {
 	if (options.setupConsts.has(name) || shouldIdentifierSkipped(ctx, name)) {
+		ctx.readVariable(name);
 		yield* codes;
 	}
 	else if (options.setupRefs.has(name)) {
@@ -287,6 +288,7 @@ function* forEachIdentifiers(
 		)
 	) {
 		if (skipped) {
+			ctx.readVariable(ts.idText(id));
 			continue;
 		}
 		yield [

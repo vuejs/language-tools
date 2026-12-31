@@ -67,6 +67,14 @@ describe('a syntax error in <script> is reported once, where it is', () => {
 			`const style = useCssModule<{ a: string | }>('a');`,
 		],
 	};
+	const ambient: Record<string, string[]> = {
+		'`declare` in a generic component': [
+			`declare const a: string | ;`,
+			`declare let a: ;`,
+			`declare const a: Array<string;`,
+			`declare function a(b: ): void;`,
+		],
+	};
 	const script: Record<string, string[]> = {
 		'the options of <script>': [
 			`export default { props: { a: 1 + } };`,
@@ -74,7 +82,13 @@ describe('a syntax error in <script> is reported once, where it is', () => {
 			`export default 1 + ;`,
 		],
 	};
-	for (const [tag, groups] of [[`<script setup lang="ts">`, setup], [`<script lang="ts">`, script]] as const) {
+	for (
+		const [tag, groups] of [
+			[`<script setup lang="ts">`, setup],
+			[`<script setup lang="ts" generic="T">`, ambient],
+			[`<script lang="ts">`, script],
+		] as const
+	) {
 		for (const [name, codes] of Object.entries(groups)) {
 			test(name, () => {
 				for (const code of codes) {

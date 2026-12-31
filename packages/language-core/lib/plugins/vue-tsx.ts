@@ -117,9 +117,24 @@ function useCodegen(
 		return names;
 	});
 
-	const getSetupBindings = computedSet(() => new Set(getBindingFlags().keys()));
+	const getSelfImports = computedSet(() => {
+		const names = new Set<string>();
+		for (const block of [ir.script, ir.scriptSetup]) {
+			for (const node of block?.ast.statements ?? []) {
+				if (
+					ts.isImportDeclaration(node)
+					&& node.importClause?.name
+					&& ts.isStringLiteral(node.moduleSpecifier)
+					&& path.resolve(path.dirname(fileName), node.moduleSpecifier.text) === path.resolve(fileName)
+				) {
+					names.add(ts.idText(node.importClause.name));
+				}
+			}
+		}
+		return names;
+	});
 
-	const getScriptSetupBindings = computedSet(() => new Set(getScriptSetupRanges()?.bindings.keys()));
+	const getSetupBindings = computedSet(() => new Set(getBindingFlags().keys()));
 
 	const getSetupConsts = computedSet(() => {
 		const names = new Set<string>();
@@ -231,6 +246,7 @@ function useCodegen(
 			componentName: getComponentName(),
 			fileComponentName: getFileComponentName(),
 			importedComponents: getImportedComponents(),
+			selfImports: getSelfImports(),
 			setupRefs: getSetupRefs(),
 			setupConsts: getSetupConsts(),
 			setupBindings: getSetupBindings(),
@@ -338,7 +354,7 @@ function useCodegen(
 			scriptSetup: ir.scriptSetup,
 			isVapor: getIsVapor(),
 			scriptLang: computeLang(ir),
-			setupBindings: getScriptSetupBindings(),
+			setupBindings: getSetupBindings(),
 			localComponents: getLocalComponents(),
 			localDirectives: getLocalDirectives(),
 			dotValueBindings: getDotValueBindings(),

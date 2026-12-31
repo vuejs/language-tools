@@ -115,6 +115,9 @@ export function* generateComponent(
 		]);
 		const matchedImportedComponent = [...originalNames].find(name => options.importedComponents.has(name));
 		if (matchedImportedComponent) {
+			if (options.selfImports.has(matchedImportedComponent)) {
+				registeredNames = `never`;
+			}
 			// navigation & auto import support
 			yield `const ${componentVar} = `;
 			yield* generateCamelized(
@@ -231,7 +234,6 @@ export function* generateComponent(
 
 	const getCtxVar = () => (isCtxVarUsed = true, ctxVar);
 	const getPropsVar = () => (isPropsVarUsed = true, propsVar);
-	ctx.components.push(getCtxVar);
 
 	const functionalVar = ctx.getInternalVariable();
 	const vnodeVar = ctx.getInternalVariable();
@@ -239,6 +241,7 @@ export function* generateComponent(
 	const propsVar = ctx.getInternalVariable();
 
 	const failedPropExps: FailedPropExpressions[] = [];
+	const getSelfSlots = ctx.trackSelfSlots();
 	const propCodes = [...generateElementProps(
 		options,
 		ctx,
@@ -251,6 +254,13 @@ export function* generateComponent(
 		componentVar,
 	)];
 	const propsStr = toString(propCodes);
+	// a generic component infers the types of its slots from its props
+	const selfSlots = getSelfSlots();
+	const component: TemplateCodegenContext['components'][number] = {
+		getCtxVar,
+		getSelfSlots: name => registeredNames ? [{ name, registeredNames }] : selfSlots,
+	};
+	ctx.components.push(component);
 
 	// The instance type comes from a real construct call with a copy of the props: only a call resolves the
 	// overloads of the component and infers its type parameters from the props, including intersections of
@@ -400,7 +410,7 @@ export function* generateComponent(
 	}
 
 	if (hasSlots) {
-		yield* generateVSlot(options, ctx, node, slotDir, ctxVar);
+		yield* generateVSlot(options, ctx, node, slotDir, component);
 	}
 	ctx.components.pop();
 }
