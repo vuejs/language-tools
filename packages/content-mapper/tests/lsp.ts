@@ -134,6 +134,8 @@ export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}, workspa
 				rename: { prepareSupport: true },
 				semanticTokens: { requests: { full: true }, tokenTypes, tokenModifiers, formats: ['relative'] },
 			},
+			// as an editor that watches the files itself: without it, TypeScript watches them too on Windows and macOS
+			workspace: { didChangeWatchedFiles: { dynamicRegistration: true, relativePatternSupport: true } },
 		},
 		initializationOptions: { runExternalCode: true },
 	}).then(result => {
