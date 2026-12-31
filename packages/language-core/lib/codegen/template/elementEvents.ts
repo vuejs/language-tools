@@ -123,10 +123,8 @@ export function* generateElementEvents(
 	}
 
 	const emitsVar = ctx.getInternalVariable();
-	// in TS, the types of vnode hooks do not come from the emits, and an unused variable is an error with `noUnusedLocals`
-	const usesEmits = !isTsLang(options.scriptLang)
-		|| Object.values(definitions).some(({ emitPrefix }) => emitPrefix !== 'vnode-');
-	if (usesEmits) {
+	// the types of vnode hooks do not come from the emits, and an unused variable is an error with `noUnusedLocals`
+	if (Object.values(definitions).some(({ emitPrefix }) => emitPrefix !== 'vnode-')) {
 		yield* generateTypedVar('let', emitsVar, options.scriptLang, function*() {
 			yield `${names.ResolveEmits}<typeof ${componentOriginalVar}, typeof ${getCtxVar()}.emit>`;
 		});
@@ -134,7 +132,8 @@ export function* generateElementEvents(
 
 	for (const { propPrefix, emitPrefix, propName, emitName, items } of Object.values(definitions)) {
 		const eventVar = ctx.getInternalVariable();
-		const handlersType = emitPrefix === 'vnode-'
+		const isVNodeHook = emitPrefix === 'vnode-';
+		const handlersType = isVNodeHook
 			? getVNodePropsType(options)
 			: `Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${
 				[propName, emitName, camelize(emitName), hyphenate(emitName)].map(toStringLiteral).join(', ')
@@ -151,7 +150,7 @@ export function* generateElementEvents(
 		for (const { prop, source, offset } of items) {
 			const argsType = `${names.EventArgs}<${eventType}, ${toStringLiteral(propName)}>`;
 			if (prop.name === 'on') {
-				if (usesEmits) {
+				if (!isVNodeHook) {
 					yield `/** @type {typeof ${emitsVar}.`;
 					yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
 					yield `} */${newLine}`;
@@ -164,7 +163,7 @@ export function* generateElementEvents(
 					options,
 					ctx,
 					prop,
-					isTsLang(options.scriptLang)
+					isTsLang(options.scriptLang) || isVNodeHook
 						? argsType
 						: identifierRE.test(emitArgName)
 						? `${names.EventArgs}<typeof ${emitsVar}, ${toStringLiteral(emitArgName)}>`

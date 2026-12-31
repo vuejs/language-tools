@@ -48,7 +48,7 @@ export function* generateElementProps(
 				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 				&& prop.arg.isStatic
 			) {
-				if (attrsType && prop.arg.loc.source.startsWith('vue:')) {
+				if (node.tagType === CompilerDOM.ElementTypes.ELEMENT && prop.arg.loc.source.startsWith('vue:')) {
 					// a hook of the vnode of the element, not one of its attributes
 					failedPropExps?.push(generateVNodeHook(options, ctx, prop, prop.arg));
 				}

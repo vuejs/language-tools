@@ -8,6 +8,8 @@ const Comp = defineComponent({ props: { size: Number } });
 const Functional: FunctionalComponent<{ size: number }> = props => h('i', props.size);
 const tag = 'input' as const;
 
+defineSlots<{ default(props: { size: number }): any }>();
+
 function onMounted(vnode: VNode) {
 	return vnode.el;
 }
@@ -35,4 +37,8 @@ function onSize(size: number) {
 	<input @vue:unknown="onMounted" />
 	<!-- @vue-expect-error -->
 	<Comp @vue:unknown="onMounted" />
+
+	<!-- a slot has no hooks -->
+	<!-- @vue-expect-error -->
+	<slot :size="1" @vue:mounted="unknown" />
 </template>
