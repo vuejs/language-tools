@@ -704,6 +704,9 @@
 			"path": "./components/tsconfig.json"
 		},
 		{
+			"path": "./components-of-any-name/tsconfig.json"
+		},
+		{
 			"path": "./core#9923/tsconfig.json"
 		},
 		{
@@ -885,6 +888,9 @@
 		},
 		{
 			"path": "./unknownTag/tsconfig.json"
+		},
+		{
+			"path": "./unlistedOptions/tsconfig.json"
 		},
 		{
 			"path": "./unwrapBindingAccess/tsconfig.json"
