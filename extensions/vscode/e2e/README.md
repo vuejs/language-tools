@@ -3,6 +3,7 @@
 These tests start a real VS Code with this extension and check only what a VS Code alone can show:
 
 - the TypeScript extension, patched by this extension, reports diagnostics for a `.vue` file;
+- the TypeScript of VS Code has the changes of `src/patch-tsserver.ts`: a test finds a component in the project that it references;
 - the Vue language server starts and reports diagnostics;
 - a request the editor sends gets an answer on each route: hover and definition from tsserver, hover and completion from the Vue language server (that an answer comes back, not what it says);
 - `vue.action.restartServer` restarts the server;

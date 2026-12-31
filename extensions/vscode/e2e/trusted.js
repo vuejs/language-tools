@@ -45,6 +45,13 @@ exports.run = async () => {
 		['tsserver answers a definition from the template', async () => {
 			await waitForResult(doc, 'vscode.executeDefinitionProvider', templateCount, serverTimeout);
 		}],
+		// Without the changes that this extension makes to TypeScript (src/patch-tsserver.ts) the test does not see the
+		// component: `ts 6307@1`
+		['tsserver finds a component in the project that a test references', async () => {
+			const test = await openDocument('references/App.test.ts');
+			await waitForDiagnostics(test, 'ts', ['ts 2322@4'], serverTimeout);
+			await openDocument('smoke.vue');
+		}],
 		['Vue language server answers a hover in the style', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', styleProperty, serverTimeout);
 		}],

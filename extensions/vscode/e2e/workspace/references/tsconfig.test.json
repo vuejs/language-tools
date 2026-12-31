@@ -1,0 +1,5 @@
+{
+	"compilerOptions": { "composite": true },
+	"include": ["*.test.ts"],
+	"references": [{ "path": "./tsconfig.app.json" }]
+}
