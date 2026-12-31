@@ -22,6 +22,7 @@ import { create as createHtmlService, readCustomData } from 'volar-service-html'
 import { create as createPugService } from 'volar-service-pug';
 import * as html from 'vscode-html-languageservice';
 import { URI } from 'vscode-uri';
+import { getScriptNames, getUnfinishedImports } from '../componentImports.js';
 import { loadModelModifiersData, loadTemplateData } from '../htmlData.js';
 import { format } from '../htmlFormatter.js';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, toTag } from '../nameCasing.js';
@@ -59,6 +60,14 @@ interface AutoImportData {
 	__vue__autoImport: {
 		fileName: string;
 		tagImport: TagImport;
+		embeddedDocumentUri: string;
+	};
+}
+
+/** Of an import that the script has, by its name. */
+interface UnfinishedImportData {
+	__vue__unfinishedImport: {
+		name: string;
 		embeddedDocumentUri: string;
 	};
 }
@@ -317,8 +326,21 @@ export function create(
 							name => toTag(name, tagNameCasing),
 						);
 						htmlCompletion.isIncomplete ||= isIncomplete;
-						const items = imports
+						const scriptNames = getScriptNames(info.root);
+						const unfinished = getUnfinishedImports(info.root)
 							.filter(({ name }) => !componentSet.has(name))
+							.map(({ name, specifier }): html.CompletionItem => ({
+								label: name,
+								kind: 6 satisfies typeof CompletionItemKind.Variable,
+								labelDetails: { description: specifier },
+								filterText: toTag(name, tagNameCasing),
+								textEdit: placeholder.textEdit && { ...placeholder.textEdit, newText: toTag(name, tagNameCasing) },
+								data: {
+									__vue__unfinishedImport: { name, embeddedDocumentUri: document.uri },
+								} satisfies UnfinishedImportData,
+							}));
+						const items = imports
+							.filter(({ name }) => !componentSet.has(name) && !scriptNames.has(name))
 							.map((tagImport): html.CompletionItem => ({
 								label: tagImport.name,
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
@@ -334,6 +356,7 @@ export function create(
 							}));
 						// not `splice(i, 1, ...items)`: an argument per item overflows the call stack with many components (#6515)
 						htmlCompletion.items = htmlCompletion.items.slice(0, placeholderIndex).concat(
+							unfinished,
 							items,
 							htmlCompletion.items.slice(placeholderIndex + 1),
 						);
@@ -381,32 +404,35 @@ export function create(
 				},
 
 				async resolveCompletionItem(item) {
-					const data = item.data as AutoImportData | undefined;
-
-					if (data?.__vue__autoImport) {
-						const info = resolveEmbeddedCode(context, URI.parse(data.__vue__autoImport.embeddedDocumentUri));
-						if (!info) {
-							return item;
-						}
-						const { embedded, root } = info;
-						const { fileName, tagImport } = data.__vue__autoImport;
-						const edits = await tsserver.getTagImportEdits(fileName, tagImport, root);
-						if (edits) {
-							item = transformCompletionItem(
-								item,
-								embeddedRange => getSourceRange(embedded, embeddedRange),
-								embedded.document,
-								context,
-							);
-							item.additionalTextEdits = edits.map(edit => ({
-								range: {
-									start: embedded.source.positionAt(edit.pos),
-									end: embedded.source.positionAt(edit.end),
-								},
-								newText: edit.newText,
-							}));
-							transformedItems.add(item);
-						}
+					const data = item.data as Partial<AutoImportData & UnfinishedImportData> | undefined;
+					const uri = (data?.__vue__autoImport ?? data?.__vue__unfinishedImport)?.embeddedDocumentUri;
+					const info = uri && resolveEmbeddedCode(context, URI.parse(uri));
+					if (!info) {
+						return item;
+					}
+					const { embedded, root } = info;
+					const edits = data!.__vue__autoImport
+						? await tsserver.getTagImportEdits(
+							data!.__vue__autoImport.fileName,
+							data!.__vue__autoImport.tagImport,
+							root,
+						)
+						: getUnfinishedImports(root).find(({ name }) => name === data!.__vue__unfinishedImport!.name)?.edits;
+					if (edits) {
+						item = transformCompletionItem(
+							item,
+							embeddedRange => getSourceRange(embedded, embeddedRange),
+							embedded.document,
+							context,
+						);
+						item.additionalTextEdits = edits.map(edit => ({
+							range: {
+								start: embedded.source.positionAt(edit.pos),
+								end: embedded.source.positionAt(edit.end),
+							},
+							newText: edit.newText,
+						}));
+						transformedItems.add(item);
 					}
 					return item;
 				},

@@ -17,6 +17,7 @@ import {
 } from '@vue/content-mapper';
 import { identifierRE } from '@vue/content-mapper/lib/names.js';
 import { URI } from 'vscode-uri';
+import { getScriptNames } from '../componentImports.js';
 import type { AutoImport, NameKind, Requests } from '../requests.js';
 import type { VueVirtualCode } from '../virtualCode/index.js';
 import {
@@ -272,8 +273,10 @@ export function create(
 					const autoImports = word && !objectKey && typeof info.root.ir.script?.src !== 'object'
 						? await getAutoImports(fileName, word[0]!.toLowerCase(), info.root)
 						: undefined;
+					// also those that the template does not have, as a type
+					const scriptNames = getScriptNames(info.root);
 					for (const entry of autoImports?.imports ?? []) {
-						if (allLocals.has(entry.name) || bindings.has(entry.name) || listed.has(entry.name)) {
+						if ([allLocals, bindings, scriptNames, listed].some(names => names.has(entry.name))) {
 							continue;
 						}
 						items.push({

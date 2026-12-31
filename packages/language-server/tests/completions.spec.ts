@@ -277,6 +277,92 @@ test('Auto import components exported from .vue and .ts files', async () => {
 	);
 });
 
+test('A component is not imported by a name that the script has', async () => {
+	for (
+		const [attrs, script, count] of [
+			['setup lang="ts"', `const Other = 1;`, 1],
+			['setup lang="ts"', `const Empty = 1;`, 0],
+			['setup lang="ts"', `const { a: [Empty] } = { a: [1] };`, 0],
+			['setup lang="ts"', `function Empty() {}`, 0],
+			['setup lang="ts"', `type Empty = 1;`, 0],
+			['setup lang="ts"', `import Empty from './empty.vue';`, 0],
+			['setup lang="ts"', `import Empty from './other.vue';`, 0],
+			['setup lang="ts"', `import { ref as Empty } from 'vue';`, 0],
+			['setup lang="ts"', `import { Empty as Other } from './other';`, 1],
+			['setup lang="ts" generic="T"', `const Empty = 1;`, 0],
+			['lang="ts"', `const Empty = 1;\nexport default {};`, 0],
+		] as const
+	) {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script ${attrs}>\n${script}\n</script>\n<template><Em|</template>`,
+		);
+		assert.strictEqual(
+			items.filter(item => item.label === 'Empty' && item.labelDetails?.description).length,
+			count,
+			`${attrs} ${script}`,
+		);
+	}
+	for (
+		const [script, count] of [
+			[`const Other = 1;`, 1],
+			// what the template does not have
+			[`type Comp = 1;`, 0],
+			[`import type { Comp } from './comp';`, 0],
+		] as const
+	) {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">\n${script}\n</script>\n<template>{{ Com| }}</template>`,
+		);
+		assert.strictEqual(
+			items.filter(item => item.label === 'Comp' && item.labelDetails?.description).length,
+			count,
+			script,
+		);
+	}
+});
+
+test('A component that the script imports and the template cannot use yet', async () => {
+	for (
+		const [script, expected] of [
+			[
+				`<script setup lang="ts">\nimport type Empty from './empty.vue';\n</script>`,
+				`<script setup lang="ts">\nimport Empty from './empty.vue';\n</script>`,
+			],
+			[
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { name: 'A' };\n</script>`,
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { name: 'A', components: { Empty } };\n</script>`,
+			],
+			[
+				`<script lang="ts">\nimport type Empty from './empty.vue';\nexport default { components: {} };\n</script>`,
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { components: { Empty } };\n</script>`,
+			],
+		] as const
+	) {
+		assert.strictEqual(
+			await applyCompletionItem('tsconfigProject/fixture.vue', `${script}\n<template><Em|</template>`, 'Empty'),
+			`${expected}\n<template><Empty</template>`,
+		);
+	}
+	// nothing is missing, and no component
+	for (
+		const script of [
+			`import Empty from './empty.vue';\nexport default { components: { Empty } };`,
+			`import Empty from './empty';\nexport default {};`,
+		]
+	) {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script lang="ts">\n${script}\n</script>\n<template><Em|</template>`,
+		);
+		assert.ok(!items.some(item => item.label === 'Empty' && item.labelDetails?.description), script);
+	}
+});
+
 test('Auto import components into a JS script setup', async () => {
 	assert.strictEqual(
 		await applyCompletionItem(
