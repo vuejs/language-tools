@@ -260,6 +260,34 @@ test('Component type props', async () => {
 	);
 });
 
+test('Component props in an array', async () => {
+	const child = `<script lang="ts" setup>
+const props = defineProps(['aaaBbb']);
+props.aaaBbb;
+</script>
+<template>{{ aaaBbb }}</template>`;
+	const parent = `<script lang="ts" setup>
+import Comp from './fixture.vue';
+</script>
+<template><Comp aaa-bbb /><Comp :aaaBbb="1" /></template>`;
+	const expected = [
+		'tsconfigProject/fixture.vue:1:28-1:34 -> NEW',
+		'tsconfigProject/fixture.vue:2:6-2:12 -> NEW',
+		'tsconfigProject/fixture.vue:4:13-4:19 -> NEW',
+		'tsconfigProject/foo.vue:3:16-3:23 -> NEW',
+		'tsconfigProject/foo.vue:3:33-3:39 -> NEW',
+	];
+	await prepareDocument('tsconfigProject/foo.vue', 'vue', parent);
+	for (const name of [`'aaaBbb`, `props.aaaBbb`, `{{ aaaBbb`]) {
+		const changes = await requestCompletedRename('tsconfigProject/fixture.vue', 'vue', child.replace(name, `${name}|`));
+		assert.deepStrictEqual(changes, expected, name);
+	}
+	for (const name of ['aaa-bbb', ':aaaBbb']) {
+		const changes = await requestCompletedRename('tsconfigProject/foo.vue', 'vue', parent.replace(name, `${name}|`));
+		assert.deepStrictEqual(changes, expected, name);
+	}
+});
+
 test('Component dynamic props', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(

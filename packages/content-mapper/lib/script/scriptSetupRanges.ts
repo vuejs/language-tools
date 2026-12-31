@@ -36,6 +36,8 @@ export interface DefineModel {
 
 export interface DefineProps extends CallExpressionRange {
 	name?: string;
+	/** The string literals of an argument that is an array of nothing else, as `['foo', 'bar']`. */
+	argNames?: TextRange[];
 	destructured?: Map<string, ts.Expression | undefined>;
 	destructuredRest?: string;
 	/** The default values of the destructure, by the text of the prop name as written (`a`, `'foo-bar'`). */
@@ -381,6 +383,7 @@ export function parseScriptSetupRanges(
 			else if (vueCompilerOptions.macros.defineProps.includes(callText)) {
 				defineProps = {
 					...parseCallExpressionAssignment(node, parent),
+					argNames: parseNames(node.arguments[0]),
 					statement: getStatementRange(ts, parents, node, sourceFile),
 				};
 				if (ts.isVariableDeclaration(parent) && ts.isObjectBindingPattern(parent.name)) {
@@ -515,6 +518,24 @@ export function parseScriptSetupRanges(
 			name: ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name) ? parent.name.text : undefined,
 			...parseCallExpression(node),
 		};
+	}
+
+	function parseNames(node: ts.Expression | undefined) {
+		// an empty array gives a component of any props
+		if (!node || !ts.isArrayLiteralExpression(node) || !node.elements.length || hasSyntaxError(ts, node)) {
+			return;
+		}
+		const names = new Set<string>();
+		for (const element of node.elements) {
+			// each name once, and written without escapes
+			if (
+				!ts.isStringLiteral(element) || _getNodeText(element).slice(1, -1) !== element.text || names.has(element.text)
+			) {
+				return;
+			}
+			names.add(element.text);
+		}
+		return node.elements.map(_getStartEnd);
 	}
 
 	function _getStartEnd(node: ts.Node) {

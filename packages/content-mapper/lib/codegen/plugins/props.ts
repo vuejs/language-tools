@@ -1,12 +1,14 @@
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
+import type { TextRange } from '../../types.js';
 import { names } from '../names.js';
-import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
+import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenPiece } from '../plugin.js';
 import { getHelperValue } from '../script/localHelpers.js';
 import {
 	addMacroTransforms,
 	generateMacroCall,
+	getImportSectionEnd,
 	isGenericSetup,
 	isRepeated,
 	type MacroCall,
@@ -25,6 +27,7 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 	const Props = name('Props');
 	const propsType = name('propsType');
 	const props = name('props');
+	const namedProps = name('namedProps');
 	const defaults = name('defaults');
 	const DefaultsProps = name('DefaultsProps');
 	const getRanges = () => analysis.getScriptSetupRanges();
@@ -38,6 +41,7 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 			callExp: withDefaults?.callExp ?? defineProps.callExp,
 			typeArg: defineProps.typeArg,
 			arg: withDefaults?.arg ?? defineProps.arg,
+			argName: defineProps.argNames && !withDefaults ? namedProps : undefined,
 			name: defineProps.name && identifierRE.test(defineProps.name) ? defineProps.name : undefined,
 		};
 	};
@@ -68,6 +72,23 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 			return 'destructure';
 		}
 	};
+	/**
+	 * `defineProps(['foo'])` as `{ foo: {} as PropType<any> }`, which has the same types. TypeScript gives the props that it makes from
+	 * the names of an array no declaration, so that no name would lead to another: not the array to its uses, nor to the tags of the
+	 * component.
+	 */
+	function* generateNamedProps(argNames: TextRange[]): Generator<VueCodegenPiece> {
+		const source = ir.scriptSetup!;
+		const type = asType(`import('${analysis.getResolvedOptions().lib}').PropType<any>`, getScriptLang(ir));
+		yield `const ${namedProps} = {${newLine}`;
+		for (const { start, end } of argNames) {
+			const quote = identifierRE.test(source.content.slice(start + 1, end - 1)) ? `` : source.content[start]!;
+			yield quote;
+			yield { source, start: start + 1, end: end - 1, data: { features: navigationFeatures } };
+			yield `${quote}: ${type},${newLine}`;
+		}
+		yield `}${endOfLine}`;
+	}
 	return {
 		rewrite({ scriptSetup }) {
 			const ranges = getRanges();
@@ -76,6 +97,11 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 			}
 			const call = getCall();
 			if (call) {
+				if (call.arg && call.argName) {
+					// not behind a comment, which documents the statement of the user
+					scriptSetup.insertAfter(getImportSectionEnd(ranges), [...generateNamedProps(ranges.defineProps!.argNames!)]);
+					scriptSetup.replace(call.arg.start, call.arg.end, call.argName);
+				}
 				addMacroTransforms(ts, ir.scriptSetup!, scriptSetup, call, getMacroNames());
 				const getProps = readsScopeProps()
 					? asType(`typeof ${names.handle}.${DefaultsProps}`, getScriptLang(ir))
@@ -148,10 +174,10 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 			return [{
 				type: typeArg && (isBoxed() ? `(typeof ${propsType})['type']` : Props),
 				local: `typeof ${getCall()!.name ?? props}`,
-				runtime: arg && [
+				runtime: getCall()!.argName ?? (arg && [
 					// `null` for an option of which nothing is known: an optional prop of any type
 					...generateCopy(ts, ir.scriptSetup!, arg.node, { features: navigationFeatures }, `null`),
-				],
+				]),
 				defaults: getDefaults() && `typeof ${defaults}`,
 			}];
 		},

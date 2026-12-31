@@ -178,7 +178,7 @@ export function getImportOnLine(scriptSetup: IRScriptSetup, importsEnd: number) 
 	return lastImport && !scriptSetup.content.slice(lastImport.end, importsEnd).includes(`\n`) ? lastImport : undefined;
 }
 
-function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {
+export function getImportSectionEnd(scriptSetupRanges: ScriptSetupRanges) {
 	return Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset);
 }
 
@@ -627,6 +627,8 @@ export interface MacroCall {
 	typeArg?: TextRange;
 	/** The runtime argument. */
 	arg?: TextRange;
+	/** The variable that has the place of the runtime argument. */
+	argName?: string;
 	/** The name that the user's code gives what the call returns. */
 	name?: string;
 }
@@ -711,8 +713,13 @@ export function* generateMacroCall(
 	if (!isRepeated(ts, call)) {
 		return;
 	}
-	const { callExp, typeArg } = call;
+	const { callExp, typeArg, arg, argName } = call;
 	yield `const ${macroNames.value} = `;
+	if (arg && argName) {
+		yield block.content.slice(callExp.start, arg.start) + argName + block.content.slice(arg.end, callExp.end);
+		yield newLine + endOfLine;
+		return;
+	}
 	if (typeArg) {
 		yield block.content.slice(callExp.start, typeArg.start) + getTypeArgument(macroNames);
 	}
