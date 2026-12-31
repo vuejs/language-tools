@@ -272,7 +272,6 @@ export function create(
 						info.root,
 						document.offsetAt(position),
 						hint,
-						'completion',
 						() =>
 							baseServiceInstance.provideCompletionItems!(
 								document,
@@ -426,16 +425,12 @@ export function create(
 					if (info?.code?.id !== embeddedCodeIds.template) {
 						return;
 					}
-					let {
-						result: htmlHover,
-					} = await runWithVueDataProvider(
-						info.script.uri,
-						info.root,
-						document.offsetAt(position),
-						undefined,
-						'hover',
-						() => baseServiceInstance.provideHover!(document, position, token),
-					);
+					customData ??= await readCustomData(context);
+
+					let htmlHover = await lockHtmlData(async () => {
+						updateHtmlData([createHoverDataProvider(document.getText(), document.offsetAt(position))]);
+						return await baseServiceInstance.provideHover!(document, position, token);
+					});
 					const templateAst = info.root.ir.template?.ast;
 					const enabledRichMessage = await context.env.getConfiguration?.('vue.hover.rich');
 
@@ -502,7 +497,6 @@ export function create(
 				root: VueVirtualCode,
 				position: number,
 				hint: string | undefined,
-				mode: 'completion' | 'hover',
 				fn: () => T,
 				continued?: TagNames,
 			) {
@@ -511,33 +505,56 @@ export function create(
 					root,
 					position,
 					hint,
-					mode,
 					continued,
 				);
 
-				const previousLock = htmlDataLock;
-				let unlock!: () => void;
-				htmlDataLock = new Promise<void>(resolve => unlock = resolve);
-				await previousLock;
-				try {
-					// #4298: Precompute HTMLDocument before installing providers to avoid parseHTMLDocument requesting component names from tsserver
-					await fn();
+				return await lockHtmlData(async () => {
+					try {
+						// #4298: Precompute HTMLDocument before installing providers to avoid parseHTMLDocument requesting component names from tsserver
+						await fn();
 
-					install();
-					let lastSync = await sync();
-					let result = await fn();
-					while (lastSync.version !== (lastSync = await sync()).version) {
-						result = await fn();
+						install();
+						let lastSync = await sync();
+						let result = await fn();
+						while (lastSync.version !== (lastSync = await sync()).version) {
+							result = await fn();
+						}
+						return {
+							result,
+							...lastSync,
+						};
 					}
-					return {
-						result,
-						...lastSync,
-					};
-				}
-				finally {
-					uninstall();
-					unlock();
-				}
+					finally {
+						uninstall();
+					}
+				});
+			}
+
+			/** What Vue and HTML say about the tag or the attribute at `offset`, by its name as it is written: `<Button>` is no `<button>`. */
+			function createHoverDataProvider(text: string, offset: number): html.IHTMLDataProvider {
+				const tag = getWordAt(text, offset, /[\w-]/).text;
+				const attribute = getWordAt(text, offset, /[^\s"'<>/=(),]/);
+				const directive = attribute.text.match(/^v-[\w-]+/)?.[0];
+				const attributeName = directive && offset <= attribute.start + directive.length
+					? directive
+					: attribute.text.replace(/^(?:v-bind)?:/, '');
+
+				const tagData =
+					builtInData?.tags?.find(({ name }) =>
+						name === tag || hyphenateTag(name) === tag || name === 'component' && tag === 'Component'
+					) ?? defaultTags.get(tag);
+				const attributeData = builtInData?.globalAttributes?.find(({ name }) => name === attributeName);
+
+				return {
+					getId: () => 'vue-template-hover',
+					isApplicable: () => true,
+					provideTags: () => tagData ? [{ ...tagData, name: tag }] : [],
+					provideAttributes: tag =>
+						attributeData && (attributeName !== 'is' || tag.toLowerCase() === 'component')
+							? [{ ...attributeData, name: attribute.text }]
+							: [],
+					provideValues: () => [],
+				};
 			}
 
 			async function provideHtmlData(
@@ -545,7 +562,6 @@ export function create(
 				root: VueVirtualCode,
 				position: number,
 				hint: string | undefined,
-				mode: 'completion' | 'hover',
 				continued: TagNames | undefined,
 			) {
 				const [tagNameCasing, attrNameCasing] = await Promise.all([
@@ -750,8 +766,8 @@ export function create(
 								getId: () => 'vue-template',
 								isApplicable: () => true,
 								provideTags,
-								provideAttributes: mode === 'hover' ? () => [] : provideAttributes,
-								provideValues: mode === 'hover' ? () => [] : provideValues,
+								provideAttributes,
+								provideValues,
 							},
 							{
 								getId: () => 'vue-auto-imports',
@@ -872,10 +888,39 @@ export function create(
 		},
 	};
 
+	/** Runs `fn`, which may change the data, when no other request does. */
+	async function lockHtmlData<T>(fn: () => Promise<T>) {
+		const previousLock = htmlDataLock;
+		let unlock!: () => void;
+		htmlDataLock = new Promise<void>(resolve => unlock = resolve);
+		await previousLock;
+		try {
+			return await fn();
+		}
+		finally {
+			updateHtmlData([
+				defaultDataProvider,
+			]);
+			unlock();
+		}
+	}
+
 	function updateHtmlData(newData: html.IHTMLDataProvider[]) {
 		htmlData = newData;
 		onDidChangeCustomDataListeners.forEach(l => l());
 	}
+}
+
+function getWordAt(text: string, offset: number, character: RegExp) {
+	let start = offset;
+	let end = offset;
+	while (start > 0 && character.test(text[start - 1]!)) {
+		start--;
+	}
+	while (end < text.length && character.test(text[end]!)) {
+		end++;
+	}
+	return { start, text: text.slice(start, end) };
 }
 
 function getReplacement(item: html.CompletionItem, doc: TextDocument) {
