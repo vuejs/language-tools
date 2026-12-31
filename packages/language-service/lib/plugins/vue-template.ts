@@ -1,7 +1,9 @@
 import {
+	type CompletionItem,
 	type CompletionItemKind,
 	type CompletionItemTag,
 	type CompletionList,
+	type EmbeddedDocument,
 	type LanguageServicePlugin,
 	type Position,
 	type TextDocument,
@@ -22,6 +24,7 @@ import { create as createPugService } from 'volar-service-pug';
 import { applyCompletionEntryDetails, convertCompletionInfo } from 'volar-service-typescript/lib/utils/lspConverters';
 import * as html from 'vscode-html-languageservice';
 import { URI } from 'vscode-uri';
+import { getUnfinishedImports, toTextEdits } from '../componentImports';
 import { loadModelModifiersData, loadTemplateData } from '../data';
 import { format } from '../htmlFormatter';
 import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing, toTag } from '../nameCasing';
@@ -44,6 +47,14 @@ const DIRECTIVE_V_FOR_NAME = 'v-for';
 
 // Templates
 const V_FOR_SNIPPET = '="${1:value} in ${2:source}"';
+
+/** Of an entry that imports what its tag stands for. */
+type ImportData = import('@vue/typescript-plugin/lib/common').VueCompletionData & {
+	/** Resolve can arrive after completions for another file and an LSP round-trip. */
+	__vue__embeddedDocumentUri: string;
+	/** The name of an import that the script has. */
+	__vue__unfinishedImport?: string;
+};
 
 let customData: html.IHTMLDataProvider[];
 let builtInData: html.HTMLDataV1 | undefined;
@@ -277,46 +288,50 @@ export function create(
 						if (autoImportPlaceholderIndex === -1) {
 							return;
 						}
-						const offset = document.offsetAt(position);
-						let spliced = false;
-						for (const [sourceOffset] of info.map.toSourceLocation(offset)) {
+						const placeholder = htmlCompletion.items[autoImportPlaceholderIndex]!;
+						let items = getUnfinishedImports(ts, info.root)
+							.filter(({ name }) => !componentSet.has(name))
+							.map(({ name, specifier }): CompletionItem => ({
+								label: name,
+								kind: 6 satisfies typeof CompletionItemKind.Variable,
+								labelDetails: { description: specifier },
+								data: {
+									__vue__embeddedDocumentUri: document.uri,
+									__vue__unfinishedImport: name,
+								},
+							}));
+						for (const [sourceOffset] of info.map.toSourceLocation(document.offsetAt(position))) {
 							const autoImport = await tsserver.getAutoImportSuggestions(
 								info.root.fileName,
 								sourceOffset,
 							);
-							if (!autoImport) {
-								continue;
+							if (autoImport) {
+								const tsCompletion = convertCompletionInfo(ts, autoImport, document, position, entry => ({
+									...entry.data,
+									__vue__embeddedDocumentUri: document.uri,
+								}));
+								items = items.concat(tsCompletion.items);
+								break;
 							}
-							const tsCompletion = convertCompletionInfo(ts, autoImport, document, position, entry => ({
-								...entry.data,
-								// Resolve can arrive after completions for another file and an LSP round-trip.
-								__vue__embeddedDocumentUri: document.uri,
-							}));
-							const placeholder = htmlCompletion.items[autoImportPlaceholderIndex]!;
-							for (const tsItem of tsCompletion.items) {
-								if (placeholder.textEdit) {
-									const newText = toTag(tsItem.textEdit?.newText ?? tsItem.label, tagNameCasing);
-									if (tagNameCasing === TagNameCasing.Kebab) {
-										// the editor finds no `UserMenu` for `user-m`
-										tsItem.filterText = newText;
-									}
-									tsItem.textEdit = { ...placeholder.textEdit, newText };
+						}
+						for (const item of items) {
+							if (placeholder.textEdit) {
+								const newText = toTag(item.textEdit?.newText ?? item.label, tagNameCasing);
+								if (tagNameCasing === TagNameCasing.Kebab) {
+									// the editor finds no `UserMenu` for `user-m`
+									item.filterText = newText;
 								}
-								else {
-									tsItem.textEdit = undefined;
-								}
+								item.textEdit = { ...placeholder.textEdit, newText };
 							}
-							// not `splice(i, 1, ...items)`: an argument per item overflows the call stack with many auto imports (#6515)
-							htmlCompletion.items = htmlCompletion.items.slice(0, autoImportPlaceholderIndex).concat(
-								tsCompletion.items,
-								htmlCompletion.items.slice(autoImportPlaceholderIndex + 1),
-							);
-							spliced = true;
-							break;
+							else {
+								item.textEdit = undefined;
+							}
 						}
-						if (!spliced) {
-							htmlCompletion.items.splice(autoImportPlaceholderIndex, 1);
-						}
+						// not `splice(i, 1, ...items)`: an argument per item overflows the call stack with many auto imports (#6515)
+						htmlCompletion.items = htmlCompletion.items.slice(0, autoImportPlaceholderIndex).concat(
+							items,
+							htmlCompletion.items.slice(autoImportPlaceholderIndex + 1),
+						);
 					}
 
 					function resolveComponentItemKinds(htmlCompletion: CompletionList) {
@@ -361,12 +376,23 @@ export function create(
 				},
 
 				async resolveCompletionItem(item) {
-					const data = item.data as import('@vue/typescript-plugin/lib/common').VueCompletionData & {
-						__vue__embeddedDocumentUri: string;
-					};
+					const data = item.data as ImportData | undefined;
+					if (!data?.__vue__embeddedDocumentUri) {
+						return item;
+					}
+					const uri = URI.parse(data.__vue__embeddedDocumentUri);
 
-					if (data?.__vue__autoImport || data?.__vue__componentAutoImport) {
-						const uri = URI.parse(data.__vue__embeddedDocumentUri);
+					if (data.__vue__unfinishedImport) {
+						const info = resolveEmbeddedCode(context, uri);
+						const unfinished = info
+							&& getUnfinishedImports(ts, info.root).find(({ name }) => name === data.__vue__unfinishedImport);
+						if (unfinished) {
+							item = toSourceItem(item, info);
+							item.additionalTextEdits = toTextEdits(info.source, unfinished.edits);
+							transformedItems.add(item);
+						}
+					}
+					else if (data.__vue__autoImport || data.__vue__componentAutoImport) {
 						let embedded = context.getEmbeddedDocument(uri);
 						let details: Awaited<ReturnType<typeof tsserver.resolveAutoImportCompletionEntry>>;
 						let text: string | undefined;
@@ -378,22 +404,12 @@ export function create(
 						}
 						while (embedded?.source.getText() !== text);
 						if (details && embedded) {
-							const { source: sourceDocument, document: embeddedDocument, map } = embedded;
-							item = transformCompletionItem(
-								item,
-								embeddedRange =>
-									getSourceRange(
-										[sourceDocument, embeddedDocument, map],
-										embeddedRange,
-									),
-								embeddedDocument,
-								context,
-							);
+							item = toSourceItem(item, embedded);
 							applyCompletionEntryDetails(
 								ts,
 								item,
 								details,
-								sourceDocument,
+								embedded.source,
 								fileName => URI.file(fileName),
 								() => undefined,
 							);
@@ -401,6 +417,15 @@ export function create(
 						}
 					}
 					return item;
+
+					function toSourceItem(item: CompletionItem, { source, document, map }: EmbeddedDocument) {
+						return transformCompletionItem(
+							item,
+							embeddedRange => getSourceRange([source, document, map], embeddedRange),
+							document,
+							context,
+						);
+					}
 				},
 
 				transformCompletionItem(item) {

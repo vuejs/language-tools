@@ -1,4 +1,4 @@
-import type { TextDocument } from '@volar/language-server';
+import type { TextDocument, TextEdit } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import * as path from 'node:path';
 import { afterEach, test } from 'node:test';
@@ -748,6 +748,48 @@ test('A component is not imported by a name that the script has', async () => {
 			content,
 		);
 		assert.strictEqual(entries.filter(entry => entry.name === 'Empty' && isImport(entry)).length, count, content);
+	}
+});
+
+test('A component that the script imports and the template cannot use yet', async () => {
+	await configureAutoImports();
+	for (
+		const [script, expected] of [
+			[
+				`<script setup lang="ts">\nimport type Empty from './empty.vue';\n</script>`,
+				`<script setup lang="ts">\nimport Empty from './empty.vue';\n</script>`,
+			],
+			[
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { name: 'A' };\n</script>`,
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { name: 'A', components: { Empty } };\n</script>`,
+			],
+			[
+				`<script lang="ts">\nimport type Empty from './empty.vue';\nexport default { components: {} };\n</script>`,
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { components: { Empty } };\n</script>`,
+			],
+			// nothing is missing
+			[
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { components: { Empty } };\n</script>`,
+				undefined,
+			],
+			// no component
+			[`<script lang="ts">\nimport Empty from './empty';\nexport default {};\n</script>`, undefined],
+		] as const
+	) {
+		const content = `${script}\n<template><Em|</template>`;
+		const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		const imports = items.filter(item => item.label === 'Empty' && item.labelDetails?.description);
+		assert.strictEqual(imports.length, expected ? 1 : 0, script);
+		if (expected) {
+			const server = await getLanguageServer();
+			const { textEdit, additionalTextEdits } = await server.vueserver.sendCompletionResolveRequest(imports[0]!);
+			const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('|', ''));
+			let text = document.getText();
+			for (const { newText, range } of [textEdit as TextEdit, ...[...additionalTextEdits!].reverse()]) {
+				text = text.slice(0, document.offsetAt(range.start)) + newText + text.slice(document.offsetAt(range.end));
+			}
+			assert.strictEqual(text, `${expected}\n<template><Empty</template>`);
+		}
 	}
 });
 

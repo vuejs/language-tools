@@ -1,7 +1,7 @@
 import type { InsertTextFormat, LanguageServicePlugin } from '@volar/language-service';
 import { posix as path } from 'path-browserify';
 import { URI } from 'vscode-uri';
-import { importComponent, registerComponent } from '../componentImports';
+import { importComponent, registerComponent, toTextEdits } from '../componentImports';
 import { getTagNameCasing, toComponentName, toTag } from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
 
@@ -63,16 +63,12 @@ export function create(
 					}
 
 					const { name } = component;
-					const { source } = info;
-					const edits = [...component.edits, ...registerComponent(ts, ir, name)].map(({ start, end, newText }) => ({
-						range: { start: source.positionAt(start), end: source.positionAt(end) },
-						newText,
-					}));
+					const edits = toTextEdits(info.source, [...component.edits, ...registerComponent(ts, ir, name)]);
 
 					return {
 						insertText: `<${toTag(name, tagNameCasing)}$0 />`,
 						insertTextFormat: 2 satisfies typeof InsertTextFormat.Snippet,
-						additionalEdit: { changes: edits.length ? { [source.uri]: edits } : {} },
+						additionalEdit: { changes: edits.length ? { [info.source.uri]: edits } : {} },
 					};
 				},
 			};

@@ -1,4 +1,5 @@
-import { collectTopLevelNames, type IR } from '@vue/language-core';
+import type { TextDocument, TextEdit } from '@volar/language-service';
+import { collectTopLevelNames, type IR, type VueVirtualCode } from '@vue/language-core';
 import { createAddComponentToOptionEdit, getLastImportNode } from './plugins/vue-extract-file';
 
 /** A change of the file. */
@@ -72,6 +73,21 @@ export function importComponent(
 	};
 }
 
+/**
+ * The Vue files that the script imports, and that are no components of the template yet: the import is one of a type, or the options do
+ * not register it. With the edits that change that.
+ */
+export function getUnfinishedImports(ts: typeof import('typescript'), { ir, vueCompilerOptions }: VueVirtualCode) {
+	return getDefaultImports(ts, ir)
+		.filter(({ specifier }) => vueCompilerOptions.extensions.some(ext => specifier.endsWith(ext)))
+		.map(({ name, specifier, edits }) => ({
+			name,
+			specifier,
+			edits: ir.scriptSetup ? edits : [...edits, ...registerComponent(ts, ir, name)],
+		}))
+		.filter(({ edits }) => edits.length);
+}
+
 /** The edits that make `name` one of the components that the options of `<script>` register. */
 export function registerComponent(ts: typeof import('typescript'), ir: IR, name: string): Edit[] {
 	const { script } = ir;
@@ -83,4 +99,12 @@ export function registerComponent(ts: typeof import('typescript'), ir: IR, name:
 			newText: edit.newText,
 		}]
 		: [];
+}
+
+/** `edits` for an editor that has `document`, the file. */
+export function toTextEdits(document: TextDocument, edits: Edit[]): TextEdit[] {
+	return edits.map(({ start, end, newText }) => ({
+		range: { start: document.positionAt(start), end: document.positionAt(end) },
+		newText,
+	}));
 }
