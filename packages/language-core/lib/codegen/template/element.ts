@@ -368,18 +368,18 @@ export function* generateComponent(
 	}
 
 	if (shouldInheritAttrs) {
-		let inheritedVar: string;
+		let inheritedVar = ctx.getInternalVariable();
+		yield* generateTypedVar('var', inheritedVar, options.scriptLang, function*() {
+			yield `${names.ExtractInheritedProps}<typeof ${componentVar}, typeof ${vnodeVar}>`;
+		});
 		if (options.vueCompilerOptions.checkRequiredFallthroughAttributes) {
 			const restsVar = ctx.getInternalVariable();
 			// only the keys of the copy are read; like the copy above, it is not mapped to the template and its
 			// own diagnostics are ignored: it has no contextual type, so function expressions report implicit `any`
-			yield `var ${restsVar} = ${names.withSetProps}(${getPropsVar()}, {${newLine}`;
+			yield `var ${restsVar} = ${names.withSetProps}(${inheritedVar}, {${newLine}`;
 			yield ignoreEachLine(options.typescript, options.template, propsStr);
 			yield `})${endOfLine}`;
 			inheritedVar = restsVar;
-		}
-		else {
-			inheritedVar = getPropsVar();
 		}
 		if (registeredNames) {
 			// what falls through to this component itself arrives at its other roots

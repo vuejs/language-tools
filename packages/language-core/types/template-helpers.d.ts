@@ -48,6 +48,12 @@ declare global {
 		? K extends { __ctx?: { props?: infer P } } ? NonNullable<P> : never
 		: T extends (props: infer P, ...args: any) => any ? P
 		: {};
+	// The props that a component takes as fallthrough attributes. Beside a functional component, whose `any` hides the
+	// `__ctx` of the others, a class gives them by its instance.
+	type __VLS_ExtractInheritedProps<T, K> = '__ctx' extends keyof __VLS_PickNotAny<K, {}>
+		? __VLS_ExtractComponentProps<T, K>
+		: T extends new(...args: any) => { $props: infer P } ? P
+		: __VLS_ExtractComponentProps<T, K>;
 	// The instance of a Vapor component, which Vue marks with `vapor: true`, has its slots and emit as `slots` and
 	// `emit`, and a template ref of it receives what it exposes, not the instance.
 	type __VLS_FunctionalComponent<T, P = {}> = (
@@ -265,9 +271,21 @@ declare global {
 		slot: S,
 	): S extends (...args: any) => any ? (S extends () => infer R ? (props: {}) => R : S)
 		: (S extends null | undefined ? never : S & ((props: S) => any));
+	// The attributes that fall through, as one object: Vue does not read a props option that is a union. What only some
+	// members of the union have is optional.
+	type __VLS_MergeAttrs<T> =
+		& Pick<T, keyof T>
+		& {
+			[K in Exclude<T extends unknown ? keyof T : never, keyof T>]?: T extends unknown
+				? K extends keyof T ? T[K] : never
+				: never;
+		};
 	// The attributes a component falls through to `T` with props `K` already set: a fallthrough attribute
 	// overrides the prop of the same name, so those props stay accepted, as optional.
-	function __VLS_withSetProps<T, K>(target: T, props: K): Omit<T, keyof K> & Partial<Pick<T, keyof K & keyof T>>;
+	function __VLS_withSetProps<T, K>(
+		target: T,
+		props: K,
+	): T extends unknown ? Omit<T, keyof K> & Partial<Pick<T, keyof K & keyof T>> : never;
 	function __VLS_tryAsConstant<const T>(t: T): T;
 	// What the template reads of a setup binding: a ref unwraps to its value.
 	// `Ref` is passed by the caller: this file cannot import vue. The false
