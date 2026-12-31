@@ -785,6 +785,9 @@
 			"path": "./fallthroughAttributes_generic/tsconfig.json"
 		},
 		{
+			"path": "./fallthroughAttributes_union/tsconfig.json"
+		},
+		{
 			"path": "./fallthroughAttributes_unknownTag/tsconfig.json"
 		},
 		{

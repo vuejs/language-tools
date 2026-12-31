@@ -205,7 +205,7 @@ export function* generateGeneric(
 		const inheritedAttrs = typeAliasRef(names.InheritedAttrs, scriptLang);
 		propTypes.push(
 			propTypes.length
-				? ctx.localTypes.OmitAttrs(inheritedAttrs, `keyof (${propTypes.join(` & `)})`)
+				? ctx.localTypes.OmitAttrs(inheritedAttrs, propTypes.join(` | `))
 				: inheritedAttrs,
 		);
 	}

@@ -110,19 +110,21 @@ type __VLS_TypePropsToOption<T> = {
 	// Unlike `Omit`, which keeps only the props that all members of a union have, it maps each member: the attributes are
 	// a union where the root may be one of several components, or declares a union of props. The type of an import that is
 	// not resolved would make the result `any`, and with it the declared props, unless it is compared within a tuple.
+	// `P` are the props that the component declares, or a union of several such types. A prop that only some members have is
+	// declared: Vue has one list of props for the component, and passes none of them on.
 	const OmitAttrs = defineHelper(
 		`__VLS_OmitAttrs`,
 		() =>
 			isTs
 				? `
-type __VLS_OmitAttrs<T, K extends PropertyKey> = [unknown] extends [T] ? { [x: string]: any }
+type __VLS_OmitAttrs<T, P> = [unknown] extends [T] ? { [x: string]: any }
 	: [T] extends [never] ? {}
-	: T extends unknown ? Omit<T, K> : never;
+	: T extends unknown ? Omit<T, P extends unknown ? keyof P : never> : never;
 `.trimStart()
 				: jsGenericAlias(
-					`T, K extends PropertyKey`,
+					`T, P`,
 					`__VLS_OmitAttrs`,
-					`[unknown] extends [T] ? { [x: string]: any } : [T] extends [never] ? {} : T extends unknown ? Omit<T, K> : never`,
+					`[unknown] extends [T] ? { [x: string]: any } : [T] extends [never] ? {} : T extends unknown ? Omit<T, P extends unknown ? keyof P : never> : never`,
 				),
 	);
 	const helpers = {
@@ -165,7 +167,7 @@ type __VLS_OmitAttrs<T, K extends PropertyKey> = [unknown] extends [T] ? { [x: s
 		get OmitIndexSignature(): (type: string) => string {
 			return instantiate(OmitIndexSignature.name);
 		},
-		get OmitAttrs(): (type: string, keys: string) => string {
+		get OmitAttrs(): (type: string, props: string) => string {
 			return instantiate(OmitAttrs.name);
 		},
 	};

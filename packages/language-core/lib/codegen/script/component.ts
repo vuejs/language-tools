@@ -221,7 +221,7 @@ function getInheritedAttrsType(
 	const declared = [
 		...hasEmitsOption ? [typeAliasRef(names.EmitProps, options.scriptLang)] : [],
 		...getPublicPropTypes(options, scriptSetup, scriptSetupRanges),
-	].map(type => `keyof ${type}`);
+	];
 	return declared.length
 		? ctx.localTypes.OmitAttrs(inheritedAttrs, declared.join(` | `))
 		: inheritedAttrs;
