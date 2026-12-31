@@ -3,7 +3,7 @@ import type { AutoImport, TagImport, TextEdit } from '@vue/language-service/lib/
 import { camelize, capitalize } from '@vue/shared';
 import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
-import { getTemplateScopeNames } from './checkerQueries.js';
+import { getTemplateScopeNames, isDeclaredFunctionType } from './checkerQueries.js';
 import type { ContentMapperEntry } from './typescriptProject.js';
 
 type TypeScriptApi = import('typescript/async', { with: { 'resolution-mode': 'import' }}).API<true>;
@@ -211,8 +211,8 @@ export async function getTagImports(
 }
 
 /**
- * Whether a component can have `type`. A function by an uppercase name can be one if it returns something, any other only if it has
- * the properties of a declared functional component.
+ * Whether a component can have `type`. A function by an uppercase name can be one if it returns something, any other only if it is
+ * declared as one.
  */
 async function canBeComponent(
 	context: ImportContext,
@@ -239,7 +239,7 @@ async function canBeComponent(
 	if (signature) {
 		return exported.isUppercase
 			? !((await signature.getReturnType()).flags & ts.TypeFlags.VoidLike)
-			: !!await type.getProperty('displayName');
+			: await isDeclaredFunctionType(type);
 	}
 	// a type that only allows them is that of something else, such as a story of Storybook
 	const options = await Promise.all(['setup', 'render', 'template'].map(name => type.getProperty(name)));

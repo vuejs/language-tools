@@ -630,14 +630,68 @@ suite('imports into a template', () => {
 			);
 		});
 
+		test('a component that the file has is no component to import', async () => {
+			const own = [
+				[`import PkGeneric from './PkGeneric.vue';`, ['PkGeneric']],
+				[`import { PkRenamed as PkOwn } from './generics';`, ['PkOwn']],
+				[`import { PkTable, PkIcon } from 'pk-ui';`, ['PkIcon', 'PkTable']],
+				[`import { PkRenamed } from './generics';\nconst PkConst = PkRenamed;`, ['PkConst', 'PkRenamed']],
+				[
+					`import { defineComponent, h } from 'vue';\nconst PkSetup = defineComponent(<T,>(props: { a: T }) => () => h('p'));`,
+					['PkSetup'],
+				],
+				[
+					`import { type FunctionalComponent, h } from 'vue';\nconst PkTyped: FunctionalComponent<{ a: string }> = () => h('p');`,
+					['PkTyped'],
+				],
+				// the type of a function does not tell that it is a component
+				[
+					`import { h } from 'vue';\nconst PkPlain = () => h('p');\nconst PkNamed = Object.assign(() => h('p'), { displayName: 'a' });\nconst PkAny = (): any => 1;`,
+					[],
+				],
+			] as const;
+			const project = createProject({
+				...componentPackages,
+				...componentFiles,
+				'src/generics.ts': `export { default as PkRenamed } from './PkGeneric.vue';\n`,
+			});
+			for (const lang of ['ts', 'js']) {
+				for (const [script, names] of own) {
+					if (lang === 'js' && /: |<T/.test(script)) {
+						continue;
+					}
+					const { text, places } = tag('Pk', `<script setup lang="${lang}">\n${script}\n</script>\n\n`);
+					const items = await completeInTemplate(await project.open('src/App.vue', text), places[0]!);
+					const isOwn = (item: CompletionItem) => !item.labelDetails?.description;
+					assert.deepStrictEqual(
+						items.filter(item => /^Pk/.test(item.label) && isOwn(item)).map(item => item.label).sort(),
+						names,
+						script,
+					);
+					assert.deepStrictEqual(
+						items.filter(item => names.some(name => name === item.label) && !isOwn(item)),
+						[],
+						script,
+					);
+				}
+			}
+		});
+
 		test('a component with a lowercase name is imported for the tag that is written', async () => {
 			const project = createProject({
-				'src/own.ts':
-					`import { defineComponent } from 'vue';\nexport const pkList = defineComponent({});\nexport const pkOther = 1;\n`,
+				'src/own.ts': [
+					`import { defineComponent, h, type FunctionalComponent } from 'vue';`,
+					`export const pkList = defineComponent({});`,
+					`export const pkIcon: FunctionalComponent = () => h('p');`,
+					`export const pkNamed = Object.assign(() => h('p'), { displayName: 'a' });`,
+					`export const pkOther = 1;`,
+				].join('\n'),
 			});
 			for (
 				const [name, expected] of [
 					['pk-list', { 'Add import from "./own"': `import { pkList } from './own';` }],
+					['pk-icon', { 'Add import from "./own"': `import { pkIcon } from './own';` }],
+					['pk-named', {}],
 					['PkList', {}],
 					['pk-other', {}],
 				] as const

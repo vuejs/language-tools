@@ -456,8 +456,8 @@ function toLineAndCharacter(text: string, offset: number) {
 const componentOptionNames = ['setup', 'render', 'template'] as __String[];
 
 /**
- * A constructor (`DefineComponent`, an SFC's default export, a class component) or a component options object.
- * Plain functions are not counted, as their type cannot tell a functional component from any other function.
+ * A constructor (`DefineComponent`, an SFC's default export, a class component), a component options object, or a function
+ * that is declared as a component. The type of any other function cannot tell whether it is one.
  */
 async function isComponentType(type: Type) {
 	if ((await type.getConstructSignatures()).length) {
@@ -470,7 +470,20 @@ async function isComponentType(type: Type) {
 			}
 		}
 	}
-	return false;
+	return await isDeclaredFunctionType(type);
+}
+
+/**
+ * Whether `type` is the one of a function that is declared as a component: a generic component, whose calls return the context
+ * that the template reads its props and slots from (`__ctx`), or a `FunctionalComponent` of Vue, which can have `inheritAttrs`.
+ * A `displayName` says less, as the function components of React and other functions have one too.
+ */
+export async function isDeclaredFunctionType(type: Type) {
+	const [signature] = await type.getCallSignatures();
+	return !!signature && (
+		!!await type.getProperty('inheritAttrs')
+		|| !!await (await signature.getReturnType()).getProperty('__ctx')
+	);
 }
 
 /** The element that the offset `position` of `template` lies in (or after the start of). */
