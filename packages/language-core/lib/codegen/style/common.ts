@@ -34,14 +34,14 @@ export function* generateClassProperty(
 /** The name of a class that the style writes with escapes: a new name would be written there without them. */
 export function* generateEscapedClassName(source: string, classNameWithDot: string, offset: number): Generator<Code> {
 	const end = offset + classNameWithDot.length;
-	const boundary = yield* Boundary.start(source, offset, end, codeFeatures.navigationWithoutRename);
+	const boundary = yield* Boundary.start(source, offset, end, codeFeatures.escapedClassName);
 	yield `"`;
 	yield* generateNameOf(
 		JSON.stringify(unescapeCssName(classNameWithDot.slice(1))).slice(1, -1),
 		source,
 		offset + 1,
 		end,
-		codeFeatures.navigationWithoutRename,
+		codeFeatures.escapedClassName,
 	);
 	yield `"`;
 	yield boundary.end();

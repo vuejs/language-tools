@@ -46,6 +46,11 @@ export const codeFeatures = defineCodeFeatures({
 	navigationWithoutRename: {
 		navigation: { shouldRename: () => false },
 	},
+	/** @internal */
+	escapedClassName: {
+		navigation: { shouldRename: () => false },
+		__renameRefusal: 'escapedClassName',
+	},
 	/**
 	 * A place that other code leads to, and that has no name of its own to rename or to highlight.
 	 * @internal
