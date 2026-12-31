@@ -17,8 +17,9 @@ export function* generateVSlot(
 	ctx: TemplateCodegenContext,
 	node: CompilerDOM.ElementNode,
 	slotDir: CompilerDOM.DirectiveNode | undefined,
-	ctxVar: string,
+	component: TemplateCodegenContext['components'][number],
 ): Generator<Code> {
+	const ctxVar = component.getCtxVar();
 	const slotVar = ctx.getInternalVariable();
 	if (slotDir) {
 		yield `{${newLine}`;
@@ -59,8 +60,14 @@ export function* generateVSlot(
 	const scope = ctx.scope();
 	if (slotDir?.exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		const slotAst = getTypeScriptAST(options.typescript, options.template, `(${slotDir.exp.content}) => {}`);
-		yield* generateSlotParameters(options, ctx, slotAst, slotDir.exp, slotVar);
+		const isTyped = yield* generateSlotParameters(options, ctx, slotAst, slotDir.exp, slotVar);
 		scope.declare(...collectBindingNames(options.typescript, slotAst));
+		if (!isTyped) {
+			const { arg } = slotDir;
+			scope.selfSlots = component.getSelfSlots(
+				arg?.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION ? 'default' : arg.isStatic ? arg.content : undefined,
+			);
+		}
 	}
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);
@@ -92,17 +99,18 @@ export function* generateVSlot(
 	}
 }
 
+/** Returns whether the parameters have the types that they are written with. */
 function* generateSlotParameters(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
 	ast: ts.SourceFile,
 	exp: CompilerDOM.SimpleExpressionNode,
 	slotVar: string,
-): Generator<Code> {
+): Generator<Code, boolean> {
 	const { typescript: ts } = options;
 	const statement = ast.statements[0];
 	if (!statement || !ts.isExpressionStatement(statement) || !ts.isArrowFunction(statement.expression)) {
-		return;
+		return false;
 	}
 
 	const { expression } = statement;
@@ -165,6 +173,7 @@ function* generateSlotParameters(
 		yield boundary.end();
 	}
 	yield `)${endOfLine}`;
+	return declarationVar !== undefined;
 
 	/** A function with the types that the parameters are written with. */
 	function* generateDeclaration(): Generator<Code> {

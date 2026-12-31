@@ -10,6 +10,14 @@ import { generateCamelized } from '../utils/camelized';
 
 export type TemplateCodegenContext = ReturnType<typeof createTemplateCodegenContext>;
 
+/** A slot of the component itself, by a tag of the component that is given content for it. */
+export interface SelfSlot {
+	/** The name; `undefined` is any, of a dynamic name. */
+	name: string | undefined;
+	/** The type of the names by which the tag is another component, `never` if it is none. */
+	registeredNames: string;
+}
+
 const directiveCommentRE = /^<!--\s*@vue-(?<name>[-\w]+)\b(?<content>[\s\S]*)-->$/;
 
 // Reserved words can never be auto-imported bindings, and emitting them as
@@ -193,6 +201,9 @@ export function createTemplateCodegenContext() {
 	// scopes ---------------------------------------------------------------------
 
 	class Scope extends Set<string> {
+		/** The slots of the component itself that the variables have their types from. */
+		selfSlots: readonly SelfSlot[] = [];
+
 		declare(...variables: string[]) {
 			for (const name of variables) {
 				this.add(name);
@@ -211,6 +222,26 @@ export function createTemplateCodegenContext() {
 		const scope = new Scope();
 		scopes.push(scope);
 		return scope;
+	}
+
+	// slots of the component itself ------------------------------------------------
+
+	let selfSlotReads = new Set<SelfSlot>();
+
+	/** Gives the slots that the variables read since the call have their types from. */
+	function trackSelfSlots() {
+		const reads = selfSlotReads = new Set();
+		return () => [...reads];
+	}
+
+	/** Reads the variable `name` of the template, if there is one. */
+	function readVariable(name: string) {
+		for (let i = scopes.length - 1; i >= 0; i--) {
+			if (scopes[i]!.has(name)) {
+				scopes[i]!.selfSlots.forEach(slot => selfSlotReads.add(slot));
+				return;
+			}
+		}
 	}
 
 	// context accesses -----------------------------------------------------------
@@ -346,7 +377,11 @@ export function createTemplateCodegenContext() {
 
 	// others ---------------------------------------------------------------------
 
-	const components: (() => string)[] = [];
+	const components: {
+		getCtxVar: () => string;
+		/** The slot `name` of the component, or for another component, the slots that its props have their types from. */
+		getSelfSlots: (name: string | undefined) => readonly SelfSlot[];
+	}[] = [];
 	const dollarVars = new Set<string>();
 	const inlayHints: InlayHintInfo[] = [];
 	const generatedTypes = new Set<string>();
@@ -360,8 +395,9 @@ export function createTemplateCodegenContext() {
 		offset?: number;
 		tagRange: [number, number];
 		propsVar: string;
+		selfSlots: readonly SelfSlot[];
 	}[] = [];
-	const dynamicSlots: { expVar: string; propsVar: string }[] = [];
+	const dynamicSlots: { expVar: string; propsVar: string; selfSlots: readonly SelfSlot[] }[] = [];
 
 	return {
 		getCommentInfo,
@@ -371,6 +407,8 @@ export function createTemplateCodegenContext() {
 		getInternalVariable,
 		scopes,
 		scope,
+		trackSelfSlots,
+		readVariable,
 		contextAccesses,
 		dotValueAccesses,
 		accessVariable,

@@ -41,6 +41,7 @@ export function* generateVFor(
 	// Evaluate the source before the loop bindings enter scope (`v-for="x in x"` reads the outer `x`);
 	// destructuring defaults (`{ a, b = a }`) are interpolated after the declaration to see the sibling aliases.
 	let sourceAlias: string | undefined;
+	const getSelfSlots = ctx.trackSelfSlots();
 	if (source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		sourceAlias = ctx.getInternalVariable();
 		// tryAsConstant keeps inline literal sources from widening to `number[]` (#6067).
@@ -60,6 +61,7 @@ export function* generateVFor(
 	}
 
 	scope.declare(...bindingNames);
+	scope.selfSlots = getSelfSlots();
 
 	yield `for (const [`;
 	if (leftExpressionRange && leftExpressionText) {
