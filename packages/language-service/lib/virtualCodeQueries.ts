@@ -57,13 +57,19 @@ export function getRegistrationEdits(root: VueVirtualCode, componentName: string
 	const { components, args } = componentOptions;
 	const edit = !components
 		? addObjectProperty(script.ast, args.node, `components: { ${componentName} }`)
-		: root.ts.isObjectLiteralExpression(components.node)
-		? addObjectProperty(script.ast, components.node, componentName)
 		// a variable, for one, is left as it is
+		: root.ts.isObjectLiteralExpression(components.node) && !hasProperty(components.node)
+		? addObjectProperty(script.ast, components.node, componentName)
 		: undefined;
 	return edit
 		? [{ pos: script.offset + edit.range.start, end: script.offset + edit.range.end, newText: edit.newText }]
 		: [];
+
+	function hasProperty({ properties }: ts.ObjectLiteralExpression) {
+		return properties.some(property =>
+			!root.ts.isSpreadAssignment(property) && property.name.getText(script!.ast) === componentName
+		);
+	}
 }
 
 /** Inserts a property after the last one of an object literal, on its own line if that property is. */

@@ -1,5 +1,5 @@
 import type { InsertTextFormat, LanguageServicePlugin, TextEdit } from '@volar/language-service';
-import type { TypeScript } from '@vue/content-mapper';
+import type { ts, TypeScript } from '@vue/content-mapper';
 import { hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
 import { getTagNameCasing, TagNameCasing } from '../nameCasing.js';
@@ -49,13 +49,27 @@ export function create(
 						info.root,
 						await getDefaultImportEdits(info.root.fileName, incomingFileName, info.root),
 					);
-					const name = importEdits && getDefaultImportName(info.root.ts, importEdits);
-					if (!importEdits || !name) {
+					const { ts, ir } = info.root;
+					const added = importEdits && findDefaultImport(
+						ts,
+						importEdits.map(({ newText }) => ts.createSourceFile('drop.ts', newText, ts.ScriptTarget.Latest)),
+					);
+					if (!added) {
 						return;
 					}
+					// TypeScript adds the import with the path that the file has for it, also if the file has it by default already
+					const imported = findDefaultImport(
+						ts,
+						[ir.scriptSetup, ir.script].flatMap(script => script?.ast ?? []),
+						added.path,
+					);
+					const { name } = imported ?? added;
 
 					const sfcDocument = info.script.document;
-					const sfcEdits = [...importEdits, ...getRegistrationEdits(info.root, name)].map((edit): TextEdit => ({
+					const sfcEdits = [
+						...imported ? [] : importEdits,
+						...getRegistrationEdits(info.root, name),
+					].map((edit): TextEdit => ({
 						range: {
 							start: sfcDocument.positionAt(edit.pos),
 							end: sfcDocument.positionAt(edit.end),
@@ -68,7 +82,7 @@ export function create(
 					return {
 						insertText: `<${tagNameCasing === TagNameCasing.Kebab ? hyphenate(name) : name}$0 />`,
 						insertTextFormat: 2 satisfies typeof InsertTextFormat.Snippet,
-						additionalEdit: { changes: { [sfcDocument.uri]: sfcEdits } },
+						...sfcEdits.length && { additionalEdit: { changes: { [sfcDocument.uri]: sfcEdits } } },
 					};
 				},
 			};
@@ -76,14 +90,17 @@ export function create(
 	};
 }
 
-/** The local name of the default import the TypeScript language server's edits add. */
-function getDefaultImportName(ts: TypeScript, edits: readonly { newText: string }[]) {
-	for (const { newText } of edits) {
-		const ast = ts.createSourceFile('drop.ts', newText, ts.ScriptTarget.Latest);
-		for (const statement of ast.statements) {
-			if (ts.isImportDeclaration(statement) && statement.importClause?.name) {
-				return statement.importClause.name.text;
-			}
+/** The first default import in `sourceFiles`, of the module `path` if that is given. */
+function findDefaultImport(ts: TypeScript, sourceFiles: readonly ts.SourceFile[], path?: string) {
+	for (const statement of sourceFiles.flatMap(({ statements }) => [...statements])) {
+		if (
+			ts.isImportDeclaration(statement)
+			&& ts.isStringLiteral(statement.moduleSpecifier)
+			&& (path === undefined || statement.moduleSpecifier.text === path)
+			&& statement.importClause?.name
+			&& statement.importClause.phaseModifier !== ts.SyntaxKind.TypeKeyword
+		) {
+			return { name: statement.importClause.name.text, path: statement.moduleSpecifier.text };
 		}
 	}
 }

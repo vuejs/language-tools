@@ -76,6 +76,19 @@ import DropComponent from '@/components/deep/DropComponent.vue';
 	);
 });
 
+test('writes the tag alone for a dropped component that the file imports', async () => {
+	for (
+		const [target, tag] of [
+			['pages/deep/SetupImportedTarget.vue', 'Other'],
+			['pages/deep/OptionsImportedTarget.vue', 'DropComponent'],
+		] as const
+	) {
+		const { edit } = await drop(target, 'components/deep/DropComponent.vue');
+		assert.strictEqual(edit?.insertText, `<${tag}$0 />`);
+		assert.deepStrictEqual(Object.values(edit.additionalEdit?.changes ?? {}).flat(), []);
+	}
+});
+
 test('does not import a dropped component into an SFC without script', async () => {
 	const { edit } = await drop('pages/deep/NoScriptTarget.vue', 'components/deep/DropComponent.vue');
 	assert.strictEqual(edit, null);
