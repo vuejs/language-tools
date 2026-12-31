@@ -17,7 +17,7 @@ test('no unmapped diagnostics', () => {
 	transform.transformDiagnostic = function(
 		getServiceScript: ServiceScriptReader,
 		diagnostic: {
-			file?: { fileName: string; getLineAndCharacterOfPosition(pos: number): { line: number; character: number } };
+			file?: { fileName: string; text: string };
 			start?: number;
 			length?: number;
 			code: number;
@@ -51,13 +51,14 @@ test('no unmapped diagnostics', () => {
 					break;
 				}
 				if (!mapped) {
-					const pos = diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start);
+					// the files of `tsc` have no `getLineAndCharacterOfPosition`
+					const lines = diagnostic.file.text.slice(0, diagnostic.start).split('\n');
 					const msg = typeof diagnostic.messageText === 'string'
 						? diagnostic.messageText
 						: diagnostic.messageText.messageText;
 					unmapped.push(
-						`${diagnostic.file.fileName.replace(root + '/', '')}:${pos.line + 1}:${
-							pos.character + 1
+						`${diagnostic.file.fileName.replace(root + '/', '')}:${lines.length}:${
+							lines.at(-1)!.length + 1
 						} TS${diagnostic.code} ${msg}`,
 					);
 				}
