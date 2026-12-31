@@ -28,6 +28,7 @@ const anyRoots = [
 	'#2646/main.vue',
 	'#3121/main.vue',
 	'#3539/main.vue',
+	'#4814/unresolved-root.vue',
 	'#5840/main.vue',
 	'#5899/main.vue',
 	'attributeNames/over-untyped.vue',
