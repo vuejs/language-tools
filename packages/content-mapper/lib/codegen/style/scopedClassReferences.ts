@@ -16,7 +16,9 @@ export function* generateStyleScopedClassReferences(
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
 	for (const [className, offset, fullStart, kind] of forEachStyleScopedClassReference(ts, templateScope, node)) {
-		yield* generateStyleScopedClassReference(template, className, offset, fullStart, kind);
+		if (className) {
+			yield* generateStyleScopedClassReference(template, className, offset, fullStart, kind);
+		}
 	}
 }
 
@@ -27,13 +29,6 @@ export function* generateStyleScopedClassReference(
 	fullStart = offset,
 	kind?: SpanMapKind,
 ): Generator<TsCode> {
-	if (!className) {
-		yield `/** @type {typeof ${names.StyleScopedClasses}['`;
-		yield mapped('', block, offset, { features: completionFeatures });
-		yield `']} */${endOfLine}`;
-		return;
-	}
-
 	yield `/** @type {typeof ${names.StyleScopedClasses}[`;
 	// at the reference, as all else here: the code of an element that moved is the same but for its place
 	const ignore = yield* Boundary.start(block, fullStart, fullStart, synthesizedIgnore);

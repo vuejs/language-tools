@@ -13,6 +13,8 @@ export type StyleScopedClassReference = [
 	offset: number,
 	fullStart: number,
 	kind: SpanMapKind | undefined,
+	/** Whether the name is an identifier, as the key of an object can be, and not in a string. */
+	isIdentifier: boolean,
 ];
 
 /** The styles whose class names the template refers to. */
@@ -44,15 +46,27 @@ export function* forEachPropStyleScopedClassReference(
 	facts: { classBindings: Pick<TemplateScope['classBindings'], 'get'> },
 	prop: CompilerDOM.ElementNode['props'][number],
 ): Generator<StyleScopedClassReference> {
+	for (const list of forEachPropStyleScopedClassList(ts, facts, prop)) {
+		yield* list;
+	}
+}
+
+/**
+ * The class names of `forEachPropStyleScopedClassReference` that an element gets together: those of one string, or of the
+ * keys of one object.
+ */
+export function* forEachPropStyleScopedClassList(
+	ts: TypeScript,
+	facts: { classBindings: Pick<TemplateScope['classBindings'], 'get'> },
+	prop: CompilerDOM.ElementNode['props'][number],
+): Generator<StyleScopedClassReference[]> {
 	if (
 		prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
 		&& prop.name === 'class'
 		&& prop.value
 	) {
 		const [text, start] = normalizeAttributeValue(prop.value);
-		for (const [className, offset] of forEachClassName(text)) {
-			yield [className, start + offset, start + offset, undefined];
-		}
+		yield getClassNames(text, offset => start + offset);
 	}
 	else if (
 		prop.type === CompilerDOM.NodeTypes.DIRECTIVE
@@ -63,7 +77,6 @@ export function* forEachPropStyleScopedClassReference(
 		const offsets = new DecodedOffsets(runs, prop.exp.loc.start.offset);
 		// the offset in the source of an offset in the code of `ast`, which is in parentheses
 		const toSource = (offset: number) => offsets.toSource(offset - 1);
-		const literals: (ts.StringLiteral | ts.NoSubstitutionTemplateLiteral)[] = [];
 
 		for (const node of forEachNode(ast)) {
 			if (
@@ -73,73 +86,54 @@ export function* forEachPropStyleScopedClassReference(
 				continue;
 			}
 			const { expression } = node.expression;
-
-			if (isStringLiteralLike(ts, expression)) {
-				literals.push(expression);
-			}
-			else if (ts.isArrayLiteralExpression(expression)) {
-				yield* walkArrayLiteral(expression);
-			}
-			else if (ts.isObjectLiteralExpression(expression)) {
-				yield* walkObjectLiteral(expression);
+			for (const value of ts.isArrayLiteralExpression(expression) ? expression.elements : [expression]) {
+				if (isStringLiteralLike(ts, value)) {
+					yield readString(value);
+				}
+				else if (ts.isObjectLiteralExpression(value)) {
+					yield value.properties.flatMap(readKey);
+				}
 			}
 		}
 
-		for (const literal of literals) {
+		function readString(literal: ts.StringLiteral | ts.NoSubstitutionTemplateLiteral) {
 			// as it is written: in `literal.text`, an escape and the line end `\r\n` of a template literal are one character
 			const start = literal.getStart(ast) + 1;
-			for (const [className, offset] of forEachClassName(ast.text.slice(start, literal.end - 1))) {
-				yield [className, toSource(start + offset), toSource(start + offset), undefined];
-			}
+			return getClassNames(ast.text.slice(start, literal.end - 1), offset => toSource(start + offset));
 		}
 
-		function* walkArrayLiteral(node: ts.ArrayLiteralExpression): Generator<StyleScopedClassReference> {
-			const { elements } = node;
-			for (const element of elements) {
-				if (isStringLiteralLike(ts, element)) {
-					literals.push(element);
+		function readKey(property: ts.ObjectLiteralElementLike): StyleScopedClassReference[] {
+			if (ts.isShorthandPropertyAssignment(property)) {
+				// the name is also the value, which maps to it
+				return [readName(property.name as ts.Identifier, SpanMapKind.Atom)];
+			}
+			if (ts.isPropertyAssignment(property)) {
+				const { name } = property;
+				if (ts.isIdentifier(name)) {
+					return [readName(name)];
 				}
-				else if (ts.isObjectLiteralExpression(element)) {
-					yield* walkObjectLiteral(element);
+				const literal = ts.isComputedPropertyName(name) ? name.expression : name;
+				if (isStringLiteralLike(ts, literal)) {
+					return readString(literal);
 				}
 			}
+			return [];
 		}
 
-		function* walkObjectLiteral(node: ts.ObjectLiteralExpression): Generator<StyleScopedClassReference> {
-			const { properties } = node;
-			for (const property of properties) {
-				if (ts.isPropertyAssignment(property)) {
-					const { name } = property;
-					if (ts.isIdentifier(name)) {
-						const text = getNodeText(name, ast);
-						const offset = toSource(name.end - text.length);
-						yield [text, offset, offset, undefined];
-					}
-					else if (ts.isStringLiteral(name)) {
-						literals.push(name);
-					}
-					else if (ts.isComputedPropertyName(name)) {
-						const { expression } = name;
-						if (isStringLiteralLike(ts, expression)) {
-							literals.push(expression);
-						}
-					}
-				}
-				else if (ts.isShorthandPropertyAssignment(property)) {
-					const text = getNodeText(property.name, ast);
-					const offset = toSource(property.name.end - text.length);
-					// the name is also the value, which maps to it
-					yield [text, offset, offset, SpanMapKind.Atom];
-				}
-			}
+		function readName(name: ts.Identifier, kind?: SpanMapKind): StyleScopedClassReference {
+			const text = getNodeText(name, ast);
+			const offset = toSource(name.end - text.length);
+			return [text, offset, offset, kind, true];
 		}
 	}
 }
 
-function* forEachClassName(content: string) {
+function getClassNames(content: string, toSource: (offset: number) => number) {
+	const classNames: StyleScopedClassReference[] = [];
 	let offset = 0;
 	for (const className of content.split(/[\t\n\f\r ]/)) {
-		yield [className, offset] as const;
+		classNames.push([className, toSource(offset), toSource(offset), undefined, false]);
 		offset += className.length + 1;
 	}
+	return classNames;
 }

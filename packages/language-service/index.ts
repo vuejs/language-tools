@@ -18,6 +18,7 @@ import { create as createVueExtractFilePlugin } from './lib/plugins/extractFile.
 import { create as createVueFormatPerBlockPlugin } from './lib/plugins/formatPerBlock.js';
 import { create as createVueInlayHintsPlugin } from './lib/plugins/inlayHints.js';
 import { create as createVueMissingPropsHintsPlugin } from './lib/plugins/missingPropsHints.js';
+import { create as createVueScopedClassCompletionPlugin } from './lib/plugins/scopedClassCompletion.js';
 import { create as createVueScopedClassLinksPlugin } from './lib/plugins/scopedClassLinks.js';
 import { create as createVueScriptOutlinePlugin } from './lib/plugins/scriptOutline.js';
 import { create as createVueSfcPlugin } from './lib/plugins/sfc.js';
@@ -47,6 +48,7 @@ export function createVueLanguageServicePlugins(
 		createVueAutoSpacePlugin(),
 		createVueCompilerDomErrorsPlugin(),
 		createVueDirectiveCommentsPlugin(),
+		createVueScopedClassCompletionPlugin(),
 		createVueScopedClassLinksPlugin(),
 		createVueSfcPlugin(),
 		createVueTemplateRefLinksPlugin(),

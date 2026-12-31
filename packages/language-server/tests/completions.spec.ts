@@ -1159,6 +1159,147 @@ const counter = 2;
 	});
 }
 
+// a word of a `class` attribute, or of a string in a `:class`, is a class name of the scoped styles: each is listed once,
+// but for those that the attribute or the string has elsewhere
+const classStyles = `<style>
+.plain { color: red; }
+</style>
+<style module>
+.mod { color: red; }
+</style>
+<style scoped>
+.zebra { color: red; }
+.zebra-crossing, .zebra:hover { color: red; }
+:deep(.zoo) { color: red; }
+</style>`;
+const classNames = ['plain', 'mod', 'zebra', 'zebra-crossing', 'zoo'];
+const classScripts = {
+	'TypeScript': `<script setup lang="ts">\ndefineProps<{ open?: boolean }>();\n</script>\n`,
+	'JavaScript': `<script setup>\ndefineProps({ open: Boolean });\n</script>\n`,
+	'no script': '',
+};
+for (
+	const [place, ...expected] of [
+		['<p class="|" />', 'zebra', 'zebra-crossing', 'zoo'],
+		['<p class="z|" />', 'zebra', 'zebra-crossing', 'zoo'],
+		['<p class="ze|bra" />', 'zebra', 'zebra-crossing', 'zoo'],
+		['<p class="zebra |" />', 'zebra-crossing', 'zoo'],
+		['<p class="zebra z|" />', 'zebra-crossing', 'zoo'],
+		['<p class="zebra | zoo" />', 'zebra-crossing'],
+		['<p class="zebra\n\t|\n\tzoo" />', 'zebra-crossing'],
+		[`<p :class="'|'" />`, 'zebra', 'zebra-crossing', 'zoo'],
+		[`<p :class="'z|'" />`, 'zebra', 'zebra-crossing', 'zoo'],
+		[`<p :class='"zebra |"' />`, 'zebra-crossing', 'zoo'],
+		['<p :class="`|`" />', 'zebra', 'zebra-crossing', 'zoo'],
+		[`<p :class="['|']" />`, 'zebra', 'zebra-crossing', 'zoo'],
+		[`<p :class="['zebra z|', { zoo: open }]" />`, 'zebra-crossing', 'zoo'],
+		[`<p :class="{ '|': open }" />`, 'zebra', 'zebra-crossing', 'zoo'],
+		[`<p :class="[{ 'zebra z|': open }]" />`, 'zebra-crossing', 'zoo'],
+		[`<p :class="{ zebra: open, '|': open }" />`, 'zebra-crossing', 'zoo'],
+		[`<p :class="{ zoo, ['z|']: open }" />`, 'zebra', 'zebra-crossing'],
+		[`<component :is="'p'" class="|" />`, 'zebra', 'zebra-crossing', 'zoo'],
+		['<div v-for="i in 2"><b v-if="i"><i class="|" /></b></div>', 'zebra', 'zebra-crossing', 'zoo'],
+		// no word of a class
+		['<p id="|" />'],
+		[`<p :id="'|'" />`],
+		['<p class="zebra"| />'],
+		['<p :class="[|]" />'],
+		['<p :class="|" />'],
+		['<p :class="{ zebra: | }" />'],
+		['<p :class="{ z| }" />'],
+		['<p :class="{ z|: open }" />'],
+	] as const
+) {
+	for (const [kind, script] of Object.entries(classScripts)) {
+		test(`class names in ${place.replace(/\s+/g, ' ')} with ${kind}`, async () => {
+			const content = `${script}<template>${place}</template>\n${classStyles}`;
+			const names = [
+				...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+				...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+			]
+				// TypeScript lists the words of a JavaScript file as text
+				.filter(item => item.kind !== 1 satisfies typeof CompletionItemKind.Text)
+				.map(item => item.label);
+			assert.deepStrictEqual(names.filter(name => classNames.includes(name)).sort(), expected);
+		});
+	}
+}
+
+test('class names stand beside the values that a component has for its `class`', async () => {
+	const content = `<script setup lang="ts">
+declare const Child: new () => { $props: { class?: keyof { small: 1; big: 1 } } };
+</script>
+<template><Child class="|" /></template>
+${classStyles}`;
+	const names = [
+		...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+		...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+	].map(item => item.label);
+	assert.deepStrictEqual(names.sort(), ['big', 'small', 'zebra', 'zebra-crossing', 'zoo']);
+});
+
+for (
+	const [option, styles, ...expected] of [
+		['true', classStyles, 'mod', 'plain', 'zebra', 'zebra-crossing', 'zoo'],
+		['"scoped"', classStyles, 'zebra', 'zebra-crossing', 'zoo'],
+		['false', classStyles],
+		['"scoped"', '<style>\n.plain { color: red; }\n</style>'],
+		['"scoped"', ''],
+	] as const
+) {
+	test(`a class attribute lists ${expected.length} names with \`resolveStyleClassNames ${option}\` and the styles ${JSON.stringify(styles)}`, async () => {
+		const content = `<!-- @resolveStyleClassNames ${option} -->\n<template><p class="|" /></template>\n${styles}`;
+		const names = [
+			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
+			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
+		].map(item => item.label);
+		assert.deepStrictEqual(names.sort(), expected);
+	});
+}
+
+for (const place of ['p(class="|")', `p(:class="'|'")`, `p(:class="['zebra', { 'z|': true }]")`]) {
+	test(`class names in the Pug template ${place}`, async () => {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigPug/fixture.vue',
+			'vue',
+			`<template lang="pug">\n${place}\n</template>\n${classStyles}`,
+		);
+		assert.deepStrictEqual(items.map(item => item.label).sort(), ['zebra', 'zebra-crossing', 'zoo']);
+	});
+}
+
+test('An accepted class name takes the place of the word up to the cursor', async () => {
+	for (
+		const [place, result] of [
+			['<p class="a z|" />', '<p class="a zebra-crossing" />'],
+			['<p class="a | b" />', '<p class="a zebra-crossing b" />'],
+			['<p class="zebra-c|" />', '<p class="zebra-crossing" />'],
+			[`<p :class="['a&amp;b zebra-|']" />`, `<p :class="['a&amp;b zebra-crossing']" />`],
+		] as const
+	) {
+		assert.strictEqual(
+			await applyCompletionItem(
+				'tsconfigProject/fixture.vue',
+				`<template>${place}</template>\n${classStyles}`,
+				'zebra-crossing',
+			),
+			`<template>${result}</template>\n${classStyles}`,
+		);
+	}
+});
+
+test('A class name that is typed into the style is listed', async () => {
+	const template = '<template><p class="|" /></template>\n<style scoped>\n.zebra { color: red; }\n';
+	for (const [added, expected] of [['', ['zebra']], ['.zoo {}\n', ['zebra', 'zoo']], ['', ['zebra']]] as const) {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`${template}${added}</style>`,
+		);
+		assert.deepStrictEqual(items.map(item => item.label), expected);
+	}
+});
+
 // the scope that TypeScript lists at a place has the locals that this scope reads, not those of the same name that another
 // one does; the body of a pug mixin is in the scope of each of its calls
 for (

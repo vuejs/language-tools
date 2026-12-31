@@ -48,6 +48,7 @@ const plugins = createVueLanguageServicePlugins();
 | `vue-missing-props-hints` | Hints for missing required props |
 | `vue-autoinsert-dotvalue` | Auto-insertion of `.value` for ref variables |
 | `vue-autoinsert-space` | Auto-insertion of spaces in template interpolations |
+| `vue-scoped-class-completion` | Completion of scoped CSS class names |
 | `vue-scoped-class-links` | Scoped CSS class name links |
 | `vue-template-ref-links` | Template ref links |
 | `vue-extract-file` | Extract component refactoring |
