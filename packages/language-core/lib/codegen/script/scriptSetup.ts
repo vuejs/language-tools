@@ -1,6 +1,6 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript';
-import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
+import type { AmbientStatement, ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
@@ -21,11 +21,12 @@ import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { toStringLiteral } from '../utils/stringLiteral';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
-import { generateComponent, getPublicPropTypes, hasSlotsType, isVaporComponent } from './component';
+import { generateComponent, getGeneric, getPublicPropTypes, hasSlotsType, isVaporComponent } from './component';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
 
 export function* generateScriptSetupImports(
+	options: ScriptCodegenOptions,
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
@@ -35,10 +36,82 @@ export function* generateScriptSetupImports(
 		Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset),
 		codeFeatures.all,
 	);
-	// Vue accepts an import anywhere at the top level of the block, and every import has to be at module scope.
-	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+	// Vue accepts these anywhere at the top level of the block, and TypeScript at module scope only.
+	for (const { start, end } of getMovedStatements(options, scriptSetup, scriptSetupRanges)) {
 		yield* generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all);
 		yield newLine;
+	}
+}
+
+/** The statements behind the import section that are generated with the imports, at module scope. */
+function getMovedStatements(
+	options: ScriptCodegenOptions,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
+) {
+	return [
+		...scriptSetupRanges.importsAfterSection,
+		...getAmbientStatements(options, scriptSetup, scriptSetupRanges)
+			.filter(({ node }) => !isAmbientInPlace(options.typescript, node)),
+	];
+}
+
+/** The statements with `declare` in setup code that is generated in a function, where TypeScript does not accept them. */
+function getAmbientStatements(
+	options: ScriptCodegenOptions,
+	scriptSetup: IRScriptSetup,
+	{ ambientStatements }: ScriptSetupRanges,
+) {
+	const isInFunction = !!options.script || !!getGeneric(options, scriptSetup);
+	return isInFunction && isTsLang(options.scriptLang) ? ambientStatements : [];
+}
+
+/**
+ * Whether a statement with `declare` is generated in its place, without `declare`: a variable, a function or a type, as
+ * its type may use the type parameters of the component and the types of the setup code. The others have no such form,
+ * and an exported type is for the files that import it.
+ */
+function isAmbientInPlace(ts: typeof import('typescript'), node: ts.Node) {
+	return ts.isVariableStatement(node)
+		|| ts.isFunctionDeclaration(node)
+		|| (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
+			&& !node.modifiers?.some(mod => mod.kind === ts.SyntaxKind.ExportKeyword);
+}
+
+function* generateAmbientTransforms(
+	ts: typeof import('typescript'),
+	scriptSetup: IRScriptSetup,
+	ambientStatements: AmbientStatement[],
+): Generator<CodeTransform> {
+	const { statements } = scriptSetup.ast;
+	for (const { node, end, modifiers } of ambientStatements) {
+		if (!isAmbientInPlace(ts, node)) {
+			continue;
+		}
+		yield replace(modifiers.start, modifiers.end, function*() {});
+		if (ts.isVariableStatement(node)) {
+			for (const { initializer, end } of node.declarationList.declarations) {
+				if (!initializer) {
+					yield insert(end, function*() {
+						// apart from the type: `|=` is one token
+						yield ` `;
+						yield* generateCodeAfter(ts, scriptSetup, end, `= {} as any`);
+					});
+				}
+			}
+		}
+		else if (ts.isFunctionDeclaration(node) && node.name) {
+			const name = ts.idText(node.name);
+			const next = statements[statements.indexOf(node) + 1];
+			// the overloads of a function stand together, in front of its implementation
+			if (!next || !ts.isFunctionDeclaration(next) || !next.name || ts.idText(next.name) !== name) {
+				const separator = scriptSetup.content[end - 1] === `;` ? newLine : endOfLine;
+				yield insert(
+					end,
+					() => generateCodeAfter(ts, scriptSetup, end, `${separator}function ${name}(..._: any): any {}`),
+				);
+			}
+		}
 	}
 }
 
@@ -185,10 +258,12 @@ export function* generateSetupFunction(
 	const { typescript: ts } = options;
 	const transforms: CodeTransform[] = [];
 
-	// generated with the imports
-	for (const { start, end } of scriptSetupRanges.importsAfterSection) {
+	for (const { start, end } of getMovedStatements(options, scriptSetup, scriptSetupRanges)) {
 		transforms.push(replace(start, end, function*() {}));
 	}
+	transforms.push(
+		...generateAmbientTransforms(ts, scriptSetup, getAmbientStatements(options, scriptSetup, scriptSetupRanges)),
+	);
 	if (scriptSetupRanges.defineProps) {
 		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineProps;
 		const _callExp = scriptSetupRanges.withDefaults?.callExp ?? callExp;

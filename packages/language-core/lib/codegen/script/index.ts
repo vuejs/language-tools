@@ -104,7 +104,7 @@ function* generateWorker(
 	}
 	// <script> + <script setup>
 	else if (script && scriptRanges && scriptSetup && scriptSetupRanges) {
-		yield* generateScriptSetupImports(scriptSetup, scriptSetupRanges);
+		yield* generateScriptSetupImports(options, scriptSetup, scriptSetupRanges);
 
 		// <script>
 		let selfType: string | undefined;
@@ -161,7 +161,7 @@ function* generateWorker(
 	}
 	// only <script setup>
 	else if (scriptSetup && scriptSetupRanges) {
-		yield* generateScriptSetupImports(scriptSetup, scriptSetupRanges);
+		yield* generateScriptSetupImports(options, scriptSetup, scriptSetupRanges);
 		yield* generateMacros(options);
 
 		const generic = getGeneric(options, scriptSetup);

@@ -67,6 +67,12 @@ export interface UseTemplateRef extends CallExpressionRange {
 	name?: string;
 }
 
+/** A statement with `declare`, which TypeScript accepts at module scope only. Its range starts with its comments. */
+export interface AmbientStatement extends TextRange {
+	/** `declare`, or `export declare`. */
+	modifiers: Omit<TextRange, 'node'>;
+}
+
 export interface ScriptSetupRanges extends ReturnType<typeof parseScriptSetupRanges> {}
 
 export function parseScriptSetupRanges(
@@ -95,6 +101,7 @@ export function parseScriptSetupRanges(
 	let foundNonImportExportNode = false;
 	let importSectionEndOffset = 0;
 	const importsAfterSection: TextRange[] = [];
+	const ambientStatements: AmbientStatement[] = [];
 
 	ts.forEachChild(sourceFile, node => {
 		if (foundNonImportExportNode) {
@@ -145,6 +152,24 @@ export function parseScriptSetupRanges(
 			?? getStartEnd(ts, node, sourceFile).start;
 		foundNonImportExportNode = true;
 	});
+	for (const node of sourceFile.statements) {
+		const { start, end } = getStartEnd(ts, node, sourceFile);
+		// what is in the import section is at module scope already
+		if (start < importSectionEndOffset || ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+			continue;
+		}
+		const declareKeyword = ts.canHaveModifiers(node)
+			&& ts.getModifiers(node)?.find(mod => mod.kind === ts.SyntaxKind.DeclareKeyword);
+		if (declareKeyword) {
+			const comment = ts.getLeadingCommentRanges(text, node.pos)?.find(({ pos }) => pos >= leadingCommentEndOffset);
+			ambientStatements.push({
+				node,
+				start: comment?.pos ?? start,
+				end,
+				modifiers: { start, end: declareKeyword.end },
+			});
+		}
+	}
 	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));
 
 	return {
@@ -152,6 +177,7 @@ export function parseScriptSetupRanges(
 		leadingCommentEndOffset,
 		importSectionEndOffset,
 		importsAfterSection,
+		ambientStatements,
 		defineModel,
 		defineProps,
 		withDefaults,
