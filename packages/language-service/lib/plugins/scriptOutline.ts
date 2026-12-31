@@ -1,7 +1,6 @@
 import type { DocumentSymbol, LanguageServicePlugin, SymbolKind, TextDocument } from '@volar/language-service';
 import { isStringLiteralLike, type ts, type TypeScript } from '@vue/content-mapper';
-import { embeddedCodeIds } from '../virtualCode/index.js';
-import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { resolveScriptBlock } from '../virtualCodeQueries.js';
 
 /**
  * The outline of the script blocks, with the names, kinds and nesting of TypeScript's own.
@@ -21,13 +20,8 @@ export function create(): LanguageServicePlugin {
 		create(context) {
 			return {
 				provideDocumentSymbols(document) {
-					const info = resolveEmbeddedCode(context, document);
-					const block = info?.code?.id === embeddedCodeIds.scriptRaw
-						? info.root.ir.script
-						: info?.code?.id === embeddedCodeIds.scriptSetupRaw
-						? info.root.ir.scriptSetup
-						: undefined;
-					return info && block && getSymbols(info.root.ts, block.ast, document);
+					const script = resolveScriptBlock(context, document);
+					return script && getSymbols(script.ts, script.block.ast, document);
 				},
 			};
 		},

@@ -660,18 +660,12 @@ test('an empty script setup beside a script, which Vue drops, completes as the s
 	assert.deepStrictEqual(await refImportEdits(emptySetupBesideScript, position), ['0:18']);
 });
 
-test('the code of the script blocks folds', async () => {
-	const ranges: { startLine: number; endLine: number }[] = await server.request('textDocument/foldingRange', {
-		textDocument: { uri: folding.uri },
-	}) ?? [];
-	// the default export, its option and method, and the function and the if block of the setup
-	assert.deepStrictEqual(ranges.map(range => `${range.startLine}-${range.endLine}`).sort(), [
-		'1-7',
-		'11-15',
-		'12-14',
-		'2-6',
-		'3-5',
-	]);
+// an editor adds up the folds of its servers
+test('the Vue language server folds the code of the script blocks, and TypeScript gives no fold', async () => {
+	assert.deepStrictEqual(
+		await server.request('textDocument/foldingRange', { textDocument: { uri: folding.uri } }),
+		[],
+	);
 });
 
 test('the selection grows and shrinks through the code of the script blocks', async () => {

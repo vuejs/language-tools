@@ -24,10 +24,8 @@ export const scriptFeatures = completionFeatures
 	| SpanMapFeature.SemanticTokens
 	| navigationFeatures;
 
-/** The features of the user's code of a script block: those of generated script code, and its structure. */
-export const scriptBlockFeatures = scriptFeatures
-	| SpanMapFeature.FoldingRanges
-	| SpanMapFeature.SelectionRanges;
+/** The features of the user's code of a script block. The Vue language server gives its folds and its outline. */
+export const scriptBlockFeatures = scriptFeatures | SpanMapFeature.SelectionRanges;
 
 /** Every protocol feature; the other bits of a mapping are Vue's own. */
 export const allFeatures = scriptFeatures

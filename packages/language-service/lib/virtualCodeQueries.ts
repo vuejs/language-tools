@@ -134,6 +134,17 @@ export function resolveEmbeddedCode(
 	};
 }
 
+/** The block of the component whose script `document` is. */
+export function resolveScriptBlock(context: LanguageServiceContext, document: TextDocument) {
+	const info = resolveEmbeddedCode(context, document);
+	const block = info?.code?.id === embeddedCodeIds.scriptRaw
+		? info.root.ir.script
+		: info?.code?.id === embeddedCodeIds.scriptSetupRaw
+		? info.root.ir.scriptSetup
+		: undefined;
+	return info && block && { ts: info.root.ts, block };
+}
+
 interface ScopeExpression {
 	/** The template or the style that the expression is in. */
 	block: IRTemplate | IRStyle;

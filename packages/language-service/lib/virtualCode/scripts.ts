@@ -2,7 +2,7 @@ import { completionFeatures, type IR, type IRBlock, SpanMapFeature } from '@vue/
 import { embeddedCodeIds, type EmbeddedDocument, structureFeatures } from './embeddedDocument.js';
 
 /**
- * Each script block verbatim, for its outline, its formatting and the define assignment suggestions, whichever
+ * Each script block verbatim, for its outline, its folds, its formatting and the define assignment suggestions, whichever
  * content mapper serves the file to TypeScript.
  */
 export function getScriptDocuments(ir: IR): EmbeddedDocument[] {
