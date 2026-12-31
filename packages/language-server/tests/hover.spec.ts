@@ -345,3 +345,33 @@ export {};
 		);
 	});
 }
+
+test('the documentation of a tag and of a directive in a Pug template', async () => {
+	const content = `<script setup lang="ts">
+import { defineComponent } from 'vue';
+const Button = defineComponent({ props: { foo: String } });
+</script>
+<template lang="pug">
+Button.foo(foo="a" v-if="true")
+button.foo(v-else)
+</template>`;
+	const server = await getLanguageServer();
+	const document = await server.open(
+		URI.file(`${testWorkspacePath}/tsc/pug/main.vue`).toString(),
+		'vue',
+		content,
+	);
+	const hover = (text: string) =>
+		server.vueserver.connection.sendRequest('textDocument/hover', {
+			textDocument: { uri: document.uri },
+			position: document.positionAt(content.indexOf(text) + 1),
+		});
+	try {
+		assert.match(JSON.stringify(await hover('button.foo')), /The button element represents a button/);
+		assert.strictEqual(await hover('Button.foo'), null);
+		assert.match(JSON.stringify(await hover('v-if')), /Conditionally render an element/);
+	}
+	finally {
+		await server.close(document.uri);
+	}
+});

@@ -11,7 +11,7 @@ import { create } from '../lib/plugins/vue-template.js';
 const uri = URI.file('/a.vue');
 const languagePlugin = createVueLanguagePlugin(ts, {}, getDefaultCompilerOptions());
 
-function createTester(answers: Partial<Requests> = {}) {
+function createTester(answers: Partial<Requests> = {}, settings = {}) {
 	let script: SourceScript<URI>;
 	/** The names of the requests to tsserver. */
 	const asked: (keyof Requests)[] = [];
@@ -27,7 +27,7 @@ function createTester(answers: Partial<Requests> = {}) {
 				},
 			}) as Requests,
 		)],
-		createServiceEnvironment(() => ({})),
+		createServiceEnvironment(() => settings),
 		{},
 	);
 	/** Makes `template` the content of the file, without its `¦`, whose position it gives. */
@@ -105,6 +105,61 @@ test('a hover of an attribute leaves the documentation in the completions', asyn
 	assert.match(JSON.stringify(items.find(item => item.label === 'v-if')), /Conditionally render an element/);
 });
 
-test('the hover of a built-in component shows its documentation', async () => {
-	assert.match(JSON.stringify(await createTester().hover('<Trans¦ition />')), /animated transition effects/);
+test('the hover of a tag shows the documentation of what the tag is, by the name as it is written', async () => {
+	const { asked, hover } = createTester({
+		getComponentNames: () => ['Button', 'Slot'],
+		getElementNames: () => ['button', 'slot'],
+	});
+	for (
+		const [template, documentation] of [
+			['<Trans¦ition />', /animated transition effects/],
+			['<Foo /><keep-al¦ive />', /Caches dynamically toggled components/],
+			['<but¦ton />', /The button element represents a button/],
+			['<button></but¦ton>', /The button element represents a button/],
+			['<sl¦ot />', /slot content outlets/],
+			// components
+			['<But¦ton />', undefined],
+			['<Sl¦ot />', undefined],
+		] as const
+	) {
+		assertHover(await hover(template), documentation, template);
+	}
+	assert.deepStrictEqual(asked, []);
 });
+
+test('the hover of a component by the name of an element shows the component with `vue.hover.rich`', async () => {
+	const { hover } = createTester({
+		getComponentMeta: () =>
+			({ props: [{ name: 'kind', type: 'string', tags: [] }], events: [], slots: [], exposed: [] }) as any,
+	}, { 'vue.hover.rich': true });
+	assertHover(await hover('<But¦ton />'), /kind/, '<Button />');
+});
+
+test('the hover of a directive and of a special attribute shows the documentation of Vue', async () => {
+	const { hover } = createTester();
+	for (
+		const [template, documentation] of [
+			['<p v-i¦f="ok" />', /Conditionally render an element/],
+			['<p v-bi¦nd:id="ok" />', /Dynamically bind one or more attributes/],
+			['<input v-mo¦del.trim="text" />', /two-way binding/],
+			['<p k¦ey="a" />', /hint for Vue's virtual DOM/],
+			['<p :k¦ey="a" />', /hint for Vue's virtual DOM/],
+			['<p v-bind:k¦ey="a" />', /hint for Vue's virtual DOM/],
+			// what TypeScript shows
+			['<p v-bind:i¦d="ok" />', undefined],
+			['<p i¦d="ok" />', undefined],
+			['<p title="v-i¦f" />', undefined],
+		] as const
+	) {
+		assertHover(await hover(template), documentation, template);
+	}
+});
+
+function assertHover(hover: unknown, documentation: RegExp | undefined, message: string) {
+	if (documentation) {
+		assert.match(JSON.stringify(hover) ?? '', documentation, message);
+	}
+	else {
+		assert.strictEqual(hover, undefined, message);
+	}
+}
