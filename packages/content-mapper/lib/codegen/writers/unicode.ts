@@ -1,15 +1,17 @@
 import type { PieceSource, VueCodeMarker } from '../../types.js';
 import { Boundary, mapped, type TsCode } from '../tsCode.js';
 
+/** The text of a string literal; `text` is what the source text `code` stands for. */
 export function* generateUnicode(
 	code: string,
 	source: PieceSource,
 	offset: number,
 	features: VueCodeMarker,
+	text = code,
 ): Generator<TsCode> {
-	if (needToUnicode(code)) {
+	if (text !== code || needToUnicode(code)) {
 		const boundary = yield* Boundary.start(source, offset, offset + code.length, features);
-		yield toUnicode(code);
+		yield toUnicode(text);
 		yield boundary.end();
 	}
 	else {

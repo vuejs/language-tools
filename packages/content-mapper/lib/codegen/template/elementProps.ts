@@ -4,7 +4,7 @@ import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mapp
 import { hyphenateAttr } from '../../names.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import { forEachPropStyleScopedClassReference } from '../../style/scopedClassReferences.js';
-import { DecodedOffsets } from '../../template/characterReferences.js';
+import { DecodedOffsets, decodeHTMLAttribute } from '../../template/characterReferences.js';
 import {
 	getDynamicArgKey,
 	getModelPropName,
@@ -313,7 +313,9 @@ export function* generateElementProps(
 				yield `{}`;
 			}
 			else if (prop.value) {
-				yield* generateAttrValue(options.template, prop.value, { features: scriptFeatures & ~navigationFeatures });
+				yield* generateAttrValue(options.template, ctx.text.lang, prop.value, {
+					features: scriptFeatures & ~navigationFeatures,
+				});
 			}
 			else if (attrsType && node.tagType === CompilerDOM.ElementTypes.ELEMENT && !isBooleanAttr(prop.name)) {
 				// Vue sets an attribute without a value to `''`, as `alt` or `crossorigin`
@@ -467,13 +469,16 @@ export function* generatePropExp(
 
 function* generateAttrValue(
 	template: TemplateSource,
+	lang: string,
 	node: CompilerDOM.TextNode,
 	features: VueCodeMarker,
 ): Generator<TsCode> {
 	const quote = node.loc.source.startsWith("'") ? "'" : '"';
 	const [content, offset] = normalizeAttributeValue(node);
 	yield quote;
-	yield* generateUnicode(content, template, offset, features);
+	// Pug escapes the `&` of a character reference, so there the component gets the reference itself
+	const text = lang === 'pug' ? content : decodeHTMLAttribute(content);
+	yield* generateUnicode(content, template, offset, features, text);
 	yield quote;
 }
 

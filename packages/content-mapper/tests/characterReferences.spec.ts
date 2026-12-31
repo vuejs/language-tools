@@ -78,6 +78,29 @@ function f(x: unknown) {
 	}
 });
 
+test('generates plain attributes with their character references decoded', () => {
+	const { text } = generate(
+		'/Comp.vue',
+		`<script setup lang="ts">
+declare const Comp: any;
+</script>
+
+<template>
+	<Comp a="&gt;" b='&quot;&apos;' c="1 &amp; 2" d="&amp;gt;" e="?x&y=1" />
+</template>
+`,
+	);
+	const ts = loadTypeScript();
+	const values: Record<string, string> = {};
+	ts.createSourceFile('/Comp.vue.ts', text, ts.ScriptTarget.Latest).forEachChild(function visit(node) {
+		if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && ts.isStringLiteral(node.initializer)) {
+			values[node.name.text] = node.initializer.text;
+		}
+		node.forEachChild(visit);
+	});
+	assert.deepStrictEqual(values, { a: '>', b: `"'`, c: '1 & 2', d: '&gt;', e: '?x&y=1' });
+});
+
 // The aliases of a `v-for` and its source are read from the decoded value too, which the compiler places them in.
 test('generates the aliases and the source of a v-for with their character references decoded', () => {
 	const source = `<script setup lang="ts">
