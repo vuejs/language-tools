@@ -304,6 +304,9 @@ export function createTemplateCodegenContext() {
 	// bindings; they are emitted outside of it.
 	const bindingReferences: Code[] = [];
 
+	// The names of the events that the template emits, as the properties of their declarations.
+	const eventLinks: Code[][] = [];
+
 	// The keys searched for each directive whose key the syntax of the `directives` option does not show, by the
 	// name the template reads it by; the type of the option resolves them.
 	const unlistedDirectives = new Map<string, string[]>();
@@ -421,6 +424,7 @@ export function createTemplateCodegenContext() {
 		accessVariable,
 		generateAutoImport,
 		bindingReferences,
+		eventLinks,
 		unlistedDirectives,
 		conditions,
 		addCondition,

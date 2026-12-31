@@ -604,6 +604,38 @@ import Comp from './fixture.vue';
 	}
 });
 
+const eventDeclarations: Record<string, string> = {
+	array: `defineEmits(['«myEvent»', 'close'])`,
+	object: `defineEmits({ «myEvent»: null, close: null })`,
+	type: `defineEmits<{ «myEvent»: []; close: [] }>()`,
+	signature: `defineEmits<{ (e: '«myEvent»'): void; (e: 'close'): void }>()`,
+	'signature of many': `defineEmits<{ (e: '«myEvent»' | 'close'): void }>()`,
+	'hyphenated array': `defineEmits(['«my-event»', 'close'])`,
+	'hyphenated type': `defineEmits<{ '«my-event»': []; close: [] }>()`,
+};
+
+for (const [form, declaration] of Object.entries(eventDeclarations)) {
+	test(`Component events: ${form}`, async () => {
+		const name = form.startsWith('hyphenated') ? 'my-event' : 'myEvent';
+		await assertRenamesAll({
+			'tsconfigProject/fixture.vue': `<script lang="ts" setup>
+const emit = ${declaration};
+emit('«${name}»');
+defineExpose({ go: (ok: boolean) => emit(ok ? '«${name}»' : 'close') });
+function other(emit: (e: '${name}' | 'close') => void) {
+	emit('${name}');
+}
+</script>
+<template><a @click="$emit('«${name}»')" @blur="emit('«${name}»')" /></template>`,
+			// TypeScript takes the equal strings of equal types for one
+			'tsconfigProject/foo.vue': `<script lang="ts" setup>
+const emit = ${declaration.replace(/[«»]/g, '')};
+emit('${name}');
+</script>`,
+		});
+	});
+}
+
 test('Component dynamic props', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
@@ -1694,6 +1726,51 @@ function toRanges(locations: ts.server.protocol.SpanGroup[]) {
 			.sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!)
 			.map(([line, offset, endLine, endOffset]) => `${line}:${offset}-${endLine}:${endOffset}`),
 	})).sort((a, b) => a.file.localeCompare(b.file));
+}
+
+/**
+ * Renames from each place between `«` and `»`, and expects each of these renames to change all of the places, and nothing
+ * else in the files.
+ */
+async function assertRenamesAll(files: Record<string, string>) {
+	const markRE = /«([^»]*)»/g;
+	const server = await getLanguageServer();
+	const starts: { file: string; position: number; name: string }[] = [];
+	const expected: { file: string; ranges: string[] }[] = [];
+	for (const [name, marked] of Object.entries(files)) {
+		const document = await prepareDocument(name, 'vue', marked.replace(markRE, '$1'));
+		const ranges = [...marked.matchAll(markRE)].map((match, i) => {
+			const start = match.index - i * 2;
+			const range = [start, start + match[1]!.length].map(offset => {
+				const { line, character } = document.positionAt(offset);
+				return `${line + 1}:${character + 1}`;
+			}).join('-');
+			starts.push({ file: URI.parse(document.uri).fsPath, position: start + 1, name: `${name}:${range}` });
+			return range;
+		});
+		if (ranges.length) {
+			expected.push({ file: '${testWorkspacePath}/' + name, ranges });
+		}
+	}
+	expected.sort((a, b) => a.file.localeCompare(b.file));
+	for (const { file, position, name } of starts) {
+		const res = await server.tsserver.message({
+			seq: server.nextSeq(),
+			command: 'rename',
+			arguments: { file, position, findInStrings: false, findInComments: false },
+		});
+		const { info, locs } = res.body as ts.server.protocol.RenameResponseBody;
+		assert.deepStrictEqual(
+			info.canRename
+				? toRanges(locs.map(span => ({
+					...span,
+					file: '${testWorkspacePath}' + span.file.slice(testWorkspacePath.length),
+				})))
+				: info,
+			expected,
+			`from ${name}`,
+		);
+	}
 }
 
 const openedDocuments: TextDocument[] = [];

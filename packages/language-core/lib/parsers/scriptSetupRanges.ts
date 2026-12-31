@@ -3,6 +3,7 @@ import type { TextRange, VueCompilerOptions } from '../types';
 import { collectBindingIdentifiers } from '../utils/collectBindings';
 import { getNodeText, getStartEnd } from '../utils/shared';
 import { isJSDocImportTag } from '../utils/typeGuards';
+import { type EventName, getDeclaredEventNames, getEmittedEventNames } from './eventNames';
 import { parseOptionsFromExtression } from './scriptRanges';
 import {
 	getClosestMultiLineCommentRange,
@@ -52,6 +53,10 @@ export interface DefineProps extends CallExpressionRange {
 export interface DefineEmits extends CallExpressionRange {
 	name?: string;
 	hasUnionTypeArg?: boolean;
+	/** The names of the events that the call declares in place. */
+	declaredNames: EventName[];
+	/** The names of the events in the calls of its result. */
+	emittedNames: EventName[];
 	statement: TextRange;
 }
 
@@ -173,6 +178,10 @@ export function parseScriptSetupRanges(
 		}
 	}
 	ts.forEachChild(sourceFile, node => visitNode(node, [sourceFile]));
+
+	if (defineEmits?.name) {
+		defineEmits.emittedNames.push(...getEmittedEventNames(ts, sourceFile, defineEmits.name, sourceFile));
+	}
 
 	return {
 		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
@@ -357,9 +366,12 @@ export function parseScriptSetupRanges(
 				};
 			}
 			else if (vueCompilerOptions.macros.defineEmits.includes(callText)) {
+				const declaration = node.typeArguments?.[0] ?? node.arguments[0];
 				defineEmits = {
 					...parseCallExpressionAssignment(node, parent),
 					statement: getStatementRange(ts, parents, node, sourceFile),
+					declaredNames: declaration ? [...getDeclaredEventNames(ts, declaration, sourceFile)] : [],
+					emittedNames: [],
 				};
 				if (node.typeArguments?.length && ts.isTypeLiteralNode(node.typeArguments[0]!)) {
 					for (const member of node.typeArguments[0].members) {
