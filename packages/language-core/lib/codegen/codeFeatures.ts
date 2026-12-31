@@ -122,6 +122,13 @@ export const codeFeatures = defineCodeFeatures({
 			shouldReport: (_source, code) => String(code) !== '6133',
 		},
 	},
+	/** @internal */
+	doNotReportTs2559: {
+		verification: {
+			// https://typescript.tv/errors/#ts2559
+			shouldReport: (_source, code) => String(code) !== '2559',
+		},
+	},
 });
 
 /** @deprecated use `codeFeatures.full` instead */
