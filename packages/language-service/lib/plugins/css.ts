@@ -57,6 +57,12 @@ export function create(
 						return cssLs.prepareRename(document, position, stylesheet);
 					});
 				},
+				async provideRenameEdits(document, position, ...rest) {
+					if (await isRenamedByTypeScriptAt(document, position)) {
+						return;
+					}
+					return baseServiceInstance.provideRenameEdits?.(document, position, ...rest);
+				},
 			});
 
 			/**

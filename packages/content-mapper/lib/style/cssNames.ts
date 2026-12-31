@@ -12,3 +12,20 @@ export function unescapeCssName(text: string) {
 			: String.fromCodePoint(codePoint);
 	});
 }
+
+/**
+ * Whether a string of a script can write `name` in more than one way, like `'it\'s'` and `"it's"`. TypeScript finds a name by
+ * its text, so that a rename from one of them would leave the others.
+ */
+export function hasManyStringForms(name: string) {
+	return /['"\\]|\*\//.test(name);
+}
+
+/** The text that stands for `name` in CSS, like `CSS.escape()` of a browser: https://drafts.csswg.org/cssom/#serialize-an-identifier */
+export function escapeCssName(name: string) {
+	return name
+		.replaceAll('\0', '\ufffd')
+		.replace(/^-$|[ -,./:-@[-^`{-~]/g, '\\$&')
+		// a digit that the name starts with, and what no text shows
+		.replace(/(?<=^-?)\d|\p{Cc}/gu, char => `\\${char.charCodeAt(0).toString(16)} `);
+}

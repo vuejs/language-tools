@@ -56,9 +56,11 @@ export function isEscaped({ name, text }: IRStyle['classNames'][number]) {
  * so that the literal cannot be as the style writes it, and a rename leaves the style to the Vue language server.
  */
 export function generateEscapedClassName(source: CodeSource, { name, text, offset }: IRStyle['classNames'][number]) {
+	// `*/` would end a comment
+	const literal = JSON.stringify(name).replaceAll('*/', '*\\/');
 	return mappedRange(
-		// `*/` would end a comment
-		JSON.stringify(name).replaceAll('*/', '*\\/'),
+		// in the quotes that the name does not have
+		name.includes(`'`) ? literal : `'${literal.slice(1, -1).replaceAll('\\"', '"')}'`,
 		source,
 		offset + 1,
 		offset + text.length,

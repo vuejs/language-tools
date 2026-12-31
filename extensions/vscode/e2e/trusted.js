@@ -106,6 +106,18 @@ exports.run = async () => {
 			await expectShorthandRenames('TypeScript', serverTimeout);
 			await openDocument('smoke.vue');
 		}],
+		['a class name that a style writes with escapes is renamed from the style', async () => {
+			const classDoc = await openDocument('rename/classNames.vue');
+			await expectRename(classDoc, new vscode.Position(5, 5), 'lg:flex', 'classNames.vue', [
+				'2:11 lg:flex',
+				'6:1 lg\\:flex',
+			], serverTimeout);
+			// TypeScript has no place to rename
+			await expectRename(classDoc, new vscode.Position(6, 7), 'lg:flex', 'classNames.vue', [
+				'7:1 lg\\:flex',
+				'8:1 lg\\:flex',
+			], serverTimeout);
+		}],
 		['"Find File References" shows where a .vue file is imported, and none for a file without imports', async () => {
 			await expectFileReferences('references/Card.vue', ['Page.vue:2:18', 'index.ts:1:33']);
 			await expectFileReferences('references/Unused.vue', []);

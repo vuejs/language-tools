@@ -1,4 +1,4 @@
-import { forEachElementNode, type IRTemplate } from '@vue/content-mapper';
+import { escapeCssName, forEachElementNode, hasManyStringForms, type IRTemplate } from '@vue/content-mapper';
 import type { VueVirtualCode } from '@vue/language-service';
 import { forEachScopeExpression } from '@vue/language-service/lib/virtualCodeQueries';
 import { camelize, hyphenate } from '@vue/shared';
@@ -60,7 +60,8 @@ export type VueCodeProvider = (
 
 /**
  * Adds to `changes`, the edits by which the TypeScript language server renames the name at `position` of `fileName`, the
- * edits of the template names that it leaves out, as none of its edits can be written to them.
+ * edits of the template names and of the class names in styles that it leaves out, as none of its edits can be written to
+ * them. In its edits of a style, the new name gets the escapes that it needs in CSS.
  *
  * TypeScript decides what is renamed: its references give the places, and a side of a shorthand takes the new name when
  * the edits give it to a declaration of that side, like the only side of another name. Every offset is one of the text in `snapshot`.
@@ -79,6 +80,8 @@ export async function completeRenameChanges(
 	const uris = new Map(Object.keys(changes).map(uri => [toFileName(URI.parse(uri)), uri]));
 	const getChanges = (sourceFile: SourceFile) => changes[uris.get(toFileName(URI.file(sourceFile.fileName)))!] ?? [];
 	const { getFile, getNamesAt, isKey, isNameKind, toDeclaredRange, toSourceRange } = createNameReader(ts);
+	const newClassText = escapeCssName(newName);
+	/** By file name, the edits by the offsets of what they replace, which can be an edit of TypeScript. */
 	const added = new Map<string, Map<number, RenameTextEdit>>();
 
 	const projects = snapshot.getProjects().filter(project => getContentMapperExtensions(project).length);
@@ -87,14 +90,11 @@ export async function completeRenameChanges(
 	if (!defaultProject || !startFile) {
 		return changes;
 	}
-	const start = getChanges(startFile).find(({ range }) =>
-		comparePositions(range.start, position) <= 0 && comparePositions(position, range.end) <= 0
-	)?.range;
+	const start = await getStart(defaultProject, startFile);
 	if (!start) {
 		return changes;
 	}
-	const startOffset = toOffset(getFile(startFile), start.start);
-	const endOffset = toOffset(getFile(startFile), start.end);
+	const { start: startOffset, end: endOffset } = start;
 	if (
 		!getNamesAt(startFile, startOffset, ts.SpanMapFeature.Rename)
 			.some(name => toSourceRange(startFile, name)?.end === endOffset)
@@ -128,9 +128,26 @@ export async function completeRenameChanges(
 	const completed = { ...changes };
 	for (const [fileName, edits] of added) {
 		const uri = uris.get(toFileName(URI.file(fileName))) ?? URI.file(fileName).toString();
-		completed[uri] = [...completed[uri] ?? [], ...edits.values()];
+		const fileEdits = [...edits.values()];
+		const isReplaced = ({ range }: RenameTextEdit) =>
+			fileEdits.some(edit => !comparePositions(edit.range.start, range.start));
+		completed[uri] = [...(completed[uri] ?? []).filter(edit => !isReplaced(edit)), ...fileEdits];
 	}
 	return completed;
+
+	/** The range of what is renamed: that of an edit of TypeScript, or of a class name if TypeScript can write none of its places. */
+	async function getStart(project: Project, sourceFile: SourceFile) {
+		const file = getFile(sourceFile);
+		const edit = getChanges(sourceFile).find(({ range }) =>
+			comparePositions(range.start, position) <= 0 && comparePositions(position, range.end) <= 0
+		);
+		if (edit) {
+			return { start: toOffset(file, edit.range.start), end: toOffset(file, edit.range.end) };
+		}
+		const vueCode = sourceFile.spanMap && !Object.keys(changes).length
+			&& await getVueCode(project, sourceFile.fileName, file.text);
+		return vueCode ? findNameAt(getClassNames(vueCode), toOffset(file, position)) : undefined;
+	}
 
 	/** The references to what is renamed, from the first of `starts` that the project has. */
 	async function getReferences(project: Project) {
@@ -179,10 +196,26 @@ export async function completeRenameChanges(
 					unwritten.add(range.start);
 				}
 			}
-			for (const { range } of getChanges(sourceFile)) {
-				unwritten.delete(toOffset(file, range.start));
+			const written = new Set(getChanges(sourceFile).map(({ range }) => toOffset(file, range.start)));
+			for (const start of written) {
+				unwritten.delete(start);
 			}
-			const vueCode = unwritten.size ? await getVueCode(project, sourceFile.fileName, file.text) : undefined;
+			const vueCode = unwritten.size || newClassText !== newName
+				? await getVueCode(project, sourceFile.fileName, file.text)
+				: undefined;
+			const fileEdits = added.get(sourceFile.fileName) ?? new Map<number, RenameTextEdit>();
+			for (const { start, end } of vueCode ? getClassNames(vueCode) : []) {
+				if (unwritten.delete(start) || written.has(start)) {
+					fileEdits.set(start, {
+						range: { start: toPosition(file, start), end: toPosition(file, end) },
+						newText: newClassText,
+					});
+				}
+			}
+			if (fileEdits.size) {
+				// before the shorthands, which can have a class as their key
+				added.set(sourceFile.fileName, fileEdits);
+			}
 			const names: TemplateName[] = [];
 			for (const name of vueCode ? getTemplateNames(vueCode) : []) {
 				if (unwritten.delete(name.start)) {
@@ -194,7 +227,6 @@ export async function completeRenameChanges(
 			}
 			const edits = await Promise.all(names.map(name => completeName(file, name)));
 			if (edits.some(edit => !!edit)) {
-				const fileEdits = added.get(sourceFile.fileName) ?? new Map<number, RenameTextEdit>();
 				added.set(sourceFile.fileName, fileEdits);
 				edits.forEach((edit, i) => edit && fileEdits.set(names[i]!.start, edit));
 			}
@@ -235,9 +267,10 @@ export async function completeRenameChanges(
 					return false;
 				}
 				const { line, character } = toPosition(range.file, range.start);
-				return getChanges(range.file.sourceFile).some(({ range: { start }, newText }) =>
-					start.line === line && start.character === character && declaresNewName(declaration, newText)
-				);
+				return added.get(range.file.sourceFile.fileName)?.get(range.start)?.newText === newClassText
+					|| getChanges(range.file.sourceFile).some(({ range: { start }, newText }) =>
+						start.line === line && start.character === character && declaresNewName(declaration, newText)
+					);
 			});
 		}
 	}
@@ -268,22 +301,25 @@ async function getContextualProperties(ts: TypeScript, checker: Project['checker
 	return properties.filter(property => property !== undefined);
 }
 
-/** A template name that a rename starts on, and the place where TypeScript starts the same rename. */
+/**
+ * A template name, or a class name that a style writes with escapes, that a rename starts on, and the place where
+ * TypeScript starts the same rename.
+ */
 export interface TemplateRenameStart {
-	/** The range of the template name, which holds the position that was asked for. */
+	/** The range of the name, which holds the position that was asked for. */
 	range: { start: Position; end: Position };
-	/** The name that is renamed: `fooBar` for `:foo-bar`. */
+	/** The name that is renamed: `fooBar` for `:foo-bar`, `md:flex` for `.md\:flex`. */
 	placeholder: string;
-	fileName: string;
-	position: Position;
+	/** Undefined where TypeScript writes none of the places of the name: a class that only styles have. */
+	start: { fileName: string; position: Position } | undefined;
 }
 
 /**
- * Where to start the rename of what the template name at `position` of the Vue file `sourceFile` refers to, as
- * TypeScript refuses to start on the name itself: the variable that a shorthand reads, or the prop that `foo-bar="x"`
- * passes. Undefined where no such name is, where TypeScript starts by itself (it reads `{ foo }` as it is written when
- * `foo` is a constant of the script), and for a name that is not declared. `refused` says what keeps a declared one from
- * being renamed.
+ * Where to start the rename of what the name at `position` of the Vue file `sourceFile` refers to, as TypeScript refuses
+ * to start on the name itself: the variable that a shorthand reads, the prop that `foo-bar="x"` passes, or the class that
+ * a style writes with escapes. Undefined where no such name is, where TypeScript starts by itself (it reads `{ foo }` as it
+ * is written when `foo` is a constant of the script), and for a name that is not declared. `refused` says what keeps a
+ * declared one from being renamed.
  */
 export async function getTemplateRenameStart(
 	ts: TypeScript,
@@ -299,17 +335,21 @@ export async function getTemplateRenameStart(
 	const file = getFile(sourceFile);
 	const offset = toOffset(file, position);
 	const vueCode = sourceFile.spanMap && await getVueCode(project, sourceFile.fileName, file.text);
-	const templateName = vueCode
-		&& [...getTemplateNames(vueCode)].find(({ start, end }) => start <= offset && offset <= end);
+	const className = vueCode && findNameAt(getClassNames(vueCode), offset);
+	const templateName = className ?? (vueCode && findNameAt(getTemplateNames(vueCode), offset));
 	if (!templateName || getRenamedNames(sourceFile, templateName.start).length) {
 		return;
 	}
-	const { start, end, valueName } = templateName;
+	const { start, end, valueName }: Pick<TemplateName, 'start' | 'end' | 'valueName'> = templateName;
 	const names = getNamesAt(sourceFile, start, ts.SpanMapFeature.References)
 		.filter(name => toSourceRange(sourceFile, name)?.end === end);
 	let name: Node | undefined;
 	let symbol: Symbol | undefined;
-	if (valueName === undefined) {
+	if (className) {
+		[name] = names;
+		symbol = name && await checker.getSymbolAtLocation(name);
+	}
+	else if (valueName === undefined) {
 		for (name of names) {
 			[symbol] = (await getContextualProperties(ts, checker, name)).filter(({ declarations }) => declarations.length);
 			if (symbol) {
@@ -339,8 +379,14 @@ export async function getTemplateRenameStart(
 	}
 
 	const placeholder = valueName ?? symbolName;
+	if (className && hasManyStringForms(placeholder)) {
+		return {
+			refused:
+				`"${placeholder}" cannot be renamed: a string can write it in more than one way, and TypeScript finds only one.`,
+		};
+	}
 	const declared = await findStart(declarations) ?? await findStart(await getReferences(name));
-	if (!declared) {
+	if (!declared && !className) {
 		return {
 			refused: `"${placeholder}" cannot be renamed from here: TypeScript finds no name to start at. `
 				+ `If a script declares it with the shorthand "{ ${placeholder} }", write its value out there first.`,
@@ -349,8 +395,10 @@ export async function getTemplateRenameStart(
 	return {
 		range: { start: toPosition(file, start), end: toPosition(file, end) },
 		placeholder,
-		fileName: declared.file.sourceFile.fileName,
-		position: toPosition(declared.file, declared.start),
+		start: declared && {
+			fileName: declared.file.sourceFile.fileName,
+			position: toPosition(declared.file, declared.start),
+		},
 	};
 
 	/** The first of `nodes` at which TypeScript starts a rename of all that is declared. */
@@ -457,6 +505,24 @@ function createNameReader(ts: TypeScript) {
 			const sourceFile = name.getSourceFile();
 			const range = toSourceRange(sourceFile, name);
 			return range && { file: getFile(sourceFile), ...range };
+		}
+	}
+}
+
+/** The class names of the styles, without the dots before them, at their offsets in the source text of the file. */
+function* getClassNames({ ir }: VueVirtualCode) {
+	for (const style of ir.styles) {
+		for (const { text, offset } of style.classNames) {
+			const start = style.offset + offset;
+			yield { start: start + 1, end: start + text.length };
+		}
+	}
+}
+
+function findNameAt<T extends { start: number; end: number }>(names: Iterable<T>, offset: number) {
+	for (const name of names) {
+		if (name.start <= offset && offset <= name.end) {
+			return name;
 		}
 	}
 }

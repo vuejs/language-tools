@@ -1,6 +1,7 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { completionFeatures, navigationFeatures } from '../../mappings/features.js';
-import type { SpanMapKind } from '../../protocol.js';
+import { SpanMapFeature, type SpanMapKind } from '../../protocol.js';
+import { hasManyStringForms } from '../../style/cssNames.js';
 import { forEachStyleScopedClassReference } from '../../style/scopedClassReferences.js';
 import type { TemplateScope } from '../../template/templateScope.js';
 import type { IRBlock, TypeScript } from '../../types.js';
@@ -46,11 +47,12 @@ export function* generateStyleScopedClassReference(
 		yield `'`;
 	}
 	else {
+		const features = navigationFeatures | completionFeatures;
 		const boundary = yield* Boundary.start(
 			block,
 			fullStart,
 			offset + className.length,
-			{ features: navigationFeatures | completionFeatures, kind },
+			{ features: hasManyStringForms(className) ? features & ~SpanMapFeature.Rename : features, kind },
 		);
 		yield* generateStringLiteral([mapped(className, block, offset, undefined)]);
 		yield boundary.end();

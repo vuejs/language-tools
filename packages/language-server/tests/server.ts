@@ -85,15 +85,15 @@ export async function getLanguageServer(serverModule = require.resolve('../index
 		initializeResult,
 		typescript,
 		rename: async (uri, position, newName) => {
-			const shorthand = await serverHandle.connection.sendRequest<
-				{ start: { uri: string; position: Position } } | null
+			const prepared = await serverHandle.connection.sendRequest<
+				{ start?: { uri: string; position: Position } } | null
 			>(
 				'vue/renameStart',
 				{ textDocument: { uri }, position },
 			);
-			const start = shorthand?.start ?? { uri, position };
+			const start = prepared?.start ?? { uri, position };
 			const params = { textDocument: { uri: start.uri }, position: start.position, newName };
-			const edit = await typescript('textDocument/rename', params);
+			const edit = prepared && !prepared.start ? { changes: {} } : await typescript('textDocument/rename', params);
 			if (!edit?.changes) {
 				return {};
 			}

@@ -453,6 +453,77 @@ const forms: Form[] = [
 		'<style module>\n.NEW { }\n.NEW:hover { }\n</style>\n',
 	),
 	{
+		...form(
+			'CLASS to a name that needs escapes in a style',
+			'',
+			'<p class="|foo" :class="[\'|foo\']" />',
+			'',
+			'<p class="md:1/2" :class="[\'md:1/2\']" />',
+			'<style scoped>\n.|foo { }\n.|foo:hover { }\n</style>\n',
+			'<style scoped>\n.md\\:1\\/2 { }\n.md\\:1\\/2:hover { }\n</style>\n',
+		),
+		newName: 'md:1/2',
+	},
+	{
+		...form(
+			'CLASS that a style writes with escapes',
+			'',
+			`<p class="|md:flex" :class="[{ 'md:|flex': true }]" />`,
+			'',
+			`<p class="2xl:flex" :class="[{ '2xl:flex': true }]" />`,
+			'<style scoped>\n.|md\\:flex { }\n</style>\n<style scoped>\n.md\\|:flex:hover { }\n</style>\n',
+			'<style scoped>\n.\\32 xl\\:flex { }\n</style>\n<style scoped>\n.\\32 xl\\:flex:hover { }\n</style>\n',
+		),
+		newName: '2xl:flex',
+	},
+	...[`"|it's"`, `'|a"b'`].map(string =>
+		form(
+			`CLASS with a quote from a script, ${string.replace('|', '')}`,
+			`import { useCssModule } from 'vue';\nuseCssModule()[${string}];`,
+			'',
+			`import { useCssModule } from 'vue';\nuseCssModule()[${string[0]}NEW${string[0]}];`,
+			'',
+			`<style module>\n.${string.slice(2, -1).replace(/['"]/, '\\$&')} { }\n</style>\n`,
+			'<style module>\n.NEW { }\n</style>\n',
+		)
+	),
+	form(
+		'CLASS of a CSS module that the style writes with escapes',
+		"import { useCssModule } from 'vue';\nuseCssModule()['|2xl:flex'];",
+		`<p :class="$style['2xl:|flex']" />`,
+		"import { useCssModule } from 'vue';\nuseCssModule()['NEW'];",
+		`<p :class="$style['NEW']" />`,
+		'<style module>\n.\\32 |xl\\:flex { }\n.\\32 xl\\:flex|:hover { }\n</style>\n',
+		'<style module>\n.NEW { }\n.NEW:hover { }\n</style>\n',
+	),
+	form(
+		'CLASS that only the styles have, with escapes',
+		'',
+		'<p />',
+		'',
+		'<p />',
+		'<style scoped>\n.|md\\:flex { }\n</style>\n<style scoped>\n.|md\\:flex:hover { }\n</style>\n',
+		'<style scoped>\n.NEW { }\n</style>\n<style scoped>\n.NEW:hover { }\n</style>\n',
+	),
+	form(
+		'CLASS that a style writes with and without escapes',
+		'',
+		'<p class="|été" />',
+		'',
+		'<p class="NEW" />',
+		'<style scoped>\n.|\\e9 té { }\n.|été:hover { }\n</style>\n',
+		'<style scoped>\n.NEW { }\n.NEW:hover { }\n</style>\n',
+	),
+	form(
+		'CLASS with escapes from the style, :class="{ $foo }"',
+		'const $foo = true;',
+		'<p :class="{ $foo }" />',
+		'const $foo = true;',
+		'<p :class="{ NEW: $foo }" />',
+		'<style scoped>\n.\\$|foo { }\n</style>\n',
+		'<style scoped>\n.NEW { }\n</style>\n',
+	),
+	{
 		name: 'OPTIONS setup() { return { count } }, :count',
 		files: {
 			'foo.vue': child,
@@ -633,6 +704,56 @@ test('the rename of a shorthand offers the name of the variable', async () => {
 		assert.ok(vue.range);
 		assert.strictEqual(formatLocations({ uri, range: vue.range })[0], `tsconfigProject/fixture.vue:${range}`);
 		assert.strictEqual(vue.placeholder, placeholder);
+	}
+});
+
+test('the rename of a class that a style writes with escapes offers its name', async () => {
+	const text = sfc('', '<p class="md:flex" />', '<style scoped>\n.md\\:flex { }\n</style>\n');
+	const { uri } = await open('tsconfigProject/fixture.vue', text);
+	const { typescript, vue } = await prepareRename('tsconfigProject/fixture.vue', text.indexOf('md\\:'));
+	assert.ok(typescript.refused);
+	assert.ok(vue.range);
+	assert.strictEqual(formatLocations({ uri, range: vue.range })[0], 'tsconfigProject/fixture.vue:7:1-7:9');
+	assert.strictEqual(vue.placeholder, 'md:flex');
+});
+
+// `'it\'s'` and `"it's"` are the same class, and TypeScript finds only one of them
+for (
+	const [name, attribute, text] of [
+		['a quote', `class="it's"`, String.raw`it\'s`],
+		['a double quote', `class='a"b'`, String.raw`a\"b`],
+		['a backslash', String.raw`class="a\b"`, String.raw`a\\b`],
+	] as const
+) {
+	test(`the rename of a class with ${name} is refused on both sides`, async () => {
+		const content = sfc('', `<p ${attribute} />`, `<style scoped>\n.${text} { }\n</style>\n`);
+		const { uri } = await open('tsconfigProject/fixture.vue', content);
+		const template = content.indexOf(attribute) + 'class="'.length;
+		assert.ok((await prepareRename('tsconfigProject/fixture.vue', template)).typescript.refused);
+		assert.deepStrictEqual(await rename('tsconfigProject/fixture.vue', template), {});
+
+		const style = content.indexOf(text);
+		const { typescript, vue } = await prepareRename('tsconfigProject/fixture.vue', style);
+		assert.ok(typescript.refused);
+		assert.match(vue.refused ?? '', /a string can write it in more than one way/);
+		const { vueserver } = await getLanguageServer();
+		const document = openedDocuments.find(document => document.uri === uri)!;
+		assert.ok(!await vueserver.sendRenameRequest(uri, document.positionAt(style), 'NEW'));
+	});
+}
+
+test('the Vue language server does not rename in the style alone what TypeScript renames', async () => {
+	const text = sfc(
+		'',
+		'<p class="foo md:flex" />',
+		'<style scoped>\n.foo { }\n.md\\:flex { }\n.a { --gap: 1px; padding: var(--gap); }\n</style>\n',
+	);
+	const { uri } = await open('tsconfigProject/fixture.vue', text);
+	const { vueserver } = await getLanguageServer();
+	const document = openedDocuments.find(document => document.uri === uri)!;
+	for (const [name, renamed] of [['.foo', false], ['.md', false], ['--gap', true]] as const) {
+		const position = document.positionAt(text.indexOf(name) + 1);
+		assert.strictEqual(!!await vueserver.sendRenameRequest(uri, position, 'NEW'), renamed, name);
 	}
 });
 

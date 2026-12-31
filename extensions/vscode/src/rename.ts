@@ -12,7 +12,8 @@ interface RenameParams {
 interface TemplateRenameStart {
 	readonly range: { readonly start: RenameParams['position']; readonly end: RenameParams['position'] };
 	readonly placeholder: string;
-	readonly start: { readonly uri: string; readonly position: RenameParams['position'] };
+	/** None where TypeScript writes none of the places of the name. */
+	readonly start?: { readonly uri: string; readonly position: RenameParams['position'] };
 }
 
 interface WorkspaceEdit {
@@ -149,8 +150,9 @@ export function activate(
 }
 
 /**
- * Renames from a shorthand of a template, like `:count` and `{ count }`, or the hyphenated name of a prop, which
- * TypeScript refuses: the Vue language server says where TypeScript renames the variable or the prop from. On every other name this provider has no answer, and the
+ * Renames from a shorthand of a template, like `:count` and `{ count }`, the hyphenated name of a prop, or a class name
+ * that a style writes with escapes, like `.md\:flex`, which TypeScript refuses: the Vue language server says where
+ * TypeScript renames the variable, the prop or the class from. On every other name this provider has no answer, and the
  * editor takes that of TypeScript, whichever of the two it asks first.
  */
 export function registerTemplateNameProvider(selector: vscode.DocumentSelector, client: lsp.BaseLanguageClient) {
@@ -160,13 +162,23 @@ export function registerTemplateNameProvider(selector: vscode.DocumentSelector, 
 			return answer ? { range: toRange(answer.range), placeholder: answer.placeholder } : undefined;
 		},
 		async provideRenameEdits(document, position, newName, token) {
-			const answer = await getStart(document, position, token);
-			return answer && vscode.commands.executeCommand<vscode.WorkspaceEdit>(
-				'vscode.executeDocumentRenameProvider',
-				vscode.Uri.parse(answer.start.uri),
-				toPosition(answer.start.position),
-				newName,
-			);
+			const { range, start } = await getStart(document, position, token) ?? {};
+			if (start) {
+				return vscode.commands.executeCommand<vscode.WorkspaceEdit>(
+					'vscode.executeDocumentRenameProvider',
+					vscode.Uri.parse(start.uri),
+					toPosition(start.position),
+					newName,
+				);
+			}
+			if (range) {
+				const edit = await client.sendRequest<lsp.WorkspaceEdit>(
+					'vue/completeRename',
+					{ textDocument: { uri: document.uri.toString() }, position: range.start, newName, changes: {} },
+					token,
+				);
+				return client.protocol2CodeConverter.asWorkspaceEdit(edit, token);
+			}
 		},
 	});
 

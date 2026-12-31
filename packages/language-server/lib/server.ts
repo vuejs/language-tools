@@ -78,12 +78,12 @@ interface CompleteRenameParams {
 
 /**
  * Answer to the `vue/renameStart` request: that of `textDocument/prepareRename`, and where the client lets the
- * TypeScript language server rename.
+ * TypeScript language server rename; without a `start`, all edits are those of `vue/completeRename` for no `changes`.
  */
 interface RenameStartResult {
 	range: { start: Position; end: Position };
 	placeholder: string;
-	start: { uri: string; position: Position };
+	start: { uri: string; position: Position } | undefined;
 }
 
 export function startServer() {
@@ -617,7 +617,8 @@ export function startServer() {
 					? {
 						range: start.range,
 						placeholder: start.placeholder,
-						start: { uri: URI.file(start.fileName).toString(), position: start.position },
+						start: start.start
+							&& { uri: URI.file(start.start.fileName).toString(), position: start.start.position },
 					}
 					: null;
 			},

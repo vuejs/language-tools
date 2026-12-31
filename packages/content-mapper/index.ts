@@ -35,6 +35,7 @@ export * from './lib/options/compilerOptions.js';
 export * from './lib/script/bindingPatterns.js';
 export * from './lib/script/scriptRanges.js';
 export * from './lib/script/scriptSetupRanges.js';
+export { escapeCssName, hasManyStringForms } from './lib/style/cssNames.js';
 export * from './lib/style/scopedClassReferences.js';
 export * from './lib/template/compileTemplate.js';
 export * from './lib/template/elements.js';

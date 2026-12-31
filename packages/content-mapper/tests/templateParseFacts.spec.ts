@@ -1,6 +1,7 @@
 import { compile, type CompilerError, NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { escapeCssName, unescapeCssName } from '../lib/style/cssNames.js';
 import { forEachStyleScopedClassReference } from '../lib/style/scopedClassReferences.js';
 import { forEachElementNode } from '../lib/template/forEachTemplateNode.js';
 import { htmlTemplateCompiler } from '../lib/template/htmlTemplateCompiler.js';
@@ -141,6 +142,23 @@ test('style class names can have any letter and escapes', () => {
 		createSource('/App.vue', `<style module>${css}</style>`).ir.styles[0]!.classNames,
 		Object.entries(names).map(([text, name]) => ({ name, text, offset: css.indexOf(text) })),
 	);
+});
+
+test('a class name gets the escapes with which a style means it', () => {
+	const texts = {
+		'md:flex': String.raw`md\:flex`,
+		'été_1-2': 'été_1-2',
+		'2xl': String.raw`\32 xl`,
+		'-2': String.raw`-\32 `,
+		'--2': '--2',
+		'-': String.raw`\-`,
+		"it's\\": String.raw`it\'s\\`,
+		'a\nb': String.raw`a\a b`,
+	};
+	for (const [name, text] of Object.entries(texts)) {
+		assert.strictEqual(escapeCssName(name), text);
+		assert.strictEqual(unescapeCssName(text), name);
+	}
 });
 
 test('style class names are those of the selectors', () => {

@@ -92,7 +92,7 @@ Besides LSP, the client that starts this server must connect it to the editor's 
 1. Start the TypeScript 7 language server (`tsc --lsp --stdio`) with `initializationOptions: { runExternalCode: true }`, so that it loads the `contentMappers` of the project's tsconfig. `tsc --lsp` has no `--runExternalCode` flag.
 2. Answer [`vue/typescriptApiConnection`](#vuetypescriptapiconnection-required).
    The server treats the files of every `contentMappers` entry that the client syncs to it as Vue files, whichever Content Mapper the entry names, and reads the entry's `options` as [Vue compiler options](../content-mapper#vue-compiler-options); so the client should sync only Vue documents (e.g. the `vue` language id).
-3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands and the hyphenated props of templates with the old name. Ask [`vue/renameStart`](#vuerenamestart) first, or a rename cannot start on them.
+3. Complete each rename of TypeScript with [`vue/completeRename`](#vuecompleterename), or a rename leaves the shorthands and the hyphenated props of templates, and class names like `.md\:flex`, with the old name. Ask [`vue/renameStart`](#vuerenamestart) first, or a rename cannot start on them.
 4. Optionally, offer [`vue/fileReferences`](#vuefilereferences) as a command, to show where a Vue file is imported.
 5. Optionally, pass `initializationOptions: { contentMappers: [...] }` to this server, in the tsconfig `contentMappers` format (e.g. `[{ "package": "@vue/content-mapper", "extensions": [".vue"] }]`), for files outside any tsconfig. These entries need `extensions`.
 
@@ -133,20 +133,22 @@ vim.lsp.config('vue_ls', {
 
 TypeScript 7 renames in scripts and templates, but it leaves out the shorthands of templates: after a rename of `count`, `:count` and `{ count }` still have the old name and the template reads a variable that is gone. It also leaves out the hyphenated name of a prop: after a rename of the prop `fooBar`, `foo-bar="x"` is still there. This request adds their edits, such as `:count="total"`, `{ count: total }` and `baz-qux="x"`, also in Vue files that are not open.
 
+In a `<style>`, a class name can need escapes: `.md\:flex` for the class `md:flex`. TypeScript 7 leaves such a name out, and writes a new name without its escapes. This request writes both as CSS has them.
+
 - When: each time that the TypeScript 7 language server answered `textDocument/rename` with edits, for a file of any language, before the client applies them.
 - Request (client → server): `vue/completeRename`, with the `textDocument`, `position` and `newName` of the rename and the `changes` of TypeScript's answer.
-- Response: `{ changes }`, with all edits of TypeScript and those of the template names that it left out.
+- Response: `{ changes }`, with the edits of TypeScript, corrected where they are in a `<style>`, and those that it left out.
 - The client should drop the answer when a document changed after the rename began. When the request fails, the edits of TypeScript are still valid, but these names may stay as they were, so tell the user.
 
 In VS Code, the Vue extension sends it from the `registerLspMiddleware('textDocument/rename', …)` hook of the TypeScript extension. A rename that involves no Vue file comes back as it was.
 
 ### `vue/renameStart`
 
-TypeScript 7 refuses a rename that starts on a shorthand of a template, such as `:count` or `{ count }`, or on the hyphenated name of a prop, such as `foo-bar="x"`. This request says where the same rename can start instead: usually at the declaration of `count` or of the prop `fooBar`, which may be in another file.
+TypeScript 7 refuses a rename that starts on a shorthand of a template, such as `:count` or `{ count }`, on the hyphenated name of a prop, such as `foo-bar="x"`, or on a class name with escapes, such as `.md\:flex`. This request says where the same rename can start instead: usually at the declaration of `count` or of the prop `fooBar`, which may be in another file, or at the class in the template.
 
 - When: for a Vue file, before the client sends `textDocument/prepareRename` or `textDocument/rename` to the TypeScript 7 language server.
 - Request (client → server): `vue/renameStart`, with a `textDocument` and a `position`.
-- Response: `{ range, placeholder, start: { uri, position } }`, or `null` when the position is not on such a name, and the rename starts where the user asked. `range` and `placeholder` are what `textDocument/prepareRename` answers (the placeholder of `:foo-bar` is `fooBar`); send `textDocument/rename` and `vue/completeRename` with `start`. The request fails, with a message for the user, when the variable or the prop cannot be renamed, e.g. because a library declares it.
+- Response: `{ range, placeholder, start: { uri, position } }`, or `null` when the position is not on such a name, and the rename starts where the user asked. `range` and `placeholder` are what `textDocument/prepareRename` answers (the placeholder of `:foo-bar` is `fooBar`, that of `.md\:flex` is `md:flex`); send `textDocument/rename` and `vue/completeRename` with `start`. There is no `start` when only styles have the class, so that TypeScript has nothing to rename: then send `vue/completeRename` alone, with the position of the user and `changes: {}`. The request fails, with a message for the user, when the variable or the prop cannot be renamed, e.g. because a library declares it.
 
 Neovim sketch, for the `typescript` and `vue_ls` clients of the sketch above:
 
@@ -160,22 +162,29 @@ local function rename(new_name)
     vim.notify(start.err.message, vim.log.levels.WARN)
     return
   end
+  params.newName = new_name
+  local function complete(edit)
+    params.changes = edit.changes
+    vue:request('vue/completeRename', params, function(vue_err, completed)
+      if vue_err then
+        vim.notify('Vue files may still have the old name', vim.log.levels.WARN)
+      end
+      vim.lsp.util.apply_workspace_edit(completed or edit, typescript.offset_encoding)
+    end)
+  end
   if start and start.result and start.result ~= vim.NIL then
+    if not start.result.start then
+      complete({ changes = vim.empty_dict() })
+      return
+    end
     params.textDocument = { uri = start.result.start.uri }
     params.position = start.result.start.position
   end
-  params.newName = new_name
   typescript:request('textDocument/rename', params, function(err, edit)
     if err or not edit then
       return
     end
-    params.changes = edit.changes
-    vue:request('vue/completeRename', params, function(vue_err, completed)
-      if vue_err then
-        vim.notify('Templates may still have the old name', vim.log.levels.WARN)
-      end
-      vim.lsp.util.apply_workspace_edit(completed or edit, typescript.offset_encoding)
-    end)
+    complete(edit)
   end)
 end
 ```
