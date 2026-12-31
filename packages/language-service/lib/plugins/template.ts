@@ -310,10 +310,12 @@ export function create(
 						}
 						const placeholder = htmlCompletion.items[placeholderIndex]!;
 						const { fileName } = info.root;
+						const toTag = (name: string) => tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(name) : name;
 						const { imports, isIncomplete } = await getTagImports(
 							info.root,
 							/(?<![\w-])[\w-]*$/.exec(prevText)![0],
 							htmlCompletion.items.filter(item => item !== placeholder).map(item => item.label),
+							toTag,
 						);
 						htmlCompletion.isIncomplete ||= isIncomplete;
 						const items = imports
@@ -322,12 +324,9 @@ export function create(
 								label: tagImport.name,
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
 								labelDetails: { description: tagImport.description },
-								textEdit: placeholder.textEdit && {
-									...placeholder.textEdit,
-									newText: tagNameCasing === TagNameCasing.Kebab
-										? hyphenateTag(tagImport.name)
-										: tagImport.name,
-								},
+								// an editor finds no `UserMenu` for `user-m`
+								filterText: toTag(tagImport.name),
+								textEdit: placeholder.textEdit && { ...placeholder.textEdit, newText: toTag(tagImport.name) },
 								data: {
 									// Resolve can arrive after completions for another file and an LSP round-trip.
 									__vue__autoImport: { fileName, tagImport, embeddedDocumentUri: document.uri },
@@ -485,7 +484,12 @@ export function create(
 			 * What can be imported for the tag `word`. What is known early will do only when that or one of `labels`, the other
 			 * items, can match: an editor ends the session at a list in which nothing matches, and would not ask for the rest.
 			 */
-			async function getTagImports(root: VueVirtualCode, word: string, labels: string[]): Promise<KnownTagImports> {
+			async function getTagImports(
+				root: VueVirtualCode,
+				word: string,
+				labels: string[],
+				toTag: (name: string) => string,
+			): Promise<KnownTagImports> {
 				// a file whose script is another file has no place for an import
 				if (typeof root.ir.script?.src === 'object') {
 					return { imports: [], isIncomplete: false };
@@ -495,7 +499,7 @@ export function create(
 						?? { imports: [], isIncomplete: false };
 				const known = await ask(false);
 				return known.isIncomplete
-						&& ![...labels, ...known.imports.map(({ name }) => name)].some(name => canMatchWord(name, word))
+						&& ![...labels, ...known.imports.map(({ name }) => toTag(name))].some(name => canMatchWord(name, word))
 					? await ask(true)
 					: known;
 			}

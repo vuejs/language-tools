@@ -177,6 +177,35 @@ test('A list of tags is incomplete while TypeScript lists what can be imported, 
 	});
 });
 
+test('A component to import is matched with the tag as it is written', async () => {
+	const answers: boolean[] = [];
+	const { complete } = createCompleter({
+		getComponentNames: () => ['SideBar'],
+		getTagImports(_fileName, _letter, isWaiting) {
+			answers.push(isWaiting);
+			return {
+				imports: [{ name: 'UserMenu', description: 'UserMenu.vue', source: '/UserMenu.vue' }],
+				isIncomplete: !isWaiting,
+			};
+		},
+	});
+	for (
+		const [template, tag] of [
+			['<side-bar /><user-men¦ />', 'user-menu'],
+			['<SideBar /><UserMen¦ />', 'UserMenu'],
+		] as const
+	) {
+		answers.length = 0;
+		const { list } = await complete(template);
+		const item = list.items.find(({ label }) => label === 'UserMenu')!;
+		assert.strictEqual(item.textEdit?.newText, tag);
+		// what an editor compares with the word at the cursor
+		assert.strictEqual(item.filterText ?? item.label, tag);
+		// the component that is known early matches
+		assert.deepStrictEqual(answers, [false], template);
+	}
+});
+
 test('The first character of the word at the cursor tells which forms of an attribute are listed', async () => {
 	const { complete } = createCompleter({
 		getComponentProps: () => [{ name: 'label' }, { name: 'onClose' }],
