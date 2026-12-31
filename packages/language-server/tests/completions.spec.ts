@@ -255,17 +255,7 @@ test('HTML tags and built-in components', async () => {
 });
 
 test('Auto import', async () => {
-	const server = await getLanguageServer();
-	server.tsserver.message({
-		seq: server.nextSeq(),
-		command: 'configure',
-		arguments: {
-			preferences: {
-				includeCompletionsForModuleExports: true,
-				includeCompletionsWithInsertText: true,
-			},
-		} satisfies import('typescript').server.protocol.ConfigureRequestArguments,
-	});
+	await configureAutoImports();
 	assert.deepStrictEqual(
 		(await requestCompletionListToVueServer('tsconfigProject/empty.vue', 'vue', `<template><| /></template>`)).items
 			.map(item => item.label),
@@ -708,6 +698,57 @@ test('Auto import', async () => {
 			'withVaporModifiers',
 		],
 	);
+});
+
+test('A component is not imported by a name that the script has', async () => {
+	await configureAutoImports();
+	const isImport = ({ source }: ts.CompletionEntry) => !!source?.endsWith('/empty.vue');
+
+	for (
+		const [attrs, script, count] of [
+			['setup lang="ts"', `const Other = 1;`, 1],
+			['setup lang="ts"', `const Empty = 1;`, 0],
+			['setup lang="ts"', `const { a: [Empty] } = { a: [1] };`, 0],
+			['setup lang="ts"', `function Empty() {}`, 0],
+			['setup lang="ts"', `type Empty = 1;`, 0],
+			['setup lang="ts"', `import Empty from './empty.vue';`, 0],
+			['setup lang="ts"', `import Empty from './other.vue';`, 0],
+			['setup lang="ts"', `import { Empty } from './other';`, 0],
+			['setup lang="ts"', `import { ref as Empty } from 'vue';`, 0],
+			['setup lang="ts"', `import { Empty as Other } from './other';`, 1],
+			// the code of the script is that of a function here
+			['setup lang="ts" generic="T"', `const Empty = 1;`, 0],
+			['lang="ts"', `const Empty = 1;\nexport default {};`, 0],
+		] as const
+	) {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script ${attrs}>\n${script}\n</script>\n<template><Em|</template>`,
+		);
+		assert.strictEqual(
+			items.filter(item => item.label === 'Empty' && item.labelDetails?.description === './empty.vue').length,
+			count,
+			`${attrs} ${script}`,
+		);
+	}
+
+	for (
+		const [fileName, content, count] of [
+			['fixture.vue', `<script setup lang="ts">\nEm|\n</script>`, 1],
+			['fixture.vue', `<script setup lang="ts">\nconst Empty = 1;\nEm|\n</script>`, 0],
+			['fixture.vue', `<script setup lang="ts">\nimport Empty|\n</script>`, 1],
+			['fixture.ts', `Em|`, 1],
+			['fixture.ts', `const Empty = 1;\nEm|`, 0],
+		] as const
+	) {
+		const entries = await requestCompletionListToTsServer(
+			`tsconfigProject/${fileName}`,
+			fileName.endsWith('.ts') ? 'typescript' : 'vue',
+			content,
+		);
+		assert.strictEqual(entries.filter(entry => entry.name === 'Empty' && isImport(entry)).length, count, content);
+	}
 });
 
 test('Boolean props', async () => {
@@ -1690,6 +1731,22 @@ afterEach(async () => {
 	}
 	openedDocuments.length = 0;
 });
+
+/** Also for the tests after it: the server is the same. */
+async function configureAutoImports() {
+	const server = await getLanguageServer();
+	await server.tsserver.message({
+		seq: server.nextSeq(),
+		command: 'configure',
+		arguments: {
+			preferences: {
+				includeCompletionsForImportStatements: true,
+				includeCompletionsForModuleExports: true,
+				includeCompletionsWithInsertText: true,
+			},
+		} satisfies import('typescript').server.protocol.ConfigureRequestArguments,
+	});
+}
 
 async function requestCompletionItemToVueServer(
 	fileName: string,

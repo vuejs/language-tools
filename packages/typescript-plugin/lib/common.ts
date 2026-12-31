@@ -7,8 +7,10 @@ import {
 	toSourceRanges,
 } from '@volar/typescript/lib/node/transform';
 import {
+	collectTopLevelNames,
 	getMapper,
 	getMappings,
+	type IR,
 	isInTemplate,
 	names,
 	tsCodegen,
@@ -634,6 +636,7 @@ export function postprocessLanguageService(
 					fileName,
 					position,
 					result,
+					languageService.getProgram()?.getSourceFile(fileName),
 				);
 			}
 			return result;
@@ -767,6 +770,8 @@ export function resolveCompletionResult(
 	fileName: string,
 	position: number,
 	result: ts.CompletionInfo,
+	/** That of `fileName`, which is not read for a Vue file. */
+	sourceFile?: ts.SourceFile,
 ) {
 	// filter __VLS_
 	result.entries = result.entries.filter(
@@ -792,6 +797,8 @@ export function resolveCompletionResult(
 	}
 
 	// modify label
+	const isTaken = createIsTaken(ts, root instanceof VueVirtualCode ? root.ir : sourceFile, position);
+	const taken = new Set<ts.CompletionEntry>();
 	for (const item of result.entries) {
 		if (item.source) {
 			const data = item.data as VueCompletionData;
@@ -804,6 +811,10 @@ export function resolveCompletionResult(
 					&& (item.name.endsWith(suffix) || isNamedAfterFile(item.name, item.source, vueExt))
 				) {
 					item.name = capitalize(item.name.endsWith(suffix) ? item.name.slice(0, -suffix.length) : item.name);
+					// TypeScript lists no import by a name that the file has, and does not know this one
+					if (isTaken(item.name)) {
+						taken.add(item);
+					}
 					if (item.insertText) {
 						// #2286, #6283: import statement completions carry the whole statement,
 						// so the name TypeScript derived from the file name has to be swapped out
@@ -825,6 +836,33 @@ export function resolveCompletionResult(
 			}
 		}
 	}
+	if (taken.size) {
+		result.entries = result.entries.filter(entry => !taken.has(entry));
+	}
+}
+
+/** Tells the names that a script has at its top level, which a new import cannot take. An import that is typed at `position` has none yet. */
+export function createIsTaken(
+	ts: typeof import('typescript'),
+	script: IR | ts.SourceFile | undefined,
+	position: number,
+) {
+	const scripts = script && 'template' in script
+		? [script.script, script.scriptSetup].flatMap(block => block ? [{ ast: block.ast, start: block.startTagEnd }] : [])
+		: script
+		? [{ ast: script, start: 0 }]
+		: [];
+	const names = scripts.map(({ ast, start }) => ({ statements: collectTopLevelNames(ts, ast), start }));
+	return (name: string) =>
+		names.some(({ statements, start }) => {
+			const statement = statements.get(name);
+			// without its `from`, an import is read as that of `import A = B`
+			const isTyped = !!statement
+				&& (ts.isImportDeclaration(statement) || ts.isImportEqualsDeclaration(statement))
+				&& position >= start + statement.pos
+				&& position <= start + statement.end;
+			return !!statement && !isTyped;
+		});
 }
 
 /** Tells the entries of global variables. */

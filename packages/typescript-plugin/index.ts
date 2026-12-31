@@ -4,6 +4,7 @@ import { createLanguageServicePlugin } from '@volar/typescript/lib/quickstart/cr
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import {
+	createIsTaken,
 	postprocessLanguageService,
 	preprocessLanguageService,
 	resolveCompletionEntryDetails,
@@ -142,87 +143,45 @@ export = createLanguageServicePlugin(
 				if (!tsLanguageService) {
 					return createResponse(undefined);
 				}
-				for (const code of core.forEachEmbeddedCode(virtualCode)) {
-					if (!code.id.startsWith('script_')) {
-						continue;
-					}
-					const map = core.getMapper(sourceScript, code);
-					for (const [tsPosition, mapping] of map.toGeneratedLocation(position)) {
-						if (!(mapping.data as core.VueCodeInformation).__importCompletion) {
-							continue;
-						}
-						const tsPosition2 = tsPosition + leadingOffset;
-						const result = tsLanguageService.getCompletionsAtPosition(
-							fileName,
-							tsPosition2,
-							session['getPreferences'](fileName),
-							session['getFormatOptions'](fileName),
-						);
-						if (result) {
-							resolveCompletionResult(
-								ts,
-								getScript,
-								vueOptions,
-								fileName,
-								position,
-								result,
-							);
-							result.entries = result.entries
-								.filter(entry => {
-									const data = entry.data as VueCompletionData;
-									return data?.__vue__componentAutoImport || data?.__vue__autoImport;
-								});
-							for (const entry of result.entries) {
-								const data = entry.data as VueCompletionData;
-								if (!data) {
-									continue;
-								}
-								data.__vue__autoImportSuggestions = {
-									fileName,
-									position: tsPosition + leadingOffset,
-									entryName: data.__vue__componentAutoImport?.oldName ?? entry.name,
-									source: entry.source,
-								};
-							}
-						}
-						return createResponse(result);
-					}
-					const result = tsLanguageService.getCompletionsAtPosition(
-						fileName,
-						0,
-						session['getPreferences'](fileName),
-						session['getFormatOptions'](fileName),
-					);
-					if (result) {
-						resolveCompletionResult(
-							ts,
-							getScript,
-							vueOptions,
-							fileName,
-							position,
-							result,
-						);
-						result.entries = result.entries
-							.filter(entry => {
-								const data = entry.data as VueCompletionData;
-								return data?.__vue__componentAutoImport || data?.__vue__autoImport;
-							});
-						for (const entry of result.entries) {
-							const data = entry.data as VueCompletionData;
-							if (!data) {
-								continue;
-							}
-							data.__vue__autoImportSuggestions = {
-								fileName,
-								position: 0,
-								entryName: data.__vue__componentAutoImport?.oldName ?? entry.name,
-								source: entry.source,
-							};
-						}
-						return createResponse(result);
-					}
+				const code = [...core.forEachEmbeddedCode(virtualCode)].find(({ id }) => id.startsWith('script_'));
+				if (!code) {
+					return createResponse(undefined);
 				}
-				return createResponse(undefined);
+				const place = [...core.getMapper(sourceScript, code).toGeneratedLocation(position)]
+					.find(([, { data }]) => (data as core.VueCodeInformation).__importCompletion);
+				const tsPosition = place ? place[0] + leadingOffset : 0;
+				const result = tsLanguageService.getCompletionsAtPosition(
+					fileName,
+					tsPosition,
+					session['getPreferences'](fileName),
+					session['getFormatOptions'](fileName),
+				);
+				if (result) {
+					resolveCompletionResult(
+						ts,
+						getScript,
+						vueOptions,
+						fileName,
+						position,
+						result,
+					);
+					// the place of a tag is not always in the scope of the script
+					const isTaken = createIsTaken(ts, virtualCode.ir, position);
+					result.entries = result.entries.filter(entry => {
+						const data = entry.data as VueCompletionData;
+						if (!data?.__vue__autoImport || isTaken(entry.name)) {
+							return false;
+						}
+						data.__vue__autoImportSuggestions = {
+							fileName,
+							position: tsPosition,
+							entryName: data.__vue__componentAutoImport?.oldName ?? entry.name,
+							source: entry.source,
+						};
+						return true;
+					});
+				}
+				return createResponse(result);
 			});
 			session.addProtocolHandler('_vue:resolveAutoImportCompletionEntry', request => {
 				const [data]: Parameters<Requests['resolveAutoImportCompletionEntry']> = request.arguments;
