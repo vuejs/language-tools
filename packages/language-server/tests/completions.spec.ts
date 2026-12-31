@@ -1293,6 +1293,9 @@ declare const Nested: Component<[
 	{ kind: 1; multiple?: false; value?: boolean },
 	{ kind: 2; two: 1 },
 ][number]>;
+declare const PassesOn: Component<[{ kind: 1; one: 1 }, { kind: 2; two: 1 }][number]> & {
+	__VLS_ft: Component<{ one?: string; both?: string }>;
+};
 declare const Apart: Component<[{ a?: 1 }, { b?: 1; 'c-d': 2 }][number]>;
 declare const One: Component<{ type: 'text'; href?: string }>;
 declare const Generic: <T extends string>(props: { of: T } & Text) => any;
@@ -1324,6 +1327,9 @@ for (
 		['<Nested :kind="1" | />', 'label', 'multiple', 'value', 'values'],
 		['<Nested :kind="1" :multiple="true" | />', 'label', 'values'],
 		['<Nested :kind="1" multiple | />', 'label', 'multiple', 'values'],
+		// `one` is a prop of the component, and does not reach the one below
+		['<PassesOn :kind="2" | />', 'both', 'label', 'two'],
+		['<PassesOn :kind="1" | />', 'both', 'label', 'one'],
 		['<Apart | />', 'a', 'b', 'c-d', 'label'],
 		['<One type="text" | />', 'href', 'label', 'type'],
 	] as const

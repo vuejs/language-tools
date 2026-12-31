@@ -620,23 +620,25 @@ type __VLS_FtOpen<C> = [C] extends [__VLS_DeclaresAttrs] ? {} : { __VLS_ftOpen: 
 // Only a site that has such a name asks the component for its link; asking first made every site that writes a
 // declared prop resolve the link (measured: 125 instantiations per site).
 type __VLS_FtExtra<T, K, W, F> = [W] extends [never] ? {} : __VLS_FtExtraOf<T, __VLS_FtInstanceProps<K>, W, F>;
-type __VLS_FtExtraOf<T, P, W, F> = [keyof F & keyof P] extends [never] ? __VLS_FtExtraRest<T, Exclude<W, keyof P>, F>
+type __VLS_FtExtraOf<T, P, W, F> = [keyof F & __VLS_KeyOf<P>] extends [never]
+	? __VLS_FtExtraRest<T, Exclude<W, __VLS_KeyOf<P>>, F>
 	:
-		& __VLS_FtTakeForms<P, W & F[keyof F & keyof P], F>
-		& __VLS_FtExtraRest<T, Exclude<W, keyof P | F[keyof F & keyof P]>, F>;
+		& __VLS_FtTakeForms<P, W & F[keyof F & __VLS_KeyOf<P>], F>
+		& __VLS_FtExtraRest<T, Exclude<W, __VLS_KeyOf<P> | F[keyof F & __VLS_KeyOf<P>]>, F>;
 type __VLS_FtExtraRest<T, U, F> = [U] extends [never] ? {}
 	: string extends U ? {}
 	: __VLS_FtKnown<__VLS_FtRest<T, U, F, never>, U>;
-// The type of the prop `K` of the component `C`, which declares the props `P`: as it declares it, in this form of the
-// name or in one of `F`, else as what its attributes fall through to does. That is looked up only for a name that the
-// component does not declare: a prop that some members of a union have is declared, and Vue passes it on to nothing.
-type __VLS_PropOf<P, C, K extends string, F> = K extends __VLS_KeyOf<P> ? __VLS_MemberOf<P, K>
-	: [keyof F & __VLS_KeyOf<P>] extends [never] ? __VLS_MemberOf<
-			C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtExtraIn<S, K, F> : __VLS_FtExtraOf<C, P, K, F>,
-			K
-		>
-	: __VLS_MemberOf<P, keyof F>;
-type __VLS_KeyOf<T> = T extends unknown ? keyof T : never;
+// The type of the prop `K` of the component `C`, which declares the props `P`: as it declares it, else as what its
+// attributes fall through to does. That is looked up only for a name that the component does not declare.
+type __VLS_PropOf<P, C, K extends string, F> = __VLS_MemberOf<
+	K extends __VLS_KeyOf<P> ? P
+		: C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtExtraIn<S, K, F>
+		: __VLS_FtExtraOf<C, P, K, F>,
+	K
+>;
+// The names of the props that a component declares. Those of a union count when one member has them: Vue has one list of
+// props for the component, and passes on none of these, also where the member of the call site does not have it.
+type __VLS_KeyOf<P> = P extends unknown ? keyof P : never;
 type __VLS_MemberOf<T, K> = T extends unknown ? K extends keyof T ? T[K] : never : never;
 type __VLS_FtKnown<R, U> = 0 extends 1 & R ? { [K in U & string]?: unknown } : R;
 type __VLS_FtInstanceProps<K> = K extends { $props: infer P } ? P : {};
@@ -661,8 +663,9 @@ type __VLS_FtHyphenate<S extends string> = S extends `${infer Head}${infer Tail}
 type __VLS_FtExtraIn<S, W, F> = [W] extends [never] ? {}
 	: string extends W ? {}
 	: S extends { props: infer P } ?
-			& ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeForms<P, W & F[keyof F & keyof P], F>)
-			& __VLS_FtRest<S, Exclude<W, keyof P | F[keyof F & keyof P]>, F, never>
+			& ([keyof F & __VLS_KeyOf<P>] extends [never] ? unknown
+				: __VLS_FtTakeForms<P, W & F[keyof F & __VLS_KeyOf<P>], F>)
+			& __VLS_FtRest<S, Exclude<W, __VLS_KeyOf<P> | F[keyof F & __VLS_KeyOf<P>]>, F, never>
 	: {};
 // The same as an argument of the call, in whose signature the type parameters are: the signature intersects it with the
 // `level` and reads `extra` (`generateGenericComponentTypes`). Published declaration files name these two.
@@ -693,10 +696,10 @@ type __VLS_FtAll<L, N, F, S> = L extends [infer H, ...infer R] ? __VLS_FtLevel<H
 // prints these types in place, once for each place that names one.
 // A level that declares none of the other forms adds nothing for them: each tag compares its props with every member
 // of the result (measured: 27 instantiations per level and tag for an empty one).
-type __VLS_FtLevelIn<P, C, N, F, S> = P extends any ?
+type __VLS_FtLevelIn<P, C, N, F, S, D = __VLS_KeyOf<P>> = P extends any ?
 		& __VLS_FtTake<P, N & keyof P>
 		& ([keyof F & keyof P] extends [never] ? unknown : __VLS_FtTakeForms<P, N & F[keyof F & keyof P], F>)
-		& __VLS_FtRest<C, Exclude<N, keyof P | F[keyof F & keyof P]>, F, S>
+		& __VLS_FtRest<C, Exclude<N, D | F[keyof F & D]>, F, S>
 	: never;
 // What a component falls through to may lead back to it: it may be its own root under another name, or the root of
 // its root. So the lookup remembers the components whose link it has followed, by the mark beside the link (`S`, a
@@ -734,15 +737,16 @@ type __VLS_FtLast<C, N> = 0 extends 1 & C ? { [K in N & string]?: unknown }
 // compared as methods are, their parameters in either direction: a handler that fits in neither direction stays an
 // error, one narrower than the declared parameter is accepted (missed, never wrong). The props are mapped as a whole
 // and a member is resolved only when a name takes it.
-type __VLS_FtProps<C> = C extends { __ctx?: { props: infer P } } ? {
-		[X in keyof NonNullable<P>]: NonNullable<P>[X] extends infer F
-			? F extends (...args: infer A) => infer R ? { f(...args: A): R }['f'] : F
-			: never;
-	}
+type __VLS_FtProps<C> = C extends { __ctx?: { props: infer P } } ? __VLS_FtMethods<NonNullable<P>>
 	: C extends { __ctx?: { props?: infer P } } ? NonNullable<P>
 	: C extends (props: infer P, ...args: any) => any ? P
 	: {};
-type __VLS_FtTakeForms<P, K, F> = { [X in K & keyof F]?: P[F[X] & keyof P] };
+// Of a type parameter, so that each member of a union of props keeps its own.
+type __VLS_FtMethods<P> = {
+	[X in keyof P]: P[X] extends infer F ? F extends (...args: infer A) => infer R ? { f(...args: A): R }['f'] : F
+		: never;
+};
+type __VLS_FtTakeForms<P, K, F> = { [X in K & keyof F]?: __VLS_MemberOf<P, F[X]> };
 // One mapped type over the keys of `P` themselves, which keeps their declarations. `Partial<Pick<>>` says the same
 // with two (measured: up to 6.6 % more instantiations on a chain of generic components).
 type __VLS_FtTake<P, K extends keyof P> = { [X in K]?: P[X] };

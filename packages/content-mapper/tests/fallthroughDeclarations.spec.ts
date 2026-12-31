@@ -81,45 +81,51 @@ test('fallthrough attributes of a library through its declarations', () => {
 	}
 });
 
-// `fallthroughAttributes_genericWrappers`: generic components that pass their props on, over several levels. The corpus
+// Generic components that pass their props on, over several levels, and components whose props are a union. The corpus
 // checks their user against their sources, and this checks it against their declarations.
-test('generic wrappers through their declarations', () => {
-	const wrappers = path.join(repositoryRoot, 'test-workspace/tsc/fallthroughAttributes_genericWrappers');
-	const directory = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.fallthrough-declarations-'));
-	try {
-		const libraryConfig = path.join(directory, 'tsconfig.library.json');
-		const packageDirectory = path.join(directory, 'package');
-		writeJson(libraryConfig, {
-			extends: '../tsc/fallthroughAttributes_genericWrappers/tsconfig.json',
-			include: ['../tsc/fallthroughAttributes_genericWrappers/**/*'],
-			exclude: ['../tsc/fallthroughAttributes_genericWrappers/main.vue'],
-			compilerOptions: {
-				rootDir: '../tsc/fallthroughAttributes_genericWrappers',
-				outDir: './package',
-				noEmit: false,
-				emitDeclarationOnly: true,
-			},
-		});
-		assert.strictEqual(compile(libraryConfig, '--runExternalCode'), '');
-		// the props follow the component whose props they name, of whatever version it is
-		assert.match(
-			fs.readFileSync(path.join(packageDirectory, 'props-of-1.d.vue.ts'), 'utf8'),
-			/type: ComponentProps<typeof inner<V>> & \{/,
-		);
+for (const name of ['fallthroughAttributes_genericWrappers', 'fallthroughAttributes_union']) {
+	test(`${name} through its declarations`, () => {
+		const directory = fs.mkdtempSync(path.join(repositoryRoot, 'test-workspace', '.fallthrough-declarations-'));
+		try {
+			const libraryConfig = path.join(directory, 'tsconfig.library.json');
+			const packageDirectory = path.join(directory, 'package');
+			writeJson(libraryConfig, {
+				extends: `../tsc/${name}/tsconfig.json`,
+				include: [`../tsc/${name}/**/*`],
+				exclude: [`../tsc/${name}/main.vue`],
+				compilerOptions: {
+					rootDir: `../tsc/${name}`,
+					outDir: './package',
+					noEmit: false,
+					emitDeclarationOnly: true,
+				},
+			});
+			assert.strictEqual(compile(libraryConfig, '--runExternalCode'), '');
+			if (name === 'fallthroughAttributes_genericWrappers') {
+				// the props follow the component whose props they name, of whatever version it is
+				assert.match(
+					fs.readFileSync(path.join(packageDirectory, 'props-of-1.d.vue.ts'), 'utf8'),
+					/type: ComponentProps<typeof inner<V>> & \{/,
+				);
+			}
 
-		fs.copyFileSync(path.join(wrappers, 'main.vue'), path.join(packageDirectory, 'main.vue'));
-		const userConfig = path.join(packageDirectory, 'tsconfig.json');
-		writeJson(userConfig, {
-			extends: '../../tsconfig.base.json',
-			include: ['**/*'],
-			compilerOptions: { allowArbitraryExtensions: true },
-		});
-		assert.strictEqual(compile(userConfig, '--runExternalCode'), '');
-	}
-	finally {
-		fs.rmSync(directory, { recursive: true, force: true });
-	}
-});
+			fs.copyFileSync(
+				path.join(repositoryRoot, 'test-workspace/tsc', name, 'main.vue'),
+				path.join(packageDirectory, 'main.vue'),
+			);
+			const userConfig = path.join(packageDirectory, 'tsconfig.json');
+			writeJson(userConfig, {
+				extends: '../../tsconfig.base.json',
+				include: ['**/*'],
+				compilerOptions: { allowArbitraryExtensions: true },
+			});
+			assert.strictEqual(compile(userConfig, '--runExternalCode'), '');
+		}
+		finally {
+			fs.rmSync(directory, { recursive: true, force: true });
+		}
+	});
+}
 
 function compile(project: string, ...args: string[]) {
 	return normalizeCompilerOutput(runTsc(['-p', project, '--pretty', 'false', ...args]));

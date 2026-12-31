@@ -1218,7 +1218,7 @@ export async function getComponentProps(
 		const hasIndex = (await checker.getIndexInfosOfType(level.props)).length > 0;
 		takesAnyName ||= hasIndex && !level.passedOn;
 		// what the component passes on has no union: its members are levels
-		const { symbols, required } = level.props.isUnionType()
+		const { symbols, required, others = [] } = level.props.isUnionType()
 			? await getPropsOfUnion(
 				ts,
 				checker,
@@ -1228,6 +1228,8 @@ export async function getComponentProps(
 			: { symbols: await checker.getPropertiesOfType(level.props) };
 		const added = [...symbols, ...hasIndex ? await getPropsBeforeOmit(checker, level.props) : []]
 			.filter(({ name }) => !names.has(name) && names.add(name));
+		// a prop that does not fit is one of the component all the same, which passes it on to nothing
+		others.forEach(name => names.add(name));
 		// side by side: a component with the attributes of its root has hundreds
 		const read = await Promise.all(
 			added.map(prop => Promise.all([getSymbolDescription(checker, prop), isBooleanProp(ts, checker, prop)])),
@@ -1270,7 +1272,8 @@ export async function getComponentProps(
 /**
  * The properties of `props`, a union of the props of a component, for a tag that gives those in `object`, and the names of
  * the ones that it must have: those of the members that take the values in `object`, and what all these require. If no
- * member does, as for a value that is a union itself, all members count.
+ * member does, as for a value that is a union itself, all members count. `others` are the names that only the members
+ * have that do not take the values.
  */
 async function getPropsOfUnion(
 	ts: TypeScript,
@@ -1302,15 +1305,17 @@ async function getPropsOfUnion(
 		members.filter((_, i) => takes[i] || !takes.includes(true)).map(member => checker.getPropertiesOfType(member)),
 	);
 	const symbols = new Map(properties.flat().map(symbol => [symbol.name, symbol]));
-	const [required, ...others] = properties.map(symbols =>
+	const all = await getPropsProperties(checker, props);
+	const [required, ...rest] = properties.map(symbols =>
 		symbols.filter(({ flags }) => !(flags & ts.SymbolFlags.Optional)).map(({ name }) => name)
 	);
 	return {
-		symbols: (await getPropsProperties(checker, props))
+		symbols: all
 			.filter(({ name }) => symbols.has(name))
 			// that of the union if all members have it
 			.map(({ name, optional, symbols: [symbol] }) => optional ? symbols.get(name)! : symbol!),
-		required: new Set(required!.filter(name => others.every(names => names.includes(name)))),
+		required: new Set(required!.filter(name => rest.every(names => names.includes(name)))),
+		others: all.map(({ name }) => name).filter(name => !symbols.has(name)),
 	};
 }
 
