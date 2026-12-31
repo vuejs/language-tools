@@ -5,7 +5,7 @@ import type { TemplateCodegenContext } from '../template/context';
 import { generateStyleScopedClassReference } from '../template/styleScopedClasses';
 import { endOfLine, generateTypeAlias, isTsLang, typeAliasRef } from '../utils';
 import type { StyleCodegenOptions } from '.';
-import { generateClassProperty, generateEscapedClassName, generateStyleImports } from './common';
+import { generateClassProperty, generateClassReference, generateStyleImports } from './common';
 
 export function* generateStyleScopedClasses(
 	{ vueCompilerOptions, styles, scriptLang }: StyleCodegenOptions,
@@ -36,7 +36,14 @@ export function* generateStyleScopedClasses(
 					yield* generateClassProperty(style.name, className.text, className.offset, 'boolean');
 				}
 				else if (className.text.includes('\\')) {
-					deferredGenerates.push(generateEscapedReference(scriptLang, style.name, className.text, className.offset));
+					deferredGenerates.push(
+						generateClassReference(
+							typeAliasRef(names.StyleScopedClasses, scriptLang),
+							style.name,
+							className.text,
+							className.offset,
+						),
+					);
 				}
 				else {
 					deferredGenerates.push(
@@ -54,15 +61,4 @@ export function* generateStyleScopedClasses(
 	for (const generate of deferredGenerates) {
 		yield* generate;
 	}
-}
-
-function* generateEscapedReference(
-	scriptLang: string,
-	source: string,
-	classNameWithDot: string,
-	offset: number,
-): Generator<Code> {
-	yield `/** @type {${typeAliasRef(names.StyleScopedClasses, scriptLang)}[`;
-	yield* generateEscapedClassName(source, classNameWithDot, offset);
-	yield `]} */${endOfLine}`;
 }

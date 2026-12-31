@@ -1773,6 +1773,20 @@ async function assertRenamesAll(files: Record<string, string>) {
 	}
 }
 
+test('Class name that a CSS module has twice', async () => {
+	await assertRenamesAll({
+		'tsconfigProject/fixture.vue': `<template><p :class="$style.«foo»" /></template>
+<style module>
+.«foo» { }
+.«foo»:hover { }
+.bar { }
+</style>
+<style module="other">
+.foo { }
+</style>`,
+	});
+});
+
 test('Class name that the style writes with escapes', async () => {
 	const refused = async (content: string) => {
 		const { info, locs } = await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', content);

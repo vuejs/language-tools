@@ -1,7 +1,7 @@
 import type { Code, IRStyle } from '../../types';
 import { unescapeCssName } from '../../utils/cssNames';
 import { codeFeatures } from '../codeFeatures';
-import { newLine } from '../utils';
+import { endOfLine, newLine } from '../utils';
 import { Boundary, generateNameOf } from '../utils/boundary';
 import { generateStringLiteral } from '../utils/stringLiteral';
 
@@ -12,6 +12,24 @@ export function* generateClassProperty(
 	propertyType: string,
 ): Generator<Code> {
 	yield `${newLine} & { `;
+	yield* generateClassName(source, classNameWithDot, offset);
+	yield `: ${propertyType}`;
+	yield ` }`;
+}
+
+/** Refers to the class in `type`, which has the classes of the style as its properties. */
+export function* generateClassReference(
+	type: string,
+	source: string,
+	classNameWithDot: string,
+	offset: number,
+): Generator<Code> {
+	yield `/** @type {${type}[`;
+	yield* generateClassName(source, classNameWithDot, offset);
+	yield `]} */${endOfLine}`;
+}
+
+function* generateClassName(source: string, classNameWithDot: string, offset: number): Generator<Code> {
 	if (classNameWithDot.includes('\\')) {
 		yield* generateEscapedClassName(source, classNameWithDot, offset);
 	}
@@ -27,12 +45,10 @@ export function* generateClassProperty(
 		yield `'`;
 		yield boundary.end();
 	}
-	yield `: ${propertyType}`;
-	yield ` }`;
 }
 
 /** The name of a class that the style writes with escapes: a new name would be written there without them. */
-export function* generateEscapedClassName(source: string, classNameWithDot: string, offset: number): Generator<Code> {
+function* generateEscapedClassName(source: string, classNameWithDot: string, offset: number): Generator<Code> {
 	const end = offset + classNameWithDot.length;
 	const boundary = yield* Boundary.start(source, offset, end, codeFeatures.escapedClassName);
 	yield `"`;
