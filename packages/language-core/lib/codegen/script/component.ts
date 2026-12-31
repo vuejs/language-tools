@@ -131,7 +131,7 @@ function* generatePropsOption(
 	hasEmitsOption: boolean,
 ): Generator<Code> {
 	const typeCodes = options.vueCompilerOptions.target >= 3.5 && !scriptSetupRanges.defineProps?.arg
-		? [...generateTypePropsOption(options, scriptSetup, scriptSetupRanges, hasEmitsOption)]
+		? [...generateTypePropsOption(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption)]
 		: [];
 
 	// the instance type of a component gives the props that have defaults through the runtime option, also next to
@@ -154,12 +154,16 @@ function* generatePropsOption(
 
 function* generateTypePropsOption(
 	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 	hasEmitsOption: boolean,
 ): Generator<Code> {
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs) && !hasScriptMembers(options)) {
-		yield asType(getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption), options.scriptLang);
+		yield asType(
+			getInheritedAttrsType(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption),
+			options.scriptLang,
+		);
 	}
 	const publicTypes = getOptionPropTypes(options, scriptSetup, scriptSetupRanges);
 	if (publicTypes.length) {
@@ -176,9 +180,9 @@ function* generateRuntimePropsOption(
 	hasTypeProps: boolean,
 ): Generator<Code> {
 	if (!hasTypeProps && options.templateAndStyleTypes.has(names.InheritedAttrs) && !hasScriptMembers(options)) {
-		const attrsType = getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption);
+		const attrsType = getInheritedAttrsType(options, ctx, scriptSetup, scriptSetupRanges, hasEmitsOption);
 		const propsType = ctx.localTypes.TypePropsToOption(
-			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
+			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(`${names.MergeAttrs}<${attrsType}>`)}, {}>`,
 		);
 		yield asType(propsType, options.scriptLang);
 	}
@@ -208,6 +212,7 @@ function* generateRuntimePropsOption(
 // optional attribute of the same name would otherwise widen the declared prop into a union of both types.
 function getInheritedAttrsType(
 	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 	hasEmitsOption: boolean,
@@ -218,7 +223,7 @@ function getInheritedAttrsType(
 		...getPublicPropTypes(options, scriptSetup, scriptSetupRanges),
 	].map(type => `keyof ${type}`);
 	return declared.length
-		? `Omit<${inheritedAttrs}, ${declared.join(` | `)}>`
+		? ctx.localTypes.OmitAttrs(inheritedAttrs, declared.join(` | `))
 		: inheritedAttrs;
 }
 
@@ -373,7 +378,7 @@ export function getScriptMembersType(
 	}
 	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
 		const hasEmits = !!scriptSetupRanges.defineEmits || !!scriptSetupRanges.defineModel.length || hasScriptEmits;
-		const attrsType = getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmits);
+		const attrsType = getInheritedAttrsType(options, ctx, scriptSetup, scriptSetupRanges, hasEmits);
 		// the types of the elements may be `any` in a JavaScript file, which would let the component take any prop
 		props.push(
 			isTsLang(scriptLang) ? attrsType : `${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,

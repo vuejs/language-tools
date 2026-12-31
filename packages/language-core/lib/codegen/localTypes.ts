@@ -107,6 +107,24 @@ type __VLS_TypePropsToOption<T> = {
 					`{ [K in keyof T as {} extends Record<K, unknown> ? never : K]: T[K] }`,
 				),
 	);
+	// Unlike `Omit`, which keeps only the props that all members of a union have, it maps each member: the attributes are
+	// a union where the root may be one of several components, or declares a union of props. The type of an import that is
+	// not resolved would make the result `any`, and with it the declared props, unless it is compared within a tuple.
+	const OmitAttrs = defineHelper(
+		`__VLS_OmitAttrs`,
+		() =>
+			isTs
+				? `
+type __VLS_OmitAttrs<T, K extends PropertyKey> = [unknown] extends [T] ? { [x: string]: any }
+	: [T] extends [never] ? {}
+	: T extends unknown ? Omit<T, K> : never;
+`.trimStart()
+				: jsGenericAlias(
+					`T, K extends PropertyKey`,
+					`__VLS_OmitAttrs`,
+					`[unknown] extends [T] ? { [x: string]: any } : [T] extends [never] ? {} : T extends unknown ? Omit<T, K> : never`,
+				),
+	);
 	const helpers = {
 		[PrettifyLocal.name]: PrettifyLocal,
 		[WithDefaults.name]: WithDefaults,
@@ -115,6 +133,7 @@ type __VLS_TypePropsToOption<T> = {
 		[PropsChildren.name]: PropsChildren,
 		[TypePropsToOption.name]: TypePropsToOption,
 		[OmitIndexSignature.name]: OmitIndexSignature,
+		[OmitAttrs.name]: OmitAttrs,
 	};
 	used.clear();
 
@@ -145,6 +164,9 @@ type __VLS_TypePropsToOption<T> = {
 		},
 		get OmitIndexSignature(): (type: string) => string {
 			return instantiate(OmitIndexSignature.name);
+		},
+		get OmitAttrs(): (type: string, keys: string) => string {
+			return instantiate(OmitAttrs.name);
 		},
 	};
 
