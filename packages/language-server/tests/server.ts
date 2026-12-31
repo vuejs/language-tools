@@ -161,6 +161,9 @@ async function openInTypeScript(uri: string, languageId: string, content: string
 
 async function startVueServer(serverModule: string) {
 	const serverHandle = startLanguageServer(serverModule, testWorkspacePath);
+	// a server that ends, as one that cannot load a module does, gives no answers that the tests could wait for
+	serverHandle.process.stderr!.pipe(process.stderr);
+	serverHandle.process.once('exit', () => serverHandle.connection.dispose());
 	serverHandle.connection.onNotification(PublishDiagnosticsNotification.type, () => {});
 	serverHandle.connection.onRequest(ConfigurationRequest.type, ({ items }) => {
 		return items.map(({ section }) => {
