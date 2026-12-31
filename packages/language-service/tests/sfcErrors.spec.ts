@@ -1,5 +1,6 @@
 import { createServiceEnvironment } from '@volar/kit/lib/createServiceEnvironment.js';
 import { createLanguageService, createSourceScript } from '@volar/language-service';
+import { compile, type CompilerError } from '@vue/compiler-dom';
 import { createVueLanguagePlugin, getDefaultCompilerOptions } from '@vue/language-core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -67,4 +68,28 @@ test('errors of the blocks of a VitePress page are at their places', async () =>
 		],
 		['Element is missing end tag.', source.indexOf('<div>'), ''],
 	]);
+});
+
+test('slots with `v-if` or `v-for` have only the errors that `@vue/compiler-dom` reports', async () => {
+	for (
+		const template of [
+			`<Comp><template v-if="a" #foo /><template v-if="b" #foo /></Comp>`,
+			`<Comp><template #foo /><template v-for="a in b" #foo /></Comp>`,
+			`<Comp><p /><template v-if="a" #default /></Comp>`,
+			`<Comp><template #default /><template v-if="a" v-for="b in c" #foo /></Comp>`,
+			`<Comp><template v-for="a in b" #[a]><slot :key="a" /></template></Comp>`,
+			`<Comp><template #foo /><template #foo /></Comp>`,
+			`<Comp><p /><template #default /></Comp>`,
+			`<Comp><template v-for="a in b"><slot :key="a" /></template></Comp>`,
+		]
+	) {
+		const errors: CompilerError[] = [];
+		compile(template, { onError: error => errors.push(error) });
+
+		assert.deepStrictEqual(
+			await getErrors('/fixture.vue', 'vue', `<template>${template}</template>`),
+			errors.map(({ message, loc }) => [message, '<template>'.length + loc!.start.offset, loc!.source]),
+			template,
+		);
+	}
 });

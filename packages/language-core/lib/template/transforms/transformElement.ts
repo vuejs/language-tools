@@ -78,13 +78,15 @@ export const transformElement: NodeTransform = (node, context) => {
 			const onComponentSlot = findDir(node, 'slot', true);
 
 			for (let child of node.children) {
+				const isDynamic = child.type === NodeTypes.FOR || child.type === NodeTypes.IF;
+
+				// <template v-if> -> if > branch > template
+				if (child.type === NodeTypes.IF) {
+					child = child.branches[0]!.children[0]!;
+				}
 				// <template v-for> -> for > template
 				if (child.type === NodeTypes.FOR) {
 					child = child.children[0]!;
-				}
-				// <template v-if> -> if > branch > template
-				else if (child.type === NodeTypes.IF) {
-					child = child.branches[0]!.children[0]!;
 				}
 
 				let slotDir: DirectiveNode | undefined;
@@ -100,6 +102,11 @@ export const transformElement: NodeTransform = (node, context) => {
 						createCompilerError(ErrorCodes.X_V_SLOT_MIXED_SLOT_USAGE, slotDir.loc),
 					);
 					break;
+				}
+
+				// a slot with `v-if` or `v-for` can share its name with another one, or be a default slot beside other children
+				if (isDynamic) {
+					continue;
 				}
 
 				const staticSlotName = slotDir.arg
