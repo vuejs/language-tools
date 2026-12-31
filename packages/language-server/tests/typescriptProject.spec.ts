@@ -728,6 +728,35 @@ defineEmits<{
 	}
 });
 
+test('the props of a union fit what the tag gives in the text of TypeScript only if that is the present text', async () => {
+	const { dir, toFileName, write } = createProjectFolder();
+	const file = toFileName('a.vue');
+	const getText = (kind: string) =>
+		`<script setup lang="ts">
+declare const Child: new () => { $props: { kind: 'link'; href: string } | { kind: 'button'; size: number } };
+</script>
+<template><Child kind="${kind}" /></template>
+`;
+	try {
+		await write({
+			'tsconfig.json': JSON.stringify({
+				compilerOptions: { target: 'esnext', module: 'esnext', moduleResolution: 'bundler', strict: true },
+				include: ['*'],
+				contentMappers: [{ package: '@vue/content-mapper', extensions: ['.vue'] }],
+			}),
+			'a.vue': getText('link'),
+		});
+		for (const [kind, ...expected] of [['link', 'kind', 'href'], ['button', 'kind', 'href?', 'size?']] as const) {
+			const text = getText(kind);
+			const props = await resolver.getComponentProps(file, text, text.indexOf('<Child') + 1);
+			assert.deepStrictEqual(props?.map(({ name, optional }) => name + (optional ? '?' : '')), expected);
+		}
+	}
+	finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 test('the component meta of a tag, however the file has the component', async () => {
 	const { dir, toFileName, write } = createProjectFolder();
 	const file = toFileName('a.vue');

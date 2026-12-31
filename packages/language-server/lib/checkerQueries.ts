@@ -27,7 +27,11 @@ import * as path from 'node:path';
 import type { TypeScript } from 'vue-component-meta';
 import { resolveComponentDeclaration } from 'vue-component-meta/lib/componentDeclaration';
 import { getDeclaredEvents } from 'vue-component-meta/lib/declaredEvents';
-import { inferComponentProps, inferFallthroughTargets } from 'vue-component-meta/lib/inferComponentTypes';
+import {
+	getPropsProperties,
+	inferComponentProps,
+	inferFallthroughTargets,
+} from 'vue-component-meta/lib/inferComponentTypes';
 import { getDeclarationDocs } from 'vue-component-meta/lib/jsDoc';
 
 type __String = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).__String;
@@ -44,6 +48,7 @@ type Program = import('typescript/async', { with: { 'resolution-mode': 'import' 
 type Symbol = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Symbol;
 type Type = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Type;
 type TupleTypeReference = import('typescript/async', { with: { 'resolution-mode': 'import' }}).TupleTypeReference;
+type UnionType = import('typescript/async', { with: { 'resolution-mode': 'import' }}).UnionType;
 
 const directiveRE = /^v[A-Z]/;
 
@@ -1177,11 +1182,15 @@ export async function getSymbolIds(
  * The props of the component whose tag name starts at `offset` of a Vue file's source text or, given
  * `expressionLength`, of the component that the expression of that length at `offset` evaluates to. After them, the
  * attributes that the component passes on: the props of what its attributes fall through to, level by level.
+ *
+ * Of a union of props, `{ kind: 'link'; href: string } | { kind: 'button' }`, these are the props that fit what the tag
+ * gives, or those of all members if TypeScript does not have the present `text` yet.
  */
 export async function getComponentProps(
 	ts: TypeScript,
 	checker: Checker,
 	sourceFile: SourceFile,
+	text: string,
 	offset: number,
 	expressionLength?: number,
 ): Promise<ComponentPropInfo[] | undefined> {
@@ -1208,11 +1217,17 @@ export async function getComponentProps(
 	for (const level of levels) {
 		const hasIndex = (await checker.getIndexInfosOfType(level.props)).length > 0;
 		takesAnyName ||= hasIndex && !level.passedOn;
-		const symbols = [
-			...await checker.getPropertiesOfType(level.props),
-			...hasIndex ? await getPropsBeforeOmit(checker, level.props) : [],
-		];
-		const added = symbols.filter(({ name }) => !names.has(name) && names.add(name));
+		// what the component passes on has no union: its members are levels
+		const { symbols, required } = level.props.isUnionType()
+			? await getPropsOfUnion(
+				ts,
+				checker,
+				level.props,
+				text === sourceFile.originalText ? getPropsObject(ts, sourceFile, offset) : undefined,
+			)
+			: { symbols: await checker.getPropertiesOfType(level.props) };
+		const added = [...symbols, ...hasIndex ? await getPropsBeforeOmit(checker, level.props) : []]
+			.filter(({ name }) => !names.has(name) && names.add(name));
 		// side by side: a component with the attributes of its root has hundreds
 		const read = await Promise.all(
 			added.map(prop => Promise.all([getSymbolDescription(checker, prop), isBooleanProp(ts, checker, prop)])),
@@ -1221,7 +1236,7 @@ export async function getComponentProps(
 			const [description, isBoolean] = read[i]!;
 			const info: ComponentPropInfo = { name: prop.name, description };
 			// what a component passes on is never required of its user: the component may set it itself
-			if (level.passedOn || prop.flags & ts.SymbolFlags.Optional) {
+			if (level.passedOn || (required ? !required.has(prop.name) : prop.flags & ts.SymbolFlags.Optional)) {
 				info.optional = true;
 			}
 			if (isBoolean) {
@@ -1250,6 +1265,74 @@ export async function getComponentProps(
 		}
 	}
 	return props;
+}
+
+/**
+ * The properties of `props`, a union of the props of a component, for a tag that gives those in `object`, and the names of
+ * the ones that it must have: those of the members that take the values in `object`, and what all these require. If no
+ * member does, as for a value that is a union itself, all members count.
+ */
+async function getPropsOfUnion(
+	ts: TypeScript,
+	checker: Checker,
+	props: UnionType,
+	object: ReturnType<typeof getPropsObject>,
+) {
+	const given = new Map<string, Node>();
+	for (const property of object?.properties ?? []) {
+		if (ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))) {
+			given.set(property.name.text, property.initializer);
+		}
+	}
+	const members = await props.getTypes();
+	const takes = await Promise.all(members.map(async member => {
+		for (const [name, value] of given) {
+			const type = await checker.getTypeOfPropertyOfType(member, name);
+			// as in TypeScript, only a property of single values tells the members apart
+			if (
+				type && (await getUnionMembers(type)).every(({ flags }) => flags & ts.TypeFlags.Unit)
+				&& !await checker.isTypeAssignableTo(await checker.getTypeAtLocation(value), type)
+			) {
+				return false;
+			}
+		}
+		return true;
+	}));
+	const properties = await Promise.all(
+		members.filter((_, i) => takes[i] || !takes.includes(true)).map(member => checker.getPropertiesOfType(member)),
+	);
+	const symbols = new Map(properties.flat().map(symbol => [symbol.name, symbol]));
+	const [required, ...others] = properties.map(symbols =>
+		symbols.filter(({ flags }) => !(flags & ts.SymbolFlags.Optional)).map(({ name }) => name)
+	);
+	return {
+		symbols: (await getPropsProperties(checker, props))
+			.filter(({ name }) => symbols.has(name))
+			// that of the union if all members have it
+			.map(({ name, optional, symbols: [symbol] }) => optional ? symbols.get(name)! : symbol!),
+		required: new Set(required!.filter(name => others.every(names => names.includes(name)))),
+	};
+}
+
+/** The object with the props of the tag at `offset` in the call of its component, `withAttrs(…)({ … })`. */
+function getPropsObject(ts: TypeScript, sourceFile: SourceFile, offset: number) {
+	const isObject = (node: Node) =>
+		!!node.parent && ts.isCallExpression(node.parent) && node.parent.arguments[0] === node
+		&& ts.isCallExpression(node.parent.expression);
+	for (const position of toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)) {
+		// the call is in a statement after that of the tag
+		let node: Node | undefined = getNodeAt(sourceFile, position, true);
+		while (node?.parent && !ts.isBlock(node.parent) && !ts.isSourceFile(node.parent)) {
+			node = node.parent;
+		}
+		const { statements = [] } = (node?.parent ?? {}) as { statements?: readonly Node[] };
+		for (const statement of statements.slice(statements.indexOf(node!) + 1)) {
+			const object = findNode(statement, isObject);
+			if (object && ts.isObjectLiteralExpression(object)) {
+				return object;
+			}
+		}
+	}
 }
 
 /**

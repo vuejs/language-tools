@@ -1280,6 +1280,105 @@ for (
 	});
 }
 
+// a component whose props are a union has the props of all members, and with a prop that tells them apart, those of the
+// members that take its value
+const unionScript = `<script setup lang="ts">
+type Component<P> = new () => { $props: P & { label?: string; onDone?: () => void } };
+type Text = [{ type: 'text' }, { type: 'link'; href: string }][number];
+declare const Text: Component<Text>;
+declare const Flag: Component<[{ multiple: true; values: string[] }, { multiple?: false; value?: boolean }][number]>;
+declare const Kinds: Component<[{ kind: 1; one: 1 }, { kind: 2; two: 1; both: 1 }, { kind: 3; three?: 1; both: 1 }][number]>;
+declare const Nested: Component<[
+	{ kind: 1; multiple: true; values: string[] },
+	{ kind: 1; multiple?: false; value?: boolean },
+	{ kind: 2; two: 1 },
+][number]>;
+declare const Apart: Component<[{ a?: 1 }, { b?: 1; 'c-d': 2 }][number]>;
+declare const One: Component<{ type: 'text'; href?: string }>;
+declare const Generic: <T extends string>(props: { of: T } & Text) => any;
+declare const either: ['text', 'link'][number];
+const link = 'link';
+</script>`;
+for (
+	const [place, ...expected] of [
+		['<Text | />', 'href', 'label', 'type'],
+		['<Text type="link" | />', 'href', 'label', 'type'],
+		['<Text type="text" | />', 'label', 'type'],
+		['<Text :type="link" | />', 'href', 'label'],
+		['<Text :type="either" | />', 'href', 'label'],
+		['<Text type="none" | />', 'href', 'label', 'type'],
+		['<Text type="link" :hr|ef="1" />', 'href', 'label', 'type'],
+		['<Text type="text" :hr|ef="1" />', 'label', 'type'],
+		['<Text | type="text" />', 'label', 'type'],
+		['<Text type="text" @done="link" v-bind="$attrs" |></Text>', 'label', 'type'],
+		['<component :is="Text" type="text" | />', 'label', 'type'],
+		['<Generic of="a" type="text" | />', 'of', 'type'],
+		['<Generic of="a" type="link" | />', 'href', 'of', 'type'],
+		['<Flag | />', 'label', 'multiple', 'value', 'values'],
+		['<Flag multiple | />', 'label', 'multiple', 'values'],
+		['<Flag :multiple="false" | />', 'label', 'value'],
+		['<Kinds | />', 'both', 'kind', 'label', 'one', 'three', 'two'],
+		['<Kinds :both="1" | />', 'kind', 'label', 'one', 'three', 'two'],
+		['<Kinds :kind="3" | />', 'both', 'label', 'three'],
+		// what tells the members apart and is not written yet leaves out none
+		['<Nested :kind="1" | />', 'label', 'multiple', 'value', 'values'],
+		['<Nested :kind="1" :multiple="true" | />', 'label', 'values'],
+		['<Apart | />', 'a', 'b', 'c-d', 'label'],
+		['<One type="text" | />', 'href', 'label', 'type'],
+	] as const
+) {
+	test(`a component whose props are a union completes the props that fit: ${place}`, async () => {
+		const { items } = await requestCompletionListToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`${unionScript}\n<template>${place}</template>`,
+		);
+		const names = new Set(
+			'type href label multiple value values kind one two three both a b c-d of'.split(' ').map(name => `:${name}`),
+		);
+		assert.deepStrictEqual(
+			items.filter(({ label }) => names.has(label)).map(({ label }) => label.slice(1)).sort(),
+			expected,
+		);
+	});
+}
+
+test('the props that some members of a union have keep their documentation, and a boolean one needs no value', async () => {
+	const content = (tag: string) =>
+		`<script setup lang="ts">
+declare const Foo: new () => {
+	$props: [{
+		kind: 1;
+		/** The size. */
+		size: number;
+	}, {
+		kind: 2;
+		/** Whether it is open. */
+		open?: boolean;
+		onDone?: () => void;
+	}][number];
+};
+</script>
+<template>${tag}</template>`;
+	const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content('<Foo o| />'));
+	const show = (label: string) => {
+		const { documentation, textEdit } = items.find(item => item.label === label)!;
+		return [typeof documentation === 'object' ? documentation.value : documentation, textEdit?.newText];
+	};
+	assert.deepStrictEqual([show(':size'), show('open'), show(':open')], [
+		['The size.', ':size="$1"'],
+		['Whether it is open.', 'open'],
+		['Whether it is open.', ':open="$1"'],
+	]);
+	assert.ok(items.some(({ label }) => label === '@done'));
+	const narrowed = await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		content('<Foo :kind="1" | />'),
+	);
+	assert.ok(!narrowed.items.some(({ label }) => label === '@done'));
+});
+
 // a word of a `class` attribute, or of a string in a `:class`, is a class name of the scoped styles: each is listed once,
 // but for those that the attribute or the string has elsewhere
 const classStyles = `<style>

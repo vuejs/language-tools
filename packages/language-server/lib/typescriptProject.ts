@@ -840,7 +840,7 @@ export async function connectTypeScriptProjectResolver(
 				fileName,
 				text,
 				expressionLength === undefined ? getNameEnd(text, offset) : offset + expressionLength + 1,
-				(project, sourceFile) => getComponentProps(ts, project.checker, sourceFile, offset, expressionLength),
+				(project, sourceFile) => getComponentProps(ts, project.checker, sourceFile, text, offset, expressionLength),
 			);
 		},
 		getComponentSlots(fileName, virtualCode) {
