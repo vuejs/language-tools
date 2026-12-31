@@ -206,6 +206,23 @@ test('A component to import is matched with the tag as it is written', async () 
 	}
 });
 
+test('A component by the name of an element keeps its capital in kebab case', async () => {
+	const { complete } = createCompleter({
+		getComponentNames: () => ['SideBar', 'Table', 'Slot'],
+		getElementNames: () => ['button', 'table'],
+		getTagImports: () => ({
+			imports: [{ name: 'Button', description: 'Button.vue', source: '/Button.vue' }],
+			isIncomplete: false,
+		}),
+	});
+	const { list } = await complete('<side-bar /><t¦ />');
+	assert.deepStrictEqual(
+		list.items.map(item => item.textEdit?.newText ?? '').filter(tag => /^(button|table|side-?bar|slot)$/i.test(tag))
+			.sort(),
+		['Button', 'Slot', 'Table', 'button', 'side-bar', 'slot', 'table'],
+	);
+});
+
 test('The first character of the word at the cursor tells which forms of an attribute are listed', async () => {
 	const { complete } = createCompleter({
 		getComponentProps: () => [{ name: 'label' }, { name: 'onClose' }],

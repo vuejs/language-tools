@@ -1,8 +1,7 @@
 import type { InsertTextFormat, LanguageServicePlugin, TextEdit } from '@volar/language-service';
 import type { ts, TypeScript } from '@vue/content-mapper';
-import { hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
-import { getTagNameCasing, TagNameCasing, toTagName } from '../nameCasing.js';
+import { getTagNameCasing, toTag, toTagName } from '../nameCasing.js';
 import type { Requests, TextEdit as ImportEdit } from '../requests.js';
 import { embeddedCodeIds } from '../virtualCode/index.js';
 import {
@@ -78,7 +77,7 @@ export function create(
 					const tagNameCasing = await getTagNameCasing(context, info.script.uri, info.root);
 
 					return {
-						insertText: `<${tagNameCasing === TagNameCasing.Kebab ? hyphenate(name) : name}$0 />`,
+						insertText: `<${toTag(name, tagNameCasing)}$0 />`,
 						insertTextFormat: 2 satisfies typeof InsertTextFormat.Snippet,
 						...sfcEdits.length && { additionalEdit: { changes: { [sfcDocument.uri]: sfcEdits } } },
 					};

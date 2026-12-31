@@ -1,7 +1,7 @@
 import type { LanguageServiceContext } from '@volar/language-service';
 import type { NodeTypes } from '@vue/compiler-dom';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, hyphenateTag } from '@vue/content-mapper';
+import { forEachElementNode, hyphenateTag, isNativeTag } from '@vue/content-mapper';
 import { camelize, capitalize } from '@vue/shared';
 import type { URI } from 'vscode-uri';
 import type { VueVirtualCode } from './virtualCode/index.js';
@@ -26,6 +26,17 @@ export const enum AttrNameCasing {
  */
 export function toTagName(name: string) {
 	return capitalize(camelize(name.replace(/^[_$]+/, '')));
+}
+
+/** The tag of the component `name`. In kebab case, `Button` would be the element: only its capital tells the component. */
+export function toTag(name: string, casing: TagNameCasing) {
+	return casing === TagNameCasing.Kebab && hasKebabCase(name) ? hyphenateTag(name) : name;
+}
+
+/** Whether the component `name` can be written in kebab case: not if that is the name of an element, or of one that Vue has of its own. */
+function hasKebabCase(name: string) {
+	const tag = hyphenateTag(name);
+	return !isNativeTag(tag) && tag !== 'slot' && tag !== 'component';
 }
 
 export async function getTagNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {
@@ -121,6 +132,8 @@ function detectAttrCasing(ast: CompilerDOM.RootNode) {
 
 function detectTagCasing(ast: CompilerDOM.RootNode) {
 	const result = new Set<TagNameCasing>();
+	// of the tags that have two cases to choose from
+	const chosen = new Set<TagNameCasing>();
 	for (const { tag, tagType } of forEachElementNode(ast)) {
 		if (
 			tagType === 0 satisfies CompilerDOM.ElementTypes.ELEMENT
@@ -128,12 +141,12 @@ function detectTagCasing(ast: CompilerDOM.RootNode) {
 		) {
 			continue;
 		}
-		if (tag !== hyphenateTag(tag)) {
-			result.add(TagNameCasing.Pascal);
-		}
-		else {
-			result.add(TagNameCasing.Kebab);
+		const casing = tag === hyphenateTag(tag) ? TagNameCasing.Kebab : TagNameCasing.Pascal;
+		result.add(casing);
+		if (hasKebabCase(tag)) {
+			chosen.add(casing);
 		}
 	}
-	return result;
+	// `<Button>` is written so in a file with kebab case, too
+	return chosen.has(TagNameCasing.Kebab) && chosen.size === 1 ? chosen : result;
 }

@@ -43,6 +43,17 @@ test('names the import and the tag of a dropped component as tags are named', as
 	}
 });
 
+test('names the tag of a dropped component in a file with tags in kebab case', async () => {
+	for (
+		const [dropped, tag] of [
+			['components/deep/drop-item.vue', 'drop-item'],
+			['components/button.vue', 'Button'],
+		] as const
+	) {
+		assert.strictEqual((await drop('pages/deep/KebabTarget.vue', dropped)).edit?.insertText, `<${tag}$0 />`);
+	}
+});
+
 test('imports a dropped component that the file imports a type from', async () => {
 	const { document, edit } = await drop('pages/deep/SetupTypeImportedTarget.vue', 'components/button.vue');
 	assert.strictEqual(edit?.insertText, '<Button$0 />');

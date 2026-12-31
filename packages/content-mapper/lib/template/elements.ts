@@ -132,7 +132,8 @@ function getNativeModelPropName(node: CompilerDOM.ElementNode): string | undefin
 	return 'modelValue';
 }
 
-function isNativeTag(tag: string) {
+/** Whether `tag` is the name of an element of HTML, SVG or MathML. */
+export function isNativeTag(tag: string) {
 	return isHTMLTag(tag) || isSVGTag(tag) || isMathMLTag(tag);
 }
 

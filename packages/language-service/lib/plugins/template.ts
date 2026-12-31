@@ -24,7 +24,7 @@ import * as html from 'vscode-html-languageservice';
 import { URI } from 'vscode-uri';
 import { loadModelModifiersData, loadTemplateData } from '../htmlData.js';
 import { format } from '../htmlFormatter.js';
-import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing.js';
+import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, toTag } from '../nameCasing.js';
 import type { KnownTagImports, TagImport } from '../requests.js';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
@@ -310,12 +310,11 @@ export function create(
 						}
 						const placeholder = htmlCompletion.items[placeholderIndex]!;
 						const { fileName } = info.root;
-						const toTag = (name: string) => tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(name) : name;
 						const { imports, isIncomplete } = await getTagImports(
 							info.root,
 							/(?<![\w-])[\w-]*$/.exec(prevText)![0],
 							htmlCompletion.items.filter(item => item !== placeholder).map(item => item.label),
-							toTag,
+							name => toTag(name, tagNameCasing),
 						);
 						htmlCompletion.isIncomplete ||= isIncomplete;
 						const items = imports
@@ -325,8 +324,9 @@ export function create(
 								kind: 6 satisfies typeof CompletionItemKind.Variable,
 								labelDetails: { description: tagImport.description },
 								// an editor finds no `UserMenu` for `user-m`
-								filterText: toTag(tagImport.name),
-								textEdit: placeholder.textEdit && { ...placeholder.textEdit, newText: toTag(tagImport.name) },
+								filterText: toTag(tagImport.name, tagNameCasing),
+								textEdit: placeholder.textEdit
+									&& { ...placeholder.textEdit, newText: toTag(tagImport.name, tagNameCasing) },
 								data: {
 									// Resolve can arrive after completions for another file and an LSP round-trip.
 									__vue__autoImport: { fileName, tagImport, embeddedDocumentUri: document.uri },
@@ -604,7 +604,7 @@ export function create(
 						const tags = new Map<string, html.ITagData>();
 
 						for (const tag of components) {
-							names.add(tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(tag) : tag);
+							names.add(toTag(tag, tagNameCasing));
 						}
 						for (const tag of elements) {
 							names.add(tag);
@@ -619,7 +619,7 @@ export function create(
 						}
 
 						for (const tag of builtInData?.tags ?? []) {
-							const name = tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(tag.name) : tag.name;
+							const name = toTag(tag.name, tagNameCasing);
 							tags.set(name, {
 								...tag,
 								name,

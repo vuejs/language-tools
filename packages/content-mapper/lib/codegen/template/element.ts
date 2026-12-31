@@ -1,5 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import { camelize, capitalize } from '@vue/shared';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { getAssetKeys, hyphenateTag, normalizeComponentName } from '../../names.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
@@ -7,6 +7,7 @@ import {
 	getComponentIsAttribute,
 	getComponentIsBinding,
 	getModelPropName,
+	isNativeTag,
 	normalizeAttributeValue,
 } from '../../template/elements.js';
 import { getElementTagOffsets, getWrittenTagOffsets } from '../../template/elementTag.js';
@@ -526,7 +527,7 @@ export function* generateElement(
 	const startTagEndOffset = tagOffset === undefined ? startTagOffset : startTagOffset + node.tag.length;
 	const failedPropExps: FailedPropExpressions[] = [];
 	// `.prop` bindings set DOM properties, not attributes: they are checked against the type of the element
-	const domProps = isHTMLTag(node.tag) || isSVGTag(node.tag) || isMathMLTag(node.tag)
+	const domProps = isNativeTag(node.tag)
 		? node.props.filter(isDomPropBinding)
 		: [];
 
