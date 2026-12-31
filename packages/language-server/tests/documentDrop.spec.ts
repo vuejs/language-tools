@@ -208,16 +208,7 @@ export default defineComponent({
 <template><div>|</div></template>
 `;
 	const edit = await requestDocumentDrop('tsconfigProject/fixture.vue', content, 'tsconfigProject/empty.vue');
-	const document = openedDocuments.find(document => document.uri.endsWith('/tsconfigProject/fixture.vue'))!;
-	const edits = Object.values(edit!.additionalEdit!.changes!)[0]!;
-	let text = document.getText();
-	for (
-		const { range, newText } of [...edits].sort((a, b) =>
-			document.offsetAt(b.range.start) - document.offsetAt(a.range.start)
-		)
-	) {
-		text = text.slice(0, document.offsetAt(range.start)) + newText + text.slice(document.offsetAt(range.end));
-	}
+	const text = applyEdits(edit);
 	assert.ok(text.includes(`	components: {
 		// shown on every page
 		Foo,
@@ -289,6 +280,65 @@ test('Drop a component that the file imports already', async () => {
 	}
 });
 
+test('Drop a component whose file name is no name of a tag', async () => {
+	const content = `<script setup lang="ts">\nimport { ref } from 'vue';\n</script>\n<template><div>|</div></template>`;
+	for (
+		const [fileName, name] of [
+			['my-card', 'MyCard'],
+			['Side Bar', 'SideBar'],
+			['[id]', 'Id'],
+			['$id', 'Id'],
+			['Café', 'Café'],
+			// TypeScript names it `我的Card`: with a letter that is not ASCII in front, a tag is text
+			['我的Card', 'Card'],
+			['按鈕', undefined],
+			['404', undefined],
+		] as const
+	) {
+		const edit = await requestDocumentDrop('tsconfigProject/fixture.vue', content, `tsconfigProject/${fileName}.vue`);
+		assert.strictEqual(edit?.insertText, name && `<${name}$0 />`, fileName);
+		assert.deepStrictEqual(
+			edit && Object.values(edit.additionalEdit!.changes!).flat().map(({ newText }) => newText),
+			name ? [`\nimport ${name} from './${fileName}.vue'`] : null,
+			fileName,
+		);
+	}
+});
+
+test('Drop a component by a name that the script has', async () => {
+	for (
+		const [script, expected] of [
+			[`<script setup lang="ts">\nconst Empty = 1;\n</script>`, undefined],
+			[`<script setup lang="ts">\ntype Empty = 1;\n</script>`, undefined],
+			[`<script setup lang="ts">\nimport Empty from './other.vue';\n</script>`, undefined],
+			[`<script setup lang="ts">\nimport { Empty } from './empty.vue';\n</script>`, undefined],
+			[`<script lang="ts">\nconst Empty = 1;\n</script>\n<script setup lang="ts">\n</script>`, undefined],
+			// the type of the component itself: both names are one import
+			[
+				`<script setup lang="ts">\nimport type Empty from './empty.vue';\n</script>`,
+				`<script setup lang="ts">\nimport Empty from './empty.vue';\n</script>`,
+			],
+			[
+				`<script lang="ts">\nimport type Empty from './empty.vue';\nexport default {};\n</script>`,
+				`<script lang="ts">\nimport Empty from './empty.vue';\nexport default { components: { Empty } };\n</script>`,
+			],
+		] as const
+	) {
+		const edit = await requestDocumentDrop(
+			'tsconfigProject/fixture.vue',
+			`${script}\n<template><div>|</div></template>`,
+			'tsconfigProject/empty.vue',
+		);
+		if (expected === undefined) {
+			assert.strictEqual(edit, null, script);
+		}
+		else {
+			assert.strictEqual(edit?.insertText, '<Empty$0 />');
+			assert.strictEqual(applyEdits(edit), `${expected}\n<template><div></div></template>`);
+		}
+	}
+});
+
 test('Skip dropped component in SFC without script', async () => {
 	const content = `<template>\n\t<div></div>\n</template>\n`;
 	const server = await getLanguageServer();
@@ -314,6 +364,20 @@ afterEach(async () => {
 	}
 	openedDocuments.length = 0;
 });
+
+/** The text of the fixture with the additional edits of `drop`. */
+function applyEdits(drop: Awaited<ReturnType<typeof requestDocumentDrop>>) {
+	const document = openedDocuments.find(document => document.uri.endsWith('/tsconfigProject/fixture.vue'))!;
+	let text = document.getText();
+	for (
+		const { range, newText } of Object.values(drop!.additionalEdit!.changes!).flat().sort((a, b) =>
+			document.offsetAt(b.range.start) - document.offsetAt(a.range.start)
+		)
+	) {
+		text = text.slice(0, document.offsetAt(range.start)) + newText + text.slice(document.offsetAt(range.end));
+	}
+	return text;
+}
 
 async function requestDocumentDrop(fileName: string, content: string, droppedFileName: string) {
 	const offset = content.indexOf('|');
@@ -344,8 +408,7 @@ async function prepareDocument(fileName: string, languageId: string, content: st
 	const server = await getLanguageServer();
 	const uri = URI.file(`${testWorkspacePath}/${fileName}`);
 	const document = await server.open(uri.toString(), languageId, content);
-	if (openedDocuments.every(d => d.uri !== document.uri)) {
-		openedDocuments.push(document);
-	}
+	const opened = openedDocuments.findIndex(d => d.uri === document.uri);
+	openedDocuments.splice(opened === -1 ? openedDocuments.length : opened, 1, document);
 	return document;
 }

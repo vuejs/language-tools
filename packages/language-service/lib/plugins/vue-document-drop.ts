@@ -1,10 +1,9 @@
-import type { InsertTextFormat, LanguageServicePlugin, WorkspaceEdit } from '@volar/language-service';
-import { forEachEmbeddedCode } from '@vue/language-core';
-import { camelize, capitalize, hyphenate } from '@vue/shared';
+import type { InsertTextFormat, LanguageServicePlugin } from '@volar/language-service';
+import { hyphenate } from '@vue/shared';
 import { posix as path } from 'path-browserify';
 import { URI } from 'vscode-uri';
-import { getTagNameCasing, TagNameCasing } from '../nameCasing';
-import { createAddComponentToOptionEdit, getLastImportNode } from '../plugins/vue-extract-file';
+import { importComponent, registerComponent } from '../componentImports';
+import { getTagNameCasing, TagNameCasing, toComponentName } from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
 
 export function create(
@@ -43,16 +42,8 @@ export function create(
 					if (!descriptor?.scriptSetup && !descriptor?.script) {
 						return;
 					}
-					const script = (ir.scriptSetup ?? ir.script)!;
 
 					const tagNameCasing = await getTagNameCasing(context, info.script.id, info.root);
-					const baseName = path.basename(importUri);
-
-					const additionalEdit: WorkspaceEdit = {};
-					const code = [...forEachEmbeddedCode(info.root)].find(code =>
-						code.id === (ir.scriptSetup ? 'scriptsetup_raw' : 'script_raw')
-					)!;
-					const lastImportNode = getLastImportNode(ts, script.ast);
 					const incomingFileName = toPath(URI.parse(importUri));
 
 					let importPath = await getImportPathForFile(info.root.fileName, incomingFileName);
@@ -67,63 +58,27 @@ export function create(
 						}
 					}
 
-					const importedName = getDefaultImportName(ts, [ir.scriptSetup, ir.script], importPath);
-					const newName = importedName ?? capitalize(camelize(baseName.slice(0, baseName.lastIndexOf('.'))));
-
-					additionalEdit.changes ??= {};
-					if (!importedName) {
-						const embeddedDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, code.id).toString();
-						const position = script.ast.getLineAndCharacterOfPosition(lastImportNode?.end ?? 0);
-						additionalEdit.changes[embeddedDocumentUriStr] = [{
-							range: { start: position, end: position },
-							newText: `\nimport ${newName} from '${importPath}'`
-								+ (lastImportNode ? '' : '\n'),
-						}];
+					const component = importComponent(ts, ir, toComponentName(path.parse(incomingFileName).name), importPath);
+					if (!component) {
+						return;
 					}
 
-					if (ir.script) {
-						const edit = createAddComponentToOptionEdit(ts, ir, ir.script.ast, newName);
-						if (edit) {
-							const scriptDocumentUriStr = context.encodeEmbeddedDocumentUri(info.script.id, 'script_raw')
-								.toString();
-							(additionalEdit.changes[scriptDocumentUriStr] ??= []).push({
-								range: {
-									start: ir.script.ast.getLineAndCharacterOfPosition(edit.range.start),
-									end: ir.script.ast.getLineAndCharacterOfPosition(edit.range.end),
-								},
-								newText: edit.newText,
-							});
-						}
-					}
+					const { name } = component;
+					const { source } = info;
+					const edits = [...component.edits, ...registerComponent(ts, ir, name)].map(({ start, end, newText }) => ({
+						range: { start: source.positionAt(start), end: source.positionAt(end) },
+						newText,
+					}));
 
 					return {
-						insertText: `<${tagNameCasing === TagNameCasing.Kebab ? hyphenate(newName) : newName}$0 />`,
+						insertText: `<${tagNameCasing === TagNameCasing.Kebab ? hyphenate(name) : name}$0 />`,
 						insertTextFormat: 2 satisfies typeof InsertTextFormat.Snippet,
-						additionalEdit,
+						additionalEdit: { changes: edits.length ? { [source.uri]: edits } : {} },
 					};
 				},
 			};
 		},
 	};
-}
-
-/** The name by which `scripts` import the default export of the module `specifier`. */
-function getDefaultImportName(
-	ts: typeof import('typescript'),
-	scripts: ({ ast: import('typescript').SourceFile } | undefined)[],
-	specifier: string,
-) {
-	for (const statement of scripts.flatMap(script => script?.ast.statements ?? [])) {
-		if (
-			ts.isImportDeclaration(statement)
-			&& ts.isStringLiteral(statement.moduleSpecifier)
-			&& statement.moduleSpecifier.text === specifier
-			&& statement.importClause?.name
-			&& !statement.importClause.isTypeOnly
-		) {
-			return statement.importClause.name.text;
-		}
-	}
 }
 
 function toPath(uri: URI) {

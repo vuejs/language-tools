@@ -2,6 +2,7 @@ import type { LanguageServiceContext } from '@volar/language-service';
 import type { NodeTypes } from '@vue/compiler-dom';
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { forEachElementNode, hyphenateTag, type VueVirtualCode } from '@vue/language-core';
+import { capitalize } from '@vue/shared';
 import type { URI } from 'vscode-uri';
 
 // By template: the versions of a file have the same one until it is edited.
@@ -16,6 +17,18 @@ export const enum TagNameCasing {
 export const enum AttrNameCasing {
 	Kebab,
 	Camel,
+}
+
+/**
+ * The name of the component in the file `fileName`, without its extension: what can be the name of an import, as TypeScript makes
+ * one, from the first ASCII letter on, as the parser takes a tag that begins with something else for text. Empty if nothing is left.
+ */
+export function toComponentName(fileName: string) {
+	return capitalize(
+		fileName
+			.replace(/[^\p{ID_Continue}$]+(.?)/gu, (_, letter: string) => letter.toUpperCase())
+			.replace(/^[^a-z]+/i, ''),
+	);
 }
 
 export async function getTagNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {
