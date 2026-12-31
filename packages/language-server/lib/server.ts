@@ -76,7 +76,7 @@ export function startServer(ts: typeof import('typescript')) {
 						let projectInfoPromise = file2ProjectInfo.get(fileName);
 						if (!projectInfoPromise) {
 							projectInfoPromise = sendTsServerRequest<ts.server.protocol.ProjectInfo>(
-								'_vue:' + ts.server.protocol.CommandTypes.ProjectInfo,
+								'_vue:projectInfo' satisfies `_vue:${ts.server.protocol.CommandTypes.ProjectInfo}`,
 								{
 									file: fileName,
 									needFileNameList: false,
@@ -176,7 +176,7 @@ export function startServer(ts: typeof import('typescript')) {
 				},
 				async getQuickInfoAtPosition(fileName, { line, character }) {
 					const result = await sendTsServerRequest<ts.server.protocol.QuickInfoResponseBody>(
-						'_vue:' + ts.server.protocol.CommandTypes.Quickinfo,
+						'_vue:quickinfo' satisfies `_vue:${ts.server.protocol.CommandTypes.Quickinfo}`,
 						{
 							file: fileName,
 							line: line + 1,
@@ -205,7 +205,7 @@ export function startServer(ts: typeof import('typescript')) {
 		}
 
 		function createProjectLanguageService(server: LanguageServer, tsconfig: string | undefined) {
-			const commonLine = tsconfig && !ts.server.isInferredProjectName(tsconfig)
+			const commonLine = tsconfig && !isInferredProjectName(tsconfig)
 				? createParsedCommandLine(ts, ts.sys, tsconfig)
 				: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
 			const getScript = createScriptReader<URI>(
@@ -236,6 +236,11 @@ export function startServer(ts: typeof import('typescript')) {
 	connection.onInitialized(server.initialized);
 
 	connection.onShutdown(server.shutdown);
+}
+
+/** `ts.server.isInferredProjectName`. Before TypeScript 5.3, only the file of tsserver has this and the names of the commands. */
+function isInferredProjectName(name: string) {
+	return /dev\/null\/inferredProject\d+\*/.test(name);
 }
 
 /**
