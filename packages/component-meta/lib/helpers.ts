@@ -40,6 +40,34 @@ export function inferComponentProps(
 	}
 }
 
+/**
+ * The properties of the type of the props. TypeScript gives a union, `{ kind: 'link'; href: string } | { kind: 'button' }`,
+ * only those that all its members have. The component has the other ones, too, and a tag can leave them out.
+ */
+export function getPropsProperties(
+	typeChecker: ts.TypeChecker,
+	propsType: ts.Type,
+): { property: ts.Symbol; optional: boolean }[] {
+	if (!propsType.isUnion()) {
+		return propsType.getProperties().map(property => ({ property, optional: false }));
+	}
+	const declaringTypes = new Map<string, ts.Type[]>();
+	for (const type of propsType.types) {
+		for (const { name } of type.getProperties()) {
+			declaringTypes.set(name, [...declaringTypes.get(name) ?? [], type]);
+		}
+	}
+	return [...declaringTypes].map(([name, types]) => ({
+		property: getUnionType(typeChecker, types).getProperty(name)!,
+		optional: types.length < propsType.types.length,
+	}));
+}
+
+// `getUnionType` is not in the public types of TypeScript
+export function getUnionType(typeChecker: ts.TypeChecker, types: ts.Type[]) {
+	return (typeChecker as ts.TypeChecker & { getUnionType(types: ts.Type[]): ts.Type }).getUnionType(types);
+}
+
 export function inferComponentSlots(
 	typeChecker: ts.TypeChecker,
 	componentType: ts.Type,

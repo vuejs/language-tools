@@ -2291,6 +2291,79 @@ withDefaults(defineProps<{ size?: string }>(), { size: 'large' });
 	});
 });
 
+describe('props of a union', () => {
+	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': ['empty-component/**/*'],
+		},
+		checkerOptions,
+	);
+	const componentPath = path.join(rootDir, 'empty-component/union-props.vue');
+
+	function getProps(source: string) {
+		checker.updateFile(componentPath, source);
+		return checker.getComponentMeta(componentPath).props
+			.filter(prop => !prop.global)
+			.map(({ name, type, required, description, default: _default }) => ({
+				name,
+				type,
+				required,
+				...description && { description },
+				..._default && { default: _default },
+			}));
+	}
+
+	// a prop that only some of the members have can be left out
+	const props = `{ label?: string } & (
+	| {
+		kind: 'link';
+		/** Where the link goes */
+		href: string;
+		size: number;
+	}
+	| { kind: 'button'; size: string; submit?: boolean }
+	| { kind: 'text' }
+)`;
+	const expected = [
+		{ name: 'label', type: 'string | undefined', required: false },
+		{ name: 'kind', type: '"link" | "button" | "text"', required: true },
+		{ name: 'href', type: 'string | undefined', required: false, description: 'Where the link goes' },
+		{ name: 'size', type: 'string | number | undefined', required: false },
+		{ name: 'submit', type: 'boolean | undefined', required: false },
+	];
+
+	test('defineProps', () => {
+		assert.deepStrictEqual(getProps(`<script setup lang="ts">defineProps<${props}>();</script>`), expected);
+	});
+
+	test('generic component', () => {
+		assert.deepStrictEqual(
+			getProps(`<script setup lang="ts" generic="T">defineProps<{ value: T } & ${props}>();</script>`),
+			[{ name: 'value', type: 'T', required: true }, ...expected],
+		);
+	});
+
+	test('defaults', () => {
+		const source = `defineProps<{ kind: 'link'; href?: string } | { kind: 'button'; submit?: boolean }>()`;
+		const expected = [
+			{ name: 'kind', type: '"link" | "button"', required: true },
+			{ name: 'href', type: 'string | undefined', required: false, default: '"/"' },
+			{ name: 'submit', type: 'boolean | undefined', required: false },
+		];
+		assert.deepStrictEqual(
+			getProps(`<script setup lang="ts">withDefaults(${source}, { href: '/' });</script>`),
+			expected,
+		);
+		assert.deepStrictEqual(
+			getProps(`<script setup lang="ts">const { href = '/' } = ${source};</script>`),
+			expected,
+		);
+	});
+});
+
 describe('event arguments', () => {
 	test('the schema has a union of tuples', () => {
 		const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
