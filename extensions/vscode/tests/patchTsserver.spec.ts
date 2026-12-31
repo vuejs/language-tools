@@ -106,6 +106,11 @@ export const size = 'small';
 export default {};
 </script>
 `,
+
+	'syntax/src/main.ts': `export function double(value: number) {
+	return value * 2;
+}
+`,
 };
 
 let workspace: string;
@@ -224,6 +229,34 @@ describe('the tsserver of a project', () => {
 	}
 });
 
+// it answers while the other one loads a project
+test('the syntax server of VS Code answers, and does not hold a patched copy of TypeScript', async () => {
+	const probe = resolve('probe.cjs'), report = resolve('report.txt'), file = 'syntax/src/main.ts';
+	fs.writeFileSync(
+		probe,
+		`process.on('exit', () => {
+	const { changeExtension } = require(${JSON.stringify(require.resolve('typescript-6/lib/typescript.js'))});
+	require('node:fs').writeFileSync(${JSON.stringify(report)}, changeExtension('App.vue', '.d.ts'));
+});
+`,
+	);
+	const server = launch(['--serverMode', 'partialSemantic'], ['--require', probe]);
+	try {
+		await open(server, file);
+		const outline = await request(server, 'navtree', { file: resolve(file) });
+		assert.deepStrictEqual(outline.childItems.map(({ text }: any) => text), ['double']);
+		const folds = await request(server, 'getOutliningSpans', { file: resolve(file) });
+		assert.strictEqual(folds.length, 1);
+		const hover = await request(server, 'quickinfo', at(file, 'double'));
+		assert.strictEqual(hover.displayString, 'function double(value: number): number');
+	}
+	finally {
+		await server.exitOrKill(10_000);
+	}
+	// what TypeScript itself says: to it `.vue` is not an extension
+	assert.strictEqual(fs.readFileSync(report, 'utf8'), 'App.vue');
+});
+
 // any version of TypeScript whose tsserver loads `typescript.js`: before 5.5 it has a copy of its own
 for (const name of fs.readdirSync(path.resolve(import.meta.dirname, '../../../node_modules'))) {
 	if (!/^typescript(-|$)/.test(name)) {
@@ -241,17 +274,18 @@ for (const name of fs.readdirSync(path.resolve(import.meta.dirname, '../../../no
 	});
 }
 
-function launch() {
+function launch(args: string[] = [], execArgv: string[] = []) {
 	return launchServer(
 		require.resolve('typescript-6/lib/tsserver.js'),
 		[
+			...args,
 			'--disableAutomaticTypingAcquisition',
 			'--globalPlugins',
 			'@vue/typescript-plugin',
 			'--pluginProbeLocations',
 			languageServerDir,
 		],
-		['--require', patch],
+		['--require', patch, ...execArgv],
 	);
 }
 

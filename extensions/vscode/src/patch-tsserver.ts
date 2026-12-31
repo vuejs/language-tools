@@ -58,11 +58,19 @@ try {
 	const entry = process.argv[1];
 	// child processes forked by tsserver inherit
 	// execArgv and re-run this file; only patch the tsserver entry itself
-	if (entry && path.basename(entry) === 'tsserver.js') {
+	if (entry && path.basename(entry) === 'tsserver.js' && !isSyntaxServer()) {
 		const resolvedEntry = fs.realpathSync(entry);
 		registerModuleTransform(path.join(path.dirname(resolvedEntry), 'typescript.js'), patchTypeScript);
 	}
 }
 catch (error) {
 	console.warn('[Vue] Failed to patch tsserver:', error);
+}
+
+/**
+ * VS Code runs a second tsserver that answers while the first one loads a project. It reads no tsconfig and has no
+ * quick fixes, so nothing that the edits are for happens in it.
+ */
+function isSyntaxServer() {
+	return process.argv.includes('partialSemantic');
 }

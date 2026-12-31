@@ -52,6 +52,13 @@ exports.run = async () => {
 			await waitForDiagnostics(test, 'ts', ['ts 2322@4'], serverTimeout);
 			await openDocument('smoke.vue');
 		}],
+		// VS Code sends these two only to its syntax server
+		['the syntax server answers an outline and the folding of a TypeScript file', async () => {
+			const test = await openDocument('references/App.test.ts');
+			await waitForResult(test, 'vscode.executeDocumentSymbolProvider', undefined, serverTimeout);
+			await waitForResult(test, 'vscode.executeFoldingRangeProvider', undefined, serverTimeout);
+			await openDocument('smoke.vue');
+		}],
 		['Vue language server answers a hover in the style', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', styleProperty, serverTimeout);
 		}],
