@@ -163,6 +163,28 @@ test('Scoped class links follow the options of a file comment', async () => {
 	assert.deepStrictEqual(links.map(link => link.target), ['file://${testWorkspacePath}/fixture.vue#L4%2C1-L4%2C7']);
 });
 
+test('Scoped class links lead to a name that the style writes with escapes', async () => {
+	const links = await requestDocumentLinks(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		String.raw`<template><p class="按钮 md:flex" /></template>
+<style scoped>
+.按钮 { color: red; }
+.md\:flex { color: red; }
+</style>`,
+	);
+	assert.deepStrictEqual(links, [
+		{
+			range: { start: { line: 0, character: 20 }, end: { line: 0, character: 22 } },
+			target: 'file://${testWorkspacePath}/tsconfigProject/fixture.vue#L3%2C1-L3%2C4',
+		},
+		{
+			range: { start: { line: 0, character: 23 }, end: { line: 0, character: 30 } },
+			target: 'file://${testWorkspacePath}/tsconfigProject/fixture.vue#L4%2C1-L4%2C10',
+		},
+	]);
+});
+
 test('Document links of a template ref whose name is written with escapes', async () => {
 	const links = await requestDocumentLinks(
 		'fixture.vue',

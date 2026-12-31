@@ -41,12 +41,12 @@ export function create(): LanguageServicePlugin {
 					const styleClasses = new Map<string, string[]>();
 
 					for (const style of styles) {
-						for (const { text, offset } of style.classNames) {
+						for (const { name, text, offset } of style.classNames) {
 							const target = createSourceLink(info.script, style.offset + offset, text.length);
-							if (!styleClasses.has(text)) {
-								styleClasses.set(text, []);
+							if (!styleClasses.has(name)) {
+								styleClasses.set(name, []);
 							}
-							styleClasses.get(text)!.push(target);
+							styleClasses.get(name)!.push(target);
 						}
 					}
 
@@ -55,7 +55,7 @@ export function create(): LanguageServicePlugin {
 							start: document.positionAt(offset),
 							end: document.positionAt(offset + className.length),
 						};
-						return styleClasses.get('.' + className)?.map(target => ({
+						return styleClasses.get(className)?.map(target => ({
 							range,
 							target,
 						})) ?? [];

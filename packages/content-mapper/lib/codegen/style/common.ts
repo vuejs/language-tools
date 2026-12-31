@@ -1,7 +1,7 @@
 import { navigationFeatures } from '../../mappings/features.js';
-import { SpanMapFeature } from '../../protocol.js';
-import type { CodeSource, IR, IRAttr } from '../../types.js';
-import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
+import type { CodeSource, IR, IRAttr, IRStyle } from '../../types.js';
+import { Boundary, mapped, mappedRange, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { endOfLine, identifierRE } from '../writers/index.js';
 import { generateStringLiteral } from '../writers/stringLiteral.js';
 
@@ -9,20 +9,23 @@ import { generateStringLiteral } from '../writers/stringLiteral.js';
 const quotedNameFeatures = SpanMapFeature.References | SpanMapFeature.DocumentHighlights | SpanMapFeature.Rename;
 
 /**
- * A member of the type of the classes. Members of one name in one type are declarations of one property, so that TypeScript finds
- * and renames them together.
+ * A member of the type of the classes for `className`, one of `classNames` of a style. Members of one name in one type are
+ * declarations of one property, so that TypeScript finds and renames them together.
  */
 export function* generateClassProperty(
 	source: CodeSource,
-	classNameWithDot: string,
-	offset: number,
+	className: IRStyle['classNames'][number],
 	propertyType: string,
 ): Generator<TsCode> {
-	const className = classNameWithDot.slice(1);
+	const { name, offset } = className;
 	const start = offset + 1;
+	if (isEscaped(className)) {
+		yield* generateMember(source, [generateEscapedClassName(source, className)], propertyType);
+		return;
+	}
 	// An unquoted name maps verbatim, so it can be both a definition and renamed.
-	if (identifierRE.test(className)) {
-		yield* generateMember(source, [mapped(className, source, start, { features: navigationFeatures })], propertyType);
+	if (identifierRE.test(name)) {
+		yield* generateMember(source, [mapped(name, source, start, { features: navigationFeatures })], propertyType);
 		return;
 	}
 	// TypeScript gives a definition the span of the quoted name and a reference the span inside the quotes; as a
@@ -35,12 +38,32 @@ export function* generateClassProperty(
 	// inside one Atom maps to it, but TypeScript writes an edit only through verbatim geometry, so a rename leaves the
 	// style block; a verbatim segment over the quotes would claim that they are the characters around the name in the
 	// style block; and the shape of a reference does not matter, as the span with the quotes is that of the declaration.
-	yield* generateMember(source, generateQuotedDefinition(source, className, start), propertyType);
+	yield* generateMember(source, generateQuotedDefinition(source, name, start), propertyType);
 	yield* generateMember(source, [
 		`'`,
-		mapped(className, source, start, { features: navigationFeatures & quotedNameFeatures }),
+		mapped(name, source, start, { features: navigationFeatures & quotedNameFeatures }),
 		`'`,
 	], propertyType);
+}
+
+/** Whether the style writes the name of the class with escapes, as in `.md\:flex`. */
+export function isEscaped({ name, text }: IRStyle['classNames'][number]) {
+	return name !== text.slice(1);
+}
+
+/**
+ * A string literal of a name that the style writes with escapes. TypeScript finds a name only where the code has its text,
+ * so that the literal cannot be as the style writes it, and a rename leaves the style to the Vue language server.
+ */
+export function generateEscapedClassName(source: CodeSource, { name, text, offset }: IRStyle['classNames'][number]) {
+	return mappedRange(
+		// `*/` would end a comment
+		JSON.stringify(name).replaceAll('*/', '*\\/'),
+		source,
+		offset + 1,
+		offset + text.length,
+		{ features: navigationFeatures, kind: SpanMapKind.Atom },
+	);
 }
 
 function* generateQuotedDefinition(source: CodeSource, className: string, start: number): Generator<TsCode> {

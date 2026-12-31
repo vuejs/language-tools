@@ -122,7 +122,24 @@ test('style class names include leading hyphens and keep their source offsets', 
 	const source = `<style module>${css}</style>`;
 	assert.deepStrictEqual(
 		createSource('/App.vue', source).ir.styles[0]!.classNames,
-		['.-active', '.--wide', '.-_item'].map(text => ({ text, offset: css.indexOf(text) })),
+		['.-active', '.--wide', '.-_item'].map(text => ({ name: text.slice(1), text, offset: css.indexOf(text) })),
+	);
+});
+
+test('style class names can have any letter and escapes', () => {
+	const names = {
+		'.été': 'été',
+		'.按钮': '按钮',
+		'.😀': '😀',
+		[String.raw`.w-1\/2`]: 'w-1/2',
+		[String.raw`.md\:flex`]: 'md:flex',
+		[String.raw`.\31 23`]: '123',
+		[String.raw`.-\[a\]`]: '-[a]',
+	};
+	const css = Object.keys(names).map(text => `${text} { }`).join(' ');
+	assert.deepStrictEqual(
+		createSource('/App.vue', `<style module>${css}</style>`).ir.styles[0]!.classNames,
+		Object.entries(names).map(([text, name]) => ({ name, text, offset: css.indexOf(text) })),
 	);
 });
 
@@ -136,7 +153,7 @@ test('style class names are those of the selectors', () => {
 	assert.strictEqual(classNames('css', `@import "./b.png .c"; .a[href=".png "] { content: ".d { " }`), '.a');
 	assert.strictEqual(classNames('css', `@layer base.sub { .a { } }`), '.a');
 	assert.strictEqual(classNames('css', `@scope (.a) to (.b) { .c { } }`), '.a .b .c');
-	assert.strictEqual(classNames('css', `.a\\{b, .c { color: red\n .d { } }`), '.c .d');
+	assert.strictEqual(classNames('css', `.a\\{b, .c { color: red\n .d { } }`), '.a\\{b .c .d');
 	assert.strictEqual(classNames('scss', `.a { @include mix.btn { .b #{$c} .d { } } @extend .e }`), '.a .b .d .e');
 	assert.strictEqual(classNames('less', `.m(@a: 1; @b: 2) { } .@{n} .a { .b; .c { } }`), '.a .c');
 

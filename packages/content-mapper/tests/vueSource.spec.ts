@@ -57,6 +57,6 @@ test('the IR pipeline compiles each kind of block with its built-in compiler', (
 	const style = '.a { color: v-bind(b); }';
 	assert.deepStrictEqual(pipeline.compileStyle('scss', style), {
 		bindings: [{ text: 'b', offset: style.indexOf('b)') }],
-		classNames: [{ text: '.a', offset: 0 }],
+		classNames: [{ name: 'a', text: '.a', offset: 0 }],
 	});
 });

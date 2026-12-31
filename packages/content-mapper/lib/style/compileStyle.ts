@@ -1,4 +1,5 @@
 import type { IRStyle } from '../types.js';
+import { unescapeCssName } from './cssNames.js';
 
 /** The `v-bind()` bindings and the class names of a style block, outside what its `lang` reads as a comment. */
 export function compileStyle(lang: string, style: string): Pick<IRStyle, 'bindings' | 'classNames'> {
@@ -14,10 +15,13 @@ const lineCommentLangs = new Set(['scss', 'sass', 'less', 'stylus', 'styl']);
 const indentedLangs = new Set(['sass', 'stylus', 'styl', 'sss', 'postcss', 'pcss']);
 
 const cssBindingRE = /\bv-bind\s*\(/g;
-const cssClassNameRE = /\.(?:[a-z_]|-[-a-z_])[-\w]*(?=[\s.,+~>:#)[{])/gi;
-// what can hold any text: a string, an unquoted `url()`, an interpolation
+// a letter is also any character outside of ASCII, or an escape, such as `\:` or `\3a `
+const cssLetter = String
+	.raw`(?:[a-z_]|[^\x00-\x7f]|\\(?:(?:[\da-f]{6}|[\da-f]{1,5}(?![\da-f]))(?:\r\n|\s)?|[^\da-f\r\n\f]))`;
+const cssClassNameRE = new RegExp(String.raw`\.(?:--|-?${cssLetter})(?:[-\d]|${cssLetter})*(?=[\s.,+~>:#)[{])`, 'gi');
+// an escape, or what can hold any text: a string, an unquoted `url()`, an interpolation
 const cssOpaqueRE =
-	/(["'])(?:\\[^]?|(?!\1)[^\\\r\n])*\1?|(?<![\w\\-])url\((?!\s*["'])(?:\\[^]?|[^\\)])*\)?|[#@]\{[^{}]*\}/gi;
+	/\\[^]|(["'])(?:\\[^]?|(?!\1)[^\\\r\n])*\1?|(?<![\w\\-])url\((?!\s*["'])(?:\\[^]?|[^\\)])*\)?|[#@]\{[^{}]*\}/gi;
 const cssStatementRE = /((?:[^\\{};]+|\\[^]?)+)([{};]|$)/g;
 const indentedStatementRE = /((?:[^\\{};\n]+|\\[^]?)+)([{};\n]|$)/g;
 const atRuleRE = /^\s*@/;
@@ -87,7 +91,7 @@ function lexBinding(content: string, start: number) {
  */
 function* parseCssClassNames(css: string, indented: boolean) {
 	const selectors = css
-		.replace(cssOpaqueRE, blank)
+		.replace(cssOpaqueRE, text => text[0] === '\\' ? text : blank(text))
 		.replace(indented ? indentedStatementRE : cssStatementRE, (statement, text: string, end: string) => {
 			const hasSelector = atRuleRE.test(text)
 				? selectorAtRuleRE.test(text)
@@ -96,7 +100,7 @@ function* parseCssClassNames(css: string, indented: boolean) {
 			return hasSelector ? statement : blank(statement);
 		});
 	for (const match of selectors.matchAll(cssClassNameRE)) {
-		yield { text: match[0], offset: match.index };
+		yield { name: unescapeCssName(match[0].slice(1)), text: match[0], offset: match.index };
 	}
 }
 

@@ -413,6 +413,9 @@ export interface IRStyle extends IRBlock {
 		offset: number;
 	}[];
 	classNames: {
+		/** The name of the class, which a template refers to: `md:flex` for `.md\:flex`. */
+		name: string;
+		/** The name as the style writes it, with the dot before it and its escapes. */
 		text: string;
 		offset: number;
 	}[];

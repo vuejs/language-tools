@@ -1650,6 +1650,32 @@ declare const Child: new () => { $props: { class?: { small?: boolean; mod?: bool
 	}
 });
 
+test('class names that a style writes with escapes are completed without them', async () => {
+	const styles = `<style scoped>\n.md\\:flex { }\n.content-\\[\\'x\\'\\] { }\n</style>`;
+	const getContent = (place: string) => `<template>${place}</template>\n${styles}`;
+	for (
+		const [place, name, result] of [
+			['<p class="|" />', 'md:flex', '<p class="md:flex" />'],
+			['<p class="md:f|" />', 'md:flex', '<p class="md:flex" />'],
+			[`<p :class="{ '|': true }" />`, 'md:flex', `<p :class="{ 'md:flex': true }" />`],
+			['<p :class="{ m| }" />', 'md:flex', `<p :class="{ 'md:flex' }" />`],
+			['<p :class="{ c| }" />', "content-['x']", `<p :class="{ 'content-[\\'x\\']' }" />`],
+		] as const
+	) {
+		assert.strictEqual(
+			await applyCompletionItem('tsconfigProject/fixture.vue', getContent(place), name),
+			getContent(result),
+		);
+	}
+	// where it would end the string
+	const { items } = await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		getContent(`<p :class="['|']" />`),
+	);
+	assert.deepStrictEqual(items.map(item => item.label), ['md:flex']);
+});
+
 test('class names stand beside the values that a component has for its `class`', async () => {
 	const content = `<script setup lang="ts">
 declare const Child: new () => { $props: { class?: keyof { small: 1; big: 1 } } };

@@ -200,6 +200,28 @@ declare module 'vue' {
 	);
 });
 
+test('Class name that the style writes with escapes', async () => {
+	const styles = (attribute: string) =>
+		String.raw`<style ${attribute}>
+.md\:f|lex { }
+.md\:flex:hover { }
+</style>`;
+	for (
+		const [content, use] of [
+			[`<template><p class="md:|flex" /></template>\n${styles('scoped')}`, '0:20-0:27'],
+			[`<template><p :class="$style['md:|flex']" /></template>\n${styles('module')}`, '0:29-0:36'],
+		] as const
+	) {
+		const [start, middle, end] = content.split('|') as [string, string, string];
+		for (const marked of [`${start}|${middle}${end}`, `${start}${middle}|${end}`]) {
+			assert.deepStrictEqual(
+				await requestReferences('tsconfigProject/fixture.vue', 'vue', marked),
+				[use, '2:1-2:9', '3:1-3:9'].map(range => `tsconfigProject/fixture.vue:${range}`),
+			);
+		}
+	}
+});
+
 async function requestReferences(fileName: string, languageId: string, content: string) {
 	const offset = content.indexOf('|');
 	assert.ok(offset >= 0);

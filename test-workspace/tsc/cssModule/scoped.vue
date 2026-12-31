@@ -4,5 +4,5 @@
 </template>
 
 <style scoped>
-.foo {}
+.\*\/, .\*\/:hover {}
 </style>

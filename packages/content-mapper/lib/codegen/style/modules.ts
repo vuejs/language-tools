@@ -68,12 +68,7 @@ export function* generateStyleModulesType(
 		}
 		yield `{${newLine}`;
 		for (const className of style.classNames) {
-			yield* generateClassProperty(
-				style,
-				className.text,
-				className.offset,
-				'string',
-			);
+			yield* generateClassProperty(style, className, 'string');
 		}
 		yield `}>${endOfLine}`;
 	}

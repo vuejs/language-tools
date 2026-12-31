@@ -8,6 +8,9 @@ import {
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
+/** What may not stand as it is in the string or the attribute of a class name: `content-['x']` ends the string `'content-['`. */
+const stringEscapeRE = /['"`\\]|&[#\w]|\$\{/;
+
 /**
  * Completes the class names of the scoped styles in a `class` attribute and in the strings of a `:class`. TypeScript cannot: it
  * answers a place from the value of the attribute alone, which has the type that the element or component gives it.
@@ -41,13 +44,15 @@ export function create(): LanguageServicePlugin {
 					const replace = { start: insert.start, end: document.positionAt(start + length) };
 					return {
 						isIncomplete: false,
-						items: [...classNames].map((label): CompletionItem => ({
-							label,
-							kind: 12 satisfies typeof CompletionItemKind.Value,
-							textEdit: offset < start + length
-								? { insert, replace, newText: label }
-								: { range: insert, newText: label },
-						})),
+						items: [...classNames]
+							.filter(name => !stringEscapeRE.test(name))
+							.map((label): CompletionItem => ({
+								label,
+								kind: 12 satisfies typeof CompletionItemKind.Value,
+								textEdit: offset < start + length
+									? { insert, replace, newText: label }
+									: { range: insert, newText: label },
+							})),
 					};
 				},
 			};
@@ -61,7 +66,7 @@ export function create(): LanguageServicePlugin {
  */
 export function getClassNamesAt(root: VueVirtualCode, offset: number) {
 	const styles = getScopedClassStyles(root.ir.styles, root.scriptAnalysis.getResolvedOptions());
-	const classNames = new Set(styles.flatMap(style => style.classNames.map(({ text }) => text.slice(1))));
+	const classNames = new Set(styles.flatMap(style => style.classNames.map(({ name }) => name)));
 	if (!classNames.size) {
 		return;
 	}

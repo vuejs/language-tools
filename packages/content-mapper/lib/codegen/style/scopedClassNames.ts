@@ -1,8 +1,9 @@
 import { getScopedClassStyles } from '../../style/scopedClassReferences.js';
+import type { IRStyle } from '../../types.js';
 import { names } from '../names.js';
-import type { TsCode } from '../tsCode.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { endOfLine, generateTypedVar, newLine } from '../writers/index.js';
-import { generateClassProperty } from './common.js';
+import { generateClassProperty, generateEscapedClassName, isEscaped } from './common.js';
 import type { StyleCodegenOptions } from './index.js';
 import { generateStyleScopedClassReference } from './scopedClassReferences.js';
 
@@ -20,14 +21,16 @@ export function* generateStyleScopedClasses(
 		yield `{${newLine}`;
 		for (const style of scopedStyles) {
 			for (const className of style.classNames) {
-				if (!visited.has(className.text)) {
-					visited.add(className.text);
-					yield* generateClassProperty(style, className.text, className.offset, 'boolean');
+				const { name, offset } = className;
+				if (!visited.has(name)) {
+					visited.add(name);
+					yield* generateClassProperty(style, className, 'boolean');
+				}
+				else if (isEscaped(className)) {
+					deferredGenerates.push(generateEscapedReference(style, className));
 				}
 				else {
-					deferredGenerates.push(
-						generateStyleScopedClassReference(style, className.text.slice(1), className.offset + 1),
-					);
+					deferredGenerates.push(generateStyleScopedClassReference(style, name, offset + 1));
 				}
 			}
 		}
@@ -39,4 +42,13 @@ export function* generateStyleScopedClasses(
 	for (const generate of deferredGenerates) {
 		yield* generate;
 	}
+}
+
+/** Without completion, which would write a name without its escapes. */
+function* generateEscapedReference(style: IRStyle, className: IRStyle['classNames'][number]): Generator<TsCode> {
+	yield `/** @type {typeof ${names.StyleScopedClasses}[`;
+	const ignore = yield* Boundary.start(style, className.offset, className.offset, synthesizedIgnore);
+	yield generateEscapedClassName(style, className);
+	yield ignore.end();
+	yield `]} */${endOfLine}`;
 }
