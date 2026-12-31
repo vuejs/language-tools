@@ -405,6 +405,20 @@ declare module 'vue' {
 	);
 });
 
+test('Class name that the style writes with escapes', async () => {
+	assert.deepStrictEqual(
+		await requestReferencePlaces(
+			'fixture.vue',
+			String.raw`<template><p class="md:|flex" /></template>
+<style scoped>
+.md\:flex { }
+.md\:flex:hover { }
+</style>`,
+		),
+		['fixture.vue:1:21-1:28', 'fixture.vue:3:1-3:10', 'fixture.vue:4:1-4:10'],
+	);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {

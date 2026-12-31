@@ -31,6 +31,11 @@ export interface VueCodeInformation extends CodeInformation {
 	__propsCompletion?: boolean;
 	__shorthandExpression?: 'html' | 'js';
 	__combineToken?: symbol;
+	/**
+	 * Why a rename that would change this place is refused: a style writes the name of a class with escapes, `.md\:flex`,
+	 * where the new name would be without them.
+	 */
+	__renameRefusal?: 'escapedClassName';
 }
 
 export type Code = Segment<VueCodeInformation>;
@@ -250,6 +255,7 @@ export interface IRStyle extends IRBlock {
 		offset: number;
 	}[];
 	classNames: {
+		/** the name as the style writes it, with the dot before it and its escapes */
 		text: string;
 		offset: number;
 	}[];

@@ -140,6 +140,21 @@ test('style class names include leading hyphens and keep their source offsets', 
 	);
 });
 
+test('style class names can have any letter and escapes, as they are written', () => {
+	const texts = [
+		'.été',
+		'.按钮',
+		'.😀',
+		String.raw`.w-1\/2`,
+		String.raw`.md\:flex`,
+		String.raw`.\31 23`,
+		String.raw`.-\[a\]`,
+	];
+	const css = texts.map(text => `${text} { }`).join(' ');
+	const style = getRoot(`<style module>${css}</style>`).ir.styles[0];
+	assert.deepStrictEqual(style.classNames, texts.map(text => ({ text, offset: css.indexOf(text) })));
+});
+
 test('style class names are those of the selectors', () => {
 	const classNames = (lang: string, css: string) =>
 		getRoot(`<style module lang="${lang}">${css}</style>`).ir.styles[0].classNames.map((c: any) => c.text).join(' ');
@@ -149,7 +164,7 @@ test('style class names are those of the selectors', () => {
 	assert.strictEqual(classNames('css', `@import "./b.png .c"; .a[href=".png "] { content: ".d { " }`), '.a');
 	assert.strictEqual(classNames('css', `@layer base.sub { .a { } }`), '.a');
 	assert.strictEqual(classNames('css', `@scope (.a) to (.b) { .c { } }`), '.a .b .c');
-	assert.strictEqual(classNames('css', `.a\\{b, .c { color: red\n .d { } }`), '.c .d');
+	assert.strictEqual(classNames('css', `.a\\{b, .c { color: red\n .d { } }`), '.a\\{b .c .d');
 	assert.strictEqual(classNames('scss', `.a { @include mix.btn { .b #{$c} .d { } } @extend .e }`), '.a .b .d .e');
 	assert.strictEqual(classNames('less', `.m(@a: 1; @b: 2) { } .@{n} .a { .b; .c { } }`), '.a .c');
 

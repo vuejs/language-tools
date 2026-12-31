@@ -9,6 +9,7 @@ export * from './lib/plugins';
 export * from './lib/template/compile';
 export * from './lib/types';
 export * from './lib/utils/collectBindings';
+export * from './lib/utils/cssNames';
 export * from './lib/utils/forEachTemplateNode';
 export * from './lib/utils/parseSfc';
 export * from './lib/utils/shared';

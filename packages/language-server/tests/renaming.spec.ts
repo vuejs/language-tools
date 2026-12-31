@@ -1773,6 +1773,39 @@ async function assertRenamesAll(files: Record<string, string>) {
 	}
 }
 
+test('Class name that the style writes with escapes', async () => {
+	const refused = async (content: string) => {
+		const { info, locs } = await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.deepStrictEqual(locs, []);
+		assert.strictEqual(info.canRename, false);
+		return info.localizedErrorMessage;
+	};
+	const message = String
+		.raw`You cannot rename this class, because the style writes it with escapes, as '.md\:flex', where the new name would be without them.`;
+	const scoped = String.raw`<style scoped>
+.md\:flex { }
+</style>`;
+	assert.strictEqual(await refused(`<template><p class="md:|flex" /></template>\n${scoped}`), message);
+	assert.strictEqual(await refused(`<template><p :class="{ 'md:|flex': true }" /></template>\n${scoped}`), message);
+	assert.strictEqual(
+		await refused(String.raw`<template><p :class="$style['md:|flex']" /></template>
+<style module>
+.md\:flex { }
+</style>`),
+		message,
+	);
+	// with one style that writes the name as it is
+	assert.strictEqual(
+		await refused(String.raw`<template><p class="|été" /></template>
+<style scoped>
+.été { }
+.\e9 té { }
+</style>`),
+		String
+			.raw`You cannot rename this class, because the style writes it with escapes, as '.\e9 té', where the new name would be without them.`,
+	);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 test('Variable of a components or directives option in shorthand', async () => {

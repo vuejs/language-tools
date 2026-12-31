@@ -42,6 +42,8 @@ export function preprocessLanguageService(
 				return getSuggestionDiagnostics(target[p]);
 			case 'getCodeFixesAtPosition':
 				return getCodeFixesAtPosition(target[p]);
+			case 'getRenameInfo':
+				return getRenameInfo(target[p]);
 			case 'findRenameLocations':
 				return findRenameLocations(target[p]);
 		}
@@ -411,6 +413,49 @@ export function preprocessLanguageService(
 			}
 			return result;
 		};
+	}
+
+	function getRenameInfo(
+		getRenameInfo: ts.LanguageService['getRenameInfo'],
+	): ts.LanguageService['getRenameInfo'] {
+		return (fileName, position, ...rests) => {
+			const result = getRenameInfo(fileName, position, ...rests);
+			const refusal = result.canRename ? getRenameRefusal(fileName, position) : undefined;
+			return refusal ? { canRename: false, localizedErrorMessage: refusal } : result;
+		};
+	}
+
+	/** The refusal for a rename from `position` that would change the name everywhere but at a place that cannot have it. */
+	function getRenameRefusal(fileName: string, position: number) {
+		const context = getContext();
+		const request = context && readVueFile(context, fileName) && getMappedFile(context, fileName);
+		if (!request) {
+			return;
+		}
+		// a rename is one of all that the generated code has for a place of the source: `'foo'` in `:class="{ 'foo': bar }"`
+		// is the key of an object, and a class
+		const positions = new Set([position]);
+		for (const [offset] of request.map.toSourceLocation(position - request.leadingOffset)) {
+			for (const [generated] of request.map.toGeneratedLocation(offset, data => !!data.navigation)) {
+				positions.add(generated + request.leadingOffset);
+			}
+		}
+		const isRefused = (data: VueCodeInformation) => !!data.__renameRefusal;
+		for (const position of positions) {
+			const locations = languageService.findRenameLocations(fileName, position, false, false, {});
+			for (const { fileName, textSpan } of locations ?? []) {
+				const file = getMappedFile(context, fileName);
+				if (!file) {
+					continue;
+				}
+				const start = textSpan.start - file.leadingOffset;
+				for (const [nameStart, nameEnd] of file.map.toSourceRange(start, start + textSpan.length, true, isRefused)) {
+					return `You cannot rename this class, because the style writes it with escapes, as '.${
+						file.snapshot.getText(nameStart, nameEnd)
+					}', where the new name would be without them.`;
+				}
+			}
+		}
 	}
 
 	function findRenameLocations(
