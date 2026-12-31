@@ -1,9 +1,8 @@
 import type { InsertTextFormat, LanguageServicePlugin } from '@volar/language-service';
-import { hyphenate } from '@vue/shared';
 import { posix as path } from 'path-browserify';
 import { URI } from 'vscode-uri';
 import { importComponent, registerComponent } from '../componentImports';
-import { getTagNameCasing, TagNameCasing, toComponentName } from '../nameCasing';
+import { getTagNameCasing, toComponentName, toTag } from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
 
 export function create(
@@ -71,7 +70,7 @@ export function create(
 					}));
 
 					return {
-						insertText: `<${tagNameCasing === TagNameCasing.Kebab ? hyphenate(name) : name}$0 />`,
+						insertText: `<${toTag(name, tagNameCasing)}$0 />`,
 						insertTextFormat: 2 satisfies typeof InsertTextFormat.Snippet,
 						additionalEdit: { changes: edits.length ? { [source.uri]: edits } : {} },
 					};

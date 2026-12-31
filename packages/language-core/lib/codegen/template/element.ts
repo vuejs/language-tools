@@ -1,9 +1,15 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import { camelize, capitalize } from '@vue/shared';
 import { toString } from 'muggle-string';
 import * as path from 'path-browserify';
 import type { Code } from '../../types';
-import { getElementTagOffsets, getWrittenTagOffsets, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
+import {
+	getElementTagOffsets,
+	getWrittenTagOffsets,
+	hyphenateTag,
+	isNativeTag,
+	normalizeAttributeValue,
+} from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
@@ -430,7 +436,7 @@ export function* generateElement(
 	const failedPropExps: FailedPropExpressions[] = [];
 	const { checkUnknownProps } = options.vueCompilerOptions;
 	const asFunctionalElement = checkUnknownProps ? names.asFunctionalElement0 : names.asFunctionalElement1;
-	const domProps = isHTMLTag(node.tag) || isSVGTag(node.tag) || isMathMLTag(node.tag)
+	const domProps = isNativeTag(node.tag)
 		? node.props.filter(isDomPropBinding)
 		: [];
 

@@ -305,6 +305,24 @@ test('Drop a component whose file name is no name of a tag', async () => {
 	}
 });
 
+test('Drop a component into a file with tags in kebab case', async () => {
+	const script = `<script setup lang="ts">\nimport { ref } from 'vue';\n</script>`;
+	for (
+		const [fileName, tag] of [
+			['UserMenu', 'user-menu'],
+			['button', 'Button'],
+			['Image', 'Image'],
+		] as const
+	) {
+		const edit = await requestDocumentDrop(
+			'tsconfigProject/fixture.vue',
+			`${script}\n<template><side-bar />|</template>`,
+			`tsconfigProject/${fileName}.vue`,
+		);
+		assert.strictEqual(edit?.insertText, `<${tag}$0 />`);
+	}
+});
+
 test('Drop a component by a name that the script has', async () => {
 	for (
 		const [script, expected] of [

@@ -1,8 +1,8 @@
 import * as CompilerDOM from '@vue/compiler-dom';
-import { camelize, isBooleanAttr, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
+import { camelize, isBooleanAttr } from '@vue/shared';
 import { decodeHTMLAttribute } from 'entities/decode';
 import type { Code, VueCodeInformation, VueCompilerOptions } from '../../types';
-import { hyphenateAttr, hyphenateTag, normalizeAttributeValue } from '../../utils/shared';
+import { hyphenateAttr, hyphenateTag, isNativeTag, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { createVBindShorthandInlayHintInfo } from '../inlayHints';
 import { names } from '../names';
@@ -503,8 +503,4 @@ function getNativeModelPropName(node: CompilerDOM.ElementNode): string | undefin
 	}
 	// `@vue/compiler-dom` rejects `v-model` on other elements
 	return 'modelValue';
-}
-
-function isNativeTag(tag: string) {
-	return isHTMLTag(tag) || isSVGTag(tag) || isMathMLTag(tag);
 }

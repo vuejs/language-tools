@@ -103,6 +103,24 @@ test('a component to import is matched with the tag as it is written', async () 
 	}
 });
 
+test('a component by the name of an element keeps its capital in kebab case', async () => {
+	const { complete } = createTester({
+		getComponentNames: () => ['Table', 'SideBar', 'Slot'],
+		getElementNames: () => ['button', 'table'],
+		getAutoImportSuggestions: () => ({
+			isGlobalCompletion: false,
+			isMemberCompletion: true,
+			isNewIdentifierLocation: false,
+			entries: [{ name: 'Button', kind: ts.ScriptElementKind.alias, sortText: '16', hasAction: true }],
+		}),
+	});
+	const { items } = await complete('<side-bar /><t¦ />');
+	assert.deepStrictEqual(
+		items.map(item => item.textEdit?.newText ?? '').filter(tag => /^(button|table|side-?bar|slot)$/i.test(tag)).sort(),
+		['Button', 'Slot', 'Table', 'button', 'side-bar', 'slot', 'table'],
+	);
+});
+
 test('a completion after an inlined image does not take the longer the longer the image is', async () => {
 	const { complete } = createTester({ getComponentProps: () => [{ name: 'label' }] });
 	const start = performance.now();

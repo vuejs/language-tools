@@ -1,5 +1,5 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { hyphenate } from '@vue/shared';
+import { hyphenate, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
 import type * as ts from 'typescript';
 import type { IR, IRTemplate, TextRange } from '../types';
 
@@ -18,6 +18,11 @@ export function isInTemplate(ir: IR, offset: number) {
 		&& ![ir.script, ir.scriptSetup, ...ir.styles, ...ir.customBlocks].some(block =>
 			block && offset >= block.start && offset < block.end
 		);
+}
+
+/** Whether `tag` is that of an element of HTML, SVG or MathML, as the compiler has it for the DOM. */
+export function isNativeTag(tag: string) {
+	return isHTMLTag(tag) || isSVGTag(tag) || isMathMLTag(tag);
 }
 
 export function hyphenateAttr(str: string) {

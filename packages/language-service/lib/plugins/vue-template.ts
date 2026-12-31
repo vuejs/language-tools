@@ -24,7 +24,7 @@ import * as html from 'vscode-html-languageservice';
 import { URI } from 'vscode-uri';
 import { loadModelModifiersData, loadTemplateData } from '../data';
 import { format } from '../htmlFormatter';
-import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing } from '../nameCasing';
+import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing, toTag } from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
 import { formatJSDoc, formatTable, supportsHtmlTable } from './vue-template/componentHoverDocs';
 
@@ -295,9 +295,8 @@ export function create(
 							const placeholder = htmlCompletion.items[autoImportPlaceholderIndex]!;
 							for (const tsItem of tsCompletion.items) {
 								if (placeholder.textEdit) {
-									let newText = tsItem.textEdit?.newText ?? tsItem.label;
+									const newText = toTag(tsItem.textEdit?.newText ?? tsItem.label, tagNameCasing);
 									if (tagNameCasing === TagNameCasing.Kebab) {
-										newText = hyphenateTag(newText);
 										// the editor finds no `UserMenu` for `user-m`
 										tsItem.filterText = newText;
 									}
@@ -577,7 +576,7 @@ export function create(
 						const tags = new Map<string, html.ITagData>();
 
 						for (const tag of components) {
-							names.add(tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(tag) : tag);
+							names.add(toTag(tag, tagNameCasing));
 						}
 						for (const tag of elements) {
 							names.add(tag);
@@ -589,7 +588,7 @@ export function create(
 									...codegen.getLocalComponents(),
 								]
 							) {
-								names.add(tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(name) : name);
+								names.add(toTag(name, tagNameCasing));
 							}
 						}
 
@@ -602,7 +601,7 @@ export function create(
 						}
 
 						for (const tag of builtInData?.tags ?? []) {
-							const name = tagNameCasing === TagNameCasing.Kebab ? hyphenateTag(tag.name) : tag.name;
+							const name = toTag(tag.name, tagNameCasing);
 							tags.set(name, {
 								...tag,
 								name,

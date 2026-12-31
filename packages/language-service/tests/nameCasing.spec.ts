@@ -31,6 +31,25 @@ describe('nameCasing detection', () => {
 		assert.strictEqual(await getTagNameCasing(context, uri, root), 0 satisfies TagNameCasing.Kebab);
 	});
 
+	it('a component by the name of an element is no sign of a case beside others', async () => {
+		const uri = URI.parse('file:///elementName.vue');
+		for (
+			const [template, casing] of [
+				['<my-comp /><Button />', 0 satisfies TagNameCasing.Kebab],
+				['<my-comp /><Button /><MyComp />', 1 satisfies TagNameCasing.Pascal],
+				// nothing else in the file has a case
+				['<Button />', 1 satisfies TagNameCasing.Pascal],
+				['<Button><slot /></Button><component :is="a" />', 1 satisfies TagNameCasing.Pascal],
+			] as const
+		) {
+			assert.strictEqual(
+				await getTagNameCasing(context, uri, parse(uri, `<template>${template}</template>`)),
+				casing,
+				template,
+			);
+		}
+	});
+
 	it('attr casing follows template edits', async () => {
 		const uri = URI.parse('file:///attrCasing.vue');
 
