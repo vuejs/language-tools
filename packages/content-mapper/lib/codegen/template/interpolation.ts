@@ -1,5 +1,5 @@
 import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
-import { completionFeatures } from '../../mappings/features.js';
+import { completionFeatures, placeFeatures } from '../../mappings/features.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
 import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
 import { notParameters } from '../../template/expressionRepair.js';
@@ -239,8 +239,9 @@ export function* generateIdentifier<Code extends TsCode>(
 ): Generator<Code | TsPiece> {
 	if (options.setupConsts.has(name) || local) {
 		yield* codes;
+		return;
 	}
-	else if (options.setupRefs.has(name)) {
+	if (options.setupRefs.has(name)) {
 		yield* codes;
 		yield `.`;
 		const boundary = yield* Boundary.start(
@@ -252,20 +253,24 @@ export function* generateIdentifier<Code extends TsCode>(
 		yield `value`;
 		yield boundary.end();
 		yield accessEdge;
+		return;
 	}
-	else if (options.setupBindings.has(name)) {
+	const { rest: nameCodes, taken: placeData } = takeFeatures(codes, placeFeatures);
+	/** The code that the access starts with, which is at the place of the expression. */
+	const atPlace = (text: string) => placeData ? mappedRange(text, source, start, end, placeData) : text;
+	if (options.setupBindings.has(name)) {
 		if (inTypeQuery || options.dotValueBindings.has(name)) {
 			// The template reads a wrapper that shadows the binding. A type query outside
 			// the template function links the source to the binding without reading it;
 			// the tuple keeps a `const` enum from being the type of an expression (TS2475).
 			ctx.bindingReferences.push(
 				...isTsLang(options.scriptLang)
-					? [`void ({} as unknown as [typeof `, ...codes, `]);\n`]
-					: [`void /** @type {[typeof `, ...codes, `]} */ (/** @type {unknown} */ ({}));\n`],
+					? [`void ({} as unknown as [typeof `, ...nameCodes, `]);\n`]
+					: [`void /** @type {[typeof `, ...nameCodes, `]} */ (/** @type {unknown} */ ({}));\n`],
 			);
 			yield accessEdge;
 			const boundary = yield* Boundary.start(source, start, end, { features: 0 });
-			yield `${name}.value`;
+			yield atPlace(`${name}.value`);
 			yield boundary.end();
 			yield accessEdge;
 		}
@@ -284,8 +289,9 @@ export function* generateIdentifier<Code extends TsCode>(
 				end,
 				{ features: 0 },
 			);
-			yield `${names.unwrap}(`;
-			yield* codes;
+			yield atPlace(names.unwrap);
+			yield `(`;
+			yield* nameCodes;
 			yield `, ${getRefBrandArgument(options.vueCompilerOptions, options.scriptLang)})[0]`;
 			yield boundary.end();
 			if (isNewOperand) {
@@ -303,14 +309,28 @@ export function* generateIdentifier<Code extends TsCode>(
 			end,
 			{ features: 0 },
 		);
-		if (options.dollarVars.has(name)) {
-			yield names.dollars;
-		}
-		else {
-			yield names.ctx;
-		}
-		yield `.`;
-		yield* codes;
+		yield atPlace(`${options.dollarVars.has(name) ? names.dollars : names.ctx}.`);
+		yield* nameCodes;
 		yield boundary.end();
 	}
+}
+
+/**
+ * `codes` without `features`, and the data of those of them that they had, for the code that gives them instead. A piece
+ * that has none is the same one: a missing name is known by its piece (`missingNames`).
+ */
+function takeFeatures<Code extends TsCode>(codes: Iterable<Code>, features: number) {
+	let found = 0;
+	const rest = [...codes].map(code => {
+		if (typeof code !== 'object' || !('data' in code) || !code.data || !('features' in code.data)) {
+			return code;
+		}
+		const taken = code.data.features & features;
+		if (!taken) {
+			return code;
+		}
+		found |= taken;
+		return { ...code, data: { ...code.data, features: code.data.features & ~taken } };
+	});
+	return { rest, taken: found ? { features: found } : undefined };
 }

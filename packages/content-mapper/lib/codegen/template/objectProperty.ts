@@ -76,8 +76,8 @@ export function* generateDynamicObjectProperty(
 			{ features: scriptFeatures },
 			getDynamicArgExpression(arg),
 			arg.loc.start.offset + 1,
-			`[${names.tryAsConstant}(`,
-			`)]`,
+			`[${names.tryAsConstant}((`,
+			`))]`,
 		);
 	}
 	else {

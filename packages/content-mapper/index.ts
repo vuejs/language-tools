@@ -24,6 +24,7 @@ export {
 	allFeatures,
 	completionFeatures,
 	navigationFeatures,
+	placeFeatures,
 	scriptFeatures,
 	semanticFeatures,
 } from './lib/mappings/features.js';

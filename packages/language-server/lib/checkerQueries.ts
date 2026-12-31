@@ -7,6 +7,7 @@ import {
 	getStartEnd,
 	type IR,
 	type IRTemplate,
+	placeFeatures,
 	type TextRange,
 } from '@vue/content-mapper';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
@@ -728,8 +729,8 @@ export async function getReadValue(
 function findReads(ts: TypeScript, sourceFile: SourceFile, offset: number) {
 	const reads = new Set<Node>();
 	for (const segment of sourceFile.spanMap?.segments ?? []) {
-		// the code that reads a name, without the name, maps to it and takes no feature
-		if (segment.features === 0 && segment.originalStart <= offset && offset <= segment.originalEnd) {
+		// the code that reads a name, without the name, maps to it and takes no feature of a name
+		if (!(segment.features & ~placeFeatures) && segment.originalStart <= offset && offset <= segment.originalEnd) {
 			const read = findRead(ts, sourceFile, segment.virtualStart, segment.virtualEnd);
 			if (read) {
 				reads.add(read);

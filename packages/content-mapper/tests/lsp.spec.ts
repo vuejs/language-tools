@@ -19,6 +19,8 @@ const model = new LspDocument(path.join(workspace, 'Model.vue'));
 const modelParent = new LspDocument(path.join(workspace, 'ModelParent.vue'));
 const tagHighlights = new LspDocument(path.join(workspace, 'TagHighlights.vue'));
 const semanticTokens = new LspDocument(path.join(workspace, 'SemanticTokens.vue'));
+const inlayHints = new LspDocument(path.join(workspace, 'InlayHints.vue'));
+const signatureHelp = new LspDocument(path.join(workspace, 'SignatureHelp.vue'));
 const eventProps = new LspDocument(path.join(workspace, 'EventProps.vue'));
 const eventPropsParent = new LspDocument(path.join(workspace, 'EventPropsParent.vue'));
 const modelKebab = new LspDocument(path.join(workspace, 'ModelKebab.vue'));
@@ -80,6 +82,8 @@ const documents = [
 	modelParent,
 	tagHighlights,
 	semanticTokens,
+	inlayHints,
+	signatureHelp,
 	eventProps,
 	eventPropsParent,
 	modelKebab,
@@ -217,7 +221,9 @@ test('an expression that does not parse leaves the code after it whole', async (
 let server: LspServer;
 
 before(async () => {
-	server = await startLspServer(workspace, {}, path.join(repositoryRoot, 'test-workspace'));
+	server = await startLspServer(workspace, {}, path.join(repositoryRoot, 'test-workspace'), {
+		'js/ts': { inlayHints: { parameterNames: { enabled: 'all' } } },
+	});
 	for (const doc of documents) {
 		doc.open(server);
 	}
@@ -259,6 +265,51 @@ async function highlights(doc: LspDocument, position: ReturnType<LspDocument['at
 		position,
 	}) ?? [];
 	return result.map(highlight => doc.describe(highlight.range)).sort();
+}
+
+/** `line:character text type` of each semantic token of `doc`. */
+async function tokens(doc: LspDocument) {
+	const { tokenTypes, tokenModifiers } = server.capabilities.semanticTokensProvider.legend;
+	const { data }: { data: number[] } = await server.request('textDocument/semanticTokens/full', {
+		textDocument: { uri: doc.uri },
+	});
+	const result: string[] = [];
+	let line = 0;
+	let character = 0;
+	for (let i = 0; i < data.length; i += 5) {
+		line += data[i]!;
+		character = data[i] ? data[i + 1]! : character + data[i + 1]!;
+		const modifiers = tokenModifiers.filter((_: string, bit: number) => data[i + 4]! & (1 << bit));
+		result.push(
+			doc.describe({ start: { line, character }, end: { line, character: character + data[i + 2]! } })
+				+ ` ${[tokenTypes[data[i + 3]!], ...modifiers].join('.')}`,
+		);
+	}
+	return result;
+}
+
+/**
+ * The lines of `doc` that have inlay hints, with these where an editor shows them. Each is there once: TypeScript sends a
+ * hint again for each mapped piece of the code that its call touches (microsoft/TypeScript#64050).
+ */
+async function hintedLines(doc: LspDocument) {
+	const lines = doc.text.split('\n');
+	const hints: { position: { line: number; character: number }; label: string | { value: string }[] }[] = await server
+		.request('textDocument/inlayHint', {
+			textDocument: { uri: doc.uri },
+			range: { start: { line: 0, character: 0 }, end: { line: lines.length, character: 0 } },
+		});
+	const places = new Map<string, [line: number, character: number, label: string]>();
+	for (const { position: { line, character }, label } of hints) {
+		const text = typeof label === 'string' ? label : label.map(({ value }) => value).join('');
+		places.set(`${line}:${character} ${text}`, [line, character, text]);
+	}
+	const hinted = new Set<number>();
+	for (const [line, character, label] of [...places.values()].sort((a, b) => b[1] - a[1])) {
+		lines[line] = `${lines[line]!.slice(0, character)}‹${label}›${lines[line]!.slice(character)}`;
+		hinted.add(line);
+	}
+	return lines.filter((_, line) => hinted.has(line)).map(line => line.trim());
 }
 
 async function rename(doc: LspDocument, position: ReturnType<LspDocument['at']>) {
@@ -337,25 +388,9 @@ test('tag names highlight like any other reference to the component or element',
 });
 
 test('semantic tokens come from script and interpolation identifiers only, not template names', async () => {
-	const { tokenTypes, tokenModifiers } = server.capabilities.semanticTokensProvider.legend;
-	const { data }: { data: number[] } = await server.request('textDocument/semanticTokens/full', {
-		textDocument: { uri: semanticTokens.uri },
-	});
-	const tokens: string[] = [];
-	let line = 0;
-	let character = 0;
-	for (let i = 0; i < data.length; i += 5) {
-		line += data[i]!;
-		character = data[i] ? data[i + 1]! : character + data[i + 1]!;
-		const modifiers = tokenModifiers.filter((_: string, bit: number) => data[i + 4]! & (1 << bit));
-		tokens.push(
-			semanticTokens.describe({ start: { line, character }, end: { line, character: character + data[i + 2]! } })
-				+ ` ${[tokenTypes[data[i + 3]!], ...modifiers].join('.')}`,
-		);
-	}
 	// Native tag names, attribute and prop names, directive modifiers, slot names and the `:is`
 	// shorthand get none, though TypeScript would type their generated code as properties, methods or classes.
-	assert.deepStrictEqual(tokens, [
+	assert.deepStrictEqual(await tokens(semanticTokens), [
 		'2:6 vFocus variable.declaration.readonly',
 		'2:17 mounted method.declaration',
 		'3:6 msg variable.declaration.readonly',
@@ -366,6 +401,34 @@ test('semantic tokens come from script and interpolation identifiers only, not t
 		'12:24 item variable.declaration.readonly',
 		'12:35 item variable.readonly',
 	]);
+});
+
+test('inlay hints name the parameters of the calls that the user writes, not those of the generated code', async () => {
+	assert.deepStrictEqual(await hintedLines(inlayHints), [
+		'const count = ref(‹value:›1);',
+		'<p :title="String(‹value:›move(‹by:›size))" @click="move(‹by:›1)">{{ move(‹by:›count) }}</p>',
+		"<p>{{ move(‹by:›box.size, ‹unit:›'px') }} {{ move(‹by:›total) }}</p>",
+		'<SlotsChild :fooBar="String(‹value:›size)" />',
+		'<slot :name="String(‹value:›size)" />',
+	]);
+});
+
+test('signature help is that of the call that the user writes around a name', async () => {
+	const labels = async (search: string, delta: number) => {
+		const result = await server.request('textDocument/signatureHelp', {
+			textDocument: { uri: signatureHelp.uri },
+			position: signatureHelp.at(search, 0, delta),
+		});
+		return (result?.signatures ?? []).map(({ label }: { label: string }) => label);
+	};
+	const move = ['(by: number, unit?: string): number'];
+	assert.deepStrictEqual(await labels('move(size)', 5), move);
+	assert.deepStrictEqual(await labels('move(size)', 7), move);
+	assert.deepStrictEqual(await labels('move(size)', 9), move);
+	assert.deepStrictEqual(await labels('{{ size }}', 5), []);
+	assert.deepStrictEqual(await labels('<SlotsChild', 3), []);
+	assert.deepStrictEqual(await labels(':fooBar', 3), []);
+	assert.deepStrictEqual(await labels('<p>', 1), []);
 });
 
 test('rename expands object shorthands of const bindings in interpolations', async () => {

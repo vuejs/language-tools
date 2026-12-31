@@ -205,7 +205,7 @@ function* generateSlotNameExp(
 	exp: CompilerDOM.SimpleExpressionNode,
 ): Generator<TsCode> {
 	const isShortHand = nameProp.arg?.loc.start.offset === exp.loc.start.offset;
-	yield `${names.tryAsConstant}(`;
+	yield `${names.tryAsConstant}((`;
 	yield* generateInterpolation(
 		options,
 		ctx,
@@ -216,5 +216,5 @@ function* generateSlotNameExp(
 		exp.content,
 		exp.loc.start.offset,
 	);
-	yield `)${endOfLine}`;
+	yield `))${endOfLine}`;
 }

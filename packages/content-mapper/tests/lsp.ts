@@ -62,9 +62,14 @@ export interface LspServer {
 /**
  * `workspaceRoot` is the folder the client opens. TypeScript 7.1 RC loads a content mapper package only from inside it
  * (or from a `node_modules` inside it), so a project of the test workspace opens the test workspace, where the mapper
- * is installed.
+ * is installed. `settings` are those of the editor, by their section.
  */
-export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}, workspaceRoot = cwd): Promise<LspServer> {
+export function startLspServer(
+	cwd: string,
+	env: NodeJS.ProcessEnv = {},
+	workspaceRoot = cwd,
+	settings: Record<string, unknown> = {},
+): Promise<LspServer> {
 	const proc: ChildProcess = spawn(
 		process.execPath,
 		[tscPath, '--lsp', '--stdio'],
@@ -96,7 +101,7 @@ export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}, workspa
 					jsonrpc: '2.0',
 					id: message.id,
 					result: message.method === 'workspace/configuration'
-						? message.params.items.map(() => ({}))
+						? message.params.items.map(({ section }: { section: string }) => settings[section] ?? {})
 						: null,
 				});
 			}
@@ -135,7 +140,10 @@ export function startLspServer(cwd: string, env: NodeJS.ProcessEnv = {}, workspa
 				semanticTokens: { requests: { full: true }, tokenTypes, tokenModifiers, formats: ['relative'] },
 			},
 			// as an editor that watches the files itself: without it, TypeScript watches them too on Windows and macOS
-			workspace: { didChangeWatchedFiles: { dynamicRegistration: true, relativePatternSupport: true } },
+			workspace: {
+				configuration: true,
+				didChangeWatchedFiles: { dynamicRegistration: true, relativePatternSupport: true },
+			},
 		},
 		initializationOptions: { runExternalCode: true },
 	}).then(result => {
