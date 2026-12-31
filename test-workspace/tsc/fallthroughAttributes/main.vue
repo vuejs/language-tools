@@ -6,6 +6,7 @@ import inheritAttrsFalse from './inherit-attrs-false.vue';
 import defineOptionsInheritAttrsFalse from './inherit-attrs-false-define-options.vue';
 import inheritAttrsFalseVBind from './inherit-attrs-false-v-bind.vue';
 import libraryLink from './library-link.vue';
+import scriptOptionsJs from './script-options-js.vue';
 import selfName from './self-name.vue';
 import self from './self.vue';
 </script>
@@ -30,4 +31,7 @@ import self from './self.vue';
 	<libraryLink replace />
 	<!-- @vue-expect-error -->
 	<libraryLink replace="1" />
+	<scriptOptionsJs required="a" />
+	<!-- @vue-expect-error neither a prop nor an attribute -->
+	<scriptOptionsJs required="a" unknown="a" />
 </template>

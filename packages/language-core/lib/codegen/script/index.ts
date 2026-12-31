@@ -1,7 +1,7 @@
 import * as path from 'path-browserify';
 import type { ScriptRanges } from '../../parsers/scriptRanges';
 import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
-import type { Code, IRBlock, IRScript, IRScriptSetup, VueCompilerOptions } from '../../types';
+import type { Code, IRBlock, IRScript, IRScriptSetup, TextRange, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import {
@@ -16,7 +16,7 @@ import {
 import { Boundary } from '../utils/boundary';
 import { ignoreEachLine } from '../utils/ignore';
 import { generateStringLiteral } from '../utils/stringLiteral';
-import { getGeneric, isVaporComponent } from './component';
+import { getGeneric, getScriptOptionsToCopy, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
 import { generateTemplate } from './template';
@@ -230,7 +230,7 @@ function getTemplateSelf(exportDefault: NonNullable<ScriptRanges['exportDefault'
 }
 
 function* generateScriptWithExportDefault(
-	{ typescript: ts, vueCompilerOptions, scriptLang }: ScriptCodegenOptions,
+	options: ScriptCodegenOptions,
 	ctx: ScriptCodegenContext,
 	script: IRScript,
 	scriptRanges: ScriptRanges,
@@ -239,6 +239,7 @@ function* generateScriptWithExportDefault(
 	exportExpression: string,
 	templateGenerator?: Generator<Code>,
 ): Generator<Code> {
+	const { typescript: ts, vueCompilerOptions, scriptLang } = options;
 	const componentOptions = scriptRanges.exportDefault?.options;
 	const { expression, isObjectLiteral } = componentOptions ?? exportDefault;
 
@@ -310,23 +311,24 @@ function* generateScriptWithExportDefault(
 	}
 	yield* generateCodeAfter(ts, script, expression.end, endOfLine);
 	if (componentOptions?.expose) {
-		// the copy is read only for its type: like the other copies, it is not mapped and its own diagnostics,
-		// which are those of the options above, are ignored
 		const { args, expose } = componentOptions;
-		const { content } = script;
-		const ignoreLineBreaks = (code: string) => code.replace(/\r?\n/g, `${newLine}// @ts-ignore${newLine}`);
-		yield `// @ts-ignore${newLine}`;
-		yield `const ${names.internal} = ${wrapLeft && wrapRight ? wrapLeft : ``}`;
-		yield ignoreLineBreaks(content.slice(expression.start, args.start + 1));
-		yield newLine;
-		yield ignoreEachLine(
-			ts,
-			script,
-			content.slice(args.start + 1, expose.start) + `undefined` + content.slice(expose.end, args.end - 1),
+		yield* generateCopy(names.internal, args, getMembers(args, [{ ...expose, code: `undefined` }]));
+	}
+	const copied = getScriptOptionsToCopy(options);
+	if (copied) {
+		const { args, components, spreads } = copied;
+		const withoutComponents = ({ start, end }: TextRange) =>
+			`${names.withoutComponents}(${script.content.slice(start, end)})`;
+		yield* generateCopy(
+			names.selfWithoutComponents,
+			args,
+			spreads
+				? getMembers(args, [
+					...components ? [{ ...components, code: `undefined` }] : [],
+					...spreads.map(spread => ({ ...spread, code: withoutComponents(spread) })),
+				])
+				: `...${withoutComponents(args)}`,
 		);
-		yield `${newLine}// @ts-ignore${newLine}`;
-		yield ignoreLineBreaks(content.slice(args.end - 1, expression.end));
-		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
 	}
 	if (exportDefault.node.flags & ts.NodeFlags.ThisNodeHasError) {
 		// TypeScript reports a `;` that is missing between two statements at the second one. The statement before the code
@@ -334,6 +336,33 @@ function* generateScriptWithExportDefault(
 		yield `void 0 `;
 	}
 	yield* generateSfcBlockSectionEnd(script, exportDefault.end, script.content.length, codeFeatures.all);
+
+	/** The code between the braces of the options `args`, with `edits`. */
+	function getMembers({ start, end }: TextRange, edits: (TextRange & { code: string })[]) {
+		let code = ``;
+		let offset = start + 1;
+		for (const edit of edits.sort((a, b) => a.start - b.start)) {
+			code += script.content.slice(offset, edit.start) + edit.code;
+			offset = edit.end;
+		}
+		return code + script.content.slice(offset, end - 1);
+	}
+
+	// the component made of an object literal of `members` in the place of `args`: read only for its type, so like the
+	// other copies, it is not mapped and its own diagnostics, which are those of the options above, are ignored
+	function* generateCopy(name: string, args: TextRange, members: string): Generator<Code> {
+		const { content } = script;
+		const ignoreLineBreaks = (code: string) => code.replace(/\r?\n/g, `${newLine}// @ts-ignore${newLine}`);
+		yield `// @ts-ignore${newLine}`;
+		yield `const ${name} = ${wrapLeft && wrapRight ? wrapLeft : ``}`;
+		yield ignoreLineBreaks(content.slice(expression.start, args.start));
+		yield `{${newLine}`;
+		yield ignoreEachLine(ts, script, members);
+		yield `${newLine}// @ts-ignore${newLine}`;
+		yield `}`;
+		yield ignoreLineBreaks(content.slice(args.end, expression.end));
+		yield `${wrapLeft && wrapRight ? wrapRight : ``}${endOfLine}`;
+	}
 }
 
 /** The default export of a component that writes none: an import of the component leads to the start of the file. */

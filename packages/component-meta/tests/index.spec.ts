@@ -2252,6 +2252,24 @@ withDefaults(defineProps<{ fn?: () => number; list?: string[]; either?: (() => s
 		);
 	});
 
+	test('`<script>` beside `<script setup>`', () => {
+		const script = `<script lang="ts">
+export default { props: { size: { type: String, default: 'large' }, fn: { type: Function, default: () => 1 }, required: { type: String, required: true } } };
+</script>`;
+		assert.deepStrictEqual(
+			getDefaults(`${script}<script setup lang="ts">const count = 1;</script>`),
+			{ size: `'large'`, fn: '() => 1', required: undefined },
+		);
+		// options that the syntax does not show
+		assert.deepStrictEqual(
+			getDefaults(`<script lang="ts">
+const base = { props: { size: { type: String, default: 'large' }, required: { type: String, required: true as const } } };
+export default { ...base };
+</script><script setup lang="ts">const count = 1;</script>`),
+			{ size: `'large'`, required: undefined },
+		);
+	});
+
 	test('defineModel', () => {
 		const { modelValue, list } = getDefaults(`<script setup lang="ts">
 defineModel<() => number>({ default: () => 1 });
@@ -2457,6 +2475,33 @@ export default defineComponent({
 });
 </script>`),
 			{ save: { description: 'Saves the item', tags: [] } },
+		);
+	});
+
+	test('`<script>` beside `<script setup>`', () => {
+		const script = `<script lang="ts">
+export default {
+	emits: {
+		/** Saves the item */
+		save: (_id: number) => true,
+	},
+};
+</script>`;
+		const save = { save: { description: 'Saves the item', tags: [] } };
+		const setup = `const count = 1;`;
+		assert.deepStrictEqual(getDocs(`${script}<script setup lang="ts">${setup}</script>`), save);
+		assert.deepStrictEqual(getDocs(`${script}<script setup lang="ts" generic="T">${setup}</script>`), save);
+		// options that the syntax does not show
+		const spread = script.replace('export default', 'const base =').replace(
+			'</script>',
+			'export default { ...base };\n</script>',
+		);
+		assert.deepStrictEqual(getDocs(`${spread}<script setup lang="ts">${setup}</script>`), save);
+		assert.deepStrictEqual(getDocs(`${spread}<script setup lang="ts" generic="T">${setup}</script>`), save);
+		// Vue takes the events of the macros instead
+		assert.deepStrictEqual(
+			getDocs(`${script}<script setup lang="ts">defineEmits(['close']);</script>`),
+			{ close: { description: '', tags: [] } },
 		);
 	});
 

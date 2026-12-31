@@ -2,7 +2,7 @@ import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
 import type { Code, IRScriptSetup } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { asType, generateSfcBlockSection, newLine, typeAliasRef } from '../utils';
+import { asType, endOfLine, generateSfcBlockSection, isTsLang, newLine, typeAliasRef } from '../utils';
 import { generateSpreadMerge } from '../utils/merge';
 import type { ScriptCodegenContext } from './context';
 import type { ScriptCodegenOptions } from './index';
@@ -43,7 +43,7 @@ export function* generateComponent(
 	yield* generatePropsOption(options, ctx, scriptSetup, scriptSetupRanges, !!emitOptionCodes.length);
 	if (isVapor) {
 		// without the option, a Vapor component would take any slot
-		const slotsType = hasSlotsType(options) ? getVaporSlotsType(options) : `{}`;
+		const slotsType = hasSlotsType(options) && !hasScriptMembers(options) ? getVaporSlotsType(options) : `{}`;
 		yield `slots: ${asType(slotsType, options.scriptLang)},${newLine}`;
 	}
 
@@ -113,6 +113,14 @@ function* generateRuntimeEmitsOption(
 			options.scriptLang,
 		);
 	}
+	const scriptComponent = getScriptComponentType(options, 'emits');
+	if (scriptComponent) {
+		yield asType(
+			// no event, which the members of `getScriptMembersType` add to: without the option, `$emit` takes any event
+			hasUnseenOptions(options) ? `never[]` : `${names.OptionsEmits}<${scriptComponent}>`,
+			options.scriptLang,
+		);
+	}
 }
 
 function* generatePropsOption(
@@ -150,10 +158,10 @@ function* generateTypePropsOption(
 	scriptSetupRanges: ScriptSetupRanges,
 	hasEmitsOption: boolean,
 ): Generator<Code> {
-	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
+	if (options.templateAndStyleTypes.has(names.InheritedAttrs) && !hasScriptMembers(options)) {
 		yield asType(getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption), options.scriptLang);
 	}
-	const publicTypes = getPublicPropTypes(options, scriptSetup, scriptSetupRanges);
+	const publicTypes = getOptionPropTypes(options, scriptSetup, scriptSetupRanges);
 	if (publicTypes.length) {
 		yield asType(publicTypes.join(` & `), options.scriptLang);
 	}
@@ -167,7 +175,7 @@ function* generateRuntimePropsOption(
 	hasEmitsOption: boolean,
 	hasTypeProps: boolean,
 ): Generator<Code> {
-	if (!hasTypeProps && options.templateAndStyleTypes.has(names.InheritedAttrs)) {
+	if (!hasTypeProps && options.templateAndStyleTypes.has(names.InheritedAttrs) && !hasScriptMembers(options)) {
 		const attrsType = getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmitsOption);
 		const propsType = ctx.localTypes.TypePropsToOption(
 			`${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
@@ -180,7 +188,7 @@ function* generateRuntimePropsOption(
 				options.vueCompilerOptions.target < 3.6
 				|| (scriptSetupRanges.defineModel.length && scriptSetupRanges.defineProps?.arg)
 			)
-		? getPublicPropTypes(options, scriptSetup, scriptSetupRanges)
+		? getOptionPropTypes(options, scriptSetup, scriptSetupRanges)
 		: [];
 	if (publicTypes.length) {
 		yield asType(ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)), options.scriptLang);
@@ -246,7 +254,144 @@ export function getPublicPropTypes(
 		...vueCompilerOptions.jsxSlots && hasSlotsType(options) ? [typeAliasRef(names.ChildrenProp, scriptLang)] : [],
 		...defineProps?.typeArg ? [names.Props] : [],
 		...defineModel.length ? [typeAliasRef(names.ModelProps, scriptLang)] : [],
+		...getScriptComponentType(options, 'props') ? [typeAliasRef(names.ScriptProps, scriptLang)] : [],
 	];
+}
+
+/** Those of the public props that the component of `<script setup>` declares as options. */
+function getOptionPropTypes(
+	options: ScriptCodegenOptions,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
+) {
+	const scriptProps = typeAliasRef(names.ScriptProps, options.scriptLang);
+	return getPublicPropTypes(options, scriptSetup, scriptSetupRanges)
+		.filter(type => type !== scriptProps || !hasUnseenOptions(options));
+}
+
+/** The type of the props that Vue gives any component. */
+export function getVuePropsType({ vueCompilerOptions: { lib, target } }: ScriptCodegenOptions) {
+	return target >= 3.4
+		? `import('${lib}').PublicProps`
+		: target >= 3
+		? `import('${lib}').VNodeProps & import('${lib}').AllowedComponentProps & import('${lib}').ComponentCustomProps`
+		: `globalThis.JSX.IntrinsicAttributes`;
+}
+
+/**
+ * Whether the component takes its props or its emits from the options of the `<script>` beside `<script setup>`: Vue
+ * spreads those options into the component, before the ones that the macros declare. Not where the code shows that they
+ * have no such option, as in `{ name: 'App' }`.
+ */
+function takesScriptOption(
+	{ script, scriptRanges, scriptSetupRanges }: ScriptCodegenOptions,
+	option: 'props' | 'emits',
+): boolean {
+	const exportDefault = script && scriptRanges?.exportDefault;
+	if (
+		!exportDefault
+		|| !scriptSetupRanges
+		|| scriptSetupRanges[option === 'props' ? 'defineProps' : 'defineEmits']
+		|| scriptSetupRanges.defineModel.length
+	) {
+		return false;
+	}
+	const { options } = exportDefault;
+	return !options || options[option] || !!options.spreads.length || option === 'props' && options.hasMixins;
+}
+
+/** The component of the options of `<script>`, where the component of the file takes its props or its emits from them. */
+export function getScriptComponentType(options: ScriptCodegenOptions, option: 'props' | 'emits'): string | undefined {
+	return takesScriptOption(options, option)
+		? `typeof ${getScriptOptionsToCopy(options) ? names.selfWithoutComponents : names.self}`
+		: undefined;
+}
+
+/**
+ * The options of `<script>` that the props and the emits are read from in a copy without `components`: a component there
+ * may be made of this file, which would make the types of both circular. They are an object literal, with its
+ * `components` and what it spreads, or the argument of `defineComponent(options)`.
+ *
+ * None for a component with the members of `getScriptMembersType`: TypeScript infers the component of `<script>` without
+ * reading those of the components in it. It does read the parameters of a generic one.
+ */
+export function getScriptOptionsToCopy(options: ScriptCodegenOptions) {
+	const { scriptRanges, scriptSetup } = options;
+	const exportDefault = scriptRanges?.exportDefault;
+	if (!exportDefault || !scriptSetup || !takesScriptOption(options, 'props') && !takesScriptOption(options, 'emits')) {
+		return;
+	}
+	const isGeneric = !!getGeneric(options, scriptSetup);
+	if (!isGeneric && hasUnseenOptions(options)) {
+		return;
+	}
+	if (!exportDefault.options) {
+		return exportDefault.argument && { args: exportDefault.argument };
+	}
+	const { args, components, spreads } = exportDefault.options;
+	return components || spreads.length ? { args, components, spreads } : undefined;
+}
+
+/**
+ * Whether the component of `<script>` has options that the code does not show, which may have `components`: a spread,
+ * `mixins`, `extends`, or no object literal at all, as in `defineComponent(options)`.
+ */
+function hasUnseenOptions({ scriptRanges }: ScriptCodegenOptions) {
+	const exportDefault = scriptRanges?.exportDefault;
+	return !!exportDefault
+		&& (!exportDefault.options || !!exportDefault.options.spreads.length || exportDefault.options.hasMixins);
+}
+
+/** Whether the component has members of `getScriptMembersType`. */
+export function hasScriptMembers(options: ScriptCodegenOptions) {
+	return hasUnseenOptions(options) && (takesScriptOption(options, 'props') || takesScriptOption(options, 'emits'));
+}
+
+/**
+ * The members that give the component the props and the emits of the `<script>` beside `<script setup>` where the code
+ * does not show all of its options. Those may have `components` that lead back to this file, so that the type of the
+ * options has the type of this component in it, and TypeScript may not need the options to know this component. As options
+ * of the component, it does: it infers the component from them. In a type literal, it reads them where they are used.
+ *
+ * So the instance has the props in `$props` only: for a property of each, TypeScript needs their names.
+ */
+export function getScriptMembersType(
+	options: ScriptCodegenOptions,
+	ctx: ScriptCodegenContext,
+	scriptSetup: IRScriptSetup,
+	scriptSetupRanges: ScriptSetupRanges,
+): string {
+	const { scriptLang } = options;
+	const props: string[] = [];
+	const hasScriptEmits = takesScriptOption(options, 'emits');
+
+	if (takesScriptOption(options, 'props')) {
+		props.push(typeAliasRef(names.ScriptProps, scriptLang));
+	}
+	if (hasScriptEmits) {
+		props.push(typeAliasRef(names.EmitProps, scriptLang));
+	}
+	if (options.templateAndStyleTypes.has(names.InheritedAttrs)) {
+		const hasEmits = !!scriptSetupRanges.defineEmits || !!scriptSetupRanges.defineModel.length || hasScriptEmits;
+		const attrsType = getInheritedAttrsType(options, scriptSetup, scriptSetupRanges, hasEmits);
+		// the types of the elements may be `any` in a JavaScript file, which would let the component take any prop
+		props.push(
+			isTsLang(scriptLang) ? attrsType : `${names.PickNotAny}<${ctx.localTypes.OmitIndexSignature(attrsType)}, {}>`,
+		);
+	}
+	const members = [`$props: ${props.join(` & `)}`];
+	if (hasScriptEmits) {
+		members.push(`$emit: ${typeAliasRef(names.ScriptEmit, scriptLang)}`);
+	}
+	if (hasSlotsType(options)) {
+		// one signature with all of them: TypeScript before 5.9 compares two to put them together
+		members.push(
+			isVaporComponent(options)
+				? `slots: ${getVaporSlotsType(options)}`
+				: `$slots: ${typeAliasRef(names.Slots, scriptLang)}`,
+		);
+	}
+	return `{${newLine}${members.join(endOfLine)}${endOfLine}}`;
 }
 
 export function hasSlotsType(options: ScriptCodegenOptions): boolean {

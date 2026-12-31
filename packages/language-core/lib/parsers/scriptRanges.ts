@@ -28,8 +28,16 @@ export function parseScriptRanges(
 				name: TextRange<ts.StringLiteralLike> | undefined;
 				inheritAttrs: string | undefined;
 				expose: TextRange | undefined;
-				hasSpread: boolean;
+				/** The expressions that the options spread. */
+				spreads: TextRange[];
+				/** Whether the options have a `mixins` or an `extends` property, which may declare props. */
+				hasMixins: boolean;
+				/** Whether the options have a `props` property. */
+				props: boolean;
+				/** Whether the options have an `emits` property. */
+				emits: boolean;
 			};
+			argument: TextRange | undefined;
 		}
 		| undefined;
 
@@ -40,6 +48,7 @@ export function parseScriptRanges(
 				expression: getStartEnd(ts, child.expression, sourceFile),
 				isObjectLiteral: ts.isObjectLiteralExpression(child.expression),
 				options: parseOptionsFromExtression(ts, child.expression, sourceFile),
+				argument: getDefineComponentArgument(ts, child.expression, sourceFile),
 			};
 			const comment = getClosestMultiLineCommentRange(ts, child, [], sourceFile);
 			if (comment) {
@@ -52,6 +61,21 @@ export function parseScriptRanges(
 		bindings: parseBindings(ts, sourceFile, vueCompilerOptions.extensions),
 		exportDefault,
 	};
+}
+
+/** The argument of `defineComponent(options)`. */
+function getDefineComponentArgument(
+	ts: typeof import('typescript'),
+	exp: ts.Expression,
+	sourceFile: ts.SourceFile,
+) {
+	const call = getUnwrappedExpression(ts, exp);
+	return ts.isCallExpression(call)
+			&& ts.isIdentifier(call.expression)
+			&& ts.idText(call.expression) === 'defineComponent'
+			&& call.arguments.length
+		? getStartEnd(ts, call.arguments[0]!, sourceFile)
+		: undefined;
 }
 
 export function parseOptionsFromExtression(
@@ -91,6 +115,7 @@ export function parseOptionsFromExtression(
 		let nameOptionNode: ts.StringLiteralLike | undefined;
 		let inheritAttrsOption: string | undefined;
 		let exposeOptionNode: ts.Expression | undefined;
+		const keys = new Set(obj.properties.map(({ name }) => name && getPropertyName(ts, name)));
 		ts.forEachChild(obj, node => {
 			if (ts.isPropertyAssignment(node)) {
 				const name = getPropertyName(ts, node.name);
@@ -137,8 +162,11 @@ export function parseOptionsFromExtression(
 			nameNode: nameOptionNode,
 			inheritAttrs: inheritAttrsOption,
 			expose: exposeOptionNode ? _getStartEnd(exposeOptionNode) : undefined,
-			// a spread may register components and directives that the syntax does not show
-			hasSpread: obj.properties.some(ts.isSpreadAssignment),
+			// a spread may register components and directives, and declare props and events, that the syntax does not show
+			spreads: obj.properties.filter(ts.isSpreadAssignment).map(({ expression }) => _getStartEnd(expression)),
+			hasMixins: keys.has('mixins') || keys.has('extends'),
+			props: keys.has('props'),
+			emits: keys.has('emits'),
 		};
 	}
 
