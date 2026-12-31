@@ -9,7 +9,8 @@ import { parse } from '../utils/parseSfc';
 const frontmatterRE = /^---[\s\S]*?\n---(?:\r?\n|$)/;
 const codeSnippetImportRE = /^\s*<<<\s*.+/gm;
 const sfcBlockRE = /^<(script|style)\b[^>]*>[\s\S]*?<\/\1>/;
-const inlineCodeRE = /(?<ticks>`{1,2})[^`\n]+\k<ticks>/;
+// as many backticks end it as start it, and one after a backslash starts none
+const inlineCodeRE = /(?<!\\|(?<!\\)`)(?<ticks>`+)(?!`)[^\n]*?[^`\n]\k<ticks>(?!`)/;
 // an autolink, of a URL or an email address, but not a comment such as `<!--@vue-ignore-->`
 const angleBracketRE = /<(?!!--)[^\s<>:@]+[:@][^\s<>]*>/;
 // a quoted value can have a `>`, a dynamic argument a template string, and the end is missing while typing
