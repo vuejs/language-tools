@@ -15,9 +15,15 @@ export function* generateStyleScopedClassReferences(
 	templateScope: TemplateScope,
 	node: CompilerDOM.ElementNode,
 ): Generator<TsCode> {
-	for (const [className, offset, fullStart, kind] of forEachStyleScopedClassReference(ts, templateScope, node)) {
+	for (
+		const [className, offset, fullStart, kind, isIdentifier] of forEachStyleScopedClassReference(
+			ts,
+			templateScope,
+			node,
+		)
+	) {
 		if (className) {
-			yield* generateStyleScopedClassReference(template, className, offset, fullStart, kind);
+			yield* generateStyleScopedClassReference(template, className, offset, fullStart, kind, isIdentifier);
 		}
 	}
 }
@@ -28,18 +34,27 @@ export function* generateStyleScopedClassReference(
 	offset: number,
 	fullStart = offset,
 	kind?: SpanMapKind,
+	isIdentifier = false,
 ): Generator<TsCode> {
 	yield `/** @type {typeof ${names.StyleScopedClasses}[`;
 	// at the reference, as all else here: the code of an element that moved is the same but for its place
 	const ignore = yield* Boundary.start(block, fullStart, fullStart, synthesizedIgnore);
-	const boundary = yield* Boundary.start(
-		block,
-		fullStart,
-		offset + className.length,
-		{ features: navigationFeatures | completionFeatures, kind },
-	);
-	yield* generateStringLiteral([mapped(className, block, offset, undefined)]);
-	yield boundary.end();
+	if (isIdentifier) {
+		// without completion, which would write a name that needs quotes as it is
+		yield `'`;
+		yield mapped(className, block, offset, { features: navigationFeatures, kind });
+		yield `'`;
+	}
+	else {
+		const boundary = yield* Boundary.start(
+			block,
+			fullStart,
+			offset + className.length,
+			{ features: navigationFeatures | completionFeatures, kind },
+		);
+		yield* generateStringLiteral([mapped(className, block, offset, undefined)]);
+		yield boundary.end();
+	}
 	yield ignore.end();
 	yield `]} */${endOfLine}`;
 }

@@ -59,6 +59,7 @@ const typing: Record<string, [text: string, typed: string]> = {
 	'completion of a name in the template': ['{{ fi', 'r'],
 	'type of a completed name': ['{{ fi', 'r'],
 	'completion of a key': ['{ ke', 'y'],
+	'type of a completed key': ['{ ke', 'y'],
 	'completion of an argument': ['first(', 'f'],
 };
 const settings = {
@@ -104,6 +105,11 @@ const features: Record<string, (service: LanguageService, text: string, feature:
 	async 'type of a completed name'(service, text) {
 		const items = await complete(service, text, 'completion of a name in the template');
 		const item = items.find(({ label }) => label === 'size')!;
+		return (await service.resolveCompletionItem(item)).detail;
+	},
+	async 'type of a completed key'(service, text) {
+		const items = await complete(service, text, 'completion of a key');
+		const item = items.find(({ label }) => label.startsWith('keyOf'))!;
 		return (await service.resolveCompletionItem(item)).detail;
 	},
 	'.value': (service, text) =>
@@ -315,13 +321,13 @@ function createTypeScript(text: string): Requests {
 			const name = wordAt(code, position);
 			return name === 'first' ? { name, types: [`type of ${name}`] } : undefined;
 		},
-		getVariableInfo: (_fileName, position, name, _isUnwrapped, code) =>
+		getVariableInfo: (_fileName, position, name, _kind, code) =>
 			isPlace(code, position)
 				? { type: `type of ${name} behind ${text.slice(position - 3, position)}`, description: '' }
 				: undefined,
-		getObjectLiteralKeys: (_fileName, position, code) =>
+		getObjectKeys: (_fileName, position, code) =>
 			isPlace(code, position)
-				? [{ name: `keyOf${tagAt(code, position - offsetOf(code, 0))}`, optional: false }]
+				? { isTyped: true, entries: [{ name: `keyOf${tagAt(code, position - offsetOf(code, 0))}` }] }
 				: undefined,
 		getExpectedValues: (_fileName, position, code) =>
 			isPlace(code, position)

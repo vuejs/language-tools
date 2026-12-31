@@ -10,7 +10,8 @@ import type {
 	ExtractPropsInfo,
 	KnownAutoImportComponents,
 	KnownAutoImports,
-	ObjectLiteralKey,
+	NameKind,
+	ObjectKeys,
 	ReadValue,
 	TextEdit,
 	VariableInfo,
@@ -33,7 +34,7 @@ import {
 	getEventDefinitions,
 	getEventDescription,
 	getExpectedValues,
-	getObjectLiteralKeys,
+	getObjectKeys,
 	getProjectComponents,
 	getReadValue,
 	getSymbolIds,
@@ -241,20 +242,16 @@ export interface TypeScriptProjectResolver {
 	getReadValue(fileName: string, text: string, offset: number): Promise<ReadValue | undefined>;
 	/**
 	 * What `name` is for an expression of the template at `offset` in the source text of the Vue file `fileName`;
-	 * `isUnwrapped`: the template unwraps a ref that the variable has.
 	 */
 	getVariableInfo(
 		fileName: string,
 		text: string,
 		offset: number,
 		name: string,
-		isUnwrapped: boolean,
+		kind: NameKind,
 	): Promise<VariableInfo | undefined>;
-	/**
-	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
-	 * `offset` in the source text of the Vue file `fileName`, other than those that the literal sets elsewhere.
-	 */
-	getObjectLiteralKeys(fileName: string, text: string, offset: number): Promise<ObjectLiteralKey[] | undefined>;
+	/** What completes the key of an object literal that starts, or is missing, at `offset` in the source text of the Vue file `fileName`. */
+	getObjectKeys(fileName: string, text: string, offset: number): Promise<ObjectKeys | undefined>;
 	/**
 	 * What the argument, array element or property value may be that is missing at `offset` in the source text of the
 	 * Vue file `fileName`.
@@ -898,20 +895,20 @@ export async function connectTypeScriptProjectResolver(
 				(project, sourceFile) => getReadValue(ts, project.checker, sourceFile, offset),
 			);
 		},
-		getVariableInfo(fileName, text, offset, name, isUnwrapped) {
+		getVariableInfo(fileName, text, offset, name, kind) {
 			return withPlace(
 				fileName,
 				text,
 				offset,
-				(project, sourceFile) => getVariableInfo(ts, project.checker, sourceFile, offset, name, isUnwrapped),
+				(project, sourceFile) => getVariableInfo(ts, project, sourceFile, offset, name, kind),
 			);
 		},
-		getObjectLiteralKeys(fileName, text, offset) {
+		getObjectKeys(fileName, text, offset) {
 			return withPlace(
 				fileName,
 				text,
 				offset,
-				(project, sourceFile) => getObjectLiteralKeys(ts, project.checker, sourceFile, offset),
+				(project, sourceFile) => getObjectKeys(ts, project, sourceFile, offset),
 			);
 		},
 		getExpectedValues(fileName, text, offset) {

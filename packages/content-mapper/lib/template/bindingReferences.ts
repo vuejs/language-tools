@@ -49,7 +49,15 @@ export interface EdgesItem {
 	edgesOf: ts.Node;
 }
 
-export type ReferenceItem = DeclarationItem | MissingItem | EdgesItem;
+/** A place of a key in an object literal, other than the name of a shorthand property, a literal and the inside of brackets. */
+export interface KeyItem {
+	/** The start of the place, after the token before it. */
+	keyPos: number;
+	/** The end of the key that is a name, or else of the blanks and comments. */
+	end: number;
+}
+
+export type ReferenceItem = DeclarationItem | MissingItem | EdgesItem | KeyItem;
 
 export function* forEachDeclarations(
 	ts: TypeScript,
@@ -237,6 +245,7 @@ export function* forEachDeclarations(
 		classScope.end();
 	}
 	else if (ts.isObjectLiteralExpression(node)) {
+		yield* forEachKey(ts, node, ast);
 		for (const prop of node.properties) {
 			if (ts.isPropertyAssignment(prop)) {
 				// fix https://github.com/vuejs/language-tools/issues/1176
@@ -443,6 +452,31 @@ export function* forEachDeclarations(
 		for (const child of forEachNode(node)) {
 			yield* forEachDeclarations(ts, child, ast, ctx, scope, false);
 		}
+	}
+}
+
+function* forEachKey(
+	ts: TypeScript,
+	{ properties }: ts.ObjectLiteralExpression,
+	ast: ts.SourceFile,
+): Generator<KeyItem> {
+	for (const prop of properties) {
+		const start = ts.skipTrivia(ast.text, prop.pos);
+		const { name } = prop as { name?: ts.PropertyName };
+		const isAtName = name && !ts.isComputedPropertyName(name) && ts.skipTrivia(ast.text, name.pos) === start;
+		if (!isAtName) {
+			yield { keyPos: prop.pos, end: start };
+		}
+		else if (ts.isIdentifier(name) && !ts.isShorthandPropertyAssignment(prop)) {
+			yield { keyPos: prop.pos, end: name.end };
+		}
+		else if (prop.pos < start) {
+			// a shorthand property is a place of its own from its start on, and a literal has to stay in one piece
+			yield { keyPos: prop.pos, end: start - 1 };
+		}
+	}
+	if (!properties.length || properties.hasTrailingComma) {
+		yield { keyPos: properties.end, end: ts.skipTrivia(ast.text, properties.end) };
 	}
 }
 

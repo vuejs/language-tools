@@ -16,7 +16,7 @@ import {
 	type TypeScript,
 } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
-import type { AutoImport } from '../requests.js';
+import type { AutoImport, NameKind, Requests } from '../requests.js';
 import type { VueVirtualCode } from '../virtualCode/index.js';
 import {
 	forEachScopeExpression,
@@ -24,8 +24,6 @@ import {
 	getStyleBindingAt,
 	resolveEmbeddedCode,
 } from '../virtualCodeQueries.js';
-
-const identifierRE = /^[A-Za-z_$][\w$]*$/;
 
 // Keywords that may appear in a single JavaScript expression
 const keywords = [
@@ -82,7 +80,7 @@ interface VariableData {
 		fileName: string;
 		/** The place of the name in the source text. */
 		position: number;
-		isUnwrapped: boolean;
+		kind: NameKind;
 	};
 }
 
@@ -90,12 +88,11 @@ interface VariableData {
  * Completes, at the start of an identifier in the expressions of the template and of `v-bind()` in the styles, the
  * JavaScript keywords, the setup bindings and template locals in scope, and what TypeScript can import by the name. The
  * TypeScript completion of these expressions lists only the template scope, which names a binding or local once one of
- * them uses it, and where a shorthand property is being typed, only the template scope: there the keys of the object
- * come from here.
+ * them uses it, and nothing at the key of an object, where all comes from here: the keys of the object, or the names that
+ * a shorthand property can read where it has no type.
  */
 export function create(
-	{ getAutoImports, getExpectedValues, getImportEdits, getObjectLiteralKeys, getVariableInfo }:
-		import('../requests.js').Requests,
+	{ getAutoImports, getExpectedValues, getImportEdits, getObjectKeys, getVariableInfo }: Requests,
 ): LanguageServicePlugin {
 	return {
 		name: 'vue-template-expressions',
@@ -143,25 +140,52 @@ export function create(
 					// TypeScript answers a name that a member of the template scope reads from the member, which lists the template
 					// scope: not the names that the expression declares around it, nor, at a shorthand property, the keys of the
 					// object; a keyword is no shorthand property.
-					const { member } = place;
+					const { member, objectKey } = place;
 					const attributeQuote = /(['"])\s*$/.exec(document.getText().slice(0, start))?.[1];
 					const quote = attributeQuote === "'" ? '"' : "'";
 					const enums = new Set<string>();
-					if (member?.isShorthand) {
-						const keys = await getObjectLiteralKeys(
-							fileName,
-							block.offset + offset - word.length,
-							info.root,
-						) ?? [];
-						for (const { name, optional } of keys) {
+					const bindings = getSetupBindings();
+					const { expressionLocals = [] } = member ?? objectKey ?? {};
+					// A name that is the whole handler is a function to Vue, whose code has no `$event`: what follows the name can make
+					// it a statement, like `$event.preventDefault()`, which has it.
+					const handlerLocals = member?.statementStart === 'handler' ? ['$event'] : [];
+					const allLocals = new Set([
+						...expressionLocals,
+						...locals,
+						...objectKey ? place.scopeLocals : handlerLocals,
+					]);
+					const data = { uri: document.uri, fileName, position: block.offset + offset - word.length };
+					// what TypeScript lists at the place: of the names around it none that a nearer variable hides
+					let scopeNames = [
+						...[...getScopeBindings()].filter(name => !allLocals.has(name)),
+						...place.scopeLocals.filter(name => !expressionLocals.includes(name)),
+					];
+					if (objectKey || member?.isShorthand) {
+						const keys = await getObjectKeys(fileName, data.position, info.root);
+						// TypeScript lists the template scope where a shorthand property is being typed
+						const entries = (keys?.entries ?? [])
+							.filter(({ name }) => keys!.isTyped || objectKey && !allLocals.has(name));
+						for (const { name, insertText = name, kind, sortText } of entries) {
+							const [, quoted] = /^['"](.*)['"]$/.exec(insertText) ?? [];
 							items.push({
-								label: optional ? `${name}?` : name,
-								kind: 5 satisfies typeof CompletionItemKind.Field,
-								// before the template scope that TypeScript lists, the required keys first, as TypeScript sorts them
-								sortText: optional ? '101' : '10',
-								filterText: name,
-								textEdit: getTextEdit(identifierRE.test(name) ? name : quote + name + quote),
+								label: name,
+								kind,
+								// the keys before the names
+								sortText: keys!.isTyped ? `10${sortText}` : sortText,
+								filterText: quoted ?? insertText,
+								textEdit: getTextEdit(
+									quoted === undefined ? insertText : toStringLiteral(quoted, quote, attributeQuote),
+								),
+								data: {
+									__vue__variable: { ...data, kind: keys!.isTyped ? 'objectKey' : 'scopeMember' },
+								} satisfies VariableData,
 							});
+						}
+						if (objectKey) {
+							if (!keys || keys.isTyped) {
+								return { isIncomplete: !word || !keys, items };
+							}
+							scopeNames = entries.map(({ name }) => name);
 						}
 					}
 					else {
@@ -197,16 +221,8 @@ export function create(
 							});
 						}
 					}
-					const bindings = getSetupBindings();
-					const { expressionLocals = [] } = member ?? {};
-					// A name that is the whole handler is a function to Vue, whose code has no `$event`: what follows the name can make
-					// it a statement, like `$event.preventDefault()`, which has it.
-					const handlerLocals = member?.statementStart === 'handler' ? ['$event'] : [];
-					const allLocals = new Set([...expressionLocals, ...locals, ...handlerLocals]);
-					// what TypeScript lists at the place: of the names around it none that a nearer variable hides
 					const listed = new Set([
-						...[...getScopeBindings()].filter(name => !allLocals.has(name)),
-						...place.scopeLocals.filter(name => !expressionLocals.includes(name)),
+						...scopeNames,
 						...keywords,
 						...Object.values(info.root.vueCompilerOptions.macros).flat(),
 					]);
@@ -221,10 +237,8 @@ export function create(
 								...enums.has(name) && { preselect: true },
 								data: {
 									__vue__variable: {
-										uri: document.uri,
-										fileName,
-										position: block.offset + offset - word.length,
-										isUnwrapped: !allLocals.has(name) && !getSetupConsts().has(name),
+										...data,
+										kind: allLocals.has(name) || getSetupConsts().has(name) ? 'variable' : 'unwrappedVariable',
 									},
 								} satisfies VariableData,
 							});
@@ -232,7 +246,7 @@ export function create(
 					}
 					// Like in a script, what can be imported is listed once a name is being typed. A file whose script is another file
 					// has no place for an import.
-					const autoImports = word && typeof info.root.ir.script?.src !== 'object'
+					const autoImports = word && !objectKey && typeof info.root.ir.script?.src !== 'object'
 						? await getAutoImports(fileName, word[0]!.toLowerCase(), info.root)
 						: undefined;
 					for (const entry of autoImports?.imports ?? []) {
@@ -256,9 +270,9 @@ export function create(
 				async resolveCompletionItem(item) {
 					const variable = (item.data as VariableData | undefined)?.__vue__variable;
 					if (variable) {
-						const { uri, fileName, position, isUnwrapped } = variable;
+						const { uri, fileName, position, kind } = variable;
 						const root = resolveEmbeddedCode(context, URI.parse(uri))?.root;
-						const info = root && await getVariableInfo(fileName, position, item.label, isUnwrapped, root);
+						const info = root && await getVariableInfo(fileName, position, item.label, kind, root);
 						if (info) {
 							// as TypeScript shows a name that the template reads
 							item.detail = `(property) ${item.label}: ${info.type}`;
@@ -323,7 +337,8 @@ function toStringLiteral(text: string, quote: string, attributeQuote: string | u
  * template scope belong there: where a member of the scope takes it (`member`), at the start of its name and in the
  * blanks that are its place, before it or, where no name is, before or after an expression or a statement; at the end of
  * a keyword that such a place follows; and in the rest of code that does not parse, which TypeScript does not have.
- * TypeScript answers any other place from the code alone: a type, the key of an object, the name of a declaration.
+ * TypeScript answers any other place from the code alone: a type, the name of a declaration; but none at the key of an
+ * object (`objectKey`), other than one in quotes.
  * `scopeLocals`: the names of the template's `v-for`s and slots that the template scope lists there.
  */
 function getPlaceAt(
@@ -332,7 +347,12 @@ function getPlaceAt(
 	start: number,
 	wordStart: number,
 	offset: number,
-): { member?: TemplateReference; scopeLocals: readonly string[]; toSource(offset: number): number } | undefined {
+): {
+	member?: TemplateReference;
+	objectKey?: TemplateReference;
+	scopeLocals: readonly string[];
+	toSource(offset: number): number;
+} | undefined {
 	// an expression is the same in each block scope that has it, and TypeScript answers from the first one
 	for (const { block: scopeBlock, expression, offsets, scopeLocals } of forEachScopeExpression(root)) {
 		const { code, references, repair } = expression;
@@ -351,8 +371,11 @@ function getPlaceAt(
 		// a word at a place without a name is no name: a keyword, or the parameter of an arrow function
 		const isName = member && (member.name || wordStart === offset);
 		const isUnwritten = repair && repair.end < code.length && repair.end <= nameStart;
-		if (isName || isUnwritten || getMember(offsets.toCode(offset))) {
-			return { member, scopeLocals, toSource: offset => offsets.toSource(offset) };
+		const objectKey = references.find(({ isObjectKey, offset: start, end }) =>
+			isObjectKey && start <= nameStart && offsets.toCode(offset) <= end
+		);
+		if (isName || isUnwritten || objectKey || getMember(offsets.toCode(offset))) {
+			return { member, objectKey, scopeLocals, toSource: offset => offsets.toSource(offset) };
 		}
 		return;
 	}
@@ -450,8 +473,8 @@ export function getExpressionStartAt(
 					) {
 						expressions.push(prop.arg);
 					}
-					// v-slot values are parameters; the v-for source is on the FOR node
-					if (prop.exp && prop.name !== 'slot' && prop.name !== 'for') {
+					// the v-for source is on the FOR node
+					if (prop.exp && prop.name !== 'for') {
 						expressions.push(prop.exp);
 					}
 				}

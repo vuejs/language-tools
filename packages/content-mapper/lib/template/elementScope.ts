@@ -437,7 +437,7 @@ export class ElementScopeReader {
 	}
 
 	private addExpressionLocals(reference: TemplateReference, depth: number) {
-		const expressionLocals = reference.member ? this.getExpressionLocals(depth) : none;
+		const expressionLocals = reference.member || reference.isObjectKey ? this.getExpressionLocals(depth) : none;
 		if (expressionLocals.length) {
 			reference.expressionLocals = expressionLocals;
 		}
@@ -592,6 +592,25 @@ export class ElementScopeReader {
 				if (/[\w$\P{ASCII}]/u.test(ast.text[node.end - 1] ?? '')) {
 					// the innermost node that ends there comes last
 					wordEnds.set(node.end, !ts.isIdentifier(node) && !node.forEachChild(() => true));
+				}
+				continue;
+			}
+			if ('keyPos' in item) {
+				const offset = item.keyPos - prefix.length;
+				const end = Math.min(item.end - prefix.length, cut);
+				if (offset <= end) {
+					references.push({
+						name: '',
+						offset,
+						end,
+						isShorthand: false,
+						inTypeQuery: false,
+						isNewOperand: false,
+						local: true,
+						member: false,
+						isObjectKey: true,
+					});
+					this.addExpressionLocals(references.at(-1)!, depth);
 				}
 				continue;
 			}

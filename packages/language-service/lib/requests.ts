@@ -50,10 +50,29 @@ export interface ComponentPropInfo {
 	boolean?: boolean;
 }
 
-/** A property that an object literal can set. */
-export interface ObjectLiteralKey {
+/**
+ * What a name stands for: a variable, which can have a ref that the template unwraps, or an entry of `getObjectKeys`, a key of the
+ * type of the object or a member of the template scope.
+ */
+export type NameKind = 'variable' | 'unwrappedVariable' | 'objectKey' | 'scopeMember';
+
+/** What completes a key of an object literal. */
+export interface ObjectKeys {
+	/**
+	 * Whether the object has a type with keys: `entries` are those that it does not set elsewhere, as TypeScript lists them. If
+	 * not, they are the names of the template that a shorthand property can read, without those that its `v-for`s and slots declare.
+	 */
+	isTyped: boolean;
+	entries: ObjectKey[];
+}
+
+export interface ObjectKey {
+	/** The key in the quotes that it needs, with a `?` behind it if it is optional. */
 	name: string;
-	optional: boolean;
+	/** The key without the `?`, where it has one. */
+	insertText?: string;
+	kind?: CompletionItemKind;
+	sortText?: string;
 }
 
 /**
@@ -134,24 +153,21 @@ export interface Requests {
 	): Response<ReadValue>;
 	/**
 	 * What `name` is for an expression of the template, or of a `v-bind()` in a style, at `position` of `fileName`'s source
-	 * text, where a name can stand. `isUnwrapped`: the template unwraps a ref that the variable has.
+	 * text, where a name can stand.
 	 */
 	getVariableInfo(
 		fileName: string,
 		position: number,
 		name: string,
-		isUnwrapped: boolean,
+		kind: NameKind,
 		code: VueVirtualCode,
 	): Response<VariableInfo>;
-	/**
-	 * The properties that the contextual type of the object literal offers whose shorthand property name starts at
-	 * `position` of `fileName`'s source text, other than those that the literal sets elsewhere.
-	 */
-	getObjectLiteralKeys(
+	/** What completes the key of an object literal that starts, or is missing, at `position` of `fileName`'s source text. */
+	getObjectKeys(
 		fileName: string,
 		position: number,
 		code: VueVirtualCode,
-	): Response<ObjectLiteralKey[]>;
+	): Response<ObjectKeys>;
 	/**
 	 * The literals, and the enums of the enum members, of the type that the code expects of the argument, array
 	 * element or property value that is missing at `position` of `fileName`'s source text, right after the token before it.

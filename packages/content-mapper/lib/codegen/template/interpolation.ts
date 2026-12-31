@@ -125,22 +125,33 @@ export function* generateInterpolation(
 			pieces.push(kept);
 		}
 	};
+	// with the chars that share its offsets
+	const noCompletion = references
+		.filter(({ isObjectKey }) => isObjectKey)
+		.map(({ offset, end }) => [offset - 1, end + 1] as const)
+		.sort((a, b) => a[0] - b[0]);
 	// the kept code renders by views, which give the features of its ranges
-	const noRenameFeatures: VueCodeMarker = { ...features, features: features.features & ~SpanMapFeature.Rename };
 	let viewEnd = 0;
-	const renderUntil = (end: number, data: VueCodeMarker) => {
-		end = Math.min(end, code.length);
+	const renderView = (end: number, removed: number) => {
 		// an empty expression renders its inserts too
 		if (viewEnd < end || !code.length) {
-			rewrite.render(viewEnd, end, sink, { data });
+			rewrite.render(viewEnd, end, sink, { data: { ...features, features: features.features & ~removed } });
 			viewEnd = end;
 		}
 	};
+	const renderUntil = (end: number, removed: number) => {
+		end = Math.min(end, code.length);
+		for (const [keyStart, keyEnd] of noCompletion) {
+			renderView(Math.min(keyStart, end), removed);
+			renderView(Math.min(keyEnd, end), removed | completionFeatures);
+		}
+		renderView(end, removed);
+	};
 	for (const [rangeStart, rangeEnd] of noRename) {
-		renderUntil(rangeStart, features);
-		renderUntil(rangeEnd, noRenameFeatures);
+		renderUntil(rangeStart, 0);
+		renderUntil(rangeEnd, SpanMapFeature.Rename);
 	}
-	renderUntil(code.length, features);
+	renderUntil(code.length, 0);
 	yield* pieces;
 
 	if (repair) {

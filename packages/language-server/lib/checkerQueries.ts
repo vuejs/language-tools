@@ -1,3 +1,4 @@
+import type { CompletionItemKind } from '@volar/language-server';
 import {
 	forEachElementNode,
 	getAssetName,
@@ -15,7 +16,8 @@ import type {
 	ComponentPropInfo,
 	ExpectedValue,
 	ExtractPropsInfo,
-	ObjectLiteralKey,
+	NameKind,
+	ObjectKeys,
 	ReadValue,
 	VariableInfo,
 } from '@vue/language-service/lib/requests';
@@ -37,6 +39,7 @@ type SpanMapFeature = import('typescript/ast', { with: { 'resolution-mode': 'imp
 type TypeNode = import('typescript/ast', { with: { 'resolution-mode': 'import' }}).TypeNode;
 type LiteralType = import('typescript/async', { with: { 'resolution-mode': 'import' }}).LiteralType;
 type Checker = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Checker;
+type Project = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Project;
 type Program = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Program;
 type Symbol = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Symbol;
 type Type = import('typescript/async', { with: { 'resolution-mode': 'import' }}).Type;
@@ -421,11 +424,15 @@ async function getModules(program: Program, checker: Checker, fileNames: readonl
 
 /** The names of the template scope of a Vue file, other than those that its `v-for`s and slots declare. */
 export async function getTemplateScopeNames(checker: Checker, sourceFile: SourceFile) {
+	const type = await getTemplateScopeType(checker, sourceFile);
+	return new Set((await type?.getProperties())?.map(({ name }) => name));
+}
+
+async function getTemplateScopeType(checker: Checker, sourceFile: SourceFile) {
 	const start = sourceFile.text.indexOf('typeof __VLS_Scope');
-	const type = start < 0
+	return start < 0
 		? undefined
 		: await checker.getTypeAtLocation(getNodeAt(sourceFile, start + 'typeof '.length, false));
-	return new Set((await type?.getProperties())?.map(({ name }) => name));
 }
 
 /** The name of the identifier at `offset`, a position of the text TypeScript checks, when it resolves to no symbol. */
@@ -709,19 +716,30 @@ async function isRefType(ts: TypeScript, type: Type) {
 
 /**
  * What `name` is for an expression at `offset` of a Vue file's source text, where a name can stand: its type, that of the
- * value if the template unwraps it (`isUnwrapped`) and it is a ref, and its documentation.
+ * value if the template unwraps it and it is a ref, and its documentation.
  */
 export async function getVariableInfo(
 	ts: TypeScript,
-	checker: Checker,
+	project: Project,
 	sourceFile: SourceFile,
 	offset: number,
 	name: string,
-	isUnwrapped: boolean,
+	kind: NameKind,
 ): Promise<VariableInfo | undefined> {
+	const { checker } = project;
+	if (kind === 'objectKey' || kind === 'scopeMember') {
+		const symbol = kind === 'objectKey'
+			? (await getTypedKeys(ts, project, sourceFile, offset, true))?.find(entry => entry.name === name)?.symbol
+			: await (await getTemplateScopeType(checker, sourceFile))?.getProperty(name);
+		return symbol && {
+			type: await printType(ts, checker, await checker.getTypeOfSymbol(symbol), sourceFile),
+			description: await getSymbolDescription(checker, symbol),
+		};
+	}
 	// The place maps to the member of the template scope that completes it and then to the code of the expression, which
-	// alone has the names that the expression declares.
-	const position = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Completion).at(-1);
+	// alone has the names that the expression declares. The key of an object is in that code alone.
+	const position = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Completion).at(-1)
+		?? toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)[0];
 	if (position === undefined) {
 		return;
 	}
@@ -732,7 +750,7 @@ export async function getVariableInfo(
 	}
 	const type = await getTypeOfSymbol(ts, checker, symbol, node);
 	const [types, description] = await Promise.all([
-		isUnwrapped ? getUnwrappedTypes(ts, checker, type) : [type],
+		kind === 'unwrappedVariable' ? getUnwrappedTypes(ts, checker, type) : [type],
 		getSymbolDescription(
 			checker,
 			symbol.flags & ts.SymbolFlags.Alias ? await checker.getAliasedSymbol(symbol) : symbol,
@@ -917,63 +935,87 @@ async function printType(ts: TypeScript, checker: Checker, type: Type, node: Nod
 }
 
 /**
- * The properties that the contextual type of the object literal offers whose shorthand property name starts at
- * `offset` of the file's source text, other than those that the literal sets elsewhere. Of a union, as TypeScript
- * completes the keys of an object literal, the properties of the members that an object literal can be.
+ * The entries that TypeScript lists for the key of an object literal that starts, or is missing, at `offset` of a Vue file's
+ * source text, or undefined if the type of the object has no keys to list.
+ *
+ * TypeScript lists the keys alone, even if none is left, where it finds a type with keys. Elsewhere the key can only be a
+ * shorthand property, and it lists what the code around sees: the keywords, which it adds in no other case, tell that.
  */
-export async function getObjectLiteralKeys(
+async function getTypedKeys(
 	ts: TypeScript,
-	checker: Checker,
+	{ checker, languageService }: Project,
 	sourceFile: SourceFile,
 	offset: number,
-): Promise<ObjectLiteralKey[]> {
-	// The code TypeScript checks writes the name as the key of a property assignment, and again in its value.
-	const property = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)
-		.map(position => getNodeAt(sourceFile, position, false).parent)
-		.find(node =>
-			(ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node))
-			&& ts.isObjectLiteralExpression(node.parent)
-		);
-	if (!property || !ts.isObjectLiteralExpression(property.parent)) {
+	includeSymbol = false,
+) {
+	// the generated code can have a blank before the key of a shorthand property: TypeScript lists the key where it starts
+	const [position, literal] = toCheckedPositions(sourceFile, offset, ts.SpanMapFeature.Definition)
+		.map(position => [position, getObjectLiteralAt(ts, sourceFile, position)] as const)
+		.filter(([, literal]) => literal)
+		.at(-1) ?? [];
+	if (position === undefined) {
 		return [];
 	}
-	const literal = property.parent;
-	const type = await checker.getContextualType(literal);
-	if (!type) {
-		return [];
+	if (await hasNoKeys(ts, checker, await checker.getContextualType(literal!))) {
+		return;
 	}
-	const set = new Set<string>();
-	for (const member of literal.properties) {
-		if (member !== property && !ts.isSpreadAssignment(member) && !ts.isComputedPropertyName(member.name)) {
-			set.add(member.name.text);
-		}
+	const completions = await languageService.getCompletionsAtPosition(sourceFile.fileName, position, { includeSymbol });
+	const entries = completions?.entries ?? [];
+	return entries.some(({ kind }) => kind === 14 satisfies typeof CompletionItemKind.Keyword) ? undefined : entries;
+}
+
+/**
+ * Whether it is plain from `type`, the type of an object literal, that TypeScript has no key of it to list. Then it need not be
+ * asked for the list, which has all that can be imported and takes long in a large project. A type without properties can have
+ * keys: that of an argument is inferred from the literal, and TypeScript lists those of the constraint.
+ */
+async function hasNoKeys(ts: TypeScript, checker: Checker, type: Type | undefined): Promise<boolean> {
+	if (!type || type.flags & (ts.TypeFlags.AnyOrUnknown | ts.TypeFlags.Primitive)) {
+		return true;
 	}
-	const keys = new Map<string, ObjectLiteralKey>();
-	for (const member of type.isUnionType() ? await type.getTypes() : [type]) {
-		if (
-			member.flags & ts.TypeFlags.Primitive
-			|| await checker.isArrayLikeType(member)
-			|| (await checker.getSignaturesOfType(member, ts.SignatureKind.Call)).length
-			|| (await checker.getSignaturesOfType(member, ts.SignatureKind.Construct)).length
-		) {
-			continue;
-		}
-		for (const prop of await member.getApparentProperties()) {
-			// `__@iterator@12` and the like are the names of symbol-keyed properties
-			if (set.has(prop.name) || prop.name.startsWith('__@') || prop.name.startsWith('__#')) {
-				continue;
-			}
-			const optional = !!(prop.flags & ts.SymbolFlags.Optional);
-			const key = keys.get(prop.name);
-			if (!key) {
-				keys.set(prop.name, { name: prop.name, optional });
-			}
-			else if (optional) {
-				key.optional = true;
+	if (type.isUnionType()) {
+		for (const member of await type.getTypes()) {
+			if (!await hasNoKeys(ts, checker, member)) {
+				return false;
 			}
 		}
+		return true;
 	}
-	return [...keys.values()];
+	return await checker.isArrayLikeType(type)
+		|| !!(await checker.getIndexInfosOfType(type)).length && !(await type.getApparentProperties()).length;
+}
+
+/** The object literal that has a key, or a place for one, at `position` of the checked text. */
+function getObjectLiteralAt(ts: TypeScript, sourceFile: SourceFile, position: number) {
+	const node = getNodeAt(sourceFile, position, false);
+	const { parent } = node;
+	if (parent && ts.isPropertyAssignment(parent) && parent.name !== node && !ts.isObjectLiteralExpression(node)) {
+		// the value of the property
+		return;
+	}
+	return [node, parent, parent?.parent].find(node => !!node && ts.isObjectLiteralExpression(node));
+}
+
+export async function getObjectKeys(
+	ts: TypeScript,
+	project: Project,
+	sourceFile: SourceFile,
+	offset: number,
+): Promise<ObjectKeys> {
+	const entries = await getTypedKeys(ts, project, sourceFile, offset);
+	return entries
+		? {
+			isTyped: true,
+			entries: entries
+				// the words of the generated code, which TypeScript adds in JavaScript
+				.filter(({ kind }) => kind !== 1 satisfies typeof CompletionItemKind.Text)
+				.map(({ name, insertText, kind, sortText }) => ({ name, insertText, kind, sortText })),
+		}
+		: {
+			isTyped: false,
+			entries: [...await getTemplateScopeNames(project.checker, sourceFile)]
+				.map(name => ({ name, kind: 5 satisfies typeof CompletionItemKind.Field, sortText: '11' })),
+		};
 }
 
 /**

@@ -541,21 +541,21 @@ export function startServer() {
 					}
 					catch {}
 				},
-				async getVariableInfo(fileName, position, name, isUnwrapped, code) {
+				async getVariableInfo(fileName, position, name, kind, code) {
 					try {
 						return await (await connectTypeScriptApi()).getVariableInfo(
 							fileName,
 							code.ir.content,
 							position,
 							name,
-							isUnwrapped,
+							kind,
 						);
 					}
 					catch {}
 				},
-				async getObjectLiteralKeys(fileName, position, code) {
+				async getObjectKeys(fileName, position, code) {
 					try {
-						return await (await connectTypeScriptApi()).getObjectLiteralKeys(fileName, code.ir.content, position);
+						return await (await connectTypeScriptApi()).getObjectKeys(fileName, code.ir.content, position);
 					}
 					catch {}
 				},

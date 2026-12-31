@@ -100,12 +100,17 @@ export interface TemplateReference {
 	 * the token before it, where a name may be typed as at its start (not inside a comment).
 	 */
 	leading?: number;
-	/** Of a member, the names that the expression declares around it, which the block scope does not list. */
+	/** Of a member or a key, the names that the expression declares around it, which the block scope does not list. */
 	expressionLocals?: readonly string[];
 	/** The body whose statement the reference starts, a statement of its own: an inline handler or a function. */
 	statementStart?: 'handler' | 'function' | 'async function';
 	/** Whether the name is missing where an argument, an array element or the value of a property is. */
 	isMissingValue?: boolean;
+	/**
+	 * Whether the code is a place of a key in an object literal, with the key if it has one, and no name. TypeScript completes
+	 * none there, as it would list what the generated code sees where the object has no type: the language server does.
+	 */
+	isObjectKey?: boolean;
 }
 
 /** The identifiers that the code of a template expression, or an identifier like a component tag, references. */

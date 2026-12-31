@@ -689,10 +689,10 @@ count;
 		getEventDescription: text =>
 			resolver.getEventDescription(file, text, at(text, '<Child'), at(text, '@done'), 'done'),
 		getExpectedValues: text => resolver.getExpectedValues(file, text, text.indexOf('set()') + 'set('.length),
-		getObjectLiteralKeys: text => resolver.getObjectLiteralKeys(file, text, at(text, '{ a }')),
+		getObjectKeys: text => resolver.getObjectKeys(file, text, at(text, '{ a }')),
 		getReadValue: text => resolver.getReadValue(file, text, at(text, '{{ count')),
 		getUnresolvedName: text => resolver.getUnresolvedName(file, text, at(text, 'unknown')),
-		getVariableInfo: text => resolver.getVariableInfo(file, text, at(text, '{{ count'), 'count', true),
+		getVariableInfo: text => resolver.getVariableInfo(file, text, at(text, '{{ count'), 'count', 'unwrappedVariable'),
 		isRefAtOffset: text => resolver.isRefAtOffset(file, text, text.indexOf('count;') + 5),
 		isRenamedAtOffset: text => resolver.isRenamedAtOffset(file, text, at(text, '{{ count')),
 		isUnresolvedTag: text => resolver.isUnresolvedTag(file, text, at(text, '<Other')),

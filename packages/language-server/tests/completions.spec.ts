@@ -551,13 +551,13 @@ for (
 	] as const
 ) {
 	test(`Auto import of the TypeScript language server leaves the template of a file ${name} as it is`, async () => {
-		// at the key of an object, where TypeScript lists what it can import
-		const content = `${script}<template>{{ String({ }) }}</template>\n`;
+		// at a type, where TypeScript lists what it can import
+		const content = `${script}<template>{{ $attrs as C }}</template>\n`;
 		const item = (await requestCompletionListToTsServer(
 			'tsconfigProject/fixture.vue',
 			'vue',
-			content.replace(`({ `, `({ |`),
-		)).find(item => item.label === 'computed');
+			content.replace(`as C`, `as C|`),
+		)).find(item => item.label === 'ComputedRef');
 		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
 		assert.deepStrictEqual(item?.additionalTextEdits?.map(edit => document.offsetAt(edit.range.start)), offsets);
 	});
@@ -1142,20 +1142,141 @@ function Foo(props: { size: number }) {}
 	});
 }
 
-// TypeScript lists what the code around sees at the key of an object without a known type
-for (const place of ['<p :class="{ | }"></p>']) {
-	test(`names of a place that is not of a name in ${place}`, async () => {
-		const content = `<script setup lang="ts">
-const count = 1;
+// The Vue language server alone completes the key of an object literal: TypeScript lists what the generated code sees where the
+// object has no type. Its names are those that a shorthand property can read, or else the keys of the type.
+const objectScripts = {
+	'TypeScript': `<script setup lang="ts">
+import { ref } from 'vue';
+defineProps<{ /** Whether it is open. */ open?: boolean }>();
+const count = ref(1);
 const counter = 2;
-</script>
-<template>${place}</template>`;
-		const names = [
-			...await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content),
-			...(await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content)).items,
-		].map(item => item.label);
-		const expected = ['count', 'counter', 'typeof'];
-		assert.deepStrictEqual(expected.map(name => names.filter(other => other === name).length), expected.map(() => 1));
+const list = [1];
+</script>`,
+	'JavaScript': `<script setup>
+import { ref } from 'vue';
+defineProps({ open: Boolean });
+const count = ref(1);
+const counter = 2;
+const list = [1];
+</script>`,
+	'no script': '',
+};
+async function requestNames(content: string, fileName = 'tsconfigProject/fixture.vue') {
+	return [
+		...await requestCompletionListToTsServer(fileName, 'vue', content),
+		...(await requestCompletionListToVueServer(fileName, 'vue', content)).items,
+	]
+		.filter(({ kind }) =>
+			kind !== 14 satisfies typeof CompletionItemKind.Keyword
+			// the words of the generated code in JavaScript
+			&& kind !== 1 satisfies typeof CompletionItemKind.Text
+		)
+		.map(({ label }) => label)
+		.sort();
+}
+for (const [kind, script] of Object.entries(objectScripts)) {
+	for (
+		const place of [
+			'{{ { | } }}',
+			'{{ {| } }}',
+			'{{ {|} }}',
+			'{{ { a: 1, | } }}',
+			'{{ { a: 1,| } }}',
+			'{{ { |a: 1 } }}',
+			'{{ { a|: 1 } }}',
+			'{{ { | a: 1 } }}',
+			'{{ { ...$attrs, | } }}',
+			'{{ { |...$attrs } }}',
+			'{{ { a: { | } } }}',
+			'{{ [{ | }] }}',
+			'{{ { a() {}, | } }}',
+			'{{ { /* a */ | } }}',
+			'<p :foo="{ | }" />',
+			'<p :foo="{ a: 1, | }" />',
+			'<p :foo="{\n\t|\n}" />',
+			'<p :class="{ | }" />',
+			'<p :class="[{ a: true, | }]" />',
+		]
+	) {
+		test(`the key of an object without a type completes the names of the template: ${JSON.stringify(place)} with ${kind}`, async () => {
+			const names = await requestNames(`${script}\n<template>${place}</template>`);
+			assert.ok(names.includes('$attrs'));
+			assert.deepStrictEqual(names, await requestNames(`${script}\n<template>{{ | }}</template>`));
+		});
+	}
+}
+
+test('the key of an object completes the names that the code around it declares', async () => {
+	for (
+		const [place, ...expected] of [
+			['{{ list.map(item => ({ | })) }}', 'item'],
+			['{{ list.map(item => ({ a: 1, | })) }}', 'item'],
+			['<p v-for="item in list" :foo="{ | }" />', 'item'],
+			['<p v-for="item in list">{{ { a: item, | } }}</p>', 'item'],
+			['<p @click="() => { const item = 1; counter({ | }); }" />', 'item'],
+			['<p @click="counter({ | })" />', '$event'],
+			['<Foo v-slot="{ item }">{{ { | } }}</Foo>', 'item'],
+			['<Foo v-slot="{ a = { | } }" />'],
+			// a variable that hides a prop
+			['<p v-for="open in list">{{ { | } }}</p>'],
+			['<p v-for="open in list">{{ open }}{{ { a: 1, | } }}</p>'],
+		] as const
+	) {
+		const names = await requestNames(`${objectScripts.TypeScript}\n<template>${place}</template>`);
+		assert.deepStrictEqual(
+			names.filter(name => ['$event', 'item', 'count', 'open', 'window'].includes(name)),
+			['count', 'open', ...expected].sort(),
+			place,
+		);
+	}
+});
+
+const typedScript = `<script setup lang="ts">
+interface Options {
+	/** The first one. */
+	alpha: number;
+	beta?: string;
+	'kebab-key'?: 1;
+	nested?: { gamma: 1 };
+	run(times: number): void;
+}
+type Union = [string, string[], { one: 1 }, { two?: 2 }][number];
+declare const Child: new () => {
+	$props: { options?: Options; union?: Union; any?: any; unknown?: unknown; record?: Record<string, 1>; empty?: {} };
+};
+declare const rest: { rest: 1 };
+declare function withPrivate(value: Private): void;
+declare function withKeywords(value: { class: string; default: 1 }): void;
+declare function generic<T extends { alpha: number }>(value: T): void;
+declare function identity<T>(value: T): void;
+class Private { private a = 1; b = 2; }
+</script>`;
+for (
+	const [place, ...expected] of [
+		['<Child :options="{ | }" />', 'alpha', 'run', `'kebab-key'?`, 'beta?', 'nested?'],
+		['<Child :options="{ |alpha: 1 }" />', 'alpha', 'run', `'kebab-key'?`, 'beta?', 'nested?'],
+		['<Child :options="{ al|: 1 }" />', 'alpha', 'run', `'kebab-key'?`, 'beta?', 'nested?'],
+		['<Child :options="{ alpha: 1, | }" />', 'run', `'kebab-key'?`, 'beta?', 'nested?'],
+		['<Child :options="{ | alpha: 1 }" />', 'run', `'kebab-key'?`, 'beta?', 'nested?'],
+		['<Child :options="{ ...rest, | }" />', 'alpha', 'run', `'kebab-key'?`, 'beta?', 'nested?'],
+		['<Child :options="{ nested: { | } }" />', 'gamma'],
+		['<Child :options="{ nested: { gamma: 1, | } }" />'],
+		['<Child :union="{ | }" />', 'one', 'two?'],
+		['{{ generic({ | }) }}', 'alpha'],
+		['{{ withKeywords({ | }) }}', 'class', 'default'],
+		['{{ withKeywords({ default: 1, | }) }}', 'class'],
+	] as const
+) {
+	test(`the key of an object with a type completes the keys: ${place}`, async () => {
+		const content = `${typedScript}\n<template>${place}</template>`;
+		assert.deepStrictEqual(await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content), []);
+		const { items } = await requestCompletionListToVueServer('tsconfigProject/fixture.vue', 'vue', content);
+		assert.deepStrictEqual(
+			items
+				.sort((a, b) => a.sortText! < b.sortText! ? -1 : a.sortText! > b.sortText! ? 1 : a.label < b.label ? -1 : 1)
+				.map(({ label }) => label),
+			expected,
+		);
 	});
 }
 
@@ -1298,6 +1419,57 @@ test('A class name that is typed into the style is listed', async () => {
 		);
 		assert.deepStrictEqual(items.map(item => item.label), expected);
 	}
+});
+
+test('an object whose type has no key that it can set completes the names of the template', async () => {
+	for (
+		const place of [
+			'{{ withPrivate({ | }) }}',
+			'{{ identity({ | }) }}',
+			'<Child :any="{ | }" />',
+			'<Child :unknown="{ | }" />',
+			'<Child :record="{ | }" />',
+			'<Child :empty="{ | }" />',
+		]
+	) {
+		const names = await requestNames(`${typedScript}\n<template>${place}</template>`);
+		assert.ok(names.includes('rest'), place);
+		assert.ok(!names.includes('window') && !names.includes('b'), place);
+	}
+});
+
+test('the key of an object is accepted with the quotes that it needs, and shows its type and documentation', async () => {
+	for (
+		const [place, label, result] of [
+			['<Child :options="{ | }" />', `'kebab-key'?`, `<Child :options="{ 'kebab-key' }" />`],
+			[`<Child :options='{ | }' />`, `'kebab-key'?`, `<Child :options='{ "kebab-key" }' />`],
+			['<Child :options="{ k| }" />', `'kebab-key'?`, `<Child :options="{ 'kebab-key' }" />`],
+			['<Child :options="{ be|: 1 }" />', 'beta?', '<Child :options="{ beta: 1 }" />'],
+			['{{ { re| } }}', 'rest', '{{ { rest } }}'],
+			['{{ { | } }}', 'rest', '{{ { rest } }}'],
+		] as const
+	) {
+		assert.strictEqual(
+			await applyCompletionItem('tsconfigProject/fixture.vue', `${typedScript}\n<template>${place}</template>`, label),
+			`${typedScript}\n<template>${result}</template>`,
+		);
+	}
+	const show = async (content: string, label: string) => {
+		const { detail, documentation } = await requestCompletionItemToVueServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			content,
+			label,
+		);
+		return [detail, typeof documentation === 'object' ? documentation.value : documentation];
+	};
+	for (const place of ['{ | }', '{ a| }', '{ al|: 1 }']) {
+		const content = `${typedScript}\n<template><Child :options="${place}" /></template>`;
+		assert.deepStrictEqual(await show(content, 'alpha'), ['(property) alpha: number', 'The first one.']);
+	}
+	const content = `${objectScripts.TypeScript}\n<template>{{ { | } }}</template>`;
+	assert.deepStrictEqual(await show(content, 'open'), ['(property) open: boolean', undefined]);
+	assert.deepStrictEqual(await show(content, 'count'), ['(property) count: number', undefined]);
 });
 
 // the scope that TypeScript lists at a place has the locals that this scope reads, not those of the same name that another
