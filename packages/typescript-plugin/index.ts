@@ -169,7 +169,8 @@ export = createLanguageServicePlugin(
 					const isTaken = createIsTaken(ts, virtualCode.ir, position);
 					result.entries = result.entries.filter(entry => {
 						const data = entry.data as VueCompletionData;
-						if (!data?.__vue__autoImport || isTaken(entry.name)) {
+						// the parser takes a tag that begins with no ASCII letter for text
+						if (!data?.__vue__autoImport || isTaken(entry.name) || !/^[a-z]/i.test(entry.name)) {
 							return false;
 						}
 						data.__vue__autoImportSuggestions = {

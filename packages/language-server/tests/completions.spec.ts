@@ -751,6 +751,25 @@ test('A component is not imported by a name that the script has', async () => {
 	}
 });
 
+test('A component is not completed at a tag by a name that no tag can have', async () => {
+	await configureAutoImports();
+	const { items } = await requestCompletionListToVueServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<template><|</template>`,
+	);
+	const labels = items.map(item => item.label);
+	assert.ok(labels.includes('Empty'));
+	// `<按鈕>` is text for the parser
+	assert.ok(!labels.includes('按鈕'));
+	const entries = await requestCompletionListToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script setup lang="ts">\n按|\n</script>`,
+	);
+	assert.ok(entries.some(({ name }) => name === '按鈕'));
+});
+
 test('A component that the script imports and the template cannot use yet', async () => {
 	await configureAutoImports();
 	for (
