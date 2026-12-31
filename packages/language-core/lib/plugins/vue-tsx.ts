@@ -172,6 +172,16 @@ function useCodegen(
 	});
 
 	const hasDefineSlots = computed(() => !!getScriptSetupRanges()?.defineSlots);
+	const getEmitVariables = computedSet(() => {
+		const { defineEmits } = getScriptSetupRanges() ?? {};
+		return new Set(defineEmits ? ['$emit', ...defineEmits.name ? [defineEmits.name] : []] : []);
+	});
+	const getDeclaredEvents = computedSet(() =>
+		new Set(
+			getScriptSetupRanges()?.defineEmits?.declaredNames
+				.map(({ start, end }) => ir.scriptSetup!.content.slice(start, end)),
+		)
+	);
 
 	const getSetupSlotsAssignName = computed(() => getScriptSetupRanges()?.defineSlots?.name);
 
@@ -253,6 +263,8 @@ function useCodegen(
 			localDirectives: getLocalDirectives(),
 			directivesOptionKeys: getDirectivesOptionKeys(),
 			dotValueBindings,
+			emitVariables: getEmitVariables(),
+			declaredEvents: getDeclaredEvents(),
 			hasDefineSlots: hasDefineSlots(),
 			slotsAssignName: getSetupSlotsAssignName(),
 			inheritAttrs: getInheritAttrs(),
