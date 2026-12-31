@@ -53,6 +53,24 @@ const c = 'c';
 	}
 });
 
+test('character references in plain attributes', () => {
+	const source = `<template>
+	<Comp a="&gt;" b='&quot;&apos;' c="1 &amp; 2" d="&amp;gt;" e="?x&y=1" />
+</template>
+`;
+	const script = getEmbeddedCode(source, 'script_ts');
+	const values: Record<string, string> = {};
+	const sourceFile = ts.createSourceFile('/Comp.vue.ts', script.text, ts.ScriptTarget.Latest);
+	ts.forEachChild(sourceFile, function visit(node) {
+		if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && ts.isStringLiteral(node.initializer)) {
+			values[ts.idText(node.name)] = node.initializer.text;
+		}
+		ts.forEachChild(node, visit);
+	});
+	assert.deepStrictEqual(values, { a: '>', b: `"'`, c: '1 & 2', d: '&gt;', e: '?x&y=1' });
+	assertSameText(source, script);
+});
+
 test('character references in an inline style', () => {
 	const source = `<template>
 	<div style="font-family: &quot;Arial&quot;, serif; color: red" />
