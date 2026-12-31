@@ -312,13 +312,15 @@ export function* generateComponent(
 	const shouldInheritAttrs = hasVBindAttrs(options, ctx, node);
 
 	yield `(`;
+	// What a component does not declare falls through to its root element: a tag with only such attributes is valid, while
+	// TypeScript reports an object that has none of the props where all of them are optional, as in a functional component.
 	const boundary2 = yield* Boundary.start(
 		'template',
 		startTagOffset,
 		startTagOffset + tag.length,
 		shouldInheritAttrs && options.vueCompilerOptions.checkRequiredFallthroughAttributes
 			? {}
-			: codeFeatures.verification,
+			: codeFeatures.doNotReportTs2559,
 	);
 	yield `{`;
 	yield [``, 'template', node.loc.start.offset, { __propsCompletion: true }];
