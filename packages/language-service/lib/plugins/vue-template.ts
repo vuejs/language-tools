@@ -295,13 +295,13 @@ export function create(
 							const placeholder = htmlCompletion.items[autoImportPlaceholderIndex]!;
 							for (const tsItem of tsCompletion.items) {
 								if (placeholder.textEdit) {
-									const newText = tsItem.textEdit?.newText ?? tsItem.label;
-									tsItem.textEdit = {
-										...placeholder.textEdit,
-										newText: tagNameCasing === TagNameCasing.Kebab
-											? hyphenateTag(newText)
-											: newText,
-									};
+									let newText = tsItem.textEdit?.newText ?? tsItem.label;
+									if (tagNameCasing === TagNameCasing.Kebab) {
+										newText = hyphenateTag(newText);
+										// the editor finds no `UserMenu` for `user-m`
+										tsItem.filterText = newText;
+									}
+									tsItem.textEdit = { ...placeholder.textEdit, newText };
 								}
 								else {
 									tsItem.textEdit = undefined;

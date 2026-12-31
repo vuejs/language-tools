@@ -79,6 +79,30 @@ test('the first character of the word at the cursor tells which forms of an attr
 	assert.strictEqual((await complete('<¦')).isIncomplete, false);
 });
 
+test('a component to import is matched with the tag as it is written', async () => {
+	const { complete } = createTester({
+		getComponentNames: () => ['SideBar'],
+		getAutoImportSuggestions: () => ({
+			isGlobalCompletion: false,
+			isMemberCompletion: true,
+			isNewIdentifierLocation: false,
+			entries: [{ name: 'UserMenu', kind: ts.ScriptElementKind.alias, sortText: '16', hasAction: true }],
+		}),
+	});
+	for (
+		const [template, tag] of [
+			['<side-bar /><user-men¦ />', 'user-menu'],
+			['<SideBar /><UserMen¦ />', 'UserMenu'],
+		] as const
+	) {
+		const { items } = await complete(template);
+		const item = items.find(({ label }) => label === 'UserMenu')!;
+		assert.strictEqual(item.textEdit?.newText, tag);
+		// what an editor compares with the word at the cursor
+		assert.strictEqual(item.filterText ?? item.label, tag);
+	}
+});
+
 test('a completion after an inlined image does not take the longer the longer the image is', async () => {
 	const { complete } = createTester({ getComponentProps: () => [{ name: 'label' }] });
 	const start = performance.now();
