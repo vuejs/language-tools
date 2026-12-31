@@ -740,6 +740,9 @@
 			"path": "./defineOptions/tsconfig.json"
 		},
 		{
+			"path": "./defineProps_array/tsconfig.json"
+		},
+		{
 			"path": "./directive-valueless/tsconfig.json"
 		},
 		{

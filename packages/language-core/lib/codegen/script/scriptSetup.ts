@@ -183,14 +183,16 @@ export function* generateGeneric(
 	const { vueCompilerOptions, scriptLang } = options;
 
 	if (scriptSetupRanges.defineProps?.arg) {
-		yield `const ${names.propsOption} = `;
-		yield* generateSfcBlockSection(
-			scriptSetup,
-			scriptSetupRanges.defineProps.arg.start,
-			scriptSetupRanges.defineProps.arg.end,
-			codeFeatures.navigation,
-		);
-		yield endOfLine;
+		if (!scriptSetupRanges.defineProps.argNames) {
+			yield `const ${names.propsOption} = `;
+			yield* generateSfcBlockSection(
+				scriptSetup,
+				scriptSetupRanges.defineProps.arg.start,
+				scriptSetupRanges.defineProps.arg.end,
+				codeFeatures.navigation,
+			);
+			yield endOfLine;
+		}
 		propTypes.push(
 			`import('${vueCompilerOptions.lib}').${
 				vueCompilerOptions.target >= 3.3 ? `ExtractPublicPropTypes` : `ExtractPropTypes`
@@ -280,7 +282,13 @@ export function* generateSetupFunction(
 		...generateAmbientTransforms(ts, scriptSetup, getAmbientStatements(options, scriptSetup, scriptSetupRanges)),
 	);
 	if (scriptSetupRanges.defineProps) {
-		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineProps;
+		const { name, statement, callExp, typeArg, arg, argNames } = scriptSetupRanges.defineProps;
+		if (arg && argNames) {
+			yield* generatePropsOption(options, scriptSetup, argNames);
+			transforms.push(replace(arg.start, arg.end, function*() {
+				yield names.propsOption;
+			}));
+		}
 		const _callExp = scriptSetupRanges.withDefaults?.callExp ?? callExp;
 		transforms.push(
 			...generateDefineWithTypeTransforms(
@@ -639,9 +647,10 @@ function* generateDefineWithTypeTransforms(
 			});
 		}
 		else {
-			yield replace(statement.start, callExp.end, function*() {
+			yield replace(statement.start, callExp.start, function*() {
 				yield `const ${defaultName} = `;
-				yield* generateSfcBlockSection(scriptSetup, callExp.start, callExp.end, codeFeatures.all);
+			});
+			yield insert(callExp.end, function*() {
 				yield* generateCodeAfter(ts, scriptSetup, callExp.end, endOfLine);
 				yield* generateSfcBlockSection(scriptSetup, statement.start, callExp.start, codeFeatures.all);
 				yield defaultName;
@@ -658,6 +667,32 @@ function* generateDefineWithTypeTransforms(
 			yield defaultName;
 		});
 	}
+}
+
+/**
+ * `defineProps(['foo'])` as `{ foo: {} as PropType<any> }`, which has the same types. TypeScript gives the props that it makes from the
+ * names of an array no declaration, so that no name would lead to another: not the array to its uses, nor to the tags of the component.
+ */
+function* generatePropsOption(
+	{ scriptLang, vueCompilerOptions }: ScriptCodegenOptions,
+	scriptSetup: IRScriptSetup,
+	argNames: TextRange[],
+): Generator<Code> {
+	yield `const ${names.propsOption} = {${newLine}`;
+	for (const { start, end } of argNames) {
+		const quote = scriptSetup.content[start]!;
+		const name = scriptSetup.content.slice(start + 1, end - 1);
+		const isIdentifier = identifierRE.test(name);
+		if (!isIdentifier) {
+			yield quote;
+		}
+		yield [name, scriptSetup.name, start + 1, codeFeatures.navigation];
+		if (!isIdentifier) {
+			yield quote;
+		}
+		yield `: ${asType(`import('${vueCompilerOptions.lib}').PropType<any>`, scriptLang)},${newLine}`;
+	}
+	yield `}${endOfLine}`;
 }
 
 function* generatePropDefaults(

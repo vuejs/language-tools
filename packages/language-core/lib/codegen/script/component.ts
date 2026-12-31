@@ -198,8 +198,13 @@ function* generateRuntimePropsOption(
 		yield asType(ctx.localTypes.TypePropsToOption(publicTypes.join(` & `)), options.scriptLang);
 	}
 	if (scriptSetupRanges.defineProps?.arg) {
-		const { arg } = scriptSetupRanges.defineProps;
-		yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.navigation);
+		const { arg, argNames } = scriptSetupRanges.defineProps;
+		if (argNames) {
+			yield names.propsOption;
+		}
+		else {
+			yield* generateSfcBlockSection(scriptSetup, arg.start, arg.end, codeFeatures.navigation);
+		}
 	}
 	// last, so that a prop with a default takes its option from it
 	if (ctx.propDefaults) {
