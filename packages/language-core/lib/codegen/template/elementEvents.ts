@@ -5,7 +5,15 @@ import { getUnwrappedExpression } from '../../parsers/utils';
 import type { Code, VueCodeInformation } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { endOfLine, generateTypedVar, getTypeScriptAST, identifierRE, isTsLang, newLine } from '../utils';
+import {
+	endOfLine,
+	generateSatisfies,
+	generateTypedVar,
+	getTypeScriptAST,
+	identifierRE,
+	isTsLang,
+	newLine,
+} from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
 import { generateStringLiteral, toStringLiteral } from '../utils/stringLiteral';
@@ -115,17 +123,24 @@ export function* generateElementEvents(
 	}
 
 	const emitsVar = ctx.getInternalVariable();
-	yield* generateTypedVar('let', emitsVar, options.scriptLang, function*() {
-		yield `${names.ResolveEmits}<typeof ${componentOriginalVar}, typeof ${getCtxVar()}.emit>`;
-	});
+	// the types of vnode hooks do not come from the emits, and an unused variable is an error with `noUnusedLocals`
+	if (Object.values(definitions).some(({ emitPrefix }) => emitPrefix !== 'vnode-')) {
+		yield* generateTypedVar('let', emitsVar, options.scriptLang, function*() {
+			yield `${names.ResolveEmits}<typeof ${componentOriginalVar}, typeof ${getCtxVar()}.emit>`;
+		});
+	}
 
 	for (const { propPrefix, emitPrefix, propName, emitName, items } of Object.values(definitions)) {
 		const eventVar = ctx.getInternalVariable();
+		const isVNodeHook = emitPrefix === 'vnode-';
+		const handlersType = isVNodeHook
+			? getVNodePropsType(options)
+			: `Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${
+				[propName, emitName, camelize(emitName), hyphenate(emitName)].map(toStringLiteral).join(', ')
+			}>>`;
 		const eventType = `${
 			options.vueCompilerOptions.checkUnknownEvents ? '' : 'Record<string, unknown> & '
-		}Partial<${names.ResolveEvent}<typeof ${getPropsVar()}, typeof ${emitsVar}, ${
-			[propName, emitName, camelize(emitName), hyphenate(emitName)].map(toStringLiteral).join(', ')
-		}>>`;
+		}${handlersType}`;
 		if (isTsLang(options.scriptLang)) {
 			yield `const ${eventVar}: ${eventType} = {${newLine}`;
 		}
@@ -135,9 +150,11 @@ export function* generateElementEvents(
 		for (const { prop, source, offset } of items) {
 			const argsType = `${names.EventArgs}<${eventType}, ${toStringLiteral(propName)}>`;
 			if (prop.name === 'on') {
-				yield `/** @type {typeof ${emitsVar}.`;
-				yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
-				yield `} */${newLine}`;
+				if (!isVNodeHook) {
+					yield `/** @type {typeof ${emitsVar}.`;
+					yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
+					yield `} */${newLine}`;
+				}
 				// in JS, the JSDoc above types the property, and fails to parse for a non-identifier name
 				const emitArgName = getEventArgName(source, emitPrefix.slice(0, -1));
 				yield* generateEventArg(options, source, offset!, propPrefix.slice(0, -1));
@@ -146,7 +163,7 @@ export function* generateElementEvents(
 					options,
 					ctx,
 					prop,
-					isTsLang(options.scriptLang)
+					isTsLang(options.scriptLang) || isVNodeHook
 						? argsType
 						: identifierRE.test(emitArgName)
 						? `${names.EventArgs}<typeof ${emitsVar}, ${toStringLiteral(emitArgName)}>`
@@ -170,6 +187,38 @@ export function* generateElementEvents(
 		yield `}${endOfLine}`;
 		yield `void ${eventVar}${endOfLine}`;
 	}
+}
+
+/**
+ * The type with the hooks of a vnode, which `@vue:mounted` listens to. Vue calls them for any element and component, also
+ * for those whose attributes or props do not list them: a native element, a functional component.
+ */
+function getVNodePropsType(options: TemplateCodegenOptions) {
+	return `import('${options.vueCompilerOptions.lib}').VNodeProps`;
+}
+
+/** The listener of a `@vue:mounted` on a native element. */
+export function* generateVNodeHook(
+	options: TemplateCodegenOptions,
+	ctx: TemplateCodegenContext,
+	prop: CompilerDOM.DirectiveNode,
+	arg: CompilerDOM.SimpleExpressionNode,
+): Generator<Code> {
+	const type = getVNodePropsType(options);
+	const name = arg.loc.source.slice('vue:'.length);
+	const hook = [
+		`{ `,
+		...generateEventArg(options, name, arg.loc.start.offset + 'vue:'.length, 'onVnode'),
+		`: `,
+		...generateEventExpression(
+			options,
+			ctx,
+			prop,
+			`${names.EventArgs}<${type}, ${toStringLiteral(getEventArgName(name, 'onVnode'))}>`,
+		),
+		` }`,
+	];
+	yield* generateSatisfies(hook, type, options.scriptLang);
 }
 
 export function* generateEventArg(

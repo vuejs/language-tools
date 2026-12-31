@@ -13,7 +13,7 @@ import { toStringLiteral } from '../utils/stringLiteral';
 import { generateUnicode } from '../utils/unicode';
 import type { TemplateCodegenContext } from './context';
 import { generateModifiers } from './elementDirectives';
-import { generateEventArg, generateEventExpression, getEventArgName } from './elementEvents';
+import { generateEventArg, generateEventExpression, generateVNodeHook, getEventArgName } from './elementEvents';
 import type { TemplateCodegenOptions } from './index';
 import { generateIdentifier, generateInterpolation } from './interpolation';
 import { generateDynamicObjectProperty, generateObjectProperty, getDynamicArgExpression } from './objectProperty';
@@ -48,7 +48,11 @@ export function* generateElementProps(
 				prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
 				&& prop.arg.isStatic
 			) {
-				if (!isComponent) {
+				if (node.tagType === CompilerDOM.ElementTypes.ELEMENT && prop.arg.loc.source.startsWith('vue:')) {
+					// a hook of the vnode of the element, not one of its attributes
+					failedPropExps?.push(generateVNodeHook(options, ctx, prop, prop.arg));
+				}
+				else if (!isComponent) {
 					yield `...{ `;
 					yield* generateEventArg(options, prop.arg.loc.source, prop.arg.loc.start.offset);
 					yield `: `;
