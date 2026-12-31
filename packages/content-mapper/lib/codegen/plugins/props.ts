@@ -1,5 +1,6 @@
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { navigationFeatures } from '../../mappings/features.js';
+import { SpanMapFeature } from '../../protocol.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin } from '../plugin.js';
 import { getHelperValue } from '../script/localHelpers.js';
@@ -95,8 +96,10 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 					}
 					else if (defaultMethod) {
 						const { start, end } = defaultMethod.name;
+						// the name of the method is that of the property, with its token
+						const features = navigationFeatures | SpanMapFeature.SemanticTokens;
 						scriptSetup.insertBefore(defaultMethod.start, [
-							{ source: ir.scriptSetup!, start, end, data: { features: navigationFeatures } },
+							{ source: ir.scriptSetup!, start, end, data: { features } },
 							`: ${asDefaultFactory}((`,
 						]);
 						scriptSetup.replace(start, end, `function`);

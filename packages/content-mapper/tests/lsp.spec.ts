@@ -21,6 +21,7 @@ const tagHighlights = new LspDocument(path.join(workspace, 'TagHighlights.vue'))
 const semanticTokens = new LspDocument(path.join(workspace, 'SemanticTokens.vue'));
 const inlayHintsMacros = new LspDocument(path.join(workspace, 'InlayHintsMacros.vue'));
 const inlayHintsOptions = new LspDocument(path.join(workspace, 'InlayHintsOptions.vue'));
+const semanticTokensModel = new LspDocument(path.join(workspace, 'SemanticTokensModel.vue'));
 const inlayHints = new LspDocument(path.join(workspace, 'InlayHints.vue'));
 const signatureHelp = new LspDocument(path.join(workspace, 'SignatureHelp.vue'));
 const eventProps = new LspDocument(path.join(workspace, 'EventProps.vue'));
@@ -86,6 +87,7 @@ const documents = [
 	semanticTokens,
 	inlayHintsMacros,
 	inlayHintsOptions,
+	semanticTokensModel,
 	inlayHints,
 	signatureHelp,
 	eventProps,
@@ -405,6 +407,10 @@ test('semantic tokens come from script and interpolation identifiers only, not t
 		'12:24 item variable.declaration.readonly',
 		'12:35 item variable.readonly',
 	]);
+});
+
+test('semantic tokens name the default method of a model', async () => {
+	assert.ok((await tokens(semanticTokensModel)).includes('3:1 default method.declaration'));
 });
 
 test('inlay hints name the parameters of the calls that the user writes, not those of the generated code', async () => {
