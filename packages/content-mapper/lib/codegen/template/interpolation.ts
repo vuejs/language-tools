@@ -62,7 +62,7 @@ export function* generateInterpolation(
 		const { name, offset, end, isShorthand, local, member } = reference;
 		const omitted = omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd);
 		if (member && !omitted) {
-			ctx.setMemberFeatures(block, toSource(offset), memberFeatures);
+			ctx.setMemberFeatures(block, toSource(offset), isShorthand ? { ...memberFeatures, isShorthand } : memberFeatures);
 		}
 		// the code is as written where a statement, an argument or an array element may go on
 		if (local && (!member || !name)) {

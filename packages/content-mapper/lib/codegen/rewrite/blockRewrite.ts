@@ -124,12 +124,10 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 				terminate,
 				sink => rewrite.render(start, end, sink, { data: { features: scriptBlockFeatures } }),
 			);
-			return lineEnd ? [...addEnds(block, codes, false), ...generateLineEnd(block, start, end)] : codes;
+			return lineEnd ? [...codes, ...generateLineEnd(block, start, end)] : codes;
 		},
 		cutRange: (start, end, options) => rewrite.cut(start, end, options),
-		renderSlice: (slice, terminate = true) => [
-			...addEnds(block, collect(block, terminate, sink => slice.render(sink)), true),
-		],
+		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),
 		unrendered: () => rewrite.unrendered(),
 	};
 }
@@ -144,11 +142,6 @@ function collect(
 		out.push(piece);
 		if (typeof piece === 'string' || piece.text !== undefined || piece.source !== block) {
 			return;
-		}
-		// TypeScript offers no auto import outside of the places of the block
-		const { length } = block.content;
-		if (piece.end === length && piece.start < length) {
-			out.push(createPlace(block, length));
 		}
 		if (terminate) {
 			out.push(...generateTerminator(block, piece.end));
@@ -190,32 +183,6 @@ function isTextOf(block: ScriptBlock, piece: BlockPiece): piece is Exclude<Block
 }
 
 const lineBreakRE = /[\r\n]/;
-const lineStartRE = /(?:^|[\r\n])[ \t]*$/;
-
-/**
- * `pieces`, with the end of each copy of `block` that has generated code behind it as a place of the block. Without it,
- * TypeScript offers no auto import at the end of the copy, and drops an edit there, such as the import that it writes at the
- * start of the line below another one.
- *
- * Without `isCut`, the block goes on behind the last piece, and may lack the separator there, which is reported at the end of
- * that piece (#5071): it is a place only at the start of a line.
- */
-function* addEnds(block: ScriptBlock, pieces: readonly BlockPiece[], isCut: boolean): Generator<BlockPiece> {
-	for (const [index, piece] of pieces.entries()) {
-		yield piece;
-		if (!isTextOf(block, piece)) {
-			continue;
-		}
-		const next = pieces[index + 1];
-		if (
-			next === undefined
-				? isCut || lineStartRE.test(block.content.slice(piece.start, piece.end))
-				: typeof next === 'string'
-		) {
-			yield createPlace(block, piece.end);
-		}
-	}
-}
 
 /**
  * The line break after the copy of `start`..`end` of `block`, if the text there is the last of its line and has no

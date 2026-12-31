@@ -135,7 +135,10 @@ export function startLspServer(
 		rootUri: pathToFileURL(workspaceRoot).href,
 		capabilities: {
 			textDocument: {
-				completion: { completionItem: { snippetSupport: true } },
+				completion: {
+					completionItem: { snippetSupport: true },
+					completionList: { itemDefaults: ['editRange'] },
+				},
 				rename: { prepareSupport: true },
 				semanticTokens: { requests: { full: true }, tokenTypes, tokenModifiers, formats: ['relative'] },
 			},

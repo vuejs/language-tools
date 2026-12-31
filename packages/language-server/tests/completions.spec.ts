@@ -1,4 +1,10 @@
-import type { CompletionItem, CompletionItemKind, TextDocument, TextEdit } from '@volar/language-server';
+import type {
+	CompletionItem,
+	CompletionItemKind,
+	CompletionList,
+	TextDocument,
+	TextEdit,
+} from '@volar/language-server';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -401,6 +407,19 @@ for (
 		}
 	});
 }
+
+test('The `generic` attribute completes a type with its import', async () => {
+	const content = `<script setup lang="ts" generic="T extends ComputedR|">\ndefineProps<{ a: T }>();\n</script>`;
+	const item = (await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content))
+		.find(item => item.label === 'ComputedRef');
+	assert.ok(item?.additionalTextEdits);
+	const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('|', ''));
+	assert.strictEqual(
+		// The TypeScript language server may generate CRLF on Windows
+		applyEdits(document, item.additionalTextEdits).replace(/\r\n/g, '\n'),
+		`<script setup lang="ts" generic="T extends ComputedR">\nimport { ComputedRef } from 'vue';\n\ndefineProps<{ a: T }>();\n</script>`,
+	);
+});
 
 // `^` is where the import is written, `|` where its name is typed in the script
 const vueImport = `import { ref } from 'vue';`;
@@ -936,6 +955,49 @@ test('A completion inside a name of a template expression replaces as the editor
 		content.replace('cou|nt', 'counternt'),
 	);
 });
+
+// Without a range an editor takes the word before the cursor as words are in HTML: `#` and `-` are part of one and `$` is not.
+for (
+	const [place, label, replaced] of [
+		['{{ $em| }}', '$emit', '$em'],
+		['{{$em|}}', '$emit', '$em'],
+		['{{ |$em }}', '$emit', ''],
+		['{{ $e|m }}', '$emit', '$e'],
+		['{{ user-Mat| }}', 'Math', 'Mat'],
+		['{{ user.$pa| }}', '$path', '$pa'],
+		['{{user.$pa|}}', '$path', '$pa'],
+		['<p @click="$em|"></p>', '$emit', '$em'],
+		['<p :title="$em|"></p>', '$emit', '$em'],
+		['<p :title="user.$pa|"></p>', '$path', '$pa'],
+		['<p :title="user as Dat|"></p>', 'Date', 'Dat'],
+		['<p v-for="{ $pa| } in [user]"></p>', '$path', '$pa'],
+		['<Child #fo|></Child>', 'footer', 'fo'],
+		['<Child><template #fo|></template></Child>', 'footer', 'fo'],
+		['<Child><template v-slot:fo|></template></Child>', 'footer', 'fo'],
+	]
+) {
+	test(`The TypeScript language server says what ${label} replaces at ${place}`, async () => {
+		const content = `<script setup lang="ts">
+const user = { $path: '' };
+declare const Child: new () => { $slots: { footer(): any } };
+</script>
+<template>${place}</template>`;
+		const server = await getLanguageServer();
+		const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content.replace('|', ''));
+		const { items, itemDefaults } = await server.typescript('textDocument/completion', {
+			textDocument: { uri: document.uri },
+			position: document.positionAt(content.indexOf('|')),
+		}) as CompletionList;
+		const item = items.find(item => item.label === label);
+		assert.ok(item);
+		const range = item.textEdit ?? itemDefaults?.editRange;
+		assert.ok(range);
+		assert.strictEqual(
+			document.getText('range' in range ? range.range : 'insert' in range ? range.insert : range),
+			replaced,
+		);
+	});
+}
 
 test('setup binding completion at |count', async () => {
 	const expression = '|count';

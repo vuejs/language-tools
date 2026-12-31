@@ -158,6 +158,38 @@ async function expectShorthandRenames(first, timeoutMs) {
 }
 
 /**
+ * Types the text before `¦` in `typed` over line `line` of `doc`, takes `label` from the list of completions, and fails unless
+ * the line is `expected` then. The other tests ask for the list alone, but only the editor decides what an entry replaces.
+ */
+async function expectAccepted(doc, line, typed, label, expected, timeoutMs) {
+	const [before, after] = typed.split('¦');
+	const editor = vscode.window.activeTextEditor;
+	try {
+		await editor.edit(edit => edit.replace(doc.lineAt(line).range, before.slice(0, -1) + after));
+		const start = new vscode.Position(line, before.length - 1);
+		editor.selection = new vscode.Selection(start, start);
+		await vscode.commands.executeCommand('type', { text: before.at(-1) });
+		await waitForResult(
+			doc,
+			'vscode.executeCompletionItemProvider',
+			editor.selection.active,
+			timeoutMs,
+			item => (item.label.label ?? item.label) === label,
+		);
+		await vscode.commands.executeCommand('hideSuggestWidget');
+		await vscode.commands.executeCommand('editor.action.triggerSuggest');
+		// nothing tells when the list is shown
+		await sleep(2_000);
+		await vscode.commands.executeCommand('acceptSelectedSuggestion');
+		await sleep(500);
+		assert.strictEqual(doc.lineAt(line).text, expected);
+	}
+	finally {
+		await vscode.commands.executeCommand('workbench.action.files.revert');
+	}
+}
+
+/**
  * Runs `[name, fn]` pairs in order and rejects if any failed, which makes VS Code exit with code 1.
  * Every wait inside a test is bounded, so no per-test timeout is needed here.
  */
@@ -193,6 +225,7 @@ async function runTests(tests) {
 }
 
 module.exports = {
+	expectAccepted,
 	extensionId,
 	openDocument,
 	waitFor,

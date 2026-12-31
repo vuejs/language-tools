@@ -1,6 +1,6 @@
 import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { allFeatures, completionFeatures, navigationFeatures } from '../mappings/features.js';
-import { SpanMapKind, type SpanMapping } from '../protocol.js';
+import { SpanMapFeature, SpanMapKind, type SpanMapping } from '../protocol.js';
 
 interface Candidate {
 	generatedStart: number;
@@ -154,6 +154,49 @@ function isStartOf(mapping: Candidate, next: Candidate | undefined) {
 		&& next.generatedStart === mapping.generatedStart
 		&& next.originalStart === mapping.originalStart
 		&& !(mapping.features & ~next.features);
+}
+
+const lineBreakRE = /[\r\n]/;
+
+/**
+ * `mappings` of the file with the text `source`, with an empty one at the end of each text that TypeScript completes in, unless
+ * another text begins there. The host takes the end of a text for a place in the file only with a mapping that starts there.
+ * Without it, the completion of the word before the cursor has no range, for which an editor takes a word of its own, and nothing
+ * that can be imported.
+ *
+ * TypeScript completes in the first text that has a place of the file, so that the other copies have no such end, but for the start
+ * of a line: an import is written there, below the last one.
+ */
+export function addTextEnds(mappings: readonly SpanMapping[], source: string): SpanMapping[] {
+	const result: SpanMapping[] = [];
+	const completed = new Uint8Array(source.length + 1);
+	let addedEnd = -1;
+	mappings.forEach((mapping, i) => {
+		const [start, length, originalStart, originalLength, kind, features] = mapping;
+		// what only fills the rest of a range begins behind the empty mapping
+		if (start !== addedEnd) {
+			result.push(mapping);
+		}
+		else if (length > 1) {
+			result.push([start + 1, length - 1, originalStart, originalLength, kind, features]);
+		}
+		if (!(features & SpanMapFeature.Completion)) {
+			return;
+		}
+		const next = mappings[i + 1];
+		const end = start + length;
+		const originalEnd = originalStart + originalLength;
+		if (
+			length && kind === SpanMapKind.Verbatim
+			&& (!completed[originalEnd] || lineBreakRE.test(source.charAt(originalEnd - 1)))
+			&& (!next || next[0] > end || next[4] !== SpanMapKind.Verbatim && !next[5])
+		) {
+			result.push([end, 0, originalEnd, 0, SpanMapKind.Verbatim, 0]);
+			addedEnd = end;
+		}
+		completed.fill(1, originalStart, originalEnd + 1);
+	});
+	return result;
 }
 
 /**

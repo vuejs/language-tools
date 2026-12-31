@@ -1,6 +1,7 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
 const {
+	expectAccepted,
 	expectRename,
 	expectShorthandRenames,
 	extensionId,
@@ -141,6 +142,17 @@ exports.run = async () => {
 				await vscode.commands.executeCommand('workbench.action.files.revert');
 			}
 		}],
+		// TypeScript answers here. For an entry without a range VS Code takes the word before the cursor, as words are in HTML.
+		...[
+			['{{ $em¦ }}', '$emit', '{{ $emit }}'],
+			['<p @click="$em¦"></p>', '$emit', '<p @click="$emit"></p>'],
+			['<p :title="user.$pa¦"></p>', '$path', '<p :title="user.$path"></p>'],
+			['{{ count-Mat¦ }}', 'Math', '{{ count-Math }}'],
+			['<Card><template #fo¦></template></Card>', 'footer?', '<Card><template #footer></template></Card>'],
+			['<Card #fo¦></Card>', 'footer?', '<Card #footer></Card>'],
+		].map(([typed, label, expected]) => [`${label} accepted at ${typed}`, async () => {
+			await expectAccepted(await openDocument('accept/accept.vue'), 7, typed, label, expected, serverTimeout);
+		}]),
 		// The Vue language server puts `js/ts.format` before `typescript.format`. VS Code adds defaults to both, which this
 		// extension's language client leaves out of the first, so only an editor can show the result. Each step's result
 		// differs from the previous one, so waiting for it cannot pass on an answer computed from the previous settings.

@@ -116,6 +116,12 @@ interface TemplateCondition extends TemplateGuard {
  */
 type MemberLists = ReadonlyMap<string, MemberList>;
 
+/** How a member of a block scope maps, for completion alone. */
+interface MemberMarker extends VueCodeMarker {
+	/** Whether the reference is the key of a shorthand property whose value is other code. */
+	isShorthand?: boolean;
+}
+
 export interface MemberList {
 	expressionLocals: readonly string[];
 	/** The members by their names, as elements of a tuple type. */
@@ -463,7 +469,7 @@ export function createTemplateCodegenContext(
 	const blockScopes: { scope: TemplateBlockScope; owner: TemplateBlockScopeOwner }[] = [];
 	/** The members of the elements within, by what the block scope around them has in each. */
 	const elementMembers = new Map<ScopePart, MemberLists>();
-	const memberFeatures = new Map<PieceSource, Map<number, VueCodeMarker>>();
+	const memberFeatures = new Map<PieceSource, Map<number, MemberMarker>>();
 
 	function enterBlockScope(owner: TemplateBlockScopeOwner) {
 		const scope = templateScope.blockScopes.get(owner);
@@ -481,7 +487,7 @@ export function createTemplateCodegenContext(
 	}
 
 	/** The features of the code of a reference, which its member in the block scope maps with for completion. */
-	function setMemberFeatures(block: PieceSource, offset: number, features: VueCodeMarker) {
+	function setMemberFeatures(block: PieceSource, offset: number, features: MemberMarker) {
 		let blockFeatures = memberFeatures.get(block);
 		if (!blockFeatures) {
 			memberFeatures.set(block, blockFeatures = new Map());
@@ -545,21 +551,25 @@ export function createTemplateCodegenContext(
 	 * the scope whatever its name, and also in the blanks between its `.` and its name, so that the places are written
 	 * there one after another as the blanks that they are, before `constructor`, which resolves on any object without
 	 * being listed. An identifier that is written otherwise than its name, like `v-my-dir`, has only its edges.
+	 *
+	 * TypeScript says what a completion replaces where the whole name is mapped. It renames the name there too, so that the
+	 * key of a shorthand property, at which a rename has to write `key: name`, maps without its first char.
 	 */
 	function addMember(
 		list: MemberList,
 		{ name, offset, sourceName, places }: TemplateScopeMember,
 		block: IRBlock,
 		start: number,
-		features: VueCodeMarker,
+		features: MemberMarker,
 	) {
 		const nameStart = start + offset;
 		const { content } = block === template ? ctx.text : block;
+		const isWhole = !!name && name === sourceName && !features.isShorthand;
 		if (name && name === sourceName) {
-			const first = String.fromCodePoint(name.codePointAt(0)!);
+			const mappedStart = isWhole ? 0 : String.fromCodePoint(name.codePointAt(0)!).length;
 			list.typed.push(
-				`typeof ${names.scope}.${first}`,
-				mapped(name.slice(first.length), block, nameStart + first.length, features),
+				`typeof ${names.scope}.${name.slice(0, mappedStart)}`,
+				mapped(name.slice(mappedStart), block, nameStart + mappedStart, features),
 				`,`,
 			);
 		}
@@ -567,6 +577,10 @@ export function createTemplateCodegenContext(
 			list.places.push(mapped(``, block, nameStart + sourceName.length, features));
 		}
 		for (const [placeStart, placeEnd] of places) {
+			// the start of a name that is mapped as a whole is a place already
+			if (isWhole && placeStart === offset) {
+				continue;
+			}
 			const from = start + placeStart;
 			list.places.push(mapped(content.slice(from, start + placeEnd), block, from, features));
 		}
@@ -592,7 +606,9 @@ export function createTemplateCodegenContext(
 				`{${newLine}`,
 				generateScopeVar(names.scope, `typeof ${names.Scope}`, nearer, own, scriptLang),
 				...typed.length ? [`/** @type {[`, ...typed, `]} */${newLine}`] : [],
-				...places.length ? [`${names.scope}.`, ...places, `constructor`] : [names.scope],
+				`${names.scope}.`,
+				...places,
+				`constructor`,
 				endOfLine,
 				`}${newLine}`,
 			]

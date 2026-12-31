@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import type { SpanMapSegment } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { allFeatures, completionFeatures, navigationFeatures, semanticFeatures } from '../lib/mappings/features.js';
-import { SpanMapFeature, SpanMapKind } from '../lib/protocol.js';
-import { toSpanMappings } from '../lib/result/spanMappings.js';
+import { SpanMapFeature, SpanMapKind, type SpanMapping } from '../lib/protocol.js';
+import { addTextEnds, toSpanMappings } from '../lib/result/spanMappings.js';
 
 const require = createRequire(import.meta.url);
 
@@ -220,4 +220,53 @@ test('keeps a verbatim section whole around a copy of its content', () => {
 			[6, 1, 2, 1, SpanMapKind.Verbatim, navigationFeatures | completionFeatures],
 		],
 	);
+});
+
+test('ends each text that is completed with an empty mapping that serves no feature', () => {
+	const { Completion, Hover } = SpanMapFeature;
+	const all = Completion | Hover;
+	const places: Record<string, [SpanMapping[], SpanMapping[]]> = {
+		'before generated code': [
+			[[0, 3, 0, 3, Verbatim, all], [5, 1, 3, 1, Verbatim, all]],
+			[[0, 3, 0, 3, Verbatim, all], [3, 0, 3, 0, Verbatim, 0], [5, 1, 3, 1, Verbatim, all], [6, 0, 4, 0, Verbatim, 0]],
+		],
+		'not where another text begins': [
+			[[0, 3, 0, 3, Verbatim, all], [3, 1, 5, 1, Verbatim, Hover]],
+			[[0, 3, 0, 3, Verbatim, all], [3, 1, 5, 1, Verbatim, Hover]],
+		],
+		'not where it is no completion': [
+			[[0, 3, 0, 3, Verbatim, Hover], [5, 1, 3, 1, Atom, all]],
+			[[0, 3, 0, 3, Verbatim, Hover], [5, 1, 3, 1, Atom, all]],
+		],
+		'before what fills the range': [
+			[[0, 3, 0, 3, Verbatim, all], [3, 4, 0, 6, Atom, 0]],
+			[[0, 3, 0, 3, Verbatim, all], [3, 0, 3, 0, Verbatim, 0], [4, 3, 0, 6, Atom, 0]],
+		],
+		'in place of what fills one char': [
+			[[0, 3, 0, 3, Verbatim, all], [3, 1, 0, 6, Atom, 0]],
+			[[0, 3, 0, 3, Verbatim, all], [3, 0, 3, 0, Verbatim, 0]],
+		],
+		'in the first copy, which TypeScript completes in': [
+			[[0, 3, 0, 3, Verbatim, all], [5, 3, 0, 3, Verbatim, all], [9, 1, 2, 1, Verbatim, all]],
+			[
+				[0, 3, 0, 3, Verbatim, all],
+				[3, 0, 3, 0, Verbatim, 0],
+				[5, 3, 0, 3, Verbatim, all],
+				[9, 1, 2, 1, Verbatim, all],
+			],
+		],
+		'in each copy at the start of a line, where an import is written': [
+			[[0, 6, 0, 6, Verbatim, all], [8, 5, 0, 5, Verbatim, all], [14, 1, 5, 1, Verbatim, all]],
+			[
+				[0, 6, 0, 6, Verbatim, all],
+				[6, 0, 6, 0, Verbatim, 0],
+				[8, 5, 0, 5, Verbatim, all],
+				[13, 0, 5, 0, Verbatim, 0],
+				[14, 1, 5, 1, Verbatim, all],
+			],
+		],
+	};
+	for (const [name, [mappings, expected]] of Object.entries(places)) {
+		assert.deepStrictEqual(addTextEnds(mappings, 'abcd\nf'), expected, name);
+	}
 });

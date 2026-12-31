@@ -6,6 +6,7 @@ import { resolveCodeOffsets } from '../mappings/resolveCodeOffsets.js';
 import type { SpanMapping, TransformResult } from '../protocol.js';
 import type { IR } from '../types.js';
 import { placeCode, renderCode } from './renderedCode.js';
+import { addTextEnds } from './spanMappings.js';
 import { resolveDiagnosticDirectives } from './tsCodeMappings.js';
 import { getUnusedExpectErrorMessage } from './unusedExpectErrorMessages.js';
 
@@ -24,7 +25,7 @@ export function toTransformResult(
 	const { text, mappings } = languageFeatures
 		? addImportPlaces(
 			placed.text,
-			placed.mappings,
+			addTextEnds(placed.mappings, content),
 			[names.ctx, names.components, names.intrinsics],
 			ir.template?.content,
 		)

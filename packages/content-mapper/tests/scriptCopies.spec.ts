@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { completionFeatures, scriptFeatures } from '../lib/mappings/features.js';
+import { addTextEnds, toSpanMappings } from '../lib/result/spanMappings.js';
 import { generate } from './utils.ts';
 
 // No native result is known to change with an empty copy here: hover, definition, references, highlights,
@@ -26,10 +27,11 @@ test('has each place around an import after other code in the setup function fir
 	const failures: string[] = [];
 	const check = (startTag: string, parts: string[]) => {
 		const content = `${startTag}\n${parts.join('')}</script>`;
-		const { text, mappings } = generate('/Comp.vue', content);
+		const { text, mappings: segments } = generate('/Comp.vue', content);
+		const mappings = addTextEnds(toSpanMappings(segments, text, content), content);
 		const functionStart = text.indexOf('async ');
 		const functionEnd = text.indexOf('import {', functionStart);
-		const completing = mappings.filter(({ features = 0 }) => features & completionFeatures);
+		const completing = mappings.filter(([, , , , , features]) => features & completionFeatures);
 		// the offsets inside an import, a comment, or a macro, whose types leave the function too; without its `;`, the
 		// import can go on at its end
 		const inside = new Set<number>();
@@ -51,14 +53,14 @@ test('has each place around an import after other code in the setup function fir
 			}
 			const place = Math.min(
 				...completing
-					.filter(({ originalStart, originalEnd }) => originalStart <= offset && offset <= originalEnd)
-					.map(({ virtualStart, originalStart }) => virtualStart + offset - originalStart),
+					.filter(([, , start, length]) => start <= offset && offset <= start + length)
+					.map(([virtualStart, , originalStart]) => virtualStart + offset - originalStart),
 			);
-			const back = mappings.find(({ virtualStart }) => virtualStart === place)
-				?? mappings.find(({ virtualStart, virtualEnd }) => virtualStart < place && place < virtualEnd);
+			const back = mappings.find(([start]) => start === place)
+				?? mappings.find(([start, length]) => start < place && place < start + length);
 			if (
 				!(functionStart < place && place < functionEnd)
-				|| !back || back.originalStart + place - back.virtualStart !== offset
+				|| !back || back[2] + place - back[0] !== offset
 			) {
 				failures.push(`${content.slice(Math.max(0, offset - 60), offset)}|${content.slice(offset, offset + 30)}`);
 			}

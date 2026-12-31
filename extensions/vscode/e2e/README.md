@@ -7,6 +7,7 @@ These tests start a real VS Code with this extension and check only what a VS Co
 - a request the editor sends gets an answer on each route: hover and definition from the TypeScript 7 extension, hover and completion from the Vue language server (that an answer comes back, not what it says);
 - `vue.action.restartServer` restarts the server;
 - `js/ts.format.*` settings win where the user set them, and `typescript.format.*` apply otherwise, although VS Code gives the defaults of both (formatting `format.vue` under each combination of `typescript.format.semicolons` and `js/ts.format.semicolons`);
+- an entry of the TypeScript 7 extension's list, accepted in a template, replaces the whole name being typed (`$em`, `user.$pa`, `#fo`): VS Code takes a word of its own for an entry that comes without a range;
 - the outline that VS Code joins from both servers has each symbol once, those of a script in its block;
 - a JSX tag typed in a script is closed once, although two extensions watch the typing, and one undo opens it again;
 - a rename from a script of a `.vue` file, and from a `.ts` file while no `.vue` file is open and the Vue language server has not started, also changes the shorthands of templates (`:count`, `{ count }`);

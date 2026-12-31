@@ -8,7 +8,7 @@ import { resolveMapperOptions } from '../lib/mapper/mapperOptions.js';
 import { scriptFeatures } from '../lib/mappings/features.js';
 import { readFileIfExists } from '../lib/options/readFileIfExists.js';
 import { SpanMapKind } from '../lib/protocol.js';
-import { toSpanMappings } from '../lib/result/spanMappings.js';
+import { addTextEnds, toSpanMappings } from '../lib/result/spanMappings.js';
 import { createSource, generateFromSource, repositoryRoot } from './utils.ts';
 
 const require = createRequire(import.meta.url);
@@ -76,7 +76,10 @@ test('every mapping of the workspace maps its chars to the right source chars', 
 		const content = fs.readFileSync(fileName, 'utf8');
 		const { text, mappings: segments } = generateFromSource(createSource(fileName, content, vueOptions));
 		const report = (problem: string) => wrong.push(`${path.relative(workspace, fileName)}: ${problem}`);
-		const mappings = toSpanMappings(segments, text, content);
+		const copies = toSpanMappings(segments, text, content);
+		const mappings = addTextEnds(copies, content);
+		// the ends that are added answer no question about a place of the file
+		assert.deepStrictEqual(mappings.filter(mapping => mapping[5]), copies.filter(mapping => mapping[5]), fileName);
 		const seen = new Set<string>();
 		let previousStart = 0;
 		let coveredEnd = 0;
@@ -102,6 +105,10 @@ test('every mapping of the workspace maps its chars to the right source chars', 
 			// the host takes the first mapping that starts at a place for all that starts there: a name would have no range
 			if (previous?.[0] === virtualStart && !previous[1] && /\S/.test(text.charAt(virtualStart)) && virtualLength) {
 				report(`mapping ${key} starts with code where the empty one before it is`);
+			}
+			// several places where names are listed can be one in the code, but the end of a text is that of this text alone
+			if (previous?.[0] === virtualStart && !previous[1] && !virtualLength && !(previous[5] && features)) {
+				report(`mapping ${key} is empty where another empty one is`);
 			}
 			if (virtualLength) {
 				if (virtualStart < coveredEnd) {
