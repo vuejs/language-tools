@@ -534,6 +534,11 @@ describe('vue-component-meta', async () => {
 		]);
 		assert.deepStrictEqual(await docs('names'), [['length', ''], ['save', '']]);
 		assert.deepStrictEqual(await docs('options'), [['save', 'Fired on save.']]);
+		// the options of the `<script>` beside `<script setup>`, which the code does not show
+		for (const form of ['spread', 'spread-generic']) {
+			assert.deepStrictEqual(await docs(form), [['save', 'Fired on save.']]);
+			assert.strictEqual((await getMeta(`reference-type-events/component-docs-${form}.vue`)).name, 'SpreadOptions');
+		}
 		assert.deepStrictEqual(await docs('vapor'), [['save', 'Fired on save.']]);
 		// fails when Vue declares the `emits` option or `TypeEmitsToOptions` otherwise
 		assert.deepStrictEqual(await docs('library'), [['save', 'Fired on save.']]);

@@ -76,9 +76,11 @@ export function findOptionsDeclarations(ts: TypeScript, sourceFile: SourceFile):
 			? statement.expression.arguments.slice(0, 1)
 			: []
 	);
-	// the component of `<script>` is the first argument of the call that has the setup function
+	// the component of `<script>` is a variable where the code does not show all of its options, and otherwise the first
+	// argument of the call that has the setup function
+	const self = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_self'))?.initializer;
 	const scope = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_handle'))?.initializer;
-	const script = scope && ts.isCallExpression(scope) ? scope.arguments.slice(0, 1) : [];
+	const script = self ? [self] : scope && ts.isCallExpression(scope) ? scope.arguments.slice(0, 1) : [];
 	return [...defineOptions, ...script];
 }
 

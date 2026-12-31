@@ -1,6 +1,12 @@
 import type { Node, StringLiteralLikeNode } from 'typescript/ast' with { 'resolution-mode': 'import' };
 import type { Checker, Signature, Symbol, Type } from 'typescript/async' with { 'resolution-mode': 'import' };
-import { getComponentOption, getComponentOptions, isVueFileExport, resolveValue } from './componentDeclaration.js';
+import {
+	getComponentOption,
+	getComponentOptions,
+	isVueFileExport,
+	resolveValue,
+	resolveVueFileOptions,
+} from './componentDeclaration.js';
 import { inferComponentEmitsOption } from './inferComponentTypes.js';
 import { findEmitsDeclaration, findModels } from './scriptSetup.js';
 import type { TypeScript } from './types.js';
@@ -31,7 +37,16 @@ export async function getDeclaredEvents(
 		|| (declaration && !models.length
 			? getComponentOption(ts, getComponentOptions(ts, declaration), 'emits')
 			: undefined);
-	const events = await getEventsOf(ts, checker, componentType, emits);
+	let events = await getEventsOf(ts, checker, componentType, emits);
+	if (!events.length && vueFile && !models.length) {
+		// the options of the `<script>` beside `<script setup>` may not show their `emits`, as in `{ ...base }`
+		for (const node of resolveVueFileOptions(ts, declaration!)) {
+			events = await getEventsOf(ts, checker, await checker.getTypeAtLocation(node), undefined);
+			if (events.length) {
+				break;
+			}
+		}
+	}
 	const modelEvents = models.flatMap(({ arguments: [name] }): DeclaredEvent[] =>
 		name && ts.isStringLiteralLikeNode(name) ? [{ names: [`update:${name.text}`], literal: name }] : []
 	);

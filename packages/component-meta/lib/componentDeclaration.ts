@@ -102,7 +102,7 @@ export function getComponentOptions(ts: TypeScript, declaration: Node): ObjectLi
  *   where a statement `__VLS_handle.component = <component>` is before it, with the component in a call of
  *   `__VLS_handle.scope.componentOf` or not, or the exported expression of the user as it is.
  */
-function resolveVueFileOptions(ts: TypeScript, node: Node): Node[] {
+export function resolveVueFileOptions(ts: TypeScript, node: Node): Node[] {
 	const sourceFile = node.getSourceFile();
 	const parts = findVariable(ts, sourceFile.statements, isNamed(ts, '__VLS_parts'))?.initializer;
 	const expression = skipOuterExpressions(ts, node);
