@@ -1,12 +1,12 @@
 import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
-import { completionFeatures, navigationFeatures } from '../../mappings/features.js';
+import { completionFeatures, navigationFeatures, placeFeatures } from '../../mappings/features.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
-import type { TypeScript } from '../../types.js';
+import type { IRScriptSetup, TypeScript } from '../../types.js';
 import { hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
 import type { VueCodegenFile, VueCodegenFilePlugin, VueCodegenWriter } from '../plugin.js';
-import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { Boundary, mappedRange, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { asType, isTsLang, newLine } from '../writers/index.js';
 import { generatePropertyKey } from '../writers/stringLiteral.js';
 
@@ -91,6 +91,7 @@ export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsC
 			if (scriptSetup && scriptSetupRanges) {
 				rewriteUseTemplateRef(
 					ts,
+					ir.scriptSetup!,
 					scriptSetup,
 					scriptSetupRanges,
 					getScriptLang(ir),
@@ -108,6 +109,7 @@ export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsC
  */
 function rewriteUseTemplateRef(
 	ts: TypeScript,
+	block: IRScriptSetup,
 	writer: VueCodegenWriter,
 	scriptSetupRanges: ScriptSetupRanges,
 	scriptLang: string,
@@ -119,7 +121,8 @@ function rewriteUseTemplateRef(
 		// that of a type there
 		const name = arg && !hasSyntaxError(ts, arg.node) && writer.cut(arg.node, {
 			data: { features: navigationFeatures | completionFeatures },
-			placeholder: asType('any', scriptLang),
+			// at the place of the argument (`placeFeatures`)
+			placeholder: mappedRange(asType('any', scriptLang), block, arg.start, arg.end, { features: placeFeatures }),
 		});
 		const refType = name
 			? [`(typeof ${names.handle}.${templateRefs})[`, name, `]`]

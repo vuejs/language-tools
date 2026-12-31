@@ -19,6 +19,8 @@ const model = new LspDocument(path.join(workspace, 'Model.vue'));
 const modelParent = new LspDocument(path.join(workspace, 'ModelParent.vue'));
 const tagHighlights = new LspDocument(path.join(workspace, 'TagHighlights.vue'));
 const semanticTokens = new LspDocument(path.join(workspace, 'SemanticTokens.vue'));
+const inlayHintsMacros = new LspDocument(path.join(workspace, 'InlayHintsMacros.vue'));
+const inlayHintsOptions = new LspDocument(path.join(workspace, 'InlayHintsOptions.vue'));
 const inlayHints = new LspDocument(path.join(workspace, 'InlayHints.vue'));
 const signatureHelp = new LspDocument(path.join(workspace, 'SignatureHelp.vue'));
 const eventProps = new LspDocument(path.join(workspace, 'EventProps.vue'));
@@ -82,6 +84,8 @@ const documents = [
 	modelParent,
 	tagHighlights,
 	semanticTokens,
+	inlayHintsMacros,
+	inlayHintsOptions,
 	inlayHints,
 	signatureHelp,
 	eventProps,
@@ -410,6 +414,13 @@ test('inlay hints name the parameters of the calls that the user writes, not tho
 		"<p>{{ move(‹by:›box.size, ‹unit:›'px') }} {{ move(‹by:›total) }}</p>",
 		'<SlotsChild :fooBar="String(‹value:›size)" />',
 		'<slot :name="String(‹value:›size)" />',
+	]);
+	assert.deepStrictEqual(await hintedLines(inlayHintsMacros), [
+		"const text = defineModel<string>(‹options:›{ default: () => '' });",
+		"const el = useTemplateRef(‹key:›'el');",
+	]);
+	assert.deepStrictEqual(await hintedLines(inlayHintsOptions), [
+		'export default defineComponent(‹options:›{ props: { size: Number } });',
 	]);
 });
 

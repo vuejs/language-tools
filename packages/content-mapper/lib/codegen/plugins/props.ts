@@ -85,21 +85,22 @@ export function createPropsPlugin({ ts, ir, analysis, name }: VueCodegenFile): V
 				const asDefaultFactory = getHelperValue(names.asDefaultFactory, getScriptLang(ir));
 				for (const { defaultValue, defaultMethod } of ranges.defineModel) {
 					if (defaultValue) {
-						// the leading parenthesis keeps the helper name off the mapped start of `props => ...`
-						scriptSetup.insertBefore(defaultValue.start, `(${asDefaultFactory}(`);
+						// the leading parenthesis keeps the helper name off the mapped start of `props => ...`; those of the argument
+						// keep the hint for it off the code of the user (`placeFeatures`)
+						scriptSetup.insertBefore(defaultValue.start, `(${asDefaultFactory}((`);
 						scriptSetup.insertAfter(
 							defaultValue.end,
-							generateCodeAfter(ts, ir.scriptSetup!, defaultValue.node, `, () => ${getProps}))`),
+							generateCodeAfter(ts, ir.scriptSetup!, defaultValue.node, `), () => ${getProps}))`),
 						);
 					}
 					else if (defaultMethod) {
 						const { start, end } = defaultMethod.name;
 						scriptSetup.insertBefore(defaultMethod.start, [
 							{ source: ir.scriptSetup!, start, end, data: { features: navigationFeatures } },
-							`: ${asDefaultFactory}(`,
+							`: ${asDefaultFactory}((`,
 						]);
 						scriptSetup.replace(start, end, `function`);
-						scriptSetup.insertAfter(defaultMethod.end, `, () => ${getProps})`);
+						scriptSetup.insertAfter(defaultMethod.end, `), () => ${getProps})`);
 					}
 				}
 			}

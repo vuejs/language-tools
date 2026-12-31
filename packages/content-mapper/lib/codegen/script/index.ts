@@ -1026,8 +1026,9 @@ function* generateScriptWithExport(
 		? [wrapLeft!, ...generateInternalOptions(options, script, expression, copy.expose), wrapRight!]
 		: undefined;
 	const insertCall = (range: TextRange, name: string) => {
-		blockRewrite.insertBefore(range.start, `${handleScope}.${getResultFunction(name)}(`);
-		blockRewrite.insertAfter(range.end, generateCodeAfter(options.typescript, script, range.node, `)`));
+		// parentheses of its own, so that the hint for the argument is not at the code of the user (`placeFeatures`)
+		blockRewrite.insertBefore(range.start, `${handleScope}.${getResultFunction(name)}((`);
+		blockRewrite.insertAfter(range.end, generateCodeAfter(options.typescript, script, range.node, `))`));
 	};
 	const cutOff = isCutOff(options.typescript, script, exportDefault.expression.node);
 	if (isUnfinished(exportDefault) || cutOff) {
