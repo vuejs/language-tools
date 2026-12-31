@@ -448,13 +448,17 @@ for (
 			content.replace('|', '').replace(/\^([ \t]*)/, (_, indent) => `${indent}${line}\n${indent}`);
 		for (const newLine of ['\n', '\r\n']) {
 			const component = `${script.replace('|', '')}\n\n<template><| /></template>\n`;
+			// without `<script setup>` the component is an option as well
+			const expected = script.includes('<script setup')
+				? component
+				: component.replace('export default {}', 'export default { components: { Comp } }');
 			assert.strictEqual(
 				await applyCompletionItem(
 					'tsconfigProject/fixture.vue',
 					component.replace('^', '').replaceAll('\n', newLine),
 					'Comp',
 				),
-				getExpected(component.replace('|', 'Comp'), `import { Comp } from './comp';`),
+				getExpected(expected.replace('|', 'Comp'), `import { Comp } from './comp';`),
 			);
 
 			const value = `${script.replace('|', 'testF|')}\n\n<template><div /></template>\n`;

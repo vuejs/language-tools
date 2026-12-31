@@ -3,8 +3,8 @@ import type { ExpressionNode, TemplateChildNode } from '@vue/compiler-dom';
 import type { IRTemplate, ts, TypeScript } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
 import type { ExtractPropsInfo, Requests } from '../requests.js';
-import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
-import { getImportScript, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { getImportScript, getRegistrationEdits, resolveEmbeddedCode } from '../virtualCodeQueries.js';
 
 interface ActionData {
 	uri: string;
@@ -149,20 +149,11 @@ export function create(
 								},
 							newText: `\nimport ${newName} from './${newName}.vue'`,
 						},
+						...getRegistrationEdits(info.root, newName).map(({ pos, end, newText }) => ({
+							range: { start: sfcDocument.positionAt(pos), end: sfcDocument.positionAt(end) },
+							newText,
+						})),
 					];
-
-					if (ir.script) {
-						const edit = createAddComponentToOptionEdit(info.root, ir.script.ast, newName);
-						if (edit) {
-							sfcEdits.push({
-								range: {
-									start: sfcDocument.positionAt(ir.script.offset + edit.range.start),
-									end: sfcDocument.positionAt(ir.script.offset + edit.range.end),
-								},
-								newText: edit.newText,
-							});
-						}
-					}
 
 					return {
 						...codeAction,
@@ -298,36 +289,4 @@ export function getLastImportNode(ts: TypeScript, sourceFile: ts.SourceFile) {
 	}
 
 	return lastImportNode;
-}
-
-export function createAddComponentToOptionEdit(root: VueVirtualCode, ast: ts.SourceFile, componentName: string) {
-	const componentOptions = root.scriptAnalysis.getScriptRanges()?.exportDefault?.options;
-	if (!componentOptions) {
-		return;
-	}
-	if (componentOptions.components) {
-		// an option that is not an object literal, such as a variable, is left as it is
-		return root.ts.isObjectLiteralExpression(componentOptions.components.node)
-			? addObjectProperty(ast, componentOptions.components.node, componentName)
-			: undefined;
-	}
-	return addObjectProperty(ast, componentOptions.args.node, `components: { ${componentName} }`);
-}
-
-/** Inserts a property after the last one of an object literal, on its own line if that property is. */
-function addObjectProperty(ast: ts.SourceFile, node: ts.ObjectLiteralExpression, property: string) {
-	const last = node.properties.at(-1);
-	if (!last) {
-		const pos = node.end - 1;
-		return { range: { start: pos, end: pos }, newText: ` ${property} ` };
-	}
-	const start = last.getStart(ast);
-	const lineBreak = ast.text.lastIndexOf('\n', start - 1);
-	const indent = ast.text.slice(lineBreak + 1, start);
-	return {
-		range: { start: last.end, end: last.end },
-		newText: lineBreak > node.getStart(ast) && !indent.trim()
-			? `,\n${indent}${property}`
-			: `, ${property}`,
-	};
 }

@@ -14,6 +14,7 @@ import {
 	type ScopePart,
 	type TemplateBlockScope,
 	type TemplateExpression,
+	type ts,
 } from '@vue/content-mapper';
 import { DecodedOffsets } from '@vue/content-mapper/lib/template/characterReferences.js';
 import { getElementTagOffsets } from '@vue/content-mapper/lib/template/elementTag.js';
@@ -24,8 +25,13 @@ import { embeddedCodeIds, type VueVirtualCode } from './virtualCode/index.js';
 /**
  * Places the TypeScript import edits for an SFC whose script has no content: the position TypeScript
  * picks maps to nothing in the SFC, so the imports go into a new `<script setup>` or the empty block.
+ * If they import a component for a tag, `componentName`, it is also made one of the template.
  */
-export function placeScriptImportEdits(root: VueVirtualCode, edits: readonly TextEdit[] | null | undefined) {
+export function placeScriptImportEdits(
+	root: VueVirtualCode,
+	edits: readonly TextEdit[] | null | undefined,
+	componentName?: string,
+) {
 	if (!edits?.length) {
 		return edits;
 	}
@@ -38,7 +44,44 @@ export function placeScriptImportEdits(root: VueVirtualCode, edits: readonly Tex
 		const pos = block.offset;
 		return [{ pos, end: pos, newText: `\n${imports}${/^\r?\n/.test(block.content) ? '' : '\n'}` }];
 	}
-	return edits;
+	return componentName === undefined ? edits : [...edits, ...getRegistrationEdits(root, componentName)];
+}
+
+/** The edits that make `componentName`, which the script of `root` imports, a component of the template. `<script setup>` needs none. */
+export function getRegistrationEdits(root: VueVirtualCode, componentName: string): TextEdit[] {
+	const { script } = root.ir;
+	const componentOptions = root.scriptAnalysis.getScriptRanges()?.exportDefault?.options;
+	if (!script || !componentOptions || getImportScript(root.ir) !== script) {
+		return [];
+	}
+	const { components, args } = componentOptions;
+	const edit = !components
+		? addObjectProperty(script.ast, args.node, `components: { ${componentName} }`)
+		: root.ts.isObjectLiteralExpression(components.node)
+		? addObjectProperty(script.ast, components.node, componentName)
+		// a variable, for one, is left as it is
+		: undefined;
+	return edit
+		? [{ pos: script.offset + edit.range.start, end: script.offset + edit.range.end, newText: edit.newText }]
+		: [];
+}
+
+/** Inserts a property after the last one of an object literal, on its own line if that property is. */
+function addObjectProperty(ast: ts.SourceFile, node: ts.ObjectLiteralExpression, property: string) {
+	const last = node.properties.at(-1);
+	if (!last) {
+		const pos = node.end - 1;
+		return { range: { start: pos, end: pos }, newText: ` ${property} ` };
+	}
+	const start = last.getStart(ast);
+	const lineBreak = ast.text.lastIndexOf('\n', start - 1);
+	const indent = ast.text.slice(lineBreak + 1, start);
+	return {
+		range: { start: last.end, end: last.end },
+		newText: lineBreak > node.getStart(ast) && !indent.trim()
+			? `,\n${indent}${property}`
+			: `, ${property}`,
+	};
 }
 
 /**

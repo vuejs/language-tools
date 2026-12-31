@@ -308,8 +308,9 @@ export interface TypeScriptProjectResolver {
 	dispose(): void;
 }
 
-/** The edits that import a name from a module: `specifier`, or else the file `fileName`. */
+/** The edits that import `name` from a module: `specifier`, or else the file `fileName`. */
 export interface NamedImportFix {
+	name: string;
 	specifier?: string;
 	fileName?: string;
 	edits: readonly TextEdit[] | undefined;
@@ -795,9 +796,10 @@ export async function connectTypeScriptProjectResolver(
 						getDeclaringModule(context, entry),
 					]);
 					return [
-						{ specifier: entry.specifier, edits },
+						{ name, specifier: entry.specifier, edits },
 						...declaring
 							? [{
+								name,
 								fileName: declaring.fileName,
 								edits: await getSymbolEdits(context.project, fileName, text, declaring.symbol),
 							}]

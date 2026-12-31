@@ -558,6 +558,47 @@ suite('imports into a template', () => {
 			assert.deepStrictEqual(await fixInTemplate(document, places[0]!), {});
 		});
 
+		test('a component without `<script setup>` gets the component as an option', async () => {
+			const project = createProject({ ...componentPackages, ...componentFiles });
+			const statement = `import { PkButton } from 'pk-ui';\n`;
+			for (
+				const [script, expected] of [
+					['export default {};\n', `${statement}\nexport default { components: { PkButton } };\n`],
+					[
+						`import { defineComponent } from 'vue';\n\nexport default defineComponent({\n\tname: 'App',\n});\n`,
+						`${statement}import { defineComponent } from 'vue';\n\nexport default defineComponent({\n\tname: 'App',\n\tcomponents: { PkButton },\n});\n`,
+					],
+					[
+						`import { PkIcon } from 'pk-ui';\n\nexport default {\n\tcomponents: { PkIcon },\n};\n`,
+						`import { PkButton, PkIcon } from 'pk-ui';\n\nexport default {\n\tcomponents: { PkIcon, PkButton },\n};\n`,
+					],
+					// an option whose value is written elsewhere stays as it is
+					[
+						'const components = {};\nexport default { components };\n',
+						`${statement}\nconst components = {};\nexport default { components };\n`,
+					],
+				] as const
+			) {
+				for (const name of ['PkButton', 'pk-button']) {
+					const { text, places } = tag(name, `<script lang="ts">\n${script}</script>\n`);
+					const document = await project.open('src/App.vue', text);
+					const result = text.replace(script, expected);
+					assert.deepStrictEqual(await fixInTemplate(document, places[0]!), { 'Add import from "pk-ui"': result });
+					if (name === 'PkButton') {
+						assert.strictEqual(await acceptInTemplate(document, places[0]!, 'PkButton', 'pk-ui'), result);
+					}
+				}
+			}
+			// with `<script setup>`, the import is enough
+			const start =
+				'<script lang="ts">\nexport default {};\n</script>\n<script setup lang="ts">\nconst a = 1;\n</script>\n';
+			const { text, places } = tag('PkButton', start);
+			const document = await project.open('src/App.vue', text);
+			const result = text.replace('const a', `${statement}\nconst a`);
+			assert.strictEqual(await acceptInTemplate(document, places[0]!, 'PkButton', 'pk-ui'), result);
+			assert.deepStrictEqual(await fixInTemplate(document, places[0]!), { 'Add import from "pk-ui"': result });
+		});
+
 		test('what TypeScript knows to be no component is not listed', async () => {
 			const project = createProject({
 				...componentPackages,

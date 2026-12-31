@@ -4,8 +4,12 @@ import { hyphenate } from '@vue/shared';
 import { URI } from 'vscode-uri';
 import { getTagNameCasing, TagNameCasing } from '../nameCasing.js';
 import { embeddedCodeIds } from '../virtualCode/index.js';
-import { getWrittenScript, placeScriptImportEdits, resolveEmbeddedCode } from '../virtualCodeQueries.js';
-import { createAddComponentToOptionEdit } from './extractFile.js';
+import {
+	getRegistrationEdits,
+	getWrittenScript,
+	placeScriptImportEdits,
+	resolveEmbeddedCode,
+} from '../virtualCodeQueries.js';
 
 export function create(
 	{ getDefaultImportEdits }: import('../requests.js').Requests,
@@ -36,8 +40,7 @@ export function create(
 						return;
 					}
 
-					const { ir } = info.root;
-					if (!getWrittenScript(ir)) {
+					if (!getWrittenScript(info.root.ir)) {
 						return;
 					}
 
@@ -52,26 +55,13 @@ export function create(
 					}
 
 					const sfcDocument = info.script.document;
-					const sfcEdits: TextEdit[] = importEdits.map(edit => ({
+					const sfcEdits = [...importEdits, ...getRegistrationEdits(info.root, name)].map((edit): TextEdit => ({
 						range: {
 							start: sfcDocument.positionAt(edit.pos),
 							end: sfcDocument.positionAt(edit.end),
 						},
 						newText: edit.newText,
 					}));
-
-					if (ir.script) {
-						const edit = createAddComponentToOptionEdit(info.root, ir.script.ast, name);
-						if (edit) {
-							sfcEdits.push({
-								range: {
-									start: sfcDocument.positionAt(ir.script.offset + edit.range.start),
-									end: sfcDocument.positionAt(ir.script.offset + edit.range.end),
-								},
-								newText: edit.newText,
-							});
-						}
-					}
 
 					const tagNameCasing = await getTagNameCasing(context, info.script.uri, info.root);
 

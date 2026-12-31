@@ -432,6 +432,7 @@ export function startServer() {
 						return placeScriptImportEdits(
 							code,
 							await (await connectTypeScriptApi()).getTagImportEdits(fileName, code, tagImport),
+							tagImport.name,
 						);
 					}
 					catch {}
@@ -457,8 +458,8 @@ export function startServer() {
 							return;
 						}
 						const candidates = await api.getNamedImportFixes(fileName, code, name, !!element) ?? [];
-						return candidates.flatMap(({ specifier: listed, fileName: moduleFileName, edits }) => {
-							const wrapped = placeScriptImportEdits(code, edits);
+						return candidates.flatMap(({ name, specifier: listed, fileName: moduleFileName, edits }) => {
+							const wrapped = placeScriptImportEdits(code, edits, element && name);
 							if (!wrapped?.length) {
 								return [];
 							}
