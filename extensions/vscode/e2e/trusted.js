@@ -148,8 +148,10 @@ exports.run = async () => {
 			['<p @click="$em¦"></p>', '$emit', '<p @click="$emit"></p>'],
 			['<p :title="user.$pa¦"></p>', '$path', '<p :title="user.$path"></p>'],
 			['{{ count-Mat¦ }}', 'Math', '{{ count-Math }}'],
-			['<Card><template #fo¦></template></Card>', 'footer?', '<Card><template #footer></template></Card>'],
-			['<Card #fo¦></Card>', 'footer?', '<Card #footer></Card>'],
+			['<Card><template #fo¦></template></Card>', 'footer', '<Card><template #footer></template></Card>'],
+			['<Card #fo¦></Card>', 'footer', '<Card #footer></Card>'],
+			// a word of HTML ends at a hyphen
+			['<Card #my-sl¦></Card>', 'my-slot', '<Card #my-slot></Card>'],
 		].map(([typed, label, expected]) => [`${label} accepted at ${typed}`, async () => {
 			await expectAccepted(await openDocument('accept/accept.vue'), 7, typed, label, expected, serverTimeout);
 		}]),

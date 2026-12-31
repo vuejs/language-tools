@@ -1,8 +1,9 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { completionFeatures, navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { names } from '../names.js';
-import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
+import { Boundary, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import { asType, endOfLine, isTsLang, newLine } from '../writers/index.js';
+import { generateStringLiteralKey } from '../writers/stringLiteral.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
 import type { TemplateCodegenOptions } from './index.js';
 import { generateInterpolation } from './interpolation.js';
@@ -26,7 +27,7 @@ export function* generateVSlot(
 					options,
 					slotDir.arg.content,
 					slotDir.arg.loc.start.offset,
-					{ features: semanticFeatures | navigationFeatures | completionFeatures },
+					{ features: semanticFeatures | navigationFeatures },
 				);
 			}
 			else {
@@ -75,26 +76,20 @@ export function* generateVSlot(
 	members.push(...ctx.exitBlockScope());
 
 	if (slotDir) {
-		let isStatic = true;
-		if (slotDir.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-			isStatic = slotDir.arg.isStatic;
-		}
 		yield `}${newLine}`;
-		if (isStatic && !slotDir.arg) {
-			if (slotDir.loc.source.startsWith('#') || slotDir.loc.source.startsWith('v-slot:')) {
-				yield `/** @type {NonNullable<typeof ${ctxVar}['slots']>['`;
-				yield mapped(
-					'',
-					options.template,
-					slotDir.loc.start.offset + (
-						slotDir.loc.source.startsWith('#')
-							? '#'.length
-							: 'v-slot:'.length
-					),
-					{ features: completionFeatures },
-				);
-				yield `']} */${endOfLine}`;
-			}
+		// The names are completed in a string, where TypeScript writes them as they are, whatever characters they have.
+		const prefix = /^(?:#|v-slot:)/.exec(slotDir.loc.source)?.[0];
+		const { arg } = slotDir;
+		const name = arg?.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION ? '' : arg.isStatic ? arg.content : undefined;
+		if (prefix && name !== undefined && !name.includes('*/')) {
+			yield `/** @type {NonNullable<typeof ${ctxVar}['slots']>[`;
+			yield* generateStringLiteralKey(
+				name,
+				options.template,
+				slotDir.loc.start.offset + prefix.length,
+				{ features: completionFeatures },
+			);
+			yield `]} */${endOfLine}`;
 		}
 	}
 }

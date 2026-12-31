@@ -2920,6 +2920,19 @@ test('Slot name (v-slot:)', async () => {
 	assert.deepStrictEqual(range!.start, range!.end);
 });
 
+test('Slot name with a character that no identifier has', async () => {
+	for (const name of ['#my|', '#my-|', '#my-sl|', '#my-sl|ot="{ a }"', 'v-slot:my-sl|', '#it|']) {
+		const content = `<template><Foo><template ${name}></template></Foo></template>
+			<script lang="ts" setup>
+			declare const Foo: new () => { $slots: { foo(): any; 'my-slot'(props: { a: 1 }): any; "it's"(): any } };
+			</script>`;
+		const items = await requestCompletionListToTsServer('tsconfigProject/fixture.vue', 'vue', content) ?? [];
+		assert.deepStrictEqual(items.map(({ label }) => label).sort(), ['foo', `it's`, 'my-slot'], name);
+		const { textEdit, insertText } = items.find(({ label }) => label === 'my-slot')!;
+		assert.strictEqual(textEdit?.newText ?? insertText ?? 'my-slot', 'my-slot', name);
+	}
+});
+
 test('Slot name (bare v-slot)', async () => {
 	const content = `
 	<template>
