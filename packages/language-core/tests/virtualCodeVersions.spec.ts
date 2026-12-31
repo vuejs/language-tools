@@ -88,7 +88,7 @@ function read({ vueSfc, ir, embeddedCodes }: VueVirtualCode) {
 		if ('languageVersion' in value) {
 			return value.text;
 		}
-		if (key === 'parent' && read.has(value)) {
+		if (key === 'plugins' || key === 'parent' && read.has(value)) {
 			return;
 		}
 		read.add(value);

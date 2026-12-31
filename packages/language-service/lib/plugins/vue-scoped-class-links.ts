@@ -19,11 +19,12 @@ export function create(): LanguageServicePlugin {
 					if (!ir.template) {
 						return;
 					}
-					const { resolveStyleClassNames } = info.root.vueCompilerOptions;
+					const codegen = tsCodegen.get(ir);
+					const resolveStyleClassNames = codegen?.getResolvedOptions().resolveStyleClassNames;
 					if (!resolveStyleClassNames) {
 						return;
 					}
-					const scopedClasses = tsCodegen.get(ir)?.getGeneratedTemplate()?.scopedClassReferences ?? [];
+					const scopedClasses = codegen?.getGeneratedTemplate()?.scopedClassReferences ?? [];
 					const styleClasses = new Map<string, string[]>();
 
 					for (const style of ir.styles) {

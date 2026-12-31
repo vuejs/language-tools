@@ -127,6 +127,19 @@ test('Document links of a template ref whose name is written with escapes', asyn
 	}]);
 });
 
+test('Scoped class links follow the options of a file comment', async () => {
+	const links = await requestDocumentLinks(
+		'fixture.vue',
+		'vue',
+		`<!-- @resolveStyleClassNames true -->
+<template><p class="plain" /></template>
+<style>
+.plain { color: red; }
+</style>`,
+	);
+	assert.deepStrictEqual(links.map(link => link.target), ['file://${testWorkspacePath}/fixture.vue#L4%2C1-L4%2C7']);
+});
+
 const openedDocuments: TextDocument[] = [];
 
 afterEach(async () => {

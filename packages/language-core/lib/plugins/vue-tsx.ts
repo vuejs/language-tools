@@ -379,6 +379,7 @@ function useCodegen(
 	});
 
 	return {
+		getResolvedOptions,
 		getScriptRanges,
 		getScriptSetupRanges,
 		getGeneratedScript,
