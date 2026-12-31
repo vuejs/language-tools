@@ -1,4 +1,4 @@
-import { NodeTypes } from '@vue/compiler-dom';
+import { compile, type CompilerError, NodeTypes } from '@vue/compiler-dom';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { forEachStyleScopedClassReference } from '../lib/style/scopedClassReferences.js';
@@ -165,4 +165,26 @@ test('style bindings skip comments as the Vue compiler does', () => {
 	// the Vue compiler drops `//` lines in every style language
 	assert.deepStrictEqual(bindings('css', `// color: v-bind(foo)\n.a { color: v-bind(bar) }\n`), ['bar']);
 	assert.deepStrictEqual(bindings('scss', `/* v-bind(foo) */ .a { color: v-bind(bar) }\n`), ['bar']);
+});
+
+test('slots with `v-if` or `v-for` have only the errors that `@vue/compiler-dom` reports', () => {
+	for (
+		const template of [
+			`<Comp><template v-if="a" #foo /><template v-if="b" #foo /></Comp>`,
+			`<Comp><template #foo /><template v-for="a in b" #foo /></Comp>`,
+			`<Comp><p /><template v-if="a" #default /></Comp>`,
+			`<Comp><template #default /><template v-if="a" v-for="b in c" #foo /></Comp>`,
+			`<Comp><template v-for="a in b" #[a]><slot :key="a" /></template></Comp>`,
+			`<Comp><template #foo /><template #foo /></Comp>`,
+			`<Comp><p /><template #default /></Comp>`,
+			`<Comp><template v-for="a in b"><slot :key="a" /></template></Comp>`,
+		]
+	) {
+		const [expected, actual]: CompilerError[][] = [[], []];
+		compile(template, { onError: error => expected!.push(error) });
+		htmlTemplateCompiler(template, { onError: error => actual!.push(error) });
+
+		const describe = ({ message, loc }: CompilerError) => [message, loc!.start.offset, loc!.source];
+		assert.deepStrictEqual(actual!.map(describe), expected!.map(describe), template);
+	}
 });

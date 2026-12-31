@@ -37,8 +37,9 @@ export function reactiveArray<I, O>(
 			if (p === 'length') {
 				return length();
 			}
-			if (typeof p === 'string' && !isNaN(Number(p))) {
-				return items()[Number(p)]?.();
+			const index = typeof p === 'string' ? Number(p) : -1;
+			if (String(index) === p && index >= 0) {
+				return items()[index]?.();
 			}
 			return Reflect.get(items(), p, receiver);
 		},

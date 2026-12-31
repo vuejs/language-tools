@@ -53,7 +53,8 @@ export const transformFor = createStructuralDirectiveTransform(
 		context.replaceNode(forNode);
 
 		return () => {
-			if (isTemplateNode(node)) {
+			// `<template v-for #name>` makes slots, not a fragment that takes the key
+			if (isTemplateNode(node) && !findDir(node, 'slot', true)) {
 				for (const child of node.children) {
 					if (child.type === NodeTypes.ELEMENT) {
 						const key = findProp(child, 'key');
