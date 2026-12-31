@@ -1037,6 +1037,9 @@
 			"path": "./valuelessProp/tsconfig.json"
 		},
 		{
+			"path": "./valuelessProp_unknownProps/tsconfig.json"
+		},
+		{
 			"path": "./withDefaults/tsconfig.json"
 		},
 		{

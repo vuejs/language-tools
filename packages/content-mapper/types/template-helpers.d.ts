@@ -306,6 +306,19 @@ declare global {
 				: [Extract<V, boolean>] extends [never] ? '' extends V ? '' : true
 				: true
 				: never;
+		// The type of the prop `K` of the component `C`, which declares the props `P`: as it declares it, else as what its
+		// attributes fall through to does. That is looked up only for a name that the component does not declare.
+		type __VLS_PropOf<P, C, K extends string, F> = K extends __VLS_KeyOf<P> ? __VLS_DeclaredProp<P, K>
+			: __VLS_MemberOf<
+				C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtExtraIn<S, K, F> : __VLS_FtExtraOf<C, P, K, F>,
+				K
+			>;
+		// Of each member of a union. One that takes any name as `unknown` does not say what a prop of the others is.
+		type __VLS_DeclaredProp<P, K> = P extends unknown
+			? K extends keyof P ? unknown extends P[K] ? K extends __VLS_NamedKeys<P> ? P[K] : never
+				: P[K]
+			: never
+			: never;
 		type __VLS_NormalizeEmits<T> = __VLS_PrettifyGlobal<
 			__VLS_UnionToIntersection<
 				& __VLS_ConstructorOverloads<T>
@@ -628,14 +641,6 @@ type __VLS_FtExtraOf<T, P, W, F> = [keyof F & __VLS_KeyOf<P>] extends [never]
 type __VLS_FtExtraRest<T, U, F> = [U] extends [never] ? {}
 	: string extends U ? {}
 	: __VLS_FtKnown<__VLS_FtRest<T, U, F, never>, U>;
-// The type of the prop `K` of the component `C`, which declares the props `P`: as it declares it, else as what its
-// attributes fall through to does. That is looked up only for a name that the component does not declare.
-type __VLS_PropOf<P, C, K extends string, F> = __VLS_MemberOf<
-	K extends __VLS_KeyOf<P> ? P
-		: C extends { __VLS_ftSetup: () => Promise<infer S> } ? __VLS_FtExtraIn<S, K, F>
-		: __VLS_FtExtraOf<C, P, K, F>,
-	K
->;
 // The names of the props that a component declares. Those of a union count when one member has them: Vue has one list of
 // props for the component, and passes on none of these, also where the member of the call site does not have it.
 type __VLS_KeyOf<P> = P extends unknown ? keyof P : never;
