@@ -17,6 +17,7 @@ import {
 import * as vscode from 'vscode';
 import { config } from './config';
 import { createInferredContentMapperContributions, inferredContentMappers } from './contentMappers';
+import { findAllFileReferences } from './fileReferences';
 import * as focusMode from './focusMode';
 import { getUserFormatSettings } from './formatSettings';
 import * as interpolationDecorators from './interpolationDecorators';
@@ -140,13 +141,18 @@ export = defineExtension(() => {
 		await client?.start();
 	});
 
+	useCommand(
+		'vue.action.findAllFileReferences',
+		(resource?: vscode.Uri) => findAllFileReferences(startClient, resource),
+	);
+
 	onDeactivate(async () => {
 		await client?.stop();
 	});
 
 	return volarLabs.extensionExports;
 
-	/** Starts the Vue language server, once: for the first Vue file that shows, or for a rename that may reach one. */
+	/** Starts the Vue language server, once: for the first Vue file that shows, or for a rename or a search that may reach one. */
 	function startClient() {
 		if (client || !isWorkspacePrepared.value) {
 			return client;

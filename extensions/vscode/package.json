@@ -530,6 +530,12 @@
 				"title": "%command.action.restartServer%",
 				"category": "Vue",
 				"enablement": "isWorkspaceTrusted && !config.vue.syntaxHighlightingOnly"
+			},
+			{
+				"command": "vue.action.findAllFileReferences",
+				"title": "%command.action.findAllFileReferences%",
+				"category": "Vue",
+				"enablement": "isWorkspaceTrusted && !config.vue.syntaxHighlightingOnly"
 			}
 		],
 		"menus": {
@@ -540,7 +546,24 @@
 					"group": "navigation@1.41"
 				}
 			],
+			"explorer/context": [
+				{
+					"command": "vue.action.findAllFileReferences",
+					"when": "typescript.native-preview.serverRunning && resourceLangId == vue && !config.vue.syntaxHighlightingOnly",
+					"group": "4_search"
+				}
+			],
+			"editor/title/context": [
+				{
+					"command": "vue.action.findAllFileReferences",
+					"when": "typescript.native-preview.serverRunning && resourceLangId == vue && !config.vue.syntaxHighlightingOnly"
+				}
+			],
 			"commandPalette": [
+				{
+					"command": "vue.action.findAllFileReferences",
+					"when": "typescript.native-preview.serverRunning && editorLangId == vue && !config.vue.syntaxHighlightingOnly"
+				},
 				{
 					"command": "typescript.native-preview.goToSourceDefinition",
 					"when": "typescript.native-preview.serverRunning && tsSupportsSourceDefinition && editorLangId == vue && !config.vue.syntaxHighlightingOnly"

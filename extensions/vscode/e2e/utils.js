@@ -190,6 +190,33 @@ async function expectAccepted(doc, line, typed, label, expected, timeoutMs) {
 }
 
 /**
+ * Runs the menu command "Find File References" on `fileName`, which need not be open, and fails unless the References
+ * view then has `expected` (as `file:line:character`). Without one the view drops what it showed before, so call it
+ * for a file with some first.
+ */
+async function expectFileReferences(fileName, expected) {
+	const uri = vscode.Uri.file(path.join(workspacePath, fileName));
+	const view = await vscode.extensions.getExtension('vscode.references-view').activate();
+	const start = Date.now();
+	await vscode.commands.executeCommand('vue.action.findAllFileReferences', uri);
+	const getUri = () => view.getInput()?.location.uri.toString();
+	await waitFor(
+		() => getUri() === (expected.length ? uri.toString() : undefined),
+		10_000,
+		() => `the References view of ${fileName}, got ${getUri()}`,
+	);
+	console.log(`    shown after ${Date.now() - start} ms`);
+	const model = await view.getInput()?.resolve();
+	const files = await model?.provider.getChildren() ?? [];
+	const references = files.flatMap(file => file.references).map(({ location: { uri, range } }) =>
+		`${path.basename(uri.fsPath)}:${range.start.line + 1}:${range.start.character}`
+	);
+	assert.deepStrictEqual(references.sort(), expected);
+	const setting = vscode.workspace.getConfiguration('references').inspect('preferredLocation');
+	assert.strictEqual(setting.workspaceValue, undefined);
+}
+
+/**
  * Runs `[name, fn]` pairs in order and rejects if any failed, which makes VS Code exit with code 1.
  * Every wait inside a test is bounded, so no per-test timeout is needed here.
  */
@@ -233,6 +260,7 @@ module.exports = {
 	getDiagnostics,
 	waitForDiagnostics,
 	waitForResult,
+	expectFileReferences,
 	expectRename,
 	expectShorthandRenames,
 	runTests,

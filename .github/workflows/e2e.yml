@@ -49,7 +49,7 @@ jobs:
 
       - run: pnpm -C extensions/vscode run vscode:prepublish
 
-      # the content mapper that e2e/workspace/rename/tsconfig.json names
+      # the content mapper that the tsconfigs in e2e/workspace/rename and e2e/workspace/references name
       - run: node node_modules/typescript/bin/tsc -b packages/content-mapper
 
       - name: Download VS Code ${{ env.VSCODE_VERSION }} and TypeScript (Native Preview) ${{ env.NATIVE_PREVIEW_VERSION }}

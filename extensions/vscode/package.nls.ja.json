@@ -28,5 +28,6 @@
 	"configuration.editor.reactivityVisualization": "リアクティブシステムの可視化。",
 	"configuration.editor.templateInterpolationDecorators": "テンプレート補間のハイライト強化。",
 	"command.action.restartServer": "Vue と TS サーバーを再起動",
+	"command.action.findAllFileReferences": "ファイル参照の検索",
 	"command.welcome": "ウェルカムページを開く"
 }

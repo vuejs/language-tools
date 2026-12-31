@@ -35,5 +35,8 @@ exports.run = async () => {
 		() => `ts 2322@2, got ${JSON.stringify(getDiagnostics(doc))}`,
 	);
 	console.log(`    ts diagnostics after ${Date.now() - start} ms`);
+
+	console.log('  "Find File References" does not need the workspace settings, which are not there');
+	await vscode.commands.executeCommand('vue.action.findAllFileReferences', doc.uri);
 	console.log('  ok');
 };

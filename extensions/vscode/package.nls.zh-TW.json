@@ -28,5 +28,6 @@
 	"configuration.editor.reactivityVisualization": "響應性系統視覺化。",
 	"configuration.editor.templateInterpolationDecorators": "增強模板插值的高亮顯示。",
 	"command.action.restartServer": "重新啟動 Vue 和 TS 伺服器",
+	"command.action.findAllFileReferences": "尋找檔案參考",
 	"command.welcome": "打開歡迎頁面"
 }

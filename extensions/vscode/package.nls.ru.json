@@ -28,5 +28,6 @@
 	"configuration.editor.reactivityVisualization": "Визуализация системы реактивности.",
 	"configuration.editor.templateInterpolationDecorators": "Усиленная подсветка интерполяций шаблонов.",
 	"command.action.restartServer": "Перезапустить Vue и TS серверы",
+	"command.action.findAllFileReferences": "Поиск ссылок на файлы",
 	"command.welcome": "Открыть страницу приветствия"
 }

@@ -2,6 +2,7 @@ const assert = require('node:assert');
 const vscode = require('vscode');
 const {
 	expectAccepted,
+	expectFileReferences,
 	expectRename,
 	expectShorthandRenames,
 	extensionId,
@@ -104,6 +105,10 @@ exports.run = async () => {
 		['a rename from a shorthand renames its variable, when TypeScript is asked first', async () => {
 			await expectShorthandRenames('TypeScript', serverTimeout);
 			await openDocument('smoke.vue');
+		}],
+		['"Find File References" shows where a .vue file is imported, and none for a file without imports', async () => {
+			await expectFileReferences('references/Card.vue', ['Page.vue:2:18', 'index.ts:1:33']);
+			await expectFileReferences('references/Unused.vue', []);
 		}],
 		// Both servers are asked for the outline of a .vue file; VS Code joins what they answer.
 		...outlines.map((

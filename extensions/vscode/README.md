@@ -88,6 +88,7 @@ cd extensions/vscode && npx @vscode/vsce package --no-dependencies
 | :--- | :--- |
 | `Vue: Welcome` | Open the welcome page |
 | `Vue: Restart Server` | Restart the language server |
+| `Vue: Find File References` | Show where a Vue file is imported; also in the context menus of the explorer and of an editor tab |
 
 ## TypeScript 7 Setup
 

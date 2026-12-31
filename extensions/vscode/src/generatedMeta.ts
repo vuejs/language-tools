@@ -14,7 +14,8 @@ export const extensionId = `${publisher}.${name}`;
  */
 export type CommandKey =
 	| 'vue.welcome'
-	| 'vue.action.restartServer';
+	| 'vue.action.restartServer'
+	| 'vue.action.findAllFileReferences';
 
 /**
  * Commands map registered by `Vue.volar`
@@ -30,6 +31,11 @@ export const commands = {
 	 * @value `vue.action.restartServer`
 	 */
 	actionRestartServer: 'vue.action.restartServer',
+	/**
+	 * %command.action.findAllFileReferences%
+	 * @value `vue.action.findAllFileReferences`
+	 */
+	actionFindAllFileReferences: 'vue.action.findAllFileReferences',
 } satisfies Record<string, CommandKey>;
 
 /**

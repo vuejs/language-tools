@@ -28,5 +28,6 @@
 	"configuration.editor.reactivityVisualization": "Reactivity system visualization.",
 	"configuration.editor.templateInterpolationDecorators": "Enhanced template interpolation highlighting.",
 	"command.action.restartServer": "Restart Vue and TS servers",
+	"command.action.findAllFileReferences": "Find File References",
 	"command.welcome": "Welcome"
 }
