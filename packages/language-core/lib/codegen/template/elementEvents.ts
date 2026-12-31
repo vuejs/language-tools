@@ -123,9 +123,14 @@ export function* generateElementEvents(
 	}
 
 	const emitsVar = ctx.getInternalVariable();
-	yield* generateTypedVar('let', emitsVar, options.scriptLang, function*() {
-		yield `${names.ResolveEmits}<typeof ${componentOriginalVar}, typeof ${getCtxVar()}.emit>`;
-	});
+	// in TS, the types of vnode hooks do not come from the emits, and an unused variable is an error with `noUnusedLocals`
+	const usesEmits = !isTsLang(options.scriptLang)
+		|| Object.values(definitions).some(({ emitPrefix }) => emitPrefix !== 'vnode-');
+	if (usesEmits) {
+		yield* generateTypedVar('let', emitsVar, options.scriptLang, function*() {
+			yield `${names.ResolveEmits}<typeof ${componentOriginalVar}, typeof ${getCtxVar()}.emit>`;
+		});
+	}
 
 	for (const { propPrefix, emitPrefix, propName, emitName, items } of Object.values(definitions)) {
 		const eventVar = ctx.getInternalVariable();
@@ -146,9 +151,11 @@ export function* generateElementEvents(
 		for (const { prop, source, offset } of items) {
 			const argsType = `${names.EventArgs}<${eventType}, ${toStringLiteral(propName)}>`;
 			if (prop.name === 'on') {
-				yield `/** @type {typeof ${emitsVar}.`;
-				yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
-				yield `} */${newLine}`;
+				if (usesEmits) {
+					yield `/** @type {typeof ${emitsVar}.`;
+					yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
+					yield `} */${newLine}`;
+				}
 				// in JS, the JSDoc above types the property, and fails to parse for a non-identifier name
 				const emitArgName = getEventArgName(source, emitPrefix.slice(0, -1));
 				yield* generateEventArg(options, source, offset!, propPrefix.slice(0, -1));
