@@ -803,6 +803,9 @@
 			"path": "./generic-required-slots/tsconfig.json"
 		},
 		{
+			"path": "./generic-runtime-props/tsconfig.json"
+		},
+		{
 			"path": "./generic_comments/tsconfig.json"
 		},
 		{

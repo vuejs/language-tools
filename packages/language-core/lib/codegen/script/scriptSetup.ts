@@ -8,6 +8,7 @@ import {
 	asType,
 	endOfLine,
 	generateCodeAfter,
+	generateSatisfies,
 	generateSfcBlockSection,
 	generateSfcBlockSectionEnd,
 	generateTypeAlias,
@@ -184,12 +185,16 @@ export function* generateGeneric(
 
 	if (scriptSetupRanges.defineProps?.arg) {
 		if (!scriptSetupRanges.defineProps.argNames) {
+			const { start, end } = scriptSetupRanges.defineProps.arg;
 			yield `const ${names.propsOption} = `;
-			yield* generateSfcBlockSection(
-				scriptSetup,
-				scriptSetupRanges.defineProps.arg.start,
-				scriptSetupRanges.defineProps.arg.end,
-				codeFeatures.navigation,
+			// `required: true` is a `boolean` without the type
+			yield* generateSatisfies(
+				[
+					...generateSfcBlockSection(scriptSetup, start, end, codeFeatures.navigation),
+					...generateCodeAfter(options.typescript, scriptSetup, end, newLine),
+				],
+				`import('${vueCompilerOptions.lib}').ComponentObjectPropsOptions`,
+				scriptLang,
 			);
 			yield endOfLine;
 		}
