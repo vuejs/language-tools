@@ -1,5 +1,6 @@
 import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
+import { getUnionType } from './helpers';
 import { getNameText, isFunctionProp, resolveDefaultOptionExpression } from './scriptSetup';
 import type { Declaration, EventMeta, ExposeMeta, PropertyMeta, PropertyMetaSchema, SlotMeta } from './types';
 
@@ -71,13 +72,17 @@ export function createSchemaResolvers(
 		}));
 	}
 
-	function resolveNestedProperties(propSymbol: ts.Symbol): PropertyMeta {
-		const subtype = typeChecker.getTypeOfSymbol(propSymbol);
+	/**
+	 * @param optional the property can be left out, though its declaration does not say so
+	 */
+	function resolveNestedProperties(propSymbol: ts.Symbol, optional = false): PropertyMeta {
+		const propType = typeChecker.getTypeOfSymbol(propSymbol);
+		const subtype = optional ? getUnionType(typeChecker, [propType, typeChecker.getUndefinedType()]) : propType;
 		let schema: PropertyMetaSchema | undefined;
 		let declarations: Declaration[] | undefined;
 		let global = false;
 		let _default: string | undefined;
-		let required = !(propSymbol.flags & ts.SymbolFlags.Optional);
+		let required = !optional && !(propSymbol.flags & ts.SymbolFlags.Optional);
 
 		for (const decl of propSymbol.declarations ?? []) {
 			if (isPublicProp(decl)) {
@@ -351,7 +356,7 @@ export function createSchemaResolvers(
 				kind: 'object',
 				type,
 				get schema() {
-					return schema ??= subtype.getProperties().map(resolveNestedProperties).reduce(reducer, {});
+					return schema ??= subtype.getProperties().map(prop => resolveNestedProperties(prop)).reduce(reducer, {});
 				},
 			};
 		}

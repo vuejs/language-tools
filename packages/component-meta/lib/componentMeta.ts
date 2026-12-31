@@ -2,6 +2,7 @@ import * as core from '@vue/language-core';
 import type * as ts from 'typescript';
 import {
 	getEventNames,
+	getPropsProperties,
 	inferComponentEmit,
 	inferComponentExposed,
 	inferComponentProps,
@@ -93,18 +94,18 @@ export function getComponentMeta(
 		}
 		let result: PropertyMeta[] = [];
 
-		const properties = propsType.getProperties();
+		const properties = getPropsProperties(typeChecker, propsType);
 		const eventProps = new Set(
 			meta.events.map(event => `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`),
 		);
 
 		result = properties
-			.map(prop => {
+			.map(({ property, optional }) => {
 				const {
 					resolveNestedProperties,
 				} = createSchemaResolvers(ts, typeChecker, printer, getSourceScript, options, deprecatedOptions);
 
-				return resolveNestedProperties(prop);
+				return resolveNestedProperties(property, optional);
 			})
 			.filter((prop): prop is PropertyMeta => !!prop && !eventProps.has(prop.name));
 
