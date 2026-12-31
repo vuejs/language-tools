@@ -14,6 +14,41 @@ export function collectBindingRanges(
 	return collectBindingIdentifiers(ts, node).map(({ id }) => getStartEnd(id, ast));
 }
 
+/** The names that the top level of `ast` has, also those of types. */
+export function collectTopLevelNames(ts: TypeScript, ast: ts.SourceFile) {
+	const names = new Set<string>();
+	for (const statement of ast.statements) {
+		if (ts.isVariableStatement(statement)) {
+			for (const { name } of statement.declarationList.declarations) {
+				collectBindingNames(ts, name).forEach(name => names.add(name));
+			}
+		}
+		else if (ts.isImportDeclaration(statement)) {
+			const { name, namedBindings } = statement.importClause ?? {};
+			const imports = namedBindings && ts.isNamedImports(namedBindings) ? namedBindings.elements : [namedBindings];
+			for (const id of [name, ...imports.map(node => node?.name)]) {
+				if (id) {
+					names.add(id.text);
+				}
+			}
+		}
+		else if (
+			(ts.isFunctionDeclaration(statement)
+				|| ts.isClassDeclaration(statement)
+				|| ts.isInterfaceDeclaration(statement)
+				|| ts.isTypeAliasDeclaration(statement)
+				|| ts.isEnumDeclaration(statement)
+				|| ts.isModuleDeclaration(statement)
+				|| ts.isImportEqualsDeclaration(statement))
+			&& statement.name
+			&& ts.isIdentifier(statement.name)
+		) {
+			names.add(statement.name.text);
+		}
+	}
+	return names;
+}
+
 export function collectBindingIdentifiers(
 	ts: TypeScript,
 	node: ts.Node,

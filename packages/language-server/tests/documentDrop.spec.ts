@@ -54,6 +54,40 @@ test('names the tag of a dropped component in a file with tags in kebab case', a
 	}
 });
 
+test('names a dropped component from the first letter that a tag can begin with', async () => {
+	const { document, edit } = await drop('pages/deep/SetupTarget.vue', 'components/舊Card.vue');
+	assert.strictEqual(edit?.insertText, '<Card$0 />');
+	const text = applyEdits(document, edit.additionalEdit?.changes?.[document.uri]);
+	assert.ok(text.includes(`import Card from '@/components/舊Card.vue';`), text);
+	for (const dropped of ['components/按鈕.vue', 'components/404.vue']) {
+		assert.strictEqual((await drop('pages/deep/SetupTarget.vue', dropped)).edit, null, dropped);
+	}
+});
+
+test('does not import a dropped component by a name that the script has', async () => {
+	for (
+		const dropped of ['components/button.vue', 'components/deep/drop-item.vue', 'components/deep/DropComponent.vue']
+	) {
+		assert.strictEqual((await drop('pages/deep/TakenTarget.vue', dropped)).edit, null, dropped);
+	}
+});
+
+test('makes the import that the file has of a dropped component one for a tag', async () => {
+	for (
+		const [target, before, after] of [
+			['SetupTypeOnlyTarget', 'import type DropComponent from', 'import DropComponent from'],
+			['OptionsUnregisteredTarget', 'import type DropComponent from', 'import DropComponent from'],
+			['OptionsUnregisteredTarget', 'export default {}', 'export default { components: { DropComponent } }'],
+		] as const
+	) {
+		const { document, edit } = await drop(`pages/deep/${target}.vue`, 'components/deep/DropComponent.vue');
+		assert.strictEqual(edit?.insertText, '<DropComponent$0 />');
+		const text = applyEdits(document, edit.additionalEdit?.changes?.[document.uri]);
+		assert.ok(document.getText().includes(before) && !text.includes(before) && text.includes(after), text);
+		assert.strictEqual(text.match(/import /g)?.length, document.getText().match(/import /g)?.length);
+	}
+});
+
 test('imports a dropped component that the file imports a type from', async () => {
 	const { document, edit } = await drop('pages/deep/SetupTypeImportedTarget.vue', 'components/button.vue');
 	assert.strictEqual(edit?.insertText, '<Button$0 />');

@@ -1,6 +1,6 @@
 import type { InsertTextFormat, LanguageServicePlugin, TextEdit } from '@volar/language-service';
-import type { ts, TypeScript } from '@vue/content-mapper';
 import { URI } from 'vscode-uri';
+import { getDefaultImports, getScriptNames } from '../componentImports.js';
 import { getTagNameCasing, toTag, toTagName } from '../nameCasing.js';
 import type { Requests, TextEdit as ImportEdit } from '../requests.js';
 import { embeddedCodeIds } from '../virtualCode/index.js';
@@ -53,18 +53,19 @@ export function create(
 					if (!added) {
 						return;
 					}
-					const { ts, ir } = info.root;
 					// TypeScript adds the import with the path that the file has for it, also if the file has it by default already
-					const imported = added.path && findDefaultImport(
-						ts,
-						[ir.scriptSetup, ir.script].flatMap(script => script?.ast ?? []),
-						added.path,
-					);
-					const name = imported || added.name;
+					const existing = getDefaultImports(info.root).filter(({ specifier }) => specifier === added.path);
+					const component = existing.find(({ edits }) => !edits.length)
+						?? existing.find(({ name }) => name === added.name)
+						?? (added.name && !getScriptNames(info.root).has(added.name) ? added : undefined);
+					if (!component) {
+						return;
+					}
+					const { name } = component;
 
 					const sfcDocument = info.script.document;
 					const sfcEdits = [
-						...imported ? [] : added.edits,
+						...component.edits,
 						...getRegistrationEdits(info.root, name),
 					].map((edit): TextEdit => ({
 						range: {
@@ -90,30 +91,14 @@ export function create(
 /** An import by default as TypeScript writes it: a statement, or a name in front of the others that the file imports from `path`. */
 const defaultImportRE = /^(\s*(?:import\s+)?)([\p{ID_Start}$_][\p{ID_Continue}$]*)(?:,|\s+from\s+(["'])(.+?)\3)/u;
 
-/** `edits`, which import a component by default, with the name that a tag of it has. */
+/** `edits`, which import a component by default, with the name that a tag of it has, empty if there is none. */
 function nameImport(edits: readonly ImportEdit[]) {
 	for (const edit of edits) {
 		const [, before, importedName, , path] = defaultImportRE.exec(edit.newText) ?? [];
 		if (importedName !== undefined) {
-			const tagName = toTagName(importedName);
-			const name = /^\p{Lu}/u.test(tagName) ? tagName : importedName;
+			const name = toTagName(importedName);
 			const newText = before + name + edit.newText.slice(before!.length + importedName.length);
 			return { name, path, edits: edits.map(other => other === edit ? { ...edit, newText } : other) };
-		}
-	}
-}
-
-/** The name that `sourceFiles` import from the module `path` by default. */
-function findDefaultImport(ts: TypeScript, sourceFiles: readonly ts.SourceFile[], path: string) {
-	for (const statement of sourceFiles.flatMap(({ statements }) => [...statements])) {
-		if (
-			ts.isImportDeclaration(statement)
-			&& ts.isStringLiteral(statement.moduleSpecifier)
-			&& statement.moduleSpecifier.text === path
-			&& statement.importClause?.name
-			&& statement.importClause.phaseModifier !== ts.SyntaxKind.TypeKeyword
-		) {
-			return statement.importClause.name.text;
 		}
 	}
 }

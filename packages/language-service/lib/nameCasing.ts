@@ -21,11 +21,12 @@ export const enum AttrNameCasing {
 }
 
 /**
- * The name that a tag gets from `name`, the one that TypeScript gives to a default export after its declaration or its file. A tag
- * begins with a letter, and one that begins with a lowercase letter is that of an element.
+ * The name that a tag gets from `name`, the one that TypeScript gives to a default export after its declaration or its file: from the
+ * first ASCII letter on, as the parser takes a tag that begins with something else for text, and with a capital, as one that begins with
+ * a lowercase letter is that of an element. Empty if nothing is left.
  */
 export function toTagName(name: string) {
-	return capitalize(camelize(name.replace(/^[_$]+/, '')));
+	return capitalize(camelize(name.replace(/^[^a-z]+/i, '')));
 }
 
 /** The tag of the component `name`. In kebab case, `Button` would be the element: only its capital tells the component. */
