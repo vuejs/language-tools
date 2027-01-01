@@ -60,6 +60,26 @@ describe('nameCasing detection', () => {
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 0 satisfies AttrNameCasing.Kebab);
 	});
 
+	it('names that are kebab by HTML are no sign of the prop case', async () => {
+		const uri = URI.parse('file:///htmlAttrCasing.vue');
+		for (
+			const template of [
+				'<div aria-label="x" data-testid="y"></div>',
+				'<MyComp aria-label="x" data-testid="y" />',
+				'<MyComp @my-event="handler"><template #my-slot></template></MyComp>',
+			]
+		) {
+			assert.strictEqual(
+				await getAttrNameCasing(context, uri, parse(uri, `<template>${template}</template>`)),
+				1 satisfies AttrNameCasing.Camel,
+				template,
+			);
+		}
+
+		const root = parse(uri, `<template><div aria-label="x"><MyComp foo-bar="1" /></div></template>`);
+		assert.strictEqual(await getAttrNameCasing(context, uri, root), 0 satisfies AttrNameCasing.Kebab);
+	});
+
 	it('detection recovers after the first query saw no template block', async () => {
 		const uri = URI.parse('file:///noTemplate.vue');
 

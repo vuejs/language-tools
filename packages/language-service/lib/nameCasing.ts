@@ -107,10 +107,16 @@ function getCasings<T>(
 function detectAttrCasing(ast: CompilerDOM.RootNode) {
 	const result = new Set<AttrNameCasing>();
 	for (const node of forEachElementNode(ast)) {
+		// Only a prop of a component has a case to choose: an attribute of an element, a slot or
+		// event name, and the `aria-`/`data-` fallthrough attributes are kebab by HTML, not by choice.
+		if (node.tagType !== 1 satisfies CompilerDOM.ElementTypes.COMPONENT) {
+			continue;
+		}
 		for (const prop of node.props) {
 			let name: string;
 			if (
 				prop.type === 7 satisfies NodeTypes.DIRECTIVE
+				&& (prop.name === 'bind' || prop.name === 'model')
 				&& prop.arg?.type === 4 satisfies NodeTypes.SIMPLE_EXPRESSION
 				&& prop.arg.isStatic
 			) {
@@ -120,6 +126,9 @@ function detectAttrCasing(ast: CompilerDOM.RootNode) {
 				name = prop.name;
 			}
 			else {
+				continue;
+			}
+			if (name.startsWith('aria-') || name.startsWith('data-')) {
 				continue;
 			}
 			if (name !== hyphenateTag(name)) {
