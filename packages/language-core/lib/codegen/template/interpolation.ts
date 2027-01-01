@@ -1,4 +1,3 @@
-import { type EventName, getStringEventNames } from '../../parsers/eventNames';
 import type { Code, IRBlock, VueCodeInformation, VueCompilerOptions } from '../../types';
 import { getStartEnd } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
@@ -6,7 +5,6 @@ import { names } from '../names';
 import { endOfLine, getRefBrandArgument, getTypeScriptAST, identifierRE, isTsLang } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { useDecodedText } from '../utils/decodedText';
-import { type EventString, generateWithEventStrings, getEventKey, getEventString } from '../utils/eventNames';
 import { forEachDeclarations, shouldIdentifierSkipped } from './bindingReferences';
 import type { TemplateCodegenContext } from './context';
 
@@ -18,7 +16,9 @@ import type { TemplateCodegenContext } from './context';
  * decoded (`useDecodedText`).
  */
 export function* generateInterpolation(
-	options: InterpolationOptions,
+	options: IdentifierOptions & {
+		typescript: typeof import('typescript');
+	},
 	ctx: TemplateCodegenContext,
 	block: IRBlock,
 	features: VueCodeInformation,
@@ -28,39 +28,6 @@ export function* generateInterpolation(
 	suffix: string = '',
 	inNarrowing: boolean = false,
 	omit: readonly (readonly [start: number, end: number])[] = [],
-): Generator<Code> {
-	const eventStrings: EventString[] = [];
-	const codes = [
-		...generateInterpolationWorker(
-			options,
-			ctx,
-			block,
-			features,
-			code,
-			start,
-			prefix,
-			suffix,
-			inNarrowing,
-			omit,
-			eventStrings,
-		),
-	];
-	yield* generateWithEventStrings(codes, block.name, eventStrings);
-}
-
-function* generateInterpolationWorker(
-	options: InterpolationOptions,
-	ctx: TemplateCodegenContext,
-	block: IRBlock,
-	features: VueCodeInformation,
-	code: string,
-	start: number,
-	prefix: string,
-	suffix: string,
-	inNarrowing: boolean,
-	omit: readonly (readonly [start: number, end: number])[],
-	/** Takes the names of the events that the expression emits. */
-	eventStrings: EventString[],
 ): Generator<Code> {
 	if (prefix === `(`) {
 		prefix = getOpeningParenthesis(options.typescript, block, code);
@@ -89,7 +56,7 @@ function* generateInterpolationWorker(
 
 	let prevEnd = 0;
 	for (
-		const [name, offset, end, isShorthand, isNarrowing, inTypeQuery, isNewOperand, emitted] of forEachIdentifiers(
+		const [name, offset, end, isShorthand, isNarrowing, inTypeQuery, isNewOperand] of forEachIdentifiers(
 			options.typescript,
 			ctx,
 			block,
@@ -97,25 +64,12 @@ function* generateInterpolationWorker(
 			prefix,
 			suffix,
 			inNarrowing,
-			options.emitVariables,
 		)
 	) {
 		if (omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd)) {
 			yield* generateCodeUntil(prevEnd, offset);
 			prevEnd = end;
 			continue;
-		}
-		for (const { node, start, end } of emitted) {
-			const range = { node, start: toSource(start), end: toSource(end) };
-			const text = code.slice(start, end);
-			// not one that is written with a character reference
-			if (features.navigation && block.content.slice(range.start, range.end) === text) {
-				eventStrings.push(getEventString(range, !!options.declaredEvents?.has(text)));
-				const key = getEventKey(text, block.name, range.start);
-				if (key) {
-					ctx.eventLinks.push(key);
-				}
-			}
 		}
 		if (isShorthand) {
 			yield* generateCodeUntil(prevEnd, end);
@@ -173,14 +127,6 @@ export function getOpeningParenthesis(ts: typeof import('typescript'), block: IR
 		&& ts.isArrowFunction(statement.expression)
 		&& statement.expression.parameters.pos === 1;
 	return isParameterList ? `(void 0, ` : `(`;
-}
-
-interface InterpolationOptions extends IdentifierOptions {
-	typescript: typeof import('typescript');
-	/** The variables that emit the events of `defineEmits`. */
-	emitVariables?: Set<string>;
-	/** The names of the events that `defineEmits` declares in place. */
-	declaredEvents?: Set<string>;
 }
 
 interface IdentifierOptions {
@@ -323,17 +269,16 @@ function* forEachIdentifiers(
 	prefix: string,
 	suffix: string,
 	inNarrowing: boolean,
-	emitVariables: Set<string> | undefined,
 ): Generator<IdentifierAccess> {
 	if (identifierRE.test(code) && !shouldIdentifierSkipped(ctx, code)) {
-		yield [code, 0, code.length, false, inNarrowing, false, false, []];
+		yield [code, 0, code.length, false, inNarrowing, false, false];
 		return;
 	}
 
 	const scope = ctx.scope();
 	const ast = getTypeScriptAST(ts, block, prefix + code + suffix);
 	for (
-		const { id, isShorthand, isNarrowing, skipped, inTypeQuery, isNewOperand, call } of forEachDeclarations(
+		const { id, isShorthand, isNarrowing, skipped, inTypeQuery, isNewOperand } of forEachDeclarations(
 			ts,
 			ast,
 			ast,
@@ -354,13 +299,6 @@ function* forEachIdentifiers(
 			isNarrowing,
 			inTypeQuery,
 			isNewOperand,
-			call && emitVariables?.has(ts.idText(id))
-				? [...getStringEventNames(ts, call.arguments[0], ast)].map(name => ({
-					...name,
-					start: name.start - prefix.length,
-					end: name.end - prefix.length,
-				}))
-				: [],
 		];
 	}
 	scope.end();
@@ -374,6 +312,4 @@ type IdentifierAccess = [
 	isNarrowing: boolean,
 	inTypeQuery: boolean,
 	isNewOperand: boolean,
-	/** The names of the events that a call of it emits. */
-	emitted: EventName[],
 ];

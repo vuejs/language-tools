@@ -604,38 +604,6 @@ import Comp from './fixture.vue';
 	}
 });
 
-const eventDeclarations: Record<string, string> = {
-	array: `defineEmits(['«myEvent»', 'close'])`,
-	object: `defineEmits({ «myEvent»: null, close: null })`,
-	type: `defineEmits<{ «myEvent»: []; close: [] }>()`,
-	signature: `defineEmits<{ (e: '«myEvent»'): void; (e: 'close'): void }>()`,
-	'signature of many': `defineEmits<{ (e: '«myEvent»' | 'close'): void }>()`,
-	'hyphenated array': `defineEmits(['«my-event»', 'close'])`,
-	'hyphenated type': `defineEmits<{ '«my-event»': []; close: [] }>()`,
-};
-
-for (const [form, declaration] of Object.entries(eventDeclarations)) {
-	test(`Component events: ${form}`, async () => {
-		const name = form.startsWith('hyphenated') ? 'my-event' : 'myEvent';
-		await assertRenamesAll({
-			'tsconfigProject/fixture.vue': `<script lang="ts" setup>
-const emit = ${declaration};
-emit('«${name}»');
-defineExpose({ go: (ok: boolean) => emit(ok ? '«${name}»' : 'close') });
-function other(emit: (e: '${name}' | 'close') => void) {
-	emit('${name}');
-}
-</script>
-<template><a @click="$emit('«${name}»')" @blur="emit('«${name}»')" /></template>`,
-			// TypeScript takes the equal strings of equal types for one
-			'tsconfigProject/foo.vue': `<script lang="ts" setup>
-const emit = ${declaration.replace(/[«»]/g, '')};
-emit('${name}');
-</script>`,
-		});
-	});
-}
-
 test('Component dynamic props', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(

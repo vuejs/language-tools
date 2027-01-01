@@ -23,8 +23,6 @@ export interface DeclarationItem {
 	skipped: boolean;
 	inTypeQuery: boolean;
 	isNewOperand: boolean;
-	/** The call of the identifier. */
-	call?: ts.CallExpression;
 }
 
 export function* forEachDeclarations(
@@ -63,9 +61,7 @@ export function* forEachDeclarations(
 		yield* forEachDeclarations(ts, node.argumentExpression, ast, ctx, scope, false);
 	}
 	else if (ts.isCallExpression(node)) {
-		for (const item of forEachDeclarations(ts, node.expression, ast, ctx, scope, false)) {
-			yield item.id === node.expression ? { ...item, call: node } : item;
-		}
+		yield* forEachDeclarations(ts, node.expression, ast, ctx, scope, false);
 		if (node.typeArguments) {
 			for (const typeArg of node.typeArguments) {
 				yield* forEachDeclarationsInTypeNode(ts, typeArg, ast, ctx, scope);

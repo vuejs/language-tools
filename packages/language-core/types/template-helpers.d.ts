@@ -151,23 +151,6 @@ declare global {
 			) => any;
 		}
 	>;
-	// The name of an event as an identifier, which all its places have in common: `my-event` is `myEvent`, and `my:event`
-	// is `my$event`. The code generation writes the same.
-	type __VLS_EventKey<K> = K extends `${infer A}-${infer B}`
-		? `${__VLS_EventKey<A> & string}${Capitalize<__VLS_EventKey<B> & string>}`
-		: K extends `${infer A}:${infer B}` ? `${A}$${__VLS_EventKey<B> & string}`
-		: K;
-	// The events of `T` by their names, and by their names as identifiers. TypeScript finds the declarations of a property
-	// only by one of the same name, and the others through it.
-	type __VLS_EventKeys<T> =
-		& { [K in keyof T as K extends __VLS_EventKey<K> ? K : never]: unknown }
-		& {
-			[
-				K in keyof T as K extends __VLS_EventKey<K> ? never
-					: K extends `${infer A}${infer B}` ? `${A}${B}` | (__VLS_EventKey<K> & string)
-					: never
-			]: unknown;
-		};
 	type __VLS_ShortEmits<E extends Record<string, any[]>> = __VLS_UnionToIntersection<
 		{ [K in keyof E]: (event: K, ...args: E[K]) => void }[keyof E]
 	>;
