@@ -5,7 +5,7 @@ import { hyphenateTag, identifierRE } from '../names.js';
 import { collectBindingNames } from '../script/bindingPatterns.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
 import { getTypeScriptASTs } from '../typescript/typescriptAST.js';
-import { type CodeRun, DecodedOffsets, readCodeRuns } from './characterReferences.js';
+import { type CodeRun, readCodeRuns } from './characterReferences.js';
 import {
 	getComponentIsBinding,
 	getDynamicArgExpression,
@@ -35,13 +35,13 @@ import { forEachElementNode } from './forEachTemplateNode.js';
 import type { TemplateScopeReuse } from './scopeReuse.js';
 import {
 	getHandlerForm,
-	getVForAliasesCode,
 	type HandlerForm,
 	isHandlerBody,
 	parseInterpolationNode,
 	parseVForNode,
-	readVForAliases,
 	type VForAliases,
+	vForAliasesPrefix,
+	vForAliasesSuffix,
 } from './templateExpressions.js';
 import { AskedNames, AskedValues, trackOptions } from './tracked.js';
 
@@ -948,24 +948,15 @@ export function collectTemplateScope(
 		}
 		visitBlockScope(node, () => {
 			if (leftExpressionRange && leftExpressionText) {
-				const item = list(template, getVForAliasesCode(leftExpressionText));
-				visitParsed(() => {
-					const runs = readCodeRuns(template, leftExpressionRange.start, leftExpressionText);
-					const offsets = new DecodedOffsets(runs, leftExpressionRange.start);
-					const aliases: VForAliases = {
-						text: leftExpressionText,
-						start: leftExpressionRange.start - node.loc.start.offset,
-						runs,
-						...readVForAliases(ts, item.ast!),
-					};
-					vForAliases.set(node, aliases);
-					return [
-						{ read: 'names', names: aliases.bindingNames, start: leftExpressionRange.start },
-						...aliases.defaultInitializerRanges.map(([start, end]) =>
-							createExpressionRead(template, leftExpressionText.slice(start, end), offsets.toSource(start), '', '')
-						),
-					];
-				});
+				const { start } = leftExpressionRange;
+				const prefix = vForAliasesPrefix;
+				const item = list(template, prefix + leftExpressionText + vForAliasesSuffix);
+				vForAliases.set(node, { text: leftExpressionText, start: start - node.loc.start.offset });
+				visitParsed(() => [
+					// before the defaults and the computed keys, which see the aliases beside them (`{ a, [a]: b = a }`)
+					{ read: 'names', names: collectBindingNames(ts, item.ast!), start },
+					{ read: 'expression', code: leftExpressionText, start, prefix, item, options: {} },
+				]);
 			}
 			vForDepth++;
 			for (const child of node.children) {

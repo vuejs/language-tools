@@ -1031,6 +1031,9 @@
 			"path": "./v-for/tsconfig.json"
 		},
 		{
+			"path": "./v-for-destructuring/tsconfig.json"
+		},
+		{
 			"path": "./v-generic/tsconfig.json"
 		},
 		{

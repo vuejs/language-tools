@@ -1,11 +1,8 @@
 import type * as CompilerDOM from '@vue/compiler-dom';
 import { decodeHTMLAttribute } from 'entities/decode';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
-import { collectBindingNames } from '../script/bindingPatterns.js';
 import { getUnwrappedExpression } from '../script/scriptBindings.js';
 import type { TemplateText, TypeScript } from '../types.js';
-import { getStartEnd } from '../typescript/nodes.js';
-import type { CodeRun } from './characterReferences.js';
 
 export function parseVForNode(node: CompilerDOM.ForNode) {
 	const { value, key, index } = node.parseResult;
@@ -99,62 +96,14 @@ export function isHandlerBody(form: HandlerForm) {
 	return form === 'expression' || form === 'statements';
 }
 
-/** The aliases of a `v-for` with their text, if it has any. */
+/** The aliases of a `v-for`, if it has any. */
 export interface VForAliases {
 	/** The text with its character references decoded. */
 	text: string;
 	/** The offset of `text` from the start of the node. */
 	start: number;
-	/** What `text` is read from (`DecodedOffsets`). */
-	runs: readonly CodeRun[];
-	bindingNames: string[];
-	/** The ranges in `text` of the default values of the destructuring patterns, in source order. */
-	defaultInitializerRanges: [start: number, end: number][];
 }
 
-const vForAliasesPrefix = `const [`;
-
-/** The code that declares the aliases `text` of a `v-for`, which `readVForAliases` reads the syntax tree of. */
-export function getVForAliasesCode(text: string) {
-	return `${vForAliasesPrefix}${text}]`;
-}
-
-export function readVForAliases(
-	ts: TypeScript,
-	ast: ts.SourceFile,
-): Pick<VForAliases, 'bindingNames' | 'defaultInitializerRanges'> {
-	const declaration = (ast.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
-	const initializers: ts.Expression[] = [];
-	collectDefaultInitializers(ts, declaration.name, initializers);
-	return {
-		bindingNames: collectBindingNames(ts, ast),
-		defaultInitializerRanges: initializers
-			.map((initializer): [number, number] => {
-				const { start, end } = getStartEnd(initializer, ast);
-				return [start - vForAliasesPrefix.length, end - vForAliasesPrefix.length];
-			})
-			.sort((a, b) => a[0] - b[0]),
-	};
-}
-
-/** The default values in the destructuring pattern of a `v-for` alias. */
-function collectDefaultInitializers(
-	ts: TypeScript,
-	pattern: ts.BindingName,
-	out: ts.Expression[],
-) {
-	if (ts.isIdentifier(pattern)) {
-		return;
-	}
-	for (const element of pattern.elements) {
-		if (!ts.isBindingElement(element)) {
-			continue;
-		}
-		if (element.name && !ts.isIdentifier(element.name)) {
-			collectDefaultInitializers(ts, element.name, out);
-		}
-		if (element.initializer) {
-			out.push(element.initializer);
-		}
-	}
-}
+/** What `vForAliasesSuffix` closes: between them, the aliases are the array pattern of a declaration. */
+export const vForAliasesPrefix = `const [`;
+export const vForAliasesSuffix = `]`;

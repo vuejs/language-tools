@@ -1,6 +1,6 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { scriptFeatures } from '../../mappings/features.js';
-import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
+import { vForAliasesPrefix, vForAliasesSuffix } from '../../template/templateExpressions.js';
 import { names } from '../names.js';
 import { asType, endOfLine, newLine } from '../writers/index.js';
 import type { TemplateCode, TemplateCodegenContext } from './context.js';
@@ -17,7 +17,8 @@ export function* generateVFor(
 	const aliases = options.facts.vForAliases.get(node);
 
 	// Evaluate the source before the loop bindings enter scope (`v-for="x in x"` reads the outer `x`);
-	// destructuring defaults (`{ a, b = a }`) are interpolated after the declaration to see the sibling aliases.
+	// destructuring defaults and computed keys (`{ a, [a]: b = a }`) are interpolated after the declaration to see
+	// the sibling aliases.
 	let sourceAlias: string | undefined;
 	if (source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
 		sourceAlias = ctx.getInternalVariable();
@@ -37,8 +38,8 @@ export function* generateVFor(
 
 	ctx.enterBlockScope(node);
 
-	// The aliases are declared in the block: their defaults reference members of the block scope, which go
-	// before them.
+	// The aliases are declared in the block: their defaults and computed keys reference members of the block scope,
+	// which go before them.
 	yield `for (const ${names.vForItem} of `;
 	if (sourceAlias !== undefined) {
 		yield `${names.vFor}(${names.nonNull}(`;
@@ -52,29 +53,22 @@ export function* generateVFor(
 	const members: TemplateCode[] = [];
 	yield members;
 
-	yield `const [`;
 	if (aliases) {
-		// the aliases are the code of the template, with the defaults in it as expressions of the template
-		const { text, defaultInitializerRanges } = aliases;
-		const offsets = new DecodedOffsets(aliases.runs, node.loc.start.offset + aliases.start);
-		const { template } = options;
-		const data = { features: scriptFeatures };
-		let end = 0;
-		for (const [defaultStart, defaultEnd] of defaultInitializerRanges) {
-			yield* mapDecoded(offsets, text, template, end, defaultStart, data);
-			yield* generateInterpolation(
-				options,
-				ctx,
-				template,
-				data,
-				text.slice(defaultStart, defaultEnd),
-				offsets.toSource(defaultStart),
-			);
-			end = defaultEnd;
-		}
-		yield* mapDecoded(offsets, text, template, end, text.length, data);
+		yield* generateInterpolation(
+			options,
+			ctx,
+			options.template,
+			{ features: scriptFeatures },
+			aliases.text,
+			node.loc.start.offset + aliases.start,
+			vForAliasesPrefix,
+			vForAliasesSuffix,
+		);
 	}
-	yield `] = ${names.vForItem}${endOfLine}`;
+	else {
+		yield vForAliasesPrefix + vForAliasesSuffix;
+	}
+	yield ` = ${names.vForItem}${endOfLine}`;
 
 	for (const child of node.children) {
 		yield generateTemplateChild(options, ctx, child, false, true);

@@ -204,7 +204,7 @@ test('an expression that the HTML of a template language has twice is analyzed i
 	const { vueOptions } = resolveMapperOptions(readFileIfExists, undefined, undefined);
 	const root = createSource(
 		'/twice.vue',
-		`<script setup lang="ts"></script>\n<template lang="twice"><p v-for="item in [1]">{{ item }}</p></template>`,
+		`<script setup lang="ts"></script>\n<template lang="twice"><p v-for="(item, i) in [1]">{{ item }}</p></template>`,
 		{
 			...vueOptions,
 			plugins: [{
@@ -227,7 +227,7 @@ test('an expression that the HTML of a template language has twice is analyzed i
 		},
 	);
 	assert.deepStrictEqual(
-		getExpressions(root, 'item')
+		getExpressions(root, ' item ')
 			.map(({ expression: { references } }) =>
 				references.filter(({ name }) => name).map(({ name, local }) => [name, local])
 			),
@@ -346,8 +346,8 @@ test('the expressions of a template take two requests to the parser, and an edit
 	assert.ok(source.ir.scriptSetup!.ast);
 	requests = [];
 	getText(source);
-	// the second one has what the first one decides: the default of the alias, and the handler that is a function
-	assert.deepStrictEqual(requests.slice(1), [['a.b + 1', '(() => e)']]);
+	// the second one has what the first one decides: the handler that is a function
+	assert.deepStrictEqual(requests.slice(1), [['(() => e)']]);
 
 	source.update(content.replace('c + d', 'c - d'));
 	requests = [];
