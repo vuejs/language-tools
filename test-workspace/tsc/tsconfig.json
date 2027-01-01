@@ -797,6 +797,12 @@
 			"path": "./defineEmits/tsconfig.json"
 		},
 		{
+			"path": "./defineEmits-signatures/tsconfig.json"
+		},
+		{
+			"path": "./defineEmits-without-argument/tsconfig.json"
+		},
+		{
 			"path": "./defineExpose/tsconfig.json"
 		},
 		{
