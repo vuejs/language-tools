@@ -1,12 +1,10 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { decodeHTMLAttribute } from 'entities/decode';
-import type * as ts from 'typescript';
 import type { Code } from '../../types';
 import { collectBindingNames } from '../../utils/collectBindings';
-import { getStartEnd } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
-import { asType, endOfLine, getTypeScriptAST, newLine } from '../utils';
+import { asType, endOfLine, getTypeScriptAST, identifierRE, newLine } from '../utils';
 import { useDecodedText } from '../utils/decodedText';
 import type { TemplateCodegenContext } from './context';
 import type { TemplateCodegenOptions } from './index';
@@ -22,24 +20,15 @@ export function* generateVFor(
 	const { leftExpressionRange, leftExpressionText } = parseVForNode(node);
 	const scope = ctx.scope();
 	let bindingNames: string[] = [];
-	const defaultInitializerRanges: [number, number][] = [];
 
 	if (leftExpressionRange && leftExpressionText) {
-		const wrap = `const [`;
-		const collectAst = getTypeScriptAST(options.typescript, options.template, `${wrap}${leftExpressionText}]`);
+		const collectAst = getTypeScriptAST(options.typescript, options.template, `const [${leftExpressionText}]`);
 		bindingNames = collectBindingNames(options.typescript, collectAst);
-		const declaration = (collectAst.statements[0] as ts.VariableStatement).declarationList.declarations[0]!;
-		const initializers: ts.Expression[] = [];
-		collectDefaultInitializers(options.typescript, declaration.name, initializers);
-		for (const initializer of initializers) {
-			const { start, end } = getStartEnd(options.typescript, initializer, collectAst);
-			defaultInitializerRanges.push([start - wrap.length, end - wrap.length]);
-		}
-		defaultInitializerRanges.sort((a, b) => a[0] - b[0]);
 	}
 
 	// Evaluate the source before the loop bindings enter scope (`v-for="x in x"` reads the outer `x`);
-	// destructuring defaults (`{ a, b = a }`) are interpolated after the declaration to see the sibling aliases.
+	// destructuring defaults and computed keys (`{ [k]: a, b = a }`) are interpolated after the declaration
+	// to see the sibling aliases.
 	let sourceAlias: string | undefined;
 	const getSelfSlots = ctx.trackSelfSlots();
 	if (source.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
@@ -63,25 +52,31 @@ export function* generateVFor(
 	scope.declare(...bindingNames);
 	scope.selfSlots = getSelfSlots();
 
-	yield `for (const [`;
+	yield `for (`;
 	if (leftExpressionRange && leftExpressionText) {
-		const { generateText, toSource } = useDecodedText(options.template, leftExpressionText, leftExpressionRange.start);
-		let lastOffset = 0;
-		for (const [start, end] of defaultInitializerRanges) {
-			yield* generateText(lastOffset, start, codeFeatures.all);
+		if (identifierRE.test(leftExpressionText)) {
+			const { generateWholeText } = useDecodedText(options.template, leftExpressionText, leftExpressionRange.start);
+			yield `const [`;
+			yield* generateWholeText(codeFeatures.all);
+			yield `]`;
+		}
+		else {
 			yield* generateInterpolation(
 				options,
 				ctx,
 				options.template,
 				codeFeatures.all,
-				leftExpressionText.slice(start, end),
-				toSource(start),
+				leftExpressionText,
+				leftExpressionRange.start,
+				`const [`,
+				`]`,
 			);
-			lastOffset = end;
 		}
-		yield* generateText(lastOffset, leftExpressionText.length, codeFeatures.all);
 	}
-	yield `] of `;
+	else {
+		yield `const []`;
+	}
+	yield ` of `;
 	if (sourceAlias !== undefined) {
 		yield `${names.vFor}(${names.nonNull}(`;
 		yield sourceAlias;
@@ -121,25 +116,4 @@ export function parseVForNode(node: CompilerDOM.ForNode) {
 		leftExpressionRange,
 		leftExpressionText,
 	};
-}
-
-function collectDefaultInitializers(
-	ts: typeof import('typescript'),
-	pattern: ts.BindingName,
-	out: ts.Expression[],
-) {
-	if (ts.isIdentifier(pattern)) {
-		return;
-	}
-	for (const element of pattern.elements) {
-		if (!ts.isBindingElement(element)) {
-			continue;
-		}
-		if (!ts.isIdentifier(element.name)) {
-			collectDefaultInitializers(ts, element.name, out);
-		}
-		if (element.initializer) {
-			out.push(element.initializer);
-		}
-	}
 }
