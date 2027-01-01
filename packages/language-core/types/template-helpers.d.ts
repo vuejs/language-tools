@@ -137,9 +137,12 @@ declare global {
 		| __VLS_OverloadUnionInner<T, Pick<T, keyof T> & U & ((...args: A) => R), A, R>
 		| ((...args: A) => R);
 	type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-	type __VLS_OverloadUnion<T> = __VLS_OverloadUnionInner<(() => never) & T> extends infer F
-		? 'generic' extends F ? (...args: any) => any
-		: Exclude<F, T extends () => never ? never : () => never>
+	// Each function of a union, such as the `emit` of `<component :is="a ? A : B">`, has its signatures read on its own:
+	// together, one comes again before the others are read.
+	type __VLS_OverloadUnion<T> = T extends (...args: any) => any
+		? __VLS_OverloadUnionInner<(() => never) & T> extends infer F ? 'generic' extends F ? (...args: any) => any
+			: Exclude<F, T extends () => never ? never : () => never>
+		: never
 		: never;
 	type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F
 		? F extends (event: infer E, ...args: infer A) => any ? { [K in E & string]: (...args: A) => void }
@@ -169,7 +172,10 @@ declare global {
 		Comp,
 		Emits,
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
-		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
+		// without the index signature of a component that declares no events, which takes any name
+		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E
+			? { [K in keyof E as string extends K ? never : number extends K ? never : K]: E[K] }
+			: never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
 	// The options without the components that they register. A component keeps them: its type is made of its options.
 	function __VLS_withoutComponents<T>(
