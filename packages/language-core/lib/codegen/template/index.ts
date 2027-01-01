@@ -4,7 +4,6 @@ import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { endOfLine, generateTypeAlias, generateTypedVar, newLine, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
-import { generateEventLinks } from '../utils/eventNames';
 import { createTemplateCodegenContext, type SelfSlot, type TemplateCodegenContext } from './context';
 import { generateObjectProperty } from './objectProperty';
 import { generateTemplateChild } from './templateChild';
@@ -29,10 +28,6 @@ export interface TemplateCodegenOptions {
 	// Bindings narrowed at least once anywhere in the template/styles; every
 	// access of these is emitted with `.value`. Collected by a first codegen pass.
 	dotValueBindings: Set<string>;
-	/** The variables that emit the events of `defineEmits`. */
-	emitVariables: Set<string>;
-	/** The names of the events that `defineEmits` declares in place. */
-	declaredEvents: Set<string>;
 	hasDefineSlots?: boolean;
 	slotsAssignName?: string;
 	inheritAttrs: boolean;
@@ -84,7 +79,6 @@ function* generateWorker(
 	if (template.ast) {
 		yield* generateTemplateChild(options, ctx, template.ast);
 	}
-	yield* generateEventLinks(ctx.eventLinks, names.events);
 	yield* ctx.generateHoistVariables(options.scriptLang);
 	yield* generateSlotsType(options, ctx);
 	yield* generateInheritedAttrsType(options, ctx);

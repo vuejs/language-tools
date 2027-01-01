@@ -19,13 +19,6 @@ import {
 } from '../utils';
 import { Boundary } from '../utils/boundary';
 import { generateCamelized } from '../utils/camelized';
-import {
-	generateEventDeclarations,
-	generateEventLinks,
-	generateWithEventStrings,
-	getEventKey,
-	getEventString,
-} from '../utils/eventNames';
 import { toStringLiteral } from '../utils/stringLiteral';
 import { type CodeTransform, generateCodeWithTransforms, insert, replace } from '../utils/transform';
 import {
@@ -350,14 +343,7 @@ export function* generateSetupFunction(
 		}
 	}
 	if (scriptSetupRanges.defineEmits) {
-		const { name, statement, callExp, typeArg, declaredNames } = scriptSetupRanges.defineEmits;
-		yield* generateTypedVar('let', names.events, options.scriptLang, function*() {
-			yield* generateEventDeclarations(declaredNames, scriptSetup);
-			if (typeArg) {
-				yield ` & ${names.EventKeys}<${names.Emit}>`;
-			}
-		});
-		yield `void ${names.events}${endOfLine}`;
+		const { name, statement, callExp, typeArg } = scriptSetupRanges.defineEmits;
 		transforms.push(
 			...generateDefineWithTypeTransforms(ts, scriptSetup, statement, callExp, typeArg, name, names.emit, names.Emit),
 		);
@@ -532,26 +518,12 @@ export function* generateSetupFunction(
 	}
 
 	const contentStart = Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset);
-	const { declaredNames = [], emittedNames = [] } = scriptSetupRanges.defineEmits ?? {};
-	const getText = ({ start, end }: TextRange) => scriptSetup.content.slice(start, end);
-	const declared = new Set(declaredNames.map(getText));
-	yield* generateWithEventStrings(
-		generateCodeWithTransforms(
-			contentStart,
-			scriptSetup.content.length,
-			transforms,
-			(start, end) => generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all),
-			(start, end) => generateSfcBlockSectionEnd(scriptSetup, start, end, codeFeatures.all, contentStart),
-		),
-		scriptSetup.name,
-		[
-			...declaredNames.filter(name => name.isString).map(name => getEventString(name, true)),
-			...emittedNames.map(name => getEventString(name, declared.has(getText(name)))),
-		],
-	);
-	yield* generateEventLinks(
-		emittedNames.map(name => getEventKey(getText(name), scriptSetup.name, name.start)).filter(key => !!key),
-		names.events,
+	yield* generateCodeWithTransforms(
+		contentStart,
+		scriptSetup.content.length,
+		transforms,
+		(start, end) => generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all),
+		(start, end) => generateSfcBlockSectionEnd(scriptSetup, start, end, codeFeatures.all, contentStart),
 	);
 	yield* generateModels(options, scriptSetup, scriptSetupRanges);
 	yield* generateScriptOptions(options, scriptSetup);
