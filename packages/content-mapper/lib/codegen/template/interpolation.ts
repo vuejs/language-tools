@@ -1,21 +1,19 @@
 import { createSourceRewrite, type Piece, type RewriteOrigin, type Source } from 'muggle-string';
 import { completionFeatures, placeFeatures } from '../../mappings/features.js';
 import { SpanMapFeature, SpanMapKind } from '../../protocol.js';
-import { type EventName, getEventKey } from '../../script/eventNames.js';
 import { DecodedOffsets, mapDecoded } from '../../template/characterReferences.js';
 import { notParameters } from '../../template/expressionRepair.js';
 import type { TemplateReference } from '../../template/templateScope.js';
 import type { PieceSource, VueCodeMarker, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
 import { Boundary, mapped, mappedRange, type TsCode, type TsCodeData, type TsPiece } from '../tsCode.js';
-import { type FeatureRange, generateEventKey, generateEventLink, getEventRange } from '../writers/eventNames.js';
 import { asType, getRefBrandArgument, isTsLang } from '../writers/index.js';
 import type { TemplateCodegenContext } from './context.js';
 
 /**
  * The code of the expression `code` at `start` of `block`: a rewrite of `code` that replaces its references with their
  * accesses. The ranges of `omit` (offsets in `code`, sorted and disjoint) generate no code; the references inside them
- * are skipped. The code out of references has fewer features in `featureRanges` (offsets in `code`).
+ * are skipped. The code out of references in the ranges of `noRename` (sorted and disjoint too) takes no rename.
  *
  * `code` is the expression as the template compiler reads it, the source text with its character references decoded:
  * a decoded reference maps to the reference as a whole, the code around it to its own place.
@@ -30,7 +28,7 @@ export function* generateInterpolation(
 	prefix: string = '',
 	suffix: string = '',
 	omit: readonly (readonly [start: number, end: number])[] = [],
-	featureRanges: readonly FeatureRange[] = [],
+	noRename: readonly (readonly [start: number, end: number])[] = [],
 ): Generator<TsPiece> {
 	const memberFeatures: VueCodeMarker = { features: features.features & completionFeatures };
 	const featuresWithoutCompletion: VueCodeMarker = {
@@ -60,9 +58,8 @@ export function* generateInterpolation(
 		rewrite.replace(repair.end, code.length, '');
 	}
 
-	const removedFeatures = [...featureRanges];
 	for (const reference of references) {
-		const { name, offset, end, isShorthand, local, member, eventNames } = reference;
+		const { name, offset, end, isShorthand, local, member } = reference;
 		const omitted = omit.some(([omitStart, omitEnd]) => omitStart <= offset && offset < omitEnd);
 		if (member && !omitted) {
 			ctx.setMemberFeatures(block, toSource(offset), isShorthand ? { ...memberFeatures, isShorthand } : memberFeatures);
@@ -78,9 +75,6 @@ export function* generateInterpolation(
 			continue;
 		}
 
-		if (!local && eventNames && options.emitVariables?.has(name) && features.features & SpanMapFeature.Rename) {
-			eventNames.forEach(linkEvent);
-		}
 		const identifierFeatures = member ? featuresWithoutCompletion : features;
 		// the code before the name, the trivia before a missing name, stays where the code of the expression has it:
 		// TypeScript reports the missing name at the next token, where its empty name maps
@@ -153,9 +147,9 @@ export function* generateInterpolation(
 		}
 		renderView(end, removed);
 	};
-	for (const { start, end, removed } of removedFeatures.sort((a, b) => a.start - b.start)) {
-		renderUntil(start, 0);
-		renderUntil(end, removed);
+	for (const [rangeStart, rangeEnd] of noRename) {
+		renderUntil(rangeStart, 0);
+		renderUntil(rangeEnd, SpanMapFeature.Rename);
 	}
 	renderUntil(code.length, 0);
 	yield* pieces;
@@ -192,26 +186,6 @@ export function* generateInterpolation(
 		yield suffix;
 	}
 
-	/** Leads from the name of an event that the code emits to its declaration. */
-	function linkEvent(name: EventName) {
-		const key = getEventKey(name.text);
-		removedFeatures.push(getEventRange(name, key !== undefined && !!options.declaredEventKeys?.has(key)));
-		if (key !== undefined) {
-			const start = toSource(name.start);
-			const end = toSource(name.end);
-			// a character reference is longer than what it stands for
-			const isAsWritten = end - start === name.end - name.start;
-			ctx.bindingReferences.push(...generateEventLink(
-				generateEventKey(
-					key,
-					{ ...name, start, end },
-					block,
-					isAsWritten ? code.slice(name.start, name.end) : undefined,
-				),
-			));
-		}
-	}
-
 	/**
 	 * Replaces the reference at `from`..`to` with `codes`. A reference of no char, which a parse error gives, maybe
 	 * past the end of `code`, inserts them.
@@ -234,8 +208,6 @@ interface IdentifierOptions {
 	dollarVars: ReadonlySet<string>;
 	vueCompilerOptions: VueCompilerOptions;
 	scriptLang: string;
-	emitVariables?: ReadonlySet<string>;
-	declaredEventKeys?: ReadonlySet<string>;
 }
 
 /**

@@ -3,7 +3,6 @@ import { getScriptLang, type ScriptAnalysis } from '../ir/scriptAnalysis.js';
 import type { VueSource } from '../ir/vueSource.js';
 import { getSelfComponentName } from '../names.js';
 import type { ScriptLang } from '../script/compileScript.js';
-import { getDeclaredEventKeys, getEmitVariables } from '../script/eventNames.js';
 import { endsWithComma, parseTypeParameters } from '../script/typeParameters.js';
 import type { IR, TypeScript } from '../types.js';
 import { attribute, type FilePlugin, getPluginOfError, mergeSlots } from './filePlugin.js';
@@ -323,8 +322,6 @@ function useCodegen(
 			optionDirectives: getOptionDirectives().keys,
 			unlistedOptionDirectives: getOptionDirectives().unlisted,
 			dotValueBindings: getDotValueBindings(),
-			emitVariables: getEmitVariables(getScriptSetupRanges()?.defineEmits),
-			declaredEventKeys: getDeclaredEventKeys(getScriptSetupRanges()?.defineEmits),
 			dollarVars,
 			inheritAttrs: getInheritAttrs(),
 			isGeneric: getIsGeneric(),

@@ -17,7 +17,6 @@ import {
 import type { IR, IRBlock, IRScript, IRScriptSetup } from '../../types.js';
 import { getStartEnd } from '../../typescript/nodes.js';
 import type { TsCode, TsCodeData } from '../tsCode.js';
-import type { FeatureRange } from '../writers/eventNames.js';
 import { generateTerminator, newLine } from '../writers/index.js';
 
 export type ScriptBlock = IRScript | IRScriptSetup;
@@ -104,9 +103,8 @@ export function createPlace(block: ScriptBlock, offset: number): BlockPiece {
 	return { source: block, start: offset, end: offset, data: { features: completionFeatures } };
 }
 
-/** A rewrite of the content of `block`, whose text has fewer features in `featureRanges`. */
-export function createBlockRewrite(block: ScriptBlock, featureRanges: readonly FeatureRange[] = []): BlockRewrite {
-	const sortedRanges = [...featureRanges].sort((a, b) => a.start - b.start);
+/** A rewrite of the content of `block`. */
+export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 	const rewrite = createSourceRewrite<IRBlock, BlockData>(block);
 	const createWriter = (writer: RewriteWriter<IRBlock, BlockData>): BlockWriter => ({
 		insertBefore: (offset, code) => writer.insertBefore(offset, code),
@@ -123,66 +121,33 @@ export function createBlockRewrite(block: ScriptBlock, featureRanges: readonly F
 		render(start, end, terminate = true, lineEnd = true) {
 			const codes = collect(
 				block,
-				sortedRanges,
 				terminate,
 				sink => rewrite.render(start, end, sink, { data: { features: scriptBlockFeatures } }),
 			);
 			return lineEnd ? [...codes, ...generateLineEnd(block, start, end)] : codes;
 		},
 		cutRange: (start, end, options) => rewrite.cut(start, end, options),
-		renderSlice: (slice, terminate = true) => collect(block, sortedRanges, terminate, sink => slice.render(sink)),
+		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),
 		unrendered: () => rewrite.unrendered(),
 	};
 }
 
 function collect(
 	block: ScriptBlock,
-	featureRanges: readonly FeatureRange[],
 	terminate: boolean,
 	render: (sink: (piece: Piece<RewriteOrigin<IRBlock, BlockData>>) => void) => void,
 ) {
 	const out: BlockPiece[] = [];
 	render(piece => {
+		out.push(piece);
 		if (typeof piece === 'string' || piece.text !== undefined || piece.source !== block) {
-			out.push(piece);
 			return;
 		}
-		out.push(...splitByFeatures(piece, featureRanges));
 		if (terminate) {
 			out.push(...generateTerminator(block, piece.end));
 		}
 	});
 	return [...separateNames(block, out)];
-}
-
-/** The parts of `piece`, a copy of text, by the features that the sorted `ranges` take from them. */
-function* splitByFeatures(
-	piece: Exclude<BlockPiece, string>,
-	ranges: readonly FeatureRange[],
-): Generator<BlockPiece> {
-	const { data } = piece;
-	let { start } = piece;
-	if (data && 'features' in data) {
-		for (const range of ranges) {
-			const rangeStart = Math.max(range.start, start);
-			const rangeEnd = Math.min(range.end, piece.end);
-			if (rangeStart < rangeEnd) {
-				if (start < rangeStart) {
-					yield { ...piece, start, end: rangeStart };
-				}
-				yield {
-					...piece,
-					start: rangeStart,
-					end: rangeEnd,
-					data: { ...data, features: data.features & ~range.removed },
-				};
-				start = rangeEnd;
-			}
-		}
-	}
-	if (start < piece.end || start === piece.start) {
-		yield { ...piece, start };
-	}
 }
 
 const nameStartRE = /^[\w$]/;

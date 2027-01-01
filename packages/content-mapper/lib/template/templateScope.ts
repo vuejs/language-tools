@@ -3,7 +3,6 @@ import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { hyphenateTag, identifierRE } from '../names.js';
 import { collectBindingNames } from '../script/bindingPatterns.js';
-import type { EventName } from '../script/eventNames.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
 import { getTypeScriptASTs } from '../typescript/typescriptAST.js';
 import { type CodeRun, DecodedOffsets, readCodeRuns } from './characterReferences.js';
@@ -85,8 +84,6 @@ export interface TemplateReference {
 	inTypeQuery: boolean;
 	/** The callee of a `new` expression. */
 	isNewOperand: boolean;
-	/** The names in the strings of the first argument of a call of it, which are of events if it is `emit`. */
-	eventNames?: EventName[];
 	/**
 	 * A local of the expression or of a block scope around it, or a global: the code reads the name as is. The name
 	 * of a statement, argument or array element that the code may go on with is empty, and so is the one of a place before
