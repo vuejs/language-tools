@@ -125,13 +125,22 @@ declare global {
 	// fix https://github.com/vuejs/language-tools/issues/926
 	type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends
 		((arg: infer P) => unknown) ? P : never;
-	type __VLS_OverloadUnionInner<T, U = unknown> = U & T extends (...args: infer A) => infer R ? U extends T ? never
-		: __VLS_OverloadUnionInner<T, Pick<T, keyof T> & U & ((...args: A) => R)> | ((...args: A) => R)
+	// The signatures of `T`. Each step reads the last one that is not in `U`, those read before. A generic signature is not the
+	// same as the one that is read from it, and would be the last forever: read twice in a row, it makes all of them any one.
+	type __VLS_OverloadUnionInner<T, U = unknown, LastA = never, LastR = never> = U & T extends
+		(...args: infer A) => infer R ? U extends T ? never
+		: [A] extends [LastA]
+			? __VLS_IsSame<[A, R], [LastA, LastR]> extends true ? 'generic' : __VLS_NextOverload<T, U, A, R>
+		: __VLS_NextOverload<T, U, A, R>
 		: never;
-	type __VLS_OverloadUnion<T> = Exclude<
-		__VLS_OverloadUnionInner<(() => never) & T>,
-		T extends () => never ? never : () => never
-	>;
+	type __VLS_NextOverload<T, U, A extends any[], R> =
+		| __VLS_OverloadUnionInner<T, Pick<T, keyof T> & U & ((...args: A) => R), A, R>
+		| ((...args: A) => R);
+	type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+	type __VLS_OverloadUnion<T> = __VLS_OverloadUnionInner<(() => never) & T> extends infer F
+		? 'generic' extends F ? (...args: any) => any
+		: Exclude<F, T extends () => never ? never : () => never>
+		: never;
 	type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F
 		? F extends (event: infer E, ...args: infer A) => any ? { [K in E & string]: (...args: A) => void }
 		: never
