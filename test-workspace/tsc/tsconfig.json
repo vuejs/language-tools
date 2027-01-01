@@ -890,6 +890,9 @@
 			"path": "./generic-required-slots/tsconfig.json"
 		},
 		{
+			"path": "./generic-runtime-props/tsconfig.json"
+		},
+		{
 			"path": "./genericBindings/tsconfig.json"
 		},
 		{

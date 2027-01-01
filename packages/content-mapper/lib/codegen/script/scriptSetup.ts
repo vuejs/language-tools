@@ -16,6 +16,7 @@ import { Boundary, mapped, synthesizedIgnore, type TsCode } from '../tsCode.js';
 import {
 	asType,
 	endOfLine,
+	generateSatisfies,
 	generateTypedVar,
 	identifierRE,
 	intersectTypes,
@@ -258,7 +259,12 @@ export function* generateSetupResult(
 	const { runtime } = getComponentProps(options);
 	if (runtime.length) {
 		yield `const ${names.propsOption} = `;
-		yield* generateSpreadMerge(...runtime);
+		// `required: true` is a `boolean` without the type
+		yield* generateSatisfies(
+			generateSpreadMerge(...runtime),
+			`import('${vueCompilerOptions.lib}').ComponentObjectPropsOptions`,
+			options.scriptLang,
+		);
 		yield endOfLine;
 		propTypes.push(
 			`import('${vueCompilerOptions.lib}').ExtractPublicPropTypes<typeof ${names.propsOption}>`,

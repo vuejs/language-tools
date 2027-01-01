@@ -546,7 +546,7 @@ declare const __VLS_handle: <T>() => Promise<{
         };
         bar: {
             type: () => T;
-            required: boolean;
+            required: true;
         };
     }>>;
     expose: (exposed: {}) => void;
