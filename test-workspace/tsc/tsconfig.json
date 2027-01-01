@@ -803,6 +803,12 @@
 			"path": "./fallthroughAttributes_unknownTag/tsconfig.json"
 		},
 		{
+			"path": "./generic-in-dynamic-component/tsconfig.json"
+		},
+		{
+			"path": "./generic-in-dynamic-component_strict/tsconfig.json"
+		},
+		{
 			"path": "./generic-required-slots/tsconfig.json"
 		},
 		{

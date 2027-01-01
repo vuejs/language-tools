@@ -42,11 +42,15 @@ declare global {
 	type __VLS_NamedKeys<T> = keyof { [K in keyof T as {} extends Record<K, unknown> ? never : K]: unknown } & keyof T;
 	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 		'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
-		T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any
+		T extends (props: any, ctx: infer Ctx) => any
+			? unknown extends Ctx ? any : __VLS_IsGenericFunction<T> extends true ? __VLS_GenericContext<NonNullable<Ctx>>
+			: Ctx
+			: any
 	>;
 	type __VLS_ExtractComponentProps<T, K> = '__ctx' extends keyof __VLS_PickNotAny<K, {}>
 		? K extends { __ctx?: { props?: infer P } } ? NonNullable<P> : never
-		: T extends (props: infer P, ...args: any) => any ? P
+		: T extends (props: infer P, ...args: any) => any
+			? __VLS_IsGenericFunction<T> extends true ? __VLS_GenericProps<P> : P
 		: {};
 	// The props that a component takes as fallthrough attributes. Beside a functional component, whose `any` hides the
 	// `__ctx` of the others, a class gives them by its instance.
@@ -143,6 +147,10 @@ declare global {
 		? __VLS_OverloadUnionInner<(() => never) & T> extends infer F ? 'generic' extends F ? (...args: any) => any
 			: Exclude<F, T extends () => never ? never : () => never>
 		: never
+		: never;
+	type __VLS_IsGenericFunction<T> = 'generic' extends __VLS_OverloadUnionInner<(() => never) & T> ? true : false;
+	type __VLS_EventNames<Emit> = __VLS_OverloadUnion<Emit> extends infer F
+		? F extends (event: infer E, ...args: any) => any ? E & string : never
 		: never;
 	type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F
 		? F extends (event: infer E, ...args: infer A) => any ? { [K in E & string]: (...args: A) => void }
@@ -264,7 +272,27 @@ declare global {
 	type __VLS_OneSignature<F> = (
 		props: F extends (props: infer Props, ...args: any) => any ? Props : never,
 		ctx?: any,
-	) => F extends (...args: any) => infer R ? R : never;
+	) => F extends (...args: any) => infer R ? __VLS_IsGenericFunction<F> extends true ? __VLS_GenericResult<R> : R
+		: never;
+	// What is read from the signature of a generic component that is not called alone: each type parameter is its
+	// constraint there, `unknown` without one, as TypeScript infers type arguments only in a call. No handler for the
+	// real type accepts that: the events keep their names, and pass anything.
+	type __VLS_GenericResult<R> = R extends { __ctx?: infer Ctx } ? { __ctx?: __VLS_GenericContext<NonNullable<Ctx>> }
+		: R;
+	type __VLS_GenericContext<Ctx> = Ctx extends { emit: infer Emit } ?
+			& Omit<Ctx, 'emit' | 'props'>
+			& { emit: __VLS_GenericEmit<Emit, __VLS_EventNames<Emit>> }
+			& (Ctx extends { props: infer Props } ? { props: __VLS_GenericProps<Props, __VLS_EventNames<Emit>> } : {})
+		: Ctx;
+	type __VLS_GenericEmit<Emit, Names extends string> = [Names] extends [never] ? Emit
+		: string extends Names ? Emit
+		: (event: Names, ...args: any[]) => any;
+	// without the listeners of the events `Names`, which the `emit` gives
+	type __VLS_GenericProps<Props, Names extends string = never> = {
+		[K in keyof Props as string extends Names ? K : K extends `on${Capitalize<Names>}` ? never : K]: K extends
+			`on${string}` ? NonNullable<Props[K]> extends (...args: any) => any ? (...args: any[]) => any : Props[K]
+			: Props[K];
+	};
 	type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
 	// Distributes over the members of `T`.
 	type __VLS_AsFunctionalComponentOf<T, K, P> = T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, P>
