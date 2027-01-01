@@ -228,11 +228,15 @@ declare global {
 		type __VLS_NamedKeys<T> = keyof { [K in keyof T as {} extends Record<K, unknown> ? never : K]: unknown } & keyof T;
 		type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 			'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
-			T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any
+			T extends (props: any, ctx: infer Ctx) => any
+				? unknown extends Ctx ? any : __VLS_IsGenericFunction<T> extends true ? __VLS_GenericContext<NonNullable<Ctx>>
+				: Ctx
+				: any
 		>;
 		type __VLS_ExtractComponentProps<T, K> = '__ctx' extends keyof __VLS_PickNotAny<K, {}>
 			? K extends { __ctx?: { props?: infer P } } ? NonNullable<P> : never
-			: T extends (props: infer P, ...args: any) => any ? P
+			: T extends (props: infer P, ...args: any) => any
+				? __VLS_IsGenericFunction<T> extends true ? __VLS_GenericProps<P> : P
 			: {};
 		// https://github.com/vuejs/core/blob/245230e135152900189f13a4281302de45fdcfaa/packages/shared/src/globalsAllowList.ts
 		type __VLS_Globals =
@@ -758,7 +762,37 @@ type __VLS_FtTake<P, K extends keyof P> = { [X in K]?: P[X] };
 type __VLS_OneSignature<F> = (
 	props: F extends (props: infer Props, ...args: any) => any ? Props : never,
 	ctx?: any,
-) => F extends (...args: any) => infer R ? R : never;
+) => F extends (...args: any) => infer R ? __VLS_IsGenericFunction<F> extends true ? __VLS_GenericResult<R> : R
+	: never;
+// Whether the last signature of `F` has type parameters that its type depends on: it takes more than the signature that
+// `infer` reads from it, which has none, and which does not take it off (see `__VLS_OverloadUnionInner`).
+type __VLS_IsGenericFunction<F> = F extends (...args: infer A) => infer R
+	? Pick<F, keyof F> & ((...args: A) => R) extends F ? false
+	: Pick<F, keyof F> & ((...args: A) => R) & F extends (...args: infer A2) => infer R2
+		? __VLS_IsSame<(...args: A) => R, (...args: A2) => R2>
+	: false
+	: false;
+// What is read from the signature of a generic component that is not called alone: each type parameter is its constraint
+// there, `unknown` without one, as TypeScript infers type arguments only in a call. No handler for the real type accepts
+// that: the events keep their names, and pass anything.
+type __VLS_GenericResult<R> = R extends { __ctx?: infer Ctx } ? { __ctx?: __VLS_GenericContext<NonNullable<Ctx>> } : R;
+type __VLS_GenericContext<Ctx> = Ctx extends { emit: infer Emit } ?
+		& Omit<Ctx, 'emit' | 'props'>
+		& { emit: __VLS_GenericEmit<Emit, __VLS_EventNames<Emit>> }
+		& (Ctx extends { props: infer Props } ? { props: __VLS_GenericProps<Props, __VLS_EventNames<Emit>> } : {})
+	: Ctx;
+type __VLS_EventNames<Emit> = __VLS_OverloadUnion<Emit> extends infer F
+	? F extends (event: infer E, ...args: any) => any ? E & string : never
+	: never;
+type __VLS_GenericEmit<Emit, Names extends string> = [Names] extends [never] ? Emit
+	: string extends Names ? Emit
+	: (event: Names, ...args: any[]) => any;
+// without the listeners of the events `Names`, which the `emit` gives
+type __VLS_GenericProps<Props, Names extends string = never> = {
+	[K in keyof Props as string extends Names ? K : K extends `on${Capitalize<Names>}` ? never : K]: K extends
+		`on${string}` ? NonNullable<Props[K]> extends (...args: any) => any ? (...args: any[]) => any : Props[K]
+		: Props[K];
+};
 type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
 type __VLS_DeclaresAttrs = { readonly __fallthroughAttributes?: true };
 // As the signature of a generic component that falls through has them (`generateGenericComponentTypes`).

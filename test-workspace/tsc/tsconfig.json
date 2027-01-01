@@ -893,6 +893,9 @@
 			"path": "./fallthroughAttributes_unseen/tsconfig.json"
 		},
 		{
+			"path": "./generic-in-dynamic-component/tsconfig.json"
+		},
+		{
 			"path": "./generic-required-slots/tsconfig.json"
 		},
 		{
