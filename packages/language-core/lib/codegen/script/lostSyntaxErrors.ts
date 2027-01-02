@@ -13,19 +13,28 @@ import { Boundary } from '../utils/boundary';
  * The syntax errors that a user sees are those of the generated code, which can be well formed by chance where the block is
  * not: a `}` too many closes a function that the code is generated in, and what an unfinished part misses can be in the
  * code after it. Rather than to know each such case, this asks TypeScript, whatever the code is.
+ *
+ * `codes` are without those of the template, which `getAllCodes` has.
  */
 export function* generateLostSyntaxError(
 	ts: typeof import('typescript'),
 	block: IRScript | IRScriptSetup,
 	codes: Code[],
+	getAllCodes: () => Code[],
 	lang: string,
 ): Generator<Code> {
 	let errors = getSyntaxErrors(block.ast);
 	if (!errors.length) {
 		return;
 	}
-	const text = toString(codes);
-	const generatedErrors = getSyntaxErrors(parse(ts, lang, text));
+	let text = toString(codes);
+	let generatedErrors = getSyntaxErrors(parse(ts, lang, text));
+	// A comment or a template literal that is not closed: the code of the template can have a `*/` or a backtick.
+	if (generatedErrors.some(({ code }) => code === 1010 || code === 1160)) {
+		codes = getAllCodes();
+		text = toString(codes);
+		generatedErrors = getSyntaxErrors(parse(ts, lang, text));
+	}
 	if (isAnyReported(ts, block, codes, errors, generatedErrors)) {
 		return;
 	}

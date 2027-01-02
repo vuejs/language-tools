@@ -134,7 +134,8 @@ describe('a syntax error in <script> is reported once, where it is', () => {
 // is also tried with random damage: at least one of its errors has to be reported, at its place.
 describe('a script with a syntax error has one', () => {
 	const options = `export default { props: { z: String }, emits: ['y'], data() { return { v: 1 } } };`;
-	const template = `\n</script>\n<template><div>{{ x }}</div></template>`;
+	// the code of the tag has a `*/`, and that of its prop a backtick: they would close a comment and a string of the script
+	const template = `\n</script>\n<template><Foo :a="\`\`">{{ x }}</Foo></template>`;
 	const setup = [
 		`import a from 'a';`,
 		`const x = foo(1, 2);`,

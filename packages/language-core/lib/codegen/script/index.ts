@@ -55,18 +55,19 @@ export { generate as generateScript };
 function generate(options: ScriptCodegenOptions) {
 	const { typescript: ts, script, scriptSetup, scriptLang, templateAndStyleCodes } = options;
 	const ctx = createScriptCodegenContext(options);
-	// the template has no part in the syntax errors of the scripts, and is most of the code
+	// the template is most of the code, and has a part only in a few of the syntax errors of the scripts
 	const placeholder: Code = [``, undefined, 0, {}];
 	const codes = [...generateWorker({
 		...options,
 		templateAndStyleCodes: templateAndStyleCodes.length ? [placeholder] : [],
 	}, ctx)];
+	const getAllCodes = () => codes.flatMap(code => code === placeholder ? templateAndStyleCodes : [code]);
 	for (const block of [script, scriptSetup]) {
 		if (block) {
-			codes.push(...generateLostSyntaxError(ts, block, codes, scriptLang));
+			codes.push(...generateLostSyntaxError(ts, block, codes, getAllCodes, scriptLang));
 		}
 	}
-	return { ...ctx, codes: codes.flatMap(code => code === placeholder ? templateAndStyleCodes : [code]) };
+	return { ...ctx, codes: getAllCodes() };
 }
 
 function* generateWorker(
