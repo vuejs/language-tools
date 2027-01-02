@@ -4,7 +4,7 @@ import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { endOfLine, generateTypeAlias, generateTypedVar, newLine, typeAliasRef } from '../utils';
 import { Boundary } from '../utils/boundary';
-import { createTemplateCodegenContext, type SelfSlot, type TemplateCodegenContext } from './context';
+import { createTemplateCodegenContext, type TemplateCodegenContext } from './context';
 import { generateObjectProperty } from './objectProperty';
 import { generateTemplateChild } from './templateChild';
 
@@ -133,14 +133,19 @@ function* generateSlotsType(
 
 	const passedOnTypes = yield* generatePassedOnTypes(options, ctx);
 	const getSlotType = (slot: { propsVar: string }) =>
-		passedOnTypes.get(slot.propsVar) ?? `(props: typeof ${slot.propsVar}) => any`;
+		passedOnTypes.get(slot.propsVar)?.type ?? `(props: typeof ${slot.propsVar}) => any`;
+	// of the outlets of one slot, its content has the props of the last
+	const outlets = [...ctx.dynamicSlots, ...ctx.slots]
+		.map(slot => ({ slot, isLast: !!passedOnTypes.get(slot.propsVar)?.givesMore }))
+		.sort((a, b) => Number(a.isLast) - Number(b.isLast));
 
 	yield* generateTypeAlias(names.Slots, options.scriptLang, function*() {
 		yield `{}`;
-		for (const slot of ctx.dynamicSlots) {
-			yield `${newLine}& { [K in NonNullable<typeof ${slot.expVar}>]?: ${getSlotType(slot)} }`;
-		}
-		for (const slot of ctx.slots) {
+		for (const { slot } of outlets) {
+			if ('expVar' in slot) {
+				yield `${newLine}& { [K in NonNullable<typeof ${slot.expVar}>]?: ${getSlotType(slot)} }`;
+				continue;
+			}
 			yield `${newLine}& { `;
 			if (slot.name && slot.offset !== undefined) {
 				yield* generateObjectProperty(
@@ -167,15 +172,16 @@ function* generateSlotsType(
  *     <Tree v-for="child in item.children" :item="child" v-slot="props"><slot v-bind="props" /></Tree>
  *
  * The slot is given `item` by the first outlet, and by the second what it is given: a type that leads back to itself,
- * which TypeScript does not infer (TS7022). The other outlets say what the slot is given, and where there is no other,
- * nothing does. Where another component is registered by the name of the file, the tags of that name are that component,
+ * which TypeScript does not infer (TS7022). The other outlets say what the slot is given. Where there is no other, or
+ * where an outlet gives something of its own besides, as `<slot v-bind="props" :parent="item" />`, the props are `any`.
+ * Where another component is registered by the name of the file, the tags of that name are that component,
  * and the outlet is one like any other.
  */
 function* generatePassedOnTypes(
 	options: TemplateCodegenOptions,
 	ctx: TemplateCodegenContext,
-): Generator<Code, Map<string, string>> {
-	type Outlet = { name?: string; propsVar: string; selfSlots: readonly SelfSlot[] };
+): Generator<Code, Map<string, { type: string; givesMore: boolean }>> {
+	type Outlet = Omit<typeof ctx.dynamicSlots[number], 'expVar'> & { name?: string };
 	const outlets: Outlet[] = [...ctx.dynamicSlots, ...ctx.slots];
 	const isSame = (a: string | undefined, b: string | undefined) => a === undefined || b === undefined || a === b;
 	/** Whether what the outlet is given is among what the slot `name` is given. */
@@ -184,11 +190,24 @@ function* generatePassedOnTypes(
 			isSame(slot.name, name)
 			|| outlets.some(outlet => isSame(outlet.name, slot.name) && leadsTo(outlet, name, seen))
 		);
+	/** Whether the outlet gives more than what the slot `name` is given, also by the slots that lead to it. */
+	const hasMore = (outlet: Outlet, name: string | undefined, seen: Set<Outlet>): boolean =>
+		!seen.has(outlet) && !!seen.add(outlet) && (
+			!outlet.isPassedOn
+			|| outlet.selfSlots.some(slot =>
+				slot.name !== name
+				&& outlets.some(outlet => isSame(outlet.name, slot.name) && hasMore(outlet, name, seen))
+			)
+		);
 	const passedOn = new Set(outlets.filter(outlet => leadsTo(outlet, outlet.name, new Set())));
-	const types = new Map<string, string>();
+	const types = new Map<string, { type: string; givesMore: boolean }>();
 
-	for (const { name, propsVar, selfSlots } of passedOn) {
-		const isGiven = name !== undefined && outlets.some(outlet => outlet.name === name && !passedOn.has(outlet));
+	for (const outlet of passedOn) {
+		const { name, propsVar, selfSlots } = outlet;
+		const givesMore = hasMore(outlet, name, new Set());
+		const isGiven = !givesMore
+			&& name !== undefined
+			&& outlets.some(outlet => outlet.name === name && !passedOn.has(outlet));
 		const registeredNames = [...new Set(selfSlots.map(slot => slot.registeredNames))].join(` | `);
 		// a variable has the type: a declaration file prints the condition where the slots have it
 		const typeVar = ctx.getInternalVariable();
@@ -196,7 +215,7 @@ function* generatePassedOnTypes(
 			yield `[${registeredNames}] extends [never] ? ${isGiven ? `unknown` : `(props: any) => any`}`;
 			yield ` : (props: typeof ${propsVar}) => any`;
 		});
-		types.set(propsVar, `typeof ${typeVar}`);
+		types.set(propsVar, { type: `typeof ${typeVar}`, givesMore });
 	}
 	return types;
 }

@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import type * as ts from 'typescript';
 import type { Code } from '../../types';
-import { collectBindingNames } from '../../utils/collectBindings';
+import { collectBindingNames, collectObjectBindings } from '../../utils/collectBindings';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { asType, endOfLine, getTypeScriptAST, isTsLang, newLine } from '../utils';
@@ -69,6 +69,7 @@ export function* generateVSlot(
 		scope.declare(...collectBindingNames(options.typescript, slotAst));
 		if (!isTyped) {
 			const { arg } = slotDir;
+			scope.slotProps = collectObjectBindings(options.typescript, slotAst);
 			scope.selfSlots = component.getSelfSlots(
 				arg?.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION ? 'default' : arg.isStatic ? arg.content : undefined,
 			);

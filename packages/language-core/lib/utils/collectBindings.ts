@@ -19,6 +19,37 @@ export function collectBindingRanges(
 }
 
 /**
+ * The variables of the first parameter of the arrow function in `ast`, each with the name of the property that it has,
+ * or `undefined` for the whole object or its rest.
+ */
+export function collectObjectBindings(ts: typeof import('typescript'), ast: ts.SourceFile) {
+	const bindings = new Map<string, string | undefined>();
+	const statement = ast.statements[0];
+	const arrow = statement && ts.isExpressionStatement(statement) ? statement.expression : undefined;
+	const name = arrow && ts.isArrowFunction(arrow) ? arrow.parameters[0]?.name : undefined;
+	if (name && ts.isIdentifier(name)) {
+		bindings.set(ts.idText(name), undefined);
+	}
+	else if (name && ts.isObjectBindingPattern(name)) {
+		for (const { dotDotDotToken, propertyName, name: variable } of name.elements) {
+			if (ts.isIdentifier(variable)) {
+				const property = propertyName ?? variable;
+				if (dotDotDotToken) {
+					bindings.set(ts.idText(variable), undefined);
+				}
+				else if (ts.isIdentifier(property)) {
+					bindings.set(ts.idText(variable), ts.idText(property));
+				}
+				else if (ts.isStringLiteral(property)) {
+					bindings.set(ts.idText(variable), property.text);
+				}
+			}
+		}
+	}
+	return bindings;
+}
+
+/**
  * The names of the top level of `ast` that an import of a value cannot take, each with the statement that gives it: those of values and
  * of all imports, also of types. A type that is declared here can have the name of a value.
  */
