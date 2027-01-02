@@ -9,6 +9,7 @@ import type { VueVirtualCode } from './virtualCode/index.js';
 // By template: the versions of a file have the same one until it is edited.
 const tagCasings = new WeakMap<CompilerDOM.RootNode, Set<TagNameCasing>>();
 const attrCasings = new WeakMap<CompilerDOM.RootNode, Set<AttrNameCasing>>();
+const eventCasings = new WeakMap<CompilerDOM.RootNode, Set<AttrNameCasing>>();
 
 export const enum TagNameCasing {
 	Kebab,
@@ -63,7 +64,24 @@ export async function getTagNameCasing(context: LanguageServiceContext, uri: URI
 	return TagNameCasing.Pascal;
 }
 
-export async function getAttrNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {
+export function getAttrNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {
+	return getNameCasing(context, uri, [
+		() => getCasings(root, attrCasings, detectAttrCasing),
+	]);
+}
+
+/**
+ * The case of the events of the file, which can be another than that of its props: `<Comp :fooBar="1" @my-event="f" />`.
+ * Without a sign of it, that of the props.
+ */
+export function getEventNameCasing(context: LanguageServiceContext, uri: URI, root: VueVirtualCode) {
+	return getNameCasing(context, uri, [
+		() => getCasings(root, eventCasings, detectEventCasing),
+		() => getCasings(root, attrCasings, detectAttrCasing),
+	]);
+}
+
+async function getNameCasing(context: LanguageServiceContext, uri: URI, signs: (() => Set<AttrNameCasing>)[]) {
 	const config = await context.env.getConfiguration<
 		'preferKebabCase' | 'preferCamelCase' | 'alwaysKebabCase' | 'alwaysCamelCase'
 	>?.('vue.suggest.propNameCasing', uri.toString());
@@ -75,9 +93,11 @@ export async function getAttrNameCasing(context: LanguageServiceContext, uri: UR
 		return AttrNameCasing.Camel;
 	}
 
-	const detectedCasings = getCasings(root, attrCasings, detectAttrCasing);
-	if (detectedCasings.size === 1) {
-		return detectedCasings.values().next().value!;
+	for (const getSigns of signs) {
+		const detectedCasings = getSigns();
+		if (detectedCasings.size === 1) {
+			return detectedCasings.values().next().value!;
+		}
 	}
 	if (config === 'preferKebabCase') {
 		return AttrNameCasing.Kebab;
@@ -103,21 +123,43 @@ function getCasings<T>(
 }
 
 function detectAttrCasing(ast: CompilerDOM.RootNode) {
+	return detectCasing(ast, prop => {
+		const name = prop.type === 6 satisfies NodeTypes.ATTRIBUTE
+			? prop.name
+			: getStaticArg(prop, ['bind', 'model']);
+		// kebab by HTML, not by choice
+		return name?.startsWith('aria-') || name?.startsWith('data-') ? undefined : name;
+	});
+}
+
+function detectEventCasing(ast: CompilerDOM.RootNode) {
+	return detectCasing(ast, prop => getStaticArg(prop, ['on']));
+}
+
+function getStaticArg(prop: CompilerDOM.AttributeNode | CompilerDOM.DirectiveNode, directives: string[]) {
+	if (
+		prop.type === 7 satisfies NodeTypes.DIRECTIVE
+		&& directives.includes(prop.name)
+		&& prop.arg?.type === 4 satisfies NodeTypes.SIMPLE_EXPRESSION
+		&& prop.arg.isStatic
+	) {
+		return prop.arg.content;
+	}
+}
+
+function detectCasing(
+	ast: CompilerDOM.RootNode,
+	getName: (prop: CompilerDOM.AttributeNode | CompilerDOM.DirectiveNode) => string | undefined,
+) {
 	const result = new Set<AttrNameCasing>();
 	for (const node of forEachElementNode(ast)) {
+		// Only the names of a component have a case to choose: an element has each of its attributes and events by one name.
+		if (node.tagType !== 1 satisfies CompilerDOM.ElementTypes.COMPONENT) {
+			continue;
+		}
 		for (const prop of node.props) {
-			let name: string;
-			if (
-				prop.type === 7 satisfies NodeTypes.DIRECTIVE
-				&& prop.arg?.type === 4 satisfies NodeTypes.SIMPLE_EXPRESSION
-				&& prop.arg.isStatic
-			) {
-				name = prop.arg.content;
-			}
-			else if (prop.type === 6 satisfies NodeTypes.ATTRIBUTE) {
-				name = prop.name;
-			}
-			else {
+			const name = getName(prop);
+			if (!name) {
 				continue;
 			}
 			if (name !== hyphenateTag(name)) {

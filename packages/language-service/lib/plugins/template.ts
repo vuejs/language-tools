@@ -25,7 +25,7 @@ import { URI } from 'vscode-uri';
 import { getScriptNames, getUnfinishedImports } from '../componentImports.js';
 import { loadModelModifiersData, loadTemplateData } from '../htmlData.js';
 import { format } from '../htmlFormatter.js';
-import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, toTag } from '../nameCasing.js';
+import { AttrNameCasing, getAttrNameCasing, getEventNameCasing, getTagNameCasing, toTag } from '../nameCasing.js';
 import type { KnownTagImports, TagImport } from '../requests.js';
 import { embeddedCodeIds, type VueVirtualCode } from '../virtualCode/index.js';
 import { resolveEmbeddedCode } from '../virtualCodeQueries.js';
@@ -602,9 +602,10 @@ export function create(
 				hint: string | undefined,
 				continued: TagNames | undefined,
 			) {
-				const [tagNameCasing, attrNameCasing] = await Promise.all([
+				const [tagNameCasing, attrNameCasing, eventNameCasing] = await Promise.all([
 					getTagNameCasing(context, sourceDocumentUri, root),
 					getAttrNameCasing(context, sourceDocumentUri, root),
+					getEventNameCasing(context, sourceDocumentUri, root),
 				]);
 
 				customData ??= await readCustomData(context);
@@ -724,7 +725,7 @@ export function create(
 							if (EVENT_PROP_REGEX.test(propName)) {
 								let labelName = propName.slice(2);
 								labelName = labelName.charAt(0).toLowerCase() + labelName.slice(1);
-								if (attrNameCasing === AttrNameCasing.Kebab) {
+								if (eventNameCasing === AttrNameCasing.Kebab) {
 									labelName = hyphenateAttr(labelName);
 								}
 
