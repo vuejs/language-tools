@@ -20,6 +20,12 @@ function readPage(lines: string[]) {
 for (
 	const [name, lines, interpolations, script = ''] of [
 		['a fence of `~`', ['~~~html', '{{ code }}', '~~~', '{{ text }}'], ['text']],
+		[
+			'a textarea containing a literal fence before a script',
+			['<textarea>', '~~~', '</textarea>', '', '<script setup>', 'const page = 1', '</script>', '{{ page }}'],
+			['page'],
+			'const page = 1',
+		],
 		['a fence in a longer fence', ['````md', '```', '{{ code }}', '```', '{{ code }}', '````', '{{ text }}'], ['text']],
 		['a fence that holds the other kind', ['```', '~~~', '```', '{{ text }}', '~~~', '{{ code }}'], ['text']],
 		['a line that starts with a code span', ['```{{ code }}``` a', '{{ text }}'], ['text']],
