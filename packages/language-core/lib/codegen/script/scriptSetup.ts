@@ -1,6 +1,7 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript';
 import type { AmbientStatement, ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
+import { getSyntaxError } from '../../parsers/utils';
 import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
@@ -13,6 +14,7 @@ import {
 	generateSfcBlockSectionEnd,
 	generateTypeAlias,
 	generateTypedVar,
+	generateUnexpected,
 	identifierRE,
 	isTsLang,
 	newLine,
@@ -50,6 +52,8 @@ export function* generateScriptSetupImports(
 	// Vue accepts these anywhere at the top level of the block, and TypeScript at module scope only.
 	for (const { start, end } of getMovedStatements(options, scriptSetup, scriptSetupRanges)) {
 		yield* generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all);
+		// in front of what is not the next token of the user
+		yield* generateUnexpected(options.typescript, scriptSetup, end, `;`);
 		yield newLine;
 	}
 }
@@ -116,11 +120,17 @@ function* generateAmbientTransforms(
 			const next = statements[statements.indexOf(node) + 1];
 			// the overloads of a function stand together, in front of its implementation
 			if (!next || !ts.isFunctionDeclaration(next) || !next.name || ts.idText(next.name) !== name) {
-				const separator = scriptSetup.content[end - 1] === `;` ? newLine : endOfLine;
-				yield insert(
-					end,
-					() => generateCodeAfter(ts, scriptSetup, end, `${separator}function ${name}(..._: any): any {}`),
-				);
+				const implementation = `function ${name}(..._: any): any {}`;
+				yield insert(end, function*() {
+					// a missing `;` is an error at the implementation
+					if (getSyntaxError(ts, scriptSetup.ast, end, end)) {
+						yield ` `;
+					}
+					else {
+						yield scriptSetup.content[end - 1] === `;` ? newLine : endOfLine;
+					}
+					yield* generateCodeAfter(ts, scriptSetup, end, implementation);
+				});
 			}
 		}
 	}
@@ -281,7 +291,8 @@ export function* generateSetupFunction(
 	const transforms: CodeTransform[] = [];
 
 	for (const { start, end } of getMovedStatements(options, scriptSetup, scriptSetupRanges)) {
-		transforms.push(replace(start, end, function*() {}));
+		// a statement, which like the one that is moved ends none before it that needs a `;`, and continues no expression
+		transforms.push(replace(start, end, () => generateUnexpected(ts, scriptSetup, start, `debugger${endOfLine}`)));
 	}
 	transforms.push(
 		...generateAmbientTransforms(ts, scriptSetup, getAmbientStatements(options, scriptSetup, scriptSetupRanges)),

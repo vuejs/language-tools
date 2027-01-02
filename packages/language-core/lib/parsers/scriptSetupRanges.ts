@@ -453,8 +453,10 @@ export function parseScriptSetupRanges(
 	}
 
 	function parseNames(node: ts.Expression | undefined) {
-		// an empty array gives a component of any props
-		if (!node || !ts.isArrayLiteralExpression(node) || !node.elements.length) {
+		// an empty array gives a component of any props; the generated code has the names alone, without what is wrong between them
+		if (
+			!node || !ts.isArrayLiteralExpression(node) || !node.elements.length || hasSyntaxError(_getStartEnd(node))
+		) {
 			return;
 		}
 		const names = new Set<string>();

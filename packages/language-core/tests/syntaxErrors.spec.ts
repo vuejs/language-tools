@@ -56,6 +56,22 @@ describe('a syntax error in <script> is reported once, where it is', () => {
 			`const props = withDefaults(defineProps<{ a?: number }>(), { a: 1 + });`,
 			`defineProps<Foo &\n\t// comment\n>();`,
 		],
+		'the names of defineProps': [
+			`defineProps(['a' 'b']);`,
+			`defineProps(['a', );`,
+			`defineProps(['a', 'b';`,
+			`defineProps(['a'] 1);`,
+			`const props = defineProps(['a' 'b']);`,
+			`const { a } = defineProps(['a' 'b']);`,
+			`defineProps(['a' 'b']); defineModel();`,
+		],
+		// these are generated in front of the others
+		'an import that is not at the start': [
+			`const a = 1 +\nimport b from 'b';`,
+			`const a = [1,\nimport b from 'b';`,
+			`foo(1\nimport b from 'b';`,
+			`const a = 1 import b from 'b';`,
+		],
 		defineEmits: [`defineEmits<() => >();`, `const emit = defineEmits<() => >();`],
 		defineSlots: [`defineSlots<Foo & >();`, `const slots = defineSlots<Foo & >();`],
 		defineExpose: [`defineExpose<Foo & >();`, `defineExpose(1 + );`, `defineExpose({ a: 1 + });`],
@@ -67,12 +83,19 @@ describe('a syntax error in <script> is reported once, where it is', () => {
 			`const style = useCssModule<{ a: string | }>('a');`,
 		],
 	};
-	const ambient: Record<string, string[]> = {
+	const generic: Record<string, string[]> = {
+		'the names of defineProps in a generic component': setup['the names of defineProps']!,
 		'`declare` in a generic component': [
 			`declare const a: string | ;`,
 			`declare let a: ;`,
 			`declare const a: Array<string;`,
 			`declare function a(b: ): void;`,
+			`declare function a(): void declare const b: 1;`,
+			`declare function a(): void foo();`,
+			`declare enum A ;`,
+			`declare enum A\nfoo();`,
+			`const a = 1 +\ndeclare enum A {}`,
+			`const a = 1 declare enum A {}`,
 		],
 	};
 	const script: Record<string, string[]> = {
@@ -85,7 +108,7 @@ describe('a syntax error in <script> is reported once, where it is', () => {
 	for (
 		const [tag, groups] of [
 			[`<script setup lang="ts">`, setup],
-			[`<script setup lang="ts" generic="T">`, ambient],
+			[`<script setup lang="ts" generic="T">`, generic],
 			[`<script lang="ts">`, script],
 		] as const
 	) {

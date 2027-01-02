@@ -148,5 +148,6 @@ export function getSyntaxError(ts: typeof import('typescript'), ast: ts.SourceFi
 	}
 	const next: number = (ts as any).skipTrivia(ast.text, end);
 	const error = errors.find(error => error.start >= start && error.start <= next);
-	return error && { start: error.start, isOnNextLine: /[\r\n]/.test(ast.text.slice(end, next)) };
+	return error
+		&& { start: error.start, end: error.start + error.length, isOnNextLine: /[\r\n]/.test(ast.text.slice(end, next)) };
 }
