@@ -427,7 +427,7 @@ function getPropsCodeFeatures(checkUnknownProps: boolean): VueCodeInformation {
 		...codeFeatures.withoutHighlightAndCompletion,
 		...checkUnknownProps
 			? codeFeatures.verification
-			: codeFeatures.doNotReportExcessProperties,
+			: codeFeatures.doNotReportTs2353AndTs2561,
 		__propsCompletion: true,
 	};
 }

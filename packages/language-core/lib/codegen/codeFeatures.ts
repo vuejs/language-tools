@@ -111,7 +111,7 @@ export const codeFeatures = defineCodeFeatures({
 		format: true,
 	},
 	/** @internal */
-	doNotReportExcessProperties: {
+	doNotReportTs2353AndTs2561: {
 		verification: {
 			// https://typescript.tv/errors/#ts2353
 			// https://typescript.tv/errors/#ts2561
