@@ -152,6 +152,11 @@ declare global {
 			: Exclude<F, T extends () => never ? never : () => never>
 		: never
 		: never;
+	// Reads the last two signatures. Of a function with one, the first of them is the same one again, and before TypeScript 5.9,
+	// nothing is inferred for it.
+	type __VLS_IsOverloaded<T> = T extends { (...args: infer A): any; (...args: infer B): any }
+		? unknown[] extends A ? false : __VLS_IsSame<A, B> extends true ? false : true
+		: false;
 	type __VLS_IsGenericFunction<T> = 'generic' extends __VLS_OverloadUnionInner<(() => never) & T> ? true : false;
 	type __VLS_EventNames<Emit> = __VLS_OverloadUnion<Emit> extends infer F
 		? F extends (event: infer E, ...args: any) => any ? E & string : never
@@ -339,11 +344,42 @@ declare global {
 		: T extends () => any ? (props: {}, ctx?: any) => ReturnType<T>
 		: T extends (...args: any) => any ? T
 		: __VLS_FunctionalComponent<{}, P>;
-	function __VLS_asFunctionalComponent0<T, K>(t: T, instance: K): __VLS_AsFunctionalComponent<T, K, {}>;
+	function __VLS_asFunctionalComponent0<T, K>(
+		t: T,
+		instance: K,
+		...rest: __VLS_IsGenericFunctional<T> extends true ? [never] : []
+	): __VLS_AsFunctionalComponent<T, K, {}>;
+	function __VLS_asFunctionalComponent0<P, C extends any[]>(
+		t: (props: P, ...rest: C) => any,
+		instance: unknown,
+	): __VLS_GenericFunctionalComponent<P, C>;
 	function __VLS_asFunctionalComponent1<T, K>(
 		t: T,
 		instance: K,
+		...rest: __VLS_IsGenericFunctional<T> extends true ? [never] : []
 	): __VLS_AsFunctionalComponent<T, K, Record<string, unknown>>;
+	function __VLS_asFunctionalComponent1<P, C extends any[]>(
+		t: (props: P, ...rest: C) => any,
+		instance: unknown,
+	): __VLS_GenericFunctionalComponent<P, C>;
+	// A generic function that is the component, `<T>(props: { items: T[] }) => VNode`, which the first signature leaves to the
+	// second: TypeScript keeps its type parameters in the result, whose call infers them, so that the listeners and the
+	// slots have the types that the props give them, as those of a generic `.vue` component.
+	type __VLS_GenericFunctionalComponent<P, C extends any[]> = (props: P, ...rest: C) => {
+		__ctx?: __VLS_FunctionalContext<C[0]> & { props: P };
+	};
+	type __VLS_FunctionalContext<C> = unknown extends C ? { attrs: any; slots: any; emit: any; expose: any }
+		: [C] extends [undefined] ? { attrs: any; slots: any; emit: any; expose: any }
+		: Omit<NonNullable<C>, 'props'>;
+	// Not a class, `<T>() => VNode`, which takes no props, a function with several signatures, of which TypeScript keeps no type
+	// parameters, and a generic `.vue` component, whose result has the types.
+	type __VLS_IsGenericFunctional<T> = __VLS_IsAny<T> extends true ? false
+		: true extends __VLS_IsUnion<T> ? false
+		: T extends (abstract new(...args: any) => any) | (() => any) ? false
+		: __VLS_IsOverloaded<T> extends true ? false
+		: T extends (...args: any) => infer R
+			? '__ctx' extends keyof __VLS_PickNotAny<R, {}> ? false : __VLS_IsGenericFunction<T>
+		: false;
 	type __VLS_PadArgs<A extends any[]> = A extends [any, ...infer Rest] ? [any, ...__VLS_PadArgs<Rest>] : [];
 	function __VLS_functionalComponentArgsRest<T extends (...args: any) => any>(
 		t: T,

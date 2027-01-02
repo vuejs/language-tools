@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { functional, genericFunctional } from './functional';
+import { functional, functionalList, genericFunctional, overloaded } from './functional';
 import List from './list.vue';
+import Names from './names.vue';
 import Plain from './plain.vue';
 import Required from './required.vue';
 import Table from './table.vue';
@@ -56,4 +57,27 @@ function onText(value: string) {
 	<component :is="List" :items="users" @choose="onText" />
 	<!-- @vue-expect-error -->
 	<Required />
+
+	<!-- a generic function infers its type parameters like a `.vue` component -->
+	<functionalList :items="users" @ready="onCount" @choose="onUser" @update:model-value="item => item.name.trim()" />
+	<functionalList :items="users" @move="(index, item) => onCount(index) && onUser(item)" v-slot="{ item }">
+		{{ item.name.trim() }}
+	</functionalList>
+	<overloaded :item="users[0]!" :format="item => item.name.trim()" />
+	<!-- @vue-expect-error -->
+	<functionalList :items="users" @ready="onText" />
+	<!-- @vue-expect-error -->
+	<functionalList :items="users" @ready="count => count.trim()" />
+	<!-- @vue-expect-error -->
+	<component :is="functionalList" :items="users" @choose="onText" />
+	<functionalList :items="users" v-slot="{ item }">
+		<!-- @vue-expect-error -->
+		{{ item.unknown }}
+	</functionalList>
+
+	<!-- of several, what does not depend on a type parameter is still checked -->
+	<component :is="compact ? functionalList : genericFunctional" :items="users" @choose="onUser" />
+	<component :is="compact ? Table : List" :items="users" @choose="onUser" />
+	<!-- @vue-expect-error -->
+	<component :is="compact ? Table : Names" @count="onText" />
 </template>
