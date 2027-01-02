@@ -80,6 +80,8 @@ export function* generateComponent(
 	const componentVar = ctx.getInternalVariable();
 	// for a tag that names this component itself: the type of the names by which it is another one, `never` if it is none
 	let registeredNames: string | undefined;
+	// by the name of its file, where it has another `name`
+	let isOwnFileName = false;
 
 	if (staticIs !== undefined) {
 		yield `const ${componentVar} = ${JSON.stringify(staticIs)}${endOfLine}`;
@@ -158,6 +160,7 @@ export function* generateComponent(
 				localNames = registeredNames = `never`;
 			}
 			else if (originalNames.has(options.fileComponentName)) {
+				isOwnFileName = options.componentName !== undefined;
 				registeredNames = `(${[...originalNames].map(toStringLiteral).join(` | `)})`
 					+ ` & (${localNames} | keyof ${globalComponents})`;
 			}
@@ -372,7 +375,9 @@ export function* generateComponent(
 		});
 
 		if (templateRef && inferTemplateRefs) {
-			const refVar = registeredNames && options.vueCompilerOptions.inferComponentDollarRefs
+			// A component that exposes the ref to itself would be circular, too. It still is where the tag is its `name`, or
+			// where it has none: the ref has a type there, which the components that do not expose it read.
+			const refVar = registeredNames && (options.vueCompilerOptions.inferComponentDollarRefs || isOwnFileName)
 				? yield* generateVarOfOther(`typeof ${componentInstanceVar}`, `any`)
 				: componentInstanceVar;
 			let typeExp = `typeof ${ctx.getHoistVariable(refVar)} | null`;
