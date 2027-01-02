@@ -20,6 +20,7 @@ import { ignoreEachLine } from '../utils/ignore';
 import { generateStringLiteral } from '../utils/stringLiteral';
 import { getGeneric, getScriptOptionsToCopy, isVaporComponent } from './component';
 import { createScriptCodegenContext, type ScriptCodegenContext } from './context';
+import { generateLostSyntaxError } from './lostSyntaxErrors';
 import { generateGeneric, generateMacros, generateScriptSetupImports, generateSetupFunction } from './scriptSetup';
 import { generateTemplate } from './template';
 
@@ -52,9 +53,20 @@ export interface ScriptCodegenOptions {
 export { generate as generateScript };
 
 function generate(options: ScriptCodegenOptions) {
+	const { typescript: ts, script, scriptSetup, scriptLang, templateAndStyleCodes } = options;
 	const ctx = createScriptCodegenContext(options);
-	const codeGenerator = generateWorker(options, ctx);
-	return { ...ctx, codes: [...codeGenerator] };
+	// the template has no part in the syntax errors of the scripts, and is most of the code
+	const placeholder: Code = [``, undefined, 0, {}];
+	const codes = [...generateWorker({
+		...options,
+		templateAndStyleCodes: templateAndStyleCodes.length ? [placeholder] : [],
+	}, ctx)];
+	for (const block of [script, scriptSetup]) {
+		if (block) {
+			codes.push(...generateLostSyntaxError(ts, block, codes, scriptLang));
+		}
+	}
+	return { ...ctx, codes: codes.flatMap(code => code === placeholder ? templateAndStyleCodes : [code]) };
 }
 
 function* generateWorker(

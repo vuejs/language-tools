@@ -1,6 +1,7 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript';
 import type { AmbientStatement, ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
+import { getSyntaxError } from '../../parsers/utils';
 import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
@@ -42,18 +43,26 @@ export function* generateScriptSetupImports(
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
-	yield* generateSfcBlockSectionEnd(
-		scriptSetup,
-		0,
-		Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset),
-		codeFeatures.all,
+	const importSectionEnd = Math.max(
+		scriptSetupRanges.importSectionEndOffset,
+		scriptSetupRanges.leadingCommentEndOffset,
 	);
+	yield* generateSfcBlockSectionEnd(scriptSetup, 0, importSectionEnd, codeFeatures.all);
+	yield* generateNext(importSectionEnd);
 	// Vue accepts these anywhere at the top level of the block, and TypeScript at module scope only.
 	for (const { start, end } of getMovedStatements(options, scriptSetup, scriptSetupRanges)) {
 		yield* generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all);
-		// in front of what is not the next token of the user
-		yield* generateUnexpected(options.typescript, scriptSetup, end, `;`);
+		yield* generateNext(end);
 		yield newLine;
+	}
+
+	// What comes next is not the next token of the user. A statement is in its place where that is an error: also one that
+	// a `;` is missing in front of.
+	function* generateNext(end: number): Generator<Code> {
+		if (getSyntaxError(options.typescript, scriptSetup.ast, end, end)) {
+			yield ` `;
+			yield* generateUnexpected(options.typescript, scriptSetup, end, `debugger${endOfLine}`);
+		}
 	}
 }
 
