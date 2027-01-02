@@ -264,6 +264,36 @@ async function requestVueDefinitions(file: string, search: string, delta: number
 	});
 }
 
+test('an event of one component of several leads to it, where another is generic', async () => {
+	await prepareDocument(
+		'tsconfigProject/generic.vue',
+		'vue',
+		`<script setup lang="ts" generic="T">defineProps<{ item: T }>();\ndefineEmits<{ choose: [item: T] }>();</script>`,
+	);
+	await prepareDocument(
+		'tsconfigProject/plain.vue',
+		'vue',
+		`<script setup lang="ts">\ndefineEmits<{ count: [value: number] }>();\n</script>`,
+	);
+	assert.deepStrictEqual(
+		await requestDefinition(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<script setup lang="ts">
+			import Generic from './generic.vue';
+			import Plain from './plain.vue';
+			defineProps<{ isPlain: boolean }>();
+			</script>
+			<template>
+				<component :is="isPlain ? Plain : Generic" :item="1" @cou|nt="() => {}" />
+			</template>
+		`,
+		),
+		['tsconfigProject/plain.vue:1:14-1:19'],
+	);
+});
+
 test('#6252', async () => {
 	await prepareDocument(
 		'tsconfigProject/components.ts',

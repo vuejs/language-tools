@@ -171,7 +171,7 @@ export function* generateElementEvents(
 			if (prop.name === 'on') {
 				if (!isTsLang(options.scriptLang) && !isVNodeHook) {
 					// types the property, and fails to parse for a non-identifier name
-					yield `/** @type {typeof ${emitsVar}.`;
+					yield `/** @type {typeof ${emitsVar}.events.`;
 					const ignore = yield* Boundary.start(options.template, 0, 0, synthesizedIgnore);
 					yield* generateEventArg(source, options.template, offset!, emitPrefix.slice(0, -1), { features: 0 });
 					yield ignore.end();
@@ -193,7 +193,7 @@ export function* generateElementEvents(
 					isTsLang(options.scriptLang) || isVNodeHook
 						? argsType
 						: identifierRE.test(emitArgName)
-						? `${names.EventArgs}<typeof ${emitsVar}, ${toStringLiteral(emitArgName)}>`
+						? `${names.EventArgs}<typeof ${emitsVar}.events, ${toStringLiteral(emitArgName)}>`
 						: `any[]`,
 				);
 			}

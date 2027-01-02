@@ -1290,10 +1290,15 @@ declare namespace __VLS_helpers {
         [K in keyof T as K]: T[K];
     }) & {};
     type __VLS_UnionToIntersection<U> = (U extends unknown ? (arg: U) => unknown : never) extends ((arg: infer P) => unknown) ? P : never;
-    type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F ? F extends (event: infer E, ...args: infer A) => any ? {
+    type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F ? {
+        [K in F extends (event: infer E, ...args: any) => any ? __VLS_IsPattern<E & string> extends true ? never : E & string : never]: __VLS_UnionToIntersection<F extends (event: infer E, ...args: infer A) => any ? K extends E ? __VLS_IsPattern<E & string> extends true ? never : (...args: A) => void : never : never>;
+    } & __VLS_UnionToIntersection<F extends (event: infer E, ...args: infer A) => any ? __VLS_IsPattern<E & string> extends true ? {
         [K in E & string]: (...args: A) => void;
-    } : never : never;
+    } : never : never> : never;
     type __VLS_OverloadUnion<T> = T extends (...args: any) => any ? Exclude<__VLS_OverloadUnionInner<(() => never) & T>, T extends () => never ? never : () => never> : never;
+    type __VLS_IsPattern<Name extends string> = {} extends {
+        [K in Name]: 1;
+    } ? true : false;
     type __VLS_OverloadUnionInner<T, U = unknown, Last = unknown> = U & T extends (...args: infer A) => infer R ? U extends T ? never : __VLS_IsSame<Last, (...args: A) => R> extends true ? never : __VLS_OverloadUnionInner<T, Pick<T, keyof T> & U & ((...args: A) => R), (...args: A) => R> | ((...args: A) => R) : never;
     type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 }
