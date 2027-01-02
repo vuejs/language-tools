@@ -72,6 +72,13 @@ test('does not import a dropped component by a name that the script has', async 
 	}
 });
 
+test('imports a dropped component by the name of a type that the script declares', async () => {
+	const { document, edit } = await drop('pages/deep/TypeTarget.vue', 'components/deep/DropComponent.vue');
+	assert.strictEqual(edit?.insertText, '<DropComponent$0 />');
+	const text = applyEdits(document, edit.additionalEdit?.changes?.[document.uri]);
+	assert.ok(text.includes(`import DropComponent from '@/components/deep/DropComponent.vue';`), text);
+});
+
 test('makes the import that the file has of a dropped component one for a tag', async () => {
 	for (
 		const [target, before, after] of [

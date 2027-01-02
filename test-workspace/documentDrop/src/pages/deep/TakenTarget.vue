@@ -1,7 +1,8 @@
 <script lang="ts">
+import type { DropComponent } from './names';
 import { DropItem } from './names';
 
-export type DropComponent = DropItem;
+export type Dropped = DropComponent | DropItem;
 </script>
 
 <script setup lang="ts">

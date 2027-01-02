@@ -39,7 +39,10 @@ export function collectObjectBindings(ts: TypeScript, name: ts.BindingName | und
 	return bindings;
 }
 
-/** The names that the top level of `ast` has, also those of types. */
+/**
+ * The names of the top level of `ast` that an import of a value cannot take: those of values and of all imports, also of
+ * types. A type that is declared here can have the name of a value.
+ */
 export function collectTopLevelNames(ts: TypeScript, ast: ts.SourceFile) {
 	const names = new Set<string>();
 	for (const statement of ast.statements) {
@@ -60,10 +63,8 @@ export function collectTopLevelNames(ts: TypeScript, ast: ts.SourceFile) {
 		else if (
 			(ts.isFunctionDeclaration(statement)
 				|| ts.isClassDeclaration(statement)
-				|| ts.isInterfaceDeclaration(statement)
-				|| ts.isTypeAliasDeclaration(statement)
 				|| ts.isEnumDeclaration(statement)
-				|| ts.isModuleDeclaration(statement)
+				|| ts.isModuleDeclaration(statement) && hasValues(ts, statement)
 				|| ts.isImportEqualsDeclaration(statement))
 			&& statement.name
 			&& ts.isIdentifier(statement.name)
@@ -72,6 +73,18 @@ export function collectTopLevelNames(ts: TypeScript, ast: ts.SourceFile) {
 		}
 	}
 	return names;
+}
+
+/** Tells a namespace that is a value from one that has only types. */
+function hasValues(ts: TypeScript, { body }: ts.ModuleDeclaration): boolean {
+	if (!body || !ts.isModuleBlock(body)) {
+		return !body || !ts.isModuleDeclaration(body) || hasValues(ts, body);
+	}
+	return body.statements.some(statement =>
+		ts.isModuleDeclaration(statement)
+			? hasValues(ts, statement)
+			: !ts.isInterfaceDeclaration(statement) && !ts.isTypeAliasDeclaration(statement)
+	);
 }
 
 export function collectBindingIdentifiers(

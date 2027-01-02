@@ -284,7 +284,14 @@ test('A component is not imported by a name that the script has', async () => {
 			['setup lang="ts"', `const Empty = 1;`, 0],
 			['setup lang="ts"', `const { a: [Empty] } = { a: [1] };`, 0],
 			['setup lang="ts"', `function Empty() {}`, 0],
-			['setup lang="ts"', `type Empty = 1;`, 0],
+			['setup lang="ts"', `enum Empty {}`, 0],
+			['setup lang="ts"', `namespace Empty { export const a = 1; }`, 0],
+			['setup lang="ts"', `import type { Empty } from './other';`, 0],
+			// a type and a value can have one name
+			['setup lang="ts"', `type Empty = 1;`, 1],
+			['setup lang="ts"', `interface Empty {}`, 1],
+			['setup lang="ts"', `declare namespace Empty { type A = 1; }`, 1],
+			['setup lang="ts"', `interface Empty {}\nconst Empty: Empty = {};`, 0],
 			['setup lang="ts"', `import Empty from './empty.vue';`, 0],
 			['setup lang="ts"', `import Empty from './other.vue';`, 0],
 			['setup lang="ts"', `import { ref as Empty } from 'vue';`, 0],
@@ -307,8 +314,9 @@ test('A component is not imported by a name that the script has', async () => {
 	for (
 		const [script, count] of [
 			[`const Other = 1;`, 1],
+			// a type and a value can have one name
+			[`type Comp = 1;`, 1],
 			// what the template does not have
-			[`type Comp = 1;`, 0],
 			[`import type { Comp } from './comp';`, 0],
 		] as const
 	) {
