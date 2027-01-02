@@ -188,7 +188,10 @@ export function parseScriptSetupRanges(
 			|| !isExported && (ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node))
 		) {
 			// in its place, its type may use the type parameters of the component and the types of the setup code
-			ambientDeclarations.push({ node, modifiers: { start, end: declareKeyword.end } });
+			// TypeScript reports one error for the modifiers of a statement, so that of others, or of their order, must not be ignored
+			if (modifiers!.length === (isExported ? 2 : 1) && modifiers!.at(-1) === declareKeyword) {
+				ambientDeclarations.push({ node, modifiers: { start, end: declareKeyword.end } });
+			}
 		}
 		else {
 			// with its comments: its documentation, or a `@ts-ignore`

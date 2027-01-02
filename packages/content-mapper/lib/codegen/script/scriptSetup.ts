@@ -24,7 +24,7 @@ import {
 	newLine,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
-import { generateCodeAfter, generateCopy, generateNextStatement, isCutOff } from '../writers/scriptCode.js';
+import { generateCodeAfter, generateCopy, generateNextStatement } from '../writers/scriptCode.js';
 import { generateComponent, generatePublicSlots, isVaporComponent } from './component.js';
 import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
@@ -122,7 +122,7 @@ export function createScriptSetupCopies(
 	addTransforms(options, blockRewrite, scriptSetup, scriptSetupRanges);
 	// The body is not at module scope, where every import and every statement with `declare` has to be.
 	if (isTsLang(options.scriptLang)) {
-		addAmbientTransforms(options.typescript, blockRewrite, scriptSetup, scriptSetupRanges);
+		addAmbientTransforms(blockRewrite, scriptSetup, scriptSetupRanges);
 	}
 	if (importSectionEnd < length) {
 		blockRewrite.replace(importSectionEnd, importSectionEnd, bodyIndent);
@@ -583,36 +583,19 @@ function addTransforms(
 	}
 }
 
-/** Statements with `declare` as TypeScript accepts them in a function: without it, and with a value. */
+/**
+ * Statements with `declare`, as they are written. All that TypeScript has against them in a function is their modifiers
+ * (TS1184), and it has nothing else to say of those.
+ */
 function addAmbientTransforms(
-	ts: TypeScript,
 	writer: BlockWriter,
 	scriptSetup: IRScriptSetup,
 	{ ambientDeclarations }: ScriptSetupRanges,
 ) {
-	const { statements } = scriptSetup.ast;
-	for (const { node, modifiers } of ambientDeclarations) {
-		writer.replace(modifiers.start, modifiers.end, ``);
-		if (ts.isVariableStatement(node)) {
-			for (const declaration of node.declarationList.declarations) {
-				if (!declaration.initializer && !isCutOff(ts, scriptSetup, declaration)) {
-					// the blank keeps it apart from the type: `|=` is one token
-					writer.insertAfter(declaration.end, generateCodeAfter(ts, scriptSetup, declaration, ` = {} as any`));
-				}
-			}
-		}
-		else if (ts.isFunctionDeclaration(node) && node.name?.text) {
-			const { text } = node.name;
-			const next = statements[statements.indexOf(node) + 1];
-			// the overloads of a function stand together, in front of its implementation
-			if (!next || !ts.isFunctionDeclaration(next) || next.name?.text !== text) {
-				const separator = scriptSetup.content[node.end - 1] === `;` ? newLine : endOfLine;
-				writer.insertAfter(
-					node.end,
-					generateCodeAfter(ts, scriptSetup, node, `${separator}function ${text}(..._: any): any {}`),
-				);
-			}
-		}
+	for (const { modifiers: { start, end } } of ambientDeclarations) {
+		const [open, boundary] = Boundary.open(scriptSetup, start, end, synthesizedIgnore);
+		writer.insertBefore(start, [open]);
+		writer.insertAfter(end, [boundary.end()]);
 	}
 }
 
