@@ -116,8 +116,16 @@ const differencesOf50: Differences = {
 		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(9,2): error TS2578',
 		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(11,2): error TS2578',
 		// a parameter with a type of JSDoc in the argument of a generic call, as an `emits` of JavaScript: `any` until 5.9
-		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(83,43): error TS2345',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(84,43): error TS2345',
 		'test-workspace/tsc/script-options-beside-setup/main.vue(72,47): error TS2345',
+		// the type of the component in its own events, also without a `<script setup>`
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(1,19): error TS7022',
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(4,1): error TS7022',
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(11,25): error TS7022',
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(15,14): error TS2339',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(115,30): error TS7006',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(115,46): error TS2345',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(116,2): error TS2578',
 	],
 };
 

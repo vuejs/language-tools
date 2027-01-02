@@ -222,13 +222,14 @@ declare global {
 	// The props that the component `T`, made of options, declares: without `VueProps`, those that Vue gives any component,
 	// and without the listeners of its events. `Pick`, and a map over `keyof`, keep the declarations of the props.
 	type __VLS_OptionsProps<T, VueProps> = 0 extends 1 & T ? {}
-		: T extends abstract new(...args: any) => { $props: infer P } ? __VLS_PrettifyGlobal<
-				Pick<
-					P,
-					Exclude<keyof P, keyof VueProps | keyof __VLS_EmitsToProps<__VLS_NormalizeEmits<__VLS_OptionsEmit<T>>>>
-				>
-			>
+		: T extends abstract new(...args: any) => { $props: infer P }
+			? __VLS_PrettifyGlobal<Pick<P, Exclude<keyof P, keyof VueProps | `on${Capitalize<__VLS_OptionsEventNames<T>>}`>>>
 		: {};
+	// Of the option and not of `$emit`, from which the names cannot be read without the types of the arguments: these may
+	// have the type of the component.
+	type __VLS_OptionsEventNames<T> = __VLS_OptionsEmits<T> extends infer E
+		? string & (E extends readonly (infer K)[] ? K : keyof E)
+		: never;
 	// The types of the props with a default of the component `T`, made of options.
 	type __VLS_OptionsDefaults<T> = 0 extends 1 & T ? {} : T extends { __defaults?: infer D } ? NonNullable<D> : {};
 	// The `emits` option of the component `T`, made of options: the events with their declarations, or an array of names.

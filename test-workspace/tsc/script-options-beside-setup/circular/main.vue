@@ -8,6 +8,7 @@ import GenericArgument from './generic-argument.vue';
 import GenericSpread from './generic-spread.vue';
 import Js from './js.vue';
 import OptionsFile from './options-file.vue';
+import Emits from './emits.vue';
 import OtherOptionsGeneric from './other-options-generic.vue';
 import OtherOptionsSpread from './other-options-spread.vue';
 import OtherOptions from './other-options.vue';
@@ -109,4 +110,9 @@ exactType(spread.value!.$props.required, {} as string);
 	<OtherOptionsGeneric required="a" @event="id => exactType(id, {} as number)" />
 	<!-- @vue-expect-error a required prop is missing -->
 	<OtherOptionsGeneric />
+
+	<!-- the events have the type of the component -->
+	<Emits required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Emits />
 </template>
