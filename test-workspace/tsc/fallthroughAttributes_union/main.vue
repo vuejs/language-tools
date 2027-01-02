@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GenericMembers from './generic-members.vue';
 import GenericWrapper from './generic-wrapper.vue';
 import Generic from './generic.vue';
 import Union from './union.vue';
@@ -39,4 +40,9 @@ const onText = (_value: string) => {};
 	<GenericWrapper :items="[1]" :kind="1" :open="true" hint="hint" />
 	<!-- @vue-expect-error -->
 	<GenericWrapper :items="[1]" :kind="1" open="open" />
+
+	<!-- of two generic components: what `pick` gives is the type argument of each, and `count` gives a number -->
+	<GenericMembers named @pick="onText" @count="onNumber" />
+	<!-- @vue-expect-error -->
+	<GenericMembers named @count="onText" />
 </template>
