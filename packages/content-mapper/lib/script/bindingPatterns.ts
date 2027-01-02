@@ -14,6 +14,31 @@ export function collectBindingRanges(
 	return collectBindingIdentifiers(ts, node).map(({ id }) => getStartEnd(id, ast));
 }
 
+/**
+ * The variables of the parameter `name` that are a property of its object, each with the name of the property, or
+ * `undefined` for the whole object or its rest.
+ */
+export function collectObjectBindings(ts: TypeScript, name: ts.BindingName | undefined) {
+	const bindings = new Map<string, string | undefined>();
+	if (name && ts.isIdentifier(name)) {
+		bindings.set(name.text, undefined);
+	}
+	else if (name && ts.isObjectBindingPattern(name)) {
+		for (const { dotDotDotToken, propertyName, name: variable } of name.elements) {
+			if (variable && ts.isIdentifier(variable)) {
+				const property = propertyName ?? variable;
+				if (dotDotDotToken) {
+					bindings.set(variable.text, undefined);
+				}
+				else if (ts.isIdentifier(property) || ts.isStringLiteral(property)) {
+					bindings.set(variable.text, property.text);
+				}
+			}
+		}
+	}
+	return bindings;
+}
+
 /** The names that the top level of `ast` has, also those of types. */
 export function collectTopLevelNames(ts: TypeScript, ast: ts.SourceFile) {
 	const names = new Set<string>();

@@ -1,7 +1,7 @@
 import * as CompilerDOM from '@vue/compiler-dom';
 import { navigationFeatures, scriptFeatures, semanticFeatures } from '../../mappings/features.js';
 import { SpanMapKind } from '../../protocol.js';
-import { normalizeAttributeValue } from '../../template/elements.js';
+import { getSlotNameProp, normalizeAttributeValue } from '../../template/elements.js';
 import { getWrittenTagOffsets } from '../../template/elementTag.js';
 import { names } from '../names.js';
 import { Boundary, mapped, type TsCode } from '../tsCode.js';
@@ -33,17 +33,7 @@ export function* generateSlotOutlet(
 	const [startTagOffset] = getWrittenTagOffsets(node, ctx.text);
 	const startTagEndOffset = startTagOffset + node.tag.length;
 	const propsVar = ctx.getInternalVariable();
-	const nameProp = node.props.find(prop => {
-		if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
-			return prop.name === 'name';
-		}
-		if (
-			prop.name === 'bind'
-			&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
-		) {
-			return prop.arg.content === 'name';
-		}
-	});
+	const nameProp = getSlotNameProp(node);
 
 	if (declaredSlots !== undefined) {
 		const [name, nameOffset] = nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE && nameProp.value

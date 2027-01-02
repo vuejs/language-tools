@@ -6,6 +6,6 @@ export default defineComponent({ props: { depth: { type: Number, required: true 
 <template>
 	<div>
 		<slot :depth="depth" />
-		<Options v-if="depth" :depth="depth - 1" v-slot="{ depth: inner }"><slot :depth="inner.valueOf()" /></Options>
+		<Options v-if="depth" :depth="depth - 1" v-slot="{ depth: inner }">{{ inner.toFixed() }}<slot :depth="inner" /></Options>
 	</div>
 </template>

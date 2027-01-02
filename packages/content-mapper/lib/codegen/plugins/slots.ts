@@ -92,10 +92,10 @@ export function createSlotsPlugin(
 			const type = getSlotsType();
 			return type ? [type] : [];
 		},
-		// Such an outlet gives its slot nothing else: the others say what that is, and where there is no other, nothing
-		// does. Where another component is registered by the name of the file, the tags of that name are that component
-		// (`__VLS_WithComponent`), and the outlet is one like any other. A variable has the type, as a declaration file
-		// prints the condition where the slots have it.
+		// Where such an outlet gives its slot nothing else, the others say what the slot is given. Where there is no other,
+		// or where it gives something of its own besides, the props are `any`. Where another component is registered by the
+		// name of the file, the tags of that name are that component (`__VLS_WithComponent`), and the outlet is one like any
+		// other. A variable has the type, as a declaration file prints the condition where the slots have it.
 		templateBody: () => {
 			const variables = getPassedOn();
 			if (!variables.size) {
@@ -107,8 +107,9 @@ export function createSlotsPlugin(
 			const keys = getAssetKeys(hyphenateTag(getSelfComponentName(file.fileName))).map(toStringLiteral).join(` | `);
 			return [...variables].map(([node, variable]) => [
 				...generateTypedVar('let', variable, getScriptLang(ir), function*() {
-					const type = given.has(slotNames.get(node)!) ? `unknown` : `(props: any) => any`;
-					if (!analysis.getCircularOutlets().get(node)!.unlessRegistered) {
+					const { givesMore, unlessRegistered } = analysis.getCircularOutlets().get(node)!;
+					const type = !givesMore && given.has(slotNames.get(node)!) ? `unknown` : `(props: any) => any`;
+					if (!unlessRegistered) {
 						yield type;
 						return;
 					}
@@ -128,14 +129,19 @@ export function createSlotsPlugin(
 				const passedOn = getPassedOn().get(node);
 				return passedOn ? `typeof ${passedOn}` : `(props: ${template.slotOutletTypes(node)!.props}) => any`;
 			};
+			// of the outlets of one slot, its content has the props of the last
+			const outlets = [...dynamicSlots.map(node => ({ node, name: undefined })), ...slots]
+				.map(slot => ({ slot, isLast: !!analysis.getCircularOutlets().get(slot.node)?.givesMore }))
+				.sort((a, b) => Number(a.isLast) - Number(b.isLast));
 			return [{
 				name: Slots,
 				code: [...(function*(): Generator<TsCode> {
 					yield `{}`;
-					for (const node of dynamicSlots) {
-						yield `${newLine}& { [K in ${template.slotOutletTypes(node)!.name}]?: ${getSlotType(node)} }`;
-					}
-					for (const slot of slots) {
+					for (const { slot } of outlets) {
+						if (slot.name === undefined) {
+							yield `${newLine}& { [K in ${template.slotOutletTypes(slot.node)!.name}]?: ${getSlotType(slot.node)} }`;
+							continue;
+						}
 						yield `${newLine}& { `;
 						const ignore = yield* Boundary.start(templateBlock, 0, 0, synthesizedIgnore);
 						if (slot.name && slot.offset !== undefined) {

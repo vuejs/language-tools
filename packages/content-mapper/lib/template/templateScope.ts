@@ -2,7 +2,7 @@ import * as CompilerDOM from '@vue/compiler-dom';
 import { camelize, capitalize, isBuiltInDirective } from '@vue/shared';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { hyphenateTag, identifierRE } from '../names.js';
-import { collectBindingNames } from '../script/bindingPatterns.js';
+import { collectBindingNames, collectObjectBindings } from '../script/bindingPatterns.js';
 import type { IR, IRBlock, IRStyle, IRTemplate, TypeScript, VueCompilerOptions } from '../types.js';
 import { getTypeScriptASTs } from '../typescript/typescriptAST.js';
 import { type CodeRun, readCodeRuns } from './characterReferences.js';
@@ -11,6 +11,7 @@ import {
 	getDynamicArgExpression,
 	getDynamicArgKey,
 	getModelPropName,
+	getSlotNameProp,
 	getTemplateRef,
 	hasDataAttributes,
 	normalizeAttributeValue,
@@ -143,6 +144,11 @@ export interface TemplateExpression {
 export interface SlotParameters {
 	/** The range in the value of the type annotation of each parameter, if it has one. */
 	types: ([start: number, end: number] | undefined)[];
+	/**
+	 * The variables that are a prop of the slot, each with the name of the prop, or `undefined` for the object of all
+	 * the props or of the rest of them.
+	 */
+	props: ReadonlyMap<string, string | undefined>;
 }
 
 /** A `:class` binding: the syntax tree of its code in parentheses, and what the code is read from. */
@@ -850,14 +856,7 @@ export function collectTemplateScope(
 	}
 
 	function visitSlotOutlet(template: IRTemplate, isVapor: boolean, node: CompilerDOM.ElementNode) {
-		const nameProp = node.props.find(prop => {
-			if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE) {
-				return prop.name === 'name';
-			}
-			if (prop.name === 'bind' && prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
-				return prop.arg.content === 'name';
-			}
-		});
+		const nameProp = getSlotNameProp(node);
 		const props = node.props.filter(prop => prop !== nameProp);
 		if (hasDefineSlots) {
 			if (
@@ -925,6 +924,7 @@ export function collectTemplateScope(
 							types: statement.expression.parameters.map(({ name, type }) =>
 								type && [name.end - prefix.length, type.end - prefix.length]
 							),
+							props: collectObjectBindings(ts, statement.expression.parameters[0]?.name),
 						});
 						return [
 							{ read: 'expression', code: content, start: loc.start.offset, prefix, item, options: {} },

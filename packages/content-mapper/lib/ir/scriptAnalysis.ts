@@ -244,17 +244,19 @@ export function createScriptAnalysis(
 	};
 
 	/**
-	 * The slot outlets that pass on what the slots of the component are given, to the component itself, and whether each
-	 * does so only where no component is registered by the name of the file.
+	 * The slot outlets that pass on what the slots of the component are given, to the component itself, whether each gives
+	 * its slot more than that, and whether each does so only where no component is registered by the name of the file.
 	 */
 	const getCircularOutlets = computed(() => {
 		const root = ir.template?.ast;
 		const getOutlets = (always: boolean) =>
 			root
 				? collectCircularOutlets(root, getTemplateScope(), tag => isSelfTag(tag, always))
-				: new Set<CompilerDOM.ElementNode>();
+				: new Map<CompilerDOM.ElementNode, { givesMore: boolean }>();
 		const always = getOutlets(true);
-		return new Map([...getOutlets(false)].map(node => [node, { unlessRegistered: !always.has(node) }]));
+		return new Map(
+			[...getOutlets(false)].map(([node, { givesMore }]) => [node, { givesMore, unlessRegistered: !always.has(node) }]),
+		);
 	});
 
 	/** The setup bindings and consts that the template scope lists, as the template and the styles reference them. */

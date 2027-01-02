@@ -31,6 +31,17 @@ export function getDynamicArgKey(arg: CompilerDOM.SimpleExpressionNode): [code: 
 	return source.endsWith(']') ? [source, ''] : [source.slice(0, -1), ']'];
 }
 
+/** The attribute or the binding that names the slot of a slot outlet. */
+export function getSlotNameProp(node: CompilerDOM.ElementNode) {
+	return node.props.find(prop =>
+		prop.type === CompilerDOM.NodeTypes.ATTRIBUTE
+			? prop.name === 'name'
+			: prop.name === 'bind'
+				&& prop.arg?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION
+				&& prop.arg.content === 'name'
+	);
+}
+
 /** Whether the tag is that of the dynamic component, which renders what its `is` names (`isComponentTag` of Vue). */
 export function isComponentTag(tag: string) {
 	return tag === 'component' || tag === 'Component';
