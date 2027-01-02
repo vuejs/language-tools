@@ -355,6 +355,16 @@ export function* generateComponent(
 		|| options.vueCompilerOptions.inferComponentDollarRefs
 		|| options.setupRefs.size > 0;
 
+	// What the component has from its tags, it does not have from those that are this component itself: its type would be
+	// circular. In place of `type`, it has `own` from them.
+	const generateVarOfOther = function*(type: string, own: string): Generator<Code, string> {
+		const otherVar = ctx.getInternalVariable();
+		yield* generateTypedVar('var', otherVar, options.scriptLang, function*() {
+			yield `[${registeredNames}] extends [never] ? ${own} : ${type}`;
+		});
+		return otherVar;
+	};
+
 	if ((templateRef && inferTemplateRefs) || (isSingleRoot && inferRootEl)) {
 		const componentInstanceVar = ctx.getInternalVariable();
 		yield* generateTypedVar('var', componentInstanceVar, options.scriptLang, function*() {
@@ -362,14 +372,18 @@ export function* generateComponent(
 		});
 
 		if (templateRef && inferTemplateRefs) {
-			let typeExp = `typeof ${ctx.getHoistVariable(componentInstanceVar)} | null`;
+			const refVar = registeredNames && options.vueCompilerOptions.inferComponentDollarRefs
+				? yield* generateVarOfOther(`typeof ${componentInstanceVar}`, `any`)
+				: componentInstanceVar;
+			let typeExp = `typeof ${ctx.getHoistVariable(refVar)} | null`;
 			if (ctx.inVFor) {
 				typeExp = `(${typeExp})[]`;
 			}
 			ctx.addTemplateRef(templateRef[0], typeExp, templateRef[1]);
 		}
 		if (isSingleRoot && inferRootEl) {
-			ctx.singleRootElTypes.add(`NonNullable<typeof ${componentInstanceVar}>['$el']`);
+			const type = `NonNullable<typeof ${componentInstanceVar}>['$el']`;
+			ctx.singleRootElTypes.add(registeredNames ? `typeof ${yield* generateVarOfOther(type, `never`)}` : type);
 		}
 	}
 
@@ -389,12 +403,7 @@ export function* generateComponent(
 		}
 		if (registeredNames) {
 			// what falls through to this component itself arrives at its other roots
-			const otherVar = ctx.getInternalVariable();
-			const type = `[${registeredNames}] extends [never] ? {} : typeof ${inheritedVar}`;
-			yield* generateTypedVar('var', otherVar, options.scriptLang, function*() {
-				yield type;
-			});
-			inheritedVar = otherVar;
+			inheritedVar = yield* generateVarOfOther(`typeof ${inheritedVar}`, `{}`);
 		}
 		ctx.inheritedAttrVars.add(inheritedVar);
 	}
