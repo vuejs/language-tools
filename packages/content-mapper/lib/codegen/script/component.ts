@@ -119,7 +119,7 @@ export function* generatePublicSlots(options: ScriptCodegenOptions): Generator<s
 }
 
 function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> {
-	const { types, functions } = getPublicEmits(options);
+	const { types, functions, option } = getPublicEmits(options);
 	if (getScriptMembers(options)?.$emit) {
 		// no event, which `$emit` of the members adds to: without the option, it takes any event
 		yield `emits: ${asType(`never[]`, options.scriptLang)},${newLine}`;
@@ -132,6 +132,9 @@ function* generateEmitsOption(options: ScriptCodegenOptions): Generator<TsCode> 
 		yield `...`;
 		yield* asTypeCode([`${names.EmitsOption}<`, ...type, `>`], options.scriptLang);
 		yield `,${newLine}`;
+	}
+	else if (option) {
+		yield `emits: ${asType(option, options.scriptLang)},${newLine}`;
 	}
 	else if (functions.length) {
 		yield `emits: ${asType(`${names.RuntimeEmits}<${functions.join(` & `)}>`, options.scriptLang)},${newLine}`;

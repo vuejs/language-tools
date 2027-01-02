@@ -8,12 +8,26 @@ import Generic from './generic.vue';
 import Js from './js.vue';
 import Macros from './macros.vue';
 import Model from './model.vue';
+import NoEventsVapor from './no-events-vapor.vue';
+import NoEvents from './no-events.vue';
 import ObjectOptions from './object.vue';
 import PropsOnly from './props-only.vue';
 import Spread from './spread.vue';
 
 const object = useTemplateRef<InstanceType<typeof ObjectOptions>>('object');
 object.value?.withDefault.toFixed();
+
+// Vue lets a component that declares no events emit any
+declare const instances: {
+	noEvents: InstanceType<typeof NoEvents>;
+	noEventsVapor: InstanceType<typeof NoEventsVapor>;
+	spread: InstanceType<typeof Spread>;
+};
+instances.noEvents.$emit('any-name', 1);
+instances.noEventsVapor.emit('any-name', 1);
+instances.spread.$emit('spreadEvent', 1);
+// @ts-expect-error the events of the spread are declared
+instances.spread.$emit('any-name');
 </script>
 
 <template>

@@ -19,7 +19,7 @@ const raw = {
 	publicSlots: '',
 	scope: '',
 	self: '',
-	selfWithoutComponents: '',
+	selfDeclarations: '',
 	template: '',
 	vForItem: '',
 
@@ -69,6 +69,7 @@ const helperTypes = {
 	OptionAssets: '',
 	OptionsDefaults: '',
 	OptionsEmit: '',
+	OptionsEmits: '',
 	OptionsProps: '',
 	PickNotAny: '',
 	PublicSlots: '',
@@ -112,7 +113,7 @@ const helpers = {
 	withDataAttributes: '',
 	withDotValue: '',
 	withTypeArguments: '',
-	withoutComponents: '',
+	pickDeclarations: '',
 	// #endregion
 };
 

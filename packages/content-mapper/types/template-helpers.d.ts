@@ -40,10 +40,13 @@ declare global {
 				internal: I,
 				setup: () => Promise<(self: S, internal: I) => Promise<R>>,
 			): R;
-			// The options without the components that they register. A component keeps them: its type is made of its options.
-			withoutComponents<T>(
+			// Of the options, those that declare the props and the events. A component keeps the others: its type is made of
+			// its options.
+			pickDeclarations<T>(
 				options: T,
-			): 0 extends 1 & T ? T : T extends abstract new(...args: any) => any ? T : Omit<T, 'components'>;
+			): 0 extends 1 & T ? T
+				: T extends abstract new(...args: any) => any ? T
+				: { [K in keyof T as K extends 'props' | 'emits' | 'mixins' | 'extends' ? K : never]: T[K] };
 			// What `v-model.number` writes back: Vue passes the value through `looseToNumber` from `@vue/shared`
 			// (`parseFloat`, or the value itself when that gives `NaN`). A number or a numeric string gives a number; any
 			// other value may stay as it is (`''`, `'abc'`), or parse (`'12px'`, `[3]`).
@@ -393,17 +396,27 @@ declare global {
 			: T extends abstract new(...args: any) => { $props: infer P } ? __VLS_PrettifyGlobal<
 					Pick<
 						P,
-						Exclude<keyof P, keyof VueProps | keyof __VLS_EmitsToProps<__VLS_NormalizeEmits<__VLS_OptionsEmit<T>>>>
+						Exclude<keyof P, keyof VueProps | `on${Capitalize<__VLS_OptionsEventNames<T>>}`>
 					>
 				>
 			: {};
+		// Of the option and not of `$emit`, from which the names cannot be read without the types of the arguments: these may
+		// have the type of the component.
+		type __VLS_OptionsEventNames<T> = __VLS_OptionsEmits<T> extends infer E
+			? string & (E extends readonly (infer K)[] ? K : keyof E)
+			: never;
+		// The `emits` option of the component `T`, made of options: the events with their declarations, or an array of names.
+		type __VLS_OptionsEmits<T> = 0 extends 1 & T ? {}
+			: T extends { emits?: infer O } ? [Exclude<O, readonly any[] | undefined>] extends [never] ? NonNullable<O>
+				: __VLS_PrettifyGlobal<Exclude<O, readonly any[] | undefined>>
+			: {};
 		// The types of the props with a default of the component `T`, made of options.
 		type __VLS_OptionsDefaults<T> = 0 extends 1 & T ? {} : T extends { __defaults?: infer D } ? NonNullable<D> : {};
-		// The `$emit` of the component `T`, made of options, where it declares events: the type of the `emits` option of one
-		// that declares none takes `{}`.
-		type __VLS_OptionsEmit<T> = 0 extends 1 & T ? {}
-			: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? {} : E
-			: {};
+		// The `$emit` of the component `T`, made of options, where it declares events, and `None` where it declares none: the
+		// type of the `emits` option then takes `{}`.
+		type __VLS_OptionsEmit<T, None = {}> = 0 extends 1 & T ? None
+			: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? None : E
+			: None;
 		// The slots `S` that a component declares, as Vue types slots. Vue's `Slot` (of a Vapor component `VaporSlot`) says
 		// what a slot returns, which the slots of `defineSlots` need not return (`(): unknown`): a type with one such slot is
 		// no slots of a component of Vue. A parent is checked against the names and the props of the slots only, so such

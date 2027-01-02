@@ -8,6 +8,10 @@ import GenericArgument from './generic-argument.vue';
 import GenericSpread from './generic-spread.vue';
 import Js from './js.vue';
 import OptionsFile from './options-file.vue';
+import Emits from './emits.vue';
+import OtherOptionsGeneric from './other-options-generic.vue';
+import OtherOptionsSpread from './other-options-spread.vue';
+import OtherOptions from './other-options.vue';
 import Slots from './slots.vue';
 import Spread from './spread.vue';
 import Vapor from './vapor.vue';
@@ -99,4 +103,20 @@ exactType(spread.value!.$props.required, {} as string);
 		<!-- @vue-expect-error an unknown slot -->
 		<template #unknown />
 	</Vapor>
+
+	<!-- other options of each have the type of the component -->
+	<OtherOptions required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<OtherOptions />
+	<OtherOptionsSpread required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<OtherOptionsSpread />
+	<OtherOptionsGeneric required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<OtherOptionsGeneric />
+
+	<!-- the events have the type of the component -->
+	<Emits required="a" @event="id => exactType(id, {} as number)" />
+	<!-- @vue-expect-error a required prop is missing -->
+	<Emits />
 </template>

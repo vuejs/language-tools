@@ -1211,7 +1211,7 @@ export default _default;
 `;
 
 exports[`content mapper declaration emit: component-meta 45`] = `
-declare const __VLS_selfWithoutComponents: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
+declare const __VLS_selfDeclarations: import("vue").DefineComponent<{}, {}, {}, {}, {}, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, {
     /** Fired on save. */
     save: (id: number) => boolean;
 }, string, import("vue").PublicProps, Readonly<{}> & Readonly<{
@@ -1222,11 +1222,11 @@ declare const __VLS_handle: <T>() => Promise<{
         type: {
             items: T[];
         };
-    })['type'] & __VLS_helpers.__VLS_EmitsToProps<__VLS_helpers.__VLS_NormalizeEmits<__VLS_helpers.__VLS_OptionsEmit<typeof __VLS_selfWithoutComponents>>>>;
+    })['type'] & __VLS_helpers.__VLS_EmitsToProps<__VLS_helpers.__VLS_NormalizeEmits<__VLS_helpers.__VLS_OptionsEmit<typeof __VLS_selfDeclarations>>>>;
     expose: (exposed: {}) => void;
     attrs: any;
     slots: Record<string, any>;
-    emit: __VLS_helpers.__VLS_OptionsEmit<typeof __VLS_selfWithoutComponents>;
+    emit: __VLS_helpers.__VLS_OptionsEmit<typeof __VLS_selfDeclarations>;
 }>;
 declare const _default: __VLS_PrettifyGlobal.C['type'];
 export default _default;
@@ -1249,7 +1249,9 @@ declare namespace __VLS_PrettifyGlobal {
 }
 declare namespace __VLS_helpers {
     interface __VLS_Values {
-        withoutComponents<T>(options: T): 0 extends 1 & T ? T : T extends abstract new (...args: any) => any ? T : Omit<T, 'components'>;
+        pickDeclarations<T>(options: T): 0 extends 1 & T ? T : T extends abstract new (...args: any) => any ? T : {
+            [K in keyof T as K extends 'props' | 'emits' | 'mixins' | 'extends' ? K : never]: T[K];
+        };
     }
     type __VLS_PickNotAny<A, B> = __VLS_IsAny<A> extends true ? B : A;
     type __VLS_OptionAssets<T, K extends string> = T extends {
@@ -1278,11 +1280,11 @@ declare namespace __VLS_helpers {
             (...args: T[K]): void;
         } : never;
     }>>;
-    type __VLS_OptionsEmit<T> = 0 extends 1 & T ? {} : T extends (abstract new (...args: any) => {
+    type __VLS_OptionsEmit<T, None = {}> = 0 extends 1 & T ? None : T extends (abstract new (...args: any) => {
         $emit: infer E;
     }) & {
         emits?: infer O;
-    } ? {} extends O ? {} : E : {};
+    } ? {} extends O ? None : E : None;
     type __VLS_IsAny<T> = 0 extends 1 & T ? true : false;
     type __VLS_PrettifyGlobal<T> = (T extends any ? {
         [K in keyof T]: T[K];

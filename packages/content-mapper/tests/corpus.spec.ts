@@ -33,6 +33,8 @@ test('no declaration file of the corpus names a type that it does not declare, o
 		'fallthroughAttributes_cycles/fallthroughAttributes_cycles/generic-mutual-b.d.vue.ts',
 		// the root is the component itself under a name that does not tell (an open bug below)
 		'fallthroughAttributes_cycles/fallthroughAttributes_cycles/generic-self-renamed.d.vue.ts',
+		// an event has the component in its type, which is cut in a component without `<script setup>` too
+		'script-options-beside-setup/script-options-beside-setup/circular/emits.d.vue.ts',
 	]);
 });
 let declarations: { count: number; undeclared: string[]; cut: string[] } | undefined;

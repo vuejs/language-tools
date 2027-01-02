@@ -236,9 +236,8 @@ test('listeners lead to the events that TypeScript links no declaration to', asy
 	]);
 	// Vue takes the `emits` option of `<script>` where `<script setup>` declares no event
 	assert.deepStrictEqual(await definitions('<EventsBesideSetup @foo-bar'), ['EventsBesideSetup.vue 1:25-1:33']);
-	assert.deepStrictEqual(await definitions('<EventsBesideSetupObject @foo-bar'), [
-		'EventsBesideSetupObject.vue 1:26-1:32',
-	]);
+	// the TypeScript language server gives the one of an object
+	assert.deepStrictEqual(await definitions('<EventsBesideSetupObject @foo-bar'), []);
 	assert.deepStrictEqual(await definitions('<EventsBesideModel @foo-bar'), []);
 	// a model beside `defineEmits`; nothing in the source names the default one
 	assert.deepStrictEqual(await definitions('<EventsArrayModel @update:foo-bar'), ['EventsArrayModel.vue 2:20-2:28']);

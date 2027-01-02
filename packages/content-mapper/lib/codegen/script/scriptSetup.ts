@@ -2,7 +2,7 @@ import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
 import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { IRScriptSetup, TextRange, TypeScript, VueCompilerOptions } from '../../types.js';
-import { hasSyntaxError } from '../../typescript/nodes.js';
+import { getPropertyKey, hasSyntaxError } from '../../typescript/nodes.js';
 import { names } from '../names.js';
 import type { VueCodegenPiece } from '../plugin.js';
 import {
@@ -28,7 +28,6 @@ import { generateCodeAfter, generateCopy, generateNextStatement } from '../write
 import { generateComponent, generatePublicSlots, isVaporComponent } from './component.js';
 import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
-import { getHelperValue } from './localHelpers.js';
 import { generatePropsChildren } from './localTypes.js';
 
 /** The slots of `<script setup>`. */
@@ -855,10 +854,10 @@ export function getComponentEmits(options: ScriptCodegenOptions): ComponentEmits
  * The emits of a script setup component as its users have them, and the type of the props that listen to them: what the
  * codegen plugins declare, or without any, what the component of the `<script>` beside it declares.
  */
-export function getPublicEmits(options: ScriptCodegenOptions): ComponentEmits & { props?: string } {
+export function getPublicEmits(options: ScriptCodegenOptions): ComponentEmits & { props?: string; option?: string } {
 	const scriptEmits = getScriptEmits(options);
 	if (scriptEmits) {
-		return { types: undefined, functions: [scriptEmits.emit], props: scriptEmits.props };
+		return { types: undefined, functions: [scriptEmits.emit], props: scriptEmits.props, option: scriptEmits.option };
 	}
 	const emits = getComponentEmits(options);
 	return { ...emits, props: emits.functions.length ? `typeof ${names.EmitProps}` : undefined };
@@ -867,10 +866,17 @@ export function getPublicEmits(options: ScriptCodegenOptions): ComponentEmits & 
 /** The `$emit` of the component of the `<script>` beside `<script setup>`, where no macro declares any, and its listeners. */
 function getScriptEmits(options: ScriptCodegenOptions) {
 	const component = options.slots.emits.length ? undefined : getScriptComponentType(options, 'emits');
-	const emit = `${names.OptionsEmit}<${component}>`;
+	const getEmit = (none = ``) => `${names.OptionsEmit}<${component}${none}>`;
 	return component === undefined
 		? undefined
-		: { emit, props: `${names.EmitsToProps}<${names.NormalizeEmits}<${emit}>>` };
+		: {
+			emit: getEmit(),
+			// the option as it is: of `$emit`, TypeScript needs the types of the arguments, which may have that of this component
+			option: `${names.OptionsEmits}<${component}>`,
+			// as a member, it is the `$emit` of the component: that of one that declares no events takes any
+			member: getEmit(`, (event: string, ...args: any[]) => void`),
+			props: `${names.EmitsToProps}<${names.NormalizeEmits}<${getEmit()}>>`,
+		};
 }
 
 /**
@@ -901,7 +907,7 @@ export function getScriptMembers(
 		? undefined
 		: {
 			$props: [...getChildrenPropTypes(options), ...props?.types ?? [], ...emits ? [emits.props] : []].join(` & `),
-			$emit: emits?.emit,
+			$emit: emits?.member,
 		};
 }
 
@@ -910,37 +916,69 @@ export function getScriptMembers(
  * props and the emits that the macros declare: it has those of `<script>` where no macro declares any. None where the
  * code shows that it declares no `option`, as in `{ name: 'App' }`: its type would only make the generated code larger.
  */
-function getScriptComponentType(codegenOptions: ScriptCodegenOptions, option: 'props' | 'emits') {
-	const { script, scriptRanges, scriptSetupRanges } = codegenOptions;
-	const exportDefault = script && scriptSetupRanges && scriptRanges?.exportDefault;
-	const options = exportDefault?.options;
-	return exportDefault
-			&& (!options || options.hasSpread || options[option] || option === 'props' && options.hasMixins)
-		? `typeof ${getComponentsRemover(codegenOptions) ? names.selfWithoutComponents : names.self}`
+function getScriptComponentType(options: ScriptCodegenOptions, option: 'props' | 'emits') {
+	return takesScriptOption(options, option)
+		? `typeof ${getScriptOptionsToCopy(options) ? names.selfDeclarations : names.self}`
 		: undefined;
 }
 
+function takesScriptOption(
+	{ script, scriptRanges, scriptSetupRanges }: ScriptCodegenOptions,
+	option: 'props' | 'emits',
+) {
+	const exportDefault = script && scriptSetupRanges && scriptRanges?.exportDefault;
+	const options = exportDefault?.options;
+	return !!exportDefault
+		&& (!options || options.hasSpread || !!options[option] || option === 'props' && options.hasMixins);
+}
+
 /**
- * The edits that take the `components` out of a copy of the options that the code does not show (`hasUnseenOptions`): out
- * of what they spread, and out of the argument of `defineComponent(options)`. A generic component reads the props and
- * the emits of `<script>` from it: TypeScript reads the parameters of such a component to infer one that has it in its
- * `components`. It does not read the members of any other (`getScriptMembers`), which needs no copy.
+ * The options of `<script>` that the props and the emits are read from, in a component of their own: the others, as
+ * `components`, `data` or `setup`, may have the type of this file in them, which would make the types of both circular. They
+ * are members of an object literal, with what it spreads, or the argument of `defineComponent(options)`. None where no
+ * other option can have such a type.
  */
-export function getComponentsRemover(options: ScriptCodegenOptions) {
-	const { scriptRanges, scriptSetup, slots, scriptLang, vueCompilerOptions } = options;
+export function getScriptOptionsToCopy(
+	options: ScriptCodegenOptions,
+): { args: TextRange; members: ts.Node[] } | undefined {
+	const { typescript: ts, scriptRanges, slots } = options;
 	const exportDefault = scriptRanges?.exportDefault;
-	if (!hasUnseenOptions(options) || !isGenericSetup(scriptSetup!, slots.generic, scriptLang, vueCompilerOptions)) {
+	// those that no macro declares
+	const declaring = [
+		...takesScriptOption(options, 'props') ? ['props', 'mixins', 'extends'] : [],
+		...takesScriptOption(options, 'emits') && !slots.emits.length ? ['emits'] : [],
+	];
+	if (!exportDefault || !declaring.length) {
 		return;
 	}
-	const { argument, options: { spreads } = { spreads: argument ? [argument] : [] } } = exportDefault!;
-	return spreads.length
-		? (blockRewrite: BlockRewrite) => {
-			for (const { start, end } of spreads) {
-				blockRewrite.insertBefore(start, `${getHelperValue(names.withoutComponents, scriptLang)}(`);
-				blockRewrite.insertAfter(end, `)`);
-			}
+	if (!exportDefault.options) {
+		const args = exportDefault.argument;
+		return args && { args, members: [args.node] };
+	}
+	const { args } = exportDefault.options;
+	const members: ts.Node[] = [];
+	let isCopied = false;
+	for (const property of args.node.properties) {
+		if (ts.isSpreadAssignment(property)) {
+			members.push(property);
+			isCopied = true;
+			continue;
 		}
-		: undefined;
+		const key = getPropertyKey(ts, property.name);
+		if (key !== undefined && declaring.includes(key)) {
+			members.push(property);
+		}
+		// as `name: 'App'` and `inheritAttrs: false`
+		else if (!ts.isPropertyAssignment(property) || !isLiteral(ts, property.initializer)) {
+			isCopied = true;
+		}
+	}
+	return isCopied ? { args, members } : undefined;
+}
+
+function isLiteral(ts: TypeScript, { kind }: ts.Node) {
+	return kind === ts.SyntaxKind.StringLiteral || kind === ts.SyntaxKind.TrueKeyword
+		|| kind === ts.SyntaxKind.FalseKeyword;
 }
 
 /** The types of the emits that the codegen plugins declare by types that are not text, which one alias places. */

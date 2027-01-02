@@ -17,7 +17,7 @@ import type {
 	TypeScript,
 	VueCompilerOptions,
 } from '../../types.js';
-import { hasSyntaxError } from '../../typescript/nodes.js';
+import { getStartEnd, hasSyntaxError } from '../../typescript/nodes.js';
 import { getDefaultTypesRoot } from '../../typesRoot.js';
 import { names } from '../names.js';
 import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
@@ -26,7 +26,7 @@ import { Boundary, mapped, PlacedCode, synthesizedIgnore, type TsCode, type TsPi
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
 import { generateCodeAfter, generateCopy, generateNextStatement, isCutOff } from '../writers/scriptCode.js';
 import { generateStringLiteral } from '../writers/stringLiteral.js';
-import { type ComponentSlots, getInstanceSlots } from './component.js';
+import { type ComponentSlots, getInstanceSlots, isVaporComponent } from './component.js';
 import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
 import {
 	createScriptSetupCopies,
@@ -35,10 +35,10 @@ import {
 	generateMacros,
 	generateSetupDeclarations,
 	generateSetupResult,
-	getComponentsRemover,
 	getGenericComponentType,
 	getImportOnLine,
 	getScriptMembers,
+	getScriptOptionsToCopy,
 	getSlotsType,
 	hasUnseenOptions,
 	isGenericSetup,
@@ -368,7 +368,7 @@ function* generateWorker(
 		yield* generateMacros(options);
 		const component = scriptRanges?.exportDefault && getComponentRange(scriptRanges.exportDefault).node;
 		const hasError = !!component && hasSyntaxError(typescript, component);
-		if (hasUnseenOptions(options) || hasError) {
+		if (hasUnseenOptions(options) || getScriptOptionsToCopy(options) || hasError) {
 			// Values of their own at module scope: the options may lead back to this component, and TypeScript infers the
 			// type of an argument before that of what the call gives, which has the component. And what unfinished options
 			// lack is not in the code of the call.
@@ -484,7 +484,7 @@ function* generateWorker(
 				exportDefault,
 				options,
 				exportExpression,
-				(exported, internal, withoutComponents) =>
+				(exported, internal, declarations) =>
 					exported
 						? generateSetupScope(
 							copies,
@@ -492,11 +492,11 @@ function* generateWorker(
 							[
 								names.self,
 								...internal ? [names.internal] : [],
-								...withoutComponents ? [names.selfWithoutComponents] : [],
+								...declarations ? [names.selfDeclarations] : [],
 							],
 							exported,
 							...internal ? [internal] : [],
-							...withoutComponents ? [withoutComponents] : [],
+							...declarations ? [declarations] : [],
 						)
 						: generateSetupScope(copies, undefined, []),
 			);
@@ -619,7 +619,7 @@ function getLinkMembers(options: ScriptCodegenOptions): string[] {
 	const instance = [
 		...instanceSlots ? [instanceSlots] : [],
 		...scriptMembers ? [`$props: typeof ${names.ScriptProps}`] : [],
-		...scriptMembers?.$emit ? [`$emit: typeof ${names.ScriptEmit}`] : [],
+		...scriptMembers?.$emit ? [`${isVaporComponent(options) ? `emit` : `$emit`}: typeof ${names.ScriptEmit}`] : [],
 	];
 	return [
 		...instance.length ? [`new (...args: any[]): { ${instance.join(`; `)} }`] : [],
@@ -967,7 +967,7 @@ function* generateScriptAroundExport(
 	generateScope: (
 		exported: TsCode[] | undefined,
 		internal?: TsCode[],
-		withoutComponents?: TsCode[],
+		declarations?: TsCode[],
 	) => Iterable<TsCode>,
 ): Generator<TsCode> {
 	const { vueCompilerOptions } = options;
@@ -997,7 +997,7 @@ function* generateScriptAroundExport(
 	}
 	const components = getComponentsWrapper(options, script, exportDefault);
 	components?.(blockRewrite);
-	const removeComponents = getComponentsRemover(options);
+	const copied = getScriptOptionsToCopy(options);
 	const component = cutComponent(options, script, blockRewrite, exportDefault, exportExpression);
 	yield* generateScope(
 		blockRewrite.renderSlice(component),
@@ -1008,12 +1008,16 @@ function* generateScriptAroundExport(
 				wrapRight!,
 			]
 			: undefined,
-		removeComponents && [
+		copied && [
 			wrapLeft!,
-			...generateInternalOptions(options, script, expression, undefined, blockRewrite => {
-				components?.(blockRewrite);
-				removeComponents(blockRewrite);
-			}),
+			...generateInternalOptions(
+				options,
+				script,
+				expression,
+				undefined,
+				components,
+				blockRewrite => generateOptionsDeclarations(options, script, blockRewrite, expression, copied),
+			),
 			wrapRight!,
 		],
 	);
@@ -1168,6 +1172,8 @@ function* generateInternalOptions(
 	expression: TextRange,
 	expose: TextRange | undefined,
 	components?: (blockRewrite: BlockRewrite) => void,
+	render = (blockRewrite: BlockRewrite): Iterable<TsCode> =>
+		blockRewrite.render(expression.start, expression.end, false, false),
 ): Generator<TsCode> {
 	const { typescript: ts, scriptLang } = options;
 	if (hasSyntaxError(ts, expression.node)) {
@@ -1191,10 +1197,38 @@ function* generateInternalOptions(
 	}
 	components?.(copy.script!);
 	const ignore = yield* Boundary.start(script, 0, 0, synthesizedIgnore);
-	for (const piece of copy.script!.render(expression.start, expression.end, false, false) as TsPiece[]) {
+	for (const piece of render(copy.script!) as Iterable<TsPiece>) {
 		yield navigationOnly(piece);
 	}
 	yield ignore.end();
+}
+
+/** The exported expression with the options of `getScriptOptionsToCopy` alone. */
+function* generateOptionsDeclarations(
+	{ typescript: ts, scriptLang }: ScriptCodegenOptions,
+	script: IRScript,
+	blockRewrite: BlockRewrite,
+	expression: TextRange,
+	{ args, members }: NonNullable<ReturnType<typeof getScriptOptionsToCopy>>,
+): Generator<TsCode> {
+	yield* blockRewrite.render(expression.start, args.start, false, false);
+	yield `{${newLine}`;
+	for (const member of members) {
+		const spread = ts.isSpreadAssignment(member) ? member.expression : member === args.node ? member : undefined;
+		if (spread) {
+			const { start, end } = getStartEnd(spread, script.ast);
+			yield `...${getHelperValue(names.pickDeclarations, scriptLang)}(`;
+			yield* blockRewrite.render(start, end, false, false);
+			yield `)`;
+		}
+		else {
+			// with its comments, which may have the type of a JavaScript file
+			yield* blockRewrite.render(member.pos, member.end, false, false);
+		}
+		yield `,${newLine}`;
+	}
+	yield `}`;
+	yield* blockRewrite.render(args.end, expression.end, false, false);
 }
 
 /** `piece` with the navigation features of its mapping only. */
