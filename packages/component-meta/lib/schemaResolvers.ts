@@ -191,16 +191,31 @@ export function createSchemaResolvers(
 			},
 		};
 	}
+	/**
+	 * `{ focus }` has its docs on the function or variable that it names, unless it has docs of its own
+	 */
+	function getDocsSymbol(symbol: ts.Symbol): ts.Symbol {
+		const declaration = symbol.declarations?.find(ts.isShorthandPropertyAssignment);
+		if (!declaration || symbol.getDocumentationComment(typeChecker).length || getJsDocTags(symbol).length) {
+			return symbol;
+		}
+		const value = typeChecker.getShorthandAssignmentValueSymbol(declaration);
+		if (!value) {
+			return symbol;
+		}
+		return value.flags & ts.SymbolFlags.Alias ? typeChecker.getAliasedSymbol(value) : value;
+	}
 	function resolveExposedProperties(expose: ts.Symbol): ExposeMeta {
 		const subtype = typeChecker.getTypeOfSymbol(expose);
 		let schema: PropertyMetaSchema | undefined;
 		let declarations: Declaration[] | undefined;
+		const docsSymbol = getDocsSymbol(expose);
 
 		return {
 			name: expose.getName(),
 			type: getFullyQualifiedName(subtype),
-			description: ts.displayPartsToString(expose.getDocumentationComment(typeChecker)),
-			tags: getJsDocTags(expose),
+			description: ts.displayPartsToString(docsSymbol.getDocumentationComment(typeChecker)),
+			tags: getJsDocTags(docsSymbol),
 			get schema() {
 				return schema ??= resolveSchema(subtype);
 			},
