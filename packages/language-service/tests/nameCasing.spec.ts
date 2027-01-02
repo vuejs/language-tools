@@ -1,37 +1,44 @@
-import type { LanguageServiceContext } from '@volar/language-service';
-import { createVueLanguagePlugin, getDefaultCompilerOptions, type VueVirtualCode } from '@vue/language-core';
+import { createLanguageService } from '@volar/language-service';
+import { getDefaultCompilerOptions } from '@vue/content-mapper';
+import { loadTypeScript } from '@vue/content-mapper/typescript.js';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import * as ts from 'typescript';
 import { URI } from 'vscode-uri';
+import { createVueLanguagePlugin, type VueVirtualCode } from '../index.js';
 import { getAttrNameCasing, getEventNameCasing, getTagNameCasing } from '../lib/nameCasing.js';
 import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing.js';
+import { createTestEnvironment } from './utils/environment.ts';
+import { createTestHost } from './utils/host.ts';
 
-const vueLanguagePlugin = createVueLanguagePlugin(
-	ts,
-	{},
-	getDefaultCompilerOptions(),
-);
+const vueLanguagePlugin = createVueLanguagePlugin(loadTypeScript(), getDefaultCompilerOptions());
 
-const context = { env: {} } as LanguageServiceContext;
-
-function parse(uri: URI, text: string) {
-	const snapshot = ts.ScriptSnapshot.fromString(text);
-	return vueLanguagePlugin.createVirtualCode!(uri.path, 'vue', snapshot, {} as never) as VueVirtualCode;
+function createTestContext() {
+	const host = createTestHost(() => vueLanguagePlugin);
+	const { context } = createLanguageService(host, [], createTestEnvironment(() => ({})));
+	return {
+		context,
+		/** Gives the file the text, and returns its code. */
+		edit(uri: URI, text: string) {
+			host.set(uri, text);
+			return context.getScript(uri)!.generated!.root as VueVirtualCode;
+		},
+	};
 }
 
 describe('nameCasing detection', () => {
 	it('tag casing follows template edits', async () => {
+		const { context, edit } = createTestContext();
 		const uri = URI.parse('file:///tagCasing.vue');
 
-		let root = parse(uri, `<template><MyComp /></template>`);
+		let root = edit(uri, `<template><MyComp /></template>`);
 		assert.strictEqual(await getTagNameCasing(context, uri, root), 1 satisfies TagNameCasing.Pascal);
 
-		root = parse(uri, `<template><my-comp /></template>`);
+		root = edit(uri, `<template><my-comp /></template>`);
 		assert.strictEqual(await getTagNameCasing(context, uri, root), 0 satisfies TagNameCasing.Kebab);
 	});
 
 	it('a component by the name of an element is no sign of a case beside others', async () => {
+		const { context, edit } = createTestContext();
 		const uri = URI.parse('file:///elementName.vue');
 		for (
 			const [template, casing] of [
@@ -43,7 +50,7 @@ describe('nameCasing detection', () => {
 			] as const
 		) {
 			assert.strictEqual(
-				await getTagNameCasing(context, uri, parse(uri, `<template>${template}</template>`)),
+				await getTagNameCasing(context, uri, edit(uri, `<template>${template}</template>`)),
 				casing,
 				template,
 			);
@@ -51,16 +58,18 @@ describe('nameCasing detection', () => {
 	});
 
 	it('attr casing follows template edits', async () => {
+		const { context, edit } = createTestContext();
 		const uri = URI.parse('file:///attrCasing.vue');
 
-		let root = parse(uri, `<template><MyComp :fooBar="1" /></template>`);
+		let root = edit(uri, `<template><MyComp :fooBar="1" /></template>`);
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 1 satisfies AttrNameCasing.Camel);
 
-		root = parse(uri, `<template><MyComp :foo-bar="1" /></template>`);
+		root = edit(uri, `<template><MyComp :foo-bar="1" /></template>`);
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 0 satisfies AttrNameCasing.Kebab);
 	});
 
 	it('names that are kebab by HTML are no sign of the prop case', async () => {
+		const { context, edit } = createTestContext();
 		const uri = URI.parse('file:///htmlAttrCasing.vue');
 		for (
 			const template of [
@@ -70,17 +79,18 @@ describe('nameCasing detection', () => {
 			]
 		) {
 			assert.strictEqual(
-				await getAttrNameCasing(context, uri, parse(uri, `<template>${template}</template>`)),
+				await getAttrNameCasing(context, uri, edit(uri, `<template>${template}</template>`)),
 				1 satisfies AttrNameCasing.Camel,
 				template,
 			);
 		}
 
-		const root = parse(uri, `<template><div aria-label="x"><MyComp foo-bar="1" /></div></template>`);
+		const root = edit(uri, `<template><div aria-label="x"><MyComp foo-bar="1" /></div></template>`);
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 0 satisfies AttrNameCasing.Kebab);
 	});
 
 	it('events have the case of the events, and that of the props without one', async () => {
+		const { context, edit } = createTestContext();
 		const uri = URI.parse('file:///eventCasing.vue');
 		for (
 			const [template, attrCasing, eventCasing] of [
@@ -107,27 +117,25 @@ describe('nameCasing detection', () => {
 				],
 			] as const
 		) {
-			const root = parse(uri, `<template>${template}</template>`);
+			const root = edit(uri, `<template>${template}</template>`);
 			assert.strictEqual(await getAttrNameCasing(context, uri, root), attrCasing, template);
 			assert.strictEqual(await getEventNameCasing(context, uri, root), eventCasing, template);
 		}
 	});
 
 	it('detection recovers after the first query saw no template block', async () => {
+		const { context, edit } = createTestContext();
 		const uri = URI.parse('file:///noTemplate.vue');
 
-		let root = parse(uri, `<script setup lang="ts">const a = 1;</script>`);
+		let root = edit(uri, `<script setup lang="ts">const a = 1;</script>`);
 		assert.strictEqual(await getTagNameCasing(context, uri, root), 1 satisfies TagNameCasing.Pascal);
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 1 satisfies AttrNameCasing.Camel);
 
-		root = parse(
-			uri,
-			`<template><my-comp foo-bar /></template><script setup lang="ts">const a = 1;</script>`,
-		);
+		root = edit(uri, `<template><my-comp foo-bar /></template><script setup lang="ts">const a = 1;</script>`);
 		assert.strictEqual(await getTagNameCasing(context, uri, root), 0 satisfies TagNameCasing.Kebab);
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 0 satisfies AttrNameCasing.Kebab);
 
-		root = parse(uri, `<script setup lang="ts">const a = 1;</script>`);
+		root = edit(uri, `<script setup lang="ts">const a = 1;</script>`);
 		assert.strictEqual(await getTagNameCasing(context, uri, root), 1 satisfies TagNameCasing.Pascal);
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 1 satisfies AttrNameCasing.Camel);
 	});

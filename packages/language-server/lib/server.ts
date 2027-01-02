@@ -1,108 +1,302 @@
-import type { LanguageServer } from '@volar/language-server';
-import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject';
-import { createConnection, createServer } from '@volar/language-server/node';
+import type { LanguageServer, Location, MessageActionItem } from '@volar/language-server';
+import { createLanguageServiceEnvironment } from '@volar/language-server/lib/project/simpleProject.js';
+import { createConnection, createServer, LSPErrorCodes, ResponseError } from '@volar/language-server/node.js';
 import {
-	createParsedCommandLine,
-	createParsedCommandLineByJson,
-	createScriptReader,
-	createVueLanguagePlugin,
-} from '@vue/language-core';
+	getComponentIsBinding,
+	resolveVueCompilerOptions,
+	type TypeScript as CoreTypeScript,
+} from '@vue/content-mapper';
+import { readFileIfExists } from '@vue/content-mapper/lib/options/readFileIfExists.js';
 import {
 	createLanguageService,
 	createUriMap,
+	createVueLanguagePlugin,
 	createVueLanguageServicePlugins,
+	type LanguagePlugin,
 	type LanguageService,
+	VueVirtualCode,
 } from '@vue/language-service';
-import type * as ts from 'typescript';
+import { placeScriptImportEdits } from '@vue/language-service/lib/virtualCodeQueries';
+import { camelize } from '@vue/shared';
+import * as path from 'node:path';
 import { URI } from 'vscode-uri';
+import packageJson from '../package.json' with { type: 'json' };
+import { getElementAt, getTagNameOffset } from './checkerQueries.js';
+import { createReactivityAnalyzer, getInterpolationRanges, type ReactivityAnalysisParams } from './reactivity/index.js';
+import type { Position, RenameChanges } from './renameShorthands.js';
+import { createScriptFormatter } from './scriptFormatter.js';
+import {
+	connectTypeScriptProjectResolver,
+	type ContentMapperEntry,
+	type ContentMappers,
+	getComponentModuleExtensions,
+	isVueContentMapper,
+	type TypeScriptProject,
+	type TypeScriptProjectResolver,
+} from './typescriptProject.js';
 
-export function startServer(ts: typeof import('typescript')) {
+/** What the language service of a project was created with. */
+interface VueProject {
+	contentMappers: ContentMappers | undefined;
+	/** The files of the `plugins` of its entries, which it is created again for when they change. */
+	pluginFiles: Set<string>;
+	/** The plugin of the entry that maps a file. */
+	getVuePlugin(fileName: string): LanguagePlugin<VueVirtualCode> | undefined;
+}
+
+/** The source offset of the tag name of the component element that the template offset `position` lies in (or after the start of). */
+function getComponentTagNameOffset({ ir: { template } }: VueVirtualCode, position: number) {
+	const element = getElementAt(template, position);
+	// ElementTypes.COMPONENT
+	if (template && element?.tagType === 1) {
+		return getTagNameOffset(template, element);
+	}
+}
+
+const moduleSpecifierRE = /\bfrom\s*(['"])(.+?)\1/;
+
+/**
+ * Result of the `vue/typescriptApiConnection` request the server sends to the client. The client forwards
+ * `custom/initializeAPISession` to the editor's TypeScript language server and returns the pipe it opened,
+ * along with the `package.json` of the TS 7 installation that server runs.
+ */
+interface TypeScriptApiConnection {
+	pipe: string;
+	packageJsonPath: string;
+}
+
+/**
+ * Params of the `vue/completeRename` request: those of `textDocument/rename`, and the `changes` with which the
+ * TypeScript language server answered it.
+ */
+interface CompleteRenameParams {
+	textDocument: { uri: string };
+	position: Position;
+	newName: string;
+	changes: RenameChanges;
+}
+
+/**
+ * Answer to the `vue/renameStart` request: that of `textDocument/prepareRename`, and where the client lets the
+ * TypeScript language server rename; without a `start`, all edits are those of `vue/completeRename` for no `changes`.
+ */
+interface RenameStartResult {
+	range: { start: Position; end: Position };
+	placeholder: string;
+	start: { uri: string; position: Position } | undefined;
+}
+
+export function startServer() {
 	const connection = createConnection();
 	const server = createServer(connection);
-	const tsserverRequestHandlers = new Map<number, (res: any) => void>();
 
-	let tsserverRequestId = 0;
+	let typescriptApi: Promise<TypeScriptProjectResolver> | undefined;
+	// The content mappers the client registers for files outside any tsconfig.
+	let inferredContentMappers: ContentMappers | undefined;
+	const watchedExtensions = new Set<string>();
+	const watchedPluginFiles = new Set<string>();
+	const warnings = new Set<string>();
+	const vueProjects = new WeakMap<LanguageService, VueProject>();
+	let initialized = false;
 
 	connection.listen();
 
-	connection.onNotification('tsserver/response', ([id, res]) => {
-		tsserverRequestHandlers.get(id)?.(res);
-		tsserverRequestHandlers.delete(id);
-	});
+	/** Config files rebuild the project services; files with these extensions may add, change or remove a component. */
+	function watchExtensions(extensions: string[]) {
+		const added = extensions.filter(extension => !watchedExtensions.has(extension));
+		for (const extension of added) {
+			watchedExtensions.add(extension);
+		}
+		// before initialization, `onInitialized` watches the whole set
+		if (initialized && added.length) {
+			void server.fileWatcher.watchFiles(added.map(extension => `**/*${extension}`));
+		}
+	}
+
+	/** Plugin files may lie outside the workspace, so each one is watched by its own path. */
+	function watchPluginFiles(fileNames: Iterable<string>) {
+		const added = [...fileNames].filter(fileName => !watchedPluginFiles.has(fileName));
+		for (const fileName of added) {
+			watchedPluginFiles.add(fileName);
+		}
+		if (initialized && added.length) {
+			void server.fileWatcher.watchFiles(added);
+		}
+	}
+
+	/** Tells the user once why this server has no Vue language features for files. */
+	function warn(message: string) {
+		if (warnings.has(message)) {
+			return;
+		}
+		warnings.add(message);
+		// a client may fail to answer it, and an unhandled rejection would end the server
+		connection.window.showWarningMessage<MessageActionItem>(message).catch(() => {});
+	}
+
+	/** The content mappers of the client, which, unlike a config, has to give the extensions. */
+	function toInferredContentMappers(entries: ContentMapperEntry[]): ContentMappers {
+		for (const entry of entries) {
+			if (!entry.extensions) {
+				warn(
+					`Vue: the content mapper entry "${entry.package}" in the initialization options has no "extensions", and the `
+						+ 'Vue language server needs them there, so it provides no features for its files. '
+						+ 'Add "extensions": [".vue"] (or the extensions you use) to the entry.',
+				);
+			}
+		}
+		const getEntry = (fileName: string) =>
+			entries.find(entry => entry.extensions?.some(extension => fileName.endsWith(extension)));
+		return {
+			entries,
+			extensions: new Set(entries.flatMap(entry => entry.extensions ?? [])),
+			getEntry,
+			isUnknown: () => false,
+			isVueFile(fileName) {
+				const entry = getEntry(fileName);
+				return !!entry && isVueContentMapper(entry);
+			},
+		};
+	}
+
+	/** A failed acquisition is reported once and not cached, so the next request asks the client again. */
+	function connectTypeScriptApi() {
+		if (!typescriptApi) {
+			const connecting = connection.sendRequest<TypeScriptApiConnection>('vue/typescriptApiConnection').then(
+				({ pipe, packageJsonPath }) =>
+					connectTypeScriptProjectResolver(
+						pipe,
+						packageJsonPath,
+						inferredContentMappers,
+						extension => watchExtensions([extension]),
+					),
+			);
+			typescriptApi = connecting;
+			connecting.catch(error => {
+				if (typescriptApi === connecting) {
+					typescriptApi = undefined;
+				}
+				// Sent as a request even without actions (the type argument selects the overload that admits it);
+				// a client may fail to answer it, and an unhandled rejection would end the server.
+				connection.window.showErrorMessage<MessageActionItem>(
+					`Vue: cannot connect to the TypeScript 7 language server (${error?.message ?? error}). `
+						+ 'Vue will try again on the next request.',
+				).catch(() => {});
+			});
+		}
+		return typescriptApi;
+	}
+
+	/** The file's default project in the TypeScript language server. */
+	function getTypeScriptProject(fileName: string) {
+		return askTypeScript(resolver => resolver.getProject(fileName));
+	}
+
+	/** Asks the client for a new pipe once if the current one stopped working. */
+	async function askTypeScript<T>(fn: (resolver: TypeScriptProjectResolver) => T | Promise<T>) {
+		const current = connectTypeScriptApi();
+		const resolver = await current;
+		try {
+			// The project of a known file is answered from a cache. Language features ask for it first and hide the errors of
+			// their own requests, so nothing else would notice that the connection is gone.
+			await resolver.checkConnection();
+			return await fn(resolver);
+		}
+		catch {
+			// the TypeScript language server restarted or went away
+			if (typescriptApi === current) {
+				typescriptApi = undefined;
+				resolver.dispose();
+			}
+			return await fn(await connectTypeScriptApi());
+		}
+	}
+
+	const scriptFormatter = createScriptFormatter(
+		async () => (await connectTypeScriptApi()).packageJsonPath,
+		message => {
+			connection.window.showErrorMessage<MessageActionItem>(
+				`Vue: cannot format scripts and template expressions. ${message}`,
+			).catch(() => {});
+		},
+	);
 
 	connection.onInitialize(params => {
 		const tsconfigProjects = createUriMap<LanguageService>();
-		const file2ProjectInfo = new Map<string, Promise<ts.server.protocol.ProjectInfo | null>>();
+		inferredContentMappers = toInferredContentMappers(params.initializationOptions?.contentMappers ?? []);
+		watchExtensions(getComponentModuleExtensions(inferredContentMappers));
+
+		// Any JSON file may be a config or one it extends. The rebuilt services ask again with `openFiles`, which
+		// makes the TypeScript language server apply the change notifications the editor already sent it.
+		server.fileWatcher.onDidChangeWatchedFiles(({ changes }) => {
+			if (changes.some(change => change.uri.endsWith('.json'))) {
+				for (const languageService of tsconfigProjects.values()) {
+					languageService.dispose();
+				}
+				tsconfigProjects.clear();
+				void typescriptApi?.then(resolver => resolver.invalidate(), () => {});
+				return;
+			}
+			const changedFileNames = changes.map(change => URI.parse(change.uri).fsPath.replace(/\\/g, '/'));
+			const usesChangedPlugin = (languageService: LanguageService) =>
+				changedFileNames.some(fileName => vueProjects.get(languageService)?.pluginFiles.has(fileName));
+			for (const [uri, languageService] of tsconfigProjects) {
+				if (usesChangedPlugin(languageService)) {
+					languageService.dispose();
+					tsconfigProjects.delete(uri);
+				}
+			}
+			if (simpleLanguageService && usesChangedPlugin(simpleLanguageService)) {
+				simpleLanguageService.dispose();
+				simpleLanguageService = undefined;
+			}
+			for (const change of changes) {
+				withResolver(change.uri, (resolver, fileName) => resolver.fileChanged(fileName));
+			}
+		});
+
+		// Opening a document can change its content in the TypeScript language server, too.
+		server.documents.onDidChangeContent(({ document }) => {
+			withResolver(document.uri, (resolver, fileName) => resolver.fileChanged(fileName));
+		});
+
+		server.documents.onDidClose(({ document }) => {
+			withResolver(document.uri, (resolver, fileName) => {
+				// closing reverts unsaved content to the file on disk
+				resolver.fileChanged(fileName);
+				resolver.closeFile(fileName);
+			});
+		});
+
+		/** Calls `fn` with the connected resolver, if any, for a `file:` document. */
+		function withResolver(documentUri: string, fn: (resolver: TypeScriptProjectResolver, fileName: string) => void) {
+			const uri = URI.parse(documentUri);
+			if (uri.scheme === 'file') {
+				const fileName = uri.fsPath.replace(/\\/g, '/');
+				void typescriptApi?.then(resolver => fn(resolver, fileName), () => {});
+			}
+		}
 
 		let simpleLanguageService: LanguageService | undefined;
-
-		const getExistingLanguageServices = () => {
-			const projects = [...tsconfigProjects.values()];
-			if (simpleLanguageService) {
-				projects.push(simpleLanguageService);
-			}
-			return projects;
-		};
 
 		const result = server.initialize(
 			params,
 			{
-				setup() {
-					// every file: the file system caches of path completion and document links read any kind
-					server.fileWatcher.watchFiles(['**/*']);
-					server.fileWatcher.onDidChangeWatchedFiles(({ changes }) => {
-						// a tsconfig, a file it extends, or a new tsconfig nearer to some files:
-						// projects and the project of each file are read again when next asked for
-						if (changes.some(change => change.uri.endsWith('.json'))) {
-							for (const languageService of tsconfigProjects.values()) {
-								languageService.dispose();
-							}
-							tsconfigProjects.clear();
-							file2ProjectInfo.clear();
-							server.languageFeatures.requestRefresh(false);
-						}
-					});
-					server.documents.onDidClose(({ document }) => {
-						const uri = URI.parse(document.uri);
-						for (const { context } of getExistingLanguageServices()) {
-							// a file that is closed has no script any more: reading it drops the last one
-							context.getScript(uri);
-						}
-					});
-				},
+				setup() {},
 				async getLanguageService(uri) {
-					if (uri.scheme === 'file') {
-						const fileName = uri.fsPath.replace(/\\/g, '/');
-						let projectInfoPromise = file2ProjectInfo.get(fileName);
-						if (!projectInfoPromise) {
-							projectInfoPromise = sendTsServerRequest<ts.server.protocol.ProjectInfo>(
-								'_vue:projectInfo' satisfies `_vue:${ts.server.protocol.CommandTypes.ProjectInfo}`,
-								{
-									file: fileName,
-									needFileNameList: false,
-								} satisfies ts.server.protocol.ProjectInfoRequestArgs,
-							);
-							file2ProjectInfo.set(fileName, projectInfoPromise);
-						}
-						const projectInfo = await projectInfoPromise;
-						// tsserver has no project for the file yet (not open there, or restarting):
-						// ask again next time instead of keeping the file on the fallback project
-						if (!projectInfo && file2ProjectInfo.get(fileName) === projectInfoPromise) {
-							file2ProjectInfo.delete(fileName);
-						}
-						if (projectInfo) {
-							const { configFileName } = projectInfo;
-							let languageService = tsconfigProjects.get(URI.file(configFileName));
-							if (!languageService) {
-								languageService = createProjectLanguageService(server, configFileName);
-								tsconfigProjects.set(URI.file(configFileName), languageService);
-							}
-							return languageService;
-						}
-					}
-					return simpleLanguageService ??= createProjectLanguageService(server, undefined);
+					const project = uri.scheme === 'file'
+						? await getTypeScriptProject(uri.fsPath.replace(/\\/g, '/'))
+						: undefined;
+					const { parser } = await connectTypeScriptApi();
+					return getProjectLanguageService(parser, project, uri);
 				},
-				getExistingLanguageServices,
+				getExistingLanguageServices() {
+					const projects = [...tsconfigProjects.values()];
+					if (simpleLanguageService) {
+						projects.push(simpleLanguageService);
+					}
+					return projects;
+				},
 				reload() {
 					for (const languageService of tsconfigProjects.values()) {
 						languageService.dispose();
@@ -114,147 +308,460 @@ export function startServer(ts: typeof import('typescript')) {
 					}
 				},
 			},
-			createVueLanguageServicePlugins(ts, {
-				collectExtractProps(...args) {
-					return sendTsServerRequest('_vue:collectExtractProps', args);
+			createVueLanguageServicePlugins({
+				async collectExtractProps(fileName, [start, end], code) {
+					try {
+						const { template } = code.ir;
+						if (template) {
+							return await (await connectTypeScriptApi()).collectExtractProps(
+								fileName,
+								code,
+								template.offset + start,
+								template.offset + end,
+							);
+						}
+					}
+					catch {}
 				},
-				getComponentDirectives(...args) {
-					return sendTsServerRequest('_vue:getComponentDirectives', args);
+				async getComponentDirectives(fileName, code) {
+					try {
+						return await (await connectTypeScriptApi()).getComponentDirectives(fileName, code);
+					}
+					catch {}
 				},
-				getComponentMeta(...args) {
-					return sendTsServerRequest('_vue:getComponentMeta', args);
+				async getComponentMeta(fileName, position, code) {
+					try {
+						const offset = getComponentTagNameOffset(code, position);
+						if (offset !== undefined) {
+							return await (await connectTypeScriptApi()).getComponentMeta(fileName, code.ir.content, offset);
+						}
+					}
+					catch {}
 				},
-				getComponentNames(...args) {
-					return sendTsServerRequest('_vue:getComponentNames', args);
+				async getComponentNames(fileName, code) {
+					try {
+						return await (await connectTypeScriptApi()).getComponentNames(fileName, code);
+					}
+					catch {}
 				},
-				getComponentProps(...args) {
-					return sendTsServerRequest('_vue:getComponentProps', args);
+				async getComponentProps(fileName, position, { ir: { template, content } }) {
+					try {
+						const element = getElementAt(template, position);
+						// ElementTypes.COMPONENT
+						if (!template || element?.tagType !== 1) {
+							return;
+						}
+						const is = getComponentIsBinding(element);
+						const api = await connectTypeScriptApi();
+						if (is) {
+							return await api.getComponentProps(
+								fileName,
+								content,
+								template.offset + is.exp.loc.start.offset,
+								is.exp.loc.end.offset - is.exp.loc.start.offset,
+							);
+						}
+						const tagNameOffset = getTagNameOffset(template, element);
+						return tagNameOffset === undefined
+							? undefined
+							: await api.getComponentProps(fileName, content, tagNameOffset);
+					}
+					catch {}
 				},
-				getComponentSlots(...args) {
-					return sendTsServerRequest('_vue:getComponentSlots', args);
+				async getComponentSlots(fileName, code) {
+					try {
+						return await (await connectTypeScriptApi()).getComponentSlots(fileName, code);
+					}
+					catch {}
 				},
-				getElementAttrs(...args) {
-					return sendTsServerRequest('_vue:getElementAttrs', args);
+				async getElementAttrs(fileName, position, code) {
+					try {
+						const { template } = code.ir;
+						const element = getElementAt(template, position);
+						if (template && element) {
+							return await (await connectTypeScriptApi()).getElementAttrs(
+								fileName,
+								code,
+								// ElementTypes.ELEMENT
+								element.tagType === 0 ? getTagNameOffset(template, element) : undefined,
+								element.tag,
+							);
+						}
+					}
+					catch {}
 				},
-				getElementNames(...args) {
-					return sendTsServerRequest('_vue:getElementNames', args);
+				async getElementNames(fileName, code) {
+					try {
+						return await (await connectTypeScriptApi()).getElementNames(fileName, code);
+					}
+					catch {}
 				},
-				getImportPathForFile(...args) {
-					return sendTsServerRequest('_vue:getImportPathForFile', args);
+				async getDefaultImportEdits(fileName, incomingFileName, code) {
+					try {
+						return await (await connectTypeScriptApi()).getDefaultImportEdits(
+							fileName,
+							code.ir.content,
+							incomingFileName,
+						);
+					}
+					catch {}
 				},
-				getAutoImportSuggestions(...args) {
-					return sendTsServerRequest('_vue:getAutoImportSuggestions', args);
+				async getAutoImports(fileName, letter, code) {
+					try {
+						return await (await connectTypeScriptApi()).getAutoImports(fileName, code, letter);
+					}
+					catch {}
 				},
-				resolveAutoImportCompletionEntry(...args) {
-					return sendTsServerRequest('_vue:resolveAutoImportCompletionEntry', args);
+				async getImportEdits(fileName, entry, code) {
+					try {
+						return placeScriptImportEdits(
+							code,
+							await (await connectTypeScriptApi()).getImportEdits(fileName, code.ir.content, entry),
+						);
+					}
+					catch {}
 				},
-				isRefAtPosition(...args) {
-					return sendTsServerRequest('_vue:isRefAtPosition', args);
+				async getTagImports(fileName, letter, isWaiting, code) {
+					try {
+						return await (await connectTypeScriptApi()).getTagImports(fileName, code, letter, isWaiting);
+					}
+					catch {}
 				},
-				resolveModuleName(...args) {
-					return sendTsServerRequest('_vue:resolveModuleName', args);
+				async getTagImportEdits(fileName, tagImport, code) {
+					try {
+						return placeScriptImportEdits(
+							code,
+							await (await connectTypeScriptApi()).getTagImportEdits(fileName, code, tagImport),
+							tagImport.name,
+						);
+					}
+					catch {}
 				},
-				getDocumentHighlights(fileName, position) {
-					return sendTsServerRequest(
-						'_vue:documentHighlights-full',
-						{
-							file: fileName,
-							...{ position } as unknown as { line: number; offset: number },
-							filesToSearch: [fileName],
-						} satisfies ts.server.protocol.DocumentHighlightsRequestArgs,
-					);
+				async getImportFixes(fileName, position, elementPosition, code) {
+					try {
+						const api = await connectTypeScriptApi();
+						let name: string | undefined;
+						const { template, content } = code.ir;
+						const element = elementPosition === undefined ? undefined : getElementAt(template, elementPosition);
+						if (element) {
+							// a tag that the source does not write is not one to import a component for
+							const tagNameOffset = template && getTagNameOffset(template, element);
+							if (tagNameOffset === undefined || !await api.isUnresolvedTag(fileName, content, tagNameOffset)) {
+								return;
+							}
+							name = camelize(element.tag);
+						}
+						else {
+							name = await api.getUnresolvedName(fileName, content, position);
+						}
+						if (!name) {
+							return;
+						}
+						const candidates = await api.getNamedImportFixes(fileName, code, name, !!element) ?? [];
+						return candidates.flatMap(({ name, specifier: listed, fileName: moduleFileName, edits }) => {
+							const wrapped = placeScriptImportEdits(code, edits, element && name);
+							if (!wrapped?.length) {
+								return [];
+							}
+							const specifier = listed
+								?? wrapped.map(edit => moduleSpecifierRE.exec(edit.newText)?.[2]).find(Boolean)
+								?? path.posix.relative(path.posix.dirname(fileName), moduleFileName!);
+							return [{ title: `Add import from "${specifier}"`, edits: wrapped }];
+						});
+					}
+					catch {}
 				},
-				getEncodedSemanticClassifications(fileName, span) {
-					return sendTsServerRequest(
-						'_vue:encodedSemanticClassifications-full',
-						{
-							file: fileName,
-							...span,
-							format: ts.SemanticClassificationFormat.TwentyTwenty,
-						} satisfies ts.server.protocol.EncodedSemanticClassificationsRequestArgs,
-					);
+				async getComponentDefinition(fileName, position, code) {
+					try {
+						const offset = getComponentTagNameOffset(code, position);
+						if (offset !== undefined) {
+							return await (await connectTypeScriptApi()).getComponentDefinition(fileName, code.ir.content, offset);
+						}
+					}
+					catch {}
 				},
-				async getQuickInfoAtPosition(fileName, { line, character }) {
-					const result = await sendTsServerRequest<ts.server.protocol.QuickInfoResponseBody>(
-						'_vue:quickinfo' satisfies `_vue:${ts.server.protocol.CommandTypes.Quickinfo}`,
-						{
-							file: fileName,
-							line: line + 1,
-							offset: character + 1,
-						} satisfies ts.server.protocol.FileLocationRequestArgs,
-					);
-					return result?.displayString;
+				async getEventDefinitions(fileName, elementPosition, position, name, code) {
+					try {
+						const tagOffset = getComponentTagNameOffset(code, elementPosition);
+						const { template, content } = code.ir;
+						if (tagOffset !== undefined && template) {
+							return await (await connectTypeScriptApi()).getEventDefinitions(
+								fileName,
+								content,
+								tagOffset,
+								template.offset + position,
+								name,
+							);
+						}
+					}
+					catch {}
 				},
-			}),
+				async getEventDescription(fileName, elementPosition, position, name, code) {
+					try {
+						const tagOffset = getComponentTagNameOffset(code, elementPosition);
+						const { template, content } = code.ir;
+						if (tagOffset !== undefined && template) {
+							return await (await connectTypeScriptApi()).getEventDescription(
+								fileName,
+								content,
+								tagOffset,
+								template.offset + position,
+								name,
+							);
+						}
+					}
+					catch {}
+				},
+				async isRefAtPosition(fileName, position, code) {
+					try {
+						return await (await connectTypeScriptApi()).isRefAtOffset(fileName, code.ir.content, position);
+					}
+					catch {}
+				},
+				async getReadValue(fileName, position, code) {
+					try {
+						return await (await connectTypeScriptApi()).getReadValue(fileName, code.ir.content, position);
+					}
+					catch {}
+				},
+				async getVariableInfo(fileName, position, name, kind, code) {
+					try {
+						return await (await connectTypeScriptApi()).getVariableInfo(
+							fileName,
+							code.ir.content,
+							position,
+							name,
+							kind,
+						);
+					}
+					catch {}
+				},
+				async getObjectKeys(fileName, position, code) {
+					try {
+						return await (await connectTypeScriptApi()).getObjectKeys(fileName, code.ir.content, position);
+					}
+					catch {}
+				},
+				async getExpectedValues(fileName, position, code) {
+					try {
+						return await (await connectTypeScriptApi()).getExpectedValues(fileName, code.ir.content, position);
+					}
+					catch {}
+				},
+				async isRenamedByTypeScript(fileName, position, code) {
+					try {
+						return await (await connectTypeScriptApi()).isRenamedAtOffset(fileName, code.ir.content, position);
+					}
+					catch {}
+				},
+			}, scriptFormatter),
 		);
 
-		const packageJson = require('../package.json');
 		result.serverInfo = {
 			name: packageJson.name,
 			version: packageJson.version,
 		};
 
+		const reactivityAnalyzer = createReactivityAnalyzer(
+			async (fileName, text, offsets) => (await connectTypeScriptApi()).getSymbolIds(fileName, text, offsets),
+		);
+		connection.onRequest(
+			'vue/reactivityAnalysis',
+			async ({ textDocument, offset, content }: ReactivityAnalysisParams) => {
+				const fileName = URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/');
+				if (content !== undefined) {
+					const parser = await askTypeScript(resolver => resolver.parser);
+					return reactivityAnalyzer.analyzeScript(parser, fileName, content, offset);
+				}
+				// the offset is one of the text that the document has now, not of one that an edit gives it during the wait
+				const text = server.documents.get(URI.parse(textDocument.uri))?.getText();
+				const code = await getOpenVueCode(fileName);
+				if (code && code.text === text) {
+					return reactivityAnalyzer.analyzeVueScript(code, fileName, offset);
+				}
+			},
+		);
+		connection.onRequest('vue/interpolationRanges', async ({ textDocument }: { textDocument: { uri: string } }) => {
+			const code = await getOpenVueCode(URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/'));
+			return code && getInterpolationRanges(code);
+		});
+
+		connection.onRequest(
+			'vue/renameStart',
+			async (
+				{ textDocument, position }: { textDocument: { uri: string }; position: Position },
+			): Promise<RenameStartResult | null> => {
+				const uri = URI.parse(textDocument.uri);
+				const document = server.documents.get(uri);
+				if (!document) {
+					return null;
+				}
+				// the text that `position` is in, also after an edit during the wait
+				const documentText = document.getText();
+				const start = await askTypeScript(resolver =>
+					resolver.getTemplateRenameStart(
+						uri.fsPath.replace(/\\/g, '/'),
+						position,
+						(project, fileName, text) => {
+							if (documentText !== text) {
+								throw new Error(`TypeScript has another text of ${fileName}. Try again.`);
+							}
+							return getVueCode(getProjectLanguageService(resolver.parser, project, uri), fileName, text);
+						},
+					)
+				);
+				if (start && 'refused' in start) {
+					throw new ResponseError(LSPErrorCodes.RequestFailed, start.refused);
+				}
+				return start
+					? {
+						range: start.range,
+						placeholder: start.placeholder,
+						start: start.start
+							&& { uri: URI.file(start.start.fileName).toString(), position: start.start.position },
+					}
+					: null;
+			},
+		);
+
+		connection.onRequest(
+			'vue/completeRename',
+			async ({ textDocument, position, newName, changes }: CompleteRenameParams, token) => {
+				const fileName = URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/');
+				return {
+					changes: await askTypeScript(resolver =>
+						resolver.completeRenameChanges(
+							fileName,
+							position,
+							newName,
+							changes,
+							(project, vueFileName, text) =>
+								getVueCode(
+									getProjectLanguageService(resolver.parser, project, URI.file(vueFileName)),
+									vueFileName,
+									text,
+								),
+							() => token.isCancellationRequested,
+						)
+					),
+				};
+			},
+		);
+
+		connection.onRequest(
+			'vue/fileReferences',
+			async ({ textDocument }: { textDocument: { uri: string } }, token): Promise<Location[]> => {
+				const fileName = URI.parse(textDocument.uri).fsPath.replace(/\\/g, '/');
+				const references = await askTypeScript(resolver =>
+					resolver.getFileReferences(fileName, () => token.isCancellationRequested)
+				);
+				if (token.isCancellationRequested) {
+					// a part of the list must not look like all of it
+					throw new ResponseError(LSPErrorCodes.RequestCancelled, 'Cancelled.');
+				}
+				if (!references) {
+					throw new ResponseError(LSPErrorCodes.RequestFailed, `TypeScript has no project for ${fileName}.`);
+				}
+				return references.map(({ fileName, range }) => ({ uri: URI.file(fileName).toString(), range }));
+			},
+		);
+
 		return result;
 
-		async function sendTsServerRequest<T>(command: string, args: any): Promise<T | null> {
-			return await new Promise<T | null>(resolve => {
-				const requestId = ++tsserverRequestId;
-				tsserverRequestHandlers.set(requestId, resolve);
-				connection.sendNotification('tsserver/request', [requestId, command, args]);
-			});
+		/** The language service of `project`, the project of the file `uri`. */
+		function getProjectLanguageService(parser: CoreTypeScript, project: TypeScriptProject | undefined, uri: URI) {
+			if (project?.configFileName) {
+				const { configFileName, contentMappers } = project;
+				if (contentMappers?.isUnknown(uri.fsPath.replace(/\\/g, '/'))) {
+					warn(
+						`Vue: several entries of "contentMappers" in ${configFileName} may map the same files, and this version of `
+							+ 'TypeScript does not tell the Vue language server which one does, so it provides no features for these '
+							+ 'files. Update TypeScript, or give each entry its own tsconfig.',
+					);
+				}
+				let languageService = tsconfigProjects.get(URI.file(configFileName));
+				if (languageService && vueProjects.get(languageService)?.contentMappers !== contentMappers) {
+					languageService.dispose();
+					languageService = undefined;
+				}
+				if (!languageService) {
+					languageService = createProjectLanguageService(server, parser, project);
+					tsconfigProjects.set(URI.file(configFileName), languageService);
+				}
+				return languageService;
+			}
+			return simpleLanguageService ??= createProjectLanguageService(server, parser, undefined);
 		}
 
-		function createProjectLanguageService(server: LanguageServer, tsconfig: string | undefined) {
-			const commonLine = tsconfig && !isInferredProjectName(tsconfig)
-				? createParsedCommandLine(ts, ts.sys, tsconfig)
-				: createParsedCommandLineByJson(ts, ts.sys, ts.sys.getCurrentDirectory(), {});
-			const getScript = createScriptReader<URI>(
-				[
-					createVueLanguagePlugin(ts, commonLine.options, commonLine.vueOptions),
-				],
-				uri => {
-					const document = server.documents.get(uri);
-					return document && {
-						id: uri,
-						fileName: asFileName(uri),
-						snapshot: document.getSnapshot(),
-						languageId: document.languageId,
-					};
-				},
-				URI.file,
-				createUriMap(),
+		/** The code of a Vue file for `text`, which is that of its document when the client opened it and nothing changed. */
+		function getVueCode(languageService: LanguageService, fileName: string, text: string) {
+			const opened = languageService.context.getScript(URI.file(fileName))?.generated?.root;
+			return opened instanceof VueVirtualCode && opened.text === text
+				? opened
+				: vueProjects.get(languageService)?.getVuePlugin(fileName)?.createVirtualCode(fileName, text);
+		}
+
+		/** The code of a Vue file that the client has open. */
+		async function getOpenVueCode(fileName: string) {
+			const uri = URI.file(fileName);
+			const { context } = await server.project.getLanguageService(uri);
+			const code = context.getScript(uri)?.generated?.root;
+			return code instanceof VueVirtualCode ? code : undefined;
+		}
+
+		function createProjectLanguageService(
+			server: LanguageServer,
+			parser: CoreTypeScript,
+			project: TypeScriptProject | undefined,
+		) {
+			const configFileName = project?.configFileName;
+			const contentMappers = configFileName ? project!.contentMappers : inferredContentMappers;
+			const rootDir = (configFileName ? path.dirname(configFileName) : process.cwd()).replace(/\\/g, '/');
+			watchExtensions(getComponentModuleExtensions(contentMappers));
+			const pluginPaths: string[] = [];
+			// Whichever Content Mapper an entry names, its files that the client syncs to this server, which it
+			// selects by Vue language ids, are Vue files.
+			const vuePlugins = new Map(
+				contentMappers?.entries.map(entry => [
+					entry,
+					createVueLanguagePlugin(
+						parser,
+						resolveVueCompilerOptions(readFileIfExists, rootDir, entry.options, pluginPaths),
+					),
+				]),
 			);
-			return createLanguageService(
-				getScript,
+			/** Like the TypeScript host, gives the plugin of an entry only the files that the entry maps. */
+			const getVuePlugin = (fileName: string) => {
+				const entry = contentMappers?.getEntry(fileName);
+				return entry && vuePlugins.get(entry);
+			};
+			const pluginFiles = new Set(pluginPaths.map(fileName => fileName.replace(/\\/g, '/')));
+			watchPluginFiles(pluginFiles);
+			const languageService = createLanguageService(
+				{
+					getDocument: server.documents.get,
+					getLanguagePlugin: ({ uri }) => getVuePlugin(URI.parse(uri).fsPath.replace(/\\/g, '/')),
+				},
 				server.languageServicePlugins,
 				createLanguageServiceEnvironment(server, [...server.workspaceFolders.all]),
-				{},
 			);
+			vueProjects.set(languageService, { contentMappers, pluginFiles, getVuePlugin });
+			return languageService;
 		}
 	});
 
-	connection.onInitialized(server.initialized);
+	connection.onInitialized(() => {
+		server.initialized();
+		initialized = true;
+		void server.fileWatcher.watchFiles([
+			'**/*.json',
+			...[...watchedExtensions].map(extension => `**/*${extension}`),
+			...watchedPluginFiles,
+		]);
+	});
 
-	connection.onShutdown(server.shutdown);
-}
-
-/** `ts.server.isInferredProjectName`. Before TypeScript 5.3, only the file of tsserver has this and the names of the commands. */
-function isInferredProjectName(name: string) {
-	return /dev\/null\/inferredProject\d+\*/.test(name);
-}
-
-/**
- * The TypeScript extension of VS Code does not open these in tsserver (its `disabledSchemes`), such as the old version of a
- * file in a diff: what is asked about one is answered for the file itself.
- */
-const schemesWithoutTsserver = new Set(['git', 'vsls', 'github', 'azurerepos', 'chat-editing-text-model']);
-
-/** The name that tsserver has for a document, as the TypeScript extension of VS Code gives it. */
-function asFileName({ scheme, authority, path, fragment, fsPath }: URI) {
-	if (scheme === 'file' || schemesWithoutTsserver.has(scheme)) {
-		return fsPath.replace(/\\/g, '/');
-	}
-	return `^/${scheme}/${authority || 'ts-nul-authority'}${path.startsWith('/') ? '' : '/'}${path}${
-		fragment && `#${fragment}`
-	}`;
+	connection.onShutdown(() => {
+		scriptFormatter.dispose();
+		server.shutdown();
+	});
 }

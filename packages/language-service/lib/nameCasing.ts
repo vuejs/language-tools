@@ -1,9 +1,10 @@
 import type { LanguageServiceContext } from '@volar/language-service';
 import type { NodeTypes } from '@vue/compiler-dom';
 import type * as CompilerDOM from '@vue/compiler-dom';
-import { forEachElementNode, hyphenateTag, isNativeTag, type VueVirtualCode } from '@vue/language-core';
-import { capitalize } from '@vue/shared';
+import { forEachElementNode, hyphenateTag, isNativeTag } from '@vue/content-mapper';
+import { camelize, capitalize } from '@vue/shared';
 import type { URI } from 'vscode-uri';
+import type { VueVirtualCode } from './virtualCode/index.js';
 
 // By template: the versions of a file have the same one until it is edited.
 const tagCasings = new WeakMap<CompilerDOM.RootNode, Set<TagNameCasing>>();
@@ -21,15 +22,12 @@ export const enum AttrNameCasing {
 }
 
 /**
- * The name of the component in the file `fileName`, without its extension: what can be the name of an import, as TypeScript makes
- * one, from the first ASCII letter on, as the parser takes a tag that begins with something else for text. Empty if nothing is left.
+ * The name that a tag gets from `name`, the one that TypeScript gives to a default export after its declaration or its file: from the
+ * first ASCII letter on, as the parser takes a tag that begins with something else for text, and with a capital, as one that begins with
+ * a lowercase letter is that of an element. Empty if nothing is left.
  */
-export function toComponentName(fileName: string) {
-	return capitalize(
-		fileName
-			.replace(/[^\p{ID_Continue}$]+(.?)/gu, (_, letter: string) => letter.toUpperCase())
-			.replace(/^[^a-z]+/i, ''),
-	);
+export function toTagName(name: string) {
+	return capitalize(camelize(name.replace(/^[^a-z]+/i, '')));
 }
 
 /** The tag of the component `name`. In kebab case, `Button` would be the element: only its capital tells the component. */

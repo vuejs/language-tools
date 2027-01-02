@@ -1,0 +1,4 @@
+<template>
+	<i />
+	<b />
+</template>

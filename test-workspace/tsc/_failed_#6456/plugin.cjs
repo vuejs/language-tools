@@ -1,7 +1,6 @@
 // Appends a `<component>` element that the source does not write, like a plugin that generates
-// markup of its own does. Template codegen throws for it, so the script code stays empty.
-module.exports = () => ({
-	version: 2.2,
+// markup of its own does. The code generation throws for it.
+exports.ir = {
 	resolveTemplateCompilerOptions(options) {
 		const nodeTransforms = [...options.nodeTransforms ?? [], node => {
 			// NodeTypes.ROOT
@@ -29,4 +28,4 @@ module.exports = () => ({
 		}];
 		return { ...options, nodeTransforms };
 	},
-});
+};

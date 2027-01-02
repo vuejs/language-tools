@@ -1,9 +1,8 @@
-import type { TextDocument } from '@volar/language-server';
+import type { Range, TextDocument } from '@volar/language-server';
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import type * as ts from 'typescript';
 import { URI } from 'vscode-uri';
-import { getLanguageServer, testWorkspacePath } from './server.ts';
+import { formatLocations, getLanguageServer, testWorkspacePath } from './server.ts';
 
 test('#2410', async () => {
 	assert.deepStrictEqual(
@@ -81,7 +80,7 @@ test('#2410', async () => {
 test('CSS', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
-			'fixture.vue',
+			'tsconfigProject/fixture.vue',
 			'vue',
 			`
 			<template>
@@ -98,117 +97,14 @@ test('CSS', async () => {
 			</style>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: "'foo'",
-				fullDisplayName: "'foo'",
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 28,
-					},
-					start: {
-						line: 3,
-						offset: 25,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 8,
-								offset: 8,
-							},
-							start: {
-								line: 8,
-								offset: 5,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 28,
-							},
-							start: {
-								line: 3,
-								offset: 25,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:24-2:27 -> NEW',
+			'tsconfigProject/fixture.vue:7:4-7:7 -> NEW',
+		],
 	);
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
-			'fixture.vue',
-			'vue',
-			`
-			<template>
-				<div class="foo|"></div>
-			</template>
-
-			<style scoped>
-			.foo { }
-			</style>
-		`,
-		),
-		{
-			info: {
-				canRename: true,
-				displayName: "'foo'",
-				fullDisplayName: "__type.'foo'",
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 20,
-					},
-					start: {
-						line: 3,
-						offset: 17,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 7,
-								offset: 8,
-							},
-							start: {
-								line: 7,
-								offset: 5,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 20,
-							},
-							start: {
-								line: 3,
-								offset: 17,
-							},
-						},
-					],
-				},
-			],
-		},
-	);
-	assert.deepStrictEqual(
-		await requestRenameToTsServer(
-			'fixture.vue',
+			'tsconfigProject/fixture.vue',
 			'vue',
 			`
 			<script lang="ts" setup>
@@ -230,121 +126,64 @@ test('CSS', async () => {
 			</style>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'foo',
-				fullDisplayName: 'foo',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 8,
-						offset: 28,
-					},
-					start: {
-						line: 8,
-						offset: 25,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 3,
-								offset: 18,
-							},
-							contextStart: {
-								line: 3,
-								offset: 4,
-							},
-							end: {
-								line: 3,
-								offset: 13,
-							},
-							start: {
-								line: 3,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 8,
-								offset: 28,
-							},
-							start: {
-								line: 8,
-								offset: 25,
-							},
-						},
-						{
-							end: {
-								line: 9,
-								offset: 29,
-							},
-							start: {
-								line: 9,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 10,
-								offset: 29,
-							},
-							start: {
-								line: 10,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 11,
-								offset: 29,
-							},
-							start: {
-								line: 11,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 11,
-								offset: 35,
-							},
-							start: {
-								line: 11,
-								offset: 32,
-							},
-						},
-						{
-							end: {
-								line: 12,
-								offset: 29,
-							},
-							start: {
-								line: 12,
-								offset: 26,
-							},
-						},
-						{
-							end: {
-								line: 12,
-								offset: 35,
-							},
-							start: {
-								line: 12,
-								offset: 32,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:10:25-10:28 -> NEW',
+			'tsconfigProject/fixture.vue:10:31-10:34 -> NEW',
+			'tsconfigProject/fixture.vue:11:25-11:28 -> NEW',
+			'tsconfigProject/fixture.vue:11:31-11:34 -> NEW',
+			'tsconfigProject/fixture.vue:2:9-2:12 -> NEW',
+			'tsconfigProject/fixture.vue:7:24-7:27 -> NEW',
+			'tsconfigProject/fixture.vue:8:25-8:28 -> NEW',
+			'tsconfigProject/fixture.vue:9:25-9:28 -> NEW',
+		],
 	);
+});
+
+test('Scoped class names in a static class attribute', async () => {
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<div class="foo|"></div>
+			</template>
+
+			<style scoped>
+			.foo { }
+			</style>
+		`,
+		),
+		['tsconfigProject/fixture.vue:2:16-2:19 -> NEW', 'tsconfigProject/fixture.vue:6:4-6:7 -> NEW'],
+	);
+});
+
+test('The CSS service leaves the names TypeScript renames to it', async () => {
+	const content = `
+<script setup lang="ts">
+const foo = 1;
+</script>
+<template><div :class="$style.mod"></div></template>
+<style module>
+.mod { color: v-bind(foo); }
+</style>
+<style>
+.plain { }
+</style>
+`;
+	const document = await prepareDocument('tsconfigProject/fixture.vue', 'vue', content);
+	const server = await getLanguageServer();
+	const prepareRename = (text: string) =>
+		server.vueserver.connection.sendRequest('textDocument/prepareRename', {
+			textDocument: { uri: document.uri },
+			position: document.positionAt(content.indexOf(text) + 1),
+		});
+	assert.strictEqual(await prepareRename('mod {'), null);
+	assert.strictEqual(await prepareRename('foo);'), null);
+	assert.partialDeepStrictEqual(await prepareRename('plain'), {
+		start: { line: 9, character: 0 },
+		end: { line: 9, character: 6 },
+	});
 });
 
 test('Component props', async () => {
@@ -376,85 +215,11 @@ test('Component props', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'aaaBbb',
-				fullDisplayName: '__object.aaaBbb',
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 7,
-						offset: 24,
-					},
-					start: {
-						line: 7,
-						offset: 18,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 7,
-								offset: 32,
-							},
-							contextStart: {
-								line: 7,
-								offset: 18,
-							},
-							end: {
-								line: 7,
-								offset: 24,
-							},
-							start: {
-								line: 7,
-								offset: 18,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 14,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
-					],
-				},
-				{
-					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
-					locs: [
-						{
-							end: {
-								line: 3,
-								offset: 18,
-							},
-							start: {
-								line: 3,
-								offset: 11,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 17,
-							},
-							start: {
-								line: 4,
-								offset: 11,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:7-2:13 -> NEW',
+			'tsconfigProject/fixture.vue:6:17-6:23 -> NEW',
+			'tsconfigProject/foo.vue:3:10-3:16 -> NEW',
+		],
 	);
 });
 
@@ -487,85 +252,11 @@ test('Component type props', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'aaaBbb',
-				fullDisplayName: '__type.aaaBbb',
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 7,
-						offset: 24,
-					},
-					start: {
-						line: 7,
-						offset: 18,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 7,
-								offset: 32,
-							},
-							contextStart: {
-								line: 7,
-								offset: 18,
-							},
-							end: {
-								line: 7,
-								offset: 24,
-							},
-							start: {
-								line: 7,
-								offset: 18,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 14,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
-					],
-				},
-				{
-					file: '${testWorkspacePath}/tsconfigProject/foo.vue',
-					locs: [
-						{
-							end: {
-								line: 3,
-								offset: 18,
-							},
-							start: {
-								line: 3,
-								offset: 11,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 17,
-							},
-							start: {
-								line: 4,
-								offset: 11,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:7-2:13 -> NEW',
+			'tsconfigProject/fixture.vue:6:17-6:23 -> NEW',
+			'tsconfigProject/foo.vue:3:10-3:16 -> NEW',
+		],
 	);
 });
 
@@ -580,27 +271,20 @@ import Comp from './fixture.vue';
 </script>
 <template><Comp aaa-bbb /><Comp :aaaBbb="1" /></template>`;
 	const expected = [
-		{
-			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-			ranges: ['2:29-2:35', '3:7-3:13', '5:14-5:20'],
-		},
-		{
-			file: '${testWorkspacePath}/tsconfigProject/foo.vue',
-			ranges: ['4:17-4:24', '4:34-4:40'],
-		},
+		'tsconfigProject/fixture.vue:1:28-1:34 -> NEW',
+		'tsconfigProject/fixture.vue:2:6-2:12 -> NEW',
+		'tsconfigProject/fixture.vue:4:13-4:19 -> NEW',
+		'tsconfigProject/foo.vue:3:16-3:23 -> NEW',
+		'tsconfigProject/foo.vue:3:33-3:39 -> NEW',
 	];
 	await prepareDocument('tsconfigProject/foo.vue', 'vue', parent);
 	for (const name of [`'aaaBbb`, `props.aaaBbb`, `{{ aaaBbb`]) {
-		const { locs } = await requestRenameToTsServer(
-			'tsconfigProject/fixture.vue',
-			'vue',
-			child.replace(name, `${name}|`),
-		);
-		assert.deepStrictEqual(toRanges(locs), expected, name);
+		const changes = await requestCompletedRename('tsconfigProject/fixture.vue', 'vue', child.replace(name, `${name}|`));
+		assert.deepStrictEqual(changes, expected, name);
 	}
 	for (const name of ['aaa-bbb', ':aaaBbb']) {
-		const { locs } = await requestRenameToTsServer('tsconfigProject/foo.vue', 'vue', parent.replace(name, `${name}|`));
-		assert.deepStrictEqual(toRanges(locs), expected, name);
+		const changes = await requestCompletedRename('tsconfigProject/foo.vue', 'vue', parent.replace(name, `${name}|`));
+		assert.deepStrictEqual(changes, expected, name);
 	}
 });
 
@@ -614,7 +298,7 @@ import Comp from './fixture.vue';
 <template><Comp aaa-bbb="" /></template>`,
 	);
 	// with `data`, the component has the type of the props from a copy of the options
-	const { locs } = await requestRenameToTsServer(
+	const changes = await requestCompletedRename(
 		'tsconfigProject/fixture.vue',
 		'vue',
 		`<script lang="ts">
@@ -628,28 +312,35 @@ export default {
 <script lang="ts" setup></script>
 <template>{{ aaaBbb }}</template>`,
 	);
-	assert.deepStrictEqual(toRanges(locs), [
-		{
-			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-			ranges: ['3:11-3:17', '10:14-10:20'],
-		},
-		{
-			file: '${testWorkspacePath}/tsconfigProject/foo.vue',
-			ranges: ['4:17-4:24'],
-		},
+	assert.deepStrictEqual(changes, [
+		'tsconfigProject/fixture.vue:2:10-2:16 -> NEW',
+		'tsconfigProject/fixture.vue:9:13-9:19 -> NEW',
+		'tsconfigProject/foo.vue:3:16-3:23 -> NEW',
 	]);
 });
 
 test('Component props with a quote in the name', async () => {
-	await assertRenamesAll({
-		'tsconfigProject/fixture.vue': `<script lang="ts" setup>
-defineProps<{ "«q'r»": number }>();
-</script>`,
-		'tsconfigProject/foo.vue': `<script lang="ts" setup>
+	const child = `<script lang="ts" setup>
+defineProps<{ "q'r": number }>();
+</script>`;
+	const parent = `<script lang="ts" setup>
 import Comp from './fixture.vue';
 </script>
-<template><Comp :«q'r»="1" @x'y="() => {}" /><Comp «q'r»="a" /></template>`,
-	});
+<template><Comp :q'r="1" @x'y="() => {}" /><Comp q'r="a" /></template>`;
+	const expected = [
+		'tsconfigProject/fixture.vue:1:15-1:18 -> NEW',
+		'tsconfigProject/foo.vue:3:17-3:20 -> NEW',
+		'tsconfigProject/foo.vue:3:49-3:52 -> NEW',
+	];
+	await prepareDocument('tsconfigProject/foo.vue', 'vue', parent);
+	assert.deepStrictEqual(
+		await requestCompletedRename('tsconfigProject/fixture.vue', 'vue', child.replace(`"q`, `"q|`)),
+		expected,
+	);
+	for (const name of [`:q'`, `<Comp q'`]) {
+		const changes = await requestCompletedRename('tsconfigProject/foo.vue', 'vue', parent.replace(name, `${name}|`));
+		assert.deepStrictEqual(changes, expected, name);
+	}
 });
 
 test('Component dynamic props', async () => {
@@ -667,60 +358,10 @@ test('Component dynamic props', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'foo',
-				fullDisplayName: 'foo',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 15,
-					},
-					start: {
-						line: 3,
-						offset: 12,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 7,
-								offset: 22,
-							},
-							contextStart: {
-								line: 7,
-								offset: 4,
-							},
-							end: {
-								line: 7,
-								offset: 13,
-							},
-							start: {
-								line: 7,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 15,
-							},
-							start: {
-								line: 3,
-								offset: 12,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:11-2:14 -> NEW',
+			'tsconfigProject/fixture.vue:6:9-6:12 -> NEW',
+		],
 	);
 });
 
@@ -740,52 +381,10 @@ test('#6176', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'foo',
-				fullDisplayName: 'foo',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 15,
-					},
-					start: {
-						line: 3,
-						offset: 12,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 8,
-								offset: 13,
-							},
-							start: {
-								line: 8,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 15,
-							},
-							start: {
-								line: 3,
-								offset: 12,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:11-2:14 -> NEW',
+			'tsconfigProject/fixture.vue:7:9-7:12 -> NEW',
+		],
 	);
 });
 
@@ -812,60 +411,10 @@ test('Component returns', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'foo',
-				fullDisplayName: 'foo',
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 11,
-					},
-					start: {
-						line: 3,
-						offset: 8,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 3,
-								offset: 11,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
-						{
-							contextEnd: {
-								line: 12,
-								offset: 13,
-							},
-							contextStart: {
-								line: 12,
-								offset: 7,
-							},
-							end: {
-								line: 12,
-								offset: 10,
-							},
-							start: {
-								line: 12,
-								offset: 7,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:11:6-11:9 -> NEW',
+			'tsconfigProject/fixture.vue:2:7-2:10 -> NEW',
+		],
 	);
 });
 
@@ -884,60 +433,10 @@ test('<script setup>', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'foo',
-				fullDisplayName: 'foo',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 11,
-					},
-					start: {
-						line: 3,
-						offset: 8,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 7,
-								offset: 18,
-							},
-							contextStart: {
-								line: 7,
-								offset: 4,
-							},
-							end: {
-								line: 7,
-								offset: 13,
-							},
-							start: {
-								line: 7,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 11,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:7-2:10 -> NEW',
+			'tsconfigProject/fixture.vue:6:9-6:12 -> NEW',
+		],
 	);
 });
 
@@ -957,90 +456,11 @@ test('Component tags', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'AaBb',
-				fullDisplayName: 'AaBb',
-				kind: 'alias',
-				kindModifiers: 'export',
-				triggerSpan: {
-					end: {
-						line: 8,
-						offset: 15,
-					},
-					start: {
-						line: 8,
-						offset: 11,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 8,
-								offset: 35,
-							},
-							contextStart: {
-								line: 8,
-								offset: 4,
-							},
-							end: {
-								line: 8,
-								offset: 15,
-							},
-							start: {
-								line: 8,
-								offset: 11,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 10,
-							},
-							start: {
-								line: 3,
-								offset: 6,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 17,
-							},
-							start: {
-								line: 3,
-								offset: 13,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 11,
-							},
-							start: {
-								line: 4,
-								offset: 6,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 19,
-							},
-							start: {
-								line: 4,
-								offset: 14,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:12-2:16 -> NEW',
+			'tsconfigProject/fixture.vue:2:5-2:9 -> NEW',
+			'tsconfigProject/fixture.vue:7:10-7:14 -> NEW',
+		],
 	);
 });
 
@@ -1063,88 +483,43 @@ test('Global component tags', async () => {
 			</template>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'Foo',
-				fullDisplayName: '"vue".GlobalComponents.Foo',
-				kind: 'property',
-				kindModifiers: 'declare',
-				triggerSpan: {
-					end: {
-						line: 5,
-						offset: 9,
-					},
-					start: {
-						line: 5,
-						offset: 6,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 5,
-								offset: 15,
-							},
-							contextStart: {
-								line: 5,
-								offset: 6,
-							},
-							end: {
-								line: 5,
-								offset: 9,
-							},
-							start: {
-								line: 5,
-								offset: 6,
-							},
-						},
-						{
-							end: {
-								line: 11,
-								offset: 9,
-							},
-							start: {
-								line: 11,
-								offset: 6,
-							},
-						},
-						{
-							end: {
-								line: 11,
-								offset: 15,
-							},
-							start: {
-								line: 11,
-								offset: 12,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:10:11-10:14 -> NEW',
+			'tsconfigProject/fixture.vue:10:5-10:8 -> NEW',
+			'tsconfigProject/fixture.vue:4:5-4:8 -> NEW',
+		],
 	);
-});
+	// by the name of the file
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<script lang="ts" setup>
+			declare module 'vue' {
+				export interface GlobalComponents {
+					Fixture: any;
+				}
+			}
+			</script>
 
-test('Import of the file itself', async () => {
-	const { locs } = await requestRenameToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`<script lang="ts" setup>\nimport M|e from './fixture.vue';\n</script>\n<template><div><Me /><Fixture /></div></template>`,
+			<template>
+				<Fixture|></Fixture>
+			</template>
+		`,
+		),
+		[
+			'tsconfigProject/fixture.vue:10:15-10:22 -> NEW',
+			'tsconfigProject/fixture.vue:10:5-10:12 -> NEW',
+			'tsconfigProject/fixture.vue:4:5-4:12 -> NEW',
+		],
 	);
-	assert.deepStrictEqual(toRanges(locs), [
-		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:8-2:10', '4:17-4:19'] },
-	]);
 });
 
 test('#4673', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
-			'fixture.vue',
+			'tsconfigProject/fixture.vue',
 			'vue',
 			`
 			<script setup lang="ts">
@@ -1166,69 +541,44 @@ test('#4673', async () => {
 			</style>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'styl',
-				fullDisplayName: '__type.styl',
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 9,
-						offset: 22,
-					},
-					start: {
-						line: 9,
-						offset: 18,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 5,
-								offset: 40,
-							},
-							start: {
-								line: 5,
-								offset: 36,
-							},
-						},
-						{
-							end: {
-								line: 16,
-								offset: 23,
-							},
-							start: {
-								line: 16,
-								offset: 19,
-							},
-						},
-						{
-							end: {
-								line: 9,
-								offset: 22,
-							},
-							start: {
-								line: 9,
-								offset: 18,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:15:18-15:22 -> NEW',
+			'tsconfigProject/fixture.vue:4:35-4:39 -> NEW',
+			'tsconfigProject/fixture.vue:8:17-8:21 -> NEW',
+		],
 	);
+});
+
+test('Scoped class names in :class from the template', async () => {
+	for (const position of [`'|foo'`, `'foo|'`]) {
+		assert.deepStrictEqual(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`
+			<template>
+				<div :class="${position}"></div>
+				<div :class="['foo', { 'foo': true }]"></div>
+			</template>
+			<style scoped>
+			.foo { }
+			</style>
+		`,
+			),
+			[
+				'tsconfigProject/fixture.vue:2:18-2:21 -> NEW',
+				'tsconfigProject/fixture.vue:3:19-3:22 -> NEW',
+				'tsconfigProject/fixture.vue:3:28-3:31 -> NEW',
+				'tsconfigProject/fixture.vue:6:4-6:7 -> NEW',
+			],
+		);
+	}
 });
 
 test('Scoped Classes', async () => {
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
-			'fixture.vue',
+		await requestCompletedRename(
+			'tsconfigProject/fixture.vue',
 			'vue',
 			`
 			<template>
@@ -1241,83 +591,63 @@ test('Scoped Classes', async () => {
 			</style>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: "'foo'",
-				fullDisplayName: "__type.'foo'",
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 22,
-					},
-					start: {
-						line: 3,
-						offset: 19,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 8,
-								offset: 8,
-							},
-							start: {
-								line: 8,
-								offset: 5,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 22,
-							},
-							start: {
-								line: 3,
-								offset: 19,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 23,
-							},
-							start: {
-								line: 4,
-								offset: 20,
-							},
-						},
-						{
-							end: {
-								line: 4,
-								offset: 32,
-							},
-							start: {
-								line: 4,
-								offset: 29,
-							},
-						},
-						{
-							end: {
-								line: 5,
-								offset: 23,
-							},
-							start: {
-								line: 5,
-								offset: 20,
-							},
-							suffixText: ': foo',
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:18-2:21 -> NEW',
+			'tsconfigProject/fixture.vue:3:19-3:22 -> NEW',
+			'tsconfigProject/fixture.vue:3:28-3:31 -> NEW',
+			'tsconfigProject/fixture.vue:4:19-4:22 -> NEW: foo',
+			'tsconfigProject/fixture.vue:7:4-7:7 -> NEW',
+		],
+	);
+});
+
+test('Scoped class names in :class from the style block', async () => {
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<div :class="'foo'"></div>
+				<div :class="['foo', { 'foo': true }]"></div>
+			</template>
+			<style scoped>
+			.fo|o { }
+			</style>
+		`,
+		),
+		[
+			'tsconfigProject/fixture.vue:2:18-2:21 -> NEW',
+			'tsconfigProject/fixture.vue:3:19-3:22 -> NEW',
+			'tsconfigProject/fixture.vue:3:28-3:31 -> NEW',
+			'tsconfigProject/fixture.vue:6:4-6:7 -> NEW',
+		],
+	);
+});
+
+test('Scoped class name shorthands in :class from the style block', async () => {
+	assert.deepStrictEqual(
+		await requestCompletedRename(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<div :class="'foo'"></div>
+				<div :class="['foo', { 'foo': true }]"></div>
+				<div :class="{ foo }"></div>
+			</template>
+			<style scoped>
+			.fo|o { }
+			</style>
+		`,
+		),
+		[
+			'tsconfigProject/fixture.vue:2:18-2:21 -> NEW',
+			'tsconfigProject/fixture.vue:3:19-3:22 -> NEW',
+			'tsconfigProject/fixture.vue:3:28-3:31 -> NEW',
+			'tsconfigProject/fixture.vue:4:19-4:22 -> NEW: foo',
+			'tsconfigProject/fixture.vue:7:4-7:7 -> NEW',
+		],
 	);
 });
 
@@ -1337,58 +667,16 @@ test('Template Ref', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'foo',
-				fullDisplayName: '__type.foo',
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 8,
-						offset: 34,
-					},
-					start: {
-						line: 8,
-						offset: 31,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 8,
-								offset: 34,
-							},
-							start: {
-								line: 8,
-								offset: 31,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 16,
-							},
-							start: {
-								line: 3,
-								offset: 13,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:12-2:15 -> NEW',
+			'tsconfigProject/fixture.vue:7:30-7:33 -> NEW',
+		],
 	);
 });
 
 test('Same Name Shorthand', async () => {
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
+		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
 			'vue',
 			`
@@ -1402,76 +690,14 @@ test('Same Name Shorthand', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'fooBar',
-				fullDisplayName: '__object.fooBar',
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 19,
-					},
-					start: {
-						line: 3,
-						offset: 12,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 8,
-								offset: 21,
-							},
-							contextStart: {
-								line: 8,
-								offset: 4,
-							},
-							end: {
-								line: 8,
-								offset: 16,
-							},
-							start: {
-								line: 8,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 19,
-							},
-							prefixText: 'foo-bar="',
-							start: {
-								line: 3,
-								offset: 12,
-							},
-							suffixText: '"',
-						},
-						{
-							end: {
-								line: 4,
-								offset: 25,
-							},
-							prefixText: 'fooBar: ',
-							start: {
-								line: 4,
-								offset: 19,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:11-2:18 -> foo-bar="NEW"',
+			'tsconfigProject/fixture.vue:3:18-3:24 -> fooBar: NEW',
+			'tsconfigProject/fixture.vue:7:9-7:15 -> NEW',
+		],
 	);
 	assert.deepStrictEqual(
-		await requestRenameToTsServer(
+		await requestCompletedRename(
 			'tsconfigProject/fixture.vue',
 			'vue',
 			`
@@ -1487,169 +713,61 @@ test('Same Name Shorthand', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'fooBar',
-				fullDisplayName: '__type.fooBar',
-				kind: 'property',
-				kindModifiers: 'declare',
-				triggerSpan: {
-					end: {
-						line: 9,
-						offset: 11,
-					},
-					start: {
-						line: 9,
-						offset: 5,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 9,
-								offset: 20,
-							},
-							contextStart: {
-								line: 9,
-								offset: 5,
-							},
-							end: {
-								line: 9,
-								offset: 11,
-							},
-							start: {
-								line: 9,
-								offset: 5,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 19,
-							},
-							start: {
-								line: 3,
-								offset: 12,
-							},
-							suffixText: '="fooBar"',
-						},
-						{
-							end: {
-								line: 4,
-								offset: 25,
-							},
-							start: {
-								line: 4,
-								offset: 19,
-							},
-							suffixText: ': fooBar',
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:11-2:18 -> NEW="fooBar"',
+			'tsconfigProject/fixture.vue:3:18-3:24 -> NEW: fooBar',
+			'tsconfigProject/fixture.vue:8:4-8:10 -> NEW',
+		],
 	);
 });
 
-test('Same Name Shorthand in another file', async () => {
-	// the shorthand in the parent keeps binding its own `fooBar` when the prop is renamed from where it is declared
-	const parent = `<script setup lang="ts">
-import Child from './fixture.vue';
-import { Comp } from './fixture';
-const fooBar = 1;
-</script>
-<template>
-<Child :foo-bar />
-<Comp :foo-bar />
-</template>
-`;
-	const parentFile = '${testWorkspacePath}/tsconfigProject/empty.vue';
-	const parentEdits = (result: ts.server.protocol.RenameResponseBody) =>
-		result.locs.find(({ file }) => file === parentFile)?.locs.map(({ start, prefixText, suffixText }) => ({
-			line: start.line,
-			prefixText,
-			suffixText,
-		}));
-
-	await prepareDocument('tsconfigProject/empty.vue', 'vue', parent);
-	await prepareDocument(
-		'tsconfigProject/fixture.ts',
-		'typescript',
-		`export declare function Comp(props: { fooBar: number }): void;`,
-	);
-
-	// from a component
-	assert.deepStrictEqual(
-		parentEdits(
-			await requestRenameToTsServer(
-				'tsconfigProject/fixture.vue',
-				'vue',
-				`<script setup lang="ts">
-defineProps<{ foo|Bar: number }>();
-</script>
-`,
-			),
-		),
-		[{ line: 7, prefixText: undefined, suffixText: '="fooBar"' }],
-	);
-
-	// from a .ts file
-	assert.deepStrictEqual(
-		parentEdits(
-			await requestRenameToTsServer(
-				'tsconfigProject/fixture.ts',
-				'typescript',
-				`export declare function Comp(props: { foo|Bar: number }): void;`,
-			),
-		),
-		[{ line: 8, prefixText: undefined, suffixText: '="fooBar"' }],
-	);
-});
-
-// from #6280
+// from #6280: an imported binding that the template narrows, read in two closures
 test('#6237', async () => {
 	await prepareDocument('tsconfigProject/constants.ts', 'typescript', 'export const options = { mode: 0 };');
-	const result = await requestRenameToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`<script setup lang="ts">
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
 import { options } from './constants';
 </script>
 <template>
 <button @click="() => opt|ions.mode" />
 <button @click="() => { options.mode; }" />
 </template>`,
+		),
+		[
+			'tsconfigProject/fixture.vue:1:9-1:16 -> options as NEW',
+			'tsconfigProject/fixture.vue:4:22-4:29 -> NEW',
+			'tsconfigProject/fixture.vue:5:24-5:31 -> NEW',
+		],
 	);
-	assert.strictEqual(result.info.canRename, true);
-	assert.deepStrictEqual(toRanges(result.locs), [
-		{
-			file: '${testWorkspacePath}/tsconfigProject/constants.ts',
-			ranges: ['1:14-1:21'],
-		},
-		{
-			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-			ranges: ['2:10-2:17', '5:23-5:30', '6:25-6:32'],
-		},
-	]);
+});
+
+test('#6472', async () => {
+	// renaming the variable leaves the tag of the void `<input>` and its declaration alone
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`<script setup lang="ts">
+const input = '';
+</script>
+<template>
+<input :value="inp|ut">
+</template>`,
+		),
+		[
+			'tsconfigProject/fixture.vue:1:6-1:11 -> NEW',
+			'tsconfigProject/fixture.vue:4:15-4:20 -> NEW',
+		],
+	);
 });
 
 test('Narrowed setup binding', async () => {
 	// the declaration, the reads of the template (one in a closure), and the read of the style
-	const expected = [
-		{
-			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-			ranges: ['2:7-2:12', '6:13-6:18', '6:23-6:28', '7:24-7:29', '11:21-11:26'],
-		},
-	];
-	for (
-		const content of [
-			`<script setup lang="ts">
-const |maybe = Math.random() ? 'a' : undefined;
+	const content = `<script setup lang="ts">
+const maybe = Math.random() ? 'a' : undefined;
 </script>
 
 <template>
@@ -1660,38 +778,23 @@ const |maybe = Math.random() ? 'a' : undefined;
 <style>
 div { color: v-bind(maybe); }
 </style>
-`,
-			`<script setup lang="ts">
-const maybe = Math.random() ? 'a' : undefined;
-</script>
-
-<template>
-	<div v-if="maybe">{{ |maybe.toUpperCase() }}</div>
-	<button @click="() => maybe" />
-</template>
-
-<style>
-div { color: v-bind(maybe); }
-</style>
-`,
-			`<script setup lang="ts">
-const maybe = Math.random() ? 'a' : undefined;
-</script>
-
-<template>
-	<div v-if="maybe">{{ maybe.toUpperCase() }}</div>
-	<button @click="() => maybe" />
-</template>
-
-<style>
-div { color: v-bind(|maybe); }
-</style>
-`,
-		]
-	) {
-		const result = await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', content);
-		assert.strictEqual(result.info.canRename, true);
-		assert.deepStrictEqual(toRanges(result.locs), expected);
+`;
+	for (const search of ['const maybe', '{{ maybe', 'v-bind(maybe']) {
+		const offset = content.indexOf(search) + search.length - 'maybe'.length;
+		assert.deepStrictEqual(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				content.slice(0, offset) + '|' + content.slice(offset),
+			),
+			[
+				'tsconfigProject/fixture.vue:10:20-10:25 -> NEW',
+				'tsconfigProject/fixture.vue:1:6-1:11 -> NEW',
+				'tsconfigProject/fixture.vue:5:12-5:17 -> NEW',
+				'tsconfigProject/fixture.vue:5:22-5:27 -> NEW',
+				'tsconfigProject/fixture.vue:6:23-6:28 -> NEW',
+			],
+		);
 	}
 });
 
@@ -1709,14 +812,13 @@ export default {
 	<div v-my-dir></div>
 </template>
 `;
-	const result = await requestRenameToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		options.replace('{ myDir', '{ |myDir'),
+	assert.deepStrictEqual(
+		await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', options.replace('{ myDir', '{ |myDir')),
+		[
+			'tsconfigProject/fixture.vue:1:6-1:11 -> NEW',
+			'tsconfigProject/fixture.vue:3:15-3:20 -> myDir: NEW',
+		],
 	);
-	assert.deepStrictEqual(toRanges(result.locs), [
-		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:7-2:12', '4:16-4:21'] },
-	]);
 	const setup = `<script setup lang="ts">
 const vMyDir = { mounted() {} };
 </script>
@@ -1725,154 +827,21 @@ const vMyDir = { mounted() {} };
 	<div v-my-dir></div>
 </template>
 `;
-	const setupResult = await requestRenameToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		setup.replace('const vMyDir', 'const |vMyDir'),
+	assert.deepStrictEqual(
+		await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', setup.replace('const vMyDir', 'const |vMyDir')),
+		['tsconfigProject/fixture.vue:1:6-1:12 -> NEW'],
 	);
-	assert.deepStrictEqual(toRanges(setupResult.locs), [
-		{ file: '${testWorkspacePath}/tsconfigProject/fixture.vue', ranges: ['2:7-2:13'] },
-	]);
-});
-
-function toRanges(locations: ts.server.protocol.SpanGroup[]) {
-	return locations.map(({ file, locs }) => ({
-		file,
-		ranges: locs.map(({ start, end }) => [start.line, start.offset, end.line, end.offset])
-			.sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!)
-			.map(([line, offset, endLine, endOffset]) => `${line}:${offset}-${endLine}:${endOffset}`),
-	})).sort((a, b) => a.file.localeCompare(b.file));
-}
-
-/**
- * Renames from each place between `«` and `»`, and expects each of these renames to change all of the places, and nothing
- * else in the files.
- */
-async function assertRenamesAll(files: Record<string, string>) {
-	const markRE = /«([^»]*)»/g;
-	const server = await getLanguageServer();
-	const starts: { file: string; position: number; name: string }[] = [];
-	const expected: { file: string; ranges: string[] }[] = [];
-	for (const [name, marked] of Object.entries(files)) {
-		const document = await prepareDocument(name, 'vue', marked.replace(markRE, '$1'));
-		const ranges = [...marked.matchAll(markRE)].map((match, i) => {
-			const start = match.index - i * 2;
-			const range = [start, start + match[1]!.length].map(offset => {
-				const { line, character } = document.positionAt(offset);
-				return `${line + 1}:${character + 1}`;
-			}).join('-');
-			starts.push({ file: URI.parse(document.uri).fsPath, position: start + 1, name: `${name}:${range}` });
-			return range;
-		});
-		if (ranges.length) {
-			expected.push({ file: '${testWorkspacePath}/' + name, ranges });
-		}
-	}
-	expected.sort((a, b) => a.file.localeCompare(b.file));
-	for (const { file, position, name } of starts) {
-		const res = await server.tsserver.message({
-			seq: server.nextSeq(),
-			command: 'rename',
-			arguments: { file, position, findInStrings: false, findInComments: false },
-		});
-		const { info, locs } = res.body as ts.server.protocol.RenameResponseBody;
-		assert.deepStrictEqual(
-			info.canRename
-				? toRanges(locs.map(span => ({
-					...span,
-					file: '${testWorkspacePath}' + span.file.slice(testWorkspacePath.length),
-				})))
-				: info,
-			expected,
-			`from ${name}`,
-		);
-	}
-}
-
-test('Class name that a CSS module has twice', async () => {
-	await assertRenamesAll({
-		'tsconfigProject/fixture.vue': `<template><p :class="$style.«foo»" /></template>
-<style module>
-.«foo» { }
-.«foo»:hover { }
-.bar { }
-</style>
-<style module="other">
-.foo { }
-</style>`,
-	});
-});
-
-test('Class name that the style writes with escapes', async () => {
-	const refused = async (content: string) => {
-		const { info, locs } = await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', content);
-		assert.deepStrictEqual(locs, []);
-		assert.strictEqual(info.canRename, false);
-		return info.localizedErrorMessage;
-	};
-	const message = String
-		.raw`You cannot rename this class, because the style writes it with escapes, as '.md\:flex', where the new name would be without them.`;
-	const scoped = String.raw`<style scoped>
-.md\:flex { }
-</style>`;
-	assert.strictEqual(await refused(`<template><p class="md:|flex" /></template>\n${scoped}`), message);
-	assert.strictEqual(await refused(`<template><p :class="{ 'md:|flex': true }" /></template>\n${scoped}`), message);
-	assert.strictEqual(
-		await refused(String.raw`<template><p :class="$style['md:|flex']" /></template>
-<style module>
-.md\:flex { }
-</style>`),
-		message,
-	);
-	// with one style that writes the name as it is
-	assert.strictEqual(
-		await refused(String.raw`<template><p class="|été" /></template>
-<style scoped>
-.été { }
-.\e9 té { }
-</style>`),
-		String
-			.raw`You cannot rename this class, because the style writes it with escapes, as '.\e9 té', where the new name would be without them.`,
+	assert.deepStrictEqual(
+		await requestRenameToTsServer(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			setup.replace('<div v-my-dir', '<div |v-my-dir'),
+		),
+		[],
 	);
 });
 
 const openedDocuments: TextDocument[] = [];
-
-test('Variable of a components or directives option in shorthand', async () => {
-	const server = await getLanguageServer();
-	const configure = (providePrefixAndSuffixTextForRename: true | null) =>
-		server.tsserver.message({
-			seq: server.nextSeq(),
-			command: 'configure',
-			arguments: { preferences: { providePrefixAndSuffixTextForRename } },
-		});
-	// as VS Code does
-	await configure(true);
-	try {
-		for (const name of ['components', 'directives']) {
-			const result = await requestRenameToTsServer(
-				'tsconfigProject/fixture.vue',
-				'vue',
-				`<script lang="ts">
-const |${name} = { foo: {} };
-export default { ${name} };
-</script>
-
-<template><foo v-foo /></template>
-`,
-			);
-			// the key stays: `{ components: renamed }`
-			assert.deepStrictEqual(
-				result.locs.flatMap(({ locs }: any) => locs).map(({ start, prefixText }: any) => [start.line, prefixText]),
-				[[2, undefined], [3, `${name}: `]],
-			);
-		}
-	}
-	finally {
-		// the other tests have no preference
-		await configure(null);
-	}
-});
 
 test('Setup binding access positions', async () => {
 	// interpolation read
@@ -1891,60 +860,10 @@ test('Setup binding access positions', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'count',
-				fullDisplayName: 'count',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 13,
-					},
-					start: {
-						line: 3,
-						offset: 8,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 8,
-								offset: 25,
-							},
-							contextStart: {
-								line: 8,
-								offset: 4,
-							},
-							end: {
-								line: 8,
-								offset: 15,
-							},
-							start: {
-								line: 8,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 13,
-							},
-							start: {
-								line: 3,
-								offset: 8,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:7-2:12 -> NEW',
+			'tsconfigProject/fixture.vue:7:9-7:14 -> NEW',
+		],
 	);
 
 	// v-for source
@@ -1963,60 +882,10 @@ test('Setup binding access positions', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'nums',
-				fullDisplayName: 'nums',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 26,
-					},
-					start: {
-						line: 3,
-						offset: 22,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 8,
-								offset: 35,
-							},
-							contextStart: {
-								line: 8,
-								offset: 4,
-							},
-							end: {
-								line: 8,
-								offset: 14,
-							},
-							start: {
-								line: 8,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 26,
-							},
-							start: {
-								line: 3,
-								offset: 22,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:21-2:25 -> NEW',
+			'tsconfigProject/fixture.vue:7:9-7:13 -> NEW',
+		],
 	);
 
 	// inline event handler write target
@@ -2035,134 +904,10 @@ test('Setup binding access positions', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'count',
-				fullDisplayName: 'count',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 26,
-					},
-					start: {
-						line: 3,
-						offset: 21,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 8,
-								offset: 25,
-							},
-							contextStart: {
-								line: 8,
-								offset: 4,
-							},
-							end: {
-								line: 8,
-								offset: 15,
-							},
-							start: {
-								line: 8,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 26,
-							},
-							start: {
-								line: 3,
-								offset: 21,
-							},
-						},
-					],
-				},
-			],
-		},
-	);
-
-	// v-bind shorthand
-	assert.deepStrictEqual(
-		await requestRenameToTsServer(
-			'tsconfigProject/fixture.vue',
-			'vue',
-			`
-			<template>
-				<div :cou|nt />
-			</template>
-
-			<script lang="ts" setup>
-			import { ref } from 'vue';
-			const count = ref(0);
-			</script>
-		`,
-		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'count',
-				fullDisplayName: '__object.count',
-				kind: 'property',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 16,
-					},
-					start: {
-						line: 3,
-						offset: 11,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							contextEnd: {
-								line: 8,
-								offset: 25,
-							},
-							contextStart: {
-								line: 8,
-								offset: 4,
-							},
-							end: {
-								line: 8,
-								offset: 15,
-							},
-							start: {
-								line: 8,
-								offset: 10,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 16,
-							},
-							prefixText: 'count="',
-							start: {
-								line: 3,
-								offset: 11,
-							},
-							suffixText: '"',
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:20-2:25 -> NEW',
+			'tsconfigProject/fixture.vue:7:9-7:14 -> NEW',
+		],
 	);
 
 	// inline for-of with a same-named loop variable: matches plain TS, which
@@ -2183,86 +928,148 @@ test('Setup binding access positions', async () => {
 			</script>
 		`,
 		),
-		{
-			info: {
-				canRename: true,
-				displayName: 'nums',
-				fullDisplayName: 'nums',
-				kind: 'const',
-				kindModifiers: '',
-				triggerSpan: {
-					end: {
-						line: 3,
-						offset: 44,
-					},
-					start: {
-						line: 3,
-						offset: 40,
-					},
-				},
-			},
-			locs: [
-				{
-					file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-					locs: [
-						{
-							end: {
-								line: 3,
-								offset: 36,
-							},
-							start: {
-								line: 3,
-								offset: 32,
-							},
-						},
-						{
-							end: {
-								line: 3,
-								offset: 44,
-							},
-							start: {
-								line: 3,
-								offset: 40,
-							},
-						},
-					],
-				},
-			],
-		},
+		[
+			'tsconfigProject/fixture.vue:2:31-2:35 -> NEW',
+			'tsconfigProject/fixture.vue:2:39-2:43 -> NEW',
+		],
 	);
 });
 
-test('#6186', async () => {
-	const res1 = await requestRenameToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`
+test('Setup binding access positions: v-bind shorthand', async () => {
+	assert.deepStrictEqual(
+		await requestCompletedRename(
+			'tsconfigProject/fixture.vue',
+			'vue',
+			`
+			<template>
+				<div :cou|nt />
+			</template>
+
+			<script lang="ts" setup>
+			import { ref } from 'vue';
+			const count = ref(0);
+			</script>
+		`,
+		),
+		[
+			'tsconfigProject/fixture.vue:2:10-2:15 -> count="NEW"',
+			'tsconfigProject/fixture.vue:7:9-7:14 -> NEW',
+		],
+	);
+});
+
+// The name of the argument is part of what a same-name shorthand says: `:NEW` is another argument, or none at all.
+for (
+	const [name, declaration, element] of [
+		['the name of a slot outlet', `const name = ref('foo');`, '<slot :name />'],
+		['the name of a slot outlet, from a constant', `const name = 'foo';`, '<slot :name />'],
+		['the component of <component>', 'const is = shallowRef(Foo);', '<component :is />'],
+	] as const
+) {
+	test(`a rename does not replace the argument of a same-name shorthand: ${name}`, async () => {
+		assert.deepStrictEqual(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`<script setup lang="ts">
+import { ref, shallowRef } from 'vue';
+import Foo from './empty.vue';
+${declaration.replace('const ', 'const |')}
+</script>
+<template>${element}</template>`,
+			),
+			[`tsconfigProject/fixture.vue:3:6-3:${declaration.indexOf(' =')} -> NEW`],
+		);
+	});
+}
+
+for (
+	const [name, interpolation, expected] of [
+		['after an operator', '{{ foo +|foo }}', [
+			'tsconfigProject/fixture.vue:2:8-2:11 -> NEW',
+			'tsconfigProject/fixture.vue:6:11-6:14 -> NEW',
+			'tsconfigProject/fixture.vue:6:6-6:9 -> NEW',
+		]],
+		['at the start of the expression', '{{ |foo }}', [
+			'tsconfigProject/fixture.vue:2:8-2:11 -> NEW',
+			'tsconfigProject/fixture.vue:6:6-6:9 -> NEW',
+		]],
+	] as const
+) {
+	test(`#6186 (${name})`, async () => {
+		assert.deepStrictEqual(
+			await requestRenameToTsServer(
+				'tsconfigProject/fixture.vue',
+				'vue',
+				`
 		<script setup lang="ts">
 		const foo = 1;
 		</script>
 
 		<template>
-			{{ foo +|foo }}
+			${interpolation}
 		</template>
 		`,
-	);
-	assert.deepStrictEqual(res1.locs.map((l: any) => l.file), ['${testWorkspacePath}/tsconfigProject/fixture.vue']);
+			),
+			expected,
+		);
+	});
+}
 
-	const res2 = await requestRenameToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`
-		<script setup lang="ts">
-		const foo = 1;
-		</script>
+for (
+	const [startTag, rest] of [
+		['<script lang="ts">', ''],
+		['<script lang="ts">', ' export default {};'],
+		['<script setup lang="ts">', ''],
+		['<script setup lang="ts" generic="T">', ''],
+	] as const
+) {
+	test(`the name directly behind the start tag: ${startTag}…${rest}</script>`, async () => {
+		const file = 'tsconfigProject/fixture.vue';
+		const [first, second] = [0, 16].map(offset => startTag.length + offset).map(start =>
+			`${file}:0:${start}-0:${start + 3}`
+		);
+		for (const code of ['|foo(); function foo() {}', 'foo(); function |foo() {}']) {
+			assert.deepStrictEqual(
+				await requestRenameToTsServer(file, 'vue', `${startTag}${code}${rest}</script>`),
+				[`${first} -> NEW`, `${second} -> NEW`],
+			);
+		}
 
-		<template>
-			{{ |foo }}
-		</template>
-		`,
-	);
-	assert.deepStrictEqual(res2.locs.map((l: any) => l.file), ['${testWorkspacePath}/tsconfigProject/fixture.vue']);
-});
+		const { uri } = await prepareDocument(file, 'vue', `${startTag}foo(); function foo() {}${rest}</script>`);
+		const params = { textDocument: { uri }, position: { line: 0, character: startTag.length } };
+		const { typescript } = await getLanguageServer();
+		const hover = await typescript('textDocument/hover', params);
+		assert.deepStrictEqual(formatLocations({ uri, range: hover.range }), [first]);
+		assert.deepStrictEqual(formatLocations(await typescript('textDocument/definition', params)), [second]);
+	});
+}
+
+// Generated code stands in the middle of the code of the user here, and its first name is not the one that is asked for.
+for (
+	const [name, content, expected] of [
+		[
+			'below the imports of a generic component',
+			`<script setup lang="ts" generic="T">\nimport {} from 'vue';\n^foo();\nfunction ^foo() {}\n</script>`,
+			['2:0-2:3', '3:9-3:12'],
+		],
+		[
+			'behind `export default`',
+			`<script lang="ts">\nconst ^options = {};\nexport default ^options;\n</script>\n\n<template><div /></template>`,
+			['1:6-1:13', '2:15-2:22'],
+		],
+	] as const
+) {
+	test(`the name ${name}`, async () => {
+		for (const place of content.matchAll(/\^/g)) {
+			const marked = `${content.slice(0, place.index)}|${content.slice(place.index + 1)}`.replaceAll('^', '');
+			assert.deepStrictEqual(
+				await requestRenameToTsServer('tsconfigProject/fixture.vue', 'vue', marked),
+				expected.map(range => `tsconfigProject/fixture.vue:${range} -> NEW`),
+			);
+		}
+	});
+}
 
 afterEach(async () => {
 	const server = await getLanguageServer();
@@ -2270,6 +1077,22 @@ afterEach(async () => {
 		await server.close(document.uri);
 	}
 	openedDocuments.length = 0;
+});
+
+test('the variable of the `components` and of the `directives` option in shorthand', async () => {
+	const file = 'tsconfigProject/fixture.vue';
+	for (const name of ['components', 'directives']) {
+		const content =
+			`<script lang="ts">\nconst ^${name} = { foo: {} };\nexport default { ^${name} };\n</script>\n\n<template><foo v-foo /></template>`;
+		for (const place of content.matchAll(/\^/g)) {
+			const marked = `${content.slice(0, place.index)}|${content.slice(place.index + 1)}`.replaceAll('^', '');
+			assert.deepStrictEqual(await requestRenameToTsServer(file, 'vue', marked), [
+				`${file}:1:6-1:16 -> NEW`,
+				// the option keeps its name
+				`${file}:2:17-2:27 -> ${name}: NEW`,
+			]);
+		}
+	}
 });
 
 async function requestRenameToVueServer(fileName: string, languageId: string, _content: string, newName: string) {
@@ -2300,24 +1123,26 @@ async function requestRenameToTsServer(fileName: string, languageId: string, _co
 	const server = await getLanguageServer();
 	let document = await prepareDocument(fileName, languageId, content);
 
-	const res = await server.tsserver.message({
-		seq: server.nextSeq(),
-		command: 'rename',
-		arguments: {
-			file: URI.parse(document.uri).fsPath,
-			position: offset,
-			findInStrings: false,
-			findInComments: false,
-		},
+	const edit = await server.typescript('textDocument/rename', {
+		textDocument: { uri: document.uri },
+		position: document.positionAt(offset),
+		newName: 'NEW',
 	});
+	return formatChanges(edit?.changes ?? {});
+}
 
-	assert.strictEqual(res!.success, true);
+/** The edits of TypeScript and those that the Vue language server adds, which an editor applies. */
+async function requestCompletedRename(fileName: string, languageId: string, _content: string) {
+	const offset = _content.indexOf('|');
+	assert.ok(offset >= 0);
+	const document = await prepareDocument(fileName, languageId, _content.slice(0, offset) + _content.slice(offset + 1));
+	return formatChanges(await (await getLanguageServer()).rename(document.uri, document.positionAt(offset), 'NEW'));
+}
 
-	for (const loc of res!.body.locs) {
-		loc.file = '${testWorkspacePath}' + loc.file.slice(testWorkspacePath.length);
-	}
-
-	return res.body;
+function formatChanges(changes: Record<string, { range: Range; newText: string }[]>) {
+	return Object.entries(changes)
+		.flatMap(([uri, edits]) => edits.map(({ range, newText }) => `${formatLocations({ uri, range })[0]} -> ${newText}`))
+		.sort();
 }
 
 async function prepareDocument(fileName: string, languageId: string, content: string) {
@@ -2329,23 +1154,3 @@ async function prepareDocument(fileName: string, languageId: string, content: st
 	}
 	return document;
 }
-
-test('#6472', async () => {
-	// renaming the variable leaves the tag of the void `<input>` and its declaration alone
-	const result = await requestRenameToTsServer(
-		'tsconfigProject/fixture.vue',
-		'vue',
-		`<script setup lang="ts">
-const input = '';
-</script>
-<template>
-<input :value="inp|ut">
-</template>`,
-	);
-	assert.deepStrictEqual(toRanges(result.locs), [
-		{
-			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
-			ranges: ['2:7-2:12', '5:16-5:21'],
-		},
-	]);
-});

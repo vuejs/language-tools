@@ -1,0 +1,18 @@
+<script lang="ts">
+import { defineComponent } from 'vue';
+
+export default defineComponent({
+	props: { foo: { type: String, required: true } },
+	emits: { bar: (_n: number) => true },
+	mounted() {
+		this.$slots.default?.();
+	},
+});
+</script>
+
+<template>
+	<slot name="no-bind"></slot>
+	<slot :num="123"></slot>
+	<slot name="named-slot" str="str"></slot>
+	<slot name="vbind" v-bind="{ num: 123, str: 'str' }"></slot>
+</template>

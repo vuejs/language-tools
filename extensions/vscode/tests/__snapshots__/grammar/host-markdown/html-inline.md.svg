@@ -11,7 +11,7 @@
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6796E6">- </tspan><tspan fill="#CCCCCC">item </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">Badge </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">type</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">t</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">text</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;x&quot;</tspan><tspan fill="#808080"> /&gt;</tspan></text>
+<text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6796E6">- </tspan><tspan fill="#CCCCCC">item </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">Badge </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">type</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">t</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#9CDCFE">text</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;x&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan fill="#6796E6">- </tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">f</tspan><tspan fill="#CCCCCC">.</tspan><tspan fill="#9CDCFE">g </tspan><tspan fill="#CCCCCC">}}</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
@@ -37,7 +37,7 @@
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
 <text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
-<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0451A5">- </tspan><tspan fill="#3B3B3B">item </tspan><tspan fill="#800000">&lt;Badge </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">type</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">t</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">text</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;x&quot;</tspan><tspan fill="#800000"> /&gt;</tspan></text>
+<text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0451A5">- </tspan><tspan fill="#3B3B3B">item </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">Badge </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">type</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">t</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#E50000">text</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;x&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan fill="#0451A5">- </tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">f</tspan><tspan fill="#3B3B3B">.</tspan><tspan fill="#001080">g </tspan><tspan fill="#3B3B3B">}}</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>

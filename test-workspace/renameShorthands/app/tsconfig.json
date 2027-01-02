@@ -1,0 +1,9 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": { "composite": true, "noEmit": false, "emitDeclarationOnly": true },
+	"references": [{ "path": "../lib" }],
+	"contentMappers": [
+		{ "package": "@vue/content-mapper", "extensions": [".vue"] }
+	],
+	"include": ["*.ts", "*.vue"]
+}

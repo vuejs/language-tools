@@ -57,6 +57,30 @@
 			"file": "extensions/vscode/tests/embeddedGrammars/typescriptreact.tmLanguage.json"
 		},
 		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/yaml/syntaxes/yaml-1.0.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/yaml-1.0.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/yaml/syntaxes/yaml-1.1.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/yaml-1.1.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/yaml/syntaxes/yaml-1.2.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/yaml-1.2.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/yaml/syntaxes/yaml-1.3.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/yaml-1.3.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/yaml/syntaxes/yaml-embedded.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/yaml-embedded.tmLanguage.json"
+		},
+		{
+			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/yaml/syntaxes/yaml.tmLanguage.json",
+			"file": "extensions/vscode/tests/embeddedGrammars/yaml.tmLanguage.json"
+		},
+		{
 			"url": "https://raw.githubusercontent.com/microsoft/vscode/main/extensions/theme-defaults/themes/dark_modern.json",
 			"file": "extensions/vscode/tests/themes/dark_modern.json"
 		},
@@ -82,13 +106,6 @@
 		}
 	],
 	"adapted": [
-		{
-			"repo": "microsoft/TypeScript",
-			"path": "src/services/types.ts",
-			"ref": "release-6.0",
-			"adaptedIn": "lint/typescript-services-types-rule.ts",
-			"commit": "96acaa52902feb1320e1d8ec8936b8669cca447d"
-		},
 		{
 			"repo": "microsoft/vscode-html-languageservice",
 			"path": "src/services/htmlFormatter.ts",

@@ -1,4 +1,3 @@
-<!-- @strictTemplates true -->
 <script setup lang="ts">
 defineOptions({ name: 'Library' });
 defineProps<{ depth: number }>();

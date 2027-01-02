@@ -4,7 +4,7 @@
 </template>
 
 <script lang="ts">
-const message = 'Hello';
+export const message = 'Hello';
 </script>
 
 <script setup lang="ts">

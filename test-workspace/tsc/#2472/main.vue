@@ -13,7 +13,9 @@ import Generic from './generic.vue';
 </Generic>);
 </script>
 
-<script setup lang="tsx"></script>
+<script setup lang="tsx">
+// Expose the script bindings to the template.
+</script>
 
 <template>
 	<Child></Child>

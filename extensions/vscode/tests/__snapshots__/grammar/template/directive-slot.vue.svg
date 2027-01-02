@@ -9,13 +9,13 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">Comp</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="50" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">Comp</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template </tspan><tspan fill="#CCCCCC">#</tspan><tspan fill="#9CDCFE">default</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#9CDCFE">slotProps</tspan><tspan fill="#CCCCCC">&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">{{ </tspan><tspan fill="#9CDCFE">slotProps </tspan><tspan fill="#CCCCCC">}}</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#CCCCCC" xml:space="preserve"><tspan>        </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">template </tspan><tspan fill="#9CDCFE">v-slot</tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">header</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">Header</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
-<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">Comp</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="110" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#4EC9B0">Comp</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">div </tspan><tspan fill="#CCCCCC">#</tspan><tspan fill="#9CDCFE">default</tspan><tspan fill="#808080">&gt;&lt;/</tspan><tspan fill="#569CD6">div</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
@@ -35,13 +35,13 @@
 <text x="47.2" y="30" text-anchor="end" fill="#6E7681">1</text>
 <text x="62.8" y="30" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;template&gt;</tspan></text>
 <text x="47.2" y="50" text-anchor="end" fill="#6E7681">2</text>
-<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;Comp&gt;</tspan></text>
+<text x="62.8" y="50" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">Comp</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="70" text-anchor="end" fill="#6E7681">3</text>
 <text x="62.8" y="70" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;template </tspan><tspan fill="#3B3B3B">#</tspan><tspan fill="#E50000">default</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#001080">slotProps</tspan><tspan fill="#3B3B3B">&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">{{ </tspan><tspan fill="#001080">slotProps </tspan><tspan fill="#3B3B3B">}}</tspan><tspan fill="#800000">&lt;/template&gt;</tspan></text>
 <text x="47.2" y="90" text-anchor="end" fill="#6E7681">4</text>
 <text x="62.8" y="90" fill="#3B3B3B" xml:space="preserve"><tspan>        </tspan><tspan fill="#800000">&lt;template </tspan><tspan fill="#E50000">v-slot</tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">header</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">Header</tspan><tspan fill="#800000">&lt;/template&gt;</tspan></text>
 <text x="47.2" y="110" text-anchor="end" fill="#6E7681">5</text>
-<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;/Comp&gt;</tspan></text>
+<text x="62.8" y="110" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;/</tspan><tspan fill="#267F99">Comp</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;div </tspan><tspan fill="#3B3B3B">#</tspan><tspan fill="#E50000">default</tspan><tspan fill="#800000">&gt;&lt;/div&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>

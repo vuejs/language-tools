@@ -1,0 +1,11 @@
+{
+	"exclude": ["../tsconfig.base.json"],
+	"include": ["**/*"],
+	"contentMappers": [
+		{
+			"package": "@vue/content-mapper",
+			"extensions": [".vue"],
+			"options": { "plugins": ["../../packages/language-plugin-pug"] }
+		}
+	]
+}

@@ -85,7 +85,7 @@
 <text x="47.2" y="790" text-anchor="end" fill="#6E7681">39</text>
 <text x="62.8" y="790" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="810" text-anchor="end" fill="#6E7681">40</text>
-<text x="62.8" y="810" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">a: 1</tspan></text>
+<text x="62.8" y="810" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">a</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#B5CEA8">1</tspan></text>
 <text x="47.2" y="830" text-anchor="end" fill="#6E7681">41</text>
 <text x="62.8" y="830" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="850" text-anchor="end" fill="#6E7681">42</text>
@@ -217,7 +217,7 @@
 <text x="47.2" y="790" text-anchor="end" fill="#6E7681">39</text>
 <text x="62.8" y="790" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="810" text-anchor="end" fill="#6E7681">40</text>
-<text x="62.8" y="810" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">a: 1</tspan></text>
+<text x="62.8" y="810" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">a</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#098658">1</tspan></text>
 <text x="47.2" y="830" text-anchor="end" fill="#6E7681">41</text>
 <text x="62.8" y="830" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
 <text x="47.2" y="850" text-anchor="end" fill="#6E7681">42</text>

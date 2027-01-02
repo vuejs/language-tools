@@ -1,4 +1,0 @@
-{
-	"compilerOptions": { "composite": true },
-	"include": ["*.vue"]
-}

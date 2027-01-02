@@ -5,6 +5,7 @@ import FileName from './file-name.vue';
 import Generic from './generic.vue';
 import More from './more.vue';
 import Names from './names.vue';
+import Options from './options.vue';
 import Tree from './tree.vue';
 </script>
 
@@ -21,6 +22,7 @@ import Tree from './tree.vue';
 	</Names>
 	<FileName :depth="1" v-slot="props">{{ exactType(props, {} as { depth: number }) }}</FileName>
 	<Dynamic v-slot="props">{{ exactType(props.id, {} as number) }}</Dynamic>
+	<Options :depth="1" v-slot="props">{{ exactType(props, {} as { depth: number }) }}</Options>
 	<Generic :items="[1]" v-slot="props">{{ exactType(props, {} as { items: number[] }) }}</Generic>
 	<More :item="{ label: '' }">
 		<template #default="{ item, parent }">{{ item.label }}{{ parent?.label }}</template>

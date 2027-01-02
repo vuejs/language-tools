@@ -19,11 +19,11 @@
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#6A9955">&lt;!-- @vue-generic {string} --&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">Comp </tspan><tspan fill="#9CDCFE">value</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;a&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
+<text x="62.8" y="150" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">Comp </tspan><tspan fill="#9CDCFE">value</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;a&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
 <text x="62.8" y="170" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#6A9955">&lt;!-- @vue-expect-error --&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">Comp </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">value</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
+<text x="62.8" y="190" fill="#CCCCCC" xml:space="preserve"><tspan>    </tspan><tspan fill="#808080">&lt;</tspan><tspan fill="#4EC9B0">Comp </tspan><tspan fill="#CCCCCC">:</tspan><tspan fill="#9CDCFE">value</tspan><tspan fill="#CCCCCC">=&quot;</tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#CCCCCC">&quot; </tspan><tspan fill="#808080">/&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">template</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>
@@ -45,11 +45,11 @@
 <text x="47.2" y="130" text-anchor="end" fill="#6E7681">6</text>
 <text x="62.8" y="130" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#008000">&lt;!-- @vue-generic {string} --&gt;</tspan></text>
 <text x="47.2" y="150" text-anchor="end" fill="#6E7681">7</text>
-<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;Comp </tspan><tspan fill="#E50000">value</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;a&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
+<text x="62.8" y="150" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">Comp </tspan><tspan fill="#E50000">value</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;a&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="170" text-anchor="end" fill="#6E7681">8</text>
 <text x="62.8" y="170" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#008000">&lt;!-- @vue-expect-error --&gt;</tspan></text>
 <text x="47.2" y="190" text-anchor="end" fill="#6E7681">9</text>
-<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;Comp </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">value</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#098658">1</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
+<text x="62.8" y="190" fill="#3B3B3B" xml:space="preserve"><tspan>    </tspan><tspan fill="#800000">&lt;</tspan><tspan fill="#267F99">Comp </tspan><tspan fill="#3B3B3B">:</tspan><tspan fill="#E50000">value</tspan><tspan fill="#3B3B3B">=&quot;</tspan><tspan fill="#098658">1</tspan><tspan fill="#3B3B3B">&quot; </tspan><tspan fill="#800000">/&gt;</tspan></text>
 <text x="47.2" y="210" text-anchor="end" fill="#6E7681">10</text>
 <text x="62.8" y="210" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/template&gt;</tspan></text>
 <text x="47.2" y="230" text-anchor="end" fill="#6E7681">11</text>

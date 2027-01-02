@@ -107,13 +107,13 @@
 <text x="47.2" y="1010" text-anchor="end" fill="#6E7681">50</text>
 <text x="62.8" y="1010" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;yaml&quot;</tspan></text>
 <text x="47.2" y="1030" text-anchor="end" fill="#6E7681">51</text>
-<text x="62.8" y="1030" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">a: 1</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
+<text x="62.8" y="1030" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&gt;</tspan><tspan fill="#569CD6">a</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#B5CEA8">1</tspan><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="1050" text-anchor="end" fill="#6E7681">52</text>
 <text x="62.8" y="1050" fill="#CCCCCC" xml:space="preserve"></text>
 <text x="47.2" y="1070" text-anchor="end" fill="#6E7681">53</text>
 <text x="62.8" y="1070" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">docs</tspan></text>
 <text x="47.2" y="1090" text-anchor="end" fill="#6E7681">54</text>
-<text x="62.8" y="1090" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;yaml&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#CCCCCC">a: 1</tspan></text>
+<text x="62.8" y="1090" fill="#CCCCCC" xml:space="preserve"><tspan>  </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;yaml&quot;</tspan><tspan fill="#808080">&gt;</tspan><tspan fill="#569CD6">a</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#B5CEA8">1</tspan></text>
 <text x="47.2" y="1110" text-anchor="end" fill="#6E7681">55</text>
 <text x="62.8" y="1110" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">docs</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="1130" text-anchor="end" fill="#6E7681">56</text>
@@ -279,13 +279,13 @@
 <text x="47.2" y="1010" text-anchor="end" fill="#6E7681">50</text>
 <text x="62.8" y="1010" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;yaml&quot;</tspan></text>
 <text x="47.2" y="1030" text-anchor="end" fill="#6E7681">51</text>
-<text x="62.8" y="1030" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">a: 1</tspan><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
+<text x="62.8" y="1030" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&gt;a</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#098658">1</tspan><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
 <text x="47.2" y="1050" text-anchor="end" fill="#6E7681">52</text>
 <text x="62.8" y="1050" fill="#3B3B3B" xml:space="preserve"></text>
 <text x="47.2" y="1070" text-anchor="end" fill="#6E7681">53</text>
 <text x="62.8" y="1070" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;docs</tspan></text>
 <text x="47.2" y="1090" text-anchor="end" fill="#6E7681">54</text>
-<text x="62.8" y="1090" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;yaml&quot;</tspan><tspan fill="#800000">&gt;</tspan><tspan fill="#3B3B3B">a: 1</tspan></text>
+<text x="62.8" y="1090" fill="#3B3B3B" xml:space="preserve"><tspan>  </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;yaml&quot;</tspan><tspan fill="#800000">&gt;a</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#098658">1</tspan></text>
 <text x="47.2" y="1110" text-anchor="end" fill="#6E7681">55</text>
 <text x="62.8" y="1110" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/docs&gt;</tspan></text>
 <text x="47.2" y="1130" text-anchor="end" fill="#6E7681">56</text>

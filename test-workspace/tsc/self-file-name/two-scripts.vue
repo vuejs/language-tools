@@ -1,4 +1,3 @@
-<!-- @strictTemplates true -->
 <script lang="ts">
 export default { name: 'Tree' };
 </script>

@@ -66,6 +66,42 @@ test('Missing props', async () => {
 	);
 });
 
+test('Missing props of a union are those that all members have that the tag can be of', async () => {
+	const content = `
+			<script setup lang="ts">
+			type Three = { kind: 1; one: 1 } | { kind: 2; two: 1; both: 1 } | { kind: 3; three: 1; both: 1 };
+			declare const Text: new () => { $props: { type: 'text' } | { type: 'link'; href: string } };
+			declare const Kinds: new () => { $props: Three };
+			declare const Maybe: new () => { $props: { kind: 1; size?: 1 } | { kind: 2; size: 1 } };
+			declare const Generic: <T extends string>(props: { of: T } & ({ type: 'text' } | { type: 'link'; href: string })) => any;
+			declare const either: 'text' | 'link';
+			declare const oneOrTwo: 1 | 2;
+			</script>
+
+			<template>
+				<Text/* type */ />
+				<Text/* href */ type="link" />
+				<Text type="link" href="" />
+				<Text type="text" />
+				<Text :type="either" />
+				<Text type="none" />
+				<component/* href */ :is="Text" type="link" />
+				<Kinds/* kind */ />
+				<Kinds/* three *//* both */ :kind="3" />
+				<Kinds :kind="oneOrTwo" />
+				<Maybe/* kind */ />
+				<Maybe :kind="1" />
+				<Maybe/* size */ :kind="2" />
+				<Generic/* href */ of="a" type="link" />
+				<Generic of="a" type="text" />
+			</template>
+		`;
+	assert.strictEqual(
+		await requestInlayHintsResult('tsconfigProject/fixture.vue', 'vue', content.replace(/\/\*.*?\*\//g, '')),
+		content,
+	);
+});
+
 test('Options wrapper', async () => {
 	assert.strictEqual(
 		await requestInlayHintsResult(
@@ -182,7 +218,7 @@ test('Destructured props', async () => {
 	);
 });
 
-test('Destructured props that are written with escapes', async () => {
+test('Destructured props with escaped identifiers', async () => {
 	assert.strictEqual(
 		await requestInlayHintsResult(
 			'tsconfigProject/fixture.vue',
@@ -296,6 +332,25 @@ test('#4720', async () => {
 		`
 			<template>
 				<div :foo.attr/* ="foo" */></div>
+			</template>
+		`,
+	);
+});
+
+test('#6510', async () => {
+	assert.strictEqual(
+		await requestInlayHintsResult(
+			'fixture.vue',
+			'vue',
+			`
+			<template>
+				<input :data-slot :aria-label>
+			</template>
+		`,
+		),
+		`
+			<template>
+				<input :data-slot/* ="dataSlot" */ :aria-label/* ="ariaLabel" */>
 			</template>
 		`,
 	);

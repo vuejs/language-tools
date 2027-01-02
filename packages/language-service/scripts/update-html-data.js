@@ -1,6 +1,6 @@
 // @ts-check
-const fs = require('fs');
-const path = require('path');
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 const langs = [
 	{
 		name: 'en',
@@ -94,7 +94,7 @@ for (const lang of langs) {
 function localeWorker() {
 	const data = langs.map(({ name, url }) => ({ name, url }));
 
-	const writePath = path.resolve(__dirname, '../data/locale.json');
+	const writePath = path.resolve(import.meta.dirname, '../data/locale.json');
 	fs.writeFileSync(writePath, JSON.stringify(data, null, 2));
 	console.log(writePath);
 }
@@ -233,7 +233,7 @@ async function sfcWorker(lang) {
 		globalAttributes: [langAttr, srcAttr],
 	};
 
-	const writePath = path.resolve(__dirname, '../data/language-blocks/' + lang.name + '.json');
+	const writePath = path.resolve(import.meta.dirname, '../data/language-blocks/' + lang.name + '.json');
 	fs.writeFileSync(writePath, JSON.stringify(data, null, 2));
 	console.log(writePath);
 }
@@ -270,7 +270,7 @@ async function modelWorker(lang) {
 		globalAttributes: modifiers,
 	};
 
-	const writePath = path.resolve(__dirname, '../data/model-modifiers/' + lang.name + '.json');
+	const writePath = path.resolve(import.meta.dirname, '../data/model-modifiers/' + lang.name + '.json');
 	fs.writeFileSync(writePath, JSON.stringify(data, null, 2));
 	console.log(writePath);
 }
@@ -405,7 +405,7 @@ async function templateWorker(lang) {
 		],
 	};
 
-	const writePath = path.resolve(__dirname, '../data/template/' + lang.name + '.json');
+	const writePath = path.resolve(import.meta.dirname, '../data/template/' + lang.name + '.json');
 	fs.writeFileSync(writePath, JSON.stringify(data, null, 2));
 	console.log(writePath);
 }

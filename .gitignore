@@ -3,6 +3,7 @@ node_modules
 *.tsbuildinfo
 *.vsix
 
+extensions/vscode/data
 extensions/vscode/types
 extensions/vscode/out
 packages/*/*.d.ts

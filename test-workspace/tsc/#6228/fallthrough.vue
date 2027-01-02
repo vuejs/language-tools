@@ -1,4 +1,3 @@
-<!-- @checkRequiredFallthroughAttributes true -->
 <script setup lang="ts">
 import Child from './generic.vue';
 import { exactType } from '../shared';

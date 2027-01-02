@@ -49,6 +49,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `style/v-bind.vue` | `v-bind(x)`, `v-bind('x')`, `v-bind("x")` in CSS and SCSS | new |
 | `template/elements.vue` | plain HTML: nesting, void elements, attributes, self-closing | #3861 (`basic.vue`) |
 | `template/capitalized-tag.vue` | a capitalised tag is a component; `/>` is not invalid; `>` inside an attribute value | #6065, #6073 |
+| `template/component-tag.vue` | which tags are components: every name but the native tags of `@vue/shared` and `slot`, start and end tags | new |
 | `template/namespaced-tag.vue` | `<A.B.C>` start, end and self-closing tags | #4623 |
 | `template/tag-starts-with-template.vue` | `template-foo`, `template:foo`, `template.foo[0].bar` are not `<template>` (the dotted tag is not valid Vue) | #4770, #5755 |
 | `template/nested-template.vue` | `<template>` inside `<template>` | #3861 |
@@ -77,6 +78,7 @@ The mdx injection has no fixtures: see "Not in the count".
 | `template-pug/style-attribute.vue` | `style="..."` in pug | #3861 |
 | `template-pug/interpolation.vue` | `{{ }}` in pug text | new |
 | `template-pug/script-and-style.vue` | `script.` and `style.` blocks are JS and CSS, with no directives in them (Vue ignores these tags in a template, they are the case) | #6417 |
+| `template-pug/component-tags.vue`, `host-pug/component-tags.pug` | which tags are components in pug, by the rule of `template/component-tag.vue`: on a line at any depth, after `:`, in `#[…]`; not on a keyword line, in text, a comment or `v-pre`, nor the tag of a dot block (`Comp.`), whose name the pug grammar takes with its line | #6170 |
 | `script/single-line-langs.vue`, `script/open-tag-multi-line-langs.vue`, `script/open-tag-multi-line-jsx.vue` | the one-line and multi-line open tag for every script `lang`, the close tag on the next line | new |
 | `script/single-line-attrs-close-next-line.vue` | a one-line block with attributes whose `>` of the close tag is on the next line | new |
 | `script/close-tag-after-code.vue` | `</script>` right after code on the last line, with a one-line and a multi-line open tag, for every `lang` | new |
@@ -127,14 +129,20 @@ The mdx injection has no fixtures: see "Not in the count".
 | `host-html/style-attribute.html` | `style` and `:style` in each quote form | new |
 | `host-html/template-element.html` | a `<template id>` element in HTML with directives and `{{ }}` | new |
 | `host-html/script-and-style.html` | `<script>`, `<script type="text/x-template">` and `<style>` bodies keep their own grammar or draw as Vue HTML | new |
+| `host-html/interpolation-in-script-and-style.html` | `{{ }}` in a `<script>` and a `<style>` body is their code, not an interpolation; in an x-template body and in an element it is one | new |
 | `host-markdown/fence-vue.md` | a `vue` fenced block: template, `<script setup lang="ts">`, `<style scoped>`; `{{ }}` after the fence is text | new |
 | `host-markdown/fence-vue-blocks.md` | a `vue` fence with `<script>`, `<style lang="scss">`, a custom block | new |
 | `host-markdown/fence-vue-pug.md` | a `vue` fence with `<template lang="pug">` | new |
 | `host-markdown/fence-vue-info-string.md` | `~~~vue`, ```` ```vue{2} ````, a fence inside a list item | new |
 | `host-markdown/not-vue.md` | `{{ }}` in inline code, a `js` fence, an indented code block and an HTML comment | new |
+| `host-markdown/interpolation-in-embedded-code.md` | `{{ }}` in the front matter, a `<script setup>` and a `<style>` is not an interpolation (a Vue page renders none of them); in a paragraph it is | new |
 | `host-markdown/html-directives.md` | Vue directives, `{{ }}`, `<script setup>` and `<style module>` as raw HTML in a markdown page (VitePress) | new |
 | `host-markdown/html-inline.md` | the same inline, in a list, a quote, a `<template>` | new |
+| `host-markdown/component-tags.md` | which tags are components in markdown, by the rule of `template/component-tag.vue`: in HTML blocks, paragraphs, a heading, a table, lists and quotes; not in the front matter, code, a comment, an attribute, `v-pre` or an autolink, nor a tag that starts an HTML line in a list item or a quote (the markdown grammar gives HTML blocks no scope, so such a line cannot be told from one whose block is not decided yet) | #6170 |
+| `host-markdown/fence-vue-nested.md` | a `vue` fence in a `md` fence, in a `v-pre` element and in a quote | new |
+| `host-markdown/fence-vue-not-a-fence.md` | a ` ```vue ` line in an HTML comment, a `<script>` and a `ts` fence is text there, as CommonMark has it, not the start of a `vue` fence | new |
 | `host-pug/directives.pug` | directives and `{{ }}` in a plain `.pug` file | new |
+| `host-pug/interpolation-in-script-and-style.pug` | `{{ }}` in a `script.` and a `style.` body is their code, not an interpolation; on a tag line it is one | new |
 
 Removed: `snippet-import.md` (the single line `<<<`, VitePress snippet import, #3559). The test never ran it: it was
 a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws markdown).
@@ -144,12 +152,12 @@ a `.md` file, and the harness opened only `.vue` (`host-markdown/` now draws mar
 Measured on the generated grammars (`vue.tmLanguage.json` and the two injection grammars `vue.directives` /
 `vue.interpolations`) with an instrumented tokenizer that records which rule each match comes from. Of the 291 rules
 that can match (every `match` / `begin`, without the `(?!)` placeholders the generator writes), the `.vue` fixtures
-enter **283**, and 842 of the 843 numbered capture groups of those rules match text (the one left is the `/` of an end
-tag of a void element, `</br>`, which is not valid Vue). The 8 other rules are the one-line body of a
-block in a language the test has no grammar for (`json5`, `yaml`, `toml`, `graphql`, `stylus`, `postcss`, `sass`), and
-of a custom block without `lang` (its language, `text`, is no grammar): VS Code skips a rule whose only pattern is an
-`include` it cannot resolve. The fixtures hold those shapes; with stand-in grammars for the seven languages their
-rules are entered.
+enter **284**, and 842 of the 843 numbered capture groups of those rules match text (the one left is the `/` of an end
+tag of a void element, `</br>`, which is not valid Vue). The 7 other rules are the one-line body of a
+block in a language the test has no grammar for (`json5`, `toml`, `graphql`, `stylus`, `postcss`, `sass`), and of a
+custom block without `lang` (its language, `text`, is no grammar): VS Code skips a rule whose only pattern is an
+`include` it cannot resolve. The fixtures hold those shapes; with stand-in grammars for the six languages their rules
+are entered.
 
 ### Not in the count
 
@@ -157,6 +165,8 @@ rules are entered.
   `.mdx` fixture can be drawn.
 - The rule count above is measured on the `.vue` fixtures. `host-html/`, `host-markdown/` and `host-pug/` draw the reach
   of `vue.directives` / `vue.interpolations` and of the fenced `vue` block into those files, outside the count.
+- The component tag injections (`vue.markdown*`, `vue.pug*`, made by `scripts/component-tags.ts`) are not counted;
+  `host-markdown/component-tags.md`, `template-pug/component-tags.vue` and `host-pug/component-tags.pug` draw them.
 - The three hand-written injections for script and style bodies (`vue-sfc-script-leading-operator-fix.json`,
   `vue-sfc-style-at-rule-fix.json`, `vue-sfc-style-variable-injection.json`) are not counted; `script/leading-operator.vue`,
   `style/one-line-at-rule.vue` and `style/v-bind.vue` draw them.

@@ -1,20 +1,37 @@
 const assert = require('node:assert');
 const vscode = require('vscode');
-const { extensionId, getDiagnostics, openDocument, runTests, sleep, waitFor, waitForDiagnostics, waitForResult } =
-	require(
-		'./utils',
-	);
+const {
+	expectAccepted,
+	expectFileReferences,
+	expectRename,
+	expectShorthandRenames,
+	extensionId,
+	getDiagnostics,
+	openDocument,
+	runTests,
+	sleep,
+	waitFor,
+	waitForDiagnostics,
+	waitForResult,
+} = require(
+	'./utils',
+);
 
 const serverTimeout = 60_000;
-// smoke.vue has one type error in its script and one compiler error in its template
-// (VS Code gives the diagnostics that tsserver reports for a .vue file the source `ts-plugin`)
-const tsDiagnostics = ['ts-plugin 2322@2'];
+// smoke.vue has one type error in its script and one compiler error in its template. TypeScript 7 in Native Preview
+// reads the .vue file through this extension's content mapper and gives its diagnostics the source `ts`.
+const tsDiagnostics = ['ts 2322@2'];
 const vueDiagnostics = ['vue 23@6'];
 // positions in smoke.vue (zero-based): `count` in the script, `div` and `count` in the template, `color` in the style
 const scriptCount = new vscode.Position(1, 7);
 const templateTag = new vscode.Position(5, 3);
 const templateCount = new vscode.Position(5, 10);
 const styleProperty = new vscode.Position(9, 6);
+const outlines = [
+	['outline.vue', [['script setup', ['render', ['title']]], ['template', ['p']]]],
+	['outlineTwoBlocks.vue', [['script', ['shared'], ['name']], ['script setup', ['add']]]],
+	['outlineOptions.vue', [['script', ['name'], ['methods', ['open']]]]],
+];
 
 exports.run = async () => {
 	assert.ok(vscode.workspace.isTrusted, 'expected a trusted workspace (launch with --disable-workspace-trust)');
@@ -28,36 +45,22 @@ exports.run = async () => {
 	);
 
 	await runTests([
-		['TypeScript extension reports a script error of a .vue file', async () => {
-			await waitForDiagnostics(doc, 'ts-plugin', tsDiagnostics, serverTimeout);
+		['TypeScript (Native Preview) reports a script error of a .vue file through the content mapper', async () => {
+			await waitForDiagnostics(doc, 'ts', tsDiagnostics, serverTimeout);
 		}],
 		['Vue language server reports a template compiler error', async () => {
 			await waitForDiagnostics(doc, 'vue', vueDiagnostics, serverTimeout);
 		}],
 		// Requests, unlike the diagnostics above, are sent by the editor and answered by a server.
 		// Only "an answer comes back" is checked: what the answer says is tested without an editor.
-		['tsserver answers a hover in the script', async () => {
+		['TypeScript (Native Preview) answers a hover in the script', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', scriptCount, serverTimeout);
 		}],
-		['tsserver answers a hover in the template', async () => {
+		['TypeScript (Native Preview) answers a hover in the template', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', templateCount, serverTimeout);
 		}],
-		['tsserver answers a definition from the template', async () => {
+		['TypeScript (Native Preview) answers a definition from the template', async () => {
 			await waitForResult(doc, 'vscode.executeDefinitionProvider', templateCount, serverTimeout);
-		}],
-		// Without the changes that this extension makes to TypeScript (src/patch-tsserver.ts) the test does not see the
-		// component: `ts 6307@1`
-		['tsserver finds a component in the project that a test references', async () => {
-			const test = await openDocument('references/App.test.ts');
-			await waitForDiagnostics(test, 'ts', ['ts 2322@4'], serverTimeout);
-			await openDocument('smoke.vue');
-		}],
-		// VS Code sends these two only to its syntax server
-		['the syntax server answers an outline and the folding of a TypeScript file', async () => {
-			const test = await openDocument('references/App.test.ts');
-			await waitForResult(test, 'vscode.executeDocumentSymbolProvider', undefined, serverTimeout);
-			await waitForResult(test, 'vscode.executeFoldingRangeProvider', undefined, serverTimeout);
-			await openDocument('smoke.vue');
 		}],
 		['Vue language server answers a hover in the style', async () => {
 			await waitForResult(doc, 'vscode.executeHoverProvider', styleProperty, serverTimeout);
@@ -88,10 +91,90 @@ exports.run = async () => {
 				listener.dispose();
 			}
 		}],
-		// The Vue language server asks for `typescript.format`; whether the user meant the deprecated
-		// `typescript.format.*` or the unified `js/ts.format.*` is decided in this extension's language
-		// client, so only an editor can show it. Each step's result differs from the previous one, so
-		// waiting for it cannot pass on an answer computed from the previous settings.
+		// After the restart: with two Vue files open, the test of the restart once waited 60 seconds for the diagnostics of
+		// smoke.vue, for a reason that is not known.
+		['a rename from the script of a .vue file reaches the shorthands of its template', async () => {
+			const renameDoc = await openDocument('rename/rename.vue');
+			await expectRename(renameDoc, new vscode.Position(2, 6), 'total', 'rename.vue', [
+				'3:6 total',
+				'7:9 size="total"',
+				'8:23 size: total',
+			], serverTimeout);
+		}],
+		// the restart registered TypeScript's provider again
+		['a rename from a shorthand renames its variable, when TypeScript is asked first', async () => {
+			await expectShorthandRenames('TypeScript', serverTimeout);
+			await openDocument('smoke.vue');
+		}],
+		['a class name that a style writes with escapes is renamed from the style', async () => {
+			const classDoc = await openDocument('rename/classNames.vue');
+			await expectRename(classDoc, new vscode.Position(5, 5), 'lg:flex', 'classNames.vue', [
+				'2:11 lg:flex',
+				'6:1 lg\\:flex',
+			], serverTimeout);
+			// TypeScript has no place to rename
+			await expectRename(classDoc, new vscode.Position(6, 7), 'lg:flex', 'classNames.vue', [
+				'7:1 lg\\:flex',
+				'8:1 lg\\:flex',
+			], serverTimeout);
+		}],
+		['"Find File References" shows where a .vue file is imported, and none for a file without imports', async () => {
+			await expectFileReferences('references/Card.vue', ['Page.vue:2:18', 'index.ts:1:33']);
+			await expectFileReferences('references/Unused.vue', []);
+		}],
+		// Both servers are asked for the outline of a .vue file; VS Code joins what they answer.
+		...outlines.map((
+			[fileName, expected],
+		) => [`the outline of ${fileName} has each symbol once, in its block`, async () => {
+			const outlineDoc = await openDocument(fileName);
+			const toOutline = symbol => [symbol.name, ...symbol.children.map(toOutline)];
+			let outline;
+			const start = Date.now();
+			do {
+				await sleep(200);
+				const symbols = await vscode.commands.executeCommand('vscode.executeDocumentSymbolProvider', outlineDoc.uri);
+				outline = JSON.stringify(symbols?.map(toOutline));
+			}
+			while (outline !== JSON.stringify(expected) && Date.now() - start < serverTimeout);
+			assert.strictEqual(outline, JSON.stringify(expected));
+		}]),
+		// Native Preview closes the tag, and the Vue extension, which has auto insertions of its own, must not.
+		['a JSX tag typed in a script is closed once, and one undo opens it again', async () => {
+			const jsxDoc = await openDocument('jsx.vue');
+			const editor = vscode.window.activeTextEditor;
+			const code = jsxDoc.lineAt(1).text.replace(';', '');
+			const end = new vscode.Position(1, code.length);
+			editor.selection = new vscode.Selection(end, end);
+			try {
+				await vscode.commands.executeCommand('type', { text: '>' });
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+				await waitFor(() => jsxDoc.lineAt(1).text.includes('</'), 10_000, () => 'the closing tag');
+				// time for a second answer
+				await sleep(2_000);
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}></div>;`);
+				await vscode.commands.executeCommand('undo');
+				assert.strictEqual(jsxDoc.lineAt(1).text, `${code}>;`);
+			}
+			finally {
+				await vscode.commands.executeCommand('workbench.action.files.revert');
+			}
+		}],
+		// TypeScript answers here. For an entry without a range VS Code takes the word before the cursor, as words are in HTML.
+		...[
+			['{{ $em¦ }}', '$emit', '{{ $emit }}'],
+			['<p @click="$em¦"></p>', '$emit', '<p @click="$emit"></p>'],
+			['<p :title="user.$pa¦"></p>', '$path', '<p :title="user.$path"></p>'],
+			['{{ count-Mat¦ }}', 'Math', '{{ count-Math }}'],
+			['<Card><template #fo¦></template></Card>', 'footer', '<Card><template #footer></template></Card>'],
+			['<Card #fo¦></Card>', 'footer', '<Card #footer></Card>'],
+			// a word of HTML ends at a hyphen
+			['<Card #my-sl¦></Card>', 'my-slot', '<Card #my-slot></Card>'],
+		].map(([typed, label, expected]) => [`${label} accepted at ${typed}`, async () => {
+			await expectAccepted(await openDocument('accept/accept.vue'), 7, typed, label, expected, serverTimeout);
+		}]),
+		// The Vue language server puts `js/ts.format` before `typescript.format`. VS Code adds defaults to both, which this
+		// extension's language client leaves out of the first, so only an editor can show the result. Each step's result
+		// differs from the previous one, so waiting for it cannot pass on an answer computed from the previous settings.
 		['format settings: js/ts.format.* is used when set, typescript.format.* otherwise', async () => {
 			const formatDoc = await openDocument('format.vue');
 			const user = vscode.workspace.getConfiguration();

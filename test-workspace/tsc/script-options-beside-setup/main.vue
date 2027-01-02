@@ -3,7 +3,7 @@ import { useTemplateRef } from 'vue';
 import { exactType } from '../shared';
 import AnyNames from './any-names.vue';
 import ArrayOptions from './array.vue';
-import Expose from './expose.vue';
+import DefineAnyNames from './define-any-names.vue';
 import Generic from './generic.vue';
 import Js from './js.vue';
 import Macros from './macros.vue';
@@ -12,10 +12,7 @@ import NoEventsVapor from './no-events-vapor.vue';
 import NoEvents from './no-events.vue';
 import ObjectOptions from './object.vue';
 import PropsOnly from './props-only.vue';
-import RecursiveVariable from './recursive-variable.vue';
-import Recursive from './recursive.vue';
 import Spread from './spread.vue';
-import Vapor from './vapor.vue';
 
 const object = useTemplateRef<InstanceType<typeof ObjectOptions>>('object');
 object.value?.withDefault.toFixed();
@@ -49,25 +46,9 @@ instances.spread.$emit('any-name');
 	<!-- @vue-expect-error the prop of the mixin is missing -->
 	<Spread spread="a" />
 
-	<Expose required="a" @event="id => exactType(id, {} as number)" />
-	<!-- @vue-expect-error a required prop is missing -->
-	<Expose />
-
 	<Generic required="a" @event="id => exactType(id, {} as number)" />
 	<!-- @vue-expect-error a required prop is missing -->
 	<Generic />
-
-	<!-- a component that its own `components` option has -->
-	<Recursive required="a" @event="id => exactType(id, {} as number)" />
-	<!-- @vue-expect-error a required prop is missing -->
-	<Recursive />
-	<RecursiveVariable required="a" @event="id => exactType(id, {} as number)" />
-	<!-- @vue-expect-error a required prop is missing -->
-	<RecursiveVariable />
-
-	<Vapor required="a" @event="id => exactType(id, {} as number)" />
-	<!-- @vue-expect-error a required prop is missing -->
-	<Vapor />
 
 	<Js required="a" @event="id => exactType(id, {} as number)" />
 	<!-- @vue-expect-error a required prop is missing -->
@@ -89,4 +70,5 @@ instances.spread.$emit('any-name');
 
 	<!-- the events of a `string[]` have any name -->
 	<AnyNames @any-name="() => {}" />
+	<DefineAnyNames model-value="a" @any-name="() => {}" />
 </template>

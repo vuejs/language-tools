@@ -1,15 +1,44 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import type { ComponentMeta, PropertyMeta } from 'vue-component-meta';
-import { formatJSDoc, formatTable, supportsHtmlTable } from '../lib/plugins/vue-template/componentHoverDocs.js';
+import type { ComponentMeta, PropMeta, TypeNode } from 'vue-component-meta';
+import { formatJSDoc, formatTable, supportsHtmlTable } from '../lib/plugins/template/componentHoverDocs.js';
 
-function prop(name: string, fields: Partial<PropertyMeta> = {}) {
+function prop(name: string, fields: Partial<Omit<PropMeta, 'type'> & { type: string }> = {}) {
 	return { name, description: '', type: 'string', global: false, required: false, tags: [], ...fields };
 }
 
-// only the fields the hover reads
-function component(fields: Partial<Record<'props' | 'events' | 'slots' | 'exposed', object[]>>) {
-	return { props: [], events: [], slots: [], exposed: [], ...fields } as unknown as ComponentMeta;
+// only the fields the hover reads; a member gives its type as text, an event the types of its parameters, and
+// the type table is built from them
+function component(
+	fields: Partial<
+		Record<
+			'props' | 'events' | 'slots' | 'exposed',
+			{ [key: string]: unknown; type?: string; parameters?: Record<string, string> }[]
+		>
+	>,
+) {
+	const types: TypeNode[] = [];
+	const ref = (text: string) => types.push({ text, kind: 'primitive' }) - 1;
+	const members = (list: { [key: string]: unknown; type?: string; parameters?: Record<string, string> }[] = []) =>
+		list.map(({ parameters, ...member }) => ({
+			...member,
+			type: parameters
+				? types.push({
+					text: `(${Object.entries(parameters).map(([name, type]) => `${name}: ${type}`).join(', ')}) => void`,
+					kind: 'function',
+					parameters: Object.entries(parameters)
+						.map(([name, type]) => ({ name, optional: false, rest: false, type: ref(type) })),
+					returns: ref('void'),
+				}) - 1
+				: ref(member.type!),
+		}));
+	return {
+		props: members(fields.props),
+		events: members(fields.events),
+		slots: members(fields.slots),
+		exposed: members(fields.exposed),
+		types,
+	} as unknown as ComponentMeta;
 }
 
 // sent by vscode-languageclient 9 when `markdown.supportHtml` is set, as the VS Code extension does
@@ -47,15 +76,13 @@ test('formatJSDoc', () => {
 				name: 'update:modelValue',
 				description: '',
 				tags: [],
-				type: '[number]',
-				signature: '(event: "update:modelValue", value: number): void',
+				parameters: { value: 'number' },
 			},
 			{
 				name: 'select',
 				description: 'Fired on select.',
 				tags: [],
-				type: '[string]',
-				signature: '(event: "select", id: string): void',
+				parameters: { id: 'string' },
 			},
 		],
 		slots: [{
@@ -141,7 +168,7 @@ test('formatTable keeps the characters of types, defaults and names that HTML or
 });
 
 describe('formatTable', () => {
-	const event = (name: string, description = '') => ({ name, description, tags: [], type: '[value: number]' });
+	const event = (name: string, description = '') => ({ name, description, tags: [], parameters: { value: 'number' } });
 
 	test('lists a model once, as its prop', () => {
 		const table = formatTable(component({

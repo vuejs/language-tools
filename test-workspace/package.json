@@ -1,7 +1,9 @@
 {
+	"name": "vue-language-tools-test-workspace",
 	"private": true,
 	"devDependencies": {
-		"typescript": "latest",
+		"@vue/content-mapper": "workspace:*",
+		"typescript": "npm:typescript@7.1.2",
 		"vue": "3.6.0-rc.18",
 		"vue-component-meta": "workspace:*",
 		"vue-component-type-helpers": "workspace:*"

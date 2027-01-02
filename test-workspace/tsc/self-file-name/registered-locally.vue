@@ -1,4 +1,3 @@
-<!-- @strictTemplates true -->
 <script lang="ts">
 import { defineComponent } from 'vue';
 

@@ -3,7 +3,7 @@ import { reactive } from 'vue';
 import { exactType } from '../shared';
 import Child from './child.vue';
 
-const state = reactive({ text: '' });
+const state = reactive<{ text: string | undefined }>({ text: '' });
 const ids = [1];
 </script>
 
@@ -23,7 +23,7 @@ const ids = [1];
 				'http://127.0.0.1:7890' // another one
 			"
 		>
-			{{ exactType(state.text, {} as string) }}
+			{{ exactType(state.text, {} as string | undefined) }}
 			{{ exactType(id, {} as number) }}
 		</Child>
 	</template>

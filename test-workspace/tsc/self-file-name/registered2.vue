@@ -1,4 +1,3 @@
-<!-- @strictTemplates true -->
 <script setup lang="ts">
 defineProps<{ depth: number }>();
 </script>

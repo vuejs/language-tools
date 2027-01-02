@@ -90,6 +90,10 @@ exactType(spread.value!.$props.required, {} as string);
 	<Js required="a" unknown="a" />
 	<Spread ref="spread" required="a" />
 	<Slots v-slot="{ count }" required="a">{{ exactType(count, {} as number) }}</Slots>
+	<Slots required="a">
+		<!-- @vue-expect-error an unknown slot -->
+		<template #unknown />
+	</Slots>
 	<Vapor v-slot="{ count }" required="a" @event="id => exactType(id, {} as number)">
 		{{ exactType(count, {} as number) }}
 	</Vapor>

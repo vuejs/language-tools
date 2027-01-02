@@ -32,3 +32,49 @@ export type ComponentExposed<T> = T extends new(...args: any) => { vapor: true; 
 	: T extends new(...args: any) => infer E ? E
 	: T extends (props: any, ctx: any, expose: (exposed: infer E) => any, ...args: any) => any ? NonNullable<E>
 	: {};
+
+// A component of a Vue file names what receives its attributes (`__VLS_ft`): on its type, or, for a generic component,
+// in the context that its call returns. That may name its own in turn. Of a
+// union of them one renders; `{ __VLS_ftAll: [...] }` are several that all receive the attributes.
+
+/**
+ * The attributes that a component passes on: the props of what its attributes fall through to, level by level, each
+ * optional. Of several possible roots one renders, so the result is a union of what each takes; what all of several
+ * receivers get must fit each of them. `{}` for a component that does not say what its attributes fall through to.
+ */
+export type ComponentFallthrough<T> = [FallthroughTarget<T>] extends [never] ? {}
+	: FallthroughLevel<FallthroughTarget<T>>;
+
+/** The props of a component with the attributes that it passes on, which its props do not declare. */
+export type ComponentPropsWithFallthrough<T> =
+	& ComponentProps<T>
+	& OmitEach<ComponentFallthrough<T>, keyof ComponentProps<T>>;
+
+/**
+ * The component `T`, whose type does not say what its attributes fall through to, with `Attrs` as the props of what
+ * they fall through to; `never` when nothing receives them. An attribute or a listener that is neither a prop of the
+ * component nor in `Attrs` is an error in a template then, as for a component of a Vue file.
+ */
+export type WithFallthrough<T, Attrs = never> = T & {
+	readonly __fallthroughAttributes?: true;
+	__VLS_ft: [Attrs] extends [never] ? never : (props: Attrs) => void;
+};
+
+type FallthroughTarget<T> = T extends { __VLS_ft: infer F } ? F
+	: T extends { __ctx?: { __VLS_ft: infer F } } ? F
+	: T extends (...args: any) => { __ctx?: { __VLS_ft: infer F } } ? F
+	: never;
+
+type FallthroughLevel<T> = T extends { __VLS_ftAll: infer L } ? FallthroughAll<L>
+	: T extends any
+		? Partial<FallthroughTargetProps<T>> & OmitEach<ComponentFallthrough<T>, keyof FallthroughTargetProps<T>>
+	: never;
+
+type FallthroughAll<L> = L extends [infer H, ...infer R] ? FallthroughLevel<H> & FallthroughAll<R> : {};
+
+type FallthroughTargetProps<T> = T extends new(...args: any) => { $props: infer P } ? P
+	: T extends { __ctx?: { props?: infer P } } ? NonNullable<P>
+	: T extends (props: infer P, ...args: any) => any ? P
+	: {};
+
+type OmitEach<T, K> = T extends any ? Omit<T, K & keyof T> : never;

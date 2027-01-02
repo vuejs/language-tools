@@ -14,6 +14,8 @@
 //   - syntaxes/vue.directives.tmLanguage.json      (injection, scopeName vue.directives)
 //   - syntaxes/vue.interpolations.tmLanguage.json  (injection, scopeName vue.interpolations)
 //   - syntaxes/vue.v-pre.*.tmLanguage.json        (injections for `v-pre`)
+//   - syntaxes/vue.markdown*.tmLanguage.json, vue.pug*.tmLanguage.json
+//                                                  (injections for component tags, component-tags.ts)
 //   - languages/vue-language-configuration.json    (editor behavior: indent / folding / brackets)
 import { generateLanguageConfig } from 'monogram/language-configuration';
 import { generateInjections, generateTmLanguage } from 'monogram/textmate';
@@ -21,6 +23,7 @@ import { writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import grammar from '../vue.monogram.ts';
+import { generateComponentTagGrammars } from './component-tags.ts';
 
 // The grammar declares its own name (`defineGrammar({ name: 'vue' })`) — the single source of
 // truth for the output filenames, mirroring Monogram's CLI (`grammar.name`).
@@ -30,13 +33,16 @@ const { name } = grammar;
 // grammars are derived from the rules and `manifest.injections` of vue.monogram.ts; their
 // scopeNames (`vue.directives` / `vue.interpolations`) map straight to their filenames.
 export function generateArtifacts(): Record<string, unknown> {
+	const tmLanguage = generateTmLanguage(grammar);
 	const artifacts: Record<string, unknown> = {
-		[`syntaxes/${name}.tmLanguage.json`]: generateTmLanguage(grammar),
+		[`syntaxes/${name}.tmLanguage.json`]: tmLanguage,
 		[`languages/${name}-language-configuration.json`]: generateLanguageConfig(grammar),
 	};
 	for (const injection of generateInjections(grammar).files) {
 		artifacts[`syntaxes/${injection.scopeName}.tmLanguage.json`] = injection;
 	}
+	// The colors of a component tag in a markdown file and in a pug template (component-tags.ts).
+	Object.assign(artifacts, generateComponentTagGrammars(tmLanguage));
 	return artifacts;
 }
 

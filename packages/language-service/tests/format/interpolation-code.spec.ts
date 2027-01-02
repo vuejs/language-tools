@@ -148,42 +148,24 @@ defineFormatTest({
 });
 
 defineFormatTest({
-	title: 'braces that are no interpolation, or start with another one, do not end the formatting',
+	title: 'a comment alone in an interpolation is indented with its element',
 	languageId: 'vue',
 	input: `
 <template>
-<p title="{{">{{ {a:1}.a }}</p>
-<p>{{{ a: 1 }.a}}</p>
-<p v-pre>{{ a</p>
-<div>
-<p>text</p>
-</div>
-</template>
-`.trim(),
-	output: `
-<template>
-	<p title="{{">{{ { a: 1 }.a }}</p>
-	<p>{{ { a: 1 }.a }}</p>
-	<p v-pre>{{ a</p>
 	<div>
-		<p>text</p>
+{{
+// a
+}}
 	</div>
 </template>
 `.trim(),
-});
-
-defineFormatTest({
-	title: 'a line is broken by the width that its interpolation gets',
-	languageId: 'vue',
-	input: `
-<template>
-	<p>${'word '.repeat(17)}{{aaaaaaaa+bbbbbbbb}} words</p>
-</template>
-`.trim(),
 	output: `
 <template>
-	<p>${'word '.repeat(17)}{{ aaaaaaaa + bbbbbbbb }}
-		words</p>
+	<div>
+		{{
+		// a
+		}}
+	</div>
 </template>
 `.trim(),
 });

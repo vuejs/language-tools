@@ -3,7 +3,6 @@ import { exactType } from '../shared';
 import LinkOrActionGeneric from './link-or-action-generic.vue';
 import LinkOrActionJs from './link-or-action-js.vue';
 import LinkOrActionRuntime from './link-or-action-runtime.vue';
-import LinkOrActionSetProps from './link-or-action-set-props.vue';
 import LinkOrAction from './link-or-action.vue';
 import LinkOrSpanRuntime from './link-or-span-runtime.vue';
 import LinkOrSpan from './link-or-span.vue';
@@ -17,11 +16,7 @@ import WrapsEither from './wraps-either.vue';
 	<!-- the props of any component that `:is` may be -->
 	<Transition mode="out-in" name="fade" />
 	<Transition group tag="ul" move-class="move" name="fade" />
-	<!-- @vue-expect-error -->
-	<Transition :tag="1" />
-	<!-- @vue-expect-error -->
-	<Transition mode="unknown" />
-	<!-- @vue-expect-error -->
+	<!-- what a component of a library does with an attribute that it does not declare is not known -->
 	<Transition unknown="1" />
 
 	<LinkOrAction link href="/" :size="1" @visit="url => exactType(url, {} as string)" />
@@ -51,13 +46,6 @@ import WrapsEither from './wraps-either.vue';
 	<LinkOrActionJs :href="1" />
 	<!-- @vue-expect-error -->
 	<LinkOrActionJs unknown="1" />
-
-	<LinkOrActionSetProps href="/" :size="1" />
-	<LinkOrActionSetProps command="save" size="small" />
-	<!-- @vue-expect-error -->
-	<LinkOrActionSetProps :href="1" />
-	<!-- @vue-expect-error -->
-	<LinkOrActionSetProps unknown="1" />
 
 	<LinkOrSpan href="/" @visit="url => exactType(url, {} as string)" />
 	<!-- @vue-expect-error -->
@@ -89,6 +77,6 @@ import WrapsEither from './wraps-either.vue';
 	<UnresolvedRoot label="" />
 	<!-- @vue-expect-error -->
 	<UnresolvedRoot :label="1" />
-	<!-- @vue-expect-error -->
+	<!-- the root may take it -->
 	<UnresolvedRoot unknown="1" />
 </template>

@@ -1,8 +1,15 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"include": ["**/*"],
-	"vueCompilerOptions": {
-		"strictTemplates": true,
-		"dataAttributes": ["data-*", "test-*"]
-	}
+	"contentMappers": [
+		{
+			"package": "@vue/content-mapper",
+			"extensions": [".vue"],
+			"options": {
+				"languageFeatures": false,
+				"target": 99,
+				"dataAttributes": ["data-*", "test-*"]
+			}
+		}
+	],
+	"include": ["**/*"]
 }

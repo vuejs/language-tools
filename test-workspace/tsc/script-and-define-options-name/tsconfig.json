@@ -1,7 +1,4 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"include": ["**/*"],
-	"vueCompilerOptions": {
-		"strictVModel": true
-	}
+	"include": ["**/*"]
 }

@@ -1,0 +1,4 @@
+{
+	"files": [],
+	"references": [{ "path": "./lib" }, { "path": "./app" }, { "path": "./app2" }]
+}

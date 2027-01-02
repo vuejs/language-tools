@@ -1,0 +1,60 @@
+import type { LanguageServicePlugin } from '@volar/language-service';
+import { forEachElementNode, getTemplateRef, isStringLiteralLike } from '@vue/content-mapper';
+import { embeddedCodeIds } from '../virtualCode/index.js';
+import { createSourceLink, resolveEmbeddedCode } from '../virtualCodeQueries.js';
+
+export function create(): LanguageServicePlugin {
+	return {
+		name: 'vue-template-ref-links',
+		capabilities: {
+			documentLinkProvider: {},
+		},
+		create(context) {
+			return {
+				provideDocumentLinks(document) {
+					const info = resolveEmbeddedCode(context, document);
+					if (info?.code?.id !== embeddedCodeIds.scriptSetupRaw) {
+						return;
+					}
+
+					const { ir: { scriptSetup, template }, ts } = info.root;
+					if (!scriptSetup || !template) {
+						return;
+					}
+
+					const templateRefs = new Map<string, number[]>();
+					if (template.ast) {
+						for (const node of forEachElementNode(template.ast)) {
+							// ElementTypes.ELEMENT, ElementTypes.COMPONENT
+							const ref = (node.tagType === 0 || node.tagType === 1) && getTemplateRef(node);
+							if (ref) {
+								let offsets = templateRefs.get(ref[0]);
+								if (!offsets) {
+									templateRefs.set(ref[0], offsets = []);
+								}
+								offsets.push(ref[1]);
+							}
+						}
+					}
+					const useTemplateRefs = info.root.scriptAnalysis.getScriptSetupRanges()?.useTemplateRef ?? [];
+
+					return useTemplateRefs.flatMap(({ arg }) => {
+						if (!arg || !isStringLiteralLike(ts, arg.node)) {
+							return [];
+						}
+						const name = arg.node.text;
+						const range = {
+							start: document.positionAt(arg.start + 1),
+							end: document.positionAt(arg.end - 1),
+						};
+
+						return templateRefs.get(name)?.map(offset => ({
+							range,
+							target: createSourceLink(info.script, template.offset + offset, name.length),
+						})) ?? [];
+					});
+				},
+			};
+		},
+	};
+}

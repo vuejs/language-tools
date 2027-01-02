@@ -39,7 +39,7 @@
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
 <text x="62.8" y="330" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;</tspan><tspan fill="#569CD6">i18n </tspan><tspan fill="#9CDCFE">lang</tspan><tspan fill="#CCCCCC">=</tspan><tspan fill="#CE9178">&quot;yaml&quot;</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
-<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#CCCCCC">a: 1</tspan></text>
+<text x="62.8" y="350" fill="#CCCCCC" xml:space="preserve"><tspan fill="#569CD6">a</tspan><tspan fill="#CCCCCC">: </tspan><tspan fill="#B5CEA8">1</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
 <text x="62.8" y="370" fill="#CCCCCC" xml:space="preserve"><tspan fill="#808080">&lt;/</tspan><tspan fill="#569CD6">i18n</tspan><tspan fill="#808080">&gt;</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
@@ -93,7 +93,7 @@
 <text x="47.2" y="330" text-anchor="end" fill="#6E7681">16</text>
 <text x="62.8" y="330" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;i18n </tspan><tspan fill="#E50000">lang</tspan><tspan fill="#3B3B3B">=</tspan><tspan fill="#0000FF">&quot;yaml&quot;</tspan><tspan fill="#800000">&gt;</tspan></text>
 <text x="47.2" y="350" text-anchor="end" fill="#6E7681">17</text>
-<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#3B3B3B">a: 1</tspan></text>
+<text x="62.8" y="350" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">a</tspan><tspan fill="#3B3B3B">: </tspan><tspan fill="#098658">1</tspan></text>
 <text x="47.2" y="370" text-anchor="end" fill="#6E7681">18</text>
 <text x="62.8" y="370" fill="#3B3B3B" xml:space="preserve"><tspan fill="#800000">&lt;/i18n&gt;</tspan></text>
 <text x="47.2" y="390" text-anchor="end" fill="#6E7681">19</text>
