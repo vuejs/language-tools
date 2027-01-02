@@ -137,7 +137,7 @@ export function* generateElementProps(
 				propName = propName.slice(1);
 			}
 
-			const shouldSpread = !isDom && (propName === 'style' || propName === 'class' || isSlotKey(propName));
+			const shouldSpread = !isDom && (propName === 'style' || propName === 'class' || isVNodeProp(propName));
 			const shouldCamelizeDomProp = isDom
 				&& staticArg
 				&& staticArg.loc.source !== propName
@@ -214,7 +214,7 @@ export function* generateElementProps(
 				continue;
 			}
 
-			const shouldSpread = prop.name === 'style' || prop.name === 'class' || isSlotKey(prop.name);
+			const shouldSpread = prop.name === 'style' || prop.name === 'class' || isVNodeProp(prop.name);
 			const shouldCamelize = getShouldCamelize(options, node, prop, prop.name);
 			const features = getPropsCodeFeatures(checkUnknownProps && !isFallthroughAttribute(prop.name));
 
@@ -311,10 +311,12 @@ export function* generateElementProps(
 		return isComponent && options.vueCompilerOptions.isHtmlAttribute(name);
 	}
 
-	// Vue takes the `key` of a `<slot>` for the fragment that it renders, so it is not an unknown prop of the slot.
-	// A spread leaves only `key` unreported: a slot that declares it still has its type checked.
-	function isSlotKey(name: string) {
-		return node.tagType === CompilerDOM.ElementTypes.SLOT && name === 'key';
+	// Vue takes the `key` of a `<slot>` for the fragment that it renders, and `key` and `ref` of a component for its
+	// vnode, so they are not unknown props, and a spread leaves them unreported. A component's are spread only where
+	// unknown props are checked: without the check a plain property keeps a wrong or a duplicate `key` reported.
+	function isVNodeProp(name: string) {
+		return node.tagType === CompilerDOM.ElementTypes.SLOT && name === 'key'
+			|| checkUnknownProps && isComponent && (name === 'key' || name === 'ref');
 	}
 }
 
