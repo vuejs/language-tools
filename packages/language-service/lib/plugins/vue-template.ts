@@ -27,7 +27,14 @@ import { URI } from 'vscode-uri';
 import { getUnfinishedImports, toTextEdits } from '../componentImports';
 import { loadModelModifiersData, loadTemplateData } from '../data';
 import { format } from '../htmlFormatter';
-import { AttrNameCasing, getAttrNameCasing, getTagNameCasing, TagNameCasing, toTag } from '../nameCasing';
+import {
+	AttrNameCasing,
+	getAttrNameCasing,
+	getEventNameCasing,
+	getTagNameCasing,
+	TagNameCasing,
+	toTag,
+} from '../nameCasing';
 import { resolveEmbeddedCode } from '../utils';
 import { formatJSDoc, formatTable, supportsHtmlTable } from './vue-template/componentHoverDocs';
 
@@ -571,9 +578,10 @@ export function create(
 				position: number,
 				hint: string | undefined,
 			) {
-				const [tagNameCasing, attrNameCasing] = await Promise.all([
+				const [tagNameCasing, attrNameCasing, eventNameCasing] = await Promise.all([
 					getTagNameCasing(context, sourceDocumentUri, root),
 					getAttrNameCasing(context, sourceDocumentUri, root),
+					getEventNameCasing(context, sourceDocumentUri, root),
 				]);
 
 				customData ??= await readCustomData(context);
@@ -705,7 +713,7 @@ export function create(
 							if (EVENT_PROP_REGEX.test(propName)) {
 								let labelName = propName.slice(2);
 								labelName = labelName.charAt(0).toLowerCase() + labelName.slice(1);
-								if (attrNameCasing === AttrNameCasing.Kebab) {
+								if (eventNameCasing === AttrNameCasing.Kebab) {
 									labelName = hyphenateAttr(labelName);
 								}
 

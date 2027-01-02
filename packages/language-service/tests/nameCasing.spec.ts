@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import * as ts from 'typescript';
 import { URI } from 'vscode-uri';
-import { getAttrNameCasing, getTagNameCasing } from '../lib/nameCasing.js';
+import { getAttrNameCasing, getEventNameCasing, getTagNameCasing } from '../lib/nameCasing.js';
 import type { AttrNameCasing, TagNameCasing } from '../lib/nameCasing.js';
 
 const vueLanguagePlugin = createVueLanguagePlugin(
@@ -78,6 +78,39 @@ describe('nameCasing detection', () => {
 
 		const root = parse(uri, `<template><div aria-label="x"><MyComp foo-bar="1" /></div></template>`);
 		assert.strictEqual(await getAttrNameCasing(context, uri, root), 0 satisfies AttrNameCasing.Kebab);
+	});
+
+	it('events have the case of the events, and that of the props without one', async () => {
+		const uri = URI.parse('file:///eventCasing.vue');
+		for (
+			const [template, attrCasing, eventCasing] of [
+				[
+					'<MyComp :fooBar="1" @my-event="handler" />',
+					1 satisfies AttrNameCasing.Camel,
+					0 satisfies AttrNameCasing.Kebab,
+				],
+				[
+					'<MyComp :foo-bar="1" @myEvent="handler" />',
+					0 satisfies AttrNameCasing.Kebab,
+					1 satisfies AttrNameCasing.Camel,
+				],
+				[
+					'<MyComp :foo-bar="1" @click="handler" />',
+					0 satisfies AttrNameCasing.Kebab,
+					0 satisfies AttrNameCasing.Kebab,
+				],
+				// the events of an element have one name only
+				[
+					'<div @my-event="handler"><MyComp :fooBar="1" /></div>',
+					1 satisfies AttrNameCasing.Camel,
+					1 satisfies AttrNameCasing.Camel,
+				],
+			] as const
+		) {
+			const root = parse(uri, `<template>${template}</template>`);
+			assert.strictEqual(await getAttrNameCasing(context, uri, root), attrCasing, template);
+			assert.strictEqual(await getEventNameCasing(context, uri, root), eventCasing, template);
+		}
 	});
 
 	it('detection recovers after the first query saw no template block', async () => {
