@@ -233,7 +233,7 @@ export function* generateEventArg(
 		...codeFeatures.navigationWithoutRename,
 		...options.vueCompilerOptions.checkUnknownEvents
 			? codeFeatures.verification
-			: codeFeatures.doNotReportExcessProperties,
+			: codeFeatures.doNotReportTs2353AndTs2561,
 	};
 
 	if (directive.length) {

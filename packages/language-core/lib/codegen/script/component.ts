@@ -1,5 +1,7 @@
+import type * as ts from 'typescript';
 import type { ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
-import type { Code, IRScriptSetup } from '../../types';
+import { getPropertyName } from '../../parsers/utils';
+import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
 import { asType, endOfLine, generateSfcBlockSection, isTsLang, newLine, typeAliasRef } from '../utils';
@@ -313,33 +315,54 @@ function takesScriptOption(
 /** The component of the options of `<script>`, where the component of the file takes its props or its emits from them. */
 export function getScriptComponentType(options: ScriptCodegenOptions, option: 'props' | 'emits'): string | undefined {
 	return takesScriptOption(options, option)
-		? `typeof ${getScriptOptionsToCopy(options) ? names.selfWithoutComponents : names.self}`
+		? `typeof ${getScriptOptionsToCopy(options) ? names.selfDeclarations : names.self}`
 		: undefined;
 }
 
 /**
- * The options of `<script>` that the props and the emits are read from in a copy without `components`: a component there
- * may be made of this file, which would make the types of both circular. They are an object literal, with its
- * `components` and what it spreads, or the argument of `defineComponent(options)`.
- *
- * None for a component with the members of `getScriptMembersType`: TypeScript infers the component of `<script>` without
- * reading those of the components in it. It does read the parameters of a generic one.
+ * The options of `<script>` that the props and the emits are read from, in a component of their own: the others, as `components`, `data`
+ * or `setup`, may have the type of this file in them, which would make the types of both circular. They are members of an object
+ * literal, with what it spreads, or the argument of `defineComponent(options)`. None where no other option can have such a type.
  */
-export function getScriptOptionsToCopy(options: ScriptCodegenOptions) {
-	const { scriptRanges, scriptSetup } = options;
+export function getScriptOptionsToCopy(
+	options: ScriptCodegenOptions,
+): { args: TextRange; members: ts.Node[] } | undefined {
+	const { typescript: ts, scriptRanges } = options;
 	const exportDefault = scriptRanges?.exportDefault;
-	if (!exportDefault || !scriptSetup || !takesScriptOption(options, 'props') && !takesScriptOption(options, 'emits')) {
-		return;
-	}
-	const isGeneric = !!getGeneric(options, scriptSetup);
-	if (!isGeneric && hasUnseenOptions(options)) {
+	const declaring = [
+		...takesScriptOption(options, 'props') ? ['props', 'mixins', 'extends'] : [],
+		...takesScriptOption(options, 'emits') ? ['emits'] : [],
+	];
+	if (!exportDefault || !declaring.length) {
 		return;
 	}
 	if (!exportDefault.options) {
-		return exportDefault.argument && { args: exportDefault.argument };
+		const args = exportDefault.argument;
+		return args && { args, members: [args.node] };
 	}
-	const { args, components, spreads } = exportDefault.options;
-	return components || spreads.length ? { args, components, spreads } : undefined;
+	const { args } = exportDefault.options;
+	const members: ts.Node[] = [];
+	let isCopied = false;
+	for (const property of args.node.properties) {
+		const name = property.name && getPropertyName(ts, property.name);
+		if (ts.isSpreadAssignment(property)) {
+			members.push(property);
+			isCopied = true;
+		}
+		else if (name !== undefined && declaring.includes(name)) {
+			members.push(property);
+		}
+		// as `name: 'App'` and `inheritAttrs: false`
+		else if (!ts.isPropertyAssignment(property) || !isLiteral(ts, property.initializer)) {
+			isCopied = true;
+		}
+	}
+	return isCopied ? { args, members } : undefined;
+}
+
+function isLiteral(ts: typeof import('typescript'), { kind }: ts.Expression) {
+	return kind === ts.SyntaxKind.StringLiteral || kind === ts.SyntaxKind.TrueKeyword
+		|| kind === ts.SyntaxKind.FalseKeyword;
 }
 
 /**
@@ -391,7 +414,7 @@ export function getScriptMembersType(
 	}
 	const members = [`$props: ${props.join(` & `)}`];
 	if (hasScriptEmits) {
-		members.push(`$emit: ${typeAliasRef(names.ScriptEmit, scriptLang)}`);
+		members.push(`${isVaporComponent(options) ? `emit` : `$emit`}: ${typeAliasRef(names.ScriptEmit, scriptLang)}`);
 	}
 	if (hasSlotsType(options)) {
 		// one signature with all of them: TypeScript before 5.9 compares two to put them together

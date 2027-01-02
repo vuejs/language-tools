@@ -18,7 +18,41 @@ export function collectBindingRanges(
 	return collectBindingIdentifiers(ts, node).map(({ id }) => getStartEnd(ts, id, ast));
 }
 
-/** The names that the top level of `ast` has, also those of types, each with the statement that gives it. */
+/**
+ * The variables of the first parameter of the arrow function in `ast`, each with the name of the property that it has,
+ * or `undefined` for the whole object or its rest.
+ */
+export function collectObjectBindings(ts: typeof import('typescript'), ast: ts.SourceFile) {
+	const bindings = new Map<string, string | undefined>();
+	const statement = ast.statements[0];
+	const arrow = statement && ts.isExpressionStatement(statement) ? statement.expression : undefined;
+	const name = arrow && ts.isArrowFunction(arrow) ? arrow.parameters[0]?.name : undefined;
+	if (name && ts.isIdentifier(name)) {
+		bindings.set(ts.idText(name), undefined);
+	}
+	else if (name && ts.isObjectBindingPattern(name)) {
+		for (const { dotDotDotToken, propertyName, name: variable } of name.elements) {
+			if (ts.isIdentifier(variable)) {
+				const property = propertyName ?? variable;
+				if (dotDotDotToken) {
+					bindings.set(ts.idText(variable), undefined);
+				}
+				else if (ts.isIdentifier(property)) {
+					bindings.set(ts.idText(variable), ts.idText(property));
+				}
+				else if (ts.isStringLiteral(property)) {
+					bindings.set(ts.idText(variable), property.text);
+				}
+			}
+		}
+	}
+	return bindings;
+}
+
+/**
+ * The names of the top level of `ast` that an import of a value cannot take, each with the statement that gives it: those of values and
+ * of all imports, also of types. A type that is declared here can have the name of a value.
+ */
 export function collectTopLevelNames(ts: typeof import('typescript'), ast: ts.SourceFile) {
 	const names = new Map<string, ts.Statement>();
 	for (const statement of ast.statements) {
@@ -39,10 +73,8 @@ export function collectTopLevelNames(ts: typeof import('typescript'), ast: ts.So
 		else if (
 			(ts.isFunctionDeclaration(statement)
 				|| ts.isClassDeclaration(statement)
-				|| ts.isInterfaceDeclaration(statement)
-				|| ts.isTypeAliasDeclaration(statement)
 				|| ts.isEnumDeclaration(statement)
-				|| ts.isModuleDeclaration(statement)
+				|| ts.isModuleDeclaration(statement) && hasValues(ts, statement)
 				|| ts.isImportEqualsDeclaration(statement))
 			&& statement.name
 			&& ts.isIdentifier(statement.name)
@@ -51,6 +83,12 @@ export function collectTopLevelNames(ts: typeof import('typescript'), ast: ts.So
 		}
 	}
 	return names;
+}
+
+/** Tells a namespace that is a value from one that has only types. */
+function hasValues(ts: typeof import('typescript'), node: ts.ModuleDeclaration): boolean {
+	// not in the public types of TypeScript: 0 is `ModuleInstanceState.NonInstantiated`
+	return (ts as any).getModuleInstanceState(node) !== 0;
 }
 
 export function collectBindingIdentifiers(

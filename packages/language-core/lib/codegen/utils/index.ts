@@ -2,6 +2,7 @@ import type * as ts from 'typescript';
 import { getSyntaxError } from '../../parsers/utils';
 import type { Code, IRBlock, IRScript, IRScriptSetup, VueCodeInformation, VueCompilerOptions } from '../../types';
 import { codeFeatures } from '../codeFeatures';
+import { Boundary } from './boundary';
 
 export const newLine = `\n`;
 export const endOfLine = `;${newLine}`;
@@ -133,7 +134,7 @@ export function* generateSfcBlockSection(
 
 /**
  * The generated `code` after a section of `block` that ends at `end` and has other code after it in the block. What is
- * missing at the end of an unfinished section, TypeScript reports at the token after it: the first char of `code`, which
+ * missing at the end of an unfinished section, TypeScript reports at the token after it: the first token of `code`, which
  * then maps to the token after the section in the block.
  */
 export function* generateCodeAfter(
@@ -142,17 +143,37 @@ export function* generateCodeAfter(
 	end: number,
 	code: string,
 ): Generator<Code> {
+	if (getSyntaxError(ts, block.ast, end, end)) {
+		yield* generateUnexpected(ts, block, end, code);
+	}
+	else {
+		yield code;
+	}
+}
+
+/**
+ * The generated `code` where the token after `end` is not generated, and TypeScript reports a syntax error at it: that what is before it
+ * is not finished, or has to be separated from it. Nothing without such an error. TypeScript reports the same at the first token of `code`.
+ */
+export function* generateUnexpected(
+	ts: typeof import('typescript'),
+	block: IRScript | IRScriptSetup,
+	end: number,
+	code: string,
+): Generator<Code> {
 	const error = getSyntaxError(ts, block.ast, end, end);
 	if (!error) {
-		yield code;
 		return;
 	}
 	if (error.isOnNextLine) {
 		// a string that is not closed ends with its line
 		yield newLine;
 	}
-	yield [code[0]!, block.name, error.start, codeFeatures.verification];
-	yield code.slice(1);
+	const [token] = /^(?:\w+|[^])/.exec(code)!;
+	const boundary = yield* Boundary.start(block.name, error.start, error.end, codeFeatures.verification);
+	yield token;
+	yield boundary.end();
+	yield code.slice(token.length);
 }
 
 // A section followed by generated code, which must start on a new line: user

@@ -42,15 +42,11 @@ declare global {
 	type __VLS_NamedKeys<T> = keyof { [K in keyof T as {} extends Record<K, unknown> ? never : K]: unknown } & keyof T;
 	type __VLS_ExtractComponentContext<T, K> = __VLS_PickNotAny<
 		'__ctx' extends keyof __VLS_PickNotAny<K, {}> ? K extends { __ctx?: infer Ctx } ? NonNullable<Ctx> : never : any,
-		T extends (props: any, ctx: infer Ctx) => any
-			? unknown extends Ctx ? any : __VLS_IsGenericFunction<T> extends true ? __VLS_GenericContext<NonNullable<Ctx>>
-			: Ctx
-			: any
+		T extends (props: any, ctx: infer Ctx) => any ? (unknown extends Ctx ? any : Ctx) : any
 	>;
 	type __VLS_ExtractComponentProps<T, K> = '__ctx' extends keyof __VLS_PickNotAny<K, {}>
 		? K extends { __ctx?: { props?: infer P } } ? NonNullable<P> : never
-		: T extends (props: infer P, ...args: any) => any
-			? __VLS_IsGenericFunction<T> extends true ? __VLS_GenericProps<P> : P
+		: T extends (props: infer P, ...args: any) => any ? P
 		: {};
 	// The props that a component takes as fallthrough attributes. Beside a functional component, whose `any` hides the
 	// `__ctx` of the others, a class gives them by its instance.
@@ -93,6 +89,8 @@ declare global {
 		: __VLS_IsFunction<Emits, Event> extends true ? { [K in onEvent]?: Emits[Event & keyof Emits] }
 		: __VLS_IsFunction<Emits, CamelizedEvent> extends true ? { [K in onEvent]?: Emits[CamelizedEvent & keyof Emits] }
 		: __VLS_IsFunction<Emits, HyphenatedEvent> extends true ? { [K in onEvent]?: Emits[HyphenatedEvent & keyof Emits] }
+		// as for a prop that is not checked: the events are not known
+		: __VLS_IsAny<Emits> extends true ? any
 		: Props;
 	// the rest parameter `$event` of an inline handler is destructured from, as if it were contextually typed by `T[K]`:
 	// the parameters of the handler (`[undefined?]` for none), or `any[]` without one handler signature
@@ -141,16 +139,9 @@ declare global {
 		| __VLS_OverloadUnionInner<T, Pick<T, keyof T> & U & ((...args: A) => R), A, R>
 		| ((...args: A) => R);
 	type __VLS_IsSame<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
-	// Each function of a union, such as the `emit` of `<component :is="a ? A : B">`, has its signatures read on its own:
-	// together, one comes again before the others are read.
-	type __VLS_OverloadUnion<T> = T extends (...args: any) => any
-		? __VLS_OverloadUnionInner<(() => never) & T> extends infer F ? 'generic' extends F ? (...args: any) => any
-			: Exclude<F, T extends () => never ? never : () => never>
-		: never
-		: never;
-	type __VLS_IsGenericFunction<T> = 'generic' extends __VLS_OverloadUnionInner<(() => never) & T> ? true : false;
-	type __VLS_EventNames<Emit> = __VLS_OverloadUnion<Emit> extends infer F
-		? F extends (event: infer E, ...args: any) => any ? E & string : never
+	type __VLS_OverloadUnion<T> = __VLS_OverloadUnionInner<(() => never) & T> extends infer F
+		? 'generic' extends F ? (...args: any) => any
+		: Exclude<F, T extends () => never ? never : () => never>
 		: never;
 	type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F
 		? F extends (event: infer E, ...args: infer A) => any ? { [K in E & string]: (...args: A) => void }
@@ -176,29 +167,32 @@ declare global {
 	>;
 	type __VLS_ShortEmitsToObject<E> = E extends Record<string, any[]> ? { [K in keyof E]: (...args: E[K]) => any }
 		: E;
+	// The events of a tag that the props do not have. Of a generic signature, and of several components that emit different
+	// events, no type says what a right handler takes: such an event takes any.
 	type __VLS_ResolveEmits<
 		Comp,
 		Emits,
 		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
-		// without the index signature of a component that declares no events, which takes any name
-		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E
-			? { [K in keyof E as string extends K ? never : number extends K ? never : K]: E[K] }
-			: never,
-	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
-	// The options without the components that they register. A component keeps them: its type is made of its options.
-	function __VLS_withoutComponents<T>(
+		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E ? string extends keyof E ? {} : E : never,
+	> = 'generic' extends __VLS_OverloadUnionInner<(() => never) & Emits> ? any
+		: __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
+	// Of the options, those that declare the props and the events. A component keeps the others: its type is made of its options.
+	function __VLS_pickDeclarations<T>(
 		options: T,
-	): 0 extends 1 & T ? T : T extends abstract new(...args: any) => any ? T : Omit<T, 'components'>;
+	): 0 extends 1 & T ? T
+		: T extends abstract new(...args: any) => any ? T
+		: { [K in keyof T as K extends 'props' | 'emits' | 'mixins' | 'extends' ? K : never]: T[K] };
 	// The props that the component `T`, made of options, declares: without `VueProps`, those that Vue gives any component,
 	// and without the listeners of its events. `Pick`, and a map over `keyof`, keep the declarations of the props.
 	type __VLS_OptionsProps<T, VueProps> = 0 extends 1 & T ? {}
-		: T extends abstract new(...args: any) => { $props: infer P } ? __VLS_PrettifyGlobal<
-				Pick<
-					P,
-					Exclude<keyof P, keyof VueProps | keyof __VLS_EmitsToProps<__VLS_NormalizeEmits<__VLS_OptionsEmit<T>>>>
-				>
-			>
+		: T extends abstract new(...args: any) => { $props: infer P }
+			? __VLS_PrettifyGlobal<Pick<P, Exclude<keyof P, keyof VueProps | `on${Capitalize<__VLS_OptionsEventNames<T>>}`>>>
 		: {};
+	// Of the option and not of `$emit`, from which the names cannot be read without the types of the arguments: these may
+	// have the type of the component.
+	type __VLS_OptionsEventNames<T> = __VLS_OptionsEmits<T> extends infer E
+		? string & (E extends readonly (infer K)[] ? K : keyof E)
+		: never;
 	// The types of the props with a default of the component `T`, made of options.
 	type __VLS_OptionsDefaults<T> = 0 extends 1 & T ? {} : T extends { __defaults?: infer D } ? NonNullable<D> : {};
 	// The `emits` option of the component `T`, made of options: the events with their declarations, or an array of names.
@@ -206,11 +200,11 @@ declare global {
 		: T extends { emits?: infer O } ? [Exclude<O, readonly any[] | undefined>] extends [never] ? NonNullable<O>
 			: __VLS_PrettifyGlobal<Exclude<O, readonly any[] | undefined>>
 		: {};
-	// The `$emit` of the component `T`, made of options, where it declares events: the type of the `emits` option of one
-	// that declares none takes `{}`.
-	type __VLS_OptionsEmit<T> = 0 extends 1 & T ? {}
-		: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? {} : E
-		: {};
+	// The `$emit` of the component `T`, made of options, where it declares events, and `None` where it declares none: the
+	// type of the `emits` option then takes `{}`.
+	type __VLS_OptionsEmit<T, None = {}> = 0 extends 1 & T ? None
+		: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? None : E
+		: None;
 	// The entries of a `directives` option by the names of `Searched`, each the entry of the first key in its list that
 	// the option has; the names and keys are given by the template, which searches the keys like Vue does.
 	type __VLS_ResolveDirectives<T, Searched extends Record<string, string[]>> = {
@@ -272,27 +266,7 @@ declare global {
 	type __VLS_OneSignature<F> = (
 		props: F extends (props: infer Props, ...args: any) => any ? Props : never,
 		ctx?: any,
-	) => F extends (...args: any) => infer R ? __VLS_IsGenericFunction<F> extends true ? __VLS_GenericResult<R> : R
-		: never;
-	// What is read from the signature of a generic component that is not called alone: each type parameter is its
-	// constraint there, `unknown` without one, as TypeScript infers type arguments only in a call. No handler for the
-	// real type accepts that: the events keep their names, and pass anything.
-	type __VLS_GenericResult<R> = R extends { __ctx?: infer Ctx } ? { __ctx?: __VLS_GenericContext<NonNullable<Ctx>> }
-		: R;
-	type __VLS_GenericContext<Ctx> = Ctx extends { emit: infer Emit } ?
-			& Omit<Ctx, 'emit' | 'props'>
-			& { emit: __VLS_GenericEmit<Emit, __VLS_EventNames<Emit>> }
-			& (Ctx extends { props: infer Props } ? { props: __VLS_GenericProps<Props, __VLS_EventNames<Emit>> } : {})
-		: Ctx;
-	type __VLS_GenericEmit<Emit, Names extends string> = [Names] extends [never] ? Emit
-		: string extends Names ? Emit
-		: (event: Names, ...args: any[]) => any;
-	// without the listeners of the events `Names`, which the `emit` gives
-	type __VLS_GenericProps<Props, Names extends string = never> = {
-		[K in keyof Props as string extends Names ? K : K extends `on${Capitalize<Names>}` ? never : K]: K extends
-			`on${string}` ? NonNullable<Props[K]> extends (...args: any) => any ? (...args: any[]) => any : Props[K]
-			: Props[K];
-	};
+	) => F extends (...args: any) => infer R ? R : never;
 	type __VLS_IsUnion<T, U = T> = T extends any ? [U] extends [T] ? false : true : never;
 	// Distributes over the members of `T`.
 	type __VLS_AsFunctionalComponentOf<T, K, P> = T extends new(...args: any) => any ? __VLS_FunctionalComponent<K, P>

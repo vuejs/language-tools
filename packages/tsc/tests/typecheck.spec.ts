@@ -116,8 +116,16 @@ const differencesOf50: Differences = {
 		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(9,2): error TS2578',
 		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(11,2): error TS2578',
 		// a parameter with a type of JSDoc in the argument of a generic call, as an `emits` of JavaScript: `any` until 5.9
-		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(80,43): error TS2345',
-		'test-workspace/tsc/script-options-beside-setup/main.vue(58,47): error TS2345',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(84,43): error TS2345',
+		'test-workspace/tsc/script-options-beside-setup/main.vue(72,47): error TS2345',
+		// the type of the component in its own events, also without a `<script setup>`
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(1,19): error TS7022',
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(4,1): error TS7022',
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(11,25): error TS7022',
+		'test-workspace/tsc/script-options-beside-setup/circular/emits.vue(15,14): error TS2339',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(115,30): error TS7006',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(115,46): error TS2345',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(116,2): error TS2578',
 	],
 };
 
@@ -127,7 +135,7 @@ const expected = [
 	'test-workspace/tsc/_failed_#3632/script.vue(3,1): error TS1109: Expression expected.',
 	'test-workspace/tsc/_failed_#3632/scriptSetup.vue(3,1): error TS1109: Expression expected.',
 	"test-workspace/tsc/_failed_#4569/main.vue(1,33): error TS4025: Exported variable '__VLS_export' has or is using private name 'Props'.",
-	"test-workspace/tsc/_failed_#5071/withScript.vue(1,19): error TS1005: ';' expected.",
+	"test-workspace/tsc/_failed_#5071/withScript.vue(5,26): error TS1005: ';' expected.",
 	"test-workspace/tsc/_failed_#5071/withoutScript.vue(2,26): error TS1005: ';' expected.",
 	'test-workspace/tsc/_failed_#5823/main.vue(6,13): error TS1109: Expression expected.',
 	`test-workspace/tsc/_failed_#6456/main.vue(1,1): error TS1360: Type '0' does not satisfy the expected type '"[Vue] Failed to generate the virtual code: The template does not write the tag 'component' of the element at 1.7976931348623157e+308."'.`,

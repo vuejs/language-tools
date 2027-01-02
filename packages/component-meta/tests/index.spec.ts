@@ -2362,6 +2362,38 @@ describe('props of a union', () => {
 			expected,
 		);
 	});
+
+	// `getComponentMeta` is asked about every export of a file, and not only components
+	test('exported functions', () => {
+		const getExportedProps = (parameter: string) => {
+			checker.updateFile(
+				componentPath,
+				`<script lang="ts">
+class A { private a = 1; c = this.a; }
+class B { private a = 1; c = this.a; d = 2; }
+export function fn(${parameter}) {}
+export { A, B };
+</script>
+<script setup lang="ts">defineProps<{ amount: number }>();</script>`,
+			);
+			return checker.getComponentMeta(componentPath, 'fn').props.map(({ name, required }) => ({ name, required }));
+		};
+		for (
+			const parameter of ['value?: string', 'value?: string[]', 'value: Date | null', 'value?: Map<string, 1>']
+		) {
+			assert.deepStrictEqual(getExportedProps(parameter), [], parameter);
+		}
+		assert.deepStrictEqual(
+			getExportedProps('value: string | number').map(({ name }) => name),
+			['toString', 'valueOf', 'toLocaleString'],
+		);
+		assert.deepStrictEqual(getExportedProps('value: A | B'), [
+			{ name: 'c', required: true },
+			{ name: 'd', required: false },
+		]);
+		const names = getExportedProps('value: string[] | Set<string>').map(({ name }) => name);
+		assert.ok(names.includes('length') && names.includes('size') && names.some(name => name.startsWith('__@iterator')));
+	});
 });
 
 describe('event arguments', () => {

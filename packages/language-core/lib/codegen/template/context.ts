@@ -203,6 +203,8 @@ export function createTemplateCodegenContext() {
 	class Scope extends Set<string> {
 		/** The slots of the component itself that the variables have their types from. */
 		selfSlots: readonly SelfSlot[] = [];
+		/** What the variables of a slot are of its props: the name of one, or `undefined` for all of them. */
+		slotProps: ReadonlyMap<string, string | undefined> = new Map();
 
 		declare(...variables: string[]) {
 			for (const name of variables) {
@@ -234,14 +236,24 @@ export function createTemplateCodegenContext() {
 		return () => [...reads];
 	}
 
-	/** Reads the variable `name` of the template, if there is one. */
-	function readVariable(name: string) {
+	/** The scope that the variable `name` of the template is of, if there is one. */
+	function findScope(name: string) {
 		for (let i = scopes.length - 1; i >= 0; i--) {
 			if (scopes[i]!.has(name)) {
-				scopes[i]!.selfSlots.forEach(slot => selfSlotReads.add(slot));
-				return;
+				return scopes[i];
 			}
 		}
+	}
+
+	/** Reads the variable `name` of the template, if there is one. */
+	function readVariable(name: string) {
+		findScope(name)?.selfSlots.forEach(slot => selfSlotReads.add(slot));
+	}
+
+	/** Whether the variable `name` of the template is the prop `prop` of a slot, or for `undefined`, all its props. */
+	function isSlotProp(name: string, prop: string | undefined) {
+		const slotProps = findScope(name)?.slotProps;
+		return !!slotProps?.has(name) && slotProps.get(name) === prop;
 	}
 
 	// context accesses -----------------------------------------------------------
@@ -403,8 +415,10 @@ export function createTemplateCodegenContext() {
 		tagRange: [number, number];
 		propsVar: string;
 		selfSlots: readonly SelfSlot[];
+		/** Whether the props are those of a slot, as they are. */
+		isPassedOn: boolean;
 	}[] = [];
-	const dynamicSlots: { expVar: string; propsVar: string; selfSlots: readonly SelfSlot[] }[] = [];
+	const dynamicSlots: (Pick<typeof slots[number], 'propsVar' | 'selfSlots' | 'isPassedOn'> & { expVar: string })[] = [];
 
 	return {
 		getCommentInfo,
@@ -416,6 +430,7 @@ export function createTemplateCodegenContext() {
 		scope,
 		trackSelfSlots,
 		readVariable,
+		isSlotProp,
 		contextAccesses,
 		dotValueAccesses,
 		accessVariable,

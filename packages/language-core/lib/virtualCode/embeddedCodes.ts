@@ -6,7 +6,7 @@ import { codeFeatures } from '../codegen/codeFeatures';
 import { endOfLine, isTsLang, newLine } from '../codegen/utils';
 import { serviceScriptRE } from '../plugins/vue-tsx';
 import type { Code, IR, IRBlock, VueCodeInformation, VueLanguagePluginReturn } from '../types';
-import { buildMappings } from '../utils/buildMappings';
+import { buildMappings, combineMappings } from '../utils/buildMappings';
 
 /**
  * A generated code in the forms of Volar.js 2.5, which reads `text`, and of 2.4, which reads `snapshot`; that one is removed
@@ -177,7 +177,7 @@ export function useEmbeddedCodes(
 	}
 
 	function getMappingsForCode(code: VueEmbeddedCode) {
-		const mappings = buildMappings(code.content.map<Code>(segment => {
+		return combineMappings(buildMappings(code.content.map<Code>(segment => {
 			if (typeof segment === 'string') {
 				return segment;
 			}
@@ -195,31 +195,7 @@ export function useEmbeddedCodes(
 				segment[2] + block.startTagEnd,
 				segment[3],
 			];
-		}));
-		const newMappings: typeof mappings = [];
-		const tokenMappings = new Map<symbol, Mapping<VueCodeInformation>>();
-
-		for (let i = 0; i < mappings.length; i++) {
-			const mapping = mappings[i]!;
-			if (mapping.data.__combineToken !== undefined) {
-				const token = mapping.data.__combineToken;
-				if (tokenMappings.has(token)) {
-					const offsetMapping = tokenMappings.get(token)!;
-					// `push` would leave spare capacity in these arrays, which are kept as long as the virtual code
-					offsetMapping.sourceOffsets = offsetMapping.sourceOffsets.concat(mapping.sourceOffsets);
-					offsetMapping.generatedOffsets = offsetMapping.generatedOffsets.concat(mapping.generatedOffsets);
-					offsetMapping.lengths = offsetMapping.lengths.concat(mapping.lengths);
-				}
-				else {
-					tokenMappings.set(token, mapping);
-					newMappings.push(mapping);
-				}
-				continue;
-			}
-			newMappings.push(mapping);
-		}
-
-		return newMappings;
+		})));
 	}
 }
 

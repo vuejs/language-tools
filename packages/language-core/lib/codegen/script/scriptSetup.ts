@@ -1,6 +1,7 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript';
 import type { AmbientStatement, ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
+import { getSyntaxError } from '../../parsers/utils';
 import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
@@ -13,6 +14,7 @@ import {
 	generateSfcBlockSectionEnd,
 	generateTypeAlias,
 	generateTypedVar,
+	generateUnexpected,
 	identifierRE,
 	isTsLang,
 	newLine,
@@ -41,16 +43,26 @@ export function* generateScriptSetupImports(
 	scriptSetup: IRScriptSetup,
 	scriptSetupRanges: ScriptSetupRanges,
 ): Generator<Code> {
-	yield* generateSfcBlockSectionEnd(
-		scriptSetup,
-		0,
-		Math.max(scriptSetupRanges.importSectionEndOffset, scriptSetupRanges.leadingCommentEndOffset),
-		codeFeatures.all,
+	const importSectionEnd = Math.max(
+		scriptSetupRanges.importSectionEndOffset,
+		scriptSetupRanges.leadingCommentEndOffset,
 	);
+	yield* generateSfcBlockSectionEnd(scriptSetup, 0, importSectionEnd, codeFeatures.all);
+	yield* generateNext(importSectionEnd);
 	// Vue accepts these anywhere at the top level of the block, and TypeScript at module scope only.
 	for (const { start, end } of getMovedStatements(options, scriptSetup, scriptSetupRanges)) {
 		yield* generateSfcBlockSection(scriptSetup, start, end, codeFeatures.all);
+		yield* generateNext(end);
 		yield newLine;
+	}
+
+	// What comes next is not the next token of the user. A statement is in its place where that is an error: also one that
+	// a `;` is missing in front of.
+	function* generateNext(end: number): Generator<Code> {
+		if (getSyntaxError(options.typescript, scriptSetup.ast, end, end)) {
+			yield ` `;
+			yield* generateUnexpected(options.typescript, scriptSetup, end, `debugger${endOfLine}`);
+		}
 	}
 }
 
@@ -78,9 +90,9 @@ function getAmbientStatements(
 }
 
 /**
- * Whether a statement with `declare` is generated in its place, without `declare`: a variable, a function or a type, as
- * its type may use the type parameters of the component and the types of the setup code. The others have no such form,
- * and an exported type is for the files that import it.
+ * Whether a statement with `declare` is generated in its place: a variable, a function or a type, as its type may use the
+ * type parameters of the component and the types of the setup code. All that TypeScript has against it there is TS1184, at
+ * its modifiers. An exported type is for the files that import it.
  */
 function isAmbientInPlace(ts: typeof import('typescript'), node: ts.Node) {
 	return ts.isVariableStatement(node)
@@ -94,34 +106,17 @@ function* generateAmbientTransforms(
 	scriptSetup: IRScriptSetup,
 	ambientStatements: AmbientStatement[],
 ): Generator<CodeTransform> {
-	const { statements } = scriptSetup.ast;
-	for (const { node, end, modifiers } of ambientStatements) {
-		if (!isAmbientInPlace(ts, node)) {
-			continue;
-		}
-		yield replace(modifiers.start, modifiers.end, function*() {});
-		if (ts.isVariableStatement(node)) {
-			for (const { initializer, end } of node.declarationList.declarations) {
-				if (!initializer) {
-					yield insert(end, function*() {
-						// apart from the type: `|=` is one token
-						yield ` `;
-						yield* generateCodeAfter(ts, scriptSetup, end, `= {} as any`);
-					});
-				}
-			}
-		}
-		else if (ts.isFunctionDeclaration(node) && node.name) {
-			const name = ts.idText(node.name);
-			const next = statements[statements.indexOf(node) + 1];
-			// the overloads of a function stand together, in front of its implementation
-			if (!next || !ts.isFunctionDeclaration(next) || !next.name || ts.idText(next.name) !== name) {
-				const separator = scriptSetup.content[end - 1] === `;` ? newLine : endOfLine;
-				yield insert(
-					end,
-					() => generateCodeAfter(ts, scriptSetup, end, `${separator}function ${name}(..._: any): any {}`),
-				);
-			}
+	for (const { node, modifiers: { start, end } } of ambientStatements) {
+		if (isAmbientInPlace(ts, node)) {
+			yield replace(start, end, function*() {
+				// apart from the code around it, where TS1184 would be reported
+				yield ` `;
+				yield* generateSfcBlockSection(scriptSetup, start, end, {
+					...codeFeatures.all,
+					...codeFeatures.doNotReportTs1184,
+				});
+				yield ` `;
+			});
 		}
 	}
 }
@@ -281,7 +276,8 @@ export function* generateSetupFunction(
 	const transforms: CodeTransform[] = [];
 
 	for (const { start, end } of getMovedStatements(options, scriptSetup, scriptSetupRanges)) {
-		transforms.push(replace(start, end, function*() {}));
+		// a statement, which like the one that is moved ends none before it that needs a `;`, and continues no expression
+		transforms.push(replace(start, end, () => generateUnexpected(ts, scriptSetup, start, `debugger${endOfLine}`)));
 	}
 	transforms.push(
 		...generateAmbientTransforms(ts, scriptSetup, getAmbientStatements(options, scriptSetup, scriptSetupRanges)),
@@ -779,10 +775,13 @@ function* generateScriptOptions(options: ScriptCodegenOptions, scriptSetup: IRSc
 			|| options.templateAndStyleTypes.has(names.InheritedAttrs))
 	) {
 		yield* generateTypeAlias(names.ScriptEmit, scriptLang, function*() {
-			yield `${names.OptionsEmit}<${withEmits}>`;
+			// as a member, it is the `$emit` of the component: that of one that declares no events takes any
+			yield hasScriptMembers(options)
+				? `${names.OptionsEmit}<${withEmits}, (event: string, ...args: any[]) => void>`
+				: `${names.OptionsEmit}<${withEmits}>`;
 		});
 		yield* generateTypeAlias(names.EmitProps, scriptLang, function*() {
-			yield `${names.EmitsToProps}<${names.NormalizeEmits}<${typeAliasRef(names.ScriptEmit, scriptLang)}>>`;
+			yield `${names.EmitsToProps}<${names.NormalizeEmits}<${names.OptionsEmit}<${withEmits}>>>`;
 		});
 	}
 }

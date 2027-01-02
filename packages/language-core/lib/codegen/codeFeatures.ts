@@ -111,13 +111,20 @@ export const codeFeatures = defineCodeFeatures({
 		format: true,
 	},
 	/** @internal */
-	doNotReportExcessProperties: {
+	doNotReportTs2353AndTs2561: {
 		verification: {
 			// https://typescript.tv/errors/#ts2353
 			// https://typescript.tv/errors/#ts2561
 			// Before 5.3 TypeScript has no error of its own for a property that the parameter of a call does not have, and
 			// reports that of the argument at the property: https://typescript.tv/errors/#ts2345
 			shouldReport: (_source, code) => !['2345', '2353', '2561'].includes(String(code)),
+		},
+	},
+	/** @internal */
+	doNotReportTs1184: {
+		verification: {
+			// https://typescript.tv/errors/#ts1184
+			shouldReport: (_source, code) => String(code) !== '1184',
 		},
 	},
 	/** @internal */

@@ -1,4 +1,5 @@
 import * as CompilerDOM from '@vue/compiler-dom';
+import { camelize } from '@vue/shared';
 import type { Code } from '../../types';
 import { getWrittenTagOffsets, normalizeAttributeValue } from '../../utils/shared';
 import { codeFeatures } from '../codeFeatures';
@@ -124,6 +125,7 @@ export function* generateSlotOutlet(
 		);
 		yield `}${endOfLine}`;
 		const selfSlots = getSelfSlots();
+		const isPassedOn = node.props.every(prop => prop === nameProp || isSlotPropPassedOn(ctx, prop));
 
 		if (
 			nameProp?.type === CompilerDOM.NodeTypes.ATTRIBUTE
@@ -135,6 +137,7 @@ export function* generateSlotOutlet(
 				tagRange: [startTagOffset, startTagOffset + node.tag.length],
 				propsVar: ctx.getHoistVariable(propsVar),
 				selfSlots,
+				isPassedOn,
 			});
 		}
 		else if (
@@ -162,6 +165,7 @@ export function* generateSlotOutlet(
 				expVar: ctx.getHoistVariable(expVar),
 				propsVar: ctx.getHoistVariable(propsVar),
 				selfSlots,
+				isPassedOn,
 			});
 		}
 		else {
@@ -170,10 +174,35 @@ export function* generateSlotOutlet(
 				tagRange: [startTagOffset, startTagEndOffset],
 				propsVar: ctx.getHoistVariable(propsVar),
 				selfSlots,
+				isPassedOn,
 			});
 		}
 	}
 	for (const child of node.children) {
 		yield* generateTemplateChild(options, ctx, child);
 	}
+}
+
+/** Whether the slot is given by `prop` what a slot of a component gives, by the name that it has there. */
+function isSlotPropPassedOn(ctx: TemplateCodegenContext, prop: CompilerDOM.SlotOutletNode['props'][number]) {
+	if (prop.type === CompilerDOM.NodeTypes.ATTRIBUTE || prop.name !== 'bind') {
+		return false;
+	}
+	const { arg, exp } = prop;
+	if (!arg) {
+		return exp?.type === CompilerDOM.NodeTypes.SIMPLE_EXPRESSION && ctx.isSlotProp(exp.content.trim(), undefined);
+	}
+	if (arg.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION || !arg.isStatic) {
+		return false;
+	}
+	const name = camelize(arg.content);
+	if (name === 'key') {
+		// Vue takes it for the fragment that it renders
+		return true;
+	}
+	if (exp?.type !== CompilerDOM.NodeTypes.SIMPLE_EXPRESSION) {
+		return ctx.isSlotProp(name, name);
+	}
+	const [object, ...path] = exp.content.trim().split('.');
+	return path.length ? path.join('.') === name && ctx.isSlotProp(object!, undefined) : ctx.isSlotProp(object!, name);
 }

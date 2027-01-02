@@ -327,10 +327,15 @@ test('Drop a component by a name that the script has', async () => {
 	for (
 		const [script, expected] of [
 			[`<script setup lang="ts">\nconst Empty = 1;\n</script>`, undefined],
-			[`<script setup lang="ts">\ntype Empty = 1;\n</script>`, undefined],
+			[`<script setup lang="ts">\nimport type { Empty } from './other';\n</script>`, undefined],
 			[`<script setup lang="ts">\nimport Empty from './other.vue';\n</script>`, undefined],
 			[`<script setup lang="ts">\nimport { Empty } from './empty.vue';\n</script>`, undefined],
 			[`<script lang="ts">\nconst Empty = 1;\n</script>\n<script setup lang="ts">\n</script>`, undefined],
+			// a type and a value can have one name
+			[
+				`<script setup lang="ts">\ninterface Empty {}\n</script>`,
+				`<script setup lang="ts">\nimport Empty from './empty.vue'\n\ninterface Empty {}\n</script>`,
+			],
 			// the type of the component itself: both names are one import
 			[
 				`<script setup lang="ts">\nimport type Empty from './empty.vue';\n</script>`,

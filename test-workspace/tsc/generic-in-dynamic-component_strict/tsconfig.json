@@ -1,7 +1,0 @@
-{
-	"extends": "../../tsconfig.base.json",
-	"include": ["../generic-in-dynamic-component/**/*"],
-	"vueCompilerOptions": {
-		"strictTemplates": true
-	}
-}

@@ -9,8 +9,10 @@ import { parse } from '../utils/parseSfc';
 const frontmatterRE = /^---[\s\S]*?\n---(?:\r?\n|$)/;
 const codeSnippetImportRE = /^\s*<<<\s*.+/gm;
 const sfcBlockRE = /^<(script|style)\b[^>]*>[\s\S]*?<\/\1>/;
-// as many backticks end it as start it, and one after a backslash starts none
-const inlineCodeRE = /(?<!\\|(?<!\\)`)(?<ticks>`+)(?!`)[^\n]*?[^`\n]\k<ticks>(?!`)/;
+// as many backticks end it as start it
+const inlineCodeRE = /(?<ticks>`+)(?!`)[^\n]*?[^`\n]\k<ticks>(?!`)/;
+// backticks that start no code: one after a backslash that is not itself after one, and those that nothing ends
+const textRE = /\\[\\`]|`+/;
 // an autolink, of a URL or an email address, but not a comment such as `<!--@vue-ignore-->`
 const angleBracketRE = /<(?!!--)[^\s<>:@]+[:@][^\s<>]*>/;
 // a quoted value can have a `>`, a dynamic argument a template string, and the end is missing while typing
@@ -19,7 +21,7 @@ const htmlTagRE = /<\/?[a-z](?:[:@#]\[`[^`]*`\]|[^<>=`]|=(?!\s*["'])|=\s*(?:"[^"
 const interpolationRE = /\{\{(?:(?!\}\})[^`]|`(?:(?!\}\})[^`])*`)*\}\}/;
 // what starts first has the text up to its end: a code span its `<`, and a tag or an interpolation its backticks
 const inlineRE = new RegExp(
-	`(?<markdown>${inlineCodeRE.source}|${angleBracketRE.source})|${htmlTagRE.source}|${interpolationRE.source}`,
+	`(?<markdown>${inlineCodeRE.source}|${angleBracketRE.source})|${textRE.source}|${htmlTagRE.source}|${interpolationRE.source}`,
 	'gi',
 );
 
