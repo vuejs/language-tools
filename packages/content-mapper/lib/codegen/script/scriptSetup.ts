@@ -142,7 +142,7 @@ export function createScriptSetupCopies(
 		}
 		return blockRewrite.cutRange(start, end, {
 			data: { features: scriptBlockFeatures },
-			placeholder: [...places, newLine],
+			placeholder: [...generateNextStatement(options.typescript, scriptSetup, start), ...places, newLine],
 		});
 	});
 	return {
