@@ -1,4 +1,5 @@
 import * as core from '@vue/language-core';
+import { getUnwrappedExpression } from '@vue/language-core/lib/parsers/utils';
 import type * as ts from 'typescript';
 import { getUnionType } from './helpers';
 import { getNameText, isFunctionProp, resolveDefaultOptionExpression } from './scriptSetup';
@@ -88,8 +89,10 @@ export function createSchemaResolvers(
 			if (isPublicProp(decl)) {
 				global = true;
 			}
-			if (ts.isPropertyAssignment(decl) && ts.isObjectLiteralExpression(decl.initializer)) {
-				for (const option of decl.initializer.properties) {
+			// `{ type: String, default: 'a' } as const`
+			const propOptions = ts.isPropertyAssignment(decl) && getUnwrappedExpression(ts, decl.initializer);
+			if (propOptions && ts.isObjectLiteralExpression(propOptions)) {
+				for (const option of propOptions.properties) {
 					const key = option.name && getNameText(ts, option.name, decl.getSourceFile());
 					if (key === 'default') {
 						const defaultExp = resolveDefaultOptionExpression(ts, option, isFunctionProp(ts, subtype));
