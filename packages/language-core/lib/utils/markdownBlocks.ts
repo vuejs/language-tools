@@ -16,7 +16,7 @@ interface OpenBlock {
 
 // the HTML that can have blank lines, with what ends it
 const htmlBlocks: [start: RegExp, end: RegExp][] = [
-	[/^<(?:script|pre|style)(?=[\s>]|$)/i, /<\/(?:script|pre|style)>/i],
+	[/^<(?:script|pre|style|textarea)(?=[\s>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
 	[/^<!--/, /-->/],
 ];
 // a line of at least as many of the same characters ends what this starts
