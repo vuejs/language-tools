@@ -26,7 +26,7 @@ export function createRootElPlugin(file: VueCodegenFile): VueCodegenFilePlugin<T
 		}
 		const types = new Set<string>();
 		for (const node of rootElements) {
-			const instance = template.instanceType(node);
+			const instance = template.instanceType(node, `never`);
 			types.add(instance ? `NonNullable<${instance}>['$el']` : template.elementType(node.tag));
 		}
 		return types.size ? types : undefined;

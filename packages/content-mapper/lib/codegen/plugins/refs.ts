@@ -1,6 +1,7 @@
 import { computed } from 'alien-signals';
 import { getScriptLang } from '../../ir/scriptAnalysis.js';
 import { completionFeatures, navigationFeatures, placeFeatures } from '../../mappings/features.js';
+import { getAssetKeys } from '../../names.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { IRScriptSetup, TypeScript } from '../../types.js';
 import { hasSyntaxError } from '../../typescript/nodes.js';
@@ -29,6 +30,13 @@ export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsC
 		}
 	});
 	const hasTemplateRefs = () => !!getTemplateRefs();
+	// A component that exposes a ref to itself would be circular, too. It still is where the tag is its `name`, or where it
+	// has none: the ref has a type there, which the components that do not expose it read.
+	const isOwnUntyped = (tag: string) => {
+		const componentName = analysis.getComponentName();
+		return analysis.getResolvedOptions().inferComponentDollarRefs
+			|| componentName !== undefined && !getAssetKeys(tag).includes(componentName);
+	};
 	return {
 		// the refs are read at the end of the template, which a ref in a slot is out of the scope of
 		templateReads: () => ({
@@ -50,7 +58,7 @@ export function createRefsPlugin(file: VueCodegenFile): VueCodegenFilePlugin<TsC
 						}
 						for (let i = 0; i < refs.length; i++) {
 							const { node, offset, inVFor } = refs[i]!;
-							const instance = template.instanceType(node);
+							const instance = template.instanceType(node, isOwnUntyped(node.tag) ? `any` : undefined);
 							let typeExp = instance ? `${instance} | null` : template.elementType(node.tag);
 							if (inVFor) {
 								typeExp = instance ? `(${typeExp})[]` : `${typeExp}[]`;

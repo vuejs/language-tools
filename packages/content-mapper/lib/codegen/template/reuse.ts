@@ -8,7 +8,7 @@ import { type AskedValues, getChangedNames, isSameData } from '../../template/tr
 import type { IRTemplate } from '../../types.js';
 import { isSlice } from '../plugin.js';
 import { PlacedCode, type TsCode, type TsPiece } from '../tsCode.js';
-import type { MemberList, TemplateElementCode, TemplateElementInput } from './context.js';
+import type { ComponentInstance, MemberList, TemplateElementCode, TemplateElementInput } from './context.js';
 import type { TemplateOptions } from './index.js';
 
 /** The options that are one for all nodes: the code of an element asks their lists for some names each (`trackOptions`). */
@@ -33,7 +33,7 @@ interface RenderedElement {
 	bindingReferences: RenderedCode | undefined;
 	syntaxReports: RenderedCode | undefined;
 	readsSelfMark: boolean;
-	componentInstanceVars: [offset: number, vars: { instanceVar: string; hoistedVar?: string }][];
+	componentInstanceVars: [offset: number, vars: ComponentInstance][];
 	slotVars: [offset: number, vars: { propsVar: string; expVar?: string }][];
 	inheritedAttrTypes: string[];
 	fallthroughTargets: [

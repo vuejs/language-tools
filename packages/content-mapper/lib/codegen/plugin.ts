@@ -59,9 +59,10 @@ export interface VueCodegenFile {
 export interface VueCodegenTemplate {
 	/**
 	 * The type of the instance of the component `node`, which the template declares for a component whose instance a
-	 * plugin reads by `templateReads`; `undefined` for another node.
+	 * plugin reads by `templateReads`; `undefined` for another node. With `own`, a component that is the one of the file
+	 * has that type: the instance would make the type of the component, where it has this one in it, circular.
 	 */
-	instanceType(node: ElementNode): string | undefined;
+	instanceType(node: ElementNode, own?: 'any' | 'never'): string | undefined;
 	/** The type of the native element `tag`. */
 	elementType(tag: string): string;
 	/**

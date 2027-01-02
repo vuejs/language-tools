@@ -112,6 +112,8 @@ export function* generateComponent(
 	}
 
 	const componentVar = ctx.getInternalVariable();
+	// of a tag that names the component of the file: the type of the names by which it is another one, `never` if it is none
+	let registeredNames: string | undefined;
 	// the import the tag resolved to: the name by which the declaration of this component can refer to its root
 	let importName: string | undefined;
 	const shouldInheritAttrs = hasVBindAttrs(options, node);
@@ -229,6 +231,11 @@ export function* generateComponent(
 				];
 			const isSelfName = isOwnName || originalNames.has(options.fileComponentName);
 			const { importedSelf } = options;
+			if (isSelfName) {
+				registeredNames = isOwnName
+					? `never`
+					: `(${[...originalNames].map(toStringLiteral).join(` | `)}) & (${localNames} | keyof ${globalComponents})`;
+			}
 			yield* generateTypedVar('let', componentVar, options.scriptLang, function*() {
 				const self = !isSelfName
 					? `never`
@@ -256,11 +263,10 @@ export function* generateComponent(
 				let selfVar: string | undefined;
 				if (isSelfName && importedSelf) {
 					selfVar = ctx.getInternalVariable();
-					const tagNames = [...originalNames].map(toStringLiteral).join(` | `);
 					yield* generateTypedVar('let', selfVar, options.scriptLang, function*() {
 						yield isOwnName
 							? importedSelf.file
-							: `[(${tagNames}) & (${localNames} | keyof ${globalComponents})] extends [never] ? ${importedSelf.file} : {}`;
+							: `[${registeredNames}] extends [never] ? ${importedSelf.file} : {}`;
 					});
 				}
 
@@ -448,9 +454,19 @@ export function* generateComponent(
 		yield* generateTypedVar('var', instanceVar, options.scriptLang, function*() {
 			yield `Parameters<NonNullable<typeof ${getCtxVar()}['expose']>>[0]`;
 		});
+		const getVar = (variable: string) => instance.hoisted ? ctx.getHoistVariable(variable) : variable;
+		const generateUnlessOwn = function*(own: 'any' | 'never'): Generator<TsCode, string> {
+			const variable = ctx.getInternalVariable();
+			yield* generateTypedVar('var', variable, options.scriptLang, function*() {
+				yield `[${registeredNames}] extends [never] ? ${own} : typeof ${instanceVar}`;
+			});
+			return getVar(variable);
+		};
 		ctx.componentInstanceVars.set(node, {
-			instanceVar,
-			hoistedVar: instance.hoisted ? ctx.getHoistVariable(instanceVar) : undefined,
+			type: getVar(instanceVar),
+			unlessOwn: registeredNames === undefined
+				? undefined
+				: { any: yield* generateUnlessOwn('any'), never: yield* generateUnlessOwn('never') },
 		});
 	}
 

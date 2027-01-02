@@ -202,9 +202,9 @@ function useCodegen(
 
 	const getTemplateVars = () => getGeneratedTemplate()?.vars;
 	const template: VueCodegenTemplate = {
-		instanceType(node) {
+		instanceType(node, own) {
 			const instance = getTemplateVars()?.componentInstanceVars.get(node);
-			return instance && `typeof ${instance.hoistedVar ?? instance.instanceVar}`;
+			return instance && `typeof ${own && instance.unlessOwn?.[own] || instance.type}`;
 		},
 		elementType: tag => `typeof ${names.Elements}['${tag}']`,
 		slotOutletTypes(node) {

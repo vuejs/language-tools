@@ -58,10 +58,20 @@ export interface TemplateElementCode extends TemplateDeclarations {
 	readsSelfMark: boolean;
 }
 
+/** The variables of the instance of a component, hoisted for a component with a ref. */
+export interface ComponentInstance {
+	type: string;
+	/**
+	 * Of a tag that names the component of the file: those that have the type of their key where it is that component. Variables,
+	 * as a declaration file would have both branches of a type that is written in place.
+	 */
+	unlessOwn?: Record<'any' | 'never', string>;
+}
+
 /** What the code of the template declares for the code at its end, in the order of the template. */
 export interface TemplateDeclarations {
-	/** The instances of the components with a ref or a single root, and the hoisted one of a component with a ref. */
-	componentInstanceVars: ReadonlyMap<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>;
+	/** The instances of the components with a ref or a single root. */
+	componentInstanceVars: ReadonlyMap<CompilerDOM.ElementNode, ComponentInstance>;
 	/** The props of the slot outlets when no slots are declared, and the name of one with a dynamic name, hoisted. */
 	slotVars: ReadonlyMap<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>;
 	/** The types that the attributes that fall through to the root take. */
@@ -731,7 +741,7 @@ export function createTemplateCodegenContext(
 		string,
 		{ root: boolean; name?: string; maybeSelf?: boolean; component?: boolean }
 	>();
-	const componentInstanceVars = new Map<CompilerDOM.ElementNode, { instanceVar: string; hoistedVar?: string }>();
+	const componentInstanceVars = new Map<CompilerDOM.ElementNode, ComponentInstance>();
 	const slotVars = new Map<CompilerDOM.ElementNode, { propsVar: string; expVar?: string }>();
 
 	function getComponentCtxVar() {
