@@ -790,10 +790,13 @@ function* generateScriptOptions(options: ScriptCodegenOptions, scriptSetup: IRSc
 			|| options.templateAndStyleTypes.has(names.InheritedAttrs))
 	) {
 		yield* generateTypeAlias(names.ScriptEmit, scriptLang, function*() {
-			yield `${names.OptionsEmit}<${withEmits}>`;
+			// as a member, it is the `$emit` of the component: that of one that declares no events takes any
+			yield hasScriptMembers(options)
+				? `${names.OptionsEmit}<${withEmits}, (event: string, ...args: any[]) => void>`
+				: `${names.OptionsEmit}<${withEmits}>`;
 		});
 		yield* generateTypeAlias(names.EmitProps, scriptLang, function*() {
-			yield `${names.EmitsToProps}<${names.NormalizeEmits}<${typeAliasRef(names.ScriptEmit, scriptLang)}>>`;
+			yield `${names.EmitsToProps}<${names.NormalizeEmits}<${names.OptionsEmit}<${withEmits}>>>`;
 		});
 	}
 }

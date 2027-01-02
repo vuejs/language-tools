@@ -391,7 +391,7 @@ export function getScriptMembersType(
 	}
 	const members = [`$props: ${props.join(` & `)}`];
 	if (hasScriptEmits) {
-		members.push(`$emit: ${typeAliasRef(names.ScriptEmit, scriptLang)}`);
+		members.push(`${isVaporComponent(options) ? `emit` : `$emit`}: ${typeAliasRef(names.ScriptEmit, scriptLang)}`);
 	}
 	if (hasSlotsType(options)) {
 		// one signature with all of them: TypeScript before 5.9 compares two to put them together

@@ -206,11 +206,11 @@ declare global {
 		: T extends { emits?: infer O } ? [Exclude<O, readonly any[] | undefined>] extends [never] ? NonNullable<O>
 			: __VLS_PrettifyGlobal<Exclude<O, readonly any[] | undefined>>
 		: {};
-	// The `$emit` of the component `T`, made of options, where it declares events: the type of the `emits` option of one
-	// that declares none takes `{}`.
-	type __VLS_OptionsEmit<T> = 0 extends 1 & T ? {}
-		: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? {} : E
-		: {};
+	// The `$emit` of the component `T`, made of options, where it declares events, and `None` where it declares none: the
+	// type of the `emits` option then takes `{}`.
+	type __VLS_OptionsEmit<T, None = {}> = 0 extends 1 & T ? None
+		: T extends (abstract new(...args: any) => { $emit: infer E }) & { emits?: infer O } ? {} extends O ? None : E
+		: None;
 	// The entries of a `directives` option by the names of `Searched`, each the entry of the first key in its list that
 	// the option has; the names and keys are given by the template, which searches the keys like Vue does.
 	type __VLS_ResolveDirectives<T, Searched extends Record<string, string[]>> = {
