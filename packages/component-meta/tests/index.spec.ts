@@ -2644,6 +2644,126 @@ defineEmits<{
 	});
 });
 
+describe('documentation of exposed members', () => {
+	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
+	const checker = createCheckerByJson(
+		rootDir,
+		{
+			'extends': '../tsconfig.base.json',
+			'include': ['empty-component/**/*'],
+		},
+		checkerOptions,
+	);
+	const componentPath = path.join(rootDir, 'empty-component/exposed-docs.vue');
+	const dependencyPath = path.join(rootDir, 'empty-component/exposed-docs-dep.ts');
+
+	function getDocs(source: string) {
+		checker.updateFile(componentPath, source);
+		const { exposed } = checker.getComponentMeta(componentPath);
+		return Object.fromEntries(exposed.map(({ name, description, tags }) => [name, { description, tags }]));
+	}
+
+	const members = `/** Number of items */
+const count = ref(0);
+/**
+ * Focuses the input
+ * @since 1.2.0
+ */
+function focus() {}`;
+	const docs = {
+		count: { description: 'Number of items', tags: [] },
+		focus: { description: 'Focuses the input', tags: [{ name: 'since', text: '1.2.0' }] },
+	};
+
+	test('shorthand in defineExpose', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts">
+import { ref } from 'vue';
+${members}
+defineExpose({ count, focus });
+</script>`),
+			docs,
+		);
+	});
+
+	test('docs of the shorthand win', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts">
+/** Internal */
+function focus() {}
+/** Internal */
+function blur() {}
+defineExpose({
+	/** Focuses the input */
+	focus,
+	/** @deprecated */
+	blur,
+});
+</script>`),
+			{
+				focus: { description: 'Focuses the input', tags: [] },
+				blur: { description: '', tags: [{ name: 'deprecated', text: undefined }] },
+			},
+		);
+	});
+
+	test('generic component', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts" generic="T">
+import { ref } from 'vue';
+${members}
+defineExpose({ count, focus });
+</script>`),
+			docs,
+		);
+	});
+
+	test('imported function', () => {
+		checker.updateFile(
+			dependencyPath,
+			`/** Focuses the input */
+export function focus() {}`,
+		);
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts">
+import { focus } from './exposed-docs-dep';
+defineExpose({ focus });
+</script>`),
+			{ focus: { description: 'Focuses the input', tags: [] } },
+		);
+	});
+
+	test('Options API', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script lang="ts">
+import { defineComponent, ref } from 'vue';
+export default defineComponent({
+	setup() {
+		${members}
+		return { count, focus };
+	},
+});
+</script>`),
+			docs,
+		);
+	});
+
+	test('type argument of defineExpose', () => {
+		assert.deepStrictEqual(
+			getDocs(`<script setup lang="ts">
+interface Exposed {
+	/** Focuses the input */
+	focus(): void;
+}
+/** Internal */
+function focus() {}
+defineExpose<Exposed>({ focus });
+</script>`),
+			{ focus: { description: 'Focuses the input', tags: [] } },
+		);
+	});
+});
+
 describe('prop names with leading underscores or hyphens', () => {
 	const rootDir = path.resolve(import.meta.dirname, '../../../test-workspace/component-meta');
 	const checker = createCheckerByJson(
