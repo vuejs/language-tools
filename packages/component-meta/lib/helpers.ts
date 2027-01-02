@@ -45,22 +45,26 @@ export function inferComponentProps(
  * only those that all its members have. The component has the other ones, too, and a tag can leave them out.
  */
 export function getPropsProperties(
+	ts: typeof import('typescript'),
 	typeChecker: ts.TypeChecker,
 	propsType: ts.Type,
 ): { property: ts.Symbol; optional: boolean }[] {
-	if (!propsType.isUnion()) {
+	// with a member that is no object, as in `(value?: string[]) => void`, this is the parameter of a function that is no component
+	if (!propsType.isUnion() || !propsType.types.every(type => type.flags & ts.TypeFlags.StructuredOrInstantiable)) {
 		return propsType.getProperties().map(property => ({ property, optional: false }));
 	}
-	const declaringTypes = new Map<string, ts.Type[]>();
+	const declaringTypes = new Map<ts.__String, ts.Type[]>();
 	for (const type of propsType.types) {
-		for (const { name } of type.getProperties()) {
-			declaringTypes.set(name, [...declaringTypes.get(name) ?? [], type]);
+		for (const { escapedName } of type.getProperties()) {
+			declaringTypes.set(escapedName, [...declaringTypes.get(escapedName) ?? [], type]);
 		}
 	}
-	return [...declaringTypes].map(([name, types]) => ({
-		property: getUnionType(typeChecker, types).getProperty(name)!,
-		optional: types.length < propsType.types.length,
-	}));
+	// `getProperty` does not find a property that is named by a symbol, and a union does not have the private ones of its members
+	return [...declaringTypes].flatMap(([name, types]) =>
+		getUnionType(typeChecker, types).getProperties()
+			.filter(property => property.escapedName === name)
+			.map(property => ({ property, optional: types.length < propsType.types.length }))
+	);
 }
 
 // `getUnionType` is not in the public types of TypeScript

@@ -94,7 +94,7 @@ export function getComponentMeta(
 		}
 		let result: PropertyMeta[] = [];
 
-		const properties = getPropsProperties(typeChecker, propsType);
+		const properties = getPropsProperties(ts, typeChecker, propsType);
 		const eventProps = new Set(
 			meta.events.map(event => `on${event.name.charAt(0).toUpperCase()}${event.name.slice(1)}`),
 		);
