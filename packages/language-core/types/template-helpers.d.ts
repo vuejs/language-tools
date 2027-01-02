@@ -90,9 +90,13 @@ declare global {
 		CamelizedEvent extends string,
 		HyphenatedEvent extends string,
 	> = __VLS_IsFunction<Props, onEvent> extends true ? Pick<Props, onEvent & keyof Props>
-		: __VLS_IsFunction<Emits, Event> extends true ? { [K in onEvent]?: Emits[Event & keyof Emits] }
-		: __VLS_IsFunction<Emits, CamelizedEvent> extends true ? { [K in onEvent]?: Emits[CamelizedEvent & keyof Emits] }
-		: __VLS_IsFunction<Emits, HyphenatedEvent> extends true ? { [K in onEvent]?: Emits[HyphenatedEvent & keyof Emits] }
+		: Emits extends { events: infer Events }
+			? __VLS_IsFunction<Events, Event> extends true ? { [K in onEvent]?: Events[Event & keyof Events] }
+			: __VLS_IsFunction<Events, CamelizedEvent> extends true
+				? { [K in onEvent]?: Events[CamelizedEvent & keyof Events] }
+			: __VLS_IsFunction<Events, HyphenatedEvent> extends true
+				? { [K in onEvent]?: Events[HyphenatedEvent & keyof Events] }
+			: Props
 		: Props;
 	// the rest parameter `$event` of an inline handler is destructured from, as if it were contextually typed by `T[K]`:
 	// the parameters of the handler (`[undefined?]` for none), or `any[]` without one handler signature
@@ -152,10 +156,27 @@ declare global {
 	type __VLS_EventNames<Emit> = __VLS_OverloadUnion<Emit> extends infer F
 		? F extends (event: infer E, ...args: any) => any ? E & string : never
 		: never;
-	type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F
-		? F extends (event: infer E, ...args: infer A) => any ? { [K in E & string]: (...args: A) => void }
-		: never
+	// The handler of each event by its name, those of several signatures as overloads. A name that stands for many, such as
+	// `string`, is an entry of its own: in a union it would take the place of the names that it covers.
+	type __VLS_ConstructorOverloads<T> = __VLS_OverloadUnion<T> extends infer F ?
+			& {
+				[
+					K in F extends (event: infer E, ...args: any) => any
+						? __VLS_IsPattern<E & string> extends true ? never : E & string
+						: never
+				]: __VLS_UnionToIntersection<
+					F extends (event: infer E, ...args: infer A) => any
+						? K extends E ? __VLS_IsPattern<E & string> extends true ? never : (...args: A) => void : never
+						: never
+				>;
+			}
+			& __VLS_UnionToIntersection<
+				F extends (event: infer E, ...args: infer A) => any
+					? __VLS_IsPattern<E & string> extends true ? { [K in E & string]: (...args: A) => void } : never
+					: never
+			>
 		: never;
+	type __VLS_IsPattern<Name extends string> = {} extends { [K in Name]: 1 } ? true : false;
 	type __VLS_NormalizeEmits<T> = __VLS_PrettifyGlobal<
 		__VLS_UnionToIntersection<
 			& __VLS_ConstructorOverloads<T>
@@ -176,15 +197,17 @@ declare global {
 	>;
 	type __VLS_ShortEmitsToObject<E> = E extends Record<string, any[]> ? { [K in keyof E]: (...args: E[K]) => any }
 		: E;
-	type __VLS_ResolveEmits<
-		Comp,
-		Emits,
-		TypeEmits = Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {},
-		// without the index signature of a component that declares no events, which takes any name
-		NormalizedEmits = __VLS_NormalizeEmits<Emits> extends infer E
-			? { [K in keyof E as string extends K ? never : number extends K ? never : K]: E[K] }
-			: never,
-	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
+	// The events of a component, in a property: the props have the listeners of most of them, and TypeScript computes the
+	// type of a property only where it is read.
+	type __VLS_ResolveEmits<Comp, Emits> = {
+		events: __VLS_SpreadMerge<
+			// without the index signature of a component that declares no events, which takes any name
+			__VLS_NormalizeEmits<Emits> extends infer E
+				? { [K in keyof E as string extends K ? never : number extends K ? never : K]: E[K] }
+				: never,
+			Comp extends { __typeEmits?: infer T } ? unknown extends T ? {} : __VLS_ShortEmitsToObject<T> : {}
+		>;
+	};
 	// Of the options, those that declare the props and the events. A component keeps the others: its type is made of its options.
 	function __VLS_pickDeclarations<T>(
 		options: T,
