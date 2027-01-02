@@ -117,9 +117,12 @@ function rewriteUseTemplateRef(
 	templateRefs: string,
 ) {
 	for (const { callExp, arg } of scriptSetupRanges.useTemplateRef) {
-		// the argument is copied as a reference into the cast, and is `any` at the call; one with a syntax error would have
-		// that of a type there
-		const name = arg && !hasSyntaxError(ts, arg.node) && writer.cut(arg.node, {
+		if (hasSyntaxError(ts, callExp.node)) {
+			// the cast could close the call, and would have the syntax error of a type
+			continue;
+		}
+		// the argument is copied as a reference into the cast, and is `any` at the call
+		const name = arg && writer.cut(arg.node, {
 			data: { features: navigationFeatures | completionFeatures },
 			// at the place of the argument (`placeFeatures`)
 			placeholder: mappedRange(asType('any', scriptLang), block, arg.start, arg.end, { features: placeFeatures }),

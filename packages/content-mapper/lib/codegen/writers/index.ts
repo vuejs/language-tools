@@ -1,4 +1,5 @@
-import type { IRScript, IRScriptSetup, VueCompilerOptions } from '../../types.js';
+import { getCodeAfter, getUnbalanced } from '../../script/unbalanced.js';
+import type { IRScript, IRScriptSetup, TypeScript, VueCompilerOptions } from '../../types.js';
 import { names } from '../names.js';
 import type { BlockPiece } from '../rewrite/blockRewrite.js';
 import type { TsCode } from '../tsCode.js';
@@ -115,7 +116,15 @@ export function getRefBrandArgument(vueCompilerOptions: VueCompilerOptions, lang
 }
 
 /** The terminator of a copy of `block` that ends at `end`, if a parse error of the block shows it is truncated (#3632). */
-export function* generateTerminator(block: IRScript | IRScriptSetup, end: number): Generator<BlockPiece> {
+export function* generateTerminator(
+	ts: TypeScript,
+	block: IRScript | IRScriptSetup,
+	end: number,
+): Generator<BlockPiece> {
+	const { text: openText } = getUnbalanced(ts, block);
+	if (openText && end === block.content.length) {
+		yield openText.closer;
+	}
 	if (!('parseDiagnostics' in block.ast)) {
 		return;
 	}
@@ -128,8 +137,9 @@ export function* generateTerminator(block: IRScript | IRScriptSetup, end: number
 		// to the end of the block, where TypeScript reports what is not closed. Both stand for no char of the block, so
 		// they map to a point.
 		const { length } = block.content;
+		const text = getCodeAfter(ts, block.ast) === `()` ? `();{}` : `;{}`;
 		yield { source: block, start: end, end, data: { features: 0 }, text: newLine };
-		yield { source: block, start: length, end: length, data: { features: 0 }, text: ';{}' };
+		yield { source: block, start: length, end: length, data: { features: 0 }, text };
 		yield newLine;
 	}
 }

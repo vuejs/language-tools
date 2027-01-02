@@ -1,6 +1,9 @@
 import { SpanMapKind, type SpanMapping } from './protocol.js';
 
-const placesRE = / ;\(\{((?:[a-z_$]:0,)+)\}\);\n?$/;
+/** The line in front of the end of a script that is not closed, which is the last in the generated code. */
+export const unclosedMark = `// the script is not closed:`;
+
+const placesRE = new RegExp(String.raw` ;\(\{((?:[a-z_$]:0,)+)\}\);(?:\n?$|\n${unclosedMark}\n)`);
 
 /** Where a tag is being written whose name has no letter yet. That a comparison is one as well does no harm. */
 const unnamedTagRE = /<(?=[\s<>]|\/>|$)/;
@@ -32,17 +35,23 @@ export function addImportPlaces(
 	if (!letters.length) {
 		return { text, mappings: [...mappings] };
 	}
-	const [virtualStart, virtualLength, originalStart, originalLength] = mappings.at(-1) ?? [0, 0, 0, 0];
+	const unclosed = text.lastIndexOf(`\n${unclosedMark}\n`);
+	const index = unclosed < 0 ? mappings.length : mappings.findIndex(([start]) => start > unclosed);
+	const [virtualStart, virtualLength, originalStart, originalLength] = mappings[index - 1] ?? [0, 0, 0, 0];
 	const originalEnd = originalStart + originalLength;
-	const end = Math.max(text.length - Number(text.endsWith('\n')), virtualStart + virtualLength);
+	const end = unclosed < 0
+		? Math.max(text.length - Number(text.endsWith('\n')), virtualStart + virtualLength)
+		: unclosed;
 	const start = end + ' ;({'.length;
+	const places = ` ;({${letters.map(letter => `${letter}:0,`).join('')}});`;
 	return {
-		text: `${text.slice(0, end)} ;({${letters.map(letter => `${letter}:0,`).join('')}});${text.slice(end)}`,
+		text: text.slice(0, end) + places + text.slice(end),
 		mappings: [
-			...mappings,
+			...mappings.slice(0, index),
 			...letters.flatMap((_, i) =>
 				[0, 1].map((end): SpanMapping => [start + 4 * i + end, 0, originalEnd, 0, SpanMapKind.Verbatim, 0])
 			),
+			...mappings.slice(index).map(([start, ...rest]): SpanMapping => [start + places.length, ...rest]),
 		],
 	};
 }

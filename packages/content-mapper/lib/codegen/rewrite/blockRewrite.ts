@@ -14,7 +14,7 @@ import {
 	scriptBlockFeatures,
 	scriptFeatures,
 } from '../../mappings/features.js';
-import type { IR, IRBlock, IRScript, IRScriptSetup } from '../../types.js';
+import type { IR, IRBlock, IRScript, IRScriptSetup, TypeScript } from '../../types.js';
 import { getStartEnd } from '../../typescript/nodes.js';
 import type { TsCode, TsCodeData } from '../tsCode.js';
 import { generateTerminator, newLine } from '../writers/index.js';
@@ -104,7 +104,7 @@ export function createPlace(block: ScriptBlock, offset: number): BlockPiece {
 }
 
 /** A rewrite of the content of `block`. */
-export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
+export function createBlockRewrite(ts: TypeScript, block: ScriptBlock): BlockRewrite {
 	const rewrite = createSourceRewrite<IRBlock, BlockData>(block);
 	const createWriter = (writer: RewriteWriter<IRBlock, BlockData>): BlockWriter => ({
 		insertBefore: (offset, code) => writer.insertBefore(offset, code),
@@ -120,6 +120,7 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 		writer: rank => createWriter(rewrite.writer(rank)),
 		render(start, end, terminate = true, lineEnd = true) {
 			const codes = collect(
+				ts,
 				block,
 				terminate,
 				sink => rewrite.render(start, end, sink, { data: { features: scriptBlockFeatures } }),
@@ -127,12 +128,13 @@ export function createBlockRewrite(block: ScriptBlock): BlockRewrite {
 			return lineEnd ? [...codes, ...generateLineEnd(block, start, end)] : codes;
 		},
 		cutRange: (start, end, options) => rewrite.cut(start, end, options),
-		renderSlice: (slice, terminate = true) => collect(block, terminate, sink => slice.render(sink)),
+		renderSlice: (slice, terminate = true) => collect(ts, block, terminate, sink => slice.render(sink)),
 		unrendered: () => rewrite.unrendered(),
 	};
 }
 
 function collect(
+	ts: TypeScript,
 	block: ScriptBlock,
 	terminate: boolean,
 	render: (sink: (piece: Piece<RewriteOrigin<IRBlock, BlockData>>) => void) => void,
@@ -144,7 +146,7 @@ function collect(
 			return;
 		}
 		if (terminate) {
-			out.push(...generateTerminator(block, piece.end));
+			out.push(...generateTerminator(ts, block, piece.end));
 		}
 	});
 	return [...separateNames(block, out)];

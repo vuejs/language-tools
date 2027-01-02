@@ -344,7 +344,10 @@ export function parseScriptSetupRanges(
 							}
 							case 'default': {
 								if (ts.isPropertyAssignment(property)) {
-									defaultValue = _getStartEnd(initializer);
+									// without the `:`, which is missed at the value, code around the value would hide that
+									if (sourceFile.text[ts.skipTrivia(sourceFile.text, property.name.end)] === ':') {
+										defaultValue = _getStartEnd(initializer);
+									}
 								}
 								else if (ts.isMethodDeclaration(property) && !property.asteriskToken) {
 									defaultMethod = { ..._getStartEnd(property), name: _getStartEnd(property.name) };

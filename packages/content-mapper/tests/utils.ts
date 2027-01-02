@@ -39,6 +39,8 @@ function spawnCompiler(args: string[], env?: Record<string, string>) {
 		cwd: repositoryRoot,
 		encoding: 'utf8',
 		env: env && { ...process.env, ...env },
+		// the default of 1 MiB stops the compiler in the middle of its output, without an error
+		maxBuffer: 64 * 1024 * 1024,
 	});
 }
 

@@ -158,8 +158,8 @@ function rewriteUseCssModule(
 	type: string,
 ) {
 	for (const { callExp, exp, arg } of calls) {
-		if (arg && hasSyntaxError(ts, arg.node)) {
-			// it would have the syntax error of a type in the cast
+		if (hasSyntaxError(ts, callExp.node)) {
+			// the cast could close the call, and would have the syntax error of a type
 			continue;
 		}
 		if (arg) {

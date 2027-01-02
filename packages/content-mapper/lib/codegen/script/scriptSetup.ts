@@ -24,7 +24,7 @@ import {
 	newLine,
 } from '../writers/index.js';
 import { generateSpreadMerge } from '../writers/merge.js';
-import { generateCodeAfter, generateCopy, isCutOff } from '../writers/scriptCode.js';
+import { generateCodeAfter, generateCopy, generateNextStatement, isCutOff } from '../writers/scriptCode.js';
 import { generateComponent, generatePublicSlots, isVaporComponent } from './component.js';
 import { helpers } from './helpers.js';
 import type { ScriptCodegenOptions } from './index.js';
@@ -165,8 +165,13 @@ export function createScriptSetupCopies(
 			}
 		},
 		*generateModuleStatements() {
-			for (const slice of moduleStatements) {
+			for (const [index, slice] of moduleStatements.entries()) {
 				yield* blockRewrite.renderSlice(slice);
+				yield* generateNextStatement(
+					options.typescript,
+					scriptSetup,
+					scriptSetupRanges.moduleStatements[index]!.end,
+				);
 				yield newLine;
 			}
 		},
@@ -568,6 +573,10 @@ function addTransforms(
 			...inferTemplateDollarSlots ? scriptSetupRanges.useSlots.map(call => [call, '$slots'] as const) : [],
 		]
 	) {
+		if (hasSyntaxError(ts, callExp.node)) {
+			// the cast could close the call
+			continue;
+		}
 		const type = `typeof ${names.handle}.${names.dollars}.${name}`;
 		writer.insertBefore(callExp.start, isTs ? `(` : `/** @type {${type}} */ (`);
 		writer.insertAfter(callExp.end, isTs ? ` as ${type})` : `)`);
@@ -684,7 +693,7 @@ export function addMacroTransforms<Slice>(
 		}
 	}
 	if (code.length) {
-		writer.insertBefore(statement.start, code);
+		writer.insertBefore(statement.start, [...generateNextStatement(ts, block, statement.start), ...code]);
 	}
 }
 

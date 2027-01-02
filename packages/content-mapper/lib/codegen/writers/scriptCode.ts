@@ -1,10 +1,11 @@
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { getCodeAfter } from '../../script/unbalanced.js';
 import type { IRScript, IRScriptSetup, TextRange, TypeScript, VueCodeMarker } from '../../types.js';
 import { getStartEnd, hasSyntaxError } from '../../typescript/nodes.js';
 import type { VueCodegenPiece } from '../plugin.js';
 import type { BlockPiece } from '../rewrite/blockRewrite.js';
 import { Boundary, synthesizedIgnore } from '../tsCode.js';
-import { generateTerminator, newLine } from './index.js';
+import { endOfLine, generateTerminator, newLine } from './index.js';
 
 type ScriptBlock = IRScript | IRScriptSetup;
 
@@ -37,7 +38,7 @@ export function* generateCopy(
 	}
 	yield ignore.end();
 	if (!hasSyntaxError(ts, node)) {
-		yield* generateTerminator(block, node.end);
+		yield* generateTerminator(ts, block, node.end);
 	}
 }
 
@@ -112,6 +113,16 @@ function* getCopyParts(
  */
 export function isCutOff(ts: TypeScript, { content }: ScriptBlock, node: ts.Node) {
 	return hasSyntaxError(ts, node) && ts.skipTrivia(content, node.end) >= content.length;
+}
+
+/**
+ * What stands for the token behind the last statement of `block` up to `end`, where generated code is behind it that
+ * could be what the statement lacks.
+ */
+export function generateNextStatement(ts: TypeScript, block: ScriptBlock, end: number) {
+	const statement = block.ast.statements.filter(statement => statement.end <= end).pop();
+	const code = statement && getCodeAfter(ts, statement);
+	return code ? generateCodeAfter(ts, block, statement, ` ${code}${endOfLine}`) : [];
 }
 
 /**

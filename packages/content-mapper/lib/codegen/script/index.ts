@@ -1,10 +1,12 @@
 import path from 'path-browserify';
 import type * as ts from 'typescript/ast' with { 'resolution-mode': 'import' };
+import { unclosedMark } from '../../importPlaces.js';
 import { navigationFeatures, scriptBlockFeatures, scriptFeatures } from '../../mappings/features.js';
 import { SpanMapFeature } from '../../protocol.js';
 import { isTypeAssertion, type ScriptRanges } from '../../script/scriptRanges.js';
 import type { ScriptSetupRanges } from '../../script/scriptSetupRanges.js';
 import type { TypeParameter } from '../../script/typeParameters.js';
+import { getCodeAfter, getUnbalanced } from '../../script/unbalanced.js';
 import type {
 	IR,
 	IRBlock,
@@ -22,7 +24,7 @@ import { isSlice, type PluginSlices, type ScriptRewrites } from '../plugin.js';
 import { type BlockRewrite, createBlockRewrite, generateBlockAnchor } from '../rewrite/blockRewrite.js';
 import { Boundary, mapped, PlacedCode, synthesizedIgnore, type TsCode, type TsPiece } from '../tsCode.js';
 import { asType, endOfLine, generateLocalTypeAlias, isTsLang, newLine } from '../writers/index.js';
-import { generateCodeAfter, generateCopy, isCutOff } from '../writers/scriptCode.js';
+import { generateCodeAfter, generateCopy, generateNextStatement, isCutOff } from '../writers/scriptCode.js';
 import { generateStringLiteral } from '../writers/stringLiteral.js';
 import { type ComponentSlots, getInstanceSlots } from './component.js';
 import { generateLocalHelpers, getHelperValue } from './localHelpers.js';
@@ -223,16 +225,50 @@ function* generateDefaultExport(
 
 function generate(options: ScriptCodegenOptions) {
 	const rewrites: ScriptRewrites = {
-		script: options.script && createBlockRewrite(options.script),
-		scriptSetup: options.scriptSetup && createBlockRewrite(options.scriptSetup),
+		script: options.script && createBlockRewrite(options.typescript, options.script),
+		scriptSetup: options.scriptSetup && createBlockRewrite(options.typescript, options.scriptSetup),
 	};
+	for (
+		const [block, rewrite] of [[options.script, rewrites.script], [options.scriptSetup, rewrites.scriptSetup]] as const
+	) {
+		for (const { start, code: [before, error] } of block ? getUnbalanced(options.typescript, block).braces : []) {
+			rewrite!.replace(start, start + 1, [
+				{ source: block!, start, end: start, data: { features: 0 }, text: before },
+				{ source: block!, start, end: start + 1, data: { features: 0 }, text: error },
+				endOfLine,
+			]);
+		}
+	}
 	const slices = options.rewriteScripts(rewrites);
 	const codes = renderPluginSlices([...generateWorker(options, rewrites)], slices);
 	if (isGenericComponent(options)) {
 		codes.push(...generateLocalHelpers(codes));
 	}
+	codes.push(...generateUnclosed(options));
 	checkRendered(rewrites, slices);
 	return { codes };
+}
+
+/**
+ * The end of the code, for a script block that is not closed at its end: it has the code after it in it, so that TypeScript
+ * reports what it lacks at the end of all, which is that of the block then. Open text is closed in its place, as it would
+ * have the rest of the code for text; here TypeScript reports it as it does in a file that has nothing else.
+ */
+function* generateUnclosed({ typescript: ts, script, scriptSetup }: ScriptCodegenOptions): Generator<TsPiece> {
+	const block = [script, scriptSetup].find(block =>
+		block && (getUnbalanced(ts, block).text || getCodeAfter(ts, block.ast))
+	);
+	if (!block) {
+		return;
+	}
+	const data = { features: 0 };
+	const { length } = block.content;
+	const { text } = getUnbalanced(ts, block);
+	yield `${newLine}${unclosedMark}${newLine}`;
+	if (text) {
+		yield { source: block, start: text.start, end: text.start + text.opener.length, data };
+	}
+	yield { source: block, start: length, end: length, data, text: newLine };
 }
 
 /**
@@ -271,7 +307,8 @@ function* generateWorker(
 	options: ScriptCodegenOptions,
 	rewrites: ScriptRewrites,
 ): Generator<TsCode> {
-	const { script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName, scriptLang } = options;
+	const { typescript, script, scriptRanges, scriptSetup, scriptSetupRanges, vueCompilerOptions, fileName, scriptLang } =
+		options;
 
 	yield* generateGlobalTypesReference(vueCompilerOptions, fileName);
 
@@ -317,6 +354,9 @@ function* generateWorker(
 			generateComponentDeclareEqual(options.ir, scriptSetup!, names.export),
 		);
 	}
+	// Behind the `}` of the setup function: a brace that the script leaves open takes that one, and TypeScript misses the other
+	// at the code after it.
+	const generateSetupEnd = (code: string) => generateCodeAfter(typescript, scriptSetup!, scriptSetup!.ast, code);
 	// The setup function of a component with `<script>` too: the code of the user is in it, and the scope of the
 	// generated code is the function that it returns, which takes the component of `<script>` as its parameters.
 	function* generateSetupScope(
@@ -326,13 +366,16 @@ function* generateWorker(
 		...args: Iterable<TsCode>[]
 	): Generator<TsCode> {
 		yield* generateMacros(options);
-		if (hasUnseenOptions(options)) {
+		const component = scriptRanges?.exportDefault && getComponentRange(scriptRanges.exportDefault).node;
+		const hasError = !!component && hasSyntaxError(typescript, component);
+		if (hasUnseenOptions(options) || hasError) {
 			// Values of their own at module scope: the options may lead back to this component, and TypeScript infers the
-			// type of an argument before that of what the call gives, which has the component.
+			// type of an argument before that of what the call gives, which has the component. And what unfinished options
+			// lack is not in the code of the call.
 			for (let i = 0; i < args.length; i++) {
 				yield `const ${parameters[i]} = `;
 				yield* args[i]!;
-				yield endOfLine;
+				yield* i === 0 && hasError ? generateCodeAfter(typescript, script!, component, endOfLine) : [endOfLine];
 			}
 			parameters = args = [];
 		}
@@ -343,14 +386,17 @@ function* generateWorker(
 			yield* parameters.length ? [`((${parameters.join(`, `)}) => `] : [];
 			yield* generateGenericSetup(options, copies, selfType);
 			if (parameters.length) {
-				yield `)(`;
+				yield* generateSetupEnd(`)`);
+				yield `(`;
 				for (const arg of args) {
 					yield* arg;
 					yield `, `;
 				}
-				yield `)`;
+				yield `)${endOfLine}`;
 			}
-			yield endOfLine;
+			else {
+				yield* generateSetupEnd(endOfLine);
+			}
 			yield* copies.generateModuleStatements();
 			return;
 		}
@@ -369,7 +415,8 @@ function* generateWorker(
 		yield* generateSetupComponent(selfType);
 		yield* generateResult(options, `typeof ${names.export}`);
 		yield `}${endOfLine}`;
-		yield `})${endOfLine}`;
+		yield `}`;
+		yield* generateSetupEnd(`)${endOfLine}`);
 		yield* generateParts();
 		yield* copies.generateModuleStatements();
 	}
@@ -933,6 +980,7 @@ function* generateScriptAroundExport(
 	yield* generateBlockAnchor(options.ir, script);
 	if (exportDefault.start > 0) {
 		yield* blockRewrite.render(0, exportDefault.start);
+		yield* generateNextStatement(options.typescript, script, exportDefault.start);
 	}
 	if (isUnfinished(exportDefault)) {
 		yield* generateScope(undefined);
@@ -1049,6 +1097,7 @@ function* generateScriptWithExport(
 	yield* generateBlockAnchor(options.ir, script);
 	if (exportDefault.start > 0) {
 		yield* blockRewrite.render(0, exportDefault.start);
+		yield* generateNextStatement(options.typescript, script, exportDefault.start);
 	}
 	yield* generateScope(internal);
 	const hasTypeOperator = !!componentOptions?.hasTypeOperator && !cutOff;
@@ -1133,8 +1182,8 @@ function* generateInternalOptions(
 		return;
 	}
 	const copy: ScriptRewrites = {
-		script: createBlockRewrite(script),
-		scriptSetup: options.scriptSetup && createBlockRewrite(options.scriptSetup),
+		script: createBlockRewrite(options.typescript, script),
+		scriptSetup: options.scriptSetup && createBlockRewrite(options.typescript, options.scriptSetup),
 	};
 	options.rewriteScripts(copy);
 	if (expose) {

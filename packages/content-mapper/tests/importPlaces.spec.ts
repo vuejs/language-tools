@@ -64,13 +64,29 @@ for (
 	});
 }
 
-test('a syntax error at the end of the script is reported as it is without a place', async () => {
-	const document = open(
-		`<script setup lang="ts">\nconst a = 1;\nfunction f() {\n</script>\n\n<template>{{ ab }}</template>\n`,
-	);
-	const { items } = await server.request('textDocument/diagnostic', { textDocument: { uri: document.uri } });
-	assert.deepStrictEqual(items.map((item: any) => item.code).sort(), [18080, 2339]);
-});
+for (
+	const [title, code, error] of [
+		['a brace', `function f() {`, 1005],
+		['a template literal', `const b = \`c`, 1160],
+		['a comment', `/* b`, 1010],
+	] as const
+) {
+	test(`${title} that the script leaves open is reported at its end, and the places are in front of it`, async () => {
+		const content = `<script setup lang="ts">\n${code}\n</script>\n\n<template>{{ ab }}</template>\n`;
+		const document = open(content);
+		const { items } = await server.request('textDocument/diagnostic', { textDocument: { uri: document.uri } });
+		assert.deepStrictEqual(
+			items.filter(({ code }: any) => code !== 2339 && code !== 6133).map(({ code, range: { start } }: any) =>
+				`${start.line}:${start.character} ${code}`
+			),
+			[`2:0 ${error}`],
+		);
+		const source = createSource('App.vue', content);
+		const script = generateServiceScript(loadTypeScript(), source.fileName, source.ir, source.analysis);
+		const { text } = toTransformResult(script, source.ir, source.ir.content, true);
+		assert.ok(getImportPlace(text, 'a'));
+	});
+}
 
 test('the places are in the last line, whose number an error at the end of the code has', () => {
 	const { text } = addImportPlaces('__VLS_ctx.ab;\n', [], ['__VLS_ctx'], undefined);
