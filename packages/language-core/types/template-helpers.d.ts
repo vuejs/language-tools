@@ -185,10 +185,12 @@ declare global {
 			? { [K in keyof E as string extends K ? never : number extends K ? never : K]: E[K] }
 			: never,
 	> = __VLS_SpreadMerge<NormalizedEmits, TypeEmits>;
-	// The options without the components that they register. A component keeps them: its type is made of its options.
-	function __VLS_withoutComponents<T>(
+	// Of the options, those that declare the props and the events. A component keeps the others: its type is made of its options.
+	function __VLS_pickDeclarations<T>(
 		options: T,
-	): 0 extends 1 & T ? T : T extends abstract new(...args: any) => any ? T : Omit<T, 'components'>;
+	): 0 extends 1 & T ? T
+		: T extends abstract new(...args: any) => any ? T
+		: { [K in keyof T as K extends 'props' | 'emits' | 'mixins' | 'extends' ? K : never]: T[K] };
 	// The props that the component `T`, made of options, declares: without `VueProps`, those that Vue gives any component,
 	// and without the listeners of its events. `Pick`, and a map over `keyof`, keep the declarations of the props.
 	type __VLS_OptionsProps<T, VueProps> = 0 extends 1 & T ? {}

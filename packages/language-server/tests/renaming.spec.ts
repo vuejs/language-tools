@@ -604,6 +604,42 @@ import Comp from './fixture.vue';
 	}
 });
 
+test('Component props of the <script> beside <script setup>', async () => {
+	await prepareDocument(
+		'tsconfigProject/foo.vue',
+		'vue',
+		`<script lang="ts" setup>
+import Comp from './fixture.vue';
+</script>
+<template><Comp aaa-bbb="" /></template>`,
+	);
+	// with `data`, the component has the type of the props from a copy of the options
+	const { locs } = await requestRenameToTsServer(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script lang="ts">
+export default {
+	props: { aaaBbb|: String },
+	data() {
+		return { ccc: 1 };
+	},
+};
+</script>
+<script lang="ts" setup></script>
+<template>{{ aaaBbb }}</template>`,
+	);
+	assert.deepStrictEqual(toRanges(locs), [
+		{
+			file: '${testWorkspacePath}/tsconfigProject/fixture.vue',
+			ranges: ['3:11-3:17', '10:14-10:20'],
+		},
+		{
+			file: '${testWorkspacePath}/tsconfigProject/foo.vue',
+			ranges: ['4:17-4:24'],
+		},
+	]);
+});
+
 test('Component dynamic props', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(

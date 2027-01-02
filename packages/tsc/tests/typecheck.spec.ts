@@ -116,7 +116,7 @@ const differencesOf50: Differences = {
 		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(9,2): error TS2578',
 		'test-workspace/tsc/#6237/generic-setter-discriminant.vue(11,2): error TS2578',
 		// a parameter with a type of JSDoc in the argument of a generic call, as an `emits` of JavaScript: `any` until 5.9
-		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(80,43): error TS2345',
+		'test-workspace/tsc/script-options-beside-setup/circular/main.vue(83,43): error TS2345',
 		'test-workspace/tsc/script-options-beside-setup/main.vue(72,47): error TS2345',
 	],
 };
