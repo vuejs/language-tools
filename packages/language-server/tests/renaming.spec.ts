@@ -288,6 +288,30 @@ import Comp from './fixture.vue';
 	}
 });
 
+test('Component props with a quote in the name', async () => {
+	const child = `<script lang="ts" setup>
+defineProps<{ "q'r": number }>();
+</script>`;
+	const parent = `<script lang="ts" setup>
+import Comp from './fixture.vue';
+</script>
+<template><Comp :q'r="1" @x'y="() => {}" /><Comp q'r="a" /></template>`;
+	const expected = [
+		'tsconfigProject/fixture.vue:1:15-1:18 -> NEW',
+		'tsconfigProject/foo.vue:3:17-3:20 -> NEW',
+		'tsconfigProject/foo.vue:3:49-3:52 -> NEW',
+	];
+	await prepareDocument('tsconfigProject/foo.vue', 'vue', parent);
+	assert.deepStrictEqual(
+		await requestCompletedRename('tsconfigProject/fixture.vue', 'vue', child.replace(`"q`, `"q|`)),
+		expected,
+	);
+	for (const name of [`:q'`, `<Comp q'`]) {
+		const changes = await requestCompletedRename('tsconfigProject/foo.vue', 'vue', parent.replace(name, `${name}|`));
+		assert.deepStrictEqual(changes, expected, name);
+	}
+});
+
 test('Component dynamic props', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
