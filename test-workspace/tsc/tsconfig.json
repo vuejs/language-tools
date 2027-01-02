@@ -638,9 +638,6 @@
 			"path": "./#6526/tsconfig.json"
 		},
 		{
-			"path": "./#6541/tsconfig.json"
-		},
-		{
 			"path": "./#6548/tsconfig.json"
 		},
 		{
@@ -767,6 +764,12 @@
 			"path": "./dynamic-component/tsconfig.json"
 		},
 		{
+			"path": "./dynamic-component-events/tsconfig.json"
+		},
+		{
+			"path": "./dynamic-component-events_strict/tsconfig.json"
+		},
+		{
 			"path": "./escapedIdentifiers/tsconfig.json"
 		},
 		{
@@ -801,12 +804,6 @@
 		},
 		{
 			"path": "./fallthroughAttributes_unknownTag/tsconfig.json"
-		},
-		{
-			"path": "./generic-in-dynamic-component/tsconfig.json"
-		},
-		{
-			"path": "./generic-in-dynamic-component_strict/tsconfig.json"
 		},
 		{
 			"path": "./generic-required-slots/tsconfig.json"

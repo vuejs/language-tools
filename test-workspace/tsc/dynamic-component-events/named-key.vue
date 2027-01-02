@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends string">
-defineProps<{ names?: T[] }>();
-defineEmits<{ count: [value: number] }>();
+defineProps<{ item?: T }>();
+defineEmits<{ close: [event: KeyboardEvent] }>();
 </script>
 
 <template>

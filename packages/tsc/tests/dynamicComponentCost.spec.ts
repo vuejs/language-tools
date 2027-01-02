@@ -13,7 +13,7 @@ const ts: typeof TS = createRequire(import.meta.url)('typescript-6');
 const dir = path.resolve(import.meta.dirname, '../../../test-workspace/dynamic-component-cost').replace(/\\/g, '/');
 
 /** The number of types that TypeScript makes for a `<component :is>` that is one of `count` components of five events. */
-function countTypes(count: number, event: string) {
+function countTypes(count: number) {
 	const names = Array.from({ length: count }, (_, i) => `C${i}`);
 	const files = new Map(names.map((name, i) => [
 		`${dir}/${name}.vue`,
@@ -31,7 +31,7 @@ defineProps<{ name: keyof typeof map }>();
 </script>
 
 <template>
-	<component :is="map[name]" @${event}="(v: string) => {}" />
+	<component :is="map[name]" @pick="(v: string) => {}" />
 </template>`,
 	);
 
@@ -63,11 +63,8 @@ defineProps<{ name: keyof typeof map }>();
 	return program.getTypeCount();
 }
 
-// `pick` is in the props of each component, and `only0` has to be read from what the components emit
-for (const event of ['pick', 'only0']) {
-	test(`the types of @${event} on one of several components grow with their number, not with its square`, () => {
-		const [five, ten, fifteen] = [5, 10, 15].map(count => countTypes(count, event)) as [number, number, number];
-		const growth = (fifteen - ten) / (ten - five);
-		assert.ok(growth < 1.05, `${five}, ${ten} and ${fifteen} types for 5, 10 and 15 components`);
-	});
-}
+test('the types of an event on one of several components grow with their number, not with its square', () => {
+	const [five, ten, fifteen] = [5, 10, 15].map(countTypes) as [number, number, number];
+	const growth = (fifteen - ten) / (ten - five);
+	assert.ok(growth < 1.05, `${five}, ${ten} and ${fifteen} types for 5, 10 and 15 components`);
+});

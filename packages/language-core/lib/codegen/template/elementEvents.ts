@@ -151,7 +151,7 @@ export function* generateElementEvents(
 			const argsType = `${names.EventArgs}<${eventType}, ${toStringLiteral(propName)}>`;
 			if (prop.name === 'on') {
 				if (!isVNodeHook) {
-					yield `/** @type {typeof ${emitsVar}.events.`;
+					yield `/** @type {typeof ${emitsVar}.`;
 					yield* generateEventArg(options, source, offset!, emitPrefix.slice(0, -1), codeFeatures.navigation);
 					yield `} */${newLine}`;
 				}
@@ -166,7 +166,7 @@ export function* generateElementEvents(
 					isTsLang(options.scriptLang) || isVNodeHook
 						? argsType
 						: identifierRE.test(emitArgName)
-						? `${names.EventArgs}<typeof ${emitsVar}.events, ${toStringLiteral(emitArgName)}>`
+						? `${names.EventArgs}<typeof ${emitsVar}, ${toStringLiteral(emitArgName)}>`
 						: `any[]`,
 				);
 			}
