@@ -288,6 +288,37 @@ import Comp from './fixture.vue';
 	}
 });
 
+test('Component props of the <script> beside <script setup>', async () => {
+	await prepareDocument(
+		'tsconfigProject/foo.vue',
+		'vue',
+		`<script lang="ts" setup>
+import Comp from './fixture.vue';
+</script>
+<template><Comp aaa-bbb="" /></template>`,
+	);
+	// with `data`, the component has the type of the props from a copy of the options
+	const changes = await requestCompletedRename(
+		'tsconfigProject/fixture.vue',
+		'vue',
+		`<script lang="ts">
+export default {
+	props: { aaaBbb|: String },
+	data() {
+		return { ccc: 1 };
+	},
+};
+</script>
+<script lang="ts" setup></script>
+<template>{{ aaaBbb }}</template>`,
+	);
+	assert.deepStrictEqual(changes, [
+		'tsconfigProject/fixture.vue:2:10-2:16 -> NEW',
+		'tsconfigProject/fixture.vue:9:13-9:19 -> NEW',
+		'tsconfigProject/foo.vue:3:16-3:23 -> NEW',
+	]);
+});
+
 test('Component props with a quote in the name', async () => {
 	const child = `<script lang="ts" setup>
 defineProps<{ "q'r": number }>();

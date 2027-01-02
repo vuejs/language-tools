@@ -148,6 +148,107 @@ Unsupported: wrapping the template (layout slots of dxup), changing the shape of
 - **breaking:** the extension needs VS Code 1.100 or later, the first whose Node.js loads ES modules with `require()`. An older VS Code installs the last version that supports it.
 - **fix:** in the `options` of a `contentMappers` entry, the format of a plugin and every Vue version are no longer marked as wrong, and wrong entries of `macros`, `composables`, `plugins`, `optionsWrapper` and the lists of names are.
 
+## 3.4.6 (2027-01-02)
+
+This version checks some components that were not checked before, so `vue-tsc` can report mistakes that it did not see:
+
+- **A missing required prop** is an error for a component with an empty `defineEmits()`, for a generic component with `defineProps({ foo: { type: String, required: true } })`, for a component that is registered by a variable, as in `const components = { Child }`, and for a component with a `name` that uses itself by the name of its file.
+- **Props and events of a `<script>` beside `<script setup>`** are part of the component now.
+- **Listeners** of `@vue:mounted` and the other `@vue:` events on native elements are checked. With `strictTemplates`, a listener is an error on a component with an empty `defineEmits()`.
+- **The type of a `v-model`** is checked for a `defineModel()` with a `type` whose result is not kept in a variable.
+- **An unused slot prop** that has the name of a variable of the component is reported with `noUnusedLocals`.
+- **Syntax errors** in the type argument of a macro, and a missing `;` after `export default { … }`, are reported. So is a `{`, a backtick or a `/*` that is still open at the end of a script.
+- **With `declaration`**, an error that prevents the `.d.ts` file of a component is reported. Before, `vue-tsc` could leave the file out and say nothing.
+- **With `-b`, `--incremental` or `--watch`**, an unused import at the start of a script is reported again (#6569).
+- **With both `strictTemplates` and `fallthroughAttributes`**, false TS7022 errors are gone. They had turned the component into `any`, so the tags that use it are checked now.
+
+If the `props` of a `<script>` beside `<script setup>` use the type of the same component, TypeScript can report TS7022, as it does for a component with a `<script>` alone. It goes away when the prop has an `interface` as its type, with the component inside it: `interface Parent { self?: InstanceType<typeof Own> }`.
+
+When you update from 3.4.4 or older, two things of 3.4.5 still apply:
+
+- **prettier-plugin-organize-imports** does not organize the imports of `.vue` files, and gives no message, until [its fix](https://github.com/simonhaenisch/prettier-plugin-organize-imports/pull/165) is released. Stay on 3.4.4 if you need it for `.vue` files.
+- **npm** can refuse to install `vue-tsc` next to rolldown-plugin-dts or vue-sfc-transformer (`ERESOLVE`), until their fixes are released ([rolldown-plugin-dts#429](https://github.com/sxzz/rolldown-plugin-dts/pull/429), [vue-sfc-transformer#396](https://github.com/nuxt-contrib/vue-sfc-transformer/pull/396)). They work: use `npm install --legacy-peer-deps`.
+
+### component-meta
+
+- **fix:** return the description and the tags of events (#6568) ([3977f36](https://github.com/vuejs/language-tools/commit/3977f3600cb0b9ae92c5d36abc16eb24a8cc967d))
+- **fix:** list the props that only some members of a union have (#6579) ([5b1aedf](https://github.com/vuejs/language-tools/commit/5b1aedf1a3fa05ef0c6727d35947d7fe132fe2e9), [2b79ca6](https://github.com/vuejs/language-tools/commit/2b79ca6b9d55f4d0c8db9be9ed82b1f518ef5019))
+- **fix:** read the default of a prop or a model whose name is quoted (#6565) ([78e4299](https://github.com/vuejs/language-tools/commit/78e4299f5773d7079898fe3c835fca82503f9c27))
+- **fix:** show `string & {}` as it is in the schema, not as an object (#6559) ([7e80d4d](https://github.com/vuejs/language-tools/commit/7e80d4d0a80b03762beffdc300e7499191cd8c9e))
+- **fix:** give a registered component its own name, description, defaults and event documentation, not those of its parent ([9b327c7](https://github.com/vuejs/language-tools/commit/9b327c721b7c6255ae41c30cbf58e8053a7b0202))
+
+### language-core
+
+- **fix:** work with TypeScript 5.0 to 5.4 again: `vue-tsc` ended with `isSatisfiesExpression is not defined`, or reported one error for each file ([bd9d793](https://github.com/vuejs/language-tools/commit/bd9d79349c30cc1e5042dcfc482c72a9642ca36f), [d4d4778](https://github.com/vuejs/language-tools/commit/d4d47787b09f993b108b749e44043b3b40244088), [3b04806](https://github.com/vuejs/language-tools/commit/3b04806a307f9bb9c50622827a3b4e14b9a6c573), [85d09d2](https://github.com/vuejs/language-tools/commit/85d09d23fed1ac4718fe2e78dd0f344985802aba))
+- **fix:** work with Vue 3.6, which no longer exports `Namespaces` from `@vue/compiler-dom` (#6562) ([b50765e](https://github.com/vuejs/language-tools/commit/b50765ee3af006518a57de5395b5802d3910e61a))
+- **fix:** report a missing required prop of a component with `defineEmits()` or with a generic event signature ([558106e](https://github.com/vuejs/language-tools/commit/558106e89a2b9a2bb107bccbd72d4cab4ef82580))
+- **fix:** report a missing required prop of a generic component that declares its props by an object ([8c72e12](https://github.com/vuejs/language-tools/commit/8c72e12f57339028192fed204f097d8e63a66c9b))
+- **fix:** give a component the props and events of the `<script>` beside its `<script setup>` (#6570) ([5776f71](https://github.com/vuejs/language-tools/commit/5776f7165f99f5e110cd6fe85a9f27a259951d88), [1189567](https://github.com/vuejs/language-tools/commit/1189567108d94037b9d9f80bbb2c45da78e17650), [cb5b400](https://github.com/vuejs/language-tools/commit/cb5b400f76ff5337169c49fa6ee0ad6995d1a110), [3bb974a](https://github.com/vuejs/language-tools/commit/3bb974ae295ab23907a948b7885f3289458564f8))
+- **fix:** know the components and directives that `<script>` registers by a variable, a spread or a function (#6572) ([aff8f07](https://github.com/vuejs/language-tools/commit/aff8f07351a451722908dd370918a8ecd60f1285))
+- **fix:** let a component with a `name` use itself by the name of its file ([fec88c7](https://github.com/vuejs/language-tools/commit/fec88c755894dd998fbccf52d739e7c9c7c9f94f), [62e5db1](https://github.com/vuejs/language-tools/commit/62e5db1c6e2a69ea4f195c309844f48d22b5f0e9), [56bfa7f](https://github.com/vuejs/language-tools/commit/56bfa7f91f63150d8a9f7ac71d4456a552b7859c))
+- **fix:** accept `satisfies` and `as` on `defineComponent()` and on the options of a component ([1d89eba](https://github.com/vuejs/language-tools/commit/1d89ebac99524bc31229d3faa332181fe6406386), [d15017d](https://github.com/vuejs/language-tools/commit/d15017df75d1536c3d2dd9143aa8ad2239136644))
+- **fix:** read `defineOptions` with `as`, `satisfies` or an alias, and accept macros that `<script>` imports (#6571) ([141d78f](https://github.com/vuejs/language-tools/commit/141d78ff1b1e030a6bd41e9e64dbfa9da861df9d))
+- **fix:** accept `declare` statements in a generic `<script setup>`, and in one beside a `<script>` (#6574) ([8c1ca41](https://github.com/vuejs/language-tools/commit/8c1ca417d2cf8df45111d85e76aa4874c056eec8), [22fc798](https://github.com/vuejs/language-tools/commit/22fc79892f72a2a2a321b2385993d9694f0adabd))
+- **fix:** accept `const { a } = withDefaults(defineProps<…>(), { … })` (#6585) ([b935411](https://github.com/vuejs/language-tools/commit/b93541111146c7f6410eb8576b25355b48c32dd0))
+- **fix:** accept an attribute without a value, as in `<Comp title />`, for a string prop and on native elements (#6563) ([e7deb14](https://github.com/vuejs/language-tools/commit/e7deb147eb05b503816c35feb8ce9f882617d5d1), [6543415](https://github.com/vuejs/language-tools/commit/6543415a348c1dfc63b7dbee86adeb31d2ed1bc5), [45b2cb4](https://github.com/vuejs/language-tools/commit/45b2cb406095967820cf299f2cf86a4372db2531))
+- **fix:** accept `v-model` modifiers that a component does not declare, and `.trim` and `.number` on any `v-model` (#6554) ([edaf232](https://github.com/vuejs/language-tools/commit/edaf23298e5baeb22d158cc3ce7d9bc829bf15c8), [0805a7c](https://github.com/vuejs/language-tools/commit/0805a7c112ebb98eb5294184517e5c1168c22617))
+- **fix:** give a `defineModel` with a `get` option the type of its `type` option, and keep the type `Date` (#6555) ([dfce88e](https://github.com/vuejs/language-tools/commit/dfce88eb4e58dc4b4c72a9d98978ed224068f4d9), [b44fe3d](https://github.com/vuejs/language-tools/commit/b44fe3d462e22a1fe55d6eb3516d75b6e4bda4de))
+- **fix:** report a wrong `defineModel` default that is written as a method ([ba36c08](https://github.com/vuejs/language-tools/commit/ba36c08e9e4a61ed094f60a5185c06a624e6d070))
+- **fix:** accept `class`, `style` or listeners alone on a functional component with optional props (#6578) ([4e5beed](https://github.com/vuejs/language-tools/commit/4e5beed0c88fd9cee77a372dad8045976bd8b3eb))
+- **fix:** type the `@vue:mounted` events of native elements and functional components (#6581) ([e8a92ff](https://github.com/vuejs/language-tools/commit/e8a92ff55a5b30ef0ea24d0c350abb1bb31ec582))
+- **fix:** with `fallthroughAttributes`, accept the attributes of every component that the root may be, and do not take a declared prop from the root (#6582) ([6adf313](https://github.com/vuejs/language-tools/commit/6adf313dbad430551b8e3b025c91cf9fa7078f6d), [d3e2cf1](https://github.com/vuejs/language-tools/commit/d3e2cf1cdc1ed6261185103c983c3537475d1dbc))
+- **fix:** no false "Duplicate slot names" for slots with `v-if` or `v-for` (#6584) ([f01e7f6](https://github.com/vuejs/language-tools/commit/f01e7f661d4e3f708debcb274918771fd7ae964a))
+- **fix:** read computed keys and object defaults in a destructured `v-for`, as in `{ [key]: value, options = { a: 1 } }` (#6589) ([58bbd57](https://github.com/vuejs/language-tools/commit/58bbd57182ee74db0623a783e5091df34e669f90))
+- **fix:** infer the slot props of a component that passes its slot on to itself, and give slot parameters the types that they are written with (#6573, #6548) ([4688c3f](https://github.com/vuejs/language-tools/commit/4688c3fab6ce41a23b5cf094841e39c7bc17dea7), [831bbef](https://github.com/vuejs/language-tools/commit/831bbefbb8773266d4e5c7fea2f7b5d97da4f2dd), [1544110](https://github.com/vuejs/language-tools/commit/154411011b5f50a77d828a0d6e561b0e0d4844d5))
+- **fix:** report an unused slot prop that has the name of a variable ([bb6ebe0](https://github.com/vuejs/language-tools/commit/bb6ebe0b283494fe49b6e6de1cfbd38541cf0930))
+- **fix:** complete slot names such as `#my-slot` without quotes ([72f0c87](https://github.com/vuejs/language-tools/commit/72f0c879c8e07853c3d530699856456721c16481))
+- **fix:** rename and find the props of `defineProps(['foo'])` in the component and in its parents ([6028299](https://github.com/vuejs/language-tools/commit/602829971c3d247bca7a3d4827fcb404d47f8de1))
+- **fix:** rename a class of a CSS module in all selectors of its style ([2558844](https://github.com/vuejs/language-tools/commit/25588446096f8e1d4d2afc8ad743b91fa848fdd2))
+- **fix:** find class names that have escapes or letters outside of ASCII, or that stand on several lines or after a character reference in `class` (#6587) ([8f0c8ab](https://github.com/vuejs/language-tools/commit/8f0c8ab063687b7ae5d42a835e5c73e46344f76b), [43cb22e](https://github.com/vuejs/language-tools/commit/43cb22e2bb8696ffc3a3fb91fcd4bd9aaadd34d0), [5785dc1](https://github.com/vuejs/language-tools/commit/5785dc18de62880036f574a556161da5510fc1f5))
+- **fix:** read character references such as `&amp;` in plain attributes (#6580) ([32c9493](https://github.com/vuejs/language-tools/commit/32c94934989ba83e65a07e8e504985e184b83055))
+- **fix:** accept names with `'`, `\`, quotes, Unicode escapes or letters outside of ASCII, such as `:größe` ([82d0571](https://github.com/vuejs/language-tools/commit/82d057102cb2ecfb02ba6a00cd249dd1de014af8), [6021153](https://github.com/vuejs/language-tools/commit/6021153dbc36ce9e2c15c9cd10dfc67520adeb24), [48e7a66](https://github.com/vuejs/language-tools/commit/48e7a661af1d5e3a7498efeb283b2a55b4dde604), [557acdc](https://github.com/vuejs/language-tools/commit/557acdc7637fc82a5c5cd41a2f04472a1cd1af11), [43e1430](https://github.com/vuejs/language-tools/commit/43e14300f927c3b34fa3fb91f3473e37a112d274), [5b77c98](https://github.com/vuejs/language-tools/commit/5b77c98a2220a3b238a1da5847dd7270125c038d))
+- **fix:** report the syntax errors that got lost, as at the end of a macro's type argument, a missing `;` after `export default`, or a `}` too many ([9e32012](https://github.com/vuejs/language-tools/commit/9e3201227ceb7c1a5f09111c5765b78bc075d8d0), [720f6e1](https://github.com/vuejs/language-tools/commit/720f6e11c710980af78c35bddf48961428c932d0), [4754ba9](https://github.com/vuejs/language-tools/commit/4754ba9648bc2a77e4eb731bc6b7525db375814c), [8ae04f8](https://github.com/vuejs/language-tools/commit/8ae04f805e128df0066ef53ab53f4b4e22fd2b8f), [f7c7c60](https://github.com/vuejs/language-tools/commit/f7c7c600812e9d96d1a44ee144280f83afbd84ec))
+- **fix:** report a syntax error in a default of destructured props once, not four times ([5871865](https://github.com/vuejs/language-tools/commit/5871865bf0b99788fe63cd36d7f738cad67872fe))
+- **fix:** "Go to Definition" works on an import of the file itself and on a tag of the component itself ([f5b8555](https://github.com/vuejs/language-tools/commit/f5b8555d00ef2afb0ae5a1cca4f3fa9ab858383f))
+- **fix:** in a VitePress page, tell code and tags apart by what starts first, and read `<me@example.com>` as text (#6577, #6564) ([71136a8](https://github.com/vuejs/language-tools/commit/71136a806e151587abb0c80c3e9be85034570e2b), [10b6663](https://github.com/vuejs/language-tools/commit/10b66635e746b006a6155e2c18143343fd9348a1), [a6d4563](https://github.com/vuejs/language-tools/commit/a6d456360a7f76b20341b655bfdd0dab3eddd8bd))
+- **fix:** take only real array indexes as such in the internal reactive arrays (#6583) ([e89dfaf](https://github.com/vuejs/language-tools/commit/e89dfafcda8c0a001f56c944dbf4df5039e5f1b2))
+- **perf:** keep less memory for the positions of the generated code (#6553) ([e35dc14](https://github.com/vuejs/language-tools/commit/e35dc14c29a8d4f93cc74fcd8447de060bffa416))
+
+### language-server
+
+- **fix:** answer with a TypeScript before 5.3 in `--tsdk` ([b357a90](https://github.com/vuejs/language-tools/commit/b357a9061094bdf1928ea214fcaa84b6a2890443))
+
+### language-service
+
+- **fix:** an edit during a request no longer moves the answer to other words ([4cfa683](https://github.com/vuejs/language-tools/commit/4cfa683af7e67cfe37b64e23dc9480466235c226))
+- **fix:** complete a component to import at a tag in kebab case: `<user-m` finds `UserMenu.vue` ([be5fec7](https://github.com/vuejs/language-tools/commit/be5fec7b4611ea31dcf9184fc8f13c2e6bf4a6c7))
+- **fix:** complete a component that is imported as a type, or not registered, without a second import ([a004190](https://github.com/vuejs/language-tools/commit/a004190424caa8d5a28c2013bf6ceb428fccdd82))
+- **fix:** drop a component into the template without a second import, and only with a name that is valid ([e1d8a73](https://github.com/vuejs/language-tools/commit/e1d8a730c6462892b4c49da10d4e17d4a7448880), [2c1ec12](https://github.com/vuejs/language-tools/commit/2c1ec123ec6fb533c1fb27a1c400a471f2966b48))
+- **fix:** complete props and events in the case that the file has for them: `aria-label`, `#my-slot` or `<svg viewBox>` no longer count as props (#6591) ([3681b82](https://github.com/vuejs/language-tools/commit/3681b82ccc0e7434f835ac1ccb7ab870235568a3))
+- **fix:** write `<Button />` and not `<button />` for a component that has the name of an element ([8106131](https://github.com/vuejs/language-tools/commit/810613166b0434d07f928bd42a67901d3069bd24))
+- **fix:** show the component and not the HTML element in the hover of `<Button>`, and the documentation of `v-if`, `v-model` and the other directives again ([8450015](https://github.com/vuejs/language-tools/commit/8450015e2093c8f388f1fd11883e99c750facd8e), [6944cd8](https://github.com/vuejs/language-tools/commit/6944cd81a4db6541a57cb8a87a7daca238ea97e0))
+- **fix:** keep colors, highlights and hints at the right words when the file is edited while the server works ([df4760e](https://github.com/vuejs/language-tools/commit/df4760e5b7e707138b81933b7b9e60c485ae5406), [71d4251](https://github.com/vuejs/language-tools/commit/71d4251afaf4063f0b2761392e8d51573ea434d6))
+- **fix:** link the class names of a template by the options of the comments in its file ([90686b1](https://github.com/vuejs/language-tools/commit/90686b1ddc43dab42d1d8aa03a4a8324285edefc))
+- **perf:** complete without delay after a very long word, such as an inlined image ([1637986](https://github.com/vuejs/language-tools/commit/16379862adce6e6c38006b8d3568ac1923961cd2))
+
+### tsc
+
+- **fix:** with `-b`, `--incremental` and `--watch`, report an error in the first statement of a script, and do not end with an exception at an error that belongs to no file (#6569) ([4cfa683](https://github.com/vuejs/language-tools/commit/4cfa683af7e67cfe37b64e23dc9480466235c226))
+- **fix:** with `declaration`, report every error that prevents a `.d.ts` file ([4cfa683](https://github.com/vuejs/language-tools/commit/4cfa683af7e67cfe37b64e23dc9480466235c226))
+
+### typescript-plugin
+
+- **fix:** list a component to import once, and not by a name that the file or no tag can have ([223d71f](https://github.com/vuejs/language-tools/commit/223d71fb22ef1f9fee222395fba1e835fdc7754f), [2d40f29](https://github.com/vuejs/language-tools/commit/2d40f299986aa3176c9d705eed6d7e5fe4ad6b67), [1d5be7d](https://github.com/vuejs/language-tools/commit/1d5be7d3a1b1a723bc952390f7e47467b34a4cf7))
+- **fix:** extract `v-model="count!"` and `count!++` as a model of the new component ([0bcf8e3](https://github.com/vuejs/language-tools/commit/0bcf8e3c409e4a7e2fc246c3b5aeeeb9b1e1987c))
+- **fix:** no crash while the registration of a component refers to itself ([49dc79f](https://github.com/vuejs/language-tools/commit/49dc79ff14408dc6dc6749e63431b192133550f8))
+
+### vscode
+
+- **fix:** leave `/index` out of an added import when a component has the name of its folder ([ca11381](https://github.com/vuejs/language-tools/commit/ca113811d079e0895bdc5e946bb70736a009218e))
+- **perf:** about 30 MB less memory in the second TypeScript server of VS Code ([a6efce7](https://github.com/vuejs/language-tools/commit/a6efce711b27f1ca2a48aca9903784b127428bf8))
+
+Contributors: @johnsoncodehk, @kami-io, @samiashi, @ondrhn, @vishit18, @daTuzzo, @Ibrahem-al, @xcscxr, @404rez, @prem22k, @Farenfv, @manisharai01, @Mort1d, @bflykky, @dielenol, @XMbht, @baimocn
+
 ## 3.4.5 (2026-12-26)
 
 This version moves from Volar.js 2.4 to 2.5 (#6537). With the VS Code extension or `vue-tsc` alone, there is nothing to change. Some tools that build on our packages need an update:
