@@ -1,7 +1,6 @@
 import { camelize } from '@vue/shared';
 import type * as ts from 'typescript';
 import type { AmbientStatement, ScriptSetupRanges } from '../../parsers/scriptSetupRanges';
-import { getSyntaxError } from '../../parsers/utils';
 import type { Code, IRScriptSetup, TextRange } from '../../types';
 import { codeFeatures } from '../codeFeatures';
 import { names } from '../names';
@@ -82,9 +81,9 @@ function getAmbientStatements(
 }
 
 /**
- * Whether a statement with `declare` is generated in its place, without `declare`: a variable, a function or a type, as
- * its type may use the type parameters of the component and the types of the setup code. The others have no such form,
- * and an exported type is for the files that import it.
+ * Whether a statement with `declare` is generated in its place: a variable, a function or a type, as its type may use the
+ * type parameters of the component and the types of the setup code. All that TypeScript has against it there is TS1184, at
+ * its modifiers. An exported type is for the files that import it.
  */
 function isAmbientInPlace(ts: typeof import('typescript'), node: ts.Node) {
 	return ts.isVariableStatement(node)
@@ -98,40 +97,17 @@ function* generateAmbientTransforms(
 	scriptSetup: IRScriptSetup,
 	ambientStatements: AmbientStatement[],
 ): Generator<CodeTransform> {
-	const { statements } = scriptSetup.ast;
-	for (const { node, end, modifiers } of ambientStatements) {
-		if (!isAmbientInPlace(ts, node)) {
-			continue;
-		}
-		yield replace(modifiers.start, modifiers.end, function*() {});
-		if (ts.isVariableStatement(node)) {
-			for (const { initializer, end } of node.declarationList.declarations) {
-				if (!initializer) {
-					yield insert(end, function*() {
-						// apart from the type: `|=` is one token
-						yield ` `;
-						yield* generateCodeAfter(ts, scriptSetup, end, `= {} as any`);
-					});
-				}
-			}
-		}
-		else if (ts.isFunctionDeclaration(node) && node.name) {
-			const name = ts.idText(node.name);
-			const next = statements[statements.indexOf(node) + 1];
-			// the overloads of a function stand together, in front of its implementation
-			if (!next || !ts.isFunctionDeclaration(next) || !next.name || ts.idText(next.name) !== name) {
-				const implementation = `function ${name}(..._: any): any {}`;
-				yield insert(end, function*() {
-					// a missing `;` is an error at the implementation
-					if (getSyntaxError(ts, scriptSetup.ast, end, end)) {
-						yield ` `;
-					}
-					else {
-						yield scriptSetup.content[end - 1] === `;` ? newLine : endOfLine;
-					}
-					yield* generateCodeAfter(ts, scriptSetup, end, implementation);
+	for (const { node, modifiers: { start, end } } of ambientStatements) {
+		if (isAmbientInPlace(ts, node)) {
+			yield replace(start, end, function*() {
+				// apart from the code around it, where TS1184 would be reported
+				yield ` `;
+				yield* generateSfcBlockSection(scriptSetup, start, end, {
+					...codeFeatures.all,
+					...codeFeatures.doNotReportTs1184,
 				});
-			}
+				yield ` `;
+			});
 		}
 	}
 }

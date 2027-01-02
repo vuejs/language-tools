@@ -121,6 +121,13 @@ export const codeFeatures = defineCodeFeatures({
 		},
 	},
 	/** @internal */
+	doNotReportTs1184: {
+		verification: {
+			// https://typescript.tv/errors/#ts1184
+			shouldReport: (_source, code) => String(code) !== '1184',
+		},
+	},
+	/** @internal */
 	doNotReportTs6133: {
 		verification: {
 			// https://typescript.tv/errors/#ts6133
