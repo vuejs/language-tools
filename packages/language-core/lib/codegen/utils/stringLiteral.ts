@@ -1,27 +1,29 @@
+import { toString } from 'muggle-string';
 import type { Code, VueCodeInformation } from '../../types';
 import { Boundary } from './boundary';
 import { generateEscaped } from './escaped';
 
-const escapeRE = /(['\\])/;
-
 /** `text` as a string literal, whatever it holds: the name of an attribute, an event or a slot can have a `'` or a `\`. */
 export function toStringLiteral(text: string): string {
-	return `'${escape(text)}'`;
+	const { quote, escapeRE } = getQuote(text);
+	return quote + escape(text, escapeRE) + quote;
 }
 
 /** The text of `codes`, each mapped as it is, as a string literal. */
 export function* generateStringLiteral(codes: Iterable<Code>): Generator<Code> {
-	yield `'`;
-	for (const code of codes) {
+	const parts = [...codes];
+	const { quote, escapeRE } = getQuote(toString(parts));
+	yield quote;
+	for (const code of parts) {
 		if (typeof code === 'string') {
-			yield escape(code);
+			yield escape(code, escapeRE);
 		}
 		else {
 			const [text, source, offset, features] = code;
 			yield* generateEscaped(text, source!, offset, features, escapeRE);
 		}
 	}
-	yield `'`;
+	yield quote;
 }
 
 export function* generateStringLiteralKey(
@@ -34,6 +36,13 @@ export function* generateStringLiteralKey(
 	yield boundary.end();
 }
 
-function escape(text: string) {
+/** The quotes for `text`: TypeScript finds the references of a name only where the text has it as it is, without escapes. */
+function getQuote(text: string) {
+	return text.includes(`'`) && !text.includes(`"`)
+		? { quote: `"`, escapeRE: /(\\)/ }
+		: { quote: `'`, escapeRE: /(['\\])/ };
+}
+
+function escape(text: string, escapeRE: RegExp) {
 	return text.split(escapeRE).map((part, i) => i % 2 ? `\\${part}` : part).join('');
 }

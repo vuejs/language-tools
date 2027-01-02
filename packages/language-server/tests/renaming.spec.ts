@@ -640,6 +640,18 @@ export default {
 	]);
 });
 
+test('Component props with a quote in the name', async () => {
+	await assertRenamesAll({
+		'tsconfigProject/fixture.vue': `<script lang="ts" setup>
+defineProps<{ "«q'r»": number }>();
+</script>`,
+		'tsconfigProject/foo.vue': `<script lang="ts" setup>
+import Comp from './fixture.vue';
+</script>
+<template><Comp :«q'r»="1" @x'y="() => {}" /><Comp «q'r»="a" /></template>`,
+	});
+});
+
 test('Component dynamic props', async () => {
 	assert.deepStrictEqual(
 		await requestRenameToTsServer(
